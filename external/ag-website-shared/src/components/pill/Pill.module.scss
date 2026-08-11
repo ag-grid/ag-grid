@@ -14,8 +14,8 @@
         --webkit-text-antialiasing: subpixel-antialiased;
     }
 
-    // Each tone's dot matches its text colour.
-    &::before {
+    // Gated on `.dot` so the `dot` prop controls it; each tone's dot matches its text colour.
+    &.dot::before {
         content: '';
         display: inline-block;
         width: 8px;
