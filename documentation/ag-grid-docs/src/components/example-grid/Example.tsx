@@ -15,7 +15,7 @@ import type {
     Theme,
     Toolbar as ToolbarConfig,
 } from 'ag-grid-community';
-import { AllCommunityModule, themeAlpine, themeBalham, themeMaterial, themeQuartz } from 'ag-grid-community';
+import { AllCommunityModule, themeMaterial, themeOpal, themeQuartz } from 'ag-grid-community';
 import {
     CellSelectionModule,
     ClipboardModule,
@@ -72,10 +72,9 @@ const PDF_EXPORT_COLUMN_WIDTHS: Record<string, number> = {
 };
 
 const themeMap: Record<string, Theme> = {
-    alpine: themeAlpine,
-    balham: themeBalham,
     material: themeMaterial,
     quartz: themeQuartz,
+    opal: themeOpal,
 };
 
 const modules = [

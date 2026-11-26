@@ -91,6 +91,15 @@ export const _STATIC_CSS_THEME_DEFAULT_PARTS: {
         inputStyle: 'underlined',
         columnDropStyle: 'plain',
     },
+    opal: {
+        buttonStyle: 'quartz',
+        checkboxStyle: 'default',
+        colorScheme: 'opalVariable',
+        iconSet: 'quartzRegular',
+        tabStyle: 'quartz',
+        inputStyle: 'bordered',
+        columnDropStyle: 'bordered',
+    },
 };
 
 class StaticCssThemeImpl implements _StaticCssThemeHooks {

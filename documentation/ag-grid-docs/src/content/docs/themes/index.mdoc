@@ -7,17 +7,17 @@ Built-in themes provide a starting point for theming your application.
 Themes are objects imported from the `ag-grid-community` package and provided to grid instances using the `theme` grid option.
 
 ```js
-import { themeBalham } from 'ag-grid-community';
+import { themeQuartz } from 'ag-grid-community';
 
 {% if isFramework("javascript") %}
 const gridOptions = {
-    theme: themeBalham,
+    theme: themeQuartz,
     ...
 }
 {% /if %}
 {% if isFramework("react") %}
 <AgGridReact
-    theme={themeBalham}
+    theme={themeQuartz}
     ...
 />
 {% /if %}
@@ -31,7 +31,7 @@ const gridOptions = {
 // in component setup hook
 setup() {
     return {
-        theme: themeBalham,
+        theme: themeQuartz,
     };
 }
 {% /if %}
@@ -42,20 +42,30 @@ setup() {
 />
 
 // in component class
-public theme = themeBalham;
+public theme = themeQuartz;
 {% /if %}
 ```
 
 ## Built-in Themes
 
 - Quartz - Our default theme, with high contrast and generous padding. Will use the IBM Plex Sans font if available**⁺**.
-- Balham - A more traditional theme modelled after a spreadsheet application.
 - Material - A theme designed according to Google's [Material v2](https://m2.material.io/) design system. This theme looks great for simple applications with lots of white space, and is the obvious choice if the rest of your application uses Material Design. Will use the Google Roboto font if available**⁺**.
-- Alpine - The default theme before Quartz. We recommend quartz for new projects; this theme is intended to ease migration to the Theming API for applications already using Alpine.
+- Opal - Our most accessible theme. It goes beyond the minimum requirements of WCAG AA, with stronger contrast, more visible borders and focus indicators and a highly legible font.
 
 **⁺** You can load these fonts yourself or pass the `loadThemeGoogleFonts` grid option to load them from Google's CDN. See [Customising Fonts](./theming-fonts/) for more information.
 
 {% gridExampleRunner title="Built-in themes" name="built-in-themes" /%}
+
+### Older Themes
+
+We do not recommend these themes for new applications. They exist to ease [migration to the Theming API](./theming-migration/) for applications using legacy themes.
+
+In particular, new applications wanting a more compact grid should start with the default theme and [adjust the spacing](./theming-compactness/).
+
+- Balham - A more traditional theme modelled after a spreadsheet application
+- Alpine - The default theme before Quartz
+
+{% gridExampleRunner title="Older themes" name="older-themes" /%}
 
 ## Customising Built-in Themes
 

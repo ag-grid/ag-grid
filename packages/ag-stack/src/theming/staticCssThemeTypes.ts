@@ -1,4 +1,4 @@
-export type StaticCssThemeName = 'quartz' | 'alpine' | 'balham' | 'material';
+export type StaticCssThemeName = 'quartz' | 'alpine' | 'balham' | 'material' | 'opal';
 
 /**
  * Options for `staticCssTheme`. Each part option names a Theming API part without its feature prefix,
@@ -12,7 +12,17 @@ export interface StaticCssThemeOptions {
     theme?: StaticCssThemeName;
     buttonStyle?: 'base' | 'quartz' | 'alpine' | 'balham';
     checkboxStyle?: 'default';
-    colorScheme?: 'variable' | 'light' | 'lightCold' | 'lightWarm' | 'dark' | 'darkBlue' | 'darkWarm';
+    colorScheme?:
+        | 'variable'
+        | 'light'
+        | 'lightCold'
+        | 'lightWarm'
+        | 'dark'
+        | 'darkBlue'
+        | 'darkWarm'
+        | 'opalVariable'
+        | 'opalLight'
+        | 'opalDark';
     columnDropStyle?: 'bordered' | 'plain';
     /** Icon sets other than `'quartzRegular'` need their CSS file loading, e.g. `icon-set-quartz-light.css` for `'quartzLight'`. */
     iconSet?: 'quartzRegular' | 'quartzLight' | 'quartzBold' | 'alpine' | 'balham' | 'material';

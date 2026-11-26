@@ -3,9 +3,8 @@ import {
     ModuleRegistry,
     createGrid,
     enableDevValidations,
-    themeAlpine,
-    themeBalham,
     themeMaterial,
+    themeOpal,
     themeQuartz,
 } from 'ag-grid-community';
 import { AllEnterpriseModule } from 'ag-grid-enterprise';
@@ -20,8 +19,7 @@ ModuleRegistry.registerModules([AllEnterpriseModule]);
 const themes: Record<string, Theme> = {
     quartz: themeQuartz,
     material: themeMaterial,
-    balham: themeBalham,
-    alpine: themeAlpine,
+    opal: themeOpal,
 };
 const theme = themeQuartz;
 

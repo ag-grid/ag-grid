@@ -48,6 +48,7 @@ const THEMES: Record<StaticCssThemeName, Theme> = {
     alpine: grid.themeAlpine,
     balham: grid.themeBalham,
     material: grid.themeMaterial,
+    opal: grid.themeOpal,
 };
 const themeNames = Object.keys(THEMES) as StaticCssThemeName[];
 const themeClass = (name: StaticCssThemeName) => `ag-theme-${name}`;

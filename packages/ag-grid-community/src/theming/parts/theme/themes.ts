@@ -21,7 +21,7 @@ import {
 } from '../button-style/button-styles';
 import type { CheckboxStyleParams } from '../checkbox-style/checkbox-styles';
 import { checkboxStyleDefault } from '../checkbox-style/checkbox-styles';
-import { colorSchemeVariable } from '../color-scheme/color-schemes';
+import { colorSchemeOpalVariable, colorSchemeVariable, opalSeparatorColor } from '../color-scheme/color-schemes';
 import { columnDropStyleBordered, columnDropStylePlain } from '../column-drop-style/column-drop-styles';
 import { iconSetBalham } from '../icon-set/balham/icon-set-balham';
 import { iconSetAlpine, iconSetMaterial, iconSetQuartzRegular } from '../icon-set/icon-sets';
@@ -65,6 +65,77 @@ const makeThemeQuartzTreeShakeable = () =>
 export const themeQuartz: Theme<ThemeDefaultParams> =
     /*#__PURE__*/
     makeThemeQuartzTreeShakeable();
+
+const opalBorderWidth = 2;
+
+const opalBorderRadius = 0;
+
+const themeOpalParams = () => ({
+    fontFamily: [{ googleFont: 'Atkinson Hyperlegible Next' }, ...defaultFontFamily()],
+    fontSize: 16,
+    iconSize: 18,
+    headerFontWeight: 500,
+    headerFontSize: 14,
+    statusBarLabelFontWeight: 400,
+    statusBarValueFontWeight: 600,
+    rowVerticalPaddingScale: 30 / 26,
+    headerVerticalPaddingScale: 36 / 32,
+    listItemHeight: { calc: 'max(iconSize, dataFontSize) + widgetVerticalSpacing + 4px' },
+    inputHeight: { calc: 'max(iconSize, fontSize) + spacing * 2 + 4px' },
+    pickerFieldHeight: { calc: 'max(iconSize, fontSize) + spacing * 2 + 4px' },
+    buttonVerticalPadding: { calc: 'spacing + 2px' },
+    tabTopPadding: { calc: 'spacing + 2px' },
+    tabBottomPadding: { calc: 'spacing + 2px' },
+    toggleButtonHeight: 22,
+    toggleButtonWidth: 32,
+    columnDragIndicatorWidth: 3,
+    noteIndicatorSize: 12,
+    checkboxBorderWidth: opalBorderWidth,
+    tabSelectedUnderlineWidth: 3,
+    sideButtonSelectedUnderlineWidth: 3,
+    focusShadow: { spread: 3, color: { ref: 'accentColor', mix: 0.75 } },
+    focusErrorShadow: { spread: 3, color: { ref: 'invalidColor', mix: 0.75 } },
+    selectCellBorder: { width: opalBorderWidth, color: opalSeparatorColor.primary },
+    columnDropCellBorder: { width: opalBorderWidth, color: opalSeparatorColor.primary },
+    inputBorder: { width: opalBorderWidth, color: opalSeparatorColor.primary },
+    inputFocusBorder: { width: opalBorderWidth, color: opalSeparatorColor.primary },
+    inputInvalidBorder: { width: opalBorderWidth, color: { ref: 'invalidColor' } },
+    inputDisabledBorder: { width: opalBorderWidth, color: foregroundMix(0.2) },
+    pickerButtonBorder: { ref: 'inputBorder' },
+    buttonBorder: { width: opalBorderWidth, color: opalSeparatorColor.primary },
+    buttonActiveBorder: { width: opalBorderWidth, color: accentColor },
+    dragAndDropImageBorder: { width: opalBorderWidth, color: opalSeparatorColor.primary },
+    dragAndDropImageNotAllowedBorder: { width: opalBorderWidth, color: { ref: 'invalidColor' } },
+    rangeSelectionBorderWidth: opalBorderWidth,
+    rowBorder: { color: opalSeparatorColor.tertiary },
+    menuBorder: { color: { ref: 'borderColor' } },
+    dialogBorder: { color: { ref: 'borderColor' } },
+    headerRowBorder: { color: { ref: 'borderColor' } },
+    footerRowBorder: { color: { ref: 'borderColor' } },
+    pinnedColumnBorder: { color: { ref: 'borderColor' } },
+    sidePanelBorder: { color: { ref: 'borderColor' } },
+    sideButtonSelectedBorder: { color: { ref: 'borderColor' } },
+    borderRadius: opalBorderRadius,
+    wrapperBorderRadius: opalBorderRadius,
+    iconButtonBorderRadius: opalBorderRadius,
+    colorPickerTrackBorderRadius: opalBorderRadius,
+    colorPickerColorBorderRadius: opalBorderRadius,
+});
+
+const makeThemeOpalTreeShakeable = () =>
+    createTheme()
+        .withPart(buttonStyleQuartz)
+        .withPart(checkboxStyleDefault)
+        .withPart(colorSchemeOpalVariable)
+        .withPart(iconSetQuartzRegular)
+        .withPart(tabStyleQuartz)
+        .withPart(inputStyleBordered)
+        .withPart(columnDropStyleBordered)
+        .withParams({ ...themeQuartzParams(), ...themeOpalParams() });
+
+export const themeOpal: Theme<ThemeDefaultParams> =
+    /*#__PURE__*/
+    makeThemeOpalTreeShakeable();
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export const themeAlpineParams = () => ({
