@@ -170,7 +170,7 @@ export class AgInputTextField<
     private createClearButton(): void {
         const eClearButton = _createAgElement<HTMLButtonElement>({
             tag: 'button',
-            cls: 'ag-input-field-clear-button',
+            cls: 'ag-button ag-input-field-clear-button',
             attrs: { type: 'button' },
         });
 

@@ -636,6 +636,11 @@ export interface CoreParams extends SharedThemeParams {
     sideButtonSelectedUnderlineWidth: LengthValue;
 
     /**
+     * Distance the focus ring of the selected tab in the sidebar is inset from the underline side, so that the underline doesn't cover it. Themes with a visible underline set this to the underline width.
+     */
+    sideButtonSelectedFocusUnderlineInset: LengthValue;
+
+    /**
      * Color of the underline below the selected tab in the sidebar, or 'transparent' to disable the underline effect
      */
     sideButtonSelectedUnderlineColor: ColorValue;
@@ -942,6 +947,7 @@ export const coreDefaults: Readonly<Omit<CoreParams, keyof SharedThemeParams>> =
     },
     sideButtonBarTopPadding: 0,
     sideButtonSelectedUnderlineWidth: 2,
+    sideButtonSelectedFocusUnderlineInset: 0,
     sideButtonSelectedUnderlineColor: 'transparent',
     sideButtonSelectedUnderlineTransitionDuration: 0,
     sideButtonBackgroundColor: 'transparent',

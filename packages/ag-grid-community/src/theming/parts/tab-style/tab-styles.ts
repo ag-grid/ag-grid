@@ -86,6 +86,11 @@ export type TabStyleParams = {
     tabSelectedUnderlineWidth: LengthValue;
 
     /**
+     * Distance the focus ring of the selected tab is inset from the underline side, so that the underline doesn't cover it. Tab styles with a visible underline set this to the underline width.
+     */
+    tabSelectedFocusUnderlineInset: LengthValue;
+
+    /**
      * Spacing between tabs
      */
     tabSpacing: LengthValue;
@@ -138,6 +143,7 @@ const baseParams: TabStyleParams = {
     tabSelectedBorderColor: 'transparent',
     tabSelectedUnderlineColor: 'transparent',
     tabSelectedUnderlineWidth: 0,
+    tabSelectedFocusUnderlineInset: 0,
     tabSelectedUnderlineTransitionDuration: 0,
     tabBarBorder: false,
 };
@@ -197,6 +203,7 @@ const makeTabStyleMaterialTreeShakeable = () =>
                 ref: 'primaryColor',
             },
             tabSelectedUnderlineWidth: 2,
+            tabSelectedFocusUnderlineInset: { ref: 'tabSelectedUnderlineWidth' },
             tabSelectedUnderlineTransitionDuration: 0,
         },
         css: tabStyleBaseCSS,
@@ -220,6 +227,7 @@ const makeTabStyleAlpineTreeShakeable = () =>
             tabSelectedTextColor: accentColor,
             tabSelectedUnderlineColor: accentColor,
             tabSelectedUnderlineWidth: 2,
+            tabSelectedFocusUnderlineInset: { ref: 'tabSelectedUnderlineWidth' },
             tabSelectedUnderlineTransitionDuration: '0.3s',
         },
         css: tabStyleBaseCSS,

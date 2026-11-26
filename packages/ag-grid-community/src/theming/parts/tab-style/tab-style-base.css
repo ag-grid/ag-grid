@@ -24,6 +24,7 @@
     background-color: unset;
     cursor: pointer;
     padding: 0;
+    border-radius: var(--ag-icon-button-border-radius);
 }
 
 .ag-tab {
@@ -78,4 +79,17 @@
 
 .ag-tab.ag-tab-selected::after {
     opacity: 1;
+}
+
+/* the selected underline is painted over the tab, so the ring is drawn inset past it */
+.ag-tab.ag-tab-selected:focus-visible {
+    box-shadow: none;
+}
+
+.ag-tab.ag-tab-selected:where(:focus-visible)::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 var(--ag-tab-selected-focus-underline-inset);
+    box-shadow: inset var(--ag-focus-shadow);
+    pointer-events: none;
 }

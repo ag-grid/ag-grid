@@ -306,7 +306,7 @@
     border: 0;
     background-color: unset;
     padding: 0 2px;
-    border-radius: 1px;
+    border-radius: var(--ag-icon-button-border-radius);
 }
 
 .ag-chart-data-column-drag-handle {
