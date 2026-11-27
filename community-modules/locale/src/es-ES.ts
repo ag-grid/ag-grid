@@ -903,8 +903,6 @@ export const AG_GRID_LOCALE_ES_ES = {
     ariaDropZoneColumnRemoveInstruction: 'presione DELETE para eliminar',
     ariaDropZoneColumnInstructionSeparator: ', ',
 
-    // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
-    ariaDropZoneColumnComponentAggFuncSeparator: ' de ',
     ariaDropZoneColumnComponentSortAscending: 'ascendente',
     ariaDropZoneColumnComponentSortDescending: 'descendente',
     ariaDropZoneColumnComponentSortAbsoluteAscending: 'ascendente absoluto',

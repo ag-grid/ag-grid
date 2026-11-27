@@ -897,8 +897,6 @@ export const AG_GRID_LOCALE_ZH_CN = {
     ariaDropZoneColumnRemoveInstruction: '按 DELETE 键移除',
     ariaDropZoneColumnInstructionSeparator: '，',
 
-    // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
-    ariaDropZoneColumnComponentAggFuncSeparator: ' 的 ',
     ariaDropZoneColumnComponentSortAscending: '升序',
     ariaDropZoneColumnComponentSortDescending: '降序',
     ariaDropZoneColumnComponentSortAbsoluteAscending: '绝对升序',

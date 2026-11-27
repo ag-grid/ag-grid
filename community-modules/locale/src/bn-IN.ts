@@ -913,8 +913,6 @@ export const AG_GRID_LOCALE_BN_IN = {
     ariaDropZoneColumnMenuInstruction: 'মেনু খুলতে ALT+DOWN চাপুন',
     ariaDropZoneColumnRemoveInstruction: 'সরাতে DELETE চাপুন',
     ariaDropZoneColumnInstructionSeparator: ', ',
-    // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
-    ariaDropZoneColumnComponentAggFuncSeparator: ' এর ',
     ariaDropZoneColumnComponentSortAscending: 'ঊর্ধ্বক্রম',
     ariaDropZoneColumnComponentSortDescending: 'নিম্নক্রম',
     ariaDropZoneColumnComponentSortAbsoluteAscending: 'অ্যাবসোলিউট ঊর্ধ্বক্রম',

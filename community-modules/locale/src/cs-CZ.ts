@@ -899,8 +899,6 @@ export const AG_GRID_LOCALE_CS_CZ = {
     ariaDropZoneColumnRemoveInstruction: 'stiskněte DELETE pro odstranění',
     ariaDropZoneColumnInstructionSeparator: ', ',
 
-    // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
-    ariaDropZoneColumnComponentAggFuncSeparator: ' z ',
     ariaDropZoneColumnComponentSortAscending: 'vzestupně',
     ariaDropZoneColumnComponentSortDescending: 'sestupně',
     ariaDropZoneColumnComponentSortAbsoluteAscending: 'absolutně stoupající',

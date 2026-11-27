@@ -897,8 +897,6 @@ export const AG_GRID_LOCALE_AR_EG = {
     ariaDropZoneColumnRemoveInstruction: 'اضغط على DELETE للإزالة',
     ariaDropZoneColumnInstructionSeparator: '، ',
 
-    // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
-    ariaDropZoneColumnComponentAggFuncSeparator: ' من ',
     ariaDropZoneColumnComponentSortAscending: 'تصاعدي',
     ariaDropZoneColumnComponentSortDescending: 'تنازلي',
     ariaDropZoneColumnComponentSortAbsoluteAscending: 'تصاعدي مطلق',

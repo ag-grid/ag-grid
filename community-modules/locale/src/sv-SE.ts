@@ -902,8 +902,6 @@ export const AG_GRID_LOCALE_SV_SE = {
     ariaDropZoneColumnRemoveInstruction: 'tryck på DELETE för att ta bort',
     ariaDropZoneColumnInstructionSeparator: ', ',
 
-    // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
-    ariaDropZoneColumnComponentAggFuncSeparator: ' av ',
     ariaDropZoneColumnComponentSortAscending: 'stigande',
     ariaDropZoneColumnComponentSortDescending: 'fallande',
     ariaDropZoneColumnComponentSortAbsoluteAscending: 'absolut stigande',

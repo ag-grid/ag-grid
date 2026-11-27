@@ -901,8 +901,6 @@ export const AG_GRID_LOCALE_NL_NL = {
     ariaDropZoneColumnRemoveInstruction: 'druk op DELETE om te verwijderen',
     ariaDropZoneColumnInstructionSeparator: ', ',
 
-    // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
-    ariaDropZoneColumnComponentAggFuncSeparator: ' of ',
     ariaDropZoneColumnComponentSortAscending: 'oplopend',
     ariaDropZoneColumnComponentSortDescending: 'aflopend',
     ariaDropZoneColumnComponentSortAbsoluteAscending: 'absoluut oplopend',

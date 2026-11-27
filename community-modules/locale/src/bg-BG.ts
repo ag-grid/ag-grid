@@ -902,8 +902,6 @@ export const AG_GRID_LOCALE_BG_BG = {
     ariaDropZoneColumnRemoveInstruction: 'натиснете DELETE, за да премахнете',
     ariaDropZoneColumnInstructionSeparator: ', ',
 
-    // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
-    ariaDropZoneColumnComponentAggFuncSeparator: ' от ',
     ariaDropZoneColumnComponentSortAscending: 'възходящо',
     ariaDropZoneColumnComponentSortDescending: 'низходящо',
     ariaDropZoneColumnComponentSortAbsoluteAscending: '„абсолютно възходящо“',

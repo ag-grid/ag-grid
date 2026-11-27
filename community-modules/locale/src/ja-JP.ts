@@ -898,8 +898,6 @@ export const AG_GRID_LOCALE_JA_JP = {
     ariaDropZoneColumnRemoveInstruction: '削除するには DELETE を押してください',
     ariaDropZoneColumnInstructionSeparator: '、',
 
-    // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
-    ariaDropZoneColumnComponentAggFuncSeparator: ' の ',
     ariaDropZoneColumnComponentSortAscending: '昇順',
     ariaDropZoneColumnComponentSortDescending: '降順',
     ariaDropZoneColumnComponentSortAbsoluteAscending: '「絶対昇順」',

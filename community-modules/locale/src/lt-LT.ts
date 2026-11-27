@@ -917,8 +917,6 @@ export const AG_GRID_LOCALE_LT_LT = {
     ariaDropZoneColumnMenuInstruction: 'spauskite ALT+DOWN, kad atidarytumėte meniu',
     ariaDropZoneColumnRemoveInstruction: 'spauskite DELETE, kad pašalintumėte',
     ariaDropZoneColumnInstructionSeparator: ', ',
-    // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
-    ariaDropZoneColumnComponentAggFuncSeparator: ' iš ',
     ariaDropZoneColumnComponentSortAscending: 'didėjančiai',
     ariaDropZoneColumnComponentSortDescending: 'mažėjančiai',
     ariaDropZoneColumnComponentSortAbsoluteAscending: 'absoliučiai didėjančiai',

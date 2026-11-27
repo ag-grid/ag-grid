@@ -917,8 +917,6 @@ export const AG_GRID_LOCALE_MS_MY = {
     ariaDropZoneColumnMenuInstruction: 'tekan ALT+DOWN untuk membuka menu',
     ariaDropZoneColumnRemoveInstruction: 'tekan DELETE untuk membuang',
     ariaDropZoneColumnInstructionSeparator: ', ',
-    // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
-    ariaDropZoneColumnComponentAggFuncSeparator: ' bagi ',
     ariaDropZoneColumnComponentSortAscending: 'menaik',
     ariaDropZoneColumnComponentSortDescending: 'menurun',
     ariaDropZoneColumnComponentSortAbsoluteAscending: 'mutlak menaik',

@@ -902,8 +902,6 @@ export const AG_GRID_LOCALE_TR_TR = {
     ariaDropZoneColumnRemoveInstruction: 'kaldırmak için DELETE tuşuna basın',
     ariaDropZoneColumnInstructionSeparator: ', ',
 
-    // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
-    ariaDropZoneColumnComponentAggFuncSeparator: ' of ',
     ariaDropZoneColumnComponentSortAscending: 'artan',
     ariaDropZoneColumnComponentSortDescending: 'azalan',
     ariaDropZoneColumnComponentSortAbsoluteAscending: 'mutlak artan',

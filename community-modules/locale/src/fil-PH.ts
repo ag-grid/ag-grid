@@ -921,8 +921,6 @@ export const AG_GRID_LOCALE_FIL_PH = {
     ariaDropZoneColumnMenuInstruction: 'pindutin ang ALT+DOWN para buksan ang menu',
     ariaDropZoneColumnRemoveInstruction: 'pindutin ang DELETE para alisin',
     ariaDropZoneColumnInstructionSeparator: ', ',
-    // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
-    ariaDropZoneColumnComponentAggFuncSeparator: ' ng ',
     ariaDropZoneColumnComponentSortAscending: 'pataas',
     ariaDropZoneColumnComponentSortDescending: 'pababa',
     ariaDropZoneColumnComponentSortAbsoluteAscending: 'absolute pataas',

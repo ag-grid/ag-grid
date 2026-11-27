@@ -906,8 +906,6 @@ export const AG_GRID_LOCALE_HU_HU = {
     ariaDropZoneColumnRemoveInstruction: 'nyomja meg a DELETE-t, hogy eltávolítsa',
     ariaDropZoneColumnInstructionSeparator: ', ',
 
-    // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
-    ariaDropZoneColumnComponentAggFuncSeparator: ' közül ',
     ariaDropZoneColumnComponentSortAscending: 'növekvő',
     ariaDropZoneColumnComponentSortDescending: 'csökkenő',
     ariaDropZoneColumnComponentSortAbsoluteAscending: 'abszolút növekvő',

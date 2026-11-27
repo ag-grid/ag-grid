@@ -899,8 +899,6 @@ export const AG_GRID_LOCALE_VI_VN = {
     ariaDropZoneColumnRemoveInstruction: 'nhấn DELETE để xóa',
     ariaDropZoneColumnInstructionSeparator: ', ',
 
-    // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
-    ariaDropZoneColumnComponentAggFuncSeparator: ' của ',
     ariaDropZoneColumnComponentSortAscending: 'tăng dần',
     ariaDropZoneColumnComponentSortDescending: 'giảm dần',
     ariaDropZoneColumnComponentSortAbsoluteAscending: 'tăng dần tuyệt đối',

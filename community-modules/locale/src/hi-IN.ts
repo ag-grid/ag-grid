@@ -914,8 +914,6 @@ export const AG_GRID_LOCALE_HI_IN = {
     ariaDropZoneColumnMenuInstruction: 'मेनू खोलने के लिए ALT+DOWN दबाएं',
     ariaDropZoneColumnRemoveInstruction: 'हटाने के लिए DELETE दबाएं',
     ariaDropZoneColumnInstructionSeparator: ', ',
-    // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
-    ariaDropZoneColumnComponentAggFuncSeparator: ' का ',
     ariaDropZoneColumnComponentSortAscending: 'आरोही',
     ariaDropZoneColumnComponentSortDescending: 'अवरोही',
     ariaDropZoneColumnComponentSortAbsoluteAscending: 'एब्सोल्यूट आरोही',

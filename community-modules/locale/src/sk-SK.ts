@@ -899,8 +899,6 @@ export const AG_GRID_LOCALE_SK_SK = {
     ariaDropZoneColumnRemoveInstruction: 'stlačte DELETE pre odstránenie',
     ariaDropZoneColumnInstructionSeparator: ', ',
 
-    // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
-    ariaDropZoneColumnComponentAggFuncSeparator: ' z ',
     ariaDropZoneColumnComponentSortAscending: 'vzostupne',
     ariaDropZoneColumnComponentSortDescending: 'zostupne',
     ariaDropZoneColumnComponentSortAbsoluteAscending: 'absolútne vzostupne',
