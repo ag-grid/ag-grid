@@ -224,19 +224,12 @@ export class DropZoneColumnComp extends PillDragComp<AgColumn> {
     protected getAriaDisplayName(): string {
         const translate = this.getLocaleTextFunc();
 
-        const { name, aggFuncName } = this.getColumnAndAggFuncName();
-        const aggSeparator = translate('ariaDropZoneColumnComponentAggFuncSeparator', ' of ');
+        // WCAG 2.5.3 Label in Name: the accessible name must start with the visible text.
+        const label = this.isAggregationZone() ? this.getDisplayValue() : (this.displayName as string);
         const sortDirection = {
             asc: translate('ariaDropZoneColumnComponentSortAscending', 'ascending'),
             desc: translate('ariaDropZoneColumnComponentSortDescending', 'descending'),
         };
-        // Built from the existing separator so a localeText without this key reads as before.
-        const label = aggFuncName
-            ? _translateTokens(translate, 'ariaDropZoneColumnAggFunc', `\${aggFunc}${aggSeparator}\${column}`, {
-                  aggFunc: aggFuncName,
-                  column: name,
-              })
-            : name;
         const columnSort = this.isSortOnClick() ? this.getSortDirection() : null;
         const sort = columnSort ? sortDirection[columnSort] : null;
         return sort
