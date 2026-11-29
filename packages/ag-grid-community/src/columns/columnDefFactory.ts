@@ -43,6 +43,7 @@ export class ColumnDefFactory extends BeanStub implements NamedBean {
         if (!colModel.ready) {
             return undefined;
         }
+        this.beans.sortSvc.getSortedCols(); // the sort priority saved first, so the first read reports it
         const colDefColsList = colModel.colDefList;
         // Pivot primaries keep their pre-pivot `colsListIndex` (absent from the pivot `colsList`) — the order to report.
         colModel.ensureColsListIndex();

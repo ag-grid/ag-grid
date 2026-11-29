@@ -1,4 +1,4 @@
-import { getSortDefFromColDef } from '../columns/columnUtils';
+import { getSortDefFromColDef, getSortIndexFromColDef } from '../columns/columnUtils';
 import type { NamedBean } from '../context/bean';
 import { BeanStub } from '../context/beanStub';
 import type { AgColumn } from '../entities/agColumn';
@@ -138,14 +138,10 @@ export class SortService extends BeanStub implements NamedBean {
             targetIndex.set(lastSortIndexCol, nextIndex);
         }
 
-        // Apply only where changed — `setColSortIndex` fires a state event per call.
         const allCols = colModel.getAllCols();
         for (let i = 0, len = allCols.length; i < len; ++i) {
             const col = allCols[i];
-            const target = targetIndex.get(col) ?? null;
-            if ((col.sortIndex ?? null) !== target) {
-                this.setColSortIndex(col, target, source);
-            }
+            this.changeColSortIndex(col, targetIndex.get(col), source);
         }
     }
 
@@ -210,7 +206,8 @@ export class SortService extends BeanStub implements NamedBean {
         return { sortDef: getSortDefFromInput(sortingOrder[index]), index };
     }
 
-    private getSortedCols(): AgColumn[] {
+    /** Sorted cols by priority; loading them saves the priority of cols without a `sortIndex`. */
+    public getSortedCols(): AgColumn[] {
         return this.cols ?? this.loadSortedCols();
     }
 
@@ -239,8 +236,17 @@ export class SortService extends BeanStub implements NamedBean {
             }
             sorted.push(col);
         }
-        if (sorted.length > 1) {
+        const len = sorted.length;
+        if (len > 1) {
             sorted.sort(compareBySortIndex);
+            // the priority first resolved kept as sortIndex, after the ones before it, so a reorder cannot change it
+            for (let i = 0; i < len; ++i) {
+                const col = sorted[i];
+                if (col.sortIndex == null) {
+                    col.sortIndex = i === 0 ? 0 : Math.max(0, sorted[i - 1].sortIndex! + 1);
+                    col.setSortIndexSaved(true);
+                }
+            }
         }
 
         // Coupled mode interleaves each display group col with its source row-group cols (enterprise).
@@ -295,6 +301,7 @@ export class SortService extends BeanStub implements NamedBean {
                         descending: false,
                         absolute: false,
                         stringComparator: undefined,
+                        coupledToGroup: false,
                     });
                 }
             }
@@ -366,16 +373,12 @@ export class SortService extends BeanStub implements NamedBean {
     }
 
     public initCol(column: AgColumn): void {
-        const { sortIndex, initialSortIndex } = column.colDef;
-        const sortDef = getSortDefFromColDef(column.colDef);
+        const colDef = column.colDef;
+        const sortDef = getSortDefFromColDef(colDef);
         if (sortDef) {
             column.setSortDef(sortDef);
         }
-        // sortIndex wins over initialSortIndex; null/undefined leaves it unset.
-        const idx = sortIndex !== undefined ? sortIndex : initialSortIndex;
-        if (idx != null) {
-            column.sortIndex = idx;
-        }
+        column.sortIndex = getSortIndexFromColDef(colDef);
     }
 
     /** Update a column's sort from a sort def; `undefined` is a no-op. */
@@ -404,12 +407,30 @@ export class SortService extends BeanStub implements NamedBean {
             column.dispatchColEvent('sortChanged', source);
         }
         column.dispatchStateUpdatedEvent('sort', source);
+        if (prevSortDef?.direction && !sortDef.direction) {
+            // a removed sort takes its priority with it, so the column sorted again ranks last
+            this.changeColSortIndex(column, undefined, source);
+        }
     }
 
+    /** `null` and `undefined` clear the column's index, so its sort saves the next free priority. */
     public setColSortIndex(column: AgColumn, sortOrder: number | null | undefined, source: ColumnEventType): void {
-        column.sortIndex = sortOrder;
+        column.sortIndex = sortOrder ?? undefined;
+        column.setSortIndexSaved(false);
         this.invalidate();
         column.dispatchStateUpdatedEvent('sortIndex', source);
+    }
+
+    /** Reports a change from the index the events reported, a saved one counting as none, so its clear is silent. */
+    private changeColSortIndex(column: AgColumn, sortIndex: number | undefined, source: ColumnEventType): void {
+        const current = column.sortIndex;
+        const reported = current !== undefined && column.isSortIndexSaved() ? undefined : current;
+        if (reported !== sortIndex) {
+            this.setColSortIndex(column, sortIndex, source);
+        } else if (current !== sortIndex) {
+            column.sortIndex = undefined;
+            this.invalidate();
+        }
     }
 }
 
