@@ -1,11 +1,13 @@
 import { TestGridsManager } from 'ag-test-utils';
 import type { MockInstance } from 'vitest';
 
-import type { GridApi, IconName } from 'ag-grid-community';
 import { ClientSideRowModelModule, ValidationModule, enableDevValidations } from 'ag-grid-community';
+import { ColumnsToolPanelModule, SideBarModule } from 'ag-grid-enterprise';
 
 describe('deprecated icon keys', () => {
-    const gridsManager = new TestGridsManager({ modules: [ClientSideRowModelModule, ValidationModule] });
+    const gridsManager = new TestGridsManager({
+        modules: [ClientSideRowModelModule, ValidationModule, SideBarModule, ColumnsToolPanelModule],
+    });
     let warnSpy: MockInstance;
     let errorSpy: MockInstance;
 
@@ -42,11 +44,22 @@ describe('deprecated icon keys', () => {
         await vi.waitFor(() => expect(warnedText()).toContain(`error #${id} `));
     });
 
-    test('unknown icon suggestions never recommend a deprecated key', () => {
-        const api: GridApi = gridsManager.createGrid('g', { columnDefs: [{ field: 'a' }] });
-        const validation = (api.getAllGridColumns()![0] as any).beans.validation;
-        validation.validateIcon('smallDwn' as IconName);
-        expect(warnSpy.mock.calls.flat().join(' ')).toContain('warning #134');
+    test('unknown icon suggestions never recommend a deprecated key', async () => {
+        gridsManager.createGrid('g', {
+            columnDefs: [{ field: 'a' }],
+            sideBar: {
+                toolPanels: [
+                    {
+                        id: 'columns',
+                        labelDefault: 'Columns',
+                        labelKey: 'columns',
+                        iconKey: 'smallDwn',
+                        toolPanel: 'agColumnsToolPanel',
+                    },
+                ],
+            },
+        });
+        await vi.waitFor(() => expect(warnSpy.mock.calls.flat().join(' ')).toContain('warning #134'));
         expect(warnSpy.mock.calls.flat().join(' ')).not.toContain('smallDown');
     });
 });
