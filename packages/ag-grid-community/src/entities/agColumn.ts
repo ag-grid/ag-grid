@@ -41,6 +41,7 @@ import type {
     RefData,
     RowSpanFunc,
     RowSpanParams,
+    SortComparatorFn,
     ValueFormatterFunc,
     ValueGetterFunc,
 } from './colDef';
@@ -176,9 +177,11 @@ export class AgColumn<TValue = any>
     public rowSpan: RowSpanFunc<any, TValue> | undefined = undefined;
     /** Read per cell on calculated columns (`formulaService.ensureCellFormula`/`fetchRawValue`). */
     public calculatedExpression: string | undefined = undefined;
-    /** `colDef.comparator` is the user's rather than one the grid provides for the cell data type, so options
-     *  such as `sortMissingValues` do not apply to rows it compares. */
-    public userComparator = false;
+    /** The comparator the cell data type provides (`bigint`, `object`). A `colDef.comparator` that resolves to the
+     *  same function for a sort type is the grid's, so options such as `sortMissingValues` still apply. */
+    public dataTypeComparator: ColDef['comparator'] = undefined;
+    /** This column's `object` data type comparator, kept so it stays the same when the colDef is rebuilt. */
+    public objectComparator: SortComparatorFn | undefined = undefined;
 
     // ── Layout / display ── read during rendering and header layout (per column, per refresh).
     /** Current rendered width in px. Writes must go through `setActualWidth` for min/max clamping and flex ownership. */
@@ -321,6 +324,7 @@ export class AgColumn<TValue = any>
         source: ColumnEventType
     ): boolean {
         const oldColDef = this.colDef;
+        this.initDataTypeComparator(colDef);
         this.userProvidedColDef = userProvidedColDef;
         this.colDef = colDef;
         if (_mergedEqual(colDef, oldColDef)) {
@@ -402,6 +406,7 @@ export class AgColumn<TValue = any>
 
     // this is done after constructor as it uses gridOptionsService
     public postConstruct(): void {
+        this.initDataTypeComparator(this.colDef);
         this.initColDefHotFields();
         this.beans.showValuesAsSvc?.resolveColumn(this, true); // column creation — apply `initialShowValuesAs`
         this.initState();
@@ -608,6 +613,15 @@ export class AgColumn<TValue = any>
 
     /** Mirror the hot-path colDef fields onto the column so per-cell reads avoid a megamorphic colDef load.
      *  `field`/`fieldPath` are set by {@link initDotNotation} (they depend on `suppressFieldDotNotation`). */
+    /** Gives `colDef` the data type's comparator when it has none (the `object` data type leaves it to the column). */
+    private initDataTypeComparator(colDef: ColDef<any, TValue>): void {
+        const dataTypeComparator = this.beans.dataTypeSvc?.getDataTypeComparator(this, colDef);
+        this.dataTypeComparator = dataTypeComparator;
+        if (colDef.comparator === undefined && typeof dataTypeComparator === 'function') {
+            colDef.comparator = dataTypeComparator;
+        }
+    }
+
     private initColDefHotFields(): void {
         const colDef = this.colDef;
         this.valueGetter = colDef.valueGetter;
@@ -620,7 +634,6 @@ export class AgColumn<TValue = any>
         this.enableCellChangeFlash = colDef.enableCellChangeFlash;
         this.colSpan = colDef.colSpan;
         this.rowSpan = colDef.rowSpan;
-        this.userComparator = this.beans.dataTypeSvc?.isUserComparator(this) ?? colDef.comparator != null;
         this.initCalculatedColumnState(colDef);
     }
 

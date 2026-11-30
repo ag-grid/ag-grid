@@ -137,6 +137,66 @@ describe('Sorting missing values and NaN', () => {
             expect(sortedLabels(api, 'value', 'desc')).toEqual(['10', '2', '-5', 'null', 'undefined']);
         });
 
+        test('applies to the built-in bigint comparator of a sort type the user comparator does not set', () => {
+            const absolute = vi.fn(() => 0);
+            const api = createGrid('bigint-partial-comparator', {
+                columnDefs: valueColumn('last', { cellDataType: 'bigint', comparator: { absolute } }),
+                rowData: [BigInt(10), null, BigInt(-5), undefined, BigInt(2)].map(row),
+            });
+
+            expect(sortedLabels(api, 'value', 'asc')).toEqual(['-5', '2', '10', 'null', 'undefined']);
+            expect(absolute).not.toHaveBeenCalled();
+        });
+
+        test('applies to the built-in object comparator, also after setting the colDefs from getColumnDefs', () => {
+            const api = createGrid('object-round-trip', {
+                columnDefs: valueColumn('last', {
+                    cellDataType: 'object',
+                    valueFormatter: (params) => params.value?.name ?? '',
+                }),
+                rowData: [
+                    { value: { name: 'b' }, label: 'b' },
+                    { value: null, label: 'null' },
+                    { value: { name: 'a' }, label: 'a' },
+                ],
+            });
+
+            expect(sortedLabels(api, 'value', 'asc')).toEqual(['a', 'b', 'null']);
+
+            api.setGridOption(
+                'columnDefs',
+                api.getColumnDefs()!.map((colDef) => ({ ...colDef, headerName: `${(colDef as ColDef).field}!` }))
+            );
+            expect(sortedLabels(api, 'value', 'asc')).toEqual(['a', 'b', 'null']);
+        });
+
+        test('is not used with the comparator of an auto group column with the object data type', () => {
+            const comparator = vi.fn((a: any, b: any) => (a?.n ?? -Infinity) - (b?.n ?? -Infinity));
+            const api = createGrid('auto-group-object-comparator', {
+                columnDefs: [{ field: 'label' }],
+                autoGroupColumnDef: {
+                    field: 'value',
+                    cellDataType: 'object',
+                    valueFormatter: (params) => (params.value?.n ?? '').toString(),
+                    comparator,
+                    sortMissingValues: 'last',
+                },
+                treeData: true,
+                getDataPath: (data) => data.path,
+                rowData: [
+                    { path: ['A'], value: { n: 2 } },
+                    { path: ['B'], value: null },
+                    { path: ['C'], value: { n: 1 } },
+                ],
+            });
+
+            api.applyColumnState({ state: [{ colId: 'ag-Grid-AutoColumn', sort: 'asc' }] });
+            const keys: string[] = [];
+            api.forEachNodeAfterFilterAndSort((node) => keys.push(node.key!));
+            expect(keys).toEqual(['B', 'C', 'A']);
+            expect(comparator).toHaveBeenCalled();
+        });
+
         test('places the blanks row group last when set on the row group column', async () => {
             const api = createGrid('row-group-blanks', {
                 columnDefs: [
