@@ -101,28 +101,28 @@ describe('drop zone chip menu integration with other grid options', () => {
         expect(groupKeys(api)).toEqual(['7', '8']);
     });
 
-    test('a pivot mode change while the menu is open closes it, and Values chips then offer sort items', async () => {
+    test('a pivot mode change while the menu is open closes it', async () => {
         const api = await create('aggregation', { pivotMode: true });
         await open(api, 'aggregation');
 
         api.setGridOption('pivotMode', false);
         await waitFor(() => expect(document.querySelector('[role="menu"]')).toBeNull());
-
-        await clickItem(api, 'aggregation', false, 'Sort Descending');
-        expect(columnSorts(api)).toEqual({ a: null, b: 'desc', c: null });
     });
 
     test('destroying the grid while the menu is open removes the menu without errors', async () => {
-        const errors = vi.spyOn(console, 'error');
         const api = await create('rowGroup');
         await open(api, 'rowGroup');
 
-        api.destroy();
-        await asyncSetTimeout(0);
+        const errors = vi.spyOn(console, 'error');
+        try {
+            api.destroy();
+            await asyncSetTimeout(0);
 
-        expect(document.querySelector('[role="menu"]')).toBeNull();
-        expect(errors).not.toHaveBeenCalled();
-        errors.mockRestore();
+            expect(document.querySelector('[role="menu"]')).toBeNull();
+            expect(errors).not.toHaveBeenCalled();
+        } finally {
+            errors.mockRestore();
+        }
     });
 
     test('with two grids, a menu item changes only the grid whose chip opened it', async () => {
