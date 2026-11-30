@@ -125,16 +125,14 @@ export function createChipMenuItemDefs(
 }
 
 function getSortItems(params: ChipMenuParams): DefaultColumnDropZoneMenuItem[] {
-    const { beans, column, sortDirection } = params;
-    if (
-        !beans.sortSvc ||
-        !column.isSortable() ||
-        !_isSortTypeAvailable(column, 'default') ||
-        isSortSuppressed(params)
-    ) {
+    const { beans, column, zone, sortDirection } = params;
+    if (!beans.sortSvc || !column.isSortable() || isSortSuppressed(params)) {
         return [];
     }
-    return sortDirection ? ['sortAscending', 'sortDescending', 'sortUnSort'] : ['sortAscending', 'sortDescending'];
+    // A pivot sort has no sort type, and clearing a sort works whatever its type.
+    const directionItems: DefaultColumnDropZoneMenuItem[] =
+        zone === 'pivot' || _isSortTypeAvailable(column, 'default') ? ['sortAscending', 'sortDescending'] : [];
+    return sortDirection ? [...directionItems, 'sortUnSort'] : directionItems;
 }
 
 function getMoveToItems(params: ChipMenuParams): DefaultColumnDropZoneMenuItem[] {

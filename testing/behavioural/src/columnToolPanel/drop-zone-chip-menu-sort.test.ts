@@ -2,7 +2,7 @@ import { getByRole, waitFor } from '@testing-library/dom';
 import userEvent from '@testing-library/user-event';
 import { asyncSetTimeout } from 'ag-test-utils';
 
-import type { GridApi, GridOptions } from 'ag-grid-community';
+import type { ColDef, GridApi, GridOptions } from 'ag-grid-community';
 import { getGridElement } from 'ag-grid-community';
 
 import type { Zone } from './dropZoneMoveMenuHarness';
@@ -126,6 +126,36 @@ describe('drop zone chip menu sort items', () => {
         const menu = await open(api, chipZone, false, name);
         expect(sortEntries(menu)).toEqual([]);
         expect(getByRole(menu, 'menuitem', { name: 'Remove Field' })).toBeTruthy();
+    });
+
+    // An unset `sort` or `initialSort` also offers the default sort type.
+    const absoluteOnlyColDef: ColDef = {
+        sort: null,
+        initialSort: null,
+        sortingOrder: [{ type: 'absolute', direction: 'asc' }, { type: 'absolute', direction: 'desc' }, null],
+    };
+
+    test.each<Zone>(['rowGroup', 'aggregation'])(
+        '$0 chip of an absolute-only column offers only Clear Sort, once sorted',
+        async (zone) => {
+            const api = await create(zone, { defaultColDef: absoluteOnlyColDef });
+            expect(sortEntries(await open(api, zone))).toEqual([]);
+            await userEvent.keyboard('{Escape}');
+
+            api.applyColumnState({ state: [{ colId: 'b', sort: 'desc', sortType: 'absolute' }] });
+            expect(sortEntries(await open(api, zone))).toEqual(['Clear Sort']);
+            await userEvent.click(getByRole(getGridElement(api) as HTMLElement, 'menuitem', { name: 'Clear Sort' }));
+            expect(columnSorts(api, 'sort')).toEqual({ a: null, b: null, c: null });
+        }
+    );
+
+    test('Column Labels chip of an absolute-only column sets the pivot sort', async () => {
+        const api = await create('pivot', { rowData: pivotRowData, defaultColDef: absoluteOnlyColDef });
+
+        expect(sortEntries(await open(api, 'pivot'))).toEqual(SORT_ITEMS);
+        await userEvent.click(getByRole(getGridElement(api) as HTMLElement, 'menuitem', { name: 'Sort Descending' }));
+        expect(columnSorts(api, 'pivotSort').b).toBe('desc');
+        expect(pivotKeyOrder(api)).toEqual(['9', '5', '2']);
     });
 
     test('deferred Sort Descending updates the chip and applies on Apply', async () => {
