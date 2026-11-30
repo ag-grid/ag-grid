@@ -22,7 +22,7 @@ import { createHeaderMenuSource } from '../../headerUtils';
 import type { IAbstractHeaderCellComp } from '../abstractCell/abstractHeaderCellCtrl';
 import { AbstractHeaderCellCtrl } from '../abstractCell/abstractHeaderCellCtrl';
 import { _getHeaderClassesFromColDef } from '../cssClassApplier';
-import type { IHeaderGroupComp, IHeaderGroupParams } from './agColumnGroupHeader';
+import type { AgColumnGroupHeader, IHeaderGroupComp, IHeaderGroupParams } from './agColumnGroupHeader';
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export interface IHeaderGroupCellComp extends IAbstractHeaderCellComp {
@@ -61,6 +61,7 @@ export class HeaderGroupCellCtrl extends AbstractHeaderCellCtrl<
 > {
     private expandable: boolean;
     private displayName: string | null;
+    private userCompDetails: UserCompDetails | undefined;
     private tooltipFeature: TooltipFeature | undefined;
     /** Tooltip supplied by a custom header component via `setTooltip`. */
     private componentTooltip: ComponentTooltip = {};
@@ -102,7 +103,7 @@ export class HeaderGroupCellCtrl extends AbstractHeaderCellCtrl<
             compBean,
         });
 
-        this.setupUserComp();
+        this.setupUserComp(_getHeaderGroupCompDetails(this.beans.userCompFactory, this.createUserCompParams()));
         this.addHeaderMouseListeners(compBean, eHeaderCompWrapper);
 
         compBean.addManagedPropertyListener('groupHeaderHeight', this.refreshMaxHeaderHeight.bind(this));
@@ -141,6 +142,7 @@ export class HeaderGroupCellCtrl extends AbstractHeaderCellCtrl<
         compBean.addDestroyFunc(() => {
             this.headerCompGuard.invalidate();
             this.clearComponentTooltip();
+            this.userCompDetails = undefined;
             this.clearComponent();
         });
     }
@@ -308,19 +310,13 @@ export class HeaderGroupCellCtrl extends AbstractHeaderCellCtrl<
         });
     }
 
-    private setupUserComp(): void {
-        const compDetails = _getHeaderGroupCompDetails(this.beans.userCompFactory, this.createUserCompParams());
+    private setupUserComp(compDetails: UserCompDetails | undefined): void {
         if (compDetails) {
             // Adopting a new component supersedes every earlier claim; a kept component's claims stay live.
             this.headerCompGuard.supersede();
+            this.userCompDetails = compDetails;
             this.comp.setUserCompDetails(compDetails);
         }
-    }
-
-    /** Attempt an in-place refresh of the existing group header component; falls back to recreation. */
-    private attemptUserCompRefresh(): boolean {
-        const userComp = this.comp.getUserCompInstance();
-        return userComp?.refresh ? userComp.refresh(this.createUserCompParams()) : false;
     }
 
     private addHeaderMouseListeners(compBean: BeanStub, eHeaderCompWrapper: HTMLElement): void {
@@ -360,6 +356,20 @@ export class HeaderGroupCellCtrl extends AbstractHeaderCellCtrl<
         });
     }
 
+    public getTooltipTextElement(): HTMLElement | undefined {
+        const headerComp = this.comp?.getUserCompInstance();
+        const compDetails = this.userCompDetails;
+        if (
+            !compDetails ||
+            compDetails.componentFromFramework ||
+            compDetails.componentClass !== headerComp?.constructor ||
+            compDetails.params.innerHeaderGroupComponent
+        ) {
+            return undefined;
+        }
+        return (headerComp as AgColumnGroupHeader).getTooltipTextElement?.();
+    }
+
     private setupTooltip(): void {
         this.tooltipFeature = this.beans.tooltipSvc?.setupHeaderGroupTooltip(
             this,
@@ -396,6 +406,13 @@ export class HeaderGroupCellCtrl extends AbstractHeaderCellCtrl<
                     this.refreshDisplayName();
                 }
             },
+            // a headerValueGetter may read pivot mode
+            columnPivotModeChanged: () => {
+                if (this.displayName === this.beans.colNames.getDisplayNameForColumnGroup(this.column, 'header')) {
+                    return;
+                }
+                this.refreshDisplayName();
+            },
             // Toggle the edit highlight in place (no header component recreation).
             columnHeaderEditHighlightChanged: (event) => {
                 if (!event.groupId || event.groupId === groupId) {
@@ -415,10 +432,11 @@ export class HeaderGroupCellCtrl extends AbstractHeaderCellCtrl<
 
     private refreshDisplayName(): void {
         this.displayName = this.beans.colNames.getDisplayNameForColumnGroup(this.column, 'header');
-        // Prefer an in-place refresh of the existing component; only recreate if it can't refresh.
-        if (!this.attemptUserCompRefresh()) {
+        const compDetails = _getHeaderGroupCompDetails(this.beans.userCompFactory, this.createUserCompParams());
+        // refresh in place with the params init got; recreate only if it cannot
+        if (!compDetails || !this.comp.getUserCompInstance()?.refresh?.(compDetails.params)) {
             this.clearComponentTooltip();
-            this.setupUserComp();
+            this.setupUserComp(compDetails);
         }
         this.tooltipFeature?.refreshTooltip();
         this.refreshAnnouncement();

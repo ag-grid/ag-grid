@@ -1,12 +1,12 @@
-import { ALL_SEVERITIES, GridRows, TestGridsManager } from 'ag-test-utils';
+import { ALL_SEVERITIES, GridRows, TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
 
-import type { ColDef, GridApi, GridOptions } from 'ag-grid-community';
+import type { AccentedSortOptions, ColDef, GridApi, GridOptions } from 'ag-grid-community';
 import { ClientSideRowModelModule, enableDevValidations } from 'ag-grid-community';
-import { RowGroupingModule } from 'ag-grid-enterprise';
+import { RowGroupingModule, TreeDataModule } from 'ag-grid-enterprise';
 
 describe('accentedSort locale and collator options', () => {
     const gridMgr = new TestGridsManager({
-        modules: [ClientSideRowModelModule, RowGroupingModule],
+        modules: [ClientSideRowModelModule, RowGroupingModule, TreeDataModule],
     });
 
     afterEach(() => {
@@ -202,6 +202,154 @@ describe('accentedSort locale and collator options', () => {
         expect(displayed()).toEqual(['Anna', 'Ola', 'Zoe', 'Åsa', 'Örjan']);
     });
 
+    test('a new autoGroupColumnDef accentedSort refreshes no rows while nothing is sorted', async () => {
+        let sorts = 0;
+        let modelUpdates = 0;
+        const api = createGrid('accented-tree-unsorted', {
+            columnDefs: [{ field: 'v' }],
+            treeData: true,
+            getDataPath: (data) => data.path,
+            rowData: ['z', 'é', 'f', 'e'].map((key) => ({ path: [key], v: 1 })),
+            postSortRows: () => {
+                sorts++;
+            },
+            onModelUpdated: () => {
+                modelUpdates++;
+            },
+        });
+        const displayedAfter = async (action: () => void) => {
+            await asyncSetTimeout(0);
+            sorts = 0;
+            modelUpdates = 0;
+            action();
+            const keys: string[] = [];
+            api.forEachNodeAfterFilterAndSort((node) => keys.push(String(node.key)));
+            await asyncSetTimeout(0);
+            return { keys, sorts, modelUpdates };
+        };
+
+        expect(await displayedAfter(() => api.setGridOption('autoGroupColumnDef', { accentedSort: true }))).toEqual({
+            keys: ['z', 'é', 'f', 'e'],
+            sorts: 0,
+            modelUpdates: 0,
+        });
+        // the comparator just set sorts the rows once the group column is sorted
+        expect(
+            await displayedAfter(() => api.applyColumnState({ state: [{ colId: 'ag-Grid-AutoColumn', sort: 'asc' }] }))
+        ).toEqual({ keys: ['e', 'é', 'f', 'z'], sorts: 1, modelUpdates: 1 });
+    });
+
+    test('changing only caseInsensitiveSort or accentedSort of a sorted autoGroupColumnDef sorts again, unless its comparator orders the rows', async () => {
+        let sorts = 0;
+        const api = createGrid('accented-auto-col-settings', {
+            columnDefs: [{ field: 'v' }],
+            treeData: true,
+            getDataPath: (data) => data.path,
+            autoGroupColumnDef: { field: 'name' },
+            rowData: ['b', 'é', 'C', 'f', 'e'].map((name) => ({ path: [name], name, v: 1 })),
+            postSortRows: () => {
+                sorts++;
+            },
+        });
+        api.applyColumnState({ state: [{ colId: 'ag-Grid-AutoColumn', sort: 'asc' }] });
+        const displayedAfter = async (autoGroupColumnDef: GridOptions['autoGroupColumnDef']) => {
+            await asyncSetTimeout(0);
+            sorts = 0;
+            api.setGridOption('autoGroupColumnDef', autoGroupColumnDef);
+            await asyncSetTimeout(0);
+            const names: string[] = [];
+            api.forEachNodeAfterFilterAndSort((node) => names.push(node.data.name));
+            return { names, sorts };
+        };
+        // every name is one UTF-16 code unit
+        const codePointOrder = (a: string, b: string) => a.charCodeAt(0) - b.charCodeAt(0);
+
+        expect(await displayedAfter({ field: 'name', caseInsensitiveSort: true })).toEqual({
+            names: ['b', 'C', 'e', 'f', 'é'],
+            sorts: 1,
+        });
+        expect(await displayedAfter({ field: 'name', caseInsensitiveSort: true, accentedSort: true })).toEqual({
+            names: ['b', 'C', 'e', 'é', 'f'],
+            sorts: 1,
+        });
+        expect(
+            await displayedAfter({
+                field: 'name',
+                caseInsensitiveSort: true,
+                accentedSort: true,
+                comparator: codePointOrder,
+            })
+        ).toEqual({ names: ['C', 'b', 'e', 'f', 'é'], sorts: 1 });
+        // the comparator orders the strings, so neither setting changes the rows
+        expect(await displayedAfter({ field: 'name', accentedSort: true, comparator: codePointOrder })).toEqual({
+            names: ['C', 'b', 'e', 'f', 'é'],
+            sorts: 0,
+        });
+    });
+
+    test('changing only accentedSort of a sorted autoGroupColumnDef with a comparator dictionary sorts again only when no entry serves the sort type', async () => {
+        let sorts = 0;
+        // every name is one UTF-16 code unit
+        const codePointOrder = (a: string, b: string) => a.charCodeAt(0) - b.charCodeAt(0);
+        const api = createGrid('accented-auto-col-comparator-dict', {
+            columnDefs: [{ field: 'v' }],
+            treeData: true,
+            getDataPath: (data) => data.path,
+            autoGroupColumnDef: { field: 'name', comparator: { default: codePointOrder } },
+            rowData: ['b', 'é', 'C', 'f', 'e'].map((name) => ({ path: [name], name, v: 1 })),
+            postSortRows: () => {
+                sorts++;
+            },
+        });
+        api.applyColumnState({ state: [{ colId: 'ag-Grid-AutoColumn', sort: 'asc' }] });
+        const displayedAfter = async (autoGroupColumnDef: GridOptions['autoGroupColumnDef']) => {
+            await asyncSetTimeout(0);
+            sorts = 0;
+            api.setGridOption('autoGroupColumnDef', autoGroupColumnDef);
+            await asyncSetTimeout(0);
+            const names: string[] = [];
+            api.forEachNodeAfterFilterAndSort((node) => names.push(node.data.name));
+            return { names, sorts };
+        };
+
+        // the default entry orders the strings of a default sort, so the setting changes no rows
+        expect(
+            await displayedAfter({ field: 'name', comparator: { default: codePointOrder }, accentedSort: true })
+        ).toEqual({ names: ['C', 'b', 'e', 'f', 'é'], sorts: 0 });
+        expect(await displayedAfter({ field: 'name', comparator: { absolute: codePointOrder } })).toEqual({
+            names: ['C', 'b', 'e', 'f', 'é'],
+            sorts: 1,
+        });
+        // no entry for a default sort, so the strings sort by the setting
+        expect(
+            await displayedAfter({ field: 'name', comparator: { absolute: codePointOrder }, accentedSort: true })
+        ).toEqual({ names: ['b', 'C', 'e', 'é', 'f'], sorts: 1 });
+    });
+
+    test.each([
+        ['accentedSort first', (columnDefs: ColDef[]): GridOptions => ({ accentedSort: true, columnDefs })],
+        ['columnDefs first', (columnDefs: ColDef[]): GridOptions => ({ columnDefs, accentedSort: true })],
+    ])('one updateGridOptions changing accentedSort and columnDefs sorts as a new grid would, %s', (_label, update) => {
+        const accentedA = String.fromCharCode(225);
+        const rowData = ['b', accentedA, 'a'].map((name) => ({ name }));
+        const api = createGrid('accented-update-with-coldefs', {
+            columnDefs: [{ field: 'name', sort: 'asc' }],
+            rowData,
+        });
+        const displayed = () => {
+            const values: string[] = [];
+            api.forEachNodeAfterFilterAndSort((node) => values.push(node.data.name));
+            return values;
+        };
+
+        // Without accentedSort, strings are in Unicode order.
+        expect(displayed()).toEqual(['a', 'b', accentedA]);
+
+        api.updateGridOptions(update([{ field: 'name', sort: 'asc' }, { field: 'other' }]));
+
+        expect(displayed()).toEqual(['a', accentedA, 'b']);
+    });
+
     test('an equal options object, as from a framework re-render, reuses the collator', () => {
         // Counts the collators the grid sorts with; validation builds its own to check the options.
         const RealCollator = Intl.Collator;
@@ -233,9 +381,42 @@ describe('accentedSort locale and collator options', () => {
         expect(sortedValues(api, 'german')).toEqual(['Anna', 'Åsa', 'Ola', 'Örjan', 'Zoe']);
         expect(built).toBe(builtInitially);
 
-        api.setGridOption('accentedSort', { locales: 'de' });
+        api.setGridOption('accentedSort', { locales: 'de', options: { sensitivity: 'base' } });
         expect(sortedValues(api, 'name')).toEqual(['Anna', 'Åsa', 'Ola', 'Örjan', 'Zoe']);
         expect(built).toBe(builtInitially + 1);
+    });
+
+    test('columns using the grid option share one collator, and an equal colDef accentedSort keeps its own', () => {
+        const RealCollator = Intl.Collator;
+        let built = 0;
+        vi.spyOn(Intl, 'Collator').mockImplementation(function (
+            locales?: string | string[],
+            options?: Intl.CollatorOptions
+        ) {
+            if (!new Error().stack?.includes('validateAccentedSort')) {
+                built++;
+            }
+            return new RealCollator(locales, options);
+        } as any);
+        const columnDefs = (own: AccentedSortOptions) => [
+            { field: 'a' },
+            { field: 'b' },
+            { field: 'own', accentedSort: own },
+        ];
+        const api = createGrid('accented-shared-collator', {
+            columnDefs: columnDefs({ locales: 'sv', options: { numeric: true, sensitivity: 'base' } }),
+            rowData: names.map((name) => ({ a: name, b: name, own: name })),
+            accentedSort: { locales: 'sv', options: { numeric: true, sensitivity: 'base' } },
+        });
+
+        for (const colId of ['a', 'b', 'own']) {
+            expect(sortedValues(api, colId)).toEqual(['Anna', 'Ola', 'Zoe', 'Åsa', 'Örjan']);
+        }
+        expect(built).toBe(2);
+
+        api.setGridOption('columnDefs', columnDefs({ options: { sensitivity: 'base', numeric: true }, locales: 'sv' }));
+        expect(sortedValues(api, 'own')).toEqual(['Anna', 'Ola', 'Zoe', 'Åsa', 'Örjan']);
+        expect(built).toBe(2);
     });
 
     test('colDef.accentedSort overrides the grid option for that column', () => {

@@ -724,6 +724,7 @@ export class ChartDataModel extends BeanStub {
                     missingValues: 0,
                     formulaErrors: false,
                     stringComparator: undefined,
+                    coupledToGroup: false,
                 });
             }
         });

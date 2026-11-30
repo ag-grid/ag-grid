@@ -88,22 +88,26 @@ export class TouchService extends BeanStub implements NamedBean {
         }
         const { params, eMenu, eFilterButton } = comp;
 
-        const touchListener = new TouchListener(comp.getGui(), true);
+        // read at the tap: a reused header's column definition can have changed since it was set up
+        const shouldHandleLongTap = () =>
+            _shouldOpenHeaderMenuOnLongTap(
+                comp.params.enableMenu,
+                !!menuSvc?.isHeaderContextMenuEnabled(comp.params.column as AgColumn),
+                _isLegacyMenuEnabled(gos)
+            );
+        // a header handling neither gesture leaves the touch, and its click, to the content
+        const touchListener = new TouchListener(comp.getGui(), {
+            preventClick: true,
+            shouldHandleLongTap,
+            shouldTrackTouch: () => !!comp.params.enableSorting || shouldHandleLongTap(),
+        });
         comp.addDestroyFunc(() => touchListener.destroy());
 
         const suppressMenuHide = comp.shouldSuppressMenuHide();
-        const isHeaderContextMenuEnabled = !!menuSvc?.isHeaderContextMenuEnabled(params.column as AgColumn);
-        const shouldOpenMenuOnLongTap = _shouldOpenHeaderMenuOnLongTap(
-            params.enableMenu,
-            isHeaderContextMenuEnabled,
-            _isLegacyMenuEnabled(gos)
-        );
 
-        const showMenuFn = (event: TapEvent | LongTapEvent) => params.showColumnMenuAfterMouseClick(event.touchStart);
-
-        if (shouldOpenMenuOnLongTap) {
-            comp.addManagedListeners(touchListener, { longTap: showMenuFn });
-        }
+        comp.addManagedListeners(touchListener, {
+            longTap: (event: LongTapEvent) => comp.params.showColumnMenuAfterMouseClick(event.touchStart),
+        });
 
         if (params.enableSorting) {
             const tapListener = (event: TapEvent) => {
@@ -114,7 +118,7 @@ export class TouchService extends BeanStub implements NamedBean {
                     return;
                 }
 
-                sortSvc?.progressSort(params.column as AgColumn, false, 'uiColumnSorted');
+                sortSvc.progressSort(params.column as AgColumn, false, 'uiColumnSorted');
             };
 
             comp.addManagedListeners(touchListener, { tap: tapListener });

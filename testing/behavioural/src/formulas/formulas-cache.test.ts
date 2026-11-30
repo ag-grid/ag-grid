@@ -458,6 +458,29 @@ describe('ag-grid formulas cache behaviour', () => {
         `);
     });
 
+    test('a transaction that changes no row evaluates no formula again, while one updating a row does', async () => {
+        const spy = createSpy('TRACE');
+        const api = gridsManager.createGrid('formulas-cache-empty-transaction', {
+            defaultColDef: { allowFormula: true },
+            rowData: [
+                { id: 'x', value: 11 },
+                { id: 'y', value: '=TRACE(REF(COLUMN("value"),ROW("x")))' },
+            ],
+            getRowId: (params) => params.data?.id,
+            columnDefs: [{ field: 'value' }],
+            formulaFuncs: { TRACE: { func: spy } },
+        });
+        await asyncSetTimeout(rowNumberRefreshBufferMs);
+        const evaluated = spy.mock.calls.length;
+        expect(evaluated).toBeGreaterThan(0);
+
+        applyTransactionChecked(api, { update: [] });
+        expect(spy.mock.calls.length).toBe(evaluated);
+
+        applyTransactionChecked(api, { update: [{ id: 'x', value: 11 }] });
+        expect(spy.mock.calls.length).toBeGreaterThan(evaluated);
+    });
+
     test('appending rows re-evaluates formulas with previously out-of-bounds absolute row refs', async () => {
         const api = gridsManager.createGrid('formulas-cache-append-absolute-row', {
             defaultColDef: { allowFormula: true },

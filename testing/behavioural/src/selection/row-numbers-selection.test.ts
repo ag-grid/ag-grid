@@ -482,6 +482,34 @@ describe('Row Numbers Cell Selection', () => {
     const rowNumberCells = (api: GridApi) =>
         Array.from(getGridElement(api)!.querySelectorAll<HTMLElement>(`.ag-cell[col-id="${ROW_NUMBERS_COLUMN_ID}"]`));
 
+    test('cellSelection gaining enableHeaderHighlight highlights the row numbers of the ranged rows, refreshing their cells in place', async () => {
+        const { CountingRowNumberRenderer, inits, refreshes } = countingRowNumberRenderer();
+        const [api] = await createGrid({
+            columnDefs,
+            rowData: rowData.slice(0, 3),
+            cellSelection: true,
+            rowNumbers: { cellRenderer: CountingRowNumberRenderer },
+        });
+        api.addCellRange({ rowStartIndex: 0, rowEndIndex: 1, columns: ['sport', 'year', 'amount', 'day'] });
+        const cellsBefore = rowNumberCells(api);
+        const highlighted = () =>
+            rowNumberCells(api).map((cell) => cell.classList.contains('ag-row-number-range-highlight'));
+        expect(highlighted()).toEqual([false, false, false]);
+        // adding the range itself refreshes the row number cells; the option change is read as a delta on top
+        await waitFor(() => expect([refreshes[0], refreshes[1]]).toEqual([1, 1]));
+        // eslint-disable-next-line no-restricted-syntax -- settling window so the range's own refreshes are all in the baseline
+        await asyncSetTimeout(20);
+        const refreshesBefore = [...refreshes];
+
+        api.setGridOption('cellSelection', { enableHeaderHighlight: true });
+        await waitFor(() => expect(highlighted()).toEqual([true, true, false]));
+        // eslint-disable-next-line no-restricted-syntax -- settling window to catch a second (redundant) refresh
+        await asyncSetTimeout(20);
+        expect([0, 1].map((i) => refreshes[i] - refreshesBefore[i])).toEqual([1, 1]);
+        expect(inits).toEqual([1, 1, 1]);
+        expect(rowNumberCells(api).map((cell, i) => cell === cellsBefore[i])).toEqual([true, true, true]);
+    });
+
     test('a rowNumbers update redefining the column keeps each custom renderer, whether it adds a valueFormatter or changes the width', async () => {
         const { CountingRowNumberRenderer, inits, refreshes } = countingRowNumberRenderer();
         const [api] = await createGrid({
@@ -515,34 +543,6 @@ describe('Row Numbers Cell Selection', () => {
         // eslint-disable-next-line no-restricted-syntax -- settling window to catch a late re-creation
         await asyncSetTimeout(20);
         expect(inits).toEqual([1, 1, 1]);
-    });
-
-    test('cellSelection gaining enableHeaderHighlight highlights the row numbers of the ranged rows, refreshing their cells in place', async () => {
-        const { CountingRowNumberRenderer, inits, refreshes } = countingRowNumberRenderer();
-        const [api] = await createGrid({
-            columnDefs,
-            rowData: rowData.slice(0, 3),
-            cellSelection: true,
-            rowNumbers: { cellRenderer: CountingRowNumberRenderer },
-        });
-        api.addCellRange({ rowStartIndex: 0, rowEndIndex: 1, columns: ['sport', 'year', 'amount', 'day'] });
-        const cellsBefore = rowNumberCells(api);
-        const highlighted = () =>
-            rowNumberCells(api).map((cell) => cell.classList.contains('ag-row-number-range-highlight'));
-        expect(highlighted()).toEqual([false, false, false]);
-        // adding the range itself refreshes the row number cells; the option change is read as a delta on top
-        await waitFor(() => expect([refreshes[0], refreshes[1]]).toEqual([1, 1]));
-        // eslint-disable-next-line no-restricted-syntax -- settling window so the range's own refreshes are all in the baseline
-        await asyncSetTimeout(20);
-        const refreshesBefore = [...refreshes];
-
-        api.setGridOption('cellSelection', { enableHeaderHighlight: true });
-        await waitFor(() => expect(highlighted()).toEqual([true, true, false]));
-        // eslint-disable-next-line no-restricted-syntax -- settling window to catch a second (redundant) refresh
-        await asyncSetTimeout(20);
-        expect([0, 1].map((i) => refreshes[i] - refreshesBefore[i])).toEqual([1, 1]);
-        expect(inits).toEqual([1, 1, 1]);
-        expect(rowNumberCells(api).map((cell, i) => cell === cellsBefore[i])).toEqual([true, true, true]);
     });
 });
 

@@ -31,4 +31,7 @@ export interface SortOption {
     formulaErrors: boolean;
     /** Compares strings for the column's effective `accentedSort`, `undefined` when it is off. Filled by `_resolveSortOptions`. */
     stringComparator: StringComparator | undefined;
+    /** Group rows take a row group column's value from their group data, and none from a group display column.
+     *  Filled by `_resolveSortOptions`. */
+    coupledToGroup: boolean;
 }
