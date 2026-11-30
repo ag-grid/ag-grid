@@ -539,6 +539,26 @@ describe('SSRM viewSubscription', () => {
         }
     });
 
+    test('throttleMs counts the first call when the subscription starts', async () => {
+        const api = await createFlatGrid();
+        const recorder = createRecorder();
+        vi.useFakeTimers();
+        try {
+            subscribe(api, recorder, { debounceMs: 50, throttleMs: 250 });
+            expect(recorder.ids()).toEqual(range(0, 5));
+
+            api.ensureIndexVisible(30, 'top');
+            await vi.advanceTimersByTimeAsync(240);
+            expect(recorder.ids()).toEqual(range(0, 5));
+
+            await vi.advanceTimersByTimeAsync(10);
+            expect(recorder.ids()).toEqual(range(30, 35));
+            expect(recorder.violations).toEqual([]);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     test('data updates do not push a pending debounce back', async () => {
         const api = await createFlatGrid();
         const recorder = createRecorder();

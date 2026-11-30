@@ -176,6 +176,7 @@ export class ViewSubscriptionService extends BeanStub implements NamedBean {
         const rows: ViewRow[] = [];
         this.getViewportRows().forEach((node, id) => rows.push(this.addRow(sub, id, node)));
         if (rows.length) {
+            sub.lastFlushTime = Date.now();
             options.subscribeRows(rows, this.createParams());
         }
     }
