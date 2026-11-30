@@ -142,7 +142,9 @@ The example below shows both the built-in items and this customisation. Note the
 
 ### Drop Zone Menus
 
-Right-click a pill in the Row Groups, Values or Column Labels sections, or in a [Row Group Panel](./grouping-group-panel/) or [Pivot Panel](./pivoting/#enabling-the-pivot-panel) above the grid, to open its menu. With a pill focused, {% kbd "⇧ Shift" /%}+{% kbd "F10" /%} or the context-menu key opens the same menu.
+Click the menu button of a pill in the Row Groups, Values or Column Labels sections, or in a [Row Group Panel](./grouping-group-panel/) or [Pivot Panel](./pivoting/#enabling-the-pivot-panel) above the grid, to open its menu. Right-clicking the pill opens the same menu. With a pill focused, {% kbd "⌥ Alt" /%}+{% kbd "↓" /%}, {% kbd "⇧ Shift" /%}+{% kbd "F10" /%} or the context-menu key opens it too.
+
+The menu button uses the same icon as the column header menu button, and is not a separate tab stop. It is shown even when `getColumnDropZoneMenuItems` returns `[]`, in which case it opens nothing.
 
 The menu shows only the items that apply to the pill, in this order:
 
@@ -163,7 +165,7 @@ Sort items are shown when the column is sortable and sorting is available. They 
 
 Sort Ascending and Sort Descending replace any other sorts, as in the column menu. On Column Labels pills the items set the column's [pivot sort](./pivoting-column-groups/#sorting-pivot-columns), so **Clear Sort** is shown by default as pivot sort defaults to ascending. On other pills they set the column's sort, and are not shown for a column that allows only [Absolute Sorting](./row-sorting/#absolute-sorting); **Clear Sort** is still shown when that column is sorted.
 
-Values pills also show their sort direction indicator, except in pivot mode. Clicking a Values pill still opens the aggregation menu.
+Clicking a pill, or pressing {% kbd "↵ Enter" /%} on it, toggles the column's sort in every section including Values, except for Values pills in pivot mode. Pills show their sort direction. Clicking the menu button never sorts.
 
 #### Move To Items
 
@@ -177,7 +179,7 @@ Values pills also show their sort direction indicator, except in pivot mode. Cli
 
 Move Up and Move Down reorder pills within a section, not grid columns. Both are always shown and are disabled when the pill cannot move, such as the first or last pill, a lone pill, or a pill that would cross a [locked group column](./grouping-group-panel/#prevent-changes-to-group-order). Horizontal panels use Move Left and Move Right.
 
-**Remove Field** removes the column from the section, like the pill's remove button or the {% kbd "Delete" /%} key. It is disabled when the pill cannot be removed.
+**Remove Field** removes the column from the section, like pressing the {% kbd "Delete" /%} key on the focused pill. It is disabled when the pill cannot be removed.
 
 With [Read Only Functions](./tool-panel-columns-configuration/#read-only-functions), or for a locked group column (`groupLockGroupColumns`), sort items remain available, Move Up, Move Down and Remove Field are disabled, and Move to items are not shown. With [Deferred Updates](./tool-panel-columns-deferred-updates/), every menu action is staged until **Apply** is clicked.
 

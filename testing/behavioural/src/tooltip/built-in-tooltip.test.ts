@@ -591,7 +591,7 @@ describe('Built-in control tooltips', () => {
         const sources: [HTMLElement, string][] = [
             [grid.querySelector<HTMLElement>('.ag-pivot-mode-select')!, 'Turn on pivot mode'],
             [grid.querySelector<HTMLElement>('.ag-column-drop-cell-drag-handle')!, 'Drag to move'],
-            [grid.querySelector<HTMLElement>('.ag-column-drop-cell-button')!, 'Remove'],
+            [grid.querySelector<HTMLElement>('.ag-column-drop-cell-menu-button')!, 'Open column menu'],
             [getByRole(grid, 'button', { name: 'Refresh' }), 'Refresh'],
             [getByRole(grid, 'button', { name: 'Actions' }), 'Actions'],
             [getByRole(grid, 'button', { name: 'Next Match' }), 'Go to next match'],

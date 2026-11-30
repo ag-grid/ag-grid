@@ -244,7 +244,7 @@ describe('drop zone move menus', () => {
                 getColumnDropZoneMenuItems,
             });
             const item = pill(api, zone, horizontal);
-            expect(item.hasAttribute('aria-haspopup')).toBe(false);
+            expect(item.getAttribute('aria-haspopup')).toBe('menu');
             item.focus();
             fireEvent.contextMenu(item);
             fireEvent.keyDown(item, { key: 'F10', shiftKey: true });

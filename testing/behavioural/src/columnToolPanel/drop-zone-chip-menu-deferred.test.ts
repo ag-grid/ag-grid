@@ -5,7 +5,13 @@ import type { GridApi, GridOptions } from 'ag-grid-community';
 import { getGridElement } from 'ag-grid-community';
 
 import type { Zone } from './dropZoneMoveMenuHarness';
-import { chips, open, order, panel, pill, setupDropZoneMoveMenuSuite } from './dropZoneMoveMenuHarness';
+import { chips, open, order, panel, setupDropZoneMoveMenuSuite } from './dropZoneMoveMenuHarness';
+
+const setDraftAggFunc = (api: GridApi, colId: string, aggFunc: string) => {
+    const toolPanel = api.getToolPanelInstance('columns') as any;
+    toolPanel.beans.columnStateUpdateStrategy.setColumnAggFunc(true, api.getColumn(colId), aggFunc, 'toolPanelUi');
+    toolPanel.refreshDeferredUi();
+};
 
 const button = (api: GridApi, label: string) =>
     getByText(getGridElement(api)!.querySelector<HTMLElement>('.ag-column-panel-buttons')!, label) as HTMLButtonElement;
@@ -72,8 +78,7 @@ describe('deferred drop zone chip menu', () => {
         await userEvent.click(getByRole(menu, 'menuitem', { name: 'Move to Values' }));
         menu = await open(api, 'aggregation');
         await userEvent.click(getByRole(menu, 'menuitem', { name: 'Move to Row Groups' }));
-        await userEvent.click(pill(api, 'aggregation', false, 'C'));
-        await userEvent.click(getByText(document.querySelector<HTMLElement>('.ag-select-agg-func-popup')!, 'avg'));
+        setDraftAggFunc(api, 'c', 'avg');
         expect(chips(panel(api, 'aggregation'))).toEqual(['avg(C)']);
 
         button(api, 'Apply').click();
@@ -89,20 +94,13 @@ describe('deferred drop zone chip menu', () => {
         '$item on a live value after changing its agg func, then changing another, does not apply it as a value',
         async ({ item, rowGroups, rowGroupChips }) => {
             const api = await createDeferred('aggregation');
-            const setAggFunc = async (chip: HTMLElement, aggFunc: string) => {
-                await userEvent.click(chip);
-                await userEvent.click(
-                    getByText(document.querySelector<HTMLElement>('.ag-select-agg-func-popup')!, aggFunc)
-                );
-            };
-
-            await setAggFunc(pill(api, 'aggregation', false, 'B'), 'avg');
+            setDraftAggFunc(api, 'b', 'avg');
             const chip = getByText(panel(api, 'aggregation'), 'avg(B)').closest<HTMLElement>('.ag-column-drop-cell')!;
             chip.focus();
             fireEvent.contextMenu(chip);
             const menu = await findByRole(getGridElement(api) as HTMLElement, 'menu');
             await userEvent.click(getByRole(menu, 'menuitem', { name: item }));
-            await setAggFunc(pill(api, 'aggregation', false, 'C'), 'avg');
+            setDraftAggFunc(api, 'c', 'avg');
             expect(chips(panel(api, 'aggregation'))).toEqual(['sum(A)', 'avg(C)']);
             expect(chips(panel(api, 'rowGroup'))).toEqual(rowGroupChips);
 

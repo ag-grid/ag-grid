@@ -172,13 +172,13 @@ describe('drop zone chip menu callback, modules and refresh', () => {
         }
     );
 
-    test('aria-haspopup follows functionsReadOnly, and read-only chips keep their default menu', async () => {
+    test('aria-haspopup stays set under functionsReadOnly, and read-only chips keep their default menu', async () => {
         const api = await create('rowGroup', { getColumnDropZoneMenuItems: () => ['moveToValues'] });
         expect(pill(api, 'rowGroup').getAttribute('aria-haspopup')).toBe('menu');
 
         api.setGridOption('functionsReadOnly', true);
         const chip = pill(api, 'rowGroup');
-        expect(chip.hasAttribute('aria-haspopup')).toBe(false);
+        expect(chip.getAttribute('aria-haspopup')).toBe('menu');
         fireEvent.contextMenu(chip);
         expect(queryMenu(api)).toBeNull();
 
