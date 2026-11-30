@@ -241,7 +241,8 @@
     }
 
     .ag-header-label-icon,
-    .ag-header-menu-icon {
+    .ag-header-menu-icon,
+    .ag-header-cell-filter-button {
         margin-left: var(--ag-spacing);
     }
 }
@@ -253,7 +254,8 @@
     }
 
     .ag-header-label-icon,
-    .ag-header-menu-icon {
+    .ag-header-menu-icon,
+    .ag-header-cell-filter-button {
         margin-right: var(--ag-spacing);
     }
 }
@@ -364,7 +366,7 @@
 }
 
 .ag-sort-order {
-    padding-left: calc(var(--ag-spacing) * 0.5);
+    padding-left: 0;
 }
 
 :where(.ag-header-cell) .ag-sort-order {
@@ -383,6 +385,6 @@
     }
 
     .ag-sort-order {
-        padding-right: calc(var(--ag-spacing) * 0.5);
+        padding-right: 0;
     }
 }

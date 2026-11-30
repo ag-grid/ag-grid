@@ -147,7 +147,7 @@
     .ag-sort-order {
         @include ag.unthemed-rtl(
             (
-                padding-left: calc(var(--ag-grid-size) * 0.5),
+                padding-left: 0,
             )
         );
     }
@@ -174,7 +174,7 @@
         .ag-sort-order {
             @include ag.unthemed-rtl(
                 (
-                    padding-right: calc(var(--ag-grid-size) * 0.5),
+                    padding-right: 0,
                 )
             );
         }
