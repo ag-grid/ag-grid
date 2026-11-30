@@ -121,7 +121,6 @@ export class AgColumnHeader extends Component implements IHeaderComp {
     private isLoadingInnerComponent: boolean = false;
 
     private mouseListener?: HeaderCellMouseListenerFeature;
-    private refreshShowValuesAs?: () => void;
     private innerHeaderComponentClass: unknown;
 
     public getTooltipTextElement(): HTMLElement | undefined {
@@ -161,8 +160,6 @@ export class AgColumnHeader extends Component implements IHeaderComp {
             return false;
         }
         this.setDisplayName(params);
-        // the indicator's own listeners miss a definition changing its Show Values As config
-        this.refreshShowValuesAs?.();
 
         return true;
     }
@@ -463,7 +460,6 @@ export class AgColumnHeader extends Component implements IHeaderComp {
         const { indicatorIcon } = showValuesAsSvc;
         const refresh = () =>
             _setDisplayed(eShowValuesAs, indicatorIcon.refresh(column, eShowValuesAs), { skipAriaHidden: true });
-        this.refreshShowValuesAs = refresh;
         indicatorIcon.addRefreshListeners(this, column, refresh);
         refresh();
     }
