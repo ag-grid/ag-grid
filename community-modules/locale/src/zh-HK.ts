@@ -892,6 +892,10 @@ export const AG_GRID_LOCALE_ZH_HK = {
     ariaDropZoneColumnComponentDescription: '按 DELETE 以刪除',
     ariaDropZoneColumnValueItemDescription: '按 ENTER 以更改聚合類型',
     ariaDropZoneColumnGroupItemDescription: '按 ENTER 以排序',
+    ariaDropZoneColumnSortInstruction: '按 ENTER 以排序',
+    ariaDropZoneColumnMenuInstruction: '按 ALT+DOWN 以開啟選單',
+    ariaDropZoneColumnRemoveInstruction: '按 DELETE 以刪除',
+    ariaDropZoneColumnInstructionSeparator: '，',
 
     // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
     ariaDropZoneColumnComponentAggFuncSeparator: ' 的 ',

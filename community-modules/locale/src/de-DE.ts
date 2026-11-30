@@ -901,6 +901,10 @@ export const AG_GRID_LOCALE_DE_DE = {
     ariaDropZoneColumnComponentDescription: 'Drücken Sie DELETE, um zu entfernen',
     ariaDropZoneColumnValueItemDescription: 'Drücken Sie ENTER, um den Aggregationstyp zu ändern',
     ariaDropZoneColumnGroupItemDescription: 'Drücken Sie ENTER, um zu sortieren',
+    ariaDropZoneColumnSortInstruction: 'drücken Sie ENTER, um zu sortieren',
+    ariaDropZoneColumnMenuInstruction: 'drücken Sie ALT+DOWN, um das Menü zu öffnen',
+    ariaDropZoneColumnRemoveInstruction: 'drücken Sie DELETE, um zu entfernen',
+    ariaDropZoneColumnInstructionSeparator: ', ',
 
     // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
     ariaDropZoneColumnComponentAggFuncSeparator: ' von ',

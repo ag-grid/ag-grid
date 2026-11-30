@@ -909,6 +909,10 @@ export const AG_GRID_LOCALE_ET_EE = {
     ariaDropZoneColumnComponentDescription: 'Vajuta DELETE eemaldamiseks',
     ariaDropZoneColumnValueItemDescription: 'Vajuta ENTER agregeerimise tüübi muutmiseks',
     ariaDropZoneColumnGroupItemDescription: 'Vajuta ENTER sortimiseks',
+    ariaDropZoneColumnSortInstruction: 'vajuta ENTER sortimiseks',
+    ariaDropZoneColumnMenuInstruction: 'vajuta ALT+DOWN menüü avamiseks',
+    ariaDropZoneColumnRemoveInstruction: 'vajuta DELETE eemaldamiseks',
+    ariaDropZoneColumnInstructionSeparator: ', ',
     // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
     ariaDropZoneColumnComponentAggFuncSeparator: ' veeru ',
     ariaDropZoneColumnComponentSortAscending: 'kasvavalt',

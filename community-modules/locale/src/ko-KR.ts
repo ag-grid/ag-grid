@@ -893,6 +893,10 @@ export const AG_GRID_LOCALE_KO_KR = {
     ariaDropZoneColumnComponentDescription: '제거하려면 DELETE를 누르세요',
     ariaDropZoneColumnValueItemDescription: '집계 유형을 변경하려면 ENTER를 누르세요',
     ariaDropZoneColumnGroupItemDescription: '정렬하려면 ENTER를 누르세요',
+    ariaDropZoneColumnSortInstruction: '정렬하려면 ENTER를 누르세요',
+    ariaDropZoneColumnMenuInstruction: '메뉴를 열려면 ALT+아래를 누르세요',
+    ariaDropZoneColumnRemoveInstruction: '제거하려면 DELETE를 누르세요',
+    ariaDropZoneColumnInstructionSeparator: ', ',
 
     // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
     ariaDropZoneColumnComponentAggFuncSeparator: ' 의 ',

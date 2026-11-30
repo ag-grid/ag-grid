@@ -893,6 +893,10 @@ export const AG_GRID_LOCALE_JA_JP = {
     ariaDropZoneColumnComponentDescription: '削除するには DELETE を押してください',
     ariaDropZoneColumnValueItemDescription: '集計タイプを変更するには ENTER を押してください',
     ariaDropZoneColumnGroupItemDescription: 'ソートするには ENTER を押してください',
+    ariaDropZoneColumnSortInstruction: 'ソートするには ENTER を押してください',
+    ariaDropZoneColumnMenuInstruction: 'メニューを開くには ALT+↓ を押してください',
+    ariaDropZoneColumnRemoveInstruction: '削除するには DELETE を押してください',
+    ariaDropZoneColumnInstructionSeparator: '、',
 
     // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
     ariaDropZoneColumnComponentAggFuncSeparator: ' の ',

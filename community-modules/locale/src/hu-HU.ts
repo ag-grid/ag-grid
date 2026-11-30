@@ -901,6 +901,10 @@ export const AG_GRID_LOCALE_HU_HU = {
     ariaDropZoneColumnComponentDescription: 'Nyomja meg a DELETE-tá, hogy eltávolítsa',
     ariaDropZoneColumnValueItemDescription: 'Nyomja meg az ENTER-t, hogy megváltoztassa az aggregáció típusát',
     ariaDropZoneColumnGroupItemDescription: 'Nyomja meg az ENTER-t, hogy rendezze',
+    ariaDropZoneColumnSortInstruction: 'nyomja meg az ENTER-t, hogy rendezze',
+    ariaDropZoneColumnMenuInstruction: 'nyomja le az ALT+LE billentyűt a menü megnyitásához',
+    ariaDropZoneColumnRemoveInstruction: 'nyomja meg a DELETE-t, hogy eltávolítsa',
+    ariaDropZoneColumnInstructionSeparator: ', ',
 
     // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
     ariaDropZoneColumnComponentAggFuncSeparator: ' közül ',

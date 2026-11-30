@@ -96,7 +96,7 @@ export interface PostProcessPopupParams<TData = any, TContext = any> extends AgG
     ePopup: HTMLElement;
     /**
      * The different types are:
-     * 'contextMenu', 'columnMenu', 'aggFuncSelect', 'popupCellEditor', 'chart',
+     * 'contextMenu', 'columnMenu', 'popupCellEditor', 'chart',
      * 'advancedFilterBuilder', 'advancedFilterBuilderSet', 'colorPicker', 'columnChooser', 'subMenu', 'tooltip'
      */
     type: string;

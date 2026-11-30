@@ -894,6 +894,10 @@ export const AG_GRID_LOCALE_SK_SK = {
     ariaDropZoneColumnComponentDescription: 'Stlačte DELETE pre odstránenie',
     ariaDropZoneColumnValueItemDescription: 'Stlačte ENTER pre zmenu typu agregácie',
     ariaDropZoneColumnGroupItemDescription: 'Stlačte ENTER pre zoradenie',
+    ariaDropZoneColumnSortInstruction: 'stlačte ENTER pre zoradenie',
+    ariaDropZoneColumnMenuInstruction: 'stlačte ALT+DOWN pre otvorenie ponuky',
+    ariaDropZoneColumnRemoveInstruction: 'stlačte DELETE pre odstránenie',
+    ariaDropZoneColumnInstructionSeparator: ', ',
 
     // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
     ariaDropZoneColumnComponentAggFuncSeparator: ' z ',

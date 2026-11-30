@@ -912,6 +912,10 @@ export const AG_GRID_LOCALE_BS_BA = {
     ariaDropZoneColumnComponentDescription: 'Pritisnite DELETE za uklanjanje',
     ariaDropZoneColumnValueItemDescription: 'Pritisnite ENTER za promjenu tipa agregacije',
     ariaDropZoneColumnGroupItemDescription: 'Pritisnite ENTER za sortiranje',
+    ariaDropZoneColumnSortInstruction: 'pritisnite ENTER za sortiranje',
+    ariaDropZoneColumnMenuInstruction: 'pritisnite ALT+DOWN za otvaranje menija',
+    ariaDropZoneColumnRemoveInstruction: 'pritisnite DELETE za uklanjanje',
+    ariaDropZoneColumnInstructionSeparator: ', ',
     // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
     ariaDropZoneColumnComponentAggFuncSeparator: ' od ',
     ariaDropZoneColumnComponentSortAscending: 'rastuće',

@@ -23,6 +23,18 @@
         color: var(--ag-secondary-foreground-color);
     }
 
+    .ag-column-drop-cell-menu-button {
+        display: flex;
+        align-items: center;
+        color: var(--ag-secondary-foreground-color);
+        @include ag.unthemed-rtl(
+            (
+                margin-left: var(--ag-grid-size),
+                margin-right: calc(var(--ag-grid-size) * 0.5),
+            )
+        );
+    }
+
     .ag-column-drop-cell-drag-handle {
         margin-left: calc(var(--ag-grid-size) * 2);
     }
@@ -107,29 +119,6 @@
         color: var(--ag-disabled-foreground-color);
         margin-top: var(--ag-grid-size);
     }
-
-    .ag-select-agg-func-popup {
-        @include ag.card();
-
-        background: var(--ag-background-color);
-        height: calc(var(--ag-grid-size) * 5 * 3.5);
-        padding: 0;
-    }
-
-    .ag-select-agg-func-virtual-list-item {
-        cursor: default;
-        @include ag.unthemed-rtl(
-            (
-                padding-left: calc(var(--ag-grid-size) * 2),
-            )
-        );
-
-        &:hover {
-            background-color: var(--ag-selected-row-background-color);
-        }
-    }
-
-    @include ag.keyboard-focus((ag-select-agg-func-virtual-list-item), 1px);
 
     // column sort direction indicator
     .ag-sort-indicator-container {

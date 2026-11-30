@@ -894,6 +894,10 @@ export const AG_GRID_LOCALE_NB_NO = {
     ariaDropZoneColumnComponentDescription: 'Trykk DELETE for å fjerne',
     ariaDropZoneColumnValueItemDescription: 'Trykk ENTER for å endre aggregeringstype',
     ariaDropZoneColumnGroupItemDescription: 'Trykk ENTER for å sortere',
+    ariaDropZoneColumnSortInstruction: 'trykk ENTER for å sortere',
+    ariaDropZoneColumnMenuInstruction: 'trykk ALT+DOWN for å åpne menyen',
+    ariaDropZoneColumnRemoveInstruction: 'trykk DELETE for å fjerne',
+    ariaDropZoneColumnInstructionSeparator: ', ',
 
     // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
     ariaDropZoneColumnComponentAggFuncSeparator: ' av ',

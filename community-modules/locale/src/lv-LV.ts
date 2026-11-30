@@ -910,6 +910,10 @@ export const AG_GRID_LOCALE_LV_LV = {
     ariaDropZoneColumnComponentDescription: 'Nospiediet DELETE, lai noņemtu',
     ariaDropZoneColumnValueItemDescription: 'Nospiediet ENTER, lai mainītu apkopošanas tipu',
     ariaDropZoneColumnGroupItemDescription: 'Nospiediet ENTER, lai kārtotu',
+    ariaDropZoneColumnSortInstruction: 'nospiediet ENTER, lai kārtotu',
+    ariaDropZoneColumnMenuInstruction: 'nospiediet ALT+DOWN, lai atvērtu izvēlni',
+    ariaDropZoneColumnRemoveInstruction: 'nospiediet DELETE, lai noņemtu',
+    ariaDropZoneColumnInstructionSeparator: ', ',
     // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
     ariaDropZoneColumnComponentAggFuncSeparator: ' no ',
     ariaDropZoneColumnComponentSortAscending: 'augoša secība',

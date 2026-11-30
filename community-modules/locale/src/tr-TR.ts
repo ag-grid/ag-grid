@@ -897,6 +897,10 @@ export const AG_GRID_LOCALE_TR_TR = {
     ariaDropZoneColumnComponentDescription: 'Kaldırmak için DELETE tuşuna basın',
     ariaDropZoneColumnValueItemDescription: 'Toplama türünü değiştirmek için ENTER tuşuna basın',
     ariaDropZoneColumnGroupItemDescription: 'Sıralamak için ENTER tuşuna basın',
+    ariaDropZoneColumnSortInstruction: 'sıralamak için ENTER tuşuna basın',
+    ariaDropZoneColumnMenuInstruction: 'menüyü açmak için ALT+DOWN tuşlarına basın',
+    ariaDropZoneColumnRemoveInstruction: 'kaldırmak için DELETE tuşuna basın',
+    ariaDropZoneColumnInstructionSeparator: ', ',
 
     // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
     ariaDropZoneColumnComponentAggFuncSeparator: ' of ',

@@ -895,6 +895,10 @@ export const AG_GRID_LOCALE_HR_HR = {
     ariaDropZoneColumnComponentDescription: 'Pritisnite DELETE za uklanjanje',
     ariaDropZoneColumnValueItemDescription: 'Pritisnite ENTER za promjenu tipa agregacije',
     ariaDropZoneColumnGroupItemDescription: 'Pritisnite ENTER za sortiranje',
+    ariaDropZoneColumnSortInstruction: 'pritisnite ENTER za sortiranje',
+    ariaDropZoneColumnMenuInstruction: 'pritisnite ALT+DOLJE za otvaranje izbornika',
+    ariaDropZoneColumnRemoveInstruction: 'pritisnite DELETE za uklanjanje',
+    ariaDropZoneColumnInstructionSeparator: ', ',
 
     // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
     ariaDropZoneColumnComponentAggFuncSeparator: ' od ',

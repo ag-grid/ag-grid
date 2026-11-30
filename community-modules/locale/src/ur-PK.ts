@@ -893,6 +893,10 @@ export const AG_GRID_LOCALE_UR_PK = {
     ariaDropZoneColumnComponentDescription: 'ہٹانے کیلئے DELETE دبائیں',
     ariaDropZoneColumnValueItemDescription: 'جمع کے انداز کو تبدیل کرنے کیلئے ENTER دبائیں',
     ariaDropZoneColumnGroupItemDescription: 'ترتیب دینے کیلئے ENTER دبائیں',
+    ariaDropZoneColumnSortInstruction: 'ترتیب دینے کیلئے ENTER دبائیں',
+    ariaDropZoneColumnMenuInstruction: 'مینو کھولنے کیلئے ALT+DOWN دبائیں',
+    ariaDropZoneColumnRemoveInstruction: 'ہٹانے کیلئے DELETE دبائیں',
+    ariaDropZoneColumnInstructionSeparator: '، ',
 
     // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
     ariaDropZoneColumnComponentAggFuncSeparator: ' کا ',

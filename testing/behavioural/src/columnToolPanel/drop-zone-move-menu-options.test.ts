@@ -72,7 +72,7 @@ describe('drop zone move menu options, deferred panels and layout', () => {
     test('refreshes menu availability when the callback changes', async () => {
         const api = await create('rowGroup');
         api.setGridOption('getColumnDropZoneMenuItems', () => []);
-        expect(pill(api, 'rowGroup').hasAttribute('aria-haspopup')).toBe(false);
+        expect(pill(api, 'rowGroup').getAttribute('aria-haspopup')).toBe('menu');
         fireEvent.contextMenu(pill(api, 'rowGroup'));
         expect(getGridElement(api)!.querySelector('[role="menu"]')).toBeNull();
 

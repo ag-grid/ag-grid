@@ -895,6 +895,10 @@ export const AG_GRID_LOCALE_UK_UA = {
     ariaDropZoneColumnComponentDescription: 'Натисніть DELETE, щоб видалити',
     ariaDropZoneColumnValueItemDescription: 'Натисніть ENTER, щоб змінити тип агрегації',
     ariaDropZoneColumnGroupItemDescription: 'Натисніть ENTER, щоб сортувати',
+    ariaDropZoneColumnSortInstruction: 'натисніть ENTER, щоб сортувати',
+    ariaDropZoneColumnMenuInstruction: 'натисніть ALT+DOWN, щоб відкрити меню',
+    ariaDropZoneColumnRemoveInstruction: 'натисніть DELETE, щоб видалити',
+    ariaDropZoneColumnInstructionSeparator: ', ',
 
     // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
     ariaDropZoneColumnComponentAggFuncSeparator: ' з ',

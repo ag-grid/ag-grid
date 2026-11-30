@@ -910,6 +910,10 @@ export const AG_GRID_LOCALE_HI_IN = {
     ariaDropZoneColumnComponentDescription: 'हटाने के लिए DELETE दबाएं',
     ariaDropZoneColumnValueItemDescription: 'एग्रीगेशन प्रकार बदलने के लिए ENTER दबाएं',
     ariaDropZoneColumnGroupItemDescription: 'क्रमबद्ध करने के लिए ENTER दबाएं',
+    ariaDropZoneColumnSortInstruction: 'क्रमबद्ध करने के लिए ENTER दबाएं',
+    ariaDropZoneColumnMenuInstruction: 'मेनू खोलने के लिए ALT+DOWN दबाएं',
+    ariaDropZoneColumnRemoveInstruction: 'हटाने के लिए DELETE दबाएं',
+    ariaDropZoneColumnInstructionSeparator: ', ',
     // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
     ariaDropZoneColumnComponentAggFuncSeparator: ' का ',
     ariaDropZoneColumnComponentSortAscending: 'आरोही',

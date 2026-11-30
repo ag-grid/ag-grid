@@ -895,6 +895,10 @@ export const AG_GRID_LOCALE_DA_DK = {
     ariaDropZoneColumnComponentDescription: 'Tryk DELETE for at fjerne',
     ariaDropZoneColumnValueItemDescription: 'Tryk ENTER for at ændre aggregattypen',
     ariaDropZoneColumnGroupItemDescription: 'Tryk ENTER for at sortere',
+    ariaDropZoneColumnSortInstruction: 'tryk ENTER for at sortere',
+    ariaDropZoneColumnMenuInstruction: 'tryk ALT+DOWN for at åbne menuen',
+    ariaDropZoneColumnRemoveInstruction: 'tryk DELETE for at fjerne',
+    ariaDropZoneColumnInstructionSeparator: ', ',
 
     // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
     ariaDropZoneColumnComponentAggFuncSeparator: ' of ',
