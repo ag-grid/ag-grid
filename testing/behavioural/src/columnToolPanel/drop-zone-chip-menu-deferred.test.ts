@@ -1,14 +1,11 @@
 import { findByRole, fireEvent, getByRole, getByText } from '@testing-library/dom';
 import userEvent from '@testing-library/user-event';
 
-import type { GridApi, GridOptions } from 'ag-grid-community';
+import type { GridOptions } from 'ag-grid-community';
 import { getGridElement } from 'ag-grid-community';
 
 import type { Zone } from './dropZoneMoveMenuHarness';
-import { chips, open, order, panel, pill, setupDropZoneMoveMenuSuite } from './dropZoneMoveMenuHarness';
-
-const button = (api: GridApi, label: string) =>
-    getByText(getGridElement(api)!.querySelector<HTMLElement>('.ag-column-panel-buttons')!, label) as HTMLButtonElement;
+import { button, chips, open, order, panel, pill, setupDropZoneMoveMenuSuite } from './dropZoneMoveMenuHarness';
 
 describe('deferred drop zone chip menu', () => {
     const { createDeferred } = setupDropZoneMoveMenuSuite();

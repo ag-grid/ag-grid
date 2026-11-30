@@ -175,6 +175,7 @@ export class ColumnToolPanel extends Component implements IColumnToolPanel, IToo
                     columnVisible: resetListener,
                     columnRowGroupChanged: resetListener,
                     columnValueChanged: resetListener,
+                    columnShowValuesAsChanged: resetListener,
                     columnPivotChanged: resetListener,
                     columnPivotModeChanged: resetListener,
                     newColumnsLoaded: resetListener,

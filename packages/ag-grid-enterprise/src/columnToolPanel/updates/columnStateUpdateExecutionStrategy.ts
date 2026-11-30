@@ -1,4 +1,4 @@
-import { _areEqual } from 'ag-stack';
+import { _areEqual, _jsonEquals } from 'ag-stack';
 
 import type {
     AgColumn,
@@ -8,6 +8,8 @@ import type {
     ColumnState,
     IColsService,
     IColumnStateUpdateStrategy,
+    ShowValuesAs,
+    ShowValuesAsStateValue,
     SortDef,
     SortDirection,
 } from 'ag-grid-community';
@@ -151,6 +153,9 @@ export class ColumnStateUpdateExecutionStrategy extends BeanStub implements ICol
     public getColumnAggFunc(deferMode: boolean, column: AgColumn): ColAggFunc {
         return this.getUpdateStrategy(deferMode).getColumnAggFunc(column);
     }
+    public getColumnShowValuesAs(deferMode: boolean, column: AgColumn): ShowValuesAs | null {
+        return this.getUpdateStrategy(deferMode).getColumnShowValuesAs(column);
+    }
     public setPivotColumns(deferMode: boolean, columns: AgColumn[], eventType: ColumnEventType): void {
         this.getUpdateStrategy(deferMode).setPivotColumns(columns, eventType);
     }
@@ -258,6 +263,10 @@ class SynchronousColumnStateUpdateStrategy implements ColumnStateConcreteUpdateS
 
     public getColumnAggFunc(column: AgColumn): ColAggFunc {
         return column.aggFunc;
+    }
+
+    public getColumnShowValuesAs(column: AgColumn): ShowValuesAs | null {
+        return getLiveShowValuesAs(this.beans, column);
     }
 
     public setPivotColumns(columns: AgColumn[], eventType: ColumnEventType): void {
@@ -374,7 +383,9 @@ class DeferredColumnStateUpdateStrategy implements ColumnStateConcreteUpdateStra
                         _resolvePivotSort(beans, patch.pivotSort) !== _resolvePivotSort(beans, column.pivotSort)) ||
                     (patch.aggFunc !== undefined &&
                         ((patch.aggFunc ?? null) !== (column.aggFunc ?? null) ||
-                            (patch.aggFunc != null) !== column.isValueActive()))
+                            (patch.aggFunc != null) !== column.isValueActive())) ||
+                    (patch.showValuesAs !== undefined &&
+                        !_jsonEquals(normaliseShowValuesAs(patch.showValuesAs), getLiveShowValuesAs(beans, column)))
                 ) {
                     return true;
                 }
@@ -681,6 +692,12 @@ class DeferredColumnStateUpdateStrategy implements ColumnStateConcreteUpdateStra
             eventType,
             seq,
         };
+        // a staged mode with a defaultAggFunc would re-add a removed column when the column-state op replays
+        clearDeferredFunctionPatches(
+            this.state,
+            'showValuesAs',
+            (colId, patch) => patch.showValuesAs != null && !draftColIds.has(colId)
+        );
     }
 
     public setColumnAggFunc(column: AgColumn, aggFunc: ColAggFunc, eventType: ColumnEventType): void {
@@ -701,6 +718,14 @@ class DeferredColumnStateUpdateStrategy implements ColumnStateConcreteUpdateStra
             return this.state.aggFuncs.values.get(colId);
         }
         return column.aggFunc;
+    }
+
+    public getColumnShowValuesAs(column: AgColumn): ShowValuesAs | null {
+        const patch = this.state.columnState?.patches.get(column.colId);
+        if (patch?.showValuesAs !== undefined) {
+            return normaliseShowValuesAs(patch.showValuesAs);
+        }
+        return getLiveShowValuesAs(this.beans, column);
     }
 
     public isColumnVisibleInToolPanel(column: AgColumn): boolean {
@@ -1015,18 +1040,54 @@ function nextSeq(sequence: number): number {
 
 function mergeColumnStatePatch(state: DeferredState, patch: ColumnState): void {
     const columnState = ensureColumnStateDraft(state);
-    const existing = columnState.patches.get(patch.colId);
-    columnState.patches.set(patch.colId, existing ? { ...existing, ...patch } : patch);
+    const colId = patch.colId;
+    const existing = columnState.patches.get(colId);
+    columnState.patches.set(colId, existing ? { ...existing, ...patch } : patch);
+    if (patch.aggFunc === null) {
+        // a staged mode with a defaultAggFunc would re-add the column when the column-state op replays
+        clearDeferredFunctionPatches(
+            state,
+            'showValuesAs',
+            (patchColId, nextPatch) => patchColId === colId && nextPatch.showValuesAs != null
+        );
+    }
 }
 
-function clearDeferredFunctionPatches(state: DeferredState, patchKey: 'rowGroup' | 'pivot' | 'aggFunc'): void {
+function normaliseShowValuesAs(value: ShowValuesAsStateValue): ShowValuesAs | null {
+    if (value == null) {
+        return null;
+    }
+    if (typeof value === 'string') {
+        return { type: value };
+    }
+    const { type, params, precision } = value;
+    const result: ShowValuesAs = { type };
+    if (params !== undefined) {
+        result.params = params;
+    }
+    if (precision !== undefined) {
+        result.precision = precision;
+    }
+    return result;
+}
+
+function getLiveShowValuesAs(beans: StrategyBeans, column: AgColumn): ShowValuesAs | null {
+    const showValuesAsSvc = beans.showValuesAsSvc;
+    return showValuesAsSvc ? normaliseShowValuesAs(showValuesAsSvc.toColState(column)) : null;
+}
+
+function clearDeferredFunctionPatches(
+    state: DeferredState,
+    patchKey: 'rowGroup' | 'pivot' | 'aggFunc' | 'showValuesAs',
+    shouldClear?: (colId: string, patch: ColumnState) => boolean
+): void {
     const patches = state.columnState?.patches;
     if (!patches?.size) {
         return;
     }
 
     for (const [colId, patch] of patches) {
-        if (!(patchKey in patch)) {
+        if (!(patchKey in patch) || (shouldClear && !shouldClear(colId, patch))) {
             continue;
         }
 

@@ -1,13 +1,18 @@
+import type { LocaleTextFunc } from 'ag-stack';
+
 import type {
     AgColumn,
     BeanCollection,
     DefaultColumnDropZoneMenuItem,
     IconName,
     MenuItemDef,
+    ShowValuesAs,
+    ShowValuesAsType,
     SortDirection,
 } from 'ag-grid-community';
 import { _createIconNoSpan, _isSortTypeAvailable } from 'ag-grid-community';
 
+import { createAggregationSubMenu } from '../../menu/aggregationSubMenu';
 import { MENU_ITEM_SEPARATOR, _normaliseSeparators } from '../../menu/menuSeparators';
 import type { TDropZone } from './baseDropZonePanel';
 
@@ -32,6 +37,8 @@ export interface ChipMenuActions {
     canMove(isPrevious: boolean): boolean;
     move(isPrevious: boolean): void;
     remove(): void;
+    setAggFunc(func: string): void;
+    setShowValuesAs(selection: ShowValuesAsType | ShowValuesAs | null): void;
 }
 
 const SORT_ITEMS = new Map<DefaultColumnDropZoneMenuItem, { label: string; icon: IconName; direction: SortDirection }>([
@@ -50,6 +57,8 @@ const MOVE_TO_ITEMS = new Map<DefaultColumnDropZoneMenuItem, { label: string; ic
 function getDefaultChipMenuItems(params: ChipMenuParams): DefaultColumnDropZoneMenuItem[] {
     const items: DefaultColumnDropZoneMenuItem[] = [
         ...getSortItems(params),
+        MENU_ITEM_SEPARATOR,
+        ...getValueItems(params),
         MENU_ITEM_SEPARATOR,
         ...getMoveToItems(params),
         MENU_ITEM_SEPARATOR,
@@ -79,9 +88,10 @@ export function createChipMenuItemDefs(
     items: ChipMenuItem[],
     params: ChipMenuParams,
     actions: ChipMenuActions,
-    translate: (key: string, defaultValue: string) => string
+    translate: LocaleTextFunc
 ): (MenuItemDef | 'separator')[] {
-    const { beans, column, isEditable } = params;
+    const { beans, column, deferMode, isEditable } = params;
+    const strategy = beans.columnStateUpdateStrategy;
     const moveItems = getChipMoveItems(params);
     const icon = (name: IconName) => _createIconNoSpan(name, beans, column);
 
@@ -113,6 +123,29 @@ export function createChipMenuItemDefs(
                 action: () => actions.moveTo(moveToItem.target),
             };
         }
+        if (item === 'valueAggSubMenu') {
+            return {
+                name: translate('valueAggregation', 'Value Aggregation'),
+                icon: icon('menuValue'),
+                disabled: !!beans.gos.get('functionsReadOnly'),
+                subMenu: createAggregationSubMenu(column, beans.aggFuncSvc!, translate, {
+                    isActive: () => strategy.getValueColumns(deferMode).includes(column),
+                    getAggFunc: () => strategy.getColumnAggFunc(deferMode, column),
+                    setAggFunc: actions.setAggFunc,
+                    remove: actions.remove,
+                }),
+            };
+        }
+        if (item === 'showValuesAsSubMenu') {
+            return {
+                name: translate('showValuesAs', 'Show Values As'),
+                icon: icon('showValuesAs'),
+                subMenu: beans.showValuesAsSvc!.getMenuItems(column, translate, {
+                    getSelection: () => strategy.getColumnShowValuesAs(deferMode, column),
+                    apply: actions.setShowValuesAs,
+                }),
+            };
+        }
         // Only applicable tokens reach here, so what remains is a move item.
         const { direction, isPrevious } = moveItems.get(item)!;
         return {
@@ -133,6 +166,22 @@ function getSortItems(params: ChipMenuParams): DefaultColumnDropZoneMenuItem[] {
     const directionItems: DefaultColumnDropZoneMenuItem[] =
         zone === 'pivot' || _isSortTypeAvailable(column, 'default') ? ['sortAscending', 'sortDescending'] : [];
     return sortDirection ? [...directionItems, 'sortUnSort'] : directionItems;
+}
+
+function getValueItems({ beans, column, zone, deferMode }: ChipMenuParams): DefaultColumnDropZoneMenuItem[] {
+    if (zone !== 'aggregation') {
+        return [];
+    }
+    const items: DefaultColumnDropZoneMenuItem[] = [];
+    if (beans.aggFuncSvc && beans.valueColsSvc) {
+        items.push('valueAggSubMenu');
+    }
+    // A mode set on the primary column does not reach the pivot result columns, live or after Apply.
+    const pivotMode = beans.colModel.pivotMode || beans.columnStateUpdateStrategy.getPivotMode(deferMode);
+    if (!pivotMode && beans.showValuesAsSvc?.isMenuEligible(column)) {
+        items.push('showValuesAsSubMenu');
+    }
+    return items;
 }
 
 function getMoveToItems(params: ChipMenuParams): DefaultColumnDropZoneMenuItem[] {
