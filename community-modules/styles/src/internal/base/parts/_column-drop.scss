@@ -134,6 +134,8 @@
     // column sort direction indicator
     .ag-sort-indicator-container {
         display: flex;
+        // centre the sort icon on the sort index text line
+        align-items: center;
     }
 
     .ag-sort-indicator-icon {

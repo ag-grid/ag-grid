@@ -361,8 +361,10 @@
     display: none;
 }
 
+/* centre the sort icon on the sort index text line */
 .ag-sort-indicator-container {
     display: flex;
+    align-items: center;
 }
 
 .ag-sort-order {
