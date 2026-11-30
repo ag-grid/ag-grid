@@ -5,6 +5,7 @@ import type {
     GridApi,
     IRowNode,
     ShowValuesAsColumnLists,
+    ShowValuesAsMenuOverrides,
     ShowValuesAsMenuParams,
     ShowValuesAsType,
 } from 'ag-grid-community';
@@ -140,7 +141,7 @@ const rowDimensionItems = (beans: BeanCollection, fieldId: string): string[] => 
 };
 
 /** Per-mode {@link ShowValuesAsMenuParams}: a class with prototype methods. The column lists are created lazily
- *  on first access; `apply` delegates to the service bean, which owns the selection state. */
+ *  on first access; `apply` writes through the menu overrides when given, else the service bean. */
 export class ShowValuesAsMenuParamsImpl implements ShowValuesAsMenuParams {
     constructor(
         public readonly api: GridApi,
@@ -149,18 +150,26 @@ export class ShowValuesAsMenuParamsImpl implements ShowValuesAsMenuParams {
         public readonly column: AgColumn,
         public readonly type: ShowValuesAsType,
         public readonly active: boolean,
-        public readonly columnLists: ShowValuesAsColumnListsImpl
+        public readonly columnLists: ShowValuesAsColumnListsImpl,
+        private readonly _overrides?: ShowValuesAsMenuOverrides
     ) {}
 
     public get currentParams(): any {
-        return this.active ? this.column.showValuesAs?.params : undefined;
+        if (!this.active) {
+            return undefined;
+        }
+        const overrides = this._overrides;
+        return overrides ? overrides.getSelection()?.params : this.column.showValuesAs?.params;
     }
 
     public apply(params?: any): void {
-        this._beans.showValuesAsSvc?.setColumnShowValuesAs(
-            this.column,
-            params != null ? { type: this.type, params } : this.type
-        );
+        const selection = params != null ? { type: this.type, params } : this.type;
+        const overrides = this._overrides;
+        if (overrides) {
+            overrides.apply(selection);
+        } else {
+            this._beans.showValuesAsSvc?.setColumnShowValuesAs(this.column, selection);
+        }
     }
 }
 

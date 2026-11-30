@@ -24,6 +24,7 @@ import type {
     ShowValuesAsApplicability,
     ShowValuesAsApplicabilityParams,
     ShowValuesAsDefResolved,
+    ShowValuesAsMenuOverrides,
     ShowValuesAsModeDef,
     ShowValuesAsModeDefResolved,
     ShowValuesAsModesDef,
@@ -473,14 +474,18 @@ export class ShowValuesAsService extends BeanStub implements NamedBean, IShowVal
         return baseType === 'number' || baseType === 'bigint';
     }
 
-    public getMenuItems(column: AgColumn, localeTextFunc: LocaleTextFunc): MenuItemDef[] {
+    public getMenuItems(
+        column: AgColumn,
+        localeTextFunc: LocaleTextFunc,
+        overrides?: ShowValuesAsMenuOverrides
+    ): MenuItemDef[] {
         // Build the resolved config on demand for an eligible column the colDef didn't pre-configure.
         this.ensureConfig(column);
-        const active = column.showValuesAs?.type ?? null;
+        const active = (overrides ? overrides.getSelection()?.type : column.showValuesAs?.type) ?? null;
         const result: MenuItemDef[] = [
             {
                 name: localeTextFunc('showValuesAsNone', 'None'),
-                action: () => this.setColumnShowValuesAs(column, null),
+                action: () => this.applyMenuSelection(column, null, overrides),
                 checked: active == null,
                 menuItemRole: 'menuitemradio',
             },
@@ -493,7 +498,7 @@ export class ShowValuesAsService extends BeanStub implements NamedBean, IShowVal
         };
         const modes = column.showValuesAsDef?.modes;
         for (const type of modes ? Object.keys(modes) : []) {
-            const item = this.buildModeMenuItem(column, type, modes![type], active, getColumnLists);
+            const item = this.buildModeMenuItem(column, type, modes![type], active, getColumnLists, overrides);
             if (item) {
                 result.push(item);
             }
@@ -508,7 +513,8 @@ export class ShowValuesAsService extends BeanStub implements NamedBean, IShowVal
         type: ShowValuesAsType,
         mode: ShowValuesAsModeDefResolved,
         active: ShowValuesAsType | null,
-        getColumnLists: () => ShowValuesAsColumnListsImpl
+        getColumnLists: () => ShowValuesAsColumnListsImpl,
+        overrides: ShowValuesAsMenuOverrides | undefined
     ): MenuItemDef | null {
         const isActive = active === type;
         const def = mode.def;
@@ -541,7 +547,8 @@ export class ShowValuesAsService extends BeanStub implements NamedBean, IShowVal
                       column,
                       type,
                       isActive,
-                      getColumnLists()
+                      getColumnLists(),
+                      overrides
                   )
               )
             : undefined;
@@ -554,7 +561,7 @@ export class ShowValuesAsService extends BeanStub implements NamedBean, IShowVal
             item.action =
                 only && typeof only === 'object' && only.action
                     ? only.action
-                    : () => this.setColumnShowValuesAs(column, type);
+                    : () => this.applyMenuSelection(column, type, overrides);
         }
         if (menuState === 'disabled' || menuState === 'inapplicable') {
             // Greyed AND non-interactive — a mode that does not apply in the current view cannot be selected.
@@ -586,6 +593,18 @@ export class ShowValuesAsService extends BeanStub implements NamedBean, IShowVal
     public getActiveModeTooltip(column: AgColumn): string | null {
         const resolved = column.showValuesAs;
         return resolved ? this.modeTooltip(resolved.type, resolved) : null;
+    }
+
+    private applyMenuSelection(
+        column: AgColumn,
+        selection: ShowValuesAsType | null,
+        overrides: ShowValuesAsMenuOverrides | undefined
+    ): void {
+        if (overrides) {
+            overrides.apply(selection);
+        } else {
+            this.setColumnShowValuesAs(column, selection);
+        }
     }
 
     public setColumnShowValuesAs(column: AgColumn, selection: ShowValuesAsType | ShowValuesAs | null): void {

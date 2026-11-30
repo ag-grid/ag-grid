@@ -51,9 +51,20 @@ export interface IShowValuesAsService {
      *  it (on `defaultColDef` it still requires the column to be a value or numeric column; set directly on a column it
      *  forces any type). `false` hides it. The transform / header indicator are independent of this gate. */
     isMenuEligible(column: AgColumn): boolean;
-    /** Builds the column-menu "Show Values As" submenu items (None + selectable modes, active one checked). */
-    getMenuItems(column: AgColumn, localeTextFunc: LocaleTextFunc): MenuItemDef[];
+    /** Builds the "Show Values As" submenu items (None + selectable modes, active one checked). `overrides`
+     *  replaces the live selection read and write, e.g. with a draft that is applied later. */
+    getMenuItems(
+        column: AgColumn,
+        localeTextFunc: LocaleTextFunc,
+        overrides?: ShowValuesAsMenuOverrides
+    ): MenuItemDef[];
     /** Sets the active mode at runtime (column menu). A redraw only, unless the mode needs an aggregated total
      *  on a not-yet-aggregated column, in which case the column is promoted to a value column (re-aggregates once). */
     setColumnShowValuesAs(column: AgColumn, selection: ShowValuesAsType | ShowValuesAs | null): void;
+}
+
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
+export interface ShowValuesAsMenuOverrides {
+    getSelection(): ShowValuesAs | null;
+    apply(selection: ShowValuesAsType | ShowValuesAs | null): void;
 }

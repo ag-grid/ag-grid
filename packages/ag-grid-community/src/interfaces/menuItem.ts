@@ -212,7 +212,7 @@ export type DefaultToolPanelItem = 'scrollIntoView' | 'rowGroup' | 'value' | 'pi
 
 /**
  * Built-in menu items for column drop-zone pills. A token that does not apply to the pill is dropped from the menu.
- * `valueAggSubMenu` and `showValuesAsSubMenu` are reserved and currently always dropped.
+ * `valueAggSubMenu` and `showValuesAsSubMenu` apply only to Values pills, and `showValuesAsSubMenu` not in pivot mode.
  */
 export type DefaultColumnDropZoneMenuItem =
     | 'sortAscending'
