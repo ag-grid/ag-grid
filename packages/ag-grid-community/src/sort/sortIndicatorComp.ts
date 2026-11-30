@@ -223,7 +223,7 @@ export class SortIndicatorComp extends Component {
     private updateMultiSortIndicator() {
         const { eSortMixed, beans, column } = this;
         if (eSortMixed) {
-            const isMixedSort = beans.sortSvc!.getDisplaySort(column)?.direction === 'mixed';
+            const isMixedSort = beans.sortSvc.getDisplaySort(column)?.direction === 'mixed';
             _setDisplayed(eSortMixed, isMixedSort, { skipAriaHidden: true });
         }
     }
@@ -241,8 +241,8 @@ export class SortIndicatorComp extends Component {
             return;
         }
 
-        const indexThisCol = sortSvc!.getDisplaySortIndex(column) ?? -1;
-        const showIndex = indexThisCol >= 0 && sortSvc!.isMultiSort();
+        const indexThisCol = sortSvc.getDisplaySortIndex(column) ?? -1;
+        const showIndex = indexThisCol >= 0 && sortSvc.isMultiSort();
         _setDisplayed(eSortOrder, showIndex, { skipAriaHidden: true });
 
         if (indexThisCol >= 0) {

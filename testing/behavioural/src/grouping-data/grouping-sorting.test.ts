@@ -105,8 +105,8 @@ describe('ag-grid grouping sorting', () => {
             CENTER
             ├── ag-Grid-AutoColumn "Country" width:200
             ├── athlete "Athlete" width:200
-            ├── sport "Sport" width:200 sort:desc
-            └── gold "Gold" width:200 sort:asc
+            ├── sport "Sport" width:200 sort:desc sortIndex:0
+            └── gold "Gold" width:200 sort:asc sortIndex:1
         `);
     });
 
@@ -201,9 +201,9 @@ describe('ag-grid grouping sorting', () => {
         await new GridColumns(api, 'columns').checkColumns(`
             CENTER
             ├── ag-Grid-AutoColumn "Country" width:200
-            ├── athlete "Athlete" width:200 sort:asc
+            ├── athlete "Athlete" width:200 sort:asc sortIndex:0
             ├── sport "Sport" width:200
-            └── gold "Gold" width:200 sort:desc
+            └── gold "Gold" width:200 sort:desc sortIndex:1
         `);
     });
 

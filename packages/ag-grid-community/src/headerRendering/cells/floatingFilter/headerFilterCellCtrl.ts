@@ -192,6 +192,8 @@ export class HeaderFilterCellCtrl extends AbstractHeaderCellCtrl<IHeaderFilterCe
             headerNameChanged: refreshButtonLabel,
             colDefChanged: refreshButtonLabel,
         });
+        // a headerValueGetter may read pivot mode
+        compBean.addManagedEventListeners({ columnPivotModeChanged: refreshButtonLabel });
     }
 
     private onTabKeyDown(e: KeyboardEvent) {

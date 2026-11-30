@@ -58,7 +58,7 @@ const gridOptions = {
 
 ### Reordering Values
 
-Right-click a pill in the **Values** section of the Columns Tool Panel and choose **Move Up** or **Move Down** to reorder it without dragging. With a pill focused, {% kbd "⇧ Shift" /%}+{% kbd "F10" /%} or the context-menu key opens the same menu. Use `getColumnDropZoneMenuItems` with `source: 'aggregation'` to customise or suppress this menu. See [Drop Zone Menus](./tool-panel-columns-customising/#drop-zone-menus) for details.
+Right-click a pill in the **Values** section of the Columns Tool Panel to open its menu, which offers sort, **Move to**, **Move Up**, **Move Down** and **Remove Field** items. With a pill focused, {% kbd "⇧ Shift" /%}+{% kbd "F10" /%} or the context-menu key opens the same menu. Use `getColumnDropZoneMenuItems` with `source: 'aggregation'` to customise or suppress this menu. See [Drop Zone Menus](./tool-panel-columns-customising/#drop-zone-menus) for details.
 
 ### Allowed Functions
 
@@ -174,7 +174,8 @@ With `groupRowEditable` or `groupRowValueSetter` set but no function `groupRowVa
 column are not editable while it is aggregated, `setDataValue` on a group row leaves the data unchanged, and the grid
 logs a warning. Leaf rows stay editable. With neither set, `setDataValue` writes the cell's field as it does for a
 column with a `valueGetter`, but `editable` does not open an editor on group or tree data parent cells the getter
-computes.
+computes. Server-Side Row Model tree data parents and grand total rows are not group rows, so they stay read-only
+even with a function `groupRowValueSetter`.
 
 `aggValueGetter` is not called for leaf rows, group columns or pivot result columns. An open group whose aggregate is
 shown on its total row displays no value, so the getter is not called to display it.

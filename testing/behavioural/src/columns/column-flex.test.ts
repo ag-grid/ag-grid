@@ -704,6 +704,20 @@ describe('Column Flex', () => {
         `);
     });
 
+    test('a grid with no centre columns keeps its pinned flex column at its width and flex', async () => {
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: [
+                { colId: 'a', pinned: 'left', width: 150, flex: 1 },
+                { colId: 'b', pinned: 'right', width: 120 },
+            ],
+        });
+
+        expect(api.getColumnState().map(({ colId, width, flex, pinned }) => ({ colId, width, flex, pinned }))).toEqual([
+            { colId: 'a', width: 150, flex: 1, pinned: 'left' },
+            { colId: 'b', width: 120, flex: null, pinned: 'right' },
+        ]);
+    });
+
     test('hidden col with flex is excluded from sizing', async () => {
         const api = gridsManager.createGrid('myGrid', {
             columnDefs: [
@@ -1231,6 +1245,42 @@ describe('Column Flex', () => {
             mockGridLayout.gridWidth = originalGridWidth;
         }
     });
+
+    test('initialState sizing one column keeps the flexed widths of the others, created with the columns or given them later', async () => {
+        const stateGridsManager = new TestGridsManager({
+            modules: [ClientSideRowModelModule, ColumnApiModule, GridStateModule],
+        });
+        onTestFinished(() => stateGridsManager.reset());
+        const columnDefs: ColDef[] = [{ field: 'id' }, { field: 'c' }, { field: 'b' }];
+        const rowData = [
+            { id: '7', c: 5, b: 'q' },
+            { id: '8', c: 6, b: 'r' },
+        ];
+        const initialState = { columnSizing: { columnSizingModel: [{ colId: 'c', width: 222 }] } };
+        const expected = [
+            { colId: 'id', width: 333, flex: null },
+            { colId: 'c', width: 222, flex: null },
+            { colId: 'b', width: 333, flex: null },
+        ];
+        const read = (api: GridApi) => api.getColumnState().map(({ colId, width, flex }) => ({ colId, width, flex }));
+
+        const created = stateGridsManager.createGrid('created', {
+            columnDefs,
+            defaultColDef: { flex: 1 },
+            initialState,
+            rowData,
+        });
+        await waitFor(() => expect(read(created)).toEqual(expected), { timeout: 1000 });
+        await asyncSetTimeout(0);
+        expect(read(created)).toEqual(expected);
+
+        const updated = stateGridsManager.createGrid('updated', { rowData: [], initialState });
+        await asyncSetTimeout(0);
+        updated.updateGridOptions({ defaultColDef: { flex: 1 }, columnDefs, rowData });
+        await waitFor(() => expect(read(updated)).toEqual(expected), { timeout: 1000 });
+        await asyncSetTimeout(0);
+        expect(read(updated)).toEqual(expected);
+    });
 });
 
 describe('Column Flex with animateColumnResizing', () => {
@@ -1374,6 +1424,54 @@ describe('Column Flex with animateColumnResizing', () => {
         expect(isAnimating(api)).toBe(false);
     });
 
+    describe('restoring a state', () => {
+        const stateGridsManager = new TestGridsManager({
+            modules: [ClientSideRowModelModule, ColumnApiModule, GridStateModule],
+        });
+        afterEach(() => stateGridsManager.reset());
+
+        test('the first row data, which restores the initial state, leaves a running width animation', async () => {
+            const api = stateGridsManager.createGrid('myGrid', {
+                columnDefs: [{ colId: 'a' }, { colId: 'b' }],
+                defaultColDef: { width: 200 },
+                animateColumnResizing: true,
+            });
+            await asyncSetTimeout(0);
+            api.applyColumnState({ state: [{ colId: 'b', width: 250 }] });
+
+            api.setGridOption('rowData', [{}]);
+
+            expect(isAnimating(api)).toBe(true);
+        });
+
+        test('sets its widths and column order while earlier changes still animate', async () => {
+            const api = stateGridsManager.createGrid('myGrid', {
+                columnDefs: [{ colId: 'a' }, { colId: 'b' }],
+                defaultColDef: { width: 200 },
+                animateColumnResizing: true,
+            });
+            // past the restore of the initial state, which suppresses animation until its own timer
+            await asyncSetTimeout(0);
+            // while earlier changes still animate
+            api.applyColumnState({ state: [{ colId: 'b', width: 250 }] });
+            api.moveColumns(['a'], 1);
+            expect([isAnimating(api), api.getGridElement()!.querySelector('.ag-column-moving') !== null]).toEqual([
+                true,
+                true,
+            ]);
+
+            api.setState({
+                columnSizing: { columnSizingModel: [{ colId: 'a', width: 300 }] },
+                columnOrder: { orderedColIds: ['a', 'b'] },
+            });
+
+            expect(api.getAllDisplayedColumns().map((col) => `${col.getColId()}:${col.getActualWidth()}`)).toEqual([
+                'a:300',
+                'b:250',
+            ]);
+        });
+    });
+
     test('a resize by the keyboard on a column header or on a group header straight after an animated change applies', () => {
         const api = gridsManager.createGrid('myGrid', {
             columnDefs: [
@@ -1405,53 +1503,5 @@ describe('Column Flex with animateColumnResizing', () => {
         groupHeader.focus();
         groupHeader.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', altKey: true, bubbles: true }));
         expect(groupWidth()).toBeGreaterThan(groupWidthBefore);
-    });
-
-    describe('restoring a state', () => {
-        const stateGridsManager = new TestGridsManager({
-            modules: [ClientSideRowModelModule, ColumnApiModule, GridStateModule],
-        });
-        afterEach(() => stateGridsManager.reset());
-
-        test('sets its widths and column order while earlier changes still animate', async () => {
-            const api = stateGridsManager.createGrid('myGrid', {
-                columnDefs: [{ colId: 'a' }, { colId: 'b' }],
-                defaultColDef: { width: 200 },
-                animateColumnResizing: true,
-            });
-            // past the restore of the initial state, which suppresses animation until its own timer
-            await asyncSetTimeout(0);
-            // while earlier changes still animate
-            api.applyColumnState({ state: [{ colId: 'b', width: 250 }] });
-            api.moveColumns(['a'], 1);
-            expect([isAnimating(api), api.getGridElement()!.querySelector('.ag-column-moving') !== null]).toEqual([
-                true,
-                true,
-            ]);
-
-            api.setState({
-                columnSizing: { columnSizingModel: [{ colId: 'a', width: 300 }] },
-                columnOrder: { orderedColIds: ['a', 'b'] },
-            });
-
-            expect(api.getAllDisplayedColumns().map((col) => `${col.getColId()}:${col.getActualWidth()}`)).toEqual([
-                'a:300',
-                'b:250',
-            ]);
-        });
-
-        test('the first row data, which restores the initial state, leaves a running width animation', async () => {
-            const api = stateGridsManager.createGrid('myGrid', {
-                columnDefs: [{ colId: 'a' }, { colId: 'b' }],
-                defaultColDef: { width: 200 },
-                animateColumnResizing: true,
-            });
-            await asyncSetTimeout(0);
-            api.applyColumnState({ state: [{ colId: 'b', width: 250 }] });
-
-            api.setGridOption('rowData', [{}]);
-
-            expect(isAnimating(api)).toBe(true);
-        });
     });
 });

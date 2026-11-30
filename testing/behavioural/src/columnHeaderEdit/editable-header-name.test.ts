@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
 import { onTestFinished } from 'vitest';
 
-import type { AgColumn, ColDef, GridApi, HeaderValueGetterParams } from 'ag-grid-community';
+import type { AgColumn, ColDef, ColGroupDef, GridApi, HeaderValueGetterParams } from 'ag-grid-community';
 import { getGridElement } from 'ag-grid-community';
 import { AllEnterpriseModule } from 'ag-grid-enterprise';
 
@@ -27,7 +27,7 @@ describe('Editable header name', () => {
     const rowData = [{ athlete: 'Michael Phelps', age: 23 }];
 
     async function createGrid(
-        columnDefs: ColDef[],
+        columnDefs: (ColDef | ColGroupDef)[],
         extraOptions?: Record<string, any>
     ): Promise<{ api: GridApi; gridDiv: HTMLElement; toolPanel: any }> {
         const api = await gridMgr.createGridAndWait('myGrid', {
@@ -61,77 +61,40 @@ describe('Editable header name', () => {
         };
     }
 
-    /** Materialise the tool-panel entry for `label` and dispatch a real `contextmenu` event on it. */
-    async function openContextMenu(toolPanel: any, gridDiv: HTMLElement, label: string): Promise<void> {
-        const { listPanel, displayedColsList, rowIndex } = await waitFor(() => {
-            const panel = toolPanel.primaryColsPanel?.primaryColsListPanel;
-            const cols = (panel?.getDisplayedColsList() as any[]) ?? [];
-            const index = cols.findIndex((item) => item.displayName === label);
-            if (index < 0) {
-                throw new Error(`Tool-panel column entry not found for displayName="${label}"`);
-            }
-            return { listPanel: panel, displayedColsList: cols, rowIndex: index };
-        });
-
-        listPanel['virtualList'].ensureIndexVisible(rowIndex);
-        await asyncSetTimeout(0);
-
-        let entry: HTMLElement;
-        const rendered = listPanel['virtualList'].getComponentAt(rowIndex) as any;
-        if (rendered) {
-            const renderedEl = rendered.getGui() as HTMLElement;
-            entry = (renderedEl.closest('.ag-virtual-list-item') as HTMLElement | null) ?? renderedEl;
-        } else {
-            const focusWrapper = document.createElement('div');
-            focusWrapper.classList.add('ag-virtual-list-item');
-            gridDiv.appendChild(focusWrapper);
-            const comp = listPanel['createComponentFromItem'](displayedColsList[rowIndex], focusWrapper);
-            focusWrapper.appendChild(comp.getGui());
-            entry = focusWrapper;
+    /** The columns tool panel entries, as the row elements its virtual list renders in a 300px viewport. */
+    function toolPanelEntries(gridDiv: HTMLElement): HTMLElement[] {
+        const viewport = gridDiv.querySelector<HTMLElement>('.ag-column-select-virtual-list-viewport');
+        if (viewport) {
+            Object.defineProperty(viewport, 'offsetHeight', { value: 300, configurable: true });
+            viewport.dispatchEvent(new Event('scroll'));
         }
+        return Array.from(gridDiv.querySelectorAll<HTMLElement>('.ag-column-select-list .ag-virtual-list-item'));
+    }
+    const entryLabel = (entry: HTMLElement) => entry.querySelector('.ag-column-select-column-label')?.textContent;
 
+    /** Dispatch a real `contextmenu` event on the rendered tool-panel entry labelled `label`. */
+    async function openContextMenu(gridDiv: HTMLElement, label: string): Promise<void> {
+        const entry = await waitFor(() => {
+            const found = toolPanelEntries(gridDiv).find((row) => entryLabel(row) === label);
+            if (!found) {
+                throw new Error(`Tool-panel entry "${label}" not rendered`);
+            }
+            return found;
+        });
         entry.dispatchEvent(
             new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 10, clientY: 10 })
         );
     }
 
-    /**
-     * The virtual list only materialises rows that are in view, and jsdom gives it no height, so a
-     * child row has to be brought into view (or built from its model item, as the list itself does)
-     * before its rendered label can be read.
-     */
-    async function childColumnLabel(toolPanel: any, gridDiv: HTMLElement, colId: string): Promise<string | null> {
-        const listPanel = toolPanel.primaryColsPanel.primaryColsListPanel;
-        const items = (listPanel.getDisplayedColsList() as any[]) ?? [];
-        const rowIndex = items.findIndex((item) => !item.group && item.column?.getColId() === colId);
-        if (rowIndex < 0) {
-            throw new Error(`Tool-panel column entry not found for colId="${colId}"`);
-        }
-
-        listPanel['virtualList'].ensureIndexVisible(rowIndex);
-        await asyncSetTimeout(0);
-
-        const rendered = listPanel['virtualList'].getComponentAt(rowIndex) as any;
-        if (rendered) {
-            return rendered.getGui().querySelector('.ag-column-select-column-label')?.textContent ?? null;
-        }
-
-        const wrapper = document.createElement('div');
-        wrapper.classList.add('ag-virtual-list-item');
-        gridDiv.appendChild(wrapper);
-        const comp = listPanel['createComponentFromItem'](items[rowIndex], wrapper);
-        wrapper.appendChild(comp.getGui());
-        const label = wrapper.querySelector('.ag-column-select-column-label')?.textContent ?? null;
-        // This helper is polled from `waitFor`, so the throwaway row must not outlive the read: a
-        // surviving copy would duplicate the labels that the other helpers select on.
-        listPanel.destroyBean(comp);
-        wrapper.remove();
-        return label;
-    }
+    /** The labels of the rendered column (not group) entries, in list order. */
+    const childColumnLabels = (gridDiv: HTMLElement) =>
+        toolPanelEntries(gridDiv)
+            .filter((row) => row.querySelector('.ag-column-select-column') !== null)
+            .map(entryLabel);
 
     /** Open the "Edit Column Name" editor for a column via its tool-panel context menu. */
-    async function openEditor(toolPanel: any, gridDiv: HTMLElement, label: string): Promise<HTMLInputElement> {
-        await openContextMenu(toolPanel, gridDiv, label);
+    async function openEditor(gridDiv: HTMLElement, label: string): Promise<HTMLInputElement> {
+        await openContextMenu(gridDiv, label);
         const menuItem = await findByText(gridDiv, 'Edit Column Name');
         await userEvent.click(menuItem);
         return waitFor(() => {
@@ -169,11 +132,11 @@ describe('Editable header name', () => {
     }
 
     test('opening the editor dispatches no columnHeaderNameChanged event', async () => {
-        const { api, gridDiv, toolPanel } = await createGrid([{ field: 'athlete', headerNameEditable: true }]);
+        const { api, gridDiv } = await createGrid([{ field: 'athlete', headerNameEditable: true }]);
         const column = api.getColumn('athlete') as unknown as AgColumn;
         const events = captureColumnHeaderNameChanged(column);
 
-        const input = await openEditor(toolPanel, gridDiv, 'Athlete');
+        const input = await openEditor(gridDiv, 'Athlete');
         expect(input.value).toBe('Athlete');
         expect(events.length).toBe(0);
 
@@ -184,18 +147,20 @@ describe('Editable header name', () => {
 
     test('opening the editor prefills with the headerValueGetter output, called with the header location', async () => {
         const locations: (string | null)[] = [];
-        const { gridDiv, toolPanel } = await createGrid([
-            {
-                field: 'athlete',
-                headerNameEditable: true,
-                headerValueGetter: (p) => {
-                    locations.push(p.location);
-                    return 'Athlete (custom)';
+        const gridDiv = (
+            await createGrid([
+                {
+                    field: 'athlete',
+                    headerNameEditable: true,
+                    headerValueGetter: (p) => {
+                        locations.push(p.location);
+                        return 'Athlete (custom)';
+                    },
                 },
-            },
-        ]);
+            ])
+        ).gridDiv;
 
-        const input = await openEditor(toolPanel, gridDiv, 'Athlete (custom)');
+        const input = await openEditor(gridDiv, 'Athlete (custom)');
 
         expect(input.value).toBe('Athlete (custom)');
         expect(locations).toContain('header');
@@ -203,7 +168,7 @@ describe('Editable header name', () => {
 
     test('an edited name wins over the headerValueGetter, which is no longer called', async () => {
         let getterCalls = 0;
-        const { api, gridDiv, toolPanel } = await createGrid([
+        const { api, gridDiv } = await createGrid([
             {
                 field: 'athlete',
                 headerNameEditable: true,
@@ -215,7 +180,7 @@ describe('Editable header name', () => {
         ]);
         const column = api.getColumn('athlete') as unknown as AgColumn;
 
-        const input = await openEditor(toolPanel, gridDiv, 'From Getter');
+        const input = await openEditor(gridDiv, 'From Getter');
         await userEvent.clear(input);
         await userEvent.type(input, 'Renamed');
         pressEnter(input);
@@ -228,11 +193,11 @@ describe('Editable header name', () => {
     });
 
     test('committing an unchanged name dispatches no columnHeaderNameChanged event', async () => {
-        const { api, gridDiv, toolPanel } = await createGrid([{ field: 'athlete', headerNameEditable: true }]);
+        const { api, gridDiv } = await createGrid([{ field: 'athlete', headerNameEditable: true }]);
         const column = api.getColumn('athlete') as unknown as AgColumn;
         const events = captureColumnHeaderNameChanged(column);
 
-        const input = await openEditor(toolPanel, gridDiv, 'Athlete');
+        const input = await openEditor(gridDiv, 'Athlete');
         pressEnter(input);
         await waitForEditorClosed();
 
@@ -241,13 +206,13 @@ describe('Editable header name', () => {
     });
 
     test('deferred mode commits a changed name once on Enter and updates the display name', async () => {
-        const { api, gridDiv, toolPanel } = await createGrid([{ field: 'athlete', headerNameEditable: true }], {
+        const { api, gridDiv } = await createGrid([{ field: 'athlete', headerNameEditable: true }], {
             columnHeaderEdit: { applyMode: 'deferred' },
         });
         const column = api.getColumn('athlete') as unknown as AgColumn;
         const events = captureColumnHeaderNameChanged(column);
 
-        const input = await openEditor(toolPanel, gridDiv, 'Athlete');
+        const input = await openEditor(gridDiv, 'Athlete');
         await userEvent.clear(input);
         await userEvent.type(input, 'Competitor');
         // Deferred mode does not apply while typing.
@@ -260,13 +225,13 @@ describe('Editable header name', () => {
     });
 
     test('deferred mode: closing the editor via the close button cancels the edit', async () => {
-        const { api, gridDiv, toolPanel } = await createGrid([{ field: 'athlete', headerNameEditable: true }], {
+        const { api, gridDiv } = await createGrid([{ field: 'athlete', headerNameEditable: true }], {
             columnHeaderEdit: { applyMode: 'deferred' },
         });
         const column = api.getColumn('athlete') as unknown as AgColumn;
         const events = captureColumnHeaderNameChanged(column);
 
-        const input = await openEditor(toolPanel, gridDiv, 'Athlete');
+        const input = await openEditor(gridDiv, 'Athlete');
         await userEvent.clear(input);
         await userEvent.type(input, 'Competitor');
 
@@ -282,13 +247,13 @@ describe('Editable header name', () => {
     });
 
     test('deferred mode: Enter on the keyboard-focused Close button cancels the edit', async () => {
-        const { api, gridDiv, toolPanel } = await createGrid([{ field: 'athlete', headerNameEditable: true }], {
+        const { api, gridDiv } = await createGrid([{ field: 'athlete', headerNameEditable: true }], {
             columnHeaderEdit: { applyMode: 'deferred' },
         });
         const column = api.getColumn('athlete') as unknown as AgColumn;
         const events = captureColumnHeaderNameChanged(column);
 
-        const input = await openEditor(toolPanel, gridDiv, 'Athlete');
+        const input = await openEditor(gridDiv, 'Athlete');
         await userEvent.clear(input);
         await userEvent.type(input, 'Competitor');
 
@@ -304,8 +269,8 @@ describe('Editable header name', () => {
     });
 
     test('a colDef change while the editor is open refreshes the input', async () => {
-        const { api, gridDiv, toolPanel } = await createGrid([{ field: 'athlete', headerNameEditable: true }]);
-        const input = await openEditor(toolPanel, gridDiv, 'Athlete');
+        const { api, gridDiv } = await createGrid([{ field: 'athlete', headerNameEditable: true }]);
+        const input = await openEditor(gridDiv, 'Athlete');
         expect(input.value).toBe('Athlete');
 
         api.applyColumnState({ state: [{ colId: 'athlete', headerName: 'Renamed' }] });
@@ -313,8 +278,26 @@ describe('Editable header name', () => {
         await waitFor(() => expect(input.value).toBe('Renamed'));
     });
 
+    test("renaming another column while the deferred editor is open keeps the user's unsaved text", async () => {
+        const { api, gridDiv } = await createGrid([{ field: 'athlete', headerNameEditable: true }, { field: 'age' }], {
+            columnHeaderEdit: { applyMode: 'deferred' },
+        });
+        const column = api.getColumn('athlete')!;
+        const input = await openEditor(gridDiv, 'Athlete');
+        await userEvent.clear(input);
+        await userEvent.type(input, 'Comp');
+
+        api.applyColumnState({ state: [{ colId: 'age', headerName: 'Years' }] });
+        await waitFor(() => expect(api.getDisplayNameForColumn(api.getColumn('age')!, 'header')).toBe('Years'));
+
+        expect(input.value).toBe('Comp');
+        pressEnter(input);
+        await waitForEditorClosed();
+        expect(api.getDisplayNameForColumn(column, 'header')).toBe('Comp');
+    });
+
     test('a group rename while the editor is open refreshes the input', async () => {
-        const { api, gridDiv, toolPanel } = await createGrid([
+        const { api, gridDiv } = await createGrid([
             {
                 groupId: 'athleteGroup',
                 headerName: 'Group',
@@ -322,7 +305,7 @@ describe('Editable header name', () => {
                 children: [{ field: 'athlete' }, { field: 'age' }],
             } as any,
         ]);
-        const input = await openEditor(toolPanel, gridDiv, 'Group');
+        const input = await openEditor(gridDiv, 'Group');
         expect(input.value).toBe('Group');
 
         api.setState({
@@ -345,7 +328,7 @@ describe('Editable header name', () => {
                 children: [{ field: 'athlete' }],
             },
         ]);
-        const input = await openEditor(toolPanel, gridDiv, 'Layout Only');
+        const input = await openEditor(gridDiv, 'Layout Only');
         await userEvent.clear(input);
         await userEvent.type(input, 'Renamed');
 
@@ -355,7 +338,7 @@ describe('Editable header name', () => {
     });
 
     test('renaming a row group column from the editor renames its group column', async () => {
-        const { api, gridDiv, toolPanel } = await createGrid(
+        const { api, gridDiv } = await createGrid(
             [{ field: 'athlete', rowGroup: true, headerNameEditable: true }, { field: 'age' }],
             { groupDisplayType: 'multipleColumns', columnHeaderEdit: { applyMode: 'deferred' } }
         );
@@ -366,7 +349,7 @@ describe('Editable header name', () => {
         });
         expect(names()).toEqual({ displayed: 'Athlete', colDef: 'Athlete' });
 
-        const input = await openEditor(toolPanel, gridDiv, 'Athlete');
+        const input = await openEditor(gridDiv, 'Athlete');
         await userEvent.clear(input);
         await userEvent.type(input, 'Competitor');
         pressEnter(input);
@@ -440,13 +423,13 @@ describe('Editable header name', () => {
     });
 
     test('deferred mode commits whitespace around the name verbatim (input is not trimmed)', async () => {
-        const { api, gridDiv, toolPanel } = await createGrid([{ field: 'athlete', headerNameEditable: true }], {
+        const { api, gridDiv } = await createGrid([{ field: 'athlete', headerNameEditable: true }], {
             columnHeaderEdit: { applyMode: 'deferred' },
         });
         const column = api.getColumn('athlete') as unknown as AgColumn;
         const events = captureColumnHeaderNameChanged(column);
 
-        const input = await openEditor(toolPanel, gridDiv, 'Athlete');
+        const input = await openEditor(gridDiv, 'Athlete');
         await userEvent.clear(input);
         await userEvent.type(input, '  Athlete  ');
         pressEnter(input);
@@ -456,10 +439,10 @@ describe('Editable header name', () => {
     });
 
     test('committing an empty name sets an empty header name (empty names are allowed)', async () => {
-        const { api, gridDiv, toolPanel } = await createGrid([{ field: 'athlete', headerNameEditable: true }]);
+        const { api, gridDiv } = await createGrid([{ field: 'athlete', headerNameEditable: true }]);
         const column = api.getColumn('athlete') as unknown as AgColumn;
 
-        const input = await openEditor(toolPanel, gridDiv, 'Athlete');
+        const input = await openEditor(gridDiv, 'Athlete');
         await userEvent.clear(input);
         pressEnter(input);
         await waitFor(() => expect(api.getDisplayNameForColumn(column, 'header')).toBe(''));
@@ -481,7 +464,7 @@ describe('Editable header name', () => {
     });
 
     test('renaming a column group updates its label in the columns tool panel', async () => {
-        const { api, gridDiv, toolPanel } = await createGrid([
+        const { api, gridDiv } = await createGrid([
             {
                 groupId: 'athleteGroup',
                 headerName: 'Group',
@@ -495,7 +478,7 @@ describe('Editable header name', () => {
         await waitFor(() => expect(groupLabel()).toContain('Group'));
 
         const events = captureColumnHeaderNameChanged(api.getColumn('athlete') as unknown as AgColumn);
-        const input = await openEditor(toolPanel, gridDiv, 'Group');
+        const input = await openEditor(gridDiv, 'Group');
         await userEvent.clear(input);
         await userEvent.type(input, 'Renamed');
         pressEnter(input);
@@ -516,7 +499,7 @@ describe('Editable header name', () => {
     });
 
     test('renaming a column group from the editor fires headerNameChanged on that group only', async () => {
-        const { api, gridDiv, toolPanel } = await createGrid(
+        const { api, gridDiv } = await createGrid(
             [
                 {
                     groupId: 'athleteGroup',
@@ -538,7 +521,7 @@ describe('Editable header name', () => {
         const renamed = countEvents('athleteGroup');
         const other = countEvents('otherGroup');
 
-        const input = await openEditor(toolPanel, gridDiv, 'Group');
+        const input = await openEditor(gridDiv, 'Group');
         await userEvent.clear(input);
         await userEvent.type(input, 'Renamed');
         pressEnter(input);
@@ -562,7 +545,7 @@ describe('Editable header name', () => {
             Array.from(gridDiv.querySelectorAll('.ag-column-select-column-label')).map((el) => el.textContent);
         await waitFor(() => expect(labels()).toContain('Group'));
 
-        const input = await openEditor(toolPanel, gridDiv, 'Group');
+        const input = await openEditor(gridDiv, 'Group');
         await userEvent.clear(input);
         await userEvent.type(input, 'Renamed');
         pressEnter(input);
@@ -587,20 +570,20 @@ describe('Editable header name', () => {
             } as any,
         ]);
 
-        await waitFor(async () => expect(await childColumnLabel(toolPanel, gridDiv, 'athlete')).toBe('Athlete'));
+        await waitFor(() => expect(childColumnLabels(gridDiv)).toEqual(['Athlete', 'Age']));
 
-        const input = await openEditor(toolPanel, gridDiv, 'Athlete');
+        const input = await openEditor(gridDiv, 'Athlete');
         await userEvent.clear(input);
         await userEvent.type(input, 'Renamed');
         pressEnter(input);
-        await waitFor(async () => expect(await childColumnLabel(toolPanel, gridDiv, 'athlete')).toBe('Renamed'));
+        await waitFor(() => expect(childColumnLabels(gridDiv)).toEqual(['Renamed', 'Age']));
 
         toolPanel.collapseColumnGroups();
         await asyncSetTimeout(0);
         toolPanel.expandColumnGroups();
         await asyncSetTimeout(0);
 
-        expect(await childColumnLabel(toolPanel, gridDiv, 'athlete')).toBe('Renamed');
+        expect(childColumnLabels(gridDiv)).toEqual(['Renamed', 'Age']);
     });
 
     test('the tool-panel search box matches a name edited before the search text is set', async () => {
@@ -673,7 +656,7 @@ describe('Editable header name', () => {
         // Baseline before typing: `columnHeaderEdit.applyMode` defaults to `live`, so the rename
         // event fires per keystroke and a baseline taken after typing would miss the extra work.
         const callsBeforeEdit = innerGroupToolPanelCalls;
-        const input = await openEditor(toolPanel, gridDiv, 'Athlete');
+        const input = await openEditor(gridDiv, 'Athlete');
         await userEvent.clear(input);
         await userEvent.type(input, 'Renamed');
         pressEnter(input);
@@ -693,13 +676,13 @@ describe('Editable header name', () => {
 
     test('renaming one group does not recompute the header name of another group', async () => {
         let ageGroupGetterCalls = 0;
-        const { api, gridDiv, toolPanel } = await createGrid([
+        const { api, gridDiv } = await createGrid([
             {
                 groupId: 'athleteGroup',
                 headerName: 'Athletes',
                 headerNameEditable: true,
                 children: [{ field: 'athlete' }],
-            } as any,
+            },
             {
                 groupId: 'ageGroup',
                 headerNameEditable: true,
@@ -708,10 +691,10 @@ describe('Editable header name', () => {
                     return 'Ages';
                 },
                 children: [{ field: 'age' }],
-            } as any,
+            },
         ]);
 
-        const input = await openEditor(toolPanel, gridDiv, 'Athletes');
+        const input = await openEditor(gridDiv, 'Athletes');
         await userEvent.clear(input);
         await userEvent.type(input, 'Swimmers');
 
@@ -724,6 +707,28 @@ describe('Editable header name', () => {
         expect(ageGroupGetterCalls).toBe(callsBeforeCommit);
         const athleteGroup = api.getColumnGroup('athleteGroup')!;
         expect(api.getDisplayNameForColumnGroup(athleteGroup, 'header')).toBe('Swimmers');
+
+        // a rename through the column group state recomputes no other group's name either
+        api.setState(
+            {
+                columnGroup: {
+                    openColumnGroupIds: [],
+                    headerNames: [{ groupId: 'athleteGroup', headerName: 'Divers' }],
+                },
+            },
+            [
+                'columnOrder',
+                'columnSizing',
+                'columnVisibility',
+                'columnPinning',
+                'sort',
+                'rowGroup',
+                'pivot',
+                'aggregation',
+            ]
+        );
+        expect(api.getDisplayNameForColumnGroup(athleteGroup, 'header')).toBe('Divers');
+        expect(ageGroupGetterCalls).toBe(callsBeforeCommit);
     });
 
     const headerText = () =>
@@ -734,8 +739,8 @@ describe('Editable header name', () => {
             ?.classList.contains('ag-column-header-edit-highlighted');
 
     test('live mode applies each change to the header as the user types', async () => {
-        const { gridDiv, toolPanel } = await createGrid([{ field: 'athlete', headerNameEditable: true }]);
-        const input = await openEditor(toolPanel, gridDiv, 'Athlete');
+        const gridDiv = (await createGrid([{ field: 'athlete', headerNameEditable: true }])).gridDiv;
+        const input = await openEditor(gridDiv, 'Athlete');
 
         await userEvent.clear(input);
         await userEvent.type(input, 'Comp');
@@ -749,11 +754,13 @@ describe('Editable header name', () => {
     });
 
     test('deferred mode shows Apply/Cancel; Apply commits, Cancel discards', async () => {
-        const { gridDiv, toolPanel } = await createGrid([{ field: 'athlete', headerNameEditable: true }], {
-            columnHeaderEdit: { applyMode: 'deferred' },
-        });
+        const gridDiv = (
+            await createGrid([{ field: 'athlete', headerNameEditable: true }], {
+                columnHeaderEdit: { applyMode: 'deferred' },
+            })
+        ).gridDiv;
 
-        let input = await openEditor(toolPanel, gridDiv, 'Athlete');
+        let input = await openEditor(gridDiv, 'Athlete');
         await userEvent.clear(input);
         await userEvent.type(input, 'Cancelled');
         // Deferred: no live preview on the header.
@@ -766,7 +773,7 @@ describe('Editable header name', () => {
         await waitForEditorClosed();
         expect(headerText()).toBe('Athlete');
 
-        input = await openEditor(toolPanel, gridDiv, 'Athlete');
+        input = await openEditor(gridDiv, 'Athlete');
         await userEvent.clear(input);
         await userEvent.type(input, 'Applied');
         const applyBtn = document.querySelector('.ag-column-header-edit-action-apply') as HTMLElement;
@@ -775,10 +782,10 @@ describe('Editable header name', () => {
     });
 
     test('editing highlights the header cell and clears it on close', async () => {
-        const { gridDiv, toolPanel } = await createGrid([{ field: 'athlete', headerNameEditable: true }]);
+        const gridDiv = (await createGrid([{ field: 'athlete', headerNameEditable: true }])).gridDiv;
         expect(isHighlighted()).toBe(false);
 
-        const input = await openEditor(toolPanel, gridDiv, 'Athlete');
+        const input = await openEditor(gridDiv, 'Athlete');
         await waitFor(() => expect(isHighlighted()).toBe(true));
 
         pressEscape(input);
@@ -786,13 +793,99 @@ describe('Editable header name', () => {
     });
 
     test('suppressColumnHighlighting disables the edit highlight', async () => {
-        const { gridDiv, toolPanel } = await createGrid([{ field: 'athlete', headerNameEditable: true }], {
-            columnHeaderEdit: { suppressColumnHighlighting: true },
-        });
+        const gridDiv = (
+            await createGrid([{ field: 'athlete', headerNameEditable: true }], {
+                columnHeaderEdit: { suppressColumnHighlighting: true },
+            })
+        ).gridDiv;
 
         // The highlight is toggled synchronously as the editor opens, so no further wait is needed.
-        await openEditor(toolPanel, gridDiv, 'Athlete');
+        await openEditor(gridDiv, 'Athlete');
         expect(isHighlighted()).toBe(false);
+    });
+
+    const twoEditableGroups = (): ColGroupDef[] => [
+        {
+            groupId: 'athleteGroup',
+            headerName: 'Athlete Group',
+            headerNameEditable: true,
+            children: [{ field: 'athlete' }],
+        },
+        {
+            groupId: 'ageGroup',
+            headerName: 'Age Group',
+            headerNameEditable: true,
+            children: [{ field: 'age' }],
+        },
+    ];
+    const groupHeaderCells = () => [...document.querySelectorAll('.ag-header-group-cell')];
+    const groupName = (cell: Element) => cell.querySelector('.ag-header-group-text')?.textContent;
+    const groupHeaderNames = () => groupHeaderCells().map(groupName).sort();
+    const highlightedGroupNames = () =>
+        groupHeaderCells()
+            .filter((cell) => cell.classList.contains('ag-column-header-edit-highlighted'))
+            .map(groupName)
+            .sort();
+
+    /** Open the "Edit Column Name" editor from the context menu of a group's own header cell. */
+    async function openGroupEditorFromHeader(name: string): Promise<HTMLInputElement> {
+        const cell = groupHeaderCells().find((el) => groupName(el) === name);
+        if (!cell) {
+            throw new Error(`Group header cell not found for "${name}"`);
+        }
+        cell.dispatchEvent(
+            new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 10, clientY: 10 })
+        );
+        await userEvent.click(await findByText(document.body, 'Edit Column Name'));
+        return waitFor(() => {
+            const input = document.querySelector<HTMLInputElement>('.ag-column-header-edit-popup-editor input');
+            if (!input) {
+                throw new Error('Header name editor input not found');
+            }
+            return input;
+        });
+    }
+
+    test('editing a group name from its header menu highlights only that group header and clears it on close', async () => {
+        await createGrid(twoEditableGroups());
+        expect({ cells: groupHeaderNames(), highlighted: highlightedGroupNames() }).toEqual({
+            cells: ['Age Group', 'Athlete Group'],
+            highlighted: [],
+        });
+
+        const athleteInput = await openGroupEditorFromHeader('Athlete Group');
+        await waitFor(() => expect(highlightedGroupNames()).toEqual(['Athlete Group']));
+        pressEscape(athleteInput);
+        await waitForEditorClosed();
+        await waitFor(() => expect(highlightedGroupNames()).toEqual([]));
+
+        const ageInput = await openGroupEditorFromHeader('Age Group');
+        await waitFor(() => expect(highlightedGroupNames()).toEqual(['Age Group']));
+        pressEscape(ageInput);
+        await waitForEditorClosed();
+        await waitFor(() => expect(highlightedGroupNames()).toEqual([]));
+    });
+
+    test('suppressColumnHighlighting leaves every group header unhighlighted whichever way the group editor opens', async () => {
+        const gridDiv = (
+            await createGrid(twoEditableGroups(), {
+                columnHeaderEdit: { suppressColumnHighlighting: true },
+            })
+        ).gridDiv;
+
+        const fromPanel = await openEditor(gridDiv, 'Athlete Group');
+        expect({ cells: groupHeaderNames(), highlighted: highlightedGroupNames() }).toEqual({
+            cells: ['Age Group', 'Athlete Group'],
+            highlighted: [],
+        });
+        pressEscape(fromPanel);
+        await waitForEditorClosed();
+
+        await openGroupEditorFromHeader('Age Group');
+        expect({ cells: groupHeaderNames(), highlighted: highlightedGroupNames() }).toEqual({
+            cells: ['Age Group', 'Athlete Group'],
+            highlighted: [],
+        });
     });
 
     test('closing the header name editor with focus on a container around the grid gives focus back to the element that opened it', async () => {
@@ -804,8 +897,8 @@ describe('Editable header name', () => {
         document.body.appendChild(container);
         onTestFinished(() => container.remove());
 
-        const { gridDiv, toolPanel } = await createGrid([{ field: 'athlete', headerNameEditable: true }]);
-        const input = await openEditor(toolPanel, gridDiv, 'Athlete');
+        const gridDiv = (await createGrid([{ field: 'athlete', headerNameEditable: true }])).gridDiv;
+        const input = await openEditor(gridDiv, 'Athlete');
         await waitFor(() => expect(document.activeElement).toBe(input));
         const launcher = [...gridDiv.querySelectorAll<HTMLElement>('.ag-virtual-list-item')].find((item) =>
             item.textContent?.includes('Athlete')
