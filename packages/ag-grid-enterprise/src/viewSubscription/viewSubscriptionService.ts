@@ -31,6 +31,10 @@ interface ActiveSubscription {
     stopped: boolean;
     /** Set while a flush is scheduled. */
     timer: ReturnType<typeof setTimeout> | undefined;
+    /** When the pending flush was first scheduled. */
+    firstScheduleTime: number;
+    /** When the handlers were last called. */
+    lastFlushTime: number;
     /** The view at the last flush or scroll. */
     view: ViewEnds;
 }
@@ -42,6 +46,7 @@ interface ViewEnds {
 }
 
 const DEFAULT_DEBOUNCE_MS = 50;
+const DEFAULT_THROTTLE_MS = 250;
 
 export class ViewSubscriptionService extends BeanStub implements NamedBean {
     beanName = 'viewSubSvc' as const;
@@ -163,6 +168,8 @@ export class ViewSubscriptionService extends BeanStub implements NamedBean {
             rows: new Map(),
             stopped: false,
             timer: undefined,
+            firstScheduleTime: 0,
+            lastFlushTime: 0,
             view: this.getViewEnds(),
         };
         this.sub = sub;
@@ -170,6 +177,7 @@ export class ViewSubscriptionService extends BeanStub implements NamedBean {
         const rows: ViewRow[] = [];
         this.getViewportRows().forEach((node, id) => rows.push(this.addRow(sub, id, node)));
         if (rows.length) {
+            sub.lastFlushTime = Date.now();
             options.subscribeRows(rows, this.createParams());
         }
     }
@@ -205,14 +213,28 @@ export class ViewSubscriptionService extends BeanStub implements NamedBean {
         super.destroy();
     }
 
-    /** Only a moving view pushes a pending debounce back, so a steady stream of data updates cannot starve it. */
+    /**
+     * Only a moving view pushes a pending debounce back, so a steady stream of data updates cannot starve it.
+     * With a positive `throttleMs`, a pending flush never waits longer than `throttleMs`, and flushes are never closer together.
+     */
     private schedule(viewMoved = false): void {
         const sub = this.sub;
         if (!sub || (sub.timer !== undefined && !viewMoved)) {
             return;
         }
+        const now = Date.now();
+        if (sub.timer === undefined) {
+            sub.firstScheduleTime = now;
+        }
+        const options = this.getOptions();
+        const throttleMs = options?.throttleMs ?? DEFAULT_THROTTLE_MS;
+        const settledTime = now + (options?.debounceMs ?? DEFAULT_DEBOUNCE_MS);
+        const dueTime =
+            throttleMs <= 0
+                ? settledTime
+                : Math.max(sub.lastFlushTime + throttleMs, Math.min(settledTime, sub.firstScheduleTime + throttleMs));
         clearTimeout(sub.timer);
-        sub.timer = setTimeout(() => this.runScheduled(sub), this.getOptions()?.debounceMs ?? DEFAULT_DEBOUNCE_MS);
+        sub.timer = setTimeout(() => this.runScheduled(sub), Math.max(0, dueTime - now));
     }
 
     /** Keeping rows in view after an update scrolls the grid without changing the rows in view. */
@@ -238,6 +260,7 @@ export class ViewSubscriptionService extends BeanStub implements NamedBean {
         if (sub.stopped || !this.isAlive()) {
             return;
         }
+        sub.lastFlushTime = Date.now();
         this.flush(sub);
     }
 

@@ -317,7 +317,7 @@ class SynchronousColumnStateUpdateStrategy implements ColumnStateConcreteUpdateS
     }
 
     public progressSortFromEvent(column: AgColumn, event: MouseEvent | KeyboardEvent): void {
-        this.beans.sortSvc?.progressSortFromEvent(column, event); // set sort + dispatch event
+        this.beans.sortSvc.progressSortFromEvent(column, event); // set sort + dispatch event
     }
 
     public isColumnVisibleInToolPanel(column: AgColumn): boolean {
@@ -891,7 +891,7 @@ class DeferredColumnStateUpdateStrategy implements ColumnStateConcreteUpdateStra
         } else {
             currentSortDef = column.getSortDef();
         }
-        const nextSortDef = sortSvc?.getNextSortDirection(column, currentSortDef);
+        const nextSortDef = sortSvc.getNextSortDirection(column, currentSortDef);
         if (!nextSortDef) {
             return;
         }

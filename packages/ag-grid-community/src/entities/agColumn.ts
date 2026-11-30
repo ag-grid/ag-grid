@@ -129,6 +129,8 @@ const COL_FLAG_HIGHLIGHT_AFTER = 0x00008000;
 const COL_FLAG_WIDTH_SET = 0x00010000;
 /** Redefined since its filter, if any, last derived its params. */
 const COL_FLAG_FILTER_REDEFINED = 0x00020000;
+/** `sortIndex` is the priority the sort service saved, unreported by `columnStateUpdated`; read only while set. */
+const COL_FLAG_SORT_INDEX_SAVED = 0x00040000;
 
 // Runtime wrapper around a (logic-free) column definition, holding all runtime state plus logic.
 // Child of either the original or the displayed tree; each group class implements only its own tree's interface.
@@ -206,9 +208,9 @@ export class AgColumn<TValue = any>
     // ── Cold ── structure, transient interaction state, indices, events.
     /** Position in the resolved `sortingOrder` of the last header-click sort. Internal, not saved. */
     public sortCycleIndex: number | undefined = undefined;
-    /** Compares the column's strings for its effective `accentedSort`, `undefined` when it is off. Built lazily by `_getColumnStringComparator`. */
+    /** Compares the column's strings for its effective `accentedSort` and `caseInsensitiveSort`, `undefined` when both are off. Built lazily by `_getColumnStringComparator`. */
     public stringComparator: StringComparator | undefined = undefined;
-    /** The `colModel.accentedSortVersion` `stringComparator` was built for; `-1` until built, or after the colDef `accentedSort` changes. */
+    /** The `colModel.accentedSortVersion` `stringComparator` was built for; `-1` until built, or after the colDef `accentedSort` or `caseInsensitiveSort` changes. */
     public stringComparatorVersion = -1;
     public lastQueuedEventAt: number = 0;
 
@@ -297,7 +299,7 @@ export class AgColumn<TValue = any>
         const { beans, colDef } = this;
         const { sortSvc, pinnedCols, colFlex } = beans;
 
-        sortSvc?.initCol(this);
+        sortSvc.initCol(this);
 
         const hide = colDef.hide;
         this.visible = hide !== undefined ? !hide : !colDef.initialHide;
@@ -327,8 +329,11 @@ export class AgColumn<TValue = any>
         this.colFlags &= ~COL_FLAG_SORT_TYPES_CACHED; // sort/initialSort/sortingOrder may have changed
         this.sortCycleIndex = undefined;
         this.initColDefHotFields();
-        if (!_mergedEqual(colDef.accentedSort, oldColDef.accentedSort)) {
-            // an equal `accentedSort` keeps the comparator, so client-side sorting does not re-sort for nothing
+        if (
+            !_mergedEqual(colDef.accentedSort, oldColDef.accentedSort) ||
+            colDef.caseInsensitiveSort !== oldColDef.caseInsensitiveSort
+        ) {
+            // equal values keep the comparator, so client-side sorting does not re-sort for nothing
             this.stringComparatorVersion = -1;
             colModel.accentedSortChangedCols.push(this);
         }
@@ -689,7 +694,16 @@ export class AgColumn<TValue = any>
     }
 
     public getSortIndex(): number | null | undefined {
+        this.beans.sortSvc.getSortedCols(); // the sort priority saved first, so the first read reports it
         return this.sortIndex;
+    }
+
+    public isSortIndexSaved(): boolean {
+        return (this.colFlags & COL_FLAG_SORT_INDEX_SAVED) !== 0;
+    }
+
+    public setSortIndexSaved(saved: boolean): void {
+        this.colFlags = saved ? this.colFlags | COL_FLAG_SORT_INDEX_SAVED : this.colFlags & ~COL_FLAG_SORT_INDEX_SAVED;
     }
 
     public isMenuVisible(): boolean {
@@ -1203,7 +1217,7 @@ export const _getDisplaySortForColumn = (column: AgColumn, beans: BeanCollection
     const overrideSortDef = override?.();
     // An override returning `null` means "no sort, show nothing"; only an absent override (`undefined`)
     // falls back to the column's own sort.
-    const sortDef = overrideSortDef !== undefined ? overrideSortDef : beans.sortSvc?.getDisplaySort(column);
+    const sortDef = overrideSortDef !== undefined ? overrideSortDef : beans.sortSvc.getDisplaySort(column);
     const type = _normalizeSortType(sortDef?.type);
     const direction = normalizeSortDirection(sortDef?.direction);
     return {

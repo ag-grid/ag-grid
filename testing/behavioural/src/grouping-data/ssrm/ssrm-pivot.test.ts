@@ -9,7 +9,12 @@ import type {
     IServerSideGetRowsRequest,
 } from 'ag-grid-community';
 import { NumberFilterModule, TextFilterModule, getGridElement } from 'ag-grid-community';
-import { PivotModule, RowGroupingModule, ServerSideRowModelModule } from 'ag-grid-enterprise';
+import {
+    PivotModule,
+    RowGroupingModule,
+    ServerSideRowModelApiModule,
+    ServerSideRowModelModule,
+} from 'ag-grid-enterprise';
 
 import { createFakeServer, createServerSideDatasource } from '../../columnToolPanel/deferredPivotModeFakeServer';
 import { pivotGroups } from '../pivotGroups';
@@ -25,7 +30,7 @@ import { pivotGroups } from '../pivotGroups';
  */
 describe('SSRM pivot (characterisation)', () => {
     const gridsManager = new TestGridsManager({
-        modules: [PivotModule, RowGroupingModule, ServerSideRowModelModule],
+        modules: [PivotModule, RowGroupingModule, ServerSideRowModelModule, ServerSideRowModelApiModule],
     });
 
     beforeEach(() => gridsManager.reset());
@@ -299,6 +304,45 @@ describe('SSRM pivot (characterisation)', () => {
             │ └── GROUP-leafGroup collapsed id:USA-2008 ag-Grid-AutoColumn:"2008" Swimming_gold:3
             └── GROUP collapsed id:Russia ag-Grid-AutoColumn:"Russia" Swimming_gold:9
         `);
+    });
+
+    test('pivot result columns built from pivotResultFields show the server values when processPivotResultColDef renames their colId', async () => {
+        const api: GridApi = await gridsManager.createGridAndWait('ssrmPivotRenamedColId', {
+            columnDefs: [
+                { field: 'country', rowGroup: true },
+                { field: 'year', pivot: true },
+                { field: 'gold', aggFunc: 'sum' },
+            ],
+            pivotMode: true,
+            rowModelType: 'serverSide',
+            processPivotResultColDef: (colDef) => {
+                colDef.colId = `p_${colDef.colId}`;
+            },
+            serverSideDatasource: {
+                getRows: (params) => {
+                    setTimeout(() => {
+                        params.success({
+                            rowData: [{ country: 'USA', '2000_gold': 1, '2000_unknown': 3, '2004_gold': 2 }],
+                            rowCount: 1,
+                            pivotResultFields: ['2000_gold', '2000_unknown', '2004_gold'],
+                        });
+                    }, 0);
+                },
+            },
+        });
+        await waitForNoLoadingRows(api);
+
+        const rowNode = api.getDisplayedRowAtIndex(0)!;
+        expect(
+            (api.getPivotResultColumns() ?? []).map((col) => [
+                col.getColId(),
+                api.getCellValue({ rowNode, colKey: col }),
+            ])
+        ).toEqual([
+            ['p_2000_gold', 1],
+            ['p_2000_unknown', 3],
+            ['p_2004_gold', 2],
+        ]);
     });
 
     const headerSnapshot = (api: GridApi) => ({

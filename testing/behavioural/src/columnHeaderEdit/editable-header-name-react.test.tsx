@@ -1,4 +1,5 @@
 import { act, cleanup, render, waitFor } from '@testing-library/react';
+import { mockGridLayout } from 'ag-test-utils/polyfills/mockGridLayout';
 import React from 'react';
 
 import type { ColDef, ColGroupDef, GridApi, GridReadyEvent, HeaderValueGetterParams } from 'ag-grid-community';
@@ -18,6 +19,7 @@ describe('editable column header name (react)', () => {
 
     beforeAll(() => {
         ModuleRegistry.registerModules([AllEnterpriseModule]);
+        mockGridLayout.init();
     });
 
     beforeEach(() => {

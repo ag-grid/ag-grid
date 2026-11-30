@@ -103,7 +103,7 @@ export class HeaderGroupCellCtrl extends AbstractHeaderCellCtrl<
             compBean,
         });
 
-        this.setupUserComp();
+        this.setupUserComp(_getHeaderGroupCompDetails(this.beans.userCompFactory, this.createUserCompParams()));
         this.addHeaderMouseListeners(compBean, eHeaderCompWrapper);
 
         compBean.addManagedPropertyListener('groupHeaderHeight', this.refreshMaxHeaderHeight.bind(this));
@@ -310,20 +310,13 @@ export class HeaderGroupCellCtrl extends AbstractHeaderCellCtrl<
         });
     }
 
-    private setupUserComp(): void {
-        const compDetails = _getHeaderGroupCompDetails(this.beans.userCompFactory, this.createUserCompParams());
+    private setupUserComp(compDetails: UserCompDetails | undefined): void {
         if (compDetails) {
             // Adopting a new component supersedes every earlier claim; a kept component's claims stay live.
             this.headerCompGuard.supersede();
             this.userCompDetails = compDetails;
             this.comp.setUserCompDetails(compDetails);
         }
-    }
-
-    /** Attempt an in-place refresh of the existing group header component; falls back to recreation. */
-    private attemptUserCompRefresh(): boolean {
-        const userComp = this.comp.getUserCompInstance();
-        return userComp?.refresh ? userComp.refresh(this.createUserCompParams()) : false;
     }
 
     private addHeaderMouseListeners(compBean: BeanStub, eHeaderCompWrapper: HTMLElement): void {
@@ -413,6 +406,13 @@ export class HeaderGroupCellCtrl extends AbstractHeaderCellCtrl<
                     this.refreshDisplayName();
                 }
             },
+            // a headerValueGetter may read pivot mode
+            columnPivotModeChanged: () => {
+                if (this.displayName === this.beans.colNames.getDisplayNameForColumnGroup(this.column, 'header')) {
+                    return;
+                }
+                this.refreshDisplayName();
+            },
             // Toggle the edit highlight in place (no header component recreation).
             columnHeaderEditHighlightChanged: (event) => {
                 if (!event.groupId || event.groupId === groupId) {
@@ -432,10 +432,11 @@ export class HeaderGroupCellCtrl extends AbstractHeaderCellCtrl<
 
     private refreshDisplayName(): void {
         this.displayName = this.beans.colNames.getDisplayNameForColumnGroup(this.column, 'header');
-        // Prefer an in-place refresh of the existing component; only recreate if it can't refresh.
-        if (!this.attemptUserCompRefresh()) {
+        const compDetails = _getHeaderGroupCompDetails(this.beans.userCompFactory, this.createUserCompParams());
+        // refresh in place with the params init got; recreate only if it cannot
+        if (!compDetails || !this.comp.getUserCompInstance()?.refresh?.(compDetails.params)) {
             this.clearComponentTooltip();
-            this.setupUserComp();
+            this.setupUserComp(compDetails);
         }
         this.tooltipFeature?.refreshTooltip();
         this.refreshAnnouncement();

@@ -282,66 +282,6 @@ describe('Column Mutations - order restoration', () => {
             expect(displayed()).toEqual(['b', 'X', 'c']);
         });
 
-        test('maintainColumnOrder keeps the moved place of a column matched by colId, headerName or position when the defs are emptied and set again', () => {
-            enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [273] });
-            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-            const kept: [string, (ColDef | ColGroupDef)[], string, number, (ColDef | ColGroupDef)[], string[]][] = [
-                [
-                    'its id as colId',
-                    [{ headerName: 'A' }, { field: 'y' }, { field: 'z' }],
-                    '0',
-                    1,
-                    [{ colId: '0', headerName: 'Z' }, { field: 'y' }, { field: 'z' }],
-                    ['y', '0', 'z'],
-                ],
-                [
-                    'a duplicate colId',
-                    [{ colId: 'a' }, { colId: 'a' }, { field: 'y' }],
-                    'a_1',
-                    0,
-                    [{ colId: 'a' }, { colId: 'a' }, { field: 'y' }],
-                    ['a_1', 'a', 'y'],
-                ],
-                [
-                    'no colId, field or headerName',
-                    [{}, { field: 'y' }, { field: 'z' }],
-                    '0',
-                    1,
-                    [{}, { field: 'y' }, { field: 'z' }],
-                    ['y', '0', 'z'],
-                ],
-                [
-                    'in a renamed group',
-                    [{ headerName: 'G1', children: [{}] }, { field: 'y' }, { field: 'z' }],
-                    '1',
-                    1,
-                    [{ headerName: 'G2', children: [{}] }, { field: 'y' }, { field: 'z' }],
-                    ['y', '1', 'z'],
-                ],
-            ];
-            for (const [name, initial, moved, toIndex, again, expected] of kept) {
-                warn.mockClear();
-                const api = gridsManager.createGrid('myGrid', { columnDefs: initial, maintainColumnOrder: true });
-                const displayed = () => api.getAllDisplayedColumns().map((col) => col.getColId());
-                api.moveColumns([moved], toIndex);
-                const afterMove = displayed();
-
-                api.setGridOption('columnDefs', []);
-                api.setGridOption('columnDefs', again);
-
-                expect({ name, afterMove, displayed: displayed() }).toEqual({
-                    name,
-                    afterMove: expected,
-                    displayed: expected,
-                });
-                expect({ name, warned: warn.mock.calls.flat().join(' ').includes('warning #273') }).toEqual({
-                    name,
-                    warned: name === 'a duplicate colId',
-                });
-                gridsManager.reset();
-            }
-        });
-
         test('maintainColumnOrder places a column removed and added back after the one column left, as a new column', () => {
             const api = gridsManager.createGrid('myGrid', {
                 columnDefs: [{ field: 'a' }, { field: 'b' }],
@@ -612,6 +552,66 @@ describe('Column Mutations - order restoration', () => {
                 │   └── y width:200
                 └── d width:200
             `);
+        });
+
+        test('maintainColumnOrder keeps the moved place of a column matched by colId, headerName or position when the defs are emptied and set again', () => {
+            enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [273] });
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            const kept: [string, (ColDef | ColGroupDef)[], string, number, (ColDef | ColGroupDef)[], string[]][] = [
+                [
+                    'its id as colId',
+                    [{ headerName: 'A' }, { field: 'y' }, { field: 'z' }],
+                    '0',
+                    1,
+                    [{ colId: '0', headerName: 'Z' }, { field: 'y' }, { field: 'z' }],
+                    ['y', '0', 'z'],
+                ],
+                [
+                    'a duplicate colId',
+                    [{ colId: 'a' }, { colId: 'a' }, { field: 'y' }],
+                    'a_1',
+                    0,
+                    [{ colId: 'a' }, { colId: 'a' }, { field: 'y' }],
+                    ['a_1', 'a', 'y'],
+                ],
+                [
+                    'no colId, field or headerName',
+                    [{}, { field: 'y' }, { field: 'z' }],
+                    '0',
+                    1,
+                    [{}, { field: 'y' }, { field: 'z' }],
+                    ['y', '0', 'z'],
+                ],
+                [
+                    'in a renamed group',
+                    [{ headerName: 'G1', children: [{}] }, { field: 'y' }, { field: 'z' }],
+                    '1',
+                    1,
+                    [{ headerName: 'G2', children: [{}] }, { field: 'y' }, { field: 'z' }],
+                    ['y', '1', 'z'],
+                ],
+            ];
+            for (const [name, initial, moved, toIndex, again, expected] of kept) {
+                warn.mockClear();
+                const api = gridsManager.createGrid('myGrid', { columnDefs: initial, maintainColumnOrder: true });
+                const displayed = () => api.getAllDisplayedColumns().map((col) => col.getColId());
+                api.moveColumns([moved], toIndex);
+                const afterMove = displayed();
+
+                api.setGridOption('columnDefs', []);
+                api.setGridOption('columnDefs', again);
+
+                expect({ name, afterMove, displayed: displayed() }).toEqual({
+                    name,
+                    afterMove: expected,
+                    displayed: expected,
+                });
+                expect({ name, warned: warn.mock.calls.flat().join(' ').includes('warning #273') }).toEqual({
+                    name,
+                    warned: name === 'a duplicate colId',
+                });
+                gridsManager.reset();
+            }
         });
     });
 
@@ -1666,18 +1666,6 @@ describe('Column Mutations - order restoration', () => {
             expect(displayedIds(api)).toEqual(['a', 'b', 'c', 'd']);
         });
 
-        // TODO: disabled due to AG-7826 - re-enable once fixed
-        test.skip('a defaults change keeps the user order and applies the new widths', () => {
-            const api = createMovedGrid('defaultsReset');
-
-            api.setGridOption('defaultColDef', { width: 120 });
-
-            expect({
-                order: displayedIds(api),
-                widths: displayedIds(api).map((id) => api.getColumn(id)!.getActualWidth()),
-            }).toEqual({ order: ['c', 'a', 'b', 'd'], widths: [120, 120, 120, 120] });
-        });
-
         test('a defaults change resets a strict pivot column order the user changed', () => {
             const api = gridsManager.createGrid('strictPivot', {
                 columnDefs: [
@@ -1707,6 +1695,18 @@ describe('Column Mutations - order restoration', () => {
                 order: [auto, 'pivot_b_1_c', 'pivot_b_2_c', 'pivot_b_3_c'],
                 c: 120,
             });
+        });
+
+        // TODO: disabled due to AG-7826 - re-enable once fixed
+        test.skip('a defaults change keeps the user order and applies the new widths', () => {
+            const api = createMovedGrid('defaultsReset');
+
+            api.setGridOption('defaultColDef', { width: 120 });
+
+            expect({
+                order: displayedIds(api),
+                widths: displayedIds(api).map((id) => api.getColumn(id)!.getActualWidth()),
+            }).toEqual({ order: ['c', 'a', 'b', 'd'], widths: [120, 120, 120, 120] });
         });
     });
 });

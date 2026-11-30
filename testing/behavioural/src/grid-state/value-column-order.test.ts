@@ -104,27 +104,6 @@ describe('Value Column Order (valueIndex)', () => {
         await waitFor(() => expect(valueColIdsInOrder(api)).toEqual(['silver', 'gold']));
     });
 
-    test('column state with valueIndex reorders the value columns', async () => {
-        const api = await gridsManager.createGridAndWait('myGrid', {
-            columnDefs: [
-                { field: 'gold', aggFunc: 'sum' },
-                { field: 'silver', aggFunc: 'sum' },
-            ],
-            rowData,
-        });
-        const before = api.getValueColumns();
-        expect(before.map((col) => col.getColId())).toEqual(['gold', 'silver']);
-
-        api.applyColumnState({
-            state: [
-                { colId: 'silver', valueIndex: 0 },
-                { colId: 'gold', valueIndex: 1 },
-            ],
-        });
-
-        await waitFor(() => expect(valueColIdsInOrder(api)).toEqual(['silver', 'gold']));
-    });
-
     test('value columns keep their order through a columnDefs update that sets their aggFunc again', async () => {
         const defs = () => [
             { field: 'gold', aggFunc: 'sum' },
@@ -200,6 +179,27 @@ describe('Value Column Order (valueIndex)', () => {
             { colId: 'silver', aggFunc: 'sum' },
             { colId: 'bronze', aggFunc: 'sum' },
         ]);
+    });
+
+    test('column state with valueIndex reorders the value columns', async () => {
+        const api = await gridsManager.createGridAndWait('myGrid', {
+            columnDefs: [
+                { field: 'gold', aggFunc: 'sum' },
+                { field: 'silver', aggFunc: 'sum' },
+            ],
+            rowData,
+        });
+        const before = api.getValueColumns();
+        expect(before.map((col) => col.getColId())).toEqual(['gold', 'silver']);
+
+        api.applyColumnState({
+            state: [
+                { colId: 'silver', valueIndex: 0 },
+                { colId: 'gold', valueIndex: 1 },
+            ],
+        });
+
+        await waitFor(() => expect(valueColIdsInOrder(api)).toEqual(['silver', 'gold']));
     });
 });
 
