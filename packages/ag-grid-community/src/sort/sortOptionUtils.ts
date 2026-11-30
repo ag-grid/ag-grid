@@ -7,7 +7,6 @@ import { _isColumnsSortingCoupledToGroup } from '../gridOptionsUtils';
 import type { SortType } from '../interfaces/iSort';
 import type { SortOption } from '../interfaces/iSortOption';
 import { _getColumnStringComparator } from './accentedSort';
-import { _isUserComparator } from './builtInComparators';
 
 /**
  * Pick the comparator for the sort type: a bare function applies to all types; a dict selects by type.
@@ -45,6 +44,7 @@ export const _resolveSortOptions = (options: SortOption[], colModel: ColumnModel
         // comparator on col gets preference over everything else
         const colComparator = _resolveSortComparator(column.colDef.comparator, type);
         let leafComparator: SortComparatorFn | undefined;
+        let userLeafComparator = false;
         let sortMissingValues = column.colDef.sortMissingValues;
         // if a 'field' is supplied on the autoGroupColumnDef we need to use the associated column comparator
         // and, unless the auto group column sets its own, the associated column's `sortMissingValues`
@@ -54,6 +54,7 @@ export const _resolveSortOptions = (options: SortOption[], colModel: ColumnModel
             if (primaryColumn) {
                 if (!colComparator) {
                     leafComparator = _resolveSortComparator(primaryColumn.colDef.comparator, type);
+                    userLeafComparator = !!leafComparator && primaryColumn.userComparator;
                 }
                 sortMissingValues ??= primaryColumn.colDef.sortMissingValues;
             }
@@ -62,8 +63,9 @@ export const _resolveSortOptions = (options: SortOption[], colModel: ColumnModel
         sortOption.leafComparator = leafComparator;
         sortOption.descending = sortOption.sort === 'desc';
         sortOption.absolute = type === 'absolute';
-        sortOption.userComparator = _isUserComparator(colComparator);
-        sortOption.userLeafComparator = _isUserComparator(colComparator ?? leafComparator);
+        const userComparator = !!colComparator && column.userComparator;
+        sortOption.userComparator = userComparator;
+        sortOption.userLeafComparator = colComparator ? userComparator : userLeafComparator;
         sortOption.missingValues = sortMissingValues === 'first' ? -1 : sortMissingValues === 'last' ? 1 : 0;
         sortOption.formulaErrors = column.allowFormula || column.isCalculatedCol;
         sortOption.stringComparator = _getColumnStringComparator(column, colModel, gos);

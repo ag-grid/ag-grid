@@ -32,7 +32,6 @@ import type { ColumnEventType } from '../events';
 import type { GridOptionsService } from '../gridOptionsService';
 import { _isClientSideRowModel } from '../gridOptionsUtils';
 import type { IClientSideRowModel } from '../interfaces/iClientSideRowModel';
-import { _markBuiltInComparator } from '../sort/builtInComparators';
 import { _getValueUsingDotPath, _isProtoField } from '../utils/value';
 import type { LogService } from '../validation/logService';
 import { _addColumnDefaultAndTypes } from './colDefUtils';
@@ -616,8 +615,8 @@ export class DataTypeService extends BeanStub implements NamedBean {
             return {
                 cellEditor: 'agTextCellEditor',
                 comparator: {
-                    default: _markBuiltInComparator(bigintComparator),
-                    absolute: _markBuiltInComparator(bigintAbsoluteComparator),
+                    default: bigintComparator,
+                    absolute: bigintAbsoluteComparator,
                 },
             };
         },
@@ -647,7 +646,7 @@ export class DataTypeService extends BeanStub implements NamedBean {
                 cellEditorParams: {
                     useFormatter: true,
                 },
-                comparator: _markBuiltInComparator((a: any, b: any) => {
+                comparator: (a: any, b: any) => {
                     const column = colModel.getNonPivotColById(colId);
                     const colDef = column?.colDef;
                     if (!column || !colDef) {
@@ -659,7 +658,7 @@ export class DataTypeService extends BeanStub implements NamedBean {
                         return 0;
                     }
                     return valA > valB ? 1 : -1;
-                }),
+                },
                 keyCreator: formatValue,
             };
         },
@@ -667,6 +666,34 @@ export class DataTypeService extends BeanStub implements NamedBean {
             return {};
         },
     };
+
+    /**
+     * True when the column's comparator is the user's rather than the one its cell data type provides (`bigint`,
+     * `object`). A data type's comparator replaces one from `defaultColDef`, so only the column's own definition or
+     * its column types can override it.
+     */
+    public isUserComparator(column: AgColumn): boolean {
+        const colDef = column.colDef;
+        if (colDef.comparator == null) {
+            return false;
+        }
+        if (!this.providesComparator(colDef.cellDataType) || column.userProvidedColDef?.comparator != null) {
+            return true;
+        }
+        const type = colDef.type;
+        const columnTypes = this.gos.get('columnTypes');
+        return !!type && !!columnTypes && convertColumnTypes(type).some((key) => columnTypes[key]?.comparator != null);
+    }
+
+    /** Whether columns of the cell data type get a comparator from `columnDefinitionPropsPerDataType`. */
+    private providesComparator(cellDataType: ColDef['cellDataType']): boolean {
+        const definition = typeof cellDataType === 'string' ? this.dataTypeDefinitions[cellDataType] : undefined;
+        if (!definition || definition.suppressDefaultProperties) {
+            return false;
+        }
+        const baseDataType = definition.baseDataType;
+        return baseDataType === 'object' || (baseDataType === 'bigint' && !this.beans.filterManager);
+    }
 
     private setColDefPropertiesForBaseDataType(
         colDef: ColDef,

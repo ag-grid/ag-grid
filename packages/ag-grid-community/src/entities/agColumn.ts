@@ -176,6 +176,9 @@ export class AgColumn<TValue = any>
     public rowSpan: RowSpanFunc<any, TValue> | undefined = undefined;
     /** Read per cell on calculated columns (`formulaService.ensureCellFormula`/`fetchRawValue`). */
     public calculatedExpression: string | undefined = undefined;
+    /** `colDef.comparator` is the user's rather than one the grid provides for the cell data type, so options
+     *  such as `sortMissingValues` do not apply to rows it compares. */
+    public userComparator = false;
 
     // ── Layout / display ── read during rendering and header layout (per column, per refresh).
     /** Current rendered width in px. Writes must go through `setActualWidth` for min/max clamping and flex ownership. */
@@ -617,6 +620,7 @@ export class AgColumn<TValue = any>
         this.enableCellChangeFlash = colDef.enableCellChangeFlash;
         this.colSpan = colDef.colSpan;
         this.rowSpan = colDef.rowSpan;
+        this.userComparator = this.beans.dataTypeSvc?.isUserComparator(this) ?? colDef.comparator != null;
         this.initCalculatedColumnState(colDef);
     }
 
