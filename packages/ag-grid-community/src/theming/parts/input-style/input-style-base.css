@@ -8,6 +8,13 @@
     }
 }
 
+:where(.ag-input-field-input[type='date'])::-webkit-calendar-picker-indicator,
+:where(.ag-input-field-input[type='datetime-local'])::-webkit-calendar-picker-indicator {
+    width: var(--ag-icon-size);
+    height: var(--ag-icon-size);
+    cursor: pointer;
+}
+
 .ag-input-field-clear-button {
     position: absolute;
     inset-inline-end: var(--ag-spacing);
