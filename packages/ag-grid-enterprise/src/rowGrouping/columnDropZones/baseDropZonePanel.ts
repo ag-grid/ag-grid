@@ -110,11 +110,8 @@ export abstract class BaseDropZonePanel extends PillDropZonePanel<DropZoneColumn
         return comp;
     }
 
-    /**
-     * Opens the menu of `column`'s chip, positioned by the mouse event or else under `anchor` or the chip.
-     * Returns whether a menu opened.
-     */
-    public openChipMenu(column: AgColumn, anchor?: MouseEvent | KeyboardEvent | HTMLElement): boolean {
+    /** Opens the menu of `column`'s chip, at the mouse event or under the chip. Returns whether a menu opened. */
+    public openChipMenu(column: AgColumn, event?: MouseEvent | KeyboardEvent): boolean {
         this.hideMoveMenu?.();
         const comp = this.getChipComp(column);
         if (!comp) {
@@ -125,15 +122,13 @@ export abstract class BaseDropZonePanel extends PillDropZonePanel<DropZoneColumn
         if (!menuItems.length) {
             return false;
         }
-        if (anchor instanceof Event) {
-            anchor.preventDefault();
-            anchor.stopPropagation();
-        }
+        event?.preventDefault();
+        event?.stopPropagation();
         const translate = this.getLocaleTextFunc();
         this.hideMoveMenu = _showMenuListPopup(this, this.beans, {
             menuItems: createChipMenuItemDefs(menuItems, params, this.createChipMenuActions(params), translate),
             menuContext: { column, columnGroup: null, node: null, value: null },
-            positionBy: anchor instanceof MouseEvent || anchor instanceof HTMLElement ? anchor : comp.getGui(),
+            positionBy: event instanceof MouseEvent ? event : comp.getGui(),
             restoreFocus: () => this.focusChip(column),
             onClosed: () => {
                 this.hideMoveMenu = undefined;

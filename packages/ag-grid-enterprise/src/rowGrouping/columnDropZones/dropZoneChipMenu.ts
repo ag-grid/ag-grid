@@ -183,16 +183,10 @@ function isMoveToApplicable(
 }
 
 function getChipMoveItems({ beans, horizontal }: ChipMenuParams) {
-    const isRtlHorizontal = horizontal && beans.gos.get('enableRtl');
-    const directions = horizontal ? (['Left', 'Right'] as const) : (['Up', 'Down'] as const);
-    const moveItems = new Map<
-        DefaultColumnDropZoneMenuItem,
-        { direction: (typeof directions)[number]; isPrevious: boolean }
-    >();
-    for (let index = 0; index < directions.length; ++index) {
-        const direction = directions[index];
-        const isTowardStart = index === 0;
-        moveItems.set(`move${direction}`, { direction, isPrevious: isTowardStart !== isRtlHorizontal });
-    }
-    return moveItems;
+    const isRtl = horizontal && !!beans.gos.get('enableRtl');
+    const [previous, next] = horizontal ? (['Left', 'Right'] as const) : (['Up', 'Down'] as const);
+    return new Map<DefaultColumnDropZoneMenuItem, { direction: typeof previous | typeof next; isPrevious: boolean }>([
+        [`move${previous}`, { direction: previous, isPrevious: !isRtl }],
+        [`move${next}`, { direction: next, isPrevious: isRtl }],
+    ]);
 }

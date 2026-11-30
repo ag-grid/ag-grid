@@ -151,7 +151,7 @@ The menu shows only the items that apply to the pill, in this order:
 3. **Move Up** and **Move Down**, or **Move Left** and **Move Right** in horizontal panels.
 4. **Remove Field**.
 
-A separator divides each group. Separators are never doubled, leading or trailing.
+Separators divide the groups.
 
 #### Sort Items
 
@@ -179,13 +179,7 @@ Move Up and Move Down reorder pills within a section, not grid columns. Both are
 
 **Remove Field** removes the column from the section, like the pill's remove button or the {% kbd "Delete" /%} key. It is disabled when the pill cannot be removed.
 
-#### Read Only And Locked Pills
-
-With [Read Only Functions](./tool-panel-columns-configuration/#read-only-functions), or for a locked group column (`groupLockGroupColumns`), the menu still opens. Its sort items remain available, Move Up, Move Down and Remove Field are disabled, and the Move to items are not shown.
-
-#### Deferred Updates
-
-With [Deferred Updates](./tool-panel-columns-deferred-updates/), every menu action is staged until **Apply** is clicked.
+With [Read Only Functions](./tool-panel-columns-configuration/#read-only-functions), or for a locked group column (`groupLockGroupColumns`), sort items remain available, Move Up, Move Down and Remove Field are disabled, and Move to items are not shown. With [Deferred Updates](./tool-panel-columns-deferred-updates/), every menu action is staged until **Apply** is clicked.
 
 #### Customising Drop Zone Menus
 
@@ -208,11 +202,7 @@ Built-in items are referenced by these tokens: `sortAscending`, `sortDescending`
 
 Keep the callback free of side effects. Column menu items (`colDef.columnMenuItems`, `getColumnMenuItems`, `mainMenuItems` and `getMainMenuItems`) never appear in drop zone menus.
 
-#### Locale And Icon Keys
-
-Labels use the `sortAscending`, `sortDescending`, `sortUnSort`, `moveToRowGroups`, `moveToValues`, `moveToColumnLabels`, `removeField`, `moveUp`, `moveDown`, `moveLeft` and `moveRight` [locale keys](./localisation/).
-
-Icons use the `sortAscending`, `sortDescending`, `sortUnSort`, `rowGroupPanel`, `valuePanel`, `pivotPanel`, `menuMoveUp`, `menuMoveDown`, `menuMoveLeft`, `menuMoveRight` and `cancel` [icon keys](./custom-icons/).
+Labels use [locale keys](./localisation/) named after the item tokens. Icons use the `sortAscending`, `sortDescending`, `sortUnSort`, `rowGroupPanel`, `valuePanel`, `pivotPanel`, `menuMoveUp`, `menuMoveDown`, `menuMoveLeft`, `menuMoveRight` and `cancel` [icon keys](./custom-icons/).
 
 {% apiDocumentation source="grid-options/properties.json" section="accessories" names=["getColumnDropZoneMenuItems"] /%}
 
