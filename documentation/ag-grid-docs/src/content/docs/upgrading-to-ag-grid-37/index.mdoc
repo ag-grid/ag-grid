@@ -37,6 +37,7 @@ To automate the upgrade, use the [`ag-update` AI skill](./skills), which reads t
 
 - The minimum TypeScript version is now 5.9.3.
 - Error ids for warnings retired in AG Grid 37 are no longer part of the `ErrorId` type. Remove them from any `suppress` list passed to `enableDevValidations()` or `ValidationModule.with()`.
+- `exportDataAsCsv`, `exportDataAsExcel`, `exportMultipleSheetsAsExcel` and `exportDataAsPdf` now return a `Promise<void>`, so an export can be awaited. The new `exportStart` and `exportEnd` events report export progress.
 
 ### Filtering
 
