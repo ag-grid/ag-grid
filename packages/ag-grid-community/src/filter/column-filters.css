@@ -43,6 +43,23 @@
     }
 }
 
+/* the click listeners are on these spans, so they carry the hit area */
+.ag-set-filter-group-closed-icon,
+.ag-set-filter-group-opened-icon,
+.ag-set-filter-group-indeterminate-icon {
+    display: block;
+    position: relative;
+}
+
+.ag-set-filter-group-closed-icon::before,
+.ag-set-filter-group-opened-icon::before,
+.ag-set-filter-group-indeterminate-icon::before {
+    content: '';
+    position: absolute;
+    inset-block: calc((var(--ag-list-item-height) - var(--ag-icon-size)) / -2);
+    inset-inline: calc(var(--ag-widget-container-horizontal-padding) / -2);
+}
+
 .ag-filter-body-wrapper {
     display: flex;
     flex-direction: column;
@@ -124,6 +141,13 @@
     border: none;
     width: var(--ag-icon-size);
     height: var(--ag-icon-size);
+    position: relative;
+}
+
+.ag-floating-filter-button-button::before {
+    content: '';
+    position: absolute;
+    inset: calc(var(--ag-spacing) / -2);
 }
 
 .ag-filter-loading {

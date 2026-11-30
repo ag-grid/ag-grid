@@ -66,11 +66,11 @@
 .ag-grid-pinned-left-cells .ag-header-cell-resize {
     /* pinned left headers always have their resize on the right, even in RTL mode */
     /* rtl:ignore */
-    right: -3px;
+    right: calc(1px - var(--ag-cell-horizontal-padding) / 2);
 }
 
 .ag-grid-pinned-right-cells .ag-header-cell-resize {
     /* pinned right headers always have their resize on the left, even in RTL mode */
     /* rtl:ignore */
-    left: -3px;
+    left: calc(1px - var(--ag-cell-horizontal-padding) / 2);
 }

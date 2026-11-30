@@ -44,10 +44,15 @@
         }
     }
 
+    /* the invisible native input is the hit area, reaching beyond the drawn box */
     .ag-checkbox-input,
     .ag-radio-button-input {
         appearance: none;
         opacity: 0;
+        position: absolute;
+        inset: calc(var(--ag-spacing) / -2 - var(--ag-checkbox-border-width));
+        width: auto;
+        height: auto;
     }
 
     .ag-checkbox-input-wrapper::after,

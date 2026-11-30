@@ -57,12 +57,19 @@
 }
 
 .ag-filter-toolpanel-expand {
+    position: relative;
     margin-right: var(--ag-spacing);
     cursor: pointer;
 
     &:focus-visible {
         box-shadow: var(--ag-focus-shadow);
     }
+}
+
+.ag-filter-toolpanel-expand::before {
+    content: '';
+    position: absolute;
+    inset: calc(var(--ag-spacing) / -2);
 }
 
 .ag-filter-toolpanel-group-title-bar,

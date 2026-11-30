@@ -582,6 +582,21 @@
     }
 }
 
+/* the click listeners are on these spans, so they carry the hit area */
+.ag-column-group-closed-icon,
+.ag-column-group-opened-icon {
+    display: block;
+    position: relative;
+}
+
+.ag-column-group-closed-icon::before,
+.ag-column-group-opened-icon::before {
+    content: '';
+    position: absolute;
+    inset-block: calc((var(--ag-list-item-height) - var(--ag-icon-size)) / -2);
+    inset-inline: calc(var(--ag-widget-horizontal-spacing) / -2);
+}
+
 :where(.ag-ltr) {
     direction: ltr;
 

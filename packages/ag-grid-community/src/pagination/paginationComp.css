@@ -41,6 +41,12 @@
     }
 }
 
+.ag-paging-button::before {
+    content: '';
+    position: absolute;
+    inset: calc(var(--ag-cell-widget-spacing) / -2);
+}
+
 :where(.ag-number-field.ag-paging-number) .ag-input-field-input {
     text-align: end;
 }

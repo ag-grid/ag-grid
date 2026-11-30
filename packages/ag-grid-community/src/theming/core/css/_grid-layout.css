@@ -213,7 +213,16 @@
 
 .ag-group-expanded,
 .ag-group-contracted {
+    position: relative;
     cursor: pointer;
+}
+
+.ag-group-expanded::before,
+.ag-group-contracted::before {
+    content: '';
+    position: absolute;
+    inset-block: calc(50% - var(--ag-icon-size) / 2 - var(--ag-cell-widget-spacing) / 2);
+    inset-inline: calc(var(--ag-cell-widget-spacing) / -2);
 }
 
 .ag-cell,

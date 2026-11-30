@@ -71,10 +71,19 @@
 }
 
 .ag-column-drop-cell-button {
+    position: relative;
     cursor: pointer;
     margin-right: calc(var(--ag-spacing) / 4);
     min-width: 0;
     opacity: 0.75;
+}
+
+/* fills the pill's remaining space beside the button, but stays inside the pill */
+.ag-column-drop-cell-button::before {
+    content: '';
+    position: absolute;
+    inset-block: calc(var(--ag-spacing) / -4);
+    inset-inline: calc(var(--ag-spacing) / -2);
 }
 
 .ag-column-drop-cell-button:hover {

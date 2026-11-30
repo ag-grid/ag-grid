@@ -47,6 +47,12 @@
     }
 }
 
+.ag-column-select-header-icon::before {
+    content: '';
+    position: absolute;
+    inset: calc(var(--ag-widget-horizontal-spacing) / -2);
+}
+
 .ag-column-select-header-filter-wrapper {
     flex: 1 1 auto;
 }
