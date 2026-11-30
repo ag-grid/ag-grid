@@ -37,7 +37,7 @@ const ToolsExtensions = ({ limit = -1 }) => {
         if (match && match.length >= 3) {
             const owner = match[1];
             const repo = match[2];
-            return `https://opengraph.githubassets.com/${new Date().getMilliseconds}/${owner}/${repo}`;
+            return `https://opengraph.githubassets.com/${new Date().getMilliseconds()}/${owner}/${repo}`;
         } else {
             throw new Error('Invalid GitHub repository URL.');
         }
