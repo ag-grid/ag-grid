@@ -136,33 +136,3 @@ for (const custom of [false, true]) {
         }).toPass();
     });
 }
-
-test('floating filter value tooltips follow actual input truncation and edits', async ({ page }) => {
-    const { grid } = await mountGrid(page, {
-        options: () => ({
-            columnDefs: [{ field: 'value', filter: 'agTextColumnFilter', floatingFilter: true, width: 180 }],
-            rowData: [{ value: 'A long filter value that cannot fit in the floating filter input' }],
-            tooltipTrigger: 'hover',
-            tooltipShowDelay: 10000,
-        }),
-    });
-    const input = grid.locator('.ag-floating-filter-input input');
-    const tooltip = page.getByRole('tooltip');
-    const value = 'A long filter value that cannot fit in the floating filter input';
-    await input.fill(value);
-    expect(await input.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
-    await input.press('Tab');
-    await page.keyboard.press('Shift+Tab');
-    await expect(input).toBeFocused();
-    await expect(tooltip).toHaveText(value);
-
-    await input.fill('A');
-    expect(await input.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(false);
-    await expect(tooltip).toHaveCount(0);
-    await page.clock.install();
-    await input.press('Tab');
-    await page.keyboard.press('Shift+Tab');
-    await expect(input).toBeFocused();
-    await page.clock.runFor(1);
-    await expect(tooltip).toHaveCount(0);
-});

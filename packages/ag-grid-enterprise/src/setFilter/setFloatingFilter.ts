@@ -14,7 +14,6 @@ import type {
 import {
     AgInputTextFieldSelector,
     Component,
-    _addFloatingFilterValueTooltip,
     _clearFloatingFilterModel,
     _getFloatingFilterAriaLabel,
     _openFilterOnReadOnlyInputClick,
@@ -38,8 +37,6 @@ export class SetFloatingFilterComp<V = string> extends Component implements IFlo
     private readonly eFloatingFilterText: GridInputTextField = RefPlaceholder;
 
     private params: IFloatingFilterParams;
-    private getTooltipValue?: () => string;
-    private refreshValueTooltip?: () => void;
 
     constructor() {
         super(SetFloatingFilterElement, [AgInputTextFieldSelector]);
@@ -55,13 +52,6 @@ export class SetFloatingFilterComp<V = string> extends Component implements IFlo
 
         this.setParams(params);
         this.addManagedListeners(params.column as AgColumn, { headerNameChanged: () => this.refreshAriaLabel() });
-        this.refreshValueTooltip = _addFloatingFilterValueTooltip(
-            this,
-            this.beans,
-            () => this.params.column,
-            this.eFloatingFilterText,
-            () => this.getTooltipValue?.()
-        );
     }
 
     private setParams(params: IFloatingFilterParams): void {
@@ -102,10 +92,7 @@ export class SetFloatingFilterComp<V = string> extends Component implements IFlo
 
     private updateFloatingFilterText(parentModel: SetFilterModel | null): void {
         const updateText = (filterOrHandler?: Pick<FilterHandler, 'getModelAsString'>) => {
-            this.getTooltipValue = () =>
-                this.beans.setFilterSvc?.getFloatingFilterTooltip(filterOrHandler, parentModel) ?? '';
             this.eFloatingFilterText.setValue(filterOrHandler?.getModelAsString?.(parentModel) ?? '');
-            this.refreshValueTooltip?.();
         };
         if (parentModel == null) {
             updateText();

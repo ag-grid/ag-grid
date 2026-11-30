@@ -338,10 +338,7 @@ export class SetFilterHandler<TValue = string>
         return formattedValue ?? _toStringOrNull(value) ?? translateForSetFilter(this, 'blanks');
     }
 
-    public getModelAsString(
-        model: SetFilterModel | null,
-        source?: 'floating' | 'floatingTooltip' | 'filterToolPanel'
-    ): string {
+    public getModelAsString(model: SetFilterModel | null, source?: 'floating' | 'filterToolPanel'): string {
         const { values } = model ?? {};
 
         const forToolPanel = source === 'filterToolPanel';
@@ -353,8 +350,7 @@ export class SetFilterHandler<TValue = string>
         const displayedKeys = this.valueModel.getDisplayableKeys(values);
         const numValues = displayedKeys.length;
 
-        const floatingLimit = source === 'floatingTooltip' ? numValues : 10;
-        const numToDisplay = forToolPanel ? 3 : floatingLimit;
+        const numToDisplay = forToolPanel ? 3 : 10;
 
         const formattedValues = displayedKeys.slice(0, numToDisplay).map((key) => this.getFormattedValue(key));
 

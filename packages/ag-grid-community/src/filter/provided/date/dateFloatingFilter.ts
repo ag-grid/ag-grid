@@ -17,7 +17,6 @@ import type { ElementParams } from '../../../utils/element';
 import type { GridInputTextField } from '../../../widgets/gridWidgetTypes';
 import type { FloatingFilterDisplayParams, IFloatingFilterParams } from '../../floating/floatingFilter';
 import { _clearFloatingFilterModel, _openFilterOnReadOnlyInputClick } from '../../floating/floatingFilterUtils';
-import { _addFloatingFilterValueTooltip } from '../../floating/provided/floatingFilterValueTooltip';
 import { SimpleFloatingFilter } from '../../floating/provided/simpleFloatingFilter';
 import type { ISimpleFilterModel } from '../iSimpleFilter';
 import type { OptionsFactory } from '../optionsFactory';
@@ -46,7 +45,6 @@ export class DateFloatingFilter extends SimpleFloatingFilter<IFloatingFilterPara
     private readonly eDateWrapper: HTMLInputElement = RefPlaceholder;
 
     private dateComp: DateCompWrapper;
-    private refreshValueTooltip?: () => void;
     private editable = false;
     protected readonly filterType = 'date';
     protected readonly defaultOptions = DEFAULT_DATE_FILTER_OPTIONS;
@@ -74,12 +72,6 @@ export class DateFloatingFilter extends SimpleFloatingFilter<IFloatingFilterPara
             .setClearButtonEnabled(!this.readOnly)
             .onValueClear(() => _clearFloatingFilterModel(this.beans, this.params.column as AgColumn));
         _openFilterOnReadOnlyInputClick(this, this.eReadOnlyText.getGui(), () => this.params.showParentFilter());
-        this.refreshValueTooltip = _addFloatingFilterValueTooltip(
-            this,
-            this.beans,
-            () => this.params.column,
-            () => (this.editable ? this.eDateWrapper.querySelector('input') : this.eReadOnlyText.getInputElement())
-        );
     }
 
     protected override updateParams(params: IFloatingFilterParams<DateFilter, any, any>): void {
@@ -103,7 +95,6 @@ export class DateFloatingFilter extends SimpleFloatingFilter<IFloatingFilterPara
             this.eReadOnlyText.setValue(this.filterModelFormatter.getModelAsString(model));
             this.dateComp.setDate(null);
         }
-        this.refreshValueTooltip?.();
     }
 
     protected refreshAriaLabel(): void {
@@ -127,7 +118,6 @@ export class DateFloatingFilter extends SimpleFloatingFilter<IFloatingFilterPara
     }
 
     private onDateChanged(): void {
-        this.refreshValueTooltip?.();
         const filterValueDate = this.dateComp.getDate();
 
         if (this.reactive) {
@@ -188,7 +178,6 @@ export class DateFloatingFilter extends SimpleFloatingFilter<IFloatingFilterPara
             eDateWrapper,
             (dateComp) => {
                 dateComp.setInputAriaLabel(this.getAriaLabel(column as AgColumn));
-                this.refreshValueTooltip?.();
             }
         );
 

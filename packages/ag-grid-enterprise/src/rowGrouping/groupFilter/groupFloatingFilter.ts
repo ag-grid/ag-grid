@@ -15,7 +15,6 @@ import {
     AgInputTextField,
     AgPromise,
     Component,
-    _addFloatingFilterValueTooltip,
     _clearFloatingFilterModel,
     _getDisplayHandler,
     _getFloatingFilterAriaLabel,
@@ -42,8 +41,6 @@ export class GroupFloatingFilterComp extends Component implements IFloatingFilte
     private underlyingFloatingFilter: IFloatingFilterComp | undefined;
     private showingUnderlyingFloatingFilter: boolean;
     private haveAddedColumnListeners: boolean = false;
-    private getTooltipValue?: () => string;
-    private refreshValueTooltip?: () => void;
 
     constructor() {
         super(GroupFloatingFilterElement);
@@ -128,13 +125,6 @@ export class GroupFloatingFilterComp extends Component implements IFloatingFilte
             );
 
             this.setParams();
-            this.refreshValueTooltip = _addFloatingFilterValueTooltip(
-                this,
-                this.beans,
-                () => this.params.column,
-                this.eFloatingFilterText,
-                () => this.getTooltipValue?.()
-            );
         }
 
         this.updateDisplayedValue();
@@ -227,18 +217,13 @@ export class GroupFloatingFilterComp extends Component implements IFloatingFilte
         eFloatingFilterText.setClearButtonEnabled(!column?.getColDef().filterParams?.readOnly);
         const updateText = (filterOrHandler?: Pick<FilterHandler, 'getModelAsString'> | null) => {
             if (!filterOrHandler) {
-                this.getTooltipValue = undefined;
                 eFloatingFilterText.setValue('');
                 eFloatingFilterText.setDisplayed(false);
             } else {
                 const model = column ? colFilter.getModelForColumn(column) : null;
-                const summary = model == null ? '' : (filterOrHandler.getModelAsString?.(model) ?? '');
-                this.getTooltipValue = () =>
-                    this.beans.setFilterSvc?.getFloatingFilterTooltip(filterOrHandler, model) ?? summary;
-                eFloatingFilterText.setValue(summary);
+                eFloatingFilterText.setValue(model == null ? '' : (filterOrHandler.getModelAsString?.(model) ?? ''));
                 eFloatingFilterText.setDisplayed(true);
             }
-            this.refreshValueTooltip?.();
         };
         if (!column) {
             updateText();

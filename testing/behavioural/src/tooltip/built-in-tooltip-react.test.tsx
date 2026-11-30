@@ -32,46 +32,6 @@ describe('Built-in tooltip components (React)', () => {
         vi.restoreAllMocks();
     });
 
-    test('read-only floating previews follow the input across strict-mode mounts', async () => {
-        for (let mount = 0; mount < 2; mount++) {
-            const rendered = render(
-                <StrictMode>
-                    <AgGridReact
-                        columnDefs={[
-                            {
-                                field: 'value',
-                                filter: 'agTextColumnFilter',
-                                floatingFilter: true,
-                                filterParams: { readOnly: true },
-                            },
-                        ]}
-                        rowData={[{ value: 'A long filter value' }]}
-                        initialState={{
-                            filter: {
-                                filterModel: {
-                                    value: { filterType: 'text', type: 'contains', filter: 'A long filter value' },
-                                },
-                            },
-                        }}
-                    />
-                </StrictMode>
-            );
-            const input = await waitFor(() => {
-                const input = rendered.container.querySelector<HTMLInputElement>('.ag-floating-filter input')!;
-                expect(input).toHaveValue('A long filter value');
-                return input;
-            });
-            vi.spyOn(input, 'scrollWidth', 'get').mockReturnValue(2000);
-            vi.spyOn(input, 'clientWidth', 'get').mockReturnValue(100);
-            act(() => input.focus());
-            await waitFor(() => expect(getVisibleTooltips()[0]).toHaveTextContent(input.value));
-            expect(input).toHaveAccessibleDescription(input.value);
-            rendered.unmount();
-            expect(getVisibleTooltips()).toEqual([]);
-            expect(input).not.toHaveAttribute('aria-describedby');
-        }
-    });
-
     test('floating filter buttons own their tooltip across strict-mode mounts', async () => {
         for (let mount = 0; mount < 2; mount++) {
             const rendered = render(

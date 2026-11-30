@@ -172,7 +172,6 @@ export {
     _getFloatingFilterAriaLabel,
     _openFilterOnReadOnlyInputClick,
 } from './filter/floating/floatingFilterUtils';
-export { _addFloatingFilterValueTooltip } from './filter/floating/provided/floatingFilterValueTooltip';
 export { _isUseApplyButton } from './filter/provided/providedFilterUtils';
 export {
     _ADVANCED_FILTER_ONLY_OPTIONS,

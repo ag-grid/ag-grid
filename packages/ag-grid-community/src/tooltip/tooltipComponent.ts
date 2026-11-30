@@ -53,7 +53,6 @@ export type BuiltInTooltipControl =
     | 'selectRow'
     | 'resizeColumn'
     | 'rowDrag'
-    | 'floatingFilterValue'
     | 'pivotMode'
     | 'remove'
     | 'drag'
