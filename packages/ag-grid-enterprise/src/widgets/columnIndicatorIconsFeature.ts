@@ -5,15 +5,11 @@ import { BeanStub, _createElement, _createIconNoSpan } from 'ag-grid-community';
 
 /** Shows the indicator icons that modules supply for a column, before and after its name, outside the header. */
 export class ColumnIndicatorIconsFeature extends BeanStub {
-    private eLastAfter: Element;
-    private readonly shownAfter = new Set<HTMLElement>();
-
     constructor(
         private readonly column: AgColumn,
         private readonly eName: HTMLElement
     ) {
         super();
-        this.eLastAfter = eName;
     }
 
     public postConstruct(): void {
@@ -28,23 +24,18 @@ export class ColumnIndicatorIconsFeature extends BeanStub {
     private addIcon(icon: ColumnIndicatorIcon): void {
         const { column, eName } = this;
         const eIcon = this.createIcon(icon);
-        if (icon.position === 'before') {
-            eName.before(eIcon);
+        const isAfter = icon.position === 'after';
+        if (isAfter) {
+            eName.after(eIcon);
         } else {
-            this.eLastAfter.after(eIcon);
-            this.eLastAfter = eIcon;
+            eName.before(eIcon);
         }
 
         const refresh = () => {
             const show = icon.refresh(column, eIcon);
             _setDisplayed(eIcon, show, { skipAriaHidden: true });
-            if (icon.position === 'after') {
-                if (show) {
-                    this.shownAfter.add(eIcon);
-                } else {
-                    this.shownAfter.delete(eIcon);
-                }
-                eName.classList.toggle('ag-column-indicator-name', this.shownAfter.size > 0);
+            if (isAfter) {
+                eName.classList.toggle('ag-column-indicator-name', show);
             }
         };
         icon.addRefreshListeners(this, column, refresh);
