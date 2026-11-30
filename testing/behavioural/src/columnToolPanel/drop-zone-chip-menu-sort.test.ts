@@ -144,11 +144,7 @@ describe('drop zone chip menu sort items', () => {
         async (zone) => {
             const api = await createDeferred(zone, {
                 defaultColDef: {
-                    sortingOrder: [
-                        { type: 'default', direction: 'asc' },
-                        { type: 'absolute', direction: 'asc' },
-                        null,
-                    ],
+                    sortingOrder: [{ type: 'default', direction: 'asc' }, { type: 'absolute', direction: 'asc' }, null],
                 },
             });
             api.applyColumnState({ state: [{ colId: 'b', sort: 'asc', sortType: 'absolute' }] });
