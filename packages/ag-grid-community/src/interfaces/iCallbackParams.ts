@@ -97,7 +97,8 @@ export interface PostProcessPopupParams<TData = any, TContext = any> extends AgG
     /**
      * The different types are:
      * 'contextMenu', 'columnMenu', 'aggFuncSelect', 'popupCellEditor', 'chart',
-     * 'advancedFilterBuilder', 'advancedFilterBuilderSet', 'colorPicker', 'columnChooser', 'subMenu', 'tooltip'
+     * 'advancedFilterBuilder', 'advancedFilterBuilderSet', 'colorPicker', 'columnChooser', 'subMenu', 'tooltip'.
+     * The grid does not emit 'aggFuncSelect'; it remains listed for compatibility.
      */
     type: string;
     /** If the popup is as a result of a button click (eg menu button),
