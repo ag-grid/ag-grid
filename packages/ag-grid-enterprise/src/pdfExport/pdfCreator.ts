@@ -1,5 +1,3 @@
-import { _downloadFile } from 'ag-stack';
-
 import type { ExportEventSource, IPdfCreator, NamedBean, PdfCustomContent, PdfExportParams } from 'ag-grid-community';
 import { BaseCreator } from 'ag-grid-community';
 
@@ -87,12 +85,7 @@ export class PdfCreator
         return this.runExport('pdf', source, () => {
             const mergedParams = this.getMergedParams(userParams);
             const blob = this.createPdfBlob(mergedParams);
-            if (!blob) {
-                return undefined;
-            }
-            const fileName = this.resolveFileName(mergedParams);
-            _downloadFile(fileName, blob);
-            return fileName;
+            return blob && this.download(mergedParams, blob);
         });
     }
 

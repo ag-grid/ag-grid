@@ -1,3 +1,5 @@
+import { _downloadFile } from 'ag-stack';
+
 import { BeanStub } from '../context/beanStub';
 import type { ExportEventFormat, ExportEventSource } from '../events';
 import { _addGridCommonParams } from '../gridOptionsUtils';
@@ -56,22 +58,23 @@ export abstract class BaseCreator<T, S extends GridSerializingSession<T>, P exte
         const end = (success: boolean, fileName?: string) =>
             eventSvc.dispatchEvent({ type: 'exportEnd', format, source, success, fileName });
 
-        return () => {
-            let result: ReturnType<ExportFunc>;
+        return async () => {
+            let fileName: string | undefined;
             try {
-                result = exportFunc();
+                fileName = await exportFunc();
             } catch (error) {
-                result = Promise.reject(error);
+                end(false);
+                throw error;
             }
-
-            return Promise.resolve(result).then(
-                (fileName) => end(fileName != null, fileName),
-                (error) => {
-                    end(false);
-                    throw error;
-                }
-            );
+            end(fileName != null, fileName);
         };
+    }
+
+    /** Download `contents` under the configured file name, returning that name. */
+    protected download(mergedParams: P, contents: Blob): string {
+        const fileName = this.resolveFileName(mergedParams);
+        _downloadFile(fileName, contents);
+        return fileName;
     }
 
     protected getData(params: P): string {

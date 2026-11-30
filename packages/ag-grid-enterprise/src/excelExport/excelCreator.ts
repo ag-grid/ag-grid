@@ -403,14 +403,9 @@ export class ExcelCreator
                 suppressPrependAuthorToNotes,
             };
 
-            return this.packageCompressedFile(exportParams).then((packageFile) => {
-                if (!packageFile) {
-                    return undefined;
-                }
-                const fileName = this.resolveFileName(mergedParams);
-                _downloadFile(fileName, packageFile);
-                return fileName;
-            });
+            return this.packageCompressedFile(exportParams).then(
+                (packageFile) => packageFile && this.download(mergedParams, packageFile)
+            );
         });
     }
 
@@ -454,7 +449,7 @@ export class ExcelCreator
     }
 
     public exportMultipleSheetsAsExcel(params: ExcelExportMultipleSheetParams): Promise<void> {
-        const exportFile = this.trackExport('excel', 'api', () =>
+        return this.trackExport('excel', 'api', () =>
             getMultipleSheetsAsExcelCompressed(params, this.workbook, this.beans.context.getId()).then((contents) => {
                 if (!contents) {
                     return undefined;
@@ -465,8 +460,7 @@ export class ExcelCreator
                 _downloadFile(downloadFileName, contents);
                 return downloadFileName;
             })
-        );
-        return exportFile();
+        )();
     }
 
     public getDefaultFileExtension(): 'xlsx' {

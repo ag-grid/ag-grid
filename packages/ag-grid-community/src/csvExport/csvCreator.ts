@@ -1,5 +1,3 @@
-import { _downloadFile } from 'ag-stack';
-
 import type { NamedBean } from '../context/bean';
 import type { ExportEventSource } from '../events';
 import { BaseCreator } from '../export/baseCreator';
@@ -29,11 +27,7 @@ export class CsvCreator
             const mergedParams = this.getMergedParams(userParams);
             const data = this.getData(mergedParams);
 
-            const packagedFile = new Blob(['\ufeff', data], { type: 'text/plain' });
-
-            const fileName = this.resolveFileName(mergedParams);
-            _downloadFile(fileName, packagedFile);
-            return fileName;
+            return this.download(mergedParams, new Blob(['\ufeff', data], { type: 'text/plain' }));
         });
     }
 

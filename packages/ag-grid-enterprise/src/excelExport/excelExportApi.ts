@@ -16,10 +16,7 @@ export function getDataAsExcel(beans: BeanCollection, params?: ExcelExportParams
 }
 
 export function exportDataAsExcel(beans: BeanCollection, params?: ExcelExportParams): Promise<void> {
-    if (assertNotExcelMultiSheet(beans)) {
-        return beans.excelCreator?.exportDataAsExcel(params) ?? Promise.resolve();
-    }
-    return Promise.resolve();
+    return (assertNotExcelMultiSheet(beans) && beans.excelCreator?.exportDataAsExcel(params)) || Promise.resolve();
 }
 export function getSheetDataForExcel(beans: BeanCollection, params?: ExcelExportParams): string | undefined {
     beans.excelCreator?.setFactoryMode('MULTI_SHEET');

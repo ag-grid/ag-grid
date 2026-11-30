@@ -89,48 +89,31 @@ describe('export start and end events', () => {
         }
     );
 
-    test('csv export from the api fires start synchronously, then end with the file name', async () => {
-        const { api, calls, events } = await createGrid();
+    test.each([
+        { format: 'csv', run: (api: GridApi) => api.exportDataAsCsv({ fileName: 'athletes.csv' }) },
+        { format: 'excel', run: (api: GridApi) => api.exportDataAsExcel({ fileName: 'athletes.xlsx' }) },
+        { format: 'pdf', run: (api: GridApi) => api.exportDataAsPdf({ fileName: 'athletes.pdf' }) },
+    ])(
+        '$format export from the api fires start synchronously, then end with the file name',
+        async ({ format, run }) => {
+            const { api, calls, events } = await createGrid();
 
-        const exported = api.exportDataAsCsv();
-        expect(calls).toEqual(['start']);
-        expect(events[0]).toMatchObject({ type: 'exportStart', format: 'csv', source: 'api' });
+            const exported = run(api);
+            expect(calls).toEqual(['start']);
+            expect(events[0]).toMatchObject({ type: 'exportStart', format, source: 'api' });
 
-        await exported;
-        await waitFor(() => expect(calls).toEqual(['start', 'end']));
-        expect(events[1]).toMatchObject({
-            type: 'exportEnd',
-            format: 'csv',
-            source: 'api',
-            success: true,
-            fileName: 'export.csv',
-        });
-        expect(events[1].api).toBe(api);
-    });
-
-    test('excel export from the api fires start then end with the file name', async () => {
-        const { api, calls, events } = await createGrid();
-
-        const exported = api.exportDataAsExcel({ fileName: 'athletes.xlsx' });
-        expect(calls).toEqual(['start']);
-        expect(events[0]).toMatchObject({ format: 'excel', source: 'api' });
-
-        await exported;
-        await waitFor(() => expect(calls).toEqual(['start', 'end']));
-        expect(events[1]).toMatchObject({ format: 'excel', source: 'api', success: true, fileName: 'athletes.xlsx' });
-    });
-
-    test('pdf export from the api fires start then end with the file name', async () => {
-        const { api, calls, events } = await createGrid();
-
-        const exported = api.exportDataAsPdf({ fileName: 'athletes.pdf' });
-        expect(calls).toEqual(['start']);
-        expect(events[0]).toMatchObject({ format: 'pdf', source: 'api' });
-
-        await exported;
-        await waitFor(() => expect(calls).toEqual(['start', 'end']));
-        expect(events[1]).toMatchObject({ format: 'pdf', source: 'api', success: true, fileName: 'athletes.pdf' });
-    });
+            await exported;
+            await waitFor(() => expect(calls).toEqual(['start', 'end']));
+            expect(events[1]).toMatchObject({
+                type: 'exportEnd',
+                format,
+                source: 'api',
+                success: true,
+                fileName: `athletes.${format === 'excel' ? 'xlsx' : format}`,
+            });
+            expect(events[1].api).toBe(api);
+        }
+    );
 
     test('multi sheet excel export fires start then end', async () => {
         const { api, calls, events } = await createGrid();
@@ -145,36 +128,27 @@ describe('export start and end events', () => {
         expect(events[1]).toMatchObject({ format: 'excel', source: 'api', success: true, fileName: 'sheets.xlsx' });
     });
 
-    test('a failing export fires end with success false and rejects the awaited call', async () => {
-        const { api, calls, events } = await createGrid();
+    test.each<{ overlay: string; gridOptions: GridOptions }>([
+        { overlay: 'shown', gridOptions: {} },
+        { overlay: 'suppressed', gridOptions: { suppressOverlays: ['exporting'] } },
+    ])(
+        'a failing export with the overlay $overlay rejects and fires end with success false',
+        async ({ gridOptions }) => {
+            const { api, calls, events } = await createGrid(gridOptions);
 
-        await expect(
-            api.exportDataAsCsv({
-                processCellCallback: () => {
-                    throw new Error('processCellCallback failed');
-                },
-            })
-        ).rejects.toThrow('processCellCallback failed');
+            await expect(
+                api.exportDataAsCsv({
+                    processCellCallback: () => {
+                        throw new Error('processCellCallback failed');
+                    },
+                })
+            ).rejects.toThrow('processCellCallback failed');
 
-        await waitFor(() => expect(calls).toEqual(['start', 'end']));
-        expect(events[1]).toMatchObject({ success: false });
-        expect(events[1].fileName).toBeUndefined();
-    });
-
-    test('a failing export with the overlay suppressed rejects and fires end with success false', async () => {
-        const { api, calls, events } = await createGrid({ suppressOverlays: ['exporting'] });
-
-        await expect(
-            api.exportDataAsCsv({
-                processCellCallback: () => {
-                    throw new Error('processCellCallback failed');
-                },
-            })
-        ).rejects.toThrow('processCellCallback failed');
-
-        expect(calls).toEqual(['start', 'end']);
-        expect(events[1]).toMatchObject({ success: false });
-    });
+            expect(calls).toEqual(['start', 'end']);
+            expect(events[1]).toMatchObject({ success: false });
+            expect(events[1].fileName).toBeUndefined();
+        }
+    );
 
     test('no events are fired when the export is suppressed', async () => {
         enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [51, 160] });
