@@ -84,9 +84,10 @@ export interface ViewSubscriptionOptions<TData = any, TContext = any> {
      */
     debounceMs?: number;
     /**
-     * The minimum time in milliseconds between calls to the handlers while the view keeps scrolling.
+     * Also call the handlers every `throttleMs` milliseconds while the view keeps scrolling.
      * Set it to keep subscribing rows during a slow, continuous scroll, which never stops for `debounceMs`.
-     * A pending call never waits longer than `throttleMs`, and a final call is always made once the view stops.
+     * `debounceMs` still applies, and a pending call never waits longer than `throttleMs`.
+     * Calls are never closer together than `throttleMs`, and a final call is always made once the view stops.
      */
     throttleMs?: number;
     /**
