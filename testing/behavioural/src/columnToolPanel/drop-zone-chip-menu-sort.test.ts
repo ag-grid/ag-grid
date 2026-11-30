@@ -139,6 +139,37 @@ describe('drop zone chip menu sort items', () => {
         await waitFor(() => expect(columnSorts(api, 'sort')).toEqual({ a: null, b: 'desc', c: null }));
     });
 
+    test.each<Zone>(['rowGroup', 'aggregation'])(
+        'deferred $0 Sort Ascending over an absolute ascending sort enables Apply and applies the default sort',
+        async (zone) => {
+            const api = await createDeferred(zone, {
+                defaultColDef: {
+                    sortingOrder: [
+                        { type: 'default', direction: 'asc' },
+                        { type: 'absolute', direction: 'asc' },
+                        null,
+                    ],
+                },
+            });
+            api.applyColumnState({ state: [{ colId: 'b', sort: 'asc', sortType: 'absolute' }] });
+            const applyButton = getByRole(getGridElement(api) as HTMLElement, 'button', {
+                name: 'Apply',
+            }) as HTMLButtonElement;
+            expect(applyButton.disabled).toBe(true);
+
+            await clickItem(api, zone, false, 'Sort Ascending');
+            await waitFor(() => expect(applyButton.disabled).toBe(false));
+
+            await userEvent.click(applyButton);
+            await waitFor(() =>
+                expect(api.getColumnState().find(({ colId }) => colId === 'b')).toMatchObject({
+                    sort: 'asc',
+                    sortType: 'default',
+                })
+            );
+        }
+    );
+
     test('deferred Column Labels Sort Descending updates the chip and applies on Apply', async () => {
         const api = await createDeferred('pivot');
 

@@ -403,7 +403,9 @@ class DeferredColumnStateUpdateStrategy implements ColumnStateConcreteUpdateStra
                 if (!column) {
                     continue;
                 }
-                if ((sortDef?.direction ?? null) !== (column.getSortDef()?.direction ?? null)) {
+                const liveSortDef = column.getSortDef();
+                const direction = sortDef?.direction ?? null;
+                if (direction !== (liveSortDef?.direction ?? null) || (direction && sortDef?.type !== liveSortDef?.type)) {
                     return true;
                 }
             }
