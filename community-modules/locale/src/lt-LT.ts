@@ -913,6 +913,10 @@ export const AG_GRID_LOCALE_LT_LT = {
     ariaDropZoneColumnComponentDescription: 'Spauskite DELETE, kad pašalintumėte',
     ariaDropZoneColumnValueItemDescription: 'Spauskite ENTER, kad pakeistumėte agregavimo tipą',
     ariaDropZoneColumnGroupItemDescription: 'Spauskite ENTER, kad rikiuotumėte',
+    ariaDropZoneColumnSortInstruction: 'spauskite ENTER, kad rikiuotumėte',
+    ariaDropZoneColumnMenuInstruction: 'spauskite ALT+DOWN, kad atidarytumėte meniu',
+    ariaDropZoneColumnRemoveInstruction: 'spauskite DELETE, kad pašalintumėte',
+    ariaDropZoneColumnInstructionSeparator: ', ',
     // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
     ariaDropZoneColumnComponentAggFuncSeparator: ' iš ',
     ariaDropZoneColumnComponentSortAscending: 'didėjančiai',

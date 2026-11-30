@@ -894,6 +894,10 @@ export const AG_GRID_LOCALE_FA_IR = {
     ariaDropZoneColumnComponentDescription: 'برای حذف کلید DELETE را فشار دهید',
     ariaDropZoneColumnValueItemDescription: 'برای تغییر نوع تجمع کلید ENTER را فشار دهید',
     ariaDropZoneColumnGroupItemDescription: 'برای مرتب‌سازی کلید ENTER را فشار دهید',
+    ariaDropZoneColumnSortInstruction: 'برای مرتب‌سازی کلید ENTER را فشار دهید',
+    ariaDropZoneColumnMenuInstruction: 'برای باز کردن منو کلید ALT+DOWN را فشار دهید',
+    ariaDropZoneColumnRemoveInstruction: 'برای حذف کلید DELETE را فشار دهید',
+    ariaDropZoneColumnInstructionSeparator: '، ',
 
     // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
     ariaDropZoneColumnComponentAggFuncSeparator: ' از ',

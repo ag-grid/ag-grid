@@ -897,6 +897,10 @@ export const AG_GRID_LOCALE_RO_RO = {
     ariaDropZoneColumnComponentDescription: 'Apăsați DELETE pentru a elimina',
     ariaDropZoneColumnValueItemDescription: 'Apăsați ENTER pentru a schimba tipul de agregare',
     ariaDropZoneColumnGroupItemDescription: 'Apăsați ENTER pentru a sorta',
+    ariaDropZoneColumnSortInstruction: 'apăsați ENTER pentru a sorta',
+    ariaDropZoneColumnMenuInstruction: 'apăsați ALT+DOWN pentru a deschide meniul',
+    ariaDropZoneColumnRemoveInstruction: 'apăsați DELETE pentru a elimina',
+    ariaDropZoneColumnInstructionSeparator: ', ',
 
     // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
     ariaDropZoneColumnComponentAggFuncSeparator: ' din ',

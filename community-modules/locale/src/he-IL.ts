@@ -892,6 +892,10 @@ export const AG_GRID_LOCALE_HE_IL = {
     ariaDropZoneColumnComponentDescription: 'לחץ DELETE כדי להסיר',
     ariaDropZoneColumnValueItemDescription: 'לחץ ENTER כדי לשנות את סוג האגרגציה',
     ariaDropZoneColumnGroupItemDescription: 'לחץ ENTER כדי למיין',
+    ariaDropZoneColumnSortInstruction: 'לחץ ENTER כדי למיין',
+    ariaDropZoneColumnMenuInstruction: 'לחץ ALT+למטה כדי לפתוח את התפריט',
+    ariaDropZoneColumnRemoveInstruction: 'לחץ DELETE כדי להסיר',
+    ariaDropZoneColumnInstructionSeparator: ', ',
 
     // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
     ariaDropZoneColumnComponentAggFuncSeparator: ' של ',

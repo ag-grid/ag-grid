@@ -70,11 +70,13 @@ export abstract class PillDragComp<TItem> extends Component<PillDragCompEvent> {
         this.addElementClasses(eGui);
         this.addElementClasses(eDragHandle, 'drag-handle');
         this.addElementClasses(eText, 'text');
-        this.addElementClasses(eButton, 'button');
 
         eDragHandle.appendChild(_createIconNoSpan('columnDrag', beans)!);
 
-        eButton.appendChild(_createIconNoSpan('cancel', beans)!);
+        if (this.hasRemoveButton()) {
+            this.addElementClasses(eButton, 'button');
+            eButton.appendChild(_createIconNoSpan('cancel', beans)!);
+        }
 
         this.tooltipFeature = this.createOptionalManagedBean(
             beans.tooltipSvc?.createTooltip({
@@ -108,6 +110,9 @@ export abstract class PillDragComp<TItem> extends Component<PillDragCompEvent> {
                     params: this.getTooltipParams(),
                 }),
             });
+        }
+
+        if (!this.ghost && this.hasRemoveButton()) {
             this.removeTooltip = this.addTooltip({
                 getGui: () => eButton,
                 getLocation: () => this.getTooltipLocation(),
@@ -231,7 +236,15 @@ export abstract class PillDragComp<TItem> extends Component<PillDragCompEvent> {
         return true;
     }
 
+    /** Whether the pill shows a button that removes it. */
+    protected hasRemoveButton(): boolean {
+        return true;
+    }
+
     protected refreshRemove(): void {
+        if (!this.hasRemoveButton()) {
+            return;
+        }
         _setDisplayed(this.eButton, this.isRemovable());
         this.removeTooltip?.refreshTooltip();
     }
@@ -239,9 +252,13 @@ export abstract class PillDragComp<TItem> extends Component<PillDragCompEvent> {
     private setupRemove(): void {
         this.refreshRemove();
 
-        const agEvent: AgEvent<PillDragCompEvent> = { type: 'columnRemove' };
-
         this.addGuiEventListener('keydown', (e: KeyboardEvent) => this.onKeyDown(e));
+
+        if (!this.hasRemoveButton()) {
+            return;
+        }
+
+        const agEvent: AgEvent<PillDragCompEvent> = { type: 'columnRemove' };
 
         _addManagedElementListeners(this, this.eButton, {
             click: (mouseEvent: MouseEvent) => {

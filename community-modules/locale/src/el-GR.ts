@@ -898,6 +898,10 @@ export const AG_GRID_LOCALE_EL_GR = {
     ariaDropZoneColumnComponentDescription: 'Πιέστε DELETE για να αφαιρέσετε',
     ariaDropZoneColumnValueItemDescription: 'Πιέστε ENTER για να αλλάξετε τον τύπο συνάθροισης',
     ariaDropZoneColumnGroupItemDescription: 'Πιέστε ENTER για να ταξινομήσετε',
+    ariaDropZoneColumnSortInstruction: 'πιέστε ENTER για να ταξινομήσετε',
+    ariaDropZoneColumnMenuInstruction: 'πιέστε ALT+DOWN για να ανοίξετε το μενού',
+    ariaDropZoneColumnRemoveInstruction: 'πιέστε DELETE για να αφαιρέσετε',
+    ariaDropZoneColumnInstructionSeparator: ', ',
 
     // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
     ariaDropZoneColumnComponentAggFuncSeparator: ' από ',

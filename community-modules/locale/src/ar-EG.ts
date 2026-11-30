@@ -892,6 +892,10 @@ export const AG_GRID_LOCALE_AR_EG = {
     ariaDropZoneColumnComponentDescription: 'اضغط على DELETE للإزالة',
     ariaDropZoneColumnValueItemDescription: 'اضغط على ENTER لتغيير نوع التجميع',
     ariaDropZoneColumnGroupItemDescription: 'اضغط على ENTER للفرز',
+    ariaDropZoneColumnSortInstruction: 'اضغط على ENTER للفرز',
+    ariaDropZoneColumnMenuInstruction: 'اضغط على ALT+DOWN لفتح القائمة',
+    ariaDropZoneColumnRemoveInstruction: 'اضغط على DELETE للإزالة',
+    ariaDropZoneColumnInstructionSeparator: '، ',
 
     // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
     ariaDropZoneColumnComponentAggFuncSeparator: ' من ',

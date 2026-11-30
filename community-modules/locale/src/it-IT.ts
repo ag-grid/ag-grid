@@ -901,6 +901,10 @@ export const AG_GRID_LOCALE_IT_IT = {
     ariaDropZoneColumnComponentDescription: 'Premi CANC per rimuovere',
     ariaDropZoneColumnValueItemDescription: 'Premi INVIO per cambiare il tipo di aggregazione',
     ariaDropZoneColumnGroupItemDescription: 'Premi INVIO per ordinare',
+    ariaDropZoneColumnSortInstruction: 'premi INVIO per ordinare',
+    ariaDropZoneColumnMenuInstruction: 'premi ALT+GIÙ per aprire il menu',
+    ariaDropZoneColumnRemoveInstruction: 'premi CANC per rimuovere',
+    ariaDropZoneColumnInstructionSeparator: ', ',
 
     // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
     ariaDropZoneColumnComponentAggFuncSeparator: ' di ',

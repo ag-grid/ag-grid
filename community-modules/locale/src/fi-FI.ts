@@ -898,6 +898,10 @@ export const AG_GRID_LOCALE_FI_FI = {
     ariaDropZoneColumnComponentDescription: 'Poista painamalla DELETE',
     ariaDropZoneColumnValueItemDescription: 'Vaihda aggregaatiotyyppiä painamalla ENTER',
     ariaDropZoneColumnGroupItemDescription: 'Järjestä painamalla ENTER',
+    ariaDropZoneColumnSortInstruction: 'järjestä painamalla ENTER',
+    ariaDropZoneColumnMenuInstruction: 'avaa valikko painamalla ALT+ALAS',
+    ariaDropZoneColumnRemoveInstruction: 'poista painamalla DELETE',
+    ariaDropZoneColumnInstructionSeparator: ', ',
 
     // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
     ariaDropZoneColumnComponentAggFuncSeparator: ' kohta ',
