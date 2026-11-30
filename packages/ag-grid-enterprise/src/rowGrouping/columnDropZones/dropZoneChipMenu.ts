@@ -131,8 +131,8 @@ export function createChipMenuItemDefs(
                 subMenu: createAggregationSubMenu(column, beans.aggFuncSvc!, translate, {
                     isActive: () => strategy.getValueColumns(deferMode).includes(column),
                     getAggFunc: () => strategy.getColumnAggFunc(deferMode, column),
-                    setAggFunc: (func) => actions.setAggFunc(func),
-                    remove: () => actions.remove(),
+                    setAggFunc: actions.setAggFunc,
+                    remove: actions.remove,
                 }),
             };
         }
@@ -142,7 +142,7 @@ export function createChipMenuItemDefs(
                 icon: icon('showValuesAs'),
                 subMenu: beans.showValuesAsSvc!.getMenuItems(column, translate, {
                     getSelection: () => strategy.getColumnShowValuesAs(deferMode, column),
-                    apply: (selection) => actions.setShowValuesAs(selection),
+                    apply: actions.setShowValuesAs,
                 }),
             };
         }
