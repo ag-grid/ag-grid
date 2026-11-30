@@ -210,13 +210,6 @@
         }
     }
 
-    .ag-column-drop-cell-menu-button {
-        &:hover,
-        &.ag-has-menu-open {
-            color: var(--ag-alpine-active-color);
-        }
-    }
-
     .ag-column-select-column-readonly.ag-icon-grip,
     .ag-column-select-column-readonly .ag-icon-grip {
         opacity: 0.35;
@@ -238,7 +231,8 @@
     .ag-column-select-header-icon,
     .ag-floating-filter-button-button,
     .ag-filter-toolpanel-expand,
-    .ag-chart-menu-icon {
+    .ag-chart-menu-icon,
+    .ag-column-drop-cell-menu-button {
         &:hover,
         &.ag-has-menu-open {
             color: var(--ag-alpine-active-color);

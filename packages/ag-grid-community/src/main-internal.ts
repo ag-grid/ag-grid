@@ -281,6 +281,7 @@ export { _getHeaderClassesFromColDef, _getToolPanelClassesFromColDef } from './h
 export type { HeaderFilterCellCtrl } from './headerRendering/cells/floatingFilter/headerFilterCellCtrl';
 export type { IHeaderFilterCellComp } from './headerRendering/cells/floatingFilter/iHeaderFilterCellComp';
 export { GridHeaderCtrl } from './headerRendering/gridHeaderCtrl';
+export { _addPopupToggleButtonListeners } from './headerRendering/cells/popupToggleButton';
 export type { IGridHeaderComp } from './headerRendering/gridHeaderCtrl';
 export {
     getFloatingFiltersHeight as _getFloatingFiltersHeight,

@@ -11,7 +11,7 @@ import type {
 import {
     DragSourceType,
     KeyCode,
-    TouchListener,
+    _addPopupToggleButtonListeners,
     _resolvePivotSort,
     _shouldUpdateColVisibilityAfterGroup,
 } from 'ag-grid-community';
@@ -129,32 +129,16 @@ export abstract class BaseDropZonePanel extends PillDropZonePanel<DropZoneColumn
         if (!menuButton) {
             return;
         }
-        const toggleMenu = () => {
+        _addPopupToggleButtonListeners(comp, menuButton, () => {
             if (this.chipMenuColumn === column) {
                 this.hideMoveMenu?.();
-            } else {
-                this.openChipMenu(column, menuButton);
+                return 'closed';
             }
-        };
-        _addManagedElementListeners(comp, menuButton, {
-            mousedown: (event: MouseEvent) => {
-                if (event.button !== 0) {
-                    return;
-                }
-                event.preventDefault();
-                toggleMenu();
-            },
-            click: (event: MouseEvent) => {
-                event.stopPropagation();
-                if (event.detail !== 0) {
-                    return;
-                }
-                toggleMenu();
-            },
+            return this.openChipMenu(column, menuButton) ? 'opened' : 'declined';
         });
-        const touchListener = new TouchListener(menuButton, true);
-        comp.addManagedListeners(touchListener, { tap: toggleMenu });
-        comp.addDestroyFunc(() => touchListener.destroy());
+        _addManagedElementListeners(comp, menuButton, {
+            click: (event: MouseEvent) => event.stopPropagation(),
+        });
     }
 
     /** Opens `column`'s chip menu at the mouse event, else under `anchor` or the chip. Returns whether it opened. */
