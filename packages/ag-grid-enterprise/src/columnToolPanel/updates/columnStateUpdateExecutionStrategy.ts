@@ -692,6 +692,7 @@ class DeferredColumnStateUpdateStrategy implements ColumnStateConcreteUpdateStra
             eventType,
             seq,
         };
+        // a staged mode with a defaultAggFunc would re-add a removed column when the column-state op replays
         clearDeferredFunctionPatches(
             this.state,
             'showValuesAs',
@@ -1043,6 +1044,7 @@ function mergeColumnStatePatch(state: DeferredState, patch: ColumnState): void {
     const existing = columnState.patches.get(colId);
     columnState.patches.set(colId, existing ? { ...existing, ...patch } : patch);
     if (patch.aggFunc === null) {
+        // a staged mode with a defaultAggFunc would re-add the column when the column-state op replays
         clearDeferredFunctionPatches(
             state,
             'showValuesAs',
@@ -1074,8 +1076,6 @@ function getLiveShowValuesAs(beans: StrategyBeans, column: AgColumn): ShowValues
     return showValuesAsSvc ? normaliseShowValuesAs(showValuesAsSvc.toColState(column)) : null;
 }
 
-/** A drafted mode with a `defaultAggFunc` would re-add a column that left the Values draft when the column-state op
- *  replays, so callers clear `showValuesAs` from such columns. */
 function clearDeferredFunctionPatches(
     state: DeferredState,
     patchKey: 'rowGroup' | 'pivot' | 'aggFunc' | 'showValuesAs',
