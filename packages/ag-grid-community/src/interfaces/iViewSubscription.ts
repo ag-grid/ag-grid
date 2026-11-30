@@ -84,6 +84,12 @@ export interface ViewSubscriptionOptions<TData = any, TContext = any> {
      */
     debounceMs?: number;
     /**
+     * The minimum time in milliseconds between calls to the handlers while the view keeps scrolling.
+     * Set it to keep subscribing rows during a slow, continuous scroll, which never stops for `debounceMs`.
+     * A pending call never waits longer than `throttleMs`, and a final call is always made once the view stops.
+     */
+    throttleMs?: number;
+    /**
      * Unsubscribe every row while the grid cannot be seen: while the page is hidden, for example in a background browser tab
      * or a minimised window, or while the grid is scrolled out of the browser viewport or not displayed.
      * The rows in view are subscribed again once the grid can be seen.

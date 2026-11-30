@@ -513,6 +513,32 @@ describe('SSRM viewSubscription', () => {
         }
     });
 
+    test('throttleMs calls the handlers while the view keeps scrolling', async () => {
+        const api = await createFlatGrid();
+        const recorder = createRecorder();
+        subscribe(api, recorder, { debounceMs: 100, throttleMs: 150 });
+        vi.useFakeTimers();
+        try {
+            for (const index of [30, 60, 90]) {
+                api.ensureIndexVisible(index, 'top');
+                await vi.advanceTimersByTimeAsync(50);
+            }
+            expect(recorder.ids()).toEqual(range(90, 95));
+
+            // The view stops moving, but calls are never closer together than `throttleMs`.
+            api.ensureIndexVisible(120, 'top');
+            await vi.advanceTimersByTimeAsync(140);
+            expect(recorder.ids()).toEqual(range(90, 95));
+
+            await vi.advanceTimersByTimeAsync(10);
+            expect(recorder.ids()).toEqual(range(120, 125));
+            expect(recorder.batches('subscribe')).toEqual([range(0, 5), range(90, 95), range(120, 125)]);
+            expect(recorder.violations).toEqual([]);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     test('data updates do not push a pending debounce back', async () => {
         const api = await createFlatGrid();
         const recorder = createRecorder();

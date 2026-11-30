@@ -56,6 +56,18 @@ const gridOptions = {
 };
 ```
 
+A slow, continuous scroll never stops for `debounceMs`, so no rows are subscribed until it ends. Set `throttleMs` to call the handlers at most once every `throttleMs` milliseconds while the view keeps moving. A final call is always made once the view stops.
+
+```{% frameworkTransform=true %}
+const gridOptions = {
+    viewSubscription: {
+        subscribeRows: (rows) => stream.subscribe(rows.map((row) => row.id)),
+        unsubscribeRows: (rows) => stream.unsubscribe(rows.map((row) => row.id)),
+        throttleMs: 250,
+    },
+};
+```
+
 ### Pausing When Hidden
 
 While the grid cannot be seen, every row is unsubscribed: while the page is hidden, for example in a background browser tab or a minimised window, and while the grid is scrolled out of the browser viewport or not displayed. Once the grid can be seen again, the rows in view are subscribed.
