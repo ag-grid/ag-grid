@@ -240,6 +240,17 @@ The following icon keys have been removed. Setting them in the `icons` grid opti
 
 ## Deprecations
 
+### Themes
+
+Legacy themes, which use `theme: 'legacy'` and the CSS files in `ag-grid-community/styles`, have been deprecated since v33 and will be removed in a future major version. With [Development Validation](./dev-validation/) enabled, setting `theme: 'legacy'` now logs a deprecation warning.
+
+To upgrade, use one of:
+
+- A Theming API theme such as `themeQuartz`. See [Migrating to the Theming API](./theming-migration/).
+- `staticCssTheme`, with the grid's CSS loaded from the static files in `ag-grid-community/css`, for example to meet a strict Content Security Policy. See [Static CSS Files](./theming-static-css/).
+
+### Filtering
+
 Legacy filter mode, which applies when the grid option `enableFilterHandlers` is not set or is `false`, is deprecated. The APIs below remain supported and continue to work in AG Grid 37, but the replacements are recommended. In AG Grid 38 `enableFilterHandlers` defaults to `true`, and legacy filter mode will be removed in a major version after AG Grid 38. See [Migrating to Filter Handlers](./enable-filter-handlers-migration/), and [Filter Component](./component-filter/#migrating-to-filter-handlers) for the features filter handlers enable.
 
 When `enableFilterHandlers` is not set, AG Grid 37 logs a warning for each of these cases that is in use: custom filter components, custom floating filters, `filterModified` listeners, and Multi Filter `buttons`, `closeOnApply` or legacy methods. The warnings are logged in production as well as in development. Setting `enableFilterHandlers: false` logs a deprecation in development only.

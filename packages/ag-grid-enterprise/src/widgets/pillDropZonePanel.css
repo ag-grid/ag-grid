@@ -45,7 +45,6 @@
     flex-direction: column;
     overflow: hidden;
     align-items: stretch;
-    min-height: 75px;
 }
 
 .ag-column-drop-vertical-title-bar {
