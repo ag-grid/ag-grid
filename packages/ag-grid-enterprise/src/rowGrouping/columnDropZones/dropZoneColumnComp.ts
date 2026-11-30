@@ -183,7 +183,7 @@ export class DropZoneColumnComp extends PillDragComp<AgColumn> {
             phrases.push(translate('ariaDropZoneColumnRemoveInstruction', 'press DELETE to remove'));
         }
         const instructions = phrases.join(translate('ariaDropZoneColumnInstructionSeparator', ', '));
-        ariaInstructions.push(instructions.charAt(0).toUpperCase() + instructions.slice(1));
+        ariaInstructions.push(instructions.charAt(0).toLocaleUpperCase() + instructions.slice(1));
     }
 
     public override isMovable(): boolean {
