@@ -570,10 +570,6 @@ export class TestIdService extends BeanStub implements NamedBean, ITestIdService
                     columnDropCell.querySelector('.ag-column-drop-cell-button .ag-icon-cancel'),
                     agTestIdFor.columnDropCellCancelButton(source, dropAreaName, label)
                 );
-                setTestId(
-                    columnDropCell.querySelector('.ag-column-drop-cell-menu-button'),
-                    agTestIdFor.columnDropCellMenuButton(source, dropAreaName, label)
-                );
             });
         });
     }
