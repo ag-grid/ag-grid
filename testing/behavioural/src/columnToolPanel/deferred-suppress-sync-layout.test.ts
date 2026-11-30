@@ -469,6 +469,8 @@ describe('deferred column tool panel with suppressSyncLayoutWithGrid', () => {
             expect(dragSources.length).toBeGreaterThan(0);
 
             for (const ds of dragSources) {
+                ds.onDragStarted();
+                ds.onGridExit(null);
                 expect(ds.getDefaultIconName()).toBe('notAllowed');
             }
         });
@@ -525,6 +527,8 @@ describe('deferred column tool panel with suppressSyncLayoutWithGrid', () => {
             ]);
             const gridEl = getGridElement(gridApi)! as HTMLElement;
             expect(gridEl.querySelector('.ag-column-moving')).toBeNull();
+            // the grid state suppresses column animations until a tick after the first rows render
+            await asyncSetTimeout(0);
 
             const country = gridApi.getColumn('country')! as AgColumn;
             const sport = gridApi.getColumn('sport')! as AgColumn;

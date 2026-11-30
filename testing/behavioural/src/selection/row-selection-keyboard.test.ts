@@ -3,7 +3,12 @@ import { GridColumns, GridRows, TestGridsManager, assertSelectedRowsByIndex, asy
 import type { MockInstance } from 'vitest';
 
 import type { GridApi, GridOptions, Module } from 'ag-grid-community';
-import { ClientSideRowModelModule, RowSelectionModule, _createInternalFeatureFlagsModule } from 'ag-grid-community';
+import {
+    CheckboxEditorModule,
+    ClientSideRowModelModule,
+    RowSelectionModule,
+    _createInternalFeatureFlagsModule,
+} from 'ag-grid-community';
 import { CellSelectionModule, RowGroupingModule } from 'ag-grid-enterprise';
 
 import { GridActions, pressAKey, pressSpaceKey } from './utils';
@@ -44,6 +49,24 @@ describe('Row Selection with Keyboard', () => {
 
         consoleErrorSpy.mockRestore();
         consoleWarnSpy.mockRestore();
+    });
+
+    test('Space on an editable boolean cell toggles no row selection', () => {
+        const [api, actions] = createGrid(
+            {
+                columnDefs: [{ field: 'sport' }, { field: 'done', editable: true }],
+                rowData: [{ sport: 'football', done: true }],
+                rowSelection: { mode: 'singleRow' },
+            },
+            [CheckboxEditorModule]
+        );
+
+        pressSpaceKey(actions.getCellByPosition(0, 'done')!);
+        assertSelectedRowsByIndex([], api);
+
+        // Space on the row's other cell selects it
+        pressSpaceKey(actions.getCellByPosition(0, 'sport')!);
+        assertSelectedRowsByIndex([0], api);
     });
 
     test('select row with keyboard only', async () => {

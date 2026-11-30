@@ -206,6 +206,32 @@ describe('Column Edge Cases', () => {
             expect(api.getAllGridColumns().map((c) => c.getColId())).toEqual(['a', 'b']);
         });
 
+        test('grid constructed without columnDefs + rowSelection change keeping the default headerCheckbox — columnDefs then build a selection column', async () => {
+            const api = gridsManager.createGrid('uninitSelHeader', {
+                rowSelection: { mode: 'multiRow', checkboxes: true },
+                // intentionally no columnDefs
+            });
+
+            // checkboxes off, headerCheckbox left at its default (on): the selection column is still owed
+            api.setGridOption('rowSelection', { mode: 'multiRow', checkboxes: false });
+            await new GridColumns(
+                api,
+                `grid constructed without columnDefs + default headerCheckbox — after setGridOption rowSelection`
+            ).checkColumns(``);
+            expect(api.getAllGridColumns()).toEqual([]);
+
+            api.setGridOption('columnDefs', [{ colId: 'a' }, { colId: 'b' }]);
+            await new GridColumns(
+                api,
+                `grid constructed without columnDefs + default headerCheckbox — after setGridOption columnDefs`
+            ).checkColumns(`
+                CENTER
+                ├── ag-Grid-SelectionColumn width:50 !resizable !sortable suppressMovable lockPosition:left
+                ├── a width:200
+                └── b width:200
+            `);
+        });
+
         test('grid constructed without columnDefs property — api methods safe on !ready grid; later setGridOption activates cols', async () => {
             // syncService routes `columnDefs === undefined` into `waitingForColumns = true` and
             // never calls `colModel.setColumnDefs`. The grid is constructed and `gridReady` fires,

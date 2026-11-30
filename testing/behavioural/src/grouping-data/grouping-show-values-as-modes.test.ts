@@ -88,42 +88,6 @@ describe('showValuesAs built-in modes', () => {
         expect(transformed(api, '3', 'amount')).toBeCloseTo(60 / 180);
     });
 
-    test('applyColumnState restoring a total mode promotes a non-aggregated column so its denominator exists', async () => {
-        const api = gridsManager.createGrid('sva-state-promote', {
-            columnDefs: [
-                { field: 'country', rowGroup: true, hide: true },
-                { field: 'amount' }, // numeric, NO aggFunc, NO showValuesAs
-            ],
-            groupDefaultExpanded: -1,
-            getRowId: ({ data }) => data.id,
-            rowData: [
-                { id: '1', country: 'A', amount: 30 },
-                { id: '2', country: 'A', amount: 10 },
-                { id: '3', country: 'B', amount: 60 }, // grand 100
-            ],
-        });
-
-        expect(api.getColumn('amount')!.isValueActive()).toBe(false);
-        const reported: string[] = [];
-        api.addEventListener('columnValueChanged', (e) => reported.push(e.columns!.map((c) => c.getColId()).join()));
-        api.addEventListener('displayedColumnsChanged', () => reported.push('displayed'));
-
-        api.applyColumnState({ state: [{ colId: 'amount', showValuesAs: 'percentOfGrandTotal' }] });
-
-        // Promoted to a value column (default sum) so the grand-total denominator exists and percentages resolve.
-        expect(api.getColumn('amount')!.isValueActive()).toBe(true);
-        await asyncSetTimeout(0);
-        expect(transformed(api, '1', 'amount')).toBeCloseTo(0.3);
-        await new GridRows(api, 'state restore promotes total mode').check(`
-            ROOT id:ROOT_NODE_ID amount:"100.00%"
-            ├─┬ LEAF_GROUP id:row-group-country-A ag-Grid-AutoColumn:"A" amount:"40.00%"
-            │ ├── LEAF id:1 country:"A" amount:"30.00%"
-            │ └── LEAF id:2 country:"A" amount:"10.00%"
-            └─┬ LEAF_GROUP id:row-group-country-B ag-Grid-AutoColumn:"B" amount:"60.00%"
-            · └── LEAF id:3 country:"B" amount:"60.00%"
-        `);
-    });
-
     test('after a runtime mode-to-mode switch, a data update still refreshes the column to the new mode', async () => {
         const api = gridsManager.createGrid('sva-mode-switch-then-update', {
             columnDefs: [
@@ -350,6 +314,42 @@ describe('showValuesAs built-in modes', () => {
 
         // The ranks belong to the positions, not to the rows that moved into them.
         expect(column('amount')).toEqual(['1', '2']);
+    });
+
+    test('applyColumnState restoring a total mode promotes a non-aggregated column so its denominator exists', async () => {
+        const api = gridsManager.createGrid('sva-state-promote', {
+            columnDefs: [
+                { field: 'country', rowGroup: true, hide: true },
+                { field: 'amount' }, // numeric, NO aggFunc, NO showValuesAs
+            ],
+            groupDefaultExpanded: -1,
+            getRowId: ({ data }) => data.id,
+            rowData: [
+                { id: '1', country: 'A', amount: 30 },
+                { id: '2', country: 'A', amount: 10 },
+                { id: '3', country: 'B', amount: 60 }, // grand 100
+            ],
+        });
+
+        expect(api.getColumn('amount')!.isValueActive()).toBe(false);
+        const reported: string[] = [];
+        api.addEventListener('columnValueChanged', (e) => reported.push(e.columns!.map((c) => c.getColId()).join()));
+        api.addEventListener('displayedColumnsChanged', () => reported.push('displayed'));
+
+        api.applyColumnState({ state: [{ colId: 'amount', showValuesAs: 'percentOfGrandTotal' }] });
+
+        // Promoted to a value column (default sum) so the grand-total denominator exists and percentages resolve.
+        expect(api.getColumn('amount')!.isValueActive()).toBe(true);
+        await asyncSetTimeout(0);
+        expect(transformed(api, '1', 'amount')).toBeCloseTo(0.3);
+        await new GridRows(api, 'state restore promotes total mode').check(`
+            ROOT id:ROOT_NODE_ID amount:"100.00%"
+            ├─┬ LEAF_GROUP id:row-group-country-A ag-Grid-AutoColumn:"A" amount:"40.00%"
+            │ ├── LEAF id:1 country:"A" amount:"30.00%"
+            │ └── LEAF id:2 country:"A" amount:"10.00%"
+            └─┬ LEAF_GROUP id:row-group-country-B ag-Grid-AutoColumn:"B" amount:"60.00%"
+            · └── LEAF id:3 country:"B" amount:"60.00%"
+        `);
     });
 });
 

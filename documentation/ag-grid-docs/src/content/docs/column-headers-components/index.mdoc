@@ -135,6 +135,10 @@ colDef = {
 
 {% /if %}
 
+{% if not(isFramework("react")) %}
+An inner header component is refreshed as [Refreshing Headers](#refreshing-headers) describes: if its `refresh` method returns `false`, or it has no `refresh` method, the grid destroys and recreates it.
+{% /if %}
+
 {% gridExampleRunner title="Custom Inner Header Component" name="inner-header-component" /%}
 
 {% if isFramework("javascript", "angular") %}

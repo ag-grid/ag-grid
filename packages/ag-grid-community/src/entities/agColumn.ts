@@ -129,6 +129,8 @@ const COL_FLAG_HIGHLIGHT_AFTER = 0x00008000;
 const COL_FLAG_WIDTH_SET = 0x00010000;
 /** Redefined since its filter, if any, last derived its params. */
 const COL_FLAG_FILTER_REDEFINED = 0x00020000;
+/** `sortIndex` is the priority the sort service saved, unreported by `columnStateUpdated`; read only while set. */
+const COL_FLAG_SORT_INDEX_SAVED = 0x00040000;
 
 // Runtime wrapper around a (logic-free) column definition, holding all runtime state plus logic.
 // Child of either the original or the displayed tree; each group class implements only its own tree's interface.
@@ -297,7 +299,7 @@ export class AgColumn<TValue = any>
         const { beans, colDef } = this;
         const { sortSvc, pinnedCols, colFlex } = beans;
 
-        sortSvc?.initCol(this);
+        sortSvc.initCol(this);
 
         const hide = colDef.hide;
         this.visible = hide !== undefined ? !hide : !colDef.initialHide;
@@ -692,7 +694,16 @@ export class AgColumn<TValue = any>
     }
 
     public getSortIndex(): number | null | undefined {
+        this.beans.sortSvc.getSortedCols(); // the sort priority saved first, so the first read reports it
         return this.sortIndex;
+    }
+
+    public isSortIndexSaved(): boolean {
+        return (this.colFlags & COL_FLAG_SORT_INDEX_SAVED) !== 0;
+    }
+
+    public setSortIndexSaved(saved: boolean): void {
+        this.colFlags = saved ? this.colFlags | COL_FLAG_SORT_INDEX_SAVED : this.colFlags & ~COL_FLAG_SORT_INDEX_SAVED;
     }
 
     public isMenuVisible(): boolean {
@@ -1206,7 +1217,7 @@ export const _getDisplaySortForColumn = (column: AgColumn, beans: BeanCollection
     const overrideSortDef = override?.();
     // An override returning `null` means "no sort, show nothing"; only an absent override (`undefined`)
     // falls back to the column's own sort.
-    const sortDef = overrideSortDef !== undefined ? overrideSortDef : beans.sortSvc?.getDisplaySort(column);
+    const sortDef = overrideSortDef !== undefined ? overrideSortDef : beans.sortSvc.getDisplaySort(column);
     const type = _normalizeSortType(sortDef?.type);
     const direction = normalizeSortDirection(sortDef?.direction);
     return {
