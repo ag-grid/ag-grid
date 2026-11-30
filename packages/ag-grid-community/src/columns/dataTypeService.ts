@@ -32,6 +32,7 @@ import type { ColumnEventType } from '../events';
 import type { GridOptionsService } from '../gridOptionsService';
 import { _isClientSideRowModel } from '../gridOptionsUtils';
 import type { IClientSideRowModel } from '../interfaces/iClientSideRowModel';
+import type { IRowNode } from '../interfaces/iRowNode';
 import { _getValueUsingDotPath, _isProtoField } from '../utils/value';
 import type { LogService } from '../validation/logService';
 import { _addColumnDefaultAndTypes } from './colDefUtils';
@@ -601,6 +602,7 @@ export class DataTypeService extends BeanStub implements NamedBean {
             colId: string;
             formatValue: DataTypeFormatValueFunc;
             filterModuleBean: BeanCollection['filterManager'];
+            formula: BeanCollection['formula'];
         }) => Partial<ColDef>
     > = {
         number() {
@@ -641,16 +643,25 @@ export class DataTypeService extends BeanStub implements NamedBean {
         dateTimeString(args) {
             return this.dateString(args);
         },
-        object({ formatValue, colModel, colId }) {
+        object({ formatValue, colModel, colId, formula }) {
             return {
                 cellEditorParams: {
                     useFormatter: true,
                 },
-                comparator: (a: any, b: any) => {
+                comparator: (a: any, b: any, nodeA?: IRowNode, nodeB?: IRowNode) => {
                     const column = colModel.getNonPivotColById(colId);
                     const colDef = column?.colDef;
                     if (!column || !colDef) {
                         return 0;
+                    }
+                    // as with the default comparator, `NaN` and formula errors are equal to each other and sort
+                    // after all other values
+                    const isError = (value: any, node: IRowNode | undefined) =>
+                        Number.isNaN(value) || !!formula?.isFormulaErrorValue(column, node ?? null, value);
+                    const errorA = isError(a, nodeA);
+                    const errorB = isError(b, nodeB);
+                    if (errorA || errorB) {
+                        return errorA === errorB ? 0 : errorA ? 1 : -1;
                     }
                     const valA = a == null ? '' : formatValue({ column, node: null, value: a });
                     const valB = b == null ? '' : formatValue({ column, node: null, value: b });
@@ -682,6 +693,7 @@ export class DataTypeService extends BeanStub implements NamedBean {
             colId,
             formatValue,
             filterModuleBean: this.beans.filterManager,
+            formula: this.beans.formula,
         });
 
         // if the user enabled formula and did not manually provide an editor

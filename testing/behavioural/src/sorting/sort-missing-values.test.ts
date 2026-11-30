@@ -315,6 +315,23 @@ describe('Sorting missing values and NaN', () => {
             expect(sortedLabels(api, 'value', 'desc')).toEqual(['NaN:0', 'NaN:4', '3:1', '2:5', '-1:3', 'null:2']);
         });
 
+        test('NaN sorts after the other values with the object data type', () => {
+            const api = createGrid('nan-object', {
+                columnDefs: valueColumn(undefined, {
+                    cellDataType: 'object',
+                    valueFormatter: (params) => (Number.isNaN(params.value) ? 'NaN' : (params.value?.name ?? '')),
+                }),
+                rowData: [
+                    { value: { name: 'z' }, label: 'z' },
+                    { value: NaN, label: 'NaN' },
+                    { value: { name: 'a' }, label: 'a' },
+                ],
+            });
+
+            expect(sortedLabels(api, 'value', 'asc')).toEqual(['a', 'z', 'NaN']);
+            expect(sortedLabels(api, 'value', 'desc')).toEqual(['NaN', 'z', 'a']);
+        });
+
         test('NaN sorts after text', () => {
             const api = createGrid('nan-text', { columnDefs: valueColumn(), rowData: ['b', NaN, 'a'].map(row) });
 
@@ -372,11 +389,41 @@ describe('Sorting formula error values', () => {
     });
 });
 
-describe('Sorting formula error values with a built-in comparator', () => {
+describe('Sorting formula error values with a data type comparator', () => {
     const gridMgr = new TestGridsManager({ modules: [ClientSideRowModelModule, FormulaModule] });
 
     afterEach(() => {
         gridMgr.reset();
+    });
+
+    test('object formula errors are grouped together after the other values, like NaN', () => {
+        const api = gridMgr.createGrid('object-formula-errors', {
+            columnDefs: [
+                {
+                    field: 'total',
+                    allowFormula: true,
+                    cellDataType: 'object',
+                    valueFormatter: (params) => String(params.value?.name ?? params.value ?? ''),
+                },
+            ],
+            rowData: [
+                { id: 'a', total: { name: 'b' } },
+                { id: 'b', total: '=1 / 0' },
+                { id: 'c', total: { name: 'a' } },
+                { id: 'd', total: '=1 / 0' },
+                { id: 'e', total: { name: 'z' } },
+            ],
+            getRowId: (params) => params.data.id,
+        });
+        const ids = (direction: 'asc' | 'desc') => {
+            api.applyColumnState({ state: [{ colId: 'total', sort: direction }] });
+            const result: string[] = [];
+            api.forEachNodeAfterFilterAndSort((node) => result.push(node.id!));
+            return result;
+        };
+
+        expect(ids('asc')).toEqual(['c', 'a', 'e', 'b', 'd']);
+        expect(ids('desc')).toEqual(['b', 'd', 'e', 'a', 'c']);
     });
 
     test('bigint formula errors are grouped together after the other values, like NaN', () => {
