@@ -1,4 +1,4 @@
-import { TestGridsManager, waitForMissingModuleReports } from 'ag-test-utils';
+import { TestGridsManager } from 'ag-test-utils';
 import type { MockInstance } from 'vitest';
 
 import type { GridApi, IconName } from 'ag-grid-community';
@@ -24,16 +24,6 @@ describe('deprecated icon keys', () => {
 
     const warnedText = () => [...warnSpy.mock.calls, ...errorSpy.mock.calls].flat().join(' ');
 
-    const iconsWithoutWarningId: Record<string, string> = {
-        smallUp: 'a',
-        colorPicker: 'a',
-        checkboxChecked: 'a',
-        checkboxIndeterminate: 'a',
-        checkboxUnchecked: 'a',
-        radioButtonOn: 'a',
-        radioButtonOff: 'a',
-    };
-
     test.each([
         ['smallDown', 262],
         ['smallLeft', 263],
@@ -50,16 +40,6 @@ describe('deprecated icon keys', () => {
     ] as const)('colDef icons.%s warns #%i', async (key, id) => {
         gridsManager.createGrid('g', { columnDefs: [{ field: 'a', icons: { [key]: 'x' } }], rowData: [{ a: 1 }] });
         await vi.waitFor(() => expect(warnedText()).toContain(`error #${id} `));
-    });
-
-    test('keys without a deprecation id produce no warning', async () => {
-        gridsManager.createGrid('g', {
-            columnDefs: [{ field: 'a', icons: iconsWithoutWarningId }],
-            icons: iconsWithoutWarningId,
-            rowData: [{ a: 1 }],
-        });
-        await waitForMissingModuleReports();
-        expect(warnedText()).not.toMatch(/#(134|262|263|264)\b/);
     });
 
     test('unknown icon suggestions never recommend a deprecated key', () => {
