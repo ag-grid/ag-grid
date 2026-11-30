@@ -415,6 +415,50 @@ $product-bar-width: 3px;
     color: var(--color-fg-secondary);
 }
 
+// The competitor's licence and frameworks under a migration page's short answer
+.competitorFacts {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: $spacing-size-1 $spacing-size-4;
+    margin: $spacing-size-4 0 0;
+    color: var(--color-fg-secondary);
+
+    dt {
+        font-weight: var(--text-semibold);
+        color: var(--color-fg-primary);
+    }
+
+    dd {
+        margin: 0;
+    }
+
+    @media (max-width: $table-scroll-breakpoint) {
+        grid-template-columns: 1fr;
+    }
+}
+
+// A comma after each link but the last, so the markup's whitespace cannot land before it
+.seeAlso span:not(:last-child)::after {
+    content: ',';
+}
+
+// The listing headings in a migration page's before-and-after section
+.codeHeading {
+    margin: $spacing-size-6 0 $spacing-size-3;
+    font-size: var(--text-fs-lg);
+    font-weight: var(--text-semibold);
+
+    // The first follows the section heading, which holds the gap above it
+    &:first-of-type {
+        margin-top: 0;
+    }
+}
+
+// A migration mapping cell's API names: long signatures wrap rather than widen the table
+.mappingApi code {
+    overflow-wrap: anywhere;
+}
+
 .pricingPlanColumn {
     width: 30%;
 }

@@ -47,6 +47,7 @@ describe('markdown endpoints agree with the registry, without a build', () => {
         comparePage: 'ag-grid-vs-tanstack-table',
         alternativePage: 'tanstack-table-alternative',
         solutionPage: 'inventory-management',
+        migrationPage: 'mui-x-to-ag-grid',
         slug: sessionSlug(recordedSession.title),
     };
     // AGENTS.md is a standalone file, and index.md is the homepage's twin, negotiated by its own rule.

@@ -1,0 +1,549 @@
+{
+    "meta": {
+        "title": "Migrate from jqGrid to AG Grid | AG Grid",
+        "description": "Replace a jQuery jqGrid with AG Grid in plain JavaScript: how url, colModel, rowNum, filterToolbar, cellEdit, subGrid and treeGrid map to AG Grid APIs.",
+        "targetTerm": "jqGrid",
+        "monthlySearches": 390,
+        "demandSource": "Google Ads search volume via DataForSEO (US, English, 12-month average), 2 October 2026"
+    },
+    "analyticsPrefix": "migrate-jqgrid",
+    "technicalReviewer": "james",
+    "lastUpdated": "2026-11-30",
+    "competitor": {
+        "name": "jqGrid",
+        "slug": "jqgrid",
+        "url": "https://guriddo.net/?page_id=102663"
+    },
+    "framework": "javascript",
+    "hero": {
+        "heading": "Migrate from jqGrid to AG Grid",
+        "subHeading": "An option-by-option guide for moving a jqGrid table to AG Grid in plain JavaScript (v36), with no jQuery required. The mapping uses Guriddo jqGrid JS 5.9 option names, which free jqGrid 4.x shares for the core options."
+    },
+    "shortAnswer": "jqGrid's core options map directly to AG Grid grid options. `colModel` becomes `columnDefs`, `name` and `label` become `field` and `headerName`, `sortname` and `sortorder` become `sort` on a column, `rowNum` and `rowList` become `paginationPageSize` and `paginationPageSizeSelector`, `filterToolbar` becomes floating filters, and frozen columns become pinned columns. The main changes: AG Grid does not use jQuery, it does not post edits for you (you save from events), and server paging uses a datasource that receives row offsets instead of `url` with `page` and `rows` parameters. Sorting, filtering, paging, cell and row editing, selection, pinning, footer rows and CSV export are free in AG Grid Community. Grouping, group summaries, tree data, sub-grids (master/detail) and Excel export need AG Grid Enterprise.",
+    "competitorFacts": {
+        "licence": "There are three lines. jqGrid up to 4.7.0 (8 December 2014) was MIT/GPL; after that Tony Tomov's jqGrid became the commercial Guriddo jqGrid JS. Guriddo jqGrid JS is sold under commercial licences (Single Developer Standard or Subscription, Multi Developer, Enterprise and OEM) and is free for personal or school use under Creative Commons Attribution-Non-Commercial 3.0. free jqGrid is Oleg Kiriljuk's MIT/GPL fork of 4.7.0; its last release is 4.15.5 (npm, 13 August 2018) and its last GitHub commit is from 16 January 2019.",
+        "frameworks": "jQuery plugin (jQuery 1.7 or later) styled with jQuery UI or Bootstrap 3, 4 or 5. Guriddo jqGrid JS 5.9.0 was released on 20 March 2026; the tonytomov/jqGrid GitHub repository had commits on 27 November 2026."
+    },
+    "steps": [
+        {
+            "title": "Pick the jqGrid version you are leaving",
+            "body": "Check which build you load: Guriddo jqGrid JS 5.x (commercial), free jqGrid 4.8 to 4.15 (MIT/GPL fork) or jqGrid 4.7 or older. The core options in this guide (`url`, `colModel`, `rowNum`, `filterToolbar`, `subGrid`, `treeGrid`) exist in all of them; free jqGrid adds its own extras that are not covered here."
+        },
+        {
+            "title": "Load AG Grid and create the grid",
+            "body": "Install with `npm install ag-grid-community` and call `ModuleRegistry.registerModules([AllCommunityModule])`, or add the jsDelivr script and use `agGrid.createGrid`. Replace the empty `<table>` and pager `<div>` with one `<div>` that has a height, then call `createGrid(element, gridOptions)`. AG Grid does not need jQuery."
+        },
+        {
+            "title": "Convert colModel to columnDefs",
+            "body": "Each colModel entry `{ name, label, width, hidden, formatter }` becomes `{ field, headerName, width, hide, valueFormatter }`. Move `sortname`/`sortorder` onto the column as `sort: 'asc'` or `'desc'`. Set a `getRowId` callback in place of `key: true`."
+        },
+        {
+            "title": "Replace url and datatype",
+            "body": "If you used `loadonce: true` or local data, fetch the JSON yourself and call `api.setGridOption('rowData', rows)`. If the server pages, sorts and filters, set `rowModelType: 'infinite'` and a `datasource` whose `getRows(params)` calls your endpoint with `startRow`, `endRow`, `sortModel` and `filterModel`, then calls `params.successCallback(rows, lastRow)`."
+        },
+        {
+            "title": "Rebuild searching, paging and editing",
+            "body": "`filterToolbar` becomes `floatingFilter: true` with `filter` set on each column. `rowNum`/`rowList` become `pagination: true`, `paginationPageSize` and `paginationPageSizeSelector`. For `cellEdit` or `editRow`, mark columns `editable: true` and send changes to the server from `onCellValueChanged` or, with `editType: 'fullRow'`, from `onRowValueChanged`."
+        },
+        {
+            "title": "Map frozen columns, footer, grouping, sub-grids and trees",
+            "body": "`frozen: true` becomes `pinned: 'left'`. A `footerrow` with `userData` becomes `pinnedBottomRowData`. `grouping` with `groupingView` becomes `rowGroup: true` and `aggFunc`; `subGrid` becomes `masterDetail`; `treeGrid` with the adjacency model becomes `treeData: true` with `treeDataParentIdField`. These three need AG Grid Enterprise."
+        },
+        {
+            "title": "Remove jqGrid and its CSS",
+            "body": "Delete the jqGrid script, locale file and CSS, and the jQuery UI or Bootstrap grid styles if nothing else uses them. Pick an AG Grid theme with the `theme` grid option or keep the default Quartz theme."
+        }
+    ],
+    "mapping": {
+        "intro": "Each jqGrid option and its AG Grid equivalent, with the plan each needs.",
+        "rows": [
+            {
+                "concept": "Creating the grid",
+                "docsUrl": "./getting-started/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Commercial licence",
+                    "api": "`$('#grid').jqGrid({ ... })` on an empty `<table>` (plus a `<div>` for the pager)",
+                    "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/user-guide/basic-grid/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`createGrid(document.querySelector('#grid'), gridOptions)` on a `<div>` with a height"
+                }
+            },
+            {
+                "concept": "jQuery dependency",
+                "docsUrl": "./installation/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Commercial licence",
+                    "api": "jQuery 1.7 or later, plus a jQuery UI theme or Bootstrap CSS (`styleUI`)",
+                    "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "None"
+                }
+            },
+            {
+                "concept": "Remote data, server paging",
+                "docsUrl": "./infinite-scrolling/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Commercial licence",
+                    "api": "`url` + `datatype: 'json'` + `mtype`; server receives `page`, `rows`, `sidx`, `sord` and returns `{ total, page, records, rows }`",
+                    "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/user-guide/basic-grid/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`rowModelType: 'infinite'` + `datasource.getRows(params)` with `params.startRow`, `endRow`, `sortModel`, `filterModel` and `params.successCallback(rows, lastRow)`"
+                }
+            },
+            {
+                "concept": "Load all data once",
+                "docsUrl": "./getting-started/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Commercial licence",
+                    "api": "`loadonce: true` (first request from `url`, then `datatype` switches to `'local'`)",
+                    "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/user-guide/basic-grid/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "Fetch the data yourself and call `api.setGridOption('rowData', rows)`; sorting, filtering and paging then run in the browser"
+                }
+            },
+            {
+                "concept": "Local array data",
+                "docsUrl": "./getting-started/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Commercial licence",
+                    "api": "`datatype: 'local'` + `data: [...]`",
+                    "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/user-guide/basic-grid/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`rowData: [...]`"
+                }
+            },
+            {
+                "concept": "Columns and header text",
+                "docsUrl": "./column-definitions/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Commercial licence",
+                    "api": "`colModel: [{ name, index, label }]` + `colNames` (to be deprecated in favour of `label`)",
+                    "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/user-guide/basic-grid/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`columnDefs: [{ field, headerName, colId }]`"
+                }
+            },
+            {
+                "concept": "Row id",
+                "docsUrl": "./row-ids/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Commercial licence",
+                    "api": "`colModel` `key: true` or the `id` in `jsonReader`",
+                    "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/user-guide/basic-grid/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`getRowId: (params) => String(params.data.id)`"
+                }
+            },
+            {
+                "concept": "Column width, alignment, visibility",
+                "docsUrl": "./column-definitions/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Commercial licence",
+                    "api": "`width` (default 150), `align`, `hidden`, `shrinkToFit` / `autowidth`",
+                    "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/user-guide/basic-grid/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`width` (default 200), `flex`, `minWidth`, `cellStyle` or `type: 'rightAligned'`, `hide`"
+                }
+            },
+            {
+                "concept": "Formatting cells",
+                "docsUrl": "./cell-data-types/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Commercial licence",
+                    "api": "`formatter: 'number' | 'date' | 'currency'` or a custom function",
+                    "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/user-guide/formatters/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`valueFormatter` (display text) or `cellRenderer` (custom DOM)"
+                }
+            },
+            {
+                "concept": "Initial sort",
+                "docsUrl": "./row-sorting/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Commercial licence",
+                    "api": "`sortname` + `sortorder` (`'asc' | 'desc'`); `multiSort: true` for several columns",
+                    "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/user-guide/basic-grid/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`sort: 'asc' | 'desc'` (and `sortIndex`) on the column definition; Shift-click for multi-column sort"
+                }
+            },
+            {
+                "concept": "Page size and pager",
+                "docsUrl": "./row-pagination/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Commercial licence",
+                    "api": "`rowNum` (default 20) + `rowList: [10, 20, 30]` + `pager: '#pager'` + `viewrecords`",
+                    "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/user-guide/basic-grid/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`pagination: true` + `paginationPageSize` + `paginationPageSizeSelector: [10, 20, 30]`"
+                }
+            },
+            {
+                "concept": "Search toolbar under headers",
+                "docsUrl": "./floating-filters/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Commercial licence",
+                    "api": "`$('#grid').jqGrid('filterToolbar', { searchOnEnter, defaultSearch })`",
+                    "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/user-guide/searching/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`filter: true` (or `agTextColumnFilter`, `agNumberColumnFilter`, `agDateColumnFilter`) + `floatingFilter: true` on columns or `defaultColDef`"
+                }
+            },
+            {
+                "concept": "Cell editing",
+                "docsUrl": "./cell-editing/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Commercial licence",
+                    "api": "`cellEdit: true` + `cellsubmit: 'remote' | 'clientArray'` + `cellurl`; `colModel` `editable`, `edittype`",
+                    "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/user-guide/editing/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`editable: true` on the column + `onCellValueChanged` (post the change to your server yourself); `cellEditor: 'agSelectCellEditor'` for `edittype: 'select'`"
+                }
+            },
+            {
+                "concept": "Inline row editing and editurl",
+                "docsUrl": "./cell-editing-full-row/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Commercial licence",
+                    "api": "`editRow` / `saveRow`, `inlineNav`, `editurl`",
+                    "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/user-guide/editing/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`editType: 'fullRow'` + `onRowValueChanged` to save the row"
+                }
+            },
+            {
+                "concept": "Form editing and navigator buttons",
+                "docsUrl": "./data-update-transactions/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Commercial licence",
+                    "api": "`navGrid` with `editGridRow` (add, edit, delete, search, view dialogs)",
+                    "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/user-guide/navigating/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "no",
+                    "api": "No built-in edit dialog. Use your own form; add rows with `api.applyTransaction({ add })` and remove with `api.applyTransaction({ remove })`"
+                }
+            },
+            {
+                "concept": "Multi-select",
+                "docsUrl": "./row-selection/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Commercial licence",
+                    "api": "`multiselect: true` (checkbox column) + `selarrrow`",
+                    "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/user-guide/multiselect/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`rowSelection: { mode: 'multiRow' }` + `api.getSelectedRows()`"
+                }
+            },
+            {
+                "concept": "Sub-grid",
+                "docsUrl": "./master-detail/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Commercial licence",
+                    "api": "`subGrid: true` + `subGridUrl` / `subGridModel`, or `subGridRowExpanded(pID, id)` for custom content",
+                    "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/user-guide/subgrid/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Enterprise",
+                    "api": "`masterDetail: true` + `detailCellRendererParams` `{ detailGridOptions, getDetailRowData }`"
+                }
+            },
+            {
+                "concept": "Frozen columns",
+                "docsUrl": "./column-pinning/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Commercial licence",
+                    "api": "`colModel` `frozen: true` + `$('#grid').jqGrid('setFrozenColumns')`",
+                    "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/user-guide/frozencols/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`pinned: 'left' | 'right'` on the column"
+                }
+            },
+            {
+                "concept": "Grouping",
+                "docsUrl": "./grouping/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Commercial licence",
+                    "api": "`grouping: true` + `groupingView: { groupField, groupColumnShow, groupText, groupCollapse }`",
+                    "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/user-guide/grouping/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Enterprise",
+                    "api": "`rowGroup: true` / `rowGroupIndex` on the column + `hide: true`; `groupDefaultExpanded`"
+                }
+            },
+            {
+                "concept": "Group summary rows",
+                "docsUrl": "./aggregation/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Commercial licence",
+                    "api": "`groupingView.groupSummary` + `colModel` `summaryType` (`'sum'`, `'count'`, `'avg'`, `'min'`, `'max'`)",
+                    "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/user-guide/grouping/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Enterprise",
+                    "api": "`aggFunc` on the column (`'sum'`, `'min'`, `'max'`, `'count'`, `'avg'`, `'first'`, `'last'`) + `groupTotalRow: 'bottom'`"
+                }
+            },
+            {
+                "concept": "Tree grid",
+                "docsUrl": "./tree-data-self-referential/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Commercial licence",
+                    "api": "`treeGrid: true` + `treeGridModel: 'adjacency' | 'nested'` + `treeReader` + `ExpandColumn`",
+                    "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/user-guide/treegrid/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Enterprise",
+                    "api": "`treeData: true` + `treeDataParentIdField` (adjacency style) or `getDataPath` (path style)"
+                }
+            },
+            {
+                "concept": "Footer row",
+                "docsUrl": "./row-pinning/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Commercial licence",
+                    "api": "`footerrow: true` + `userData` with `userDataOnFooter`, or the `footerData` method",
+                    "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/user-guide/basic-grid/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`pinnedBottomRowData: [{ ... }]` (Community) or `grandTotalRow: 'pinnedBottom'` with `aggFunc` (Enterprise)"
+                }
+            },
+            {
+                "concept": "Virtual scrolling",
+                "docsUrl": "./dom-virtualisation/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Commercial licence",
+                    "api": "`scroll: true` or `1` (virtual scrolling, pager disabled)",
+                    "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/user-guide/basic-grid/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "Built in: row and column virtualisation is always on; `rowBuffer` tunes it. Use the Infinite Row Model to load remote data while scrolling"
+                }
+            },
+            {
+                "concept": "Export",
+                "docsUrl": "./csv-export/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Commercial licence",
+                    "api": "`exportToExcel` (needs JSZip), `exportToCsv`, `exportToPdf`",
+                    "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/user-guide/exporting/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`api.exportDataAsCsv()` (Community), `api.exportDataAsExcel()` (Enterprise), `api.exportDataAsPdf()` (Enterprise)"
+                }
+            },
+            {
+                "concept": "Styling",
+                "docsUrl": "./themes/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Commercial licence",
+                    "api": "`styleUI: 'jQueryUI' | 'Bootstrap' | 'Bootstrap4' | 'Bootstrap5'` + `iconSet`",
+                    "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`theme: themeQuartz` (default), `themeAlpine`, `themeBalham` or `themeMaterial`; `themeQuartz.withParams({...})`"
+                }
+            }
+        ]
+    },
+    "beforeAfter": {
+        "competitor": {
+            "language": "html",
+            "code": "<table id=\"grid\"></table>\n<div id=\"pager\"></div>\n<script>\n  $('#grid').jqGrid({\n    url: '/api/orders',\n    datatype: 'json',\n    mtype: 'GET',\n    colModel: [\n      { name: 'id', label: 'Order', key: true, width: 90, frozen: true },\n      { name: 'customer', label: 'Customer', width: 200, editable: true },\n      { name: 'orderDate', label: 'Date', width: 120, formatter: 'date' },\n      { name: 'amount', label: 'Amount', width: 120, align: 'right', formatter: 'number', editable: true }\n    ],\n    sortname: 'orderDate',\n    sortorder: 'desc',\n    rowNum: 20,\n    rowList: [20, 50, 100],\n    pager: '#pager',\n    viewrecords: true,\n    loadonce: true,\n    cellEdit: true,\n    cellsubmit: 'remote',\n    cellurl: '/api/orders/cell',\n    height: 400\n  });\n  $('#grid').jqGrid('filterToolbar', { searchOnEnter: false });\n  $('#grid').jqGrid('setFrozenColumns');\n</script>\n"
+        },
+        "product": {
+            "language": "js",
+            "code": "// HTML: <div id=\"grid\" style=\"height: 500px\"></div>\nimport { AllCommunityModule, ModuleRegistry, createGrid } from 'ag-grid-community';\n\nModuleRegistry.registerModules([AllCommunityModule]);\n\nconst gridOptions = {\n  columnDefs: [\n    { field: 'id', headerName: 'Order', width: 90, pinned: 'left' },\n    { field: 'customer', headerName: 'Customer', width: 200, editable: true },\n    { field: 'orderDate', headerName: 'Date', width: 120, cellDataType: 'dateString', sort: 'desc' },\n    { field: 'amount', headerName: 'Amount', width: 120, cellDataType: 'number', editable: true },\n  ],\n  // filterToolbar -> floating filters on every column\n  defaultColDef: { filter: true, floatingFilter: true },\n  // key: true -> getRowId\n  getRowId: (params) => String(params.data.id),\n  // rowNum / rowList / pager -> pagination\n  pagination: true,\n  paginationPageSize: 20,\n  paginationPageSizeSelector: [20, 50, 100],\n  // cellEdit + cellurl -> save from the cellValueChanged event\n  onCellValueChanged: (event) => {\n    fetch('/api/orders/' + event.data.id, {\n      method: 'PUT',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify(event.data),\n    });\n  },\n};\n\nconst gridApi = createGrid(document.querySelector('#grid'), gridOptions);\n\n// loadonce: true -> fetch once, then sort, filter and page in the browser\nfetch('/api/orders')\n  .then((response) => response.json())\n  .then((rows) => gridApi.setGridOption('rowData', rows));\n"
+        }
+    },
+    "faq": [
+        {
+            "question": "Is jqGrid still maintained?",
+            "answer": "The commercial Guriddo jqGrid JS is: version 5.9.0 was released on 20 March 2026 and the tonytomov/jqGrid repository had commits in November 2026. The free jqGrid fork has had no release since 4.15.5 in August 2018."
+        },
+        {
+            "question": "Is jqGrid free?",
+            "answer": "Only in part. jqGrid 4.7.0 and earlier, and the free jqGrid fork, are MIT/GPL. Guriddo jqGrid JS 5.x needs a commercial licence for commercial use and is free only for personal or school use under a Creative Commons non-commercial licence. AG Grid Community is MIT-licensed and free for commercial use; AG Grid Enterprise needs a commercial licence. See [pricing](/license-pricing/)."
+        },
+        {
+            "question": "Does AG Grid need jQuery?",
+            "answer": "No. AG Grid is plain JavaScript with no jQuery or jQuery UI dependency. You create it with `createGrid(element, gridOptions)` and control it through the returned grid API."
+        },
+        {
+            "question": "What replaces jqGrid's url and datatype: 'json'?",
+            "answer": "For small and medium data sets, fetch the JSON and pass it as `rowData`; AG Grid then sorts, filters and pages in the browser, like `loadonce: true`. For server paging, use the Infinite Row Model, which calls your datasource's `getRows` with `startRow`, `endRow`, `sortModel` and `filterModel`."
+        },
+        {
+            "question": "Which jqGrid features need AG Grid Enterprise?",
+            "answer": "Grouping with `groupingView`, group summaries, `treeGrid` (AG Grid Tree Data), `subGrid` (AG Grid Master / Detail), Excel and PDF export, and row numbers. Sorting, `filterToolbar`-style filters, paging, cell and row editing, `multiselect`, frozen columns, footer rows via pinned rows and CSV export are in AG Grid Community."
+        },
+        {
+            "question": "Is there a jqGrid alternative that works without jQuery?",
+            "answer": "AG Grid Community is a free, MIT-licensed JavaScript data grid that does not use jQuery and also has React, Angular and Vue packages. Most jqGrid options have a direct AG Grid equivalent, listed in the mapping table on this page."
+        }
+    ],
+    "proseClaims": [
+        {
+            "claim": "Guriddo jqGrid JS is sold under commercial licences (Single Developer Standard or Subscription, Multi Developer, Enterprise and OEM) and is free for personal or school use under the Creative Commons Attribution-Non-Commercial 3.0 licence.",
+            "sourceUrl": "https://guriddo.net/?page_id=103334",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "jqGrid was available under MIT/GPL licences up to version 4.7.0, published on 8 December 2014; the licence changed after that, and Tony Tomov's later versions are Guriddo jqGrid JS.",
+            "sourceUrl": "https://github.com/free-jqgrid/jqGrid",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "free jqGrid is Oleg Kiriljuk's MIT/GPL fork of jqGrid 4.7.0, and its latest release is 4.15.5, published to npm on 13 August 2018.",
+            "sourceUrl": "https://registry.npmjs.org/free-jqgrid",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "The last commit to the free-jqgrid/jqGrid GitHub repository is from 16 January 2019.",
+            "sourceUrl": "https://github.com/free-jqgrid/jqGrid/commits/master",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "The core options url, colModel, rowNum, filterToolbar, subGrid and treeGrid exist in free jqGrid 4.x as well as Guriddo jqGrid JS 5.x.",
+            "sourceUrl": "https://github.com/free-jqgrid/jqGrid",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "Guriddo jqGrid JS 5.9.0 was released on 20 March 2026.",
+            "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/about/release-notes/",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "The tonytomov/jqGrid GitHub repository had commits on 27 November 2026.",
+            "sourceUrl": "https://github.com/tonytomov/jqGrid/commits/master",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "Guriddo jqGrid JS is a jQuery plugin requiring jQuery 1.7 or later, styled with a jQuery UI theme (the default) or Bootstrap 3, 4 or 5 via the styleUI option.",
+            "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "jqGrid posts edits to the server itself (cellurl with cellsubmit: 'remote', editurl for inline and form editing).",
+            "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/user-guide/editing/",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "For server data jqGrid sends page and rows (page number and page size) request parameters to url.",
+            "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/user-guide/basic-grid/",
+            "checkedOn": "2026-11-30"
+        }
+    ]
+}

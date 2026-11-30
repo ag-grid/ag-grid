@@ -1,0 +1,554 @@
+{
+    "meta": {
+        "title": "Migrate from KendoReact Grid to AG Grid React | AG Grid",
+        "description": "Move a KendoReact Grid to AG Grid React: columns, sorting, filtering, paging, grouping, in-cell editing, custom cells, locked columns and export mapped.",
+        "targetTerm": "KendoReact Grid"
+    },
+    "analyticsPrefix": "migrate-kendo-ui",
+    "technicalReviewer": "james",
+    "lastUpdated": "2026-11-30",
+    "competitor": {
+        "name": "KendoReact Grid",
+        "slug": "kendo-ui",
+        "url": "https://www.telerik.com/kendo-react-ui/grid",
+        "logo": "/images/compare/logos/kendo-ui.png"
+    },
+    "framework": "react",
+    "hero": {
+        "heading": "Migrate from KendoReact Grid to AG Grid",
+        "subHeading": "A mapping of KendoReact Grid (@progress/kendo-react-grid v17) props to AG Grid React (v36), with the plan or edition each feature needs on both sides."
+    },
+    "shortAnswer": "Most KendoReact Grid props map one to one. `GridColumn` becomes a `ColDef`, `title` becomes `headerName`, `locked` becomes `pinned`, and in-cell editing becomes `editable` plus `onCellValueChanged`. The biggest change is data handling: AG Grid sorts, filters, groups and pages client-side data itself, so `process()` from kendo-data-query and the `onDataStateChange` handler go away. Three KendoReact premium features are free in AG Grid Community (MIT): custom cells, locked (pinned) columns and multi-column sorting. Grouping, aggregates, master/detail, Excel export, clipboard and the column menu need AG Grid Enterprise.",
+    "competitorFacts": {
+        "licence": "Proprietary. KendoReact Free covers a reduced Grid feature set and allows production use; premium Grid features need a commercial subscription and a licence key file.",
+        "frameworks": "React (KendoReact). Kendo UI for Angular, Vue and jQuery are separate libraries with their own Grid components."
+    },
+    "steps": [
+        {
+            "title": "Install AG Grid and provide modules",
+            "body": "Run `npm install ag-grid-react` and wrap the grid in `<AgGridProvider modules={[AllCommunityModule]}>`. For grouping, master/detail, Excel export or clipboard, install `ag-grid-enterprise`, use `AllEnterpriseModule` and pass `licenseKey` to the provider."
+        },
+        {
+            "title": "Turn GridColumn children into column definitions",
+            "body": "Each `<GridColumn>` becomes an object in `columnDefs`: `field` stays, `title` becomes `headerName`, `width` stays, `locked` becomes `pinned: 'left'`, and `format` becomes a `valueFormatter` function."
+        },
+        {
+            "title": "Remove the data-state plumbing",
+            "body": "Pass the raw array to `rowData`. Delete `process()`, the `dataState` state and the `onDataStateChange` handler. Turn on paging with `pagination` and `paginationPageSize`; sorting is on by default; add `filter` and `floatingFilter` to columns for a filter row."
+        },
+        {
+            "title": "Replace in-cell editing",
+            "body": "Set `editable: true` on editable columns. Remove the `edit` state, `onEditChange` and the `onItemChange` copy-into-state code: AG Grid writes the new value into the row and fires `onCellValueChanged`. Use `readOnlyEdit` with `onCellEditRequest` if your state must stay immutable."
+        },
+        {
+            "title": "Move custom cells and detail rows",
+            "body": "Components passed through `cells` become `cellRenderer` or `cellEditor`. A `detail` component becomes `masterDetail` with `detailCellRenderer` or `detailCellRendererParams` (Enterprise)."
+        },
+        {
+            "title": "Replace export wrappers and theme",
+            "body": "Remove the `<ExcelExport>` wrapper and call `api.exportDataAsExcel()` (Enterprise) or `api.exportDataAsCsv()` (Community). Remove the Kendo theme CSS import and pass `themeQuartz` or another theme object to the `theme` prop."
+        }
+    ],
+    "mapping": {
+        "intro": "Each KendoReact Grid option and its AG Grid equivalent, with the plan each needs.",
+        "rows": [
+            {
+                "concept": "Grid component",
+                "docsUrl": "./installation/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`<Grid>` from `@progress/kendo-react-grid`",
+                    "sourceUrl": "https://www.telerik.com/kendo-react-ui/components/grid/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`<AgGridReact>` from `ag-grid-react`, inside `<AgGridProvider modules={[AllCommunityModule]}>`"
+                }
+            },
+            {
+                "concept": "Row data",
+                "docsUrl": "./getting-started/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`data`",
+                    "sourceUrl": "https://www.telerik.com/kendo-react-ui/components/grid/api/gridprops",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`rowData`"
+                }
+            },
+            {
+                "concept": "Columns",
+                "docsUrl": "./column-definitions/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`<GridColumn>` children",
+                    "sourceUrl": "https://www.telerik.com/kendo-react-ui/components/grid/api/gridcolumnprops",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`columnDefs: ColDef[]`"
+                }
+            },
+            {
+                "concept": "Field binding",
+                "docsUrl": "./column-definitions/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`field`",
+                    "sourceUrl": "https://www.telerik.com/kendo-react-ui/components/grid/api/gridcolumnprops",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`field`"
+                }
+            },
+            {
+                "concept": "Header text",
+                "docsUrl": "./column-definitions/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`title`",
+                    "sourceUrl": "https://www.telerik.com/kendo-react-ui/components/grid/api/gridcolumnprops",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`headerName`"
+                }
+            },
+            {
+                "concept": "Display format",
+                "docsUrl": "./column-definitions/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`format=\"{0:c2}\"` (kendo-intl format string)",
+                    "sourceUrl": "https://www.telerik.com/kendo-react-ui/components/grid/api/gridcolumnprops",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`valueFormatter: (params) => string`"
+                }
+            },
+            {
+                "concept": "Row key",
+                "docsUrl": "./row-ids/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`dataItemKey`",
+                    "sourceUrl": "https://www.telerik.com/kendo-react-ui/components/grid/api/gridprops",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`getRowId: (params) => string`"
+                }
+            },
+            {
+                "concept": "Sorting",
+                "docsUrl": "./row-sorting/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`sortable`, `sort` / `defaultSort`, `onSortChange`; multi-column sorting (`sortable={{ mode: 'multiple' }}`) is Premium",
+                    "sourceUrl": "https://www.telerik.com/kendo-react-ui/components/getting-started/free-vs-premium",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "Sorting on by default; `sortable: false` to turn off; `sort: 'asc' | 'desc'` for initial order"
+                }
+            },
+            {
+                "concept": "Multi-column sorting",
+                "docsUrl": "./row-sorting/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Premium",
+                    "api": "`sortable={{ mode: 'multiple' }}`",
+                    "sourceUrl": "https://www.telerik.com/kendo-react-ui/components/getting-started/free-vs-premium",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "Shift + click by default; `multiSortKey: 'ctrl'`; `alwaysMultiSort`"
+                }
+            },
+            {
+                "concept": "Filter row",
+                "docsUrl": "./floating-filters/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`filterable`, `filter` / `defaultFilter`, `onFilterChange`; `GridColumn` `filter=\"text\" | \"numeric\" | \"boolean\" | \"date\"`",
+                    "sourceUrl": "https://www.telerik.com/kendo-react-ui/components/grid/filtering",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`filter: 'agTextColumnFilter' | 'agNumberColumnFilter' | 'agDateColumnFilter'` (or `filter: true`) with `floatingFilter: true`"
+                }
+            },
+            {
+                "concept": "Column menu filtering",
+                "docsUrl": "./column-menu/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Premium",
+                    "api": "`columnMenu`",
+                    "sourceUrl": "https://www.telerik.com/kendo-react-ui/components/getting-started/free-vs-premium",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Enterprise",
+                    "api": "Column Menu; Set Filter (`agSetColumnFilter`)"
+                }
+            },
+            {
+                "concept": "Paging",
+                "docsUrl": "./row-pagination/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`pageable`, `skip`, `take`, `pageSize`, `onPageChange`",
+                    "sourceUrl": "https://www.telerik.com/kendo-react-ui/components/grid/paging",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`pagination={true}`, `paginationPageSize`, `paginationPageSizeSelector`"
+                }
+            },
+            {
+                "concept": "Grouping",
+                "docsUrl": "./grouping-group-panel/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Premium",
+                    "api": "`groupable`, `group` (`GroupDescriptor[]`), `onGroupChange`",
+                    "sourceUrl": "https://www.telerik.com/kendo-react-ui/components/grid/grouping",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Enterprise",
+                    "api": "`rowGroup: true` on the column; `rowGroupPanelShow=\"always\"` with `enableRowGroup` for drag-to-group"
+                }
+            },
+            {
+                "concept": "Data processing",
+                "docsUrl": "./getting-started/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`process(data, dataState)` from `@progress/kendo-data-query`, or `autoProcessData`",
+                    "sourceUrl": "https://www.telerik.com/kendo-react-ui/components/grid/data-operations/local-operations",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "Not needed for client-side data: the Client-Side Row Model sorts, filters, groups and pages internally"
+                }
+            },
+            {
+                "concept": "In-cell editing",
+                "docsUrl": "./cell-editing/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`editable={{ mode: 'incell' }}` with `edit` state, `onEditChange`, `onItemChange`; `GridColumn` `editable`",
+                    "sourceUrl": "https://www.telerik.com/kendo-react-ui/components/grid/editing/editing-in-cell",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`editable: boolean | (params) => boolean` on the column or `defaultColDef`; `onCellValueChanged`"
+                }
+            },
+            {
+                "concept": "Legacy edit field",
+                "docsUrl": "./cell-editing/",
+                "competitor": {
+                    "status": "no",
+                    "api": "`editField` (removed in KendoReact 11.0.0)",
+                    "sourceUrl": "https://www.telerik.com/kendo-react-ui/components/updates/breaking-changes/11-0-0",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`editable` plus `onCellValueChanged`"
+                }
+            },
+            {
+                "concept": "Editor type",
+                "docsUrl": "./provided-cell-editors/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`GridColumn` `editor=\"text\" | \"numeric\" | \"boolean\" | \"date\"`",
+                    "sourceUrl": "https://www.telerik.com/kendo-react-ui/components/grid/api/gridcolumnprops",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`cellDataType` (inferred from row data) or `cellEditor: 'agTextCellEditor' | 'agNumberCellEditor' | 'agCheckboxCellEditor' | 'agDateCellEditor'`"
+                }
+            },
+            {
+                "concept": "Custom cells",
+                "docsUrl": "./component-cell-renderer/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Premium",
+                    "api": "`cells` prop on `Grid` or `GridColumn` (data, header, footer, filter, edit, group cells)",
+                    "sourceUrl": "https://www.telerik.com/kendo-react-ui/components/grid/cells",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`cellRenderer`, `cellEditor`, `headerComponent` (React components)"
+                }
+            },
+            {
+                "concept": "Locked columns",
+                "docsUrl": "./column-pinning/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Premium",
+                    "api": "`GridColumn` `locked`",
+                    "sourceUrl": "https://www.telerik.com/kendo-react-ui/components/grid/columns/locked",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`pinned: 'left' | 'right'` (`initialPinned` for first render only)"
+                }
+            },
+            {
+                "concept": "Master/detail",
+                "docsUrl": "./master-detail/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Premium",
+                    "api": "`detail` (`ComponentType<GridDetailRowProps>`), `detailExpand`, `onDetailExpandChange`",
+                    "sourceUrl": "https://www.telerik.com/kendo-react-ui/components/grid/hierarchy",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Enterprise",
+                    "api": "`masterDetail={true}` with `detailCellRendererParams`, or `detailCellRenderer` for a custom component"
+                }
+            },
+            {
+                "concept": "Excel export",
+                "docsUrl": "./excel-export/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Premium",
+                    "api": "`<ExcelExport>` from `@progress/kendo-react-excel-export` wrapping the Grid; `ref.save()`",
+                    "sourceUrl": "https://www.telerik.com/kendo-react-ui/components/grid/export/excel-export",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Enterprise",
+                    "api": "`api.exportDataAsExcel()`"
+                }
+            },
+            {
+                "concept": "CSV export",
+                "docsUrl": "./csv-export/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "CSV export (`csv` prop, `GridCsvExportButton`)",
+                    "sourceUrl": "https://www.telerik.com/kendo-react-ui/components/grid/export/csv-export",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`api.exportDataAsCsv()`"
+                }
+            },
+            {
+                "concept": "Clipboard",
+                "docsUrl": "./clipboard/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Premium",
+                    "api": "`clipboard`, `onClipboard`",
+                    "sourceUrl": "https://www.telerik.com/kendo-react-ui/components/grid/interactivity/clipboard",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Enterprise",
+                    "api": "Clipboard (`ClipboardModule`)"
+                }
+            },
+            {
+                "concept": "Themes",
+                "docsUrl": "./themes/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`@progress/kendo-theme-meridian | default | bootstrap | material | fluent` (CSS import)",
+                    "sourceUrl": "https://www.telerik.com/kendo-react-ui/components/styling",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`theme={themeQuartz}` (Quartz, Balham, Material, Alpine); `themeQuartz.withParams({...})`"
+                }
+            },
+            {
+                "concept": "Licence key",
+                "docsUrl": "./license-install/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Premium",
+                    "api": "`@progress/kendo-licensing` plus `telerik-license.txt` or `TELERIK_LICENSE`, activated with `npx kendo-ui-license activate`",
+                    "sourceUrl": "https://www.telerik.com/kendo-react-ui/components/my-license",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Enterprise",
+                    "api": "`licenseKey` on `<AgGridProvider>`"
+                }
+            }
+        ]
+    },
+    "beforeAfter": {
+        "competitor": {
+            "language": "tsx",
+            "code": "import * as React from 'react';\nimport { Grid, GridColumn } from '@progress/kendo-react-grid';\nimport { process } from '@progress/kendo-data-query';\nimport '@progress/kendo-theme-meridian/dist/all.css';\n\nconst products = [\n  { id: 1, product: 'Laptop', price: 1299, stock: 12 },\n  { id: 2, product: 'Monitor', price: 349, stock: 40 },\n  { id: 3, product: 'Keyboard', price: 89, stock: 150 },\n];\n\nexport default function ProductsGrid() {\n  const [data, setData] = React.useState(products);\n  const [dataState, setDataState] = React.useState({\n    sort: [{ field: 'product', dir: 'asc' }],\n    skip: 0,\n    take: 25,\n  });\n  const [edit, setEdit] = React.useState({});\n\n  const handleItemChange = (event) => {\n    if (event.field) {\n      setData((prev) =>\n        prev.map((item) =>\n          item.id === event.dataItem.id ? { ...item, [event.field]: event.value } : item,\n        ),\n      );\n    }\n  };\n\n  return (\n    <Grid\n      style={{ height: 500 }}\n      data={process(data, dataState)}\n      {...dataState}\n      onDataStateChange={(e) => setDataState(e.dataState)}\n      dataItemKey=\"id\"\n      sortable={true}\n      filterable={true}\n      pageable={{ pageSizes: [25, 50, 100] }}\n      edit={edit}\n      editable={{ mode: 'incell' }}\n      onEditChange={(e) => setEdit(e.edit)}\n      onItemChange={handleItemChange}\n    >\n      <GridColumn field=\"product\" title=\"Product\" width={220} locked={true} />\n      <GridColumn field=\"price\" title=\"Price\" width={140} editor=\"numeric\" filter=\"numeric\" format=\"{0:c2}\" />\n      <GridColumn field=\"stock\" title=\"Stock\" width={120} editor=\"numeric\" filter=\"numeric\" />\n    </Grid>\n  );\n}"
+        },
+        "product": {
+            "language": "tsx",
+            "code": "import { useCallback, useMemo, useState } from 'react';\nimport type {\n  CellValueChangedEvent,\n  ColDef,\n  GetRowIdParams,\n  ValueFormatterParams,\n} from 'ag-grid-community';\nimport { AllCommunityModule, themeQuartz } from 'ag-grid-community';\nimport { AgGridProvider, AgGridReact } from 'ag-grid-react';\n\nconst modules = [AllCommunityModule];\n\ninterface Product {\n  id: number;\n  product: string;\n  price: number;\n  stock: number;\n}\n\nconst currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });\n\nexport default function ProductsGrid() {\n  const [rowData] = useState<Product[]>([\n    { id: 1, product: 'Laptop', price: 1299, stock: 12 },\n    { id: 2, product: 'Monitor', price: 349, stock: 40 },\n    { id: 3, product: 'Keyboard', price: 89, stock: 150 },\n  ]);\n\n  const [colDefs] = useState<ColDef<Product>[]>([\n    { field: 'product', headerName: 'Product', width: 220, pinned: 'left', sort: 'asc' },\n    {\n      field: 'price',\n      headerName: 'Price',\n      width: 140,\n      filter: 'agNumberColumnFilter',\n      valueFormatter: (p: ValueFormatterParams<Product, number>) =>\n        p.value == null ? '' : currency.format(p.value),\n    },\n    { field: 'stock', headerName: 'Stock', width: 120, filter: 'agNumberColumnFilter' },\n  ]);\n\n  // Replaces filterable (filter row) and in-cell editing for every column.\n  const defaultColDef = useMemo<ColDef>(\n    () => ({ editable: true, filter: true, floatingFilter: true }),\n    [],\n  );\n\n  const getRowId = useCallback((params: GetRowIdParams<Product>) => String(params.data.id), []);\n\n  // The grid has already written the new value into the row; persist it here.\n  const onCellValueChanged = useCallback((event: CellValueChangedEvent<Product>) => {\n    console.log('Saved', event.data.id, event.colDef.field, event.newValue);\n  }, []);\n\n  return (\n    <AgGridProvider modules={modules}>\n      <div style={{ height: 500 }}>\n        <AgGridReact<Product>\n          theme={themeQuartz}\n          rowData={rowData}\n          columnDefs={colDefs}\n          defaultColDef={defaultColDef}\n          getRowId={getRowId}\n          pagination={true}\n          paginationPageSize={25}\n          paginationPageSizeSelector={[25, 50, 100]}\n          onCellValueChanged={onCellValueChanged}\n        />\n      </div>\n    </AgGridProvider>\n  );\n}"
+        }
+    },
+    "faq": [
+        {
+            "question": "What is a Kendo grid?",
+            "answer": "The Kendo Grid is the data grid in Progress Telerik's Kendo UI component libraries. There are separate versions for React (KendoReact), Angular, Vue and jQuery. The React version is published on npm as `@progress/kendo-react-grid`."
+        },
+        {
+            "question": "Is the Kendo grid free?",
+            "answer": "Partly, and only for React. KendoReact Free includes the Grid with single-column sorting, the filter row, in-cell editing, paging and CSV export. Grouping, locked columns, custom cells, master/detail, clipboard and Excel export are premium. AG Grid Community, which includes custom cells and pinned columns, is free under the MIT licence."
+        },
+        {
+            "question": "How do I make a column editable in AG Grid instead of Kendo?",
+            "answer": "Set `editable: true` on the column definition, or on `defaultColDef` for every column. You can also pass a callback that returns true or false per cell. Unlike KendoReact, you do not need edit state or an `onItemChange` handler; AG Grid updates the row and fires `onCellValueChanged`."
+        },
+        {
+            "question": "Does AG Grid have an equivalent of process() from kendo-data-query?",
+            "answer": "There is no separate helper because none is needed for client-side data. AG Grid's Client-Side Row Model sorts, filters, groups and pages the `rowData` you pass in. For data processed on the server, AG Grid's Server-Side Row Model is an Enterprise feature."
+        },
+        {
+            "question": "Which KendoReact premium features are free in AG Grid?",
+            "answer": "Custom cells (`cellRenderer`, `cellEditor`), locked columns (`pinned`) and multi-column sorting are premium in KendoReact and Community in AG Grid. Grouping, aggregates, master/detail, clipboard, Excel export and the column menu are Enterprise in AG Grid, as they are premium in KendoReact."
+        },
+        {
+            "question": "Is there a codemod to move from Kendo to AG Grid?",
+            "answer": "No codemod for this move was found in either product's documentation. Progress publishes codemods for upgrading between KendoReact versions, including the move from `editField` to the `edit` state prop. The mapping table on this page lists the AG Grid property for each KendoReact prop."
+        }
+    ],
+    "proseClaims": [
+        {
+            "claim": "Kendo UI is four JavaScript UI libraries built natively for jQuery, Angular, React and Vue; the React library is KendoReact.",
+            "sourceUrl": "https://www.telerik.com/purchase/kendo-ui",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "@progress/kendo-react-grid latest version is 17.0.0.",
+            "sourceUrl": "https://registry.npmjs.org/@progress/kendo-react-grid/latest",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "KendoReact Free Grid includes single column sorting, row (header) filtering, numeric pager with drop-down, in-cell editing and CSV export; locked columns, column menu, custom cells, grouping (incl. aggregates), master-detail, multi-column sorting, clipboard and Excel export are premium-only.",
+            "sourceUrl": "https://www.telerik.com/kendo-react-ui/components/getting-started/free-vs-premium",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "All Kendo UI for Angular components need a valid trial or commercial licence.",
+            "sourceUrl": "https://www.telerik.com/kendo-angular-ui/components/faq",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "Using any Kendo UI for Vue component requires a commercial or active trial licence key.",
+            "sourceUrl": "https://www.telerik.com/kendo-vue-ui/components/grid",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "The free Kendo UI Core (jQuery) does not include the Grid.",
+            "sourceUrl": "https://www.telerik.com/kendo-ui/core-faq",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "KendoReact in-cell editing uses editable={{ mode: 'incell' }} with the edit state, onEditChange, and an onItemChange handler that copies each edit into the bound data.",
+            "sourceUrl": "https://www.telerik.com/kendo-react-ui/components/grid/editing/editing-in-cell",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "KendoReact client-side data operations use process() from @progress/kendo-data-query with the onDataStateChange event, or the autoProcessData prop.",
+            "sourceUrl": "https://www.telerik.com/kendo-react-ui/components/grid/data-operations/local-operations",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "KendoReact codemods include migrating from the deprecated editField prop to the edit state mechanism; none migrate to another vendor's grid.",
+            "sourceUrl": "https://www.telerik.com/kendo-react-ui/components/migration/available-codemods",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "KendoReact Free is distributed under a proprietary licence that allows free usage.",
+            "sourceUrl": "https://www.telerik.com/kendo-react-ui/free-react-components",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "KendoReact Free provides 50+ production-ready components with no licence key required, and the free Grid covers a reduced feature set (premium-only Grid features are listed separately).",
+            "sourceUrl": "https://www.telerik.com/kendo-react-ui/components/getting-started/free-vs-premium",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "Premium KendoReact components and features need a trial or commercial licence key file (telerik-license.txt or the TELERIK_LICENSE variable) installed via @progress/kendo-licensing; a commercial subscription or licence is required for production use of premium features.",
+            "sourceUrl": "https://www.telerik.com/kendo-react-ui/components/my-license",
+            "checkedOn": "2026-11-30"
+        }
+    ]
+}

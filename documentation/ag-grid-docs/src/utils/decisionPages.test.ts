@@ -1,10 +1,12 @@
 import { createAlternativePageSchema } from '@ag-website-shared/components/decision-pages/alternativePageSchema';
 import { createComparisonPageSchema } from '@ag-website-shared/components/decision-pages/comparisonPageSchema';
+import { createMigrationPageSchema } from '@ag-website-shared/components/decision-pages/migrationPageSchema';
 import { createProductAlternativePageSchema } from '@ag-website-shared/components/decision-pages/productAlternativePageSchema';
 import { createSolutionPageSchema } from '@ag-website-shared/components/decision-pages/solutionPageSchema';
 import type {
     AlternativePageSource,
     ComparisonPageContent,
+    MigrationPageContent,
     ProductAlternativePageContent,
     SolutionPageContent,
 } from '@ag-website-shared/components/decision-pages/types';
@@ -12,7 +14,12 @@ import gridFeaturesMatrix from '@ag-website-shared/content/license-features/grid
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { PRODUCT_ALTERNATIVE_SLUG, alternativePagePaths, decisionRelatedPages } from './decisionPages';
+import {
+    PRODUCT_ALTERNATIVE_SLUG,
+    alternativePagePaths,
+    decisionRelatedPages,
+    migrationPagePaths,
+} from './decisionPages';
 import { TECHNICAL_REVIEWER_KEYS } from './technicalReviewers';
 
 const readPages = (dir: string) => {
@@ -29,11 +36,13 @@ const COMPARE_PAGES = readPages('compare');
 const ALTERNATIVE_PAGES = readPages('alternatives');
 const PRODUCT_ALTERNATIVE_PAGES = readPages('product-alternatives');
 const SOLUTION_PAGES = readPages('solutions');
+const MIGRATION_PAGES = readPages('migrate');
 
 const compareSchema = createComparisonPageSchema({ reviewerKeys: TECHNICAL_REVIEWER_KEYS });
 const alternativeSchema = createAlternativePageSchema({ reviewerKeys: TECHNICAL_REVIEWER_KEYS });
 const productAlternativeSchema = createProductAlternativePageSchema({ reviewerKeys: TECHNICAL_REVIEWER_KEYS });
 const solutionSchema = createSolutionPageSchema({ reviewerKeys: TECHNICAL_REVIEWER_KEYS });
+const migrationSchema = createMigrationPageSchema({ reviewerKeys: TECHNICAL_REVIEWER_KEYS });
 
 const DOCS_DIR = join(__dirname, '../content/docs');
 
@@ -127,6 +136,7 @@ describe('alternative page content', () => {
             })),
             productAlternativePages: [],
             solutionPages: [],
+            migrationPages: [],
         });
 
         expect(paths.map(({ params }) => params.alternativePage)).toEqual(ALTERNATIVE_PAGES.map(({ slug }) => slug));
@@ -218,6 +228,51 @@ describe('solution page content', () => {
     });
 });
 
+describe('migration page content', () => {
+    test('there is content to check', () => {
+        expect(MIGRATION_PAGES.length).toBeGreaterThan(0);
+    });
+
+    describe.each(MIGRATION_PAGES)('$slug', ({ slug, json }) => {
+        const result = migrationSchema.safeParse(json);
+        const content = result.data as MigrationPageContent;
+
+        test('matches the schema, with every competitor claim sourced', () => {
+            expect(result.error?.issues ?? []).toEqual([]);
+        });
+
+        test('targets its search term in the title, the H1 and the intro', () => {
+            const term = content.meta.targetTerm.toLowerCase();
+            const intro = `${content.hero.subHeading} ${content.shortAnswer}`;
+
+            expect(content.meta.title.toLowerCase()).toContain(term);
+            expect(content.hero.heading.toLowerCase()).toContain(term);
+            expect(intro.toLowerCase()).toContain(term);
+        });
+
+        test('is named after the competitor it migrates from', () => {
+            expect(slug).toBe(`${json.competitor.slug}-to-ag-grid`);
+        });
+
+        test('links each mapping row to a docs page that exists', () => {
+            const missing = content.mapping.rows
+                .map(({ docsUrl }) => docsUrl?.match(/^\.\/([^/#]+)\//)?.[1])
+                .filter((page) => !page || !existsSync(join(DOCS_DIR, page, 'index.mdoc')));
+
+            expect(missing).toEqual([]);
+        });
+
+        test('shows each AG Grid feature in the edition the pricing page licence matrix does', () => {
+            for (const { concept, docsUrl, product } of content.mapping.rows) {
+                const licence = LICENCE_FEATURES.get(docsUrl!);
+                if (licence) {
+                    expect(product.plan, concept).toBe(included(licence.community) ? 'Free' : 'Enterprise');
+                }
+            }
+        });
+    });
+});
+
 describe('decisionRelatedPages', () => {
     const comparison = (slug: string, heading: string) => ({
         slug,
@@ -239,6 +294,7 @@ describe('decisionRelatedPages', () => {
             alternative('syncfusion-alternative', 'Syncfusion Data Grid', 'Syncfusion'),
         ],
         productAlternatives: [{ slug: 'ag-grid-alternative', content: {} as ProductAlternativePageContent }],
+        migrations: [],
         solutions: [
             { slug: 'tree-grid', content: { topic: { name: 'Tree data' } } as SolutionPageContent },
             {
@@ -284,6 +340,7 @@ describe('decisionRelatedPages', () => {
                 alternatives: [],
                 productAlternatives: [],
                 solutions: [],
+                migrations: [],
             },
         });
 
@@ -310,6 +367,7 @@ describe('alternativePagePaths', () => {
             comparePages: [comparePage],
             productAlternativePages: [],
             solutionPages: [],
+            migrationPages: [],
             alternativePages: [
                 entry<AlternativePageSource>('syncfusion-alternative', {
                     competitor: { name: 'Syncfusion Data Grid', slug: 'syncfusion' },
@@ -335,6 +393,7 @@ describe('alternativePagePaths', () => {
                 comparePages: [comparePage],
                 productAlternativePages: [],
                 solutionPages: [],
+                migrationPages: [],
                 alternativePages: [
                     entry<AlternativePageSource>('handsontable-alternative', {
                         competitor: { name: 'Handsontable', slug: 'handsontable' },
@@ -343,5 +402,49 @@ describe('alternativePagePaths', () => {
                 ],
             })
         ).toThrow('alternatives/handsontable-alternative has no comparison page');
+    });
+});
+
+describe('migrationPagePaths', () => {
+    const entry = <T>(id: string, data: unknown) => ({ id, data: data as T });
+
+    test('links each migration page to the comparison and alternative for the same competitor, where they exist', () => {
+        const paths = migrationPagePaths({
+            comparePages: [
+                entry<ComparisonPageContent>('ag-grid-vs-mui-x', {
+                    competitor: { slug: 'mui-x' },
+                    hero: { heading: 'AG Grid vs MUI X' },
+                }),
+            ],
+            alternativePages: [
+                entry<AlternativePageSource>('mui-x-alternative', {
+                    competitor: { name: 'MUI X Data Grid', shortName: 'MUI X', slug: 'mui-x' },
+                }),
+            ],
+            productAlternativePages: [],
+            solutionPages: [],
+            migrationPages: [
+                entry<MigrationPageContent>('mui-x-to-ag-grid', {
+                    competitor: { name: 'MUI X Data Grid', shortName: 'MUI X', slug: 'mui-x' },
+                }),
+                entry<MigrationPageContent>('slickgrid-to-ag-grid', {
+                    competitor: { name: 'SlickGrid', slug: 'slickgrid' },
+                }),
+            ],
+        });
+
+        expect(paths.map(({ params, props }) => [params.migrationPage, props.seeAlso])).toEqual([
+            [
+                'mui-x-to-ag-grid',
+                [
+                    { title: 'AG Grid vs MUI X', url: '/compare/ag-grid-vs-mui-x/' },
+                    { title: 'MUI X alternative', url: '/alternatives/mui-x-alternative/' },
+                ],
+            ],
+            ['slickgrid-to-ag-grid', []],
+        ]);
+        expect(paths[1].props.related.find(({ name }) => name === 'Migration guides')?.links).toEqual([
+            { title: 'MUI X to AG Grid', url: '/migrate/mui-x-to-ag-grid/' },
+        ]);
     });
 });

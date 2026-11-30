@@ -1,0 +1,570 @@
+{
+    "meta": {
+        "title": "Migrate from DevExtreme DataGrid to AG Grid | AG Grid",
+        "description": "Move a devextreme-react DataGrid to AG Grid React: how dataSource, Column, FilterRow, Summary, Editing, MasterDetail and Export map to AG Grid APIs.",
+        "targetTerm": "devextreme datagrid",
+        "monthlySearches": 90,
+        "demandSource": "Google Ads search volume via DataForSEO (US, English, 12-month average), 2 October 2026"
+    },
+    "analyticsPrefix": "migrate-devextreme",
+    "technicalReviewer": "james",
+    "lastUpdated": "2026-11-30",
+    "competitor": {
+        "name": "DevExtreme DataGrid",
+        "shortName": "DevExtreme",
+        "slug": "devextreme",
+        "url": "https://js.devexpress.com/React/DataGrid/"
+    },
+    "framework": "react",
+    "hero": {
+        "heading": "Migrate from DevExtreme DataGrid to AG Grid",
+        "subHeading": "A property-by-property guide for moving a devextreme-react DataGrid (v26.1) to AG Grid React (v36). It lists the AG Grid API for each DevExtreme option and says which ones need AG Grid Enterprise."
+    },
+    "shortAnswer": "Most DevExtreme DataGrid options have a direct AG Grid equivalent. `dataSource` becomes `rowData`, `Column` `dataField` and `caption` become `field` and `headerName`, `FilterRow` becomes [floating filters](./floating-filters/), `SearchPanel` becomes the [Quick Filter](./filter-quick/), `Paging` becomes [pagination](./row-pagination/) and `ColumnFixing` becomes [pinned columns](./column-pinning/). The main changes are structural: DevExtreme is configured with nested JSX elements, AG Grid with props and column definition objects, and DevExtreme's `CustomStore` becomes a datasource with a `getRows` method. Sorting, filtering, paging, cell and row editing, selection, pinning, CSV export and the Infinite Row Model are free in AG Grid Community. Row grouping, the group panel, aggregation, master/detail, batch editing, Excel export, the Server-Side Row Model and the toolbar need AG Grid Enterprise. DevExtreme has no free tier for commercial use.",
+    "competitorFacts": {
+        "licence": "Commercial, per developer. DevExtreme Complete is a 12-month subscription, with renewals at about 50% of the purchase price; without renewal you keep using the last version you were entitled to. A 30-day trial shows an on-screen message and a console warning; a licence key is generated with the `devextreme-license` CLI. DevExtreme is also included in the ASP.NET and Blazor subscription.",
+        "frameworks": "Angular, React, Vue and jQuery. The React wrapper is the `devextreme-react` package (MIT-licensed wrapper; the `devextreme` core package is under the DevExtreme licence). Current version 26.1.6 on npm."
+    },
+    "steps": [
+        {
+            "title": "Install AG Grid and register modules",
+            "body": "Run `npm install ag-grid-community ag-grid-react` (add `ag-grid-enterprise` if you use grouping, summaries, master/detail or Excel export). Wrap the grid in `<AgGridProvider modules={[AllCommunityModule]}>`, or `AllEnterpriseModule` from `ag-grid-enterprise`. Remove the DevExtreme theme CSS import; AG Grid applies its Quartz theme by default."
+        },
+        {
+            "title": "Convert Column elements to columnDefs",
+            "body": "Each `<Column dataField caption />` becomes `{ field, headerName }` in a `columnDefs` array. Move shared settings such as `filter`, `floatingFilter` and `editable` into `defaultColDef`. Replace `format` strings with a `valueFormatter` function and `cellRender` with a `cellRenderer` component."
+        },
+        {
+            "title": "Replace dataSource",
+            "body": "For a local array pass it as `rowData` and replace `keyExpr` with `getRowId`. For a `CustomStore` with `remoteOperations`, set `rowModelType='infinite'` and a `datasource` whose `getRows(params)` reads `startRow`, `endRow`, `sortModel` and `filterModel`. Server-side grouping and summaries need `rowModelType='serverSide'` (Enterprise). Your API will need to accept AG Grid's sort and filter model instead of DevExtreme's `loadOptions`."
+        },
+        {
+            "title": "Map filtering, searching and paging",
+            "body": "`FilterRow` becomes `floatingFilter: true` on filtered columns, `HeaderFilter` becomes the [Set Filter](./filter-set/) (Enterprise), and `SearchPanel` becomes the `quickFilterText` prop bound to your own input. DevExtreme pages by default; in AG Grid set `pagination={true}`, `paginationPageSize` and `paginationPageSizeSelector`."
+        },
+        {
+            "title": "Map editing and selection",
+            "body": "Editing mode `cell` maps to `editable: true` plus `onCellValueChanged`; mode `row` maps to `editType='fullRow'` plus `onRowValueChanged`; mode `batch` maps to the [batch editing](./cell-editing-batch/) API (Enterprise). Form and popup modes have no built-in equivalent. `<Selection mode=\"multiple\" />` becomes `rowSelection={{ mode: 'multiRow' }}`."
+        },
+        {
+            "title": "Move grouping, summaries, master-detail and export",
+            "body": "Column `groupIndex` becomes `rowGroup: true`, `GroupPanel` becomes `rowGroupPanelShow`, `GroupItem` and `TotalItem` become `aggFunc` with `groupTotalRow` and `grandTotalRow`, and `MasterDetail` becomes `masterDetail` with `detailCellRendererParams`. Replace the `onExporting` handler and ExcelJS code with `api.exportDataAsExcel()`. All of these are Enterprise."
+        },
+        {
+            "title": "Remove the DevExtreme packages",
+            "body": "Uninstall `devextreme`, `devextreme-react`, `devextreme-exceljs-fork` and `file-saver` once nothing imports them, and remove the `devextreme-license` prebuild step."
+        }
+    ],
+    "mapping": {
+        "intro": "Each DevExtreme DataGrid option and its AG Grid equivalent, with the plan each needs.",
+        "rows": [
+            {
+                "concept": "Local data",
+                "docsUrl": "./row-ids/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Commercial licence",
+                    "api": "`dataSource={array}` + `keyExpr`",
+                    "sourceUrl": "https://js.devexpress.com/React/Documentation/ApiReference/UI_Components/dxDataGrid/Configuration/#keyExpr",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`rowData` + `getRowId`"
+                }
+            },
+            {
+                "concept": "Remote data with server-side operations",
+                "docsUrl": "./infinite-scrolling/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Commercial licence",
+                    "api": "`dataSource={new CustomStore({ key, load(loadOptions) })}` + `remoteOperations={true}`",
+                    "sourceUrl": "https://js.devexpress.com/React/Documentation/ApiReference/Data_Layer/CustomStore/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`rowModelType='infinite'` + `datasource.getRows(params)` (Community); `rowModelType='serverSide'` + `serverSideDatasource.getRows(params)` (Enterprise)"
+                }
+            },
+            {
+                "concept": "Columns",
+                "docsUrl": "./column-definitions/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Commercial licence",
+                    "api": "`<Column>` children (or `columns` prop)",
+                    "sourceUrl": "https://js.devexpress.com/React/Documentation/ApiReference/UI_Components/dxDataGrid/Configuration/columns/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`columnDefs: ColDef[]` (`defaultColDef` for shared settings)"
+                }
+            },
+            {
+                "concept": "Field and header text",
+                "docsUrl": "./column-definitions/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Commercial licence",
+                    "api": "`dataField` + `caption`",
+                    "sourceUrl": "https://js.devexpress.com/React/Documentation/ApiReference/UI_Components/dxDataGrid/Configuration/columns/#caption",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`field` + `headerName`"
+                }
+            },
+            {
+                "concept": "Data type and format",
+                "docsUrl": "./cell-data-types/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Commercial licence",
+                    "api": "`dataType` + `format` (e.g. `format=\"currency\"`)",
+                    "sourceUrl": "https://js.devexpress.com/React/Documentation/ApiReference/UI_Components/dxDataGrid/Configuration/columns/#format",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`cellDataType` + `valueFormatter`"
+                }
+            },
+            {
+                "concept": "Custom cell content",
+                "docsUrl": "./component-cell-renderer/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Commercial licence",
+                    "api": "`cellRender` / `cellComponent` (aliases of `cellTemplate`)",
+                    "sourceUrl": "https://js.devexpress.com/React/Documentation/ApiReference/UI_Components/dxDataGrid/Configuration/columns/#cellRender",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`cellRenderer` (React component) + `cellRendererParams`"
+                }
+            },
+            {
+                "concept": "Sorting",
+                "docsUrl": "./row-sorting/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Commercial licence",
+                    "api": "`<Sorting mode=\"single\" | \"multiple\">` + column `sortOrder` / `sortIndex`",
+                    "sourceUrl": "https://js.devexpress.com/React/Documentation/ApiReference/UI_Components/dxDataGrid/Configuration/sorting/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`sortable` (on by default), `sort` / `sortIndex` on the column, `multiSortKey`"
+                }
+            },
+            {
+                "concept": "Filter row under headers",
+                "docsUrl": "./floating-filters/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Commercial licence",
+                    "api": "`<FilterRow visible={true} />`",
+                    "sourceUrl": "https://js.devexpress.com/React/Documentation/ApiReference/UI_Components/dxDataGrid/Configuration/filterRow/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`floatingFilter: true` (column or `defaultColDef`) + `filter: true` / `'agTextColumnFilter'` / `'agNumberColumnFilter'` / `'agDateColumnFilter'`"
+                }
+            },
+            {
+                "concept": "Header filter (value list)",
+                "docsUrl": "./filter-set/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Commercial licence",
+                    "api": "`<HeaderFilter visible={true} />`",
+                    "sourceUrl": "https://js.devexpress.com/React/Documentation/ApiReference/UI_Components/dxDataGrid/Configuration/headerFilter/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Enterprise",
+                    "api": "`filter: 'agSetColumnFilter'`"
+                }
+            },
+            {
+                "concept": "Search across all columns",
+                "docsUrl": "./filter-quick/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Commercial licence",
+                    "api": "`<SearchPanel visible={true} />`",
+                    "sourceUrl": "https://js.devexpress.com/React/Documentation/ApiReference/UI_Components/dxDataGrid/Configuration/searchPanel/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`quickFilterText` grid option (bound to your own input); Find (`findSearchValue`, Enterprise) to highlight matches"
+                }
+            },
+            {
+                "concept": "Paging and pager",
+                "docsUrl": "./row-pagination/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Commercial licence",
+                    "api": "`<Paging pageSize>` (on by default, `pageSize` 20) + `<Pager allowedPageSizes showPageSizeSelector showInfo showNavigationButtons>`",
+                    "sourceUrl": "https://js.devexpress.com/React/Documentation/ApiReference/UI_Components/dxDataGrid/Configuration/paging/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`pagination={true}` + `paginationPageSize` + `paginationPageSizeSelector` + `paginationPanels` (`pageSize`, `rowSummary`, `pageSummary`, `pageNumbers`)"
+                }
+            },
+            {
+                "concept": "Grouping and group panel",
+                "docsUrl": "./grouping-group-panel/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Commercial licence",
+                    "api": "column `groupIndex` + `<Grouping autoExpandAll>` + `<GroupPanel visible={true} />`",
+                    "sourceUrl": "https://js.devexpress.com/React/Documentation/ApiReference/UI_Components/dxDataGrid/Configuration/groupPanel/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Enterprise",
+                    "api": "`rowGroup: true` / `rowGroupIndex` on the column, `groupDefaultExpanded`, `rowGroupPanelShow='always'` with `enableRowGroup` on draggable columns"
+                }
+            },
+            {
+                "concept": "Group summaries",
+                "docsUrl": "./aggregation/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Commercial licence",
+                    "api": "`<Summary><GroupItem column summaryType /></Summary>`",
+                    "sourceUrl": "https://js.devexpress.com/React/Documentation/ApiReference/UI_Components/dxDataGrid/Configuration/summary/groupItems/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Enterprise",
+                    "api": "`aggFunc` on the column (`'sum'`, `'min'`, `'max'`, `'count'`, `'avg'`, `'first'`, `'last'` or custom) + `groupTotalRow`"
+                }
+            },
+            {
+                "concept": "Total summary in the footer",
+                "docsUrl": "./aggregation-total-rows/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Commercial licence",
+                    "api": "`<Summary><TotalItem column summaryType /></Summary>`",
+                    "sourceUrl": "https://js.devexpress.com/React/Documentation/ApiReference/UI_Components/dxDataGrid/Configuration/summary/totalItems/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Enterprise",
+                    "api": "`grandTotalRow='bottom'` | `'pinnedBottom'` with `aggFunc` (Enterprise); or compute totals yourself and pass `pinnedBottomRowData` (Community)"
+                }
+            },
+            {
+                "concept": "Cell editing",
+                "docsUrl": "./cell-editing/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Commercial licence",
+                    "api": "`<Editing mode=\"cell\" allowUpdating={true} />`",
+                    "sourceUrl": "https://js.devexpress.com/React/Documentation/ApiReference/UI_Components/dxDataGrid/Configuration/editing/#mode",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`editable: true` on columns + `onCellValueChanged`"
+                }
+            },
+            {
+                "concept": "Row editing",
+                "docsUrl": "./cell-editing-full-row/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Commercial licence",
+                    "api": "`<Editing mode=\"row\" />` (default mode)",
+                    "sourceUrl": "https://js.devexpress.com/React/Documentation/ApiReference/UI_Components/dxDataGrid/Configuration/editing/#mode",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`editType='fullRow'` + `onRowValueChanged`"
+                }
+            },
+            {
+                "concept": "Batch editing",
+                "docsUrl": "./cell-editing-batch/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Commercial licence",
+                    "api": "`<Editing mode=\"batch\" />` with a Save button",
+                    "sourceUrl": "https://js.devexpress.com/React/Documentation/ApiReference/UI_Components/dxDataGrid/Configuration/editing/#mode",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Enterprise",
+                    "api": "`api.startBatchEdit()`, `api.commitBatchEdit()`, `api.cancelBatchEdit()`"
+                }
+            },
+            {
+                "concept": "Form and popup editing",
+                "docsUrl": "./cell-editors/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Commercial licence",
+                    "api": "`<Editing mode=\"form\" | \"popup\" />`",
+                    "sourceUrl": "https://js.devexpress.com/React/Documentation/ApiReference/UI_Components/dxDataGrid/Configuration/editing/#mode",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "no",
+                    "api": "No built-in edit form. Nearest options: full row editing, `cellEditorPopup: true`, or your own form fed from `api.getSelectedRows()`"
+                }
+            },
+            {
+                "concept": "Row selection",
+                "docsUrl": "./row-selection/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Commercial licence",
+                    "api": "`<Selection mode=\"single\" | \"multiple\" showCheckBoxesMode />` + `onSelectionChanged`",
+                    "sourceUrl": "https://js.devexpress.com/React/Documentation/ApiReference/UI_Components/dxDataGrid/Configuration/selection/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`rowSelection={{ mode: 'singleRow' | 'multiRow', checkboxes, headerCheckbox }}` + `onSelectionChanged`; `api.getSelectedRows()`"
+                }
+            },
+            {
+                "concept": "Master-detail",
+                "docsUrl": "./master-detail/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Commercial licence",
+                    "api": "`<MasterDetail enabled={true} component={Detail} />`",
+                    "sourceUrl": "https://js.devexpress.com/React/Documentation/ApiReference/UI_Components/dxDataGrid/Configuration/masterDetail/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Enterprise",
+                    "api": "`masterDetail={true}` + `detailCellRendererParams` (`detailGridOptions`, `getDetailRowData`) or `detailCellRenderer`"
+                }
+            },
+            {
+                "concept": "Fixed columns",
+                "docsUrl": "./column-pinning/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Commercial licence",
+                    "api": "`<ColumnFixing enabled={true} />` + column `fixed` + `fixedPosition` (`'left'`, `'right'`, `'sticky'`)",
+                    "sourceUrl": "https://js.devexpress.com/React/Documentation/ApiReference/UI_Components/dxDataGrid/Configuration/columns/#fixedPosition",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`pinned: 'left'` | `'right'` on the column; `lockPinned`"
+                }
+            },
+            {
+                "concept": "Excel export",
+                "docsUrl": "./excel-export/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Commercial licence",
+                    "api": "`<Export enabled={true} />` + `onExporting` calling `exportDataGrid()` from `devextreme/excel_exporter` with `devextreme-exceljs-fork` and `file-saver`",
+                    "sourceUrl": "https://js.devexpress.com/React/Documentation/ApiReference/UI_Components/dxDataGrid/Configuration/export/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Enterprise",
+                    "api": "`api.exportDataAsExcel()`"
+                }
+            },
+            {
+                "concept": "Virtual scrolling",
+                "docsUrl": "./dom-virtualisation/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Commercial licence",
+                    "api": "`<Scrolling mode=\"virtual\" />` (also `rowRenderingMode`, `columnRenderingMode`)",
+                    "sourceUrl": "https://js.devexpress.com/React/Documentation/ApiReference/UI_Components/dxDataGrid/Configuration/scrolling/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "Built in: row and column DOM virtualisation is on by default; `rowBuffer` tunes it"
+                }
+            },
+            {
+                "concept": "Toolbar",
+                "docsUrl": "./toolbar/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Commercial licence",
+                    "api": "`<Toolbar><Item name=\"searchPanel\" /> ...</Toolbar>`",
+                    "sourceUrl": "https://js.devexpress.com/React/Documentation/ApiReference/UI_Components/dxDataGrid/Configuration/toolbar/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Enterprise",
+                    "api": "`toolbar` grid option (Quick Access Toolbar)"
+                }
+            },
+            {
+                "concept": "Themes",
+                "docsUrl": "./themes/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Commercial licence",
+                    "api": "CSS import such as `devextreme/dist/css/dx.fluent.blue.light.css` (Generic, Material, Fluent)",
+                    "sourceUrl": "https://js.devexpress.com/React/Documentation/Guide/Themes_and_Styles/Predefined_Themes/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`theme` grid option with `themeQuartz` (default), `themeAlpine`, `themeBalham` or `themeMaterial`; Theming API parameters"
+                }
+            }
+        ]
+    },
+    "beforeAfter": {
+        "competitor": {
+            "language": "tsx",
+            "code": "import 'devextreme/dist/css/dx.fluent.blue.light.css';\nimport {\n  DataGrid,\n  Column,\n  ColumnFixing,\n  Editing,\n  FilterRow,\n  Pager,\n  Paging,\n  SearchPanel,\n  Selection,\n} from 'devextreme-react/data-grid';\nimport { orders } from './orders';\n\nexport default function OrdersGrid() {\n  return (\n    <DataGrid dataSource={orders} keyExpr=\"OrderID\" height={500}>\n      <ColumnFixing enabled={true} />\n      <FilterRow visible={true} />\n      <SearchPanel visible={true} />\n      <Selection mode=\"multiple\" />\n      <Editing mode=\"cell\" allowUpdating={true} />\n      <Paging pageSize={20} />\n      <Pager showPageSizeSelector={true} allowedPageSizes={[20, 50, 100]} showInfo={true} />\n      <Column dataField=\"OrderID\" caption=\"Order\" fixed={true} fixedPosition=\"left\" allowEditing={false} />\n      <Column dataField=\"Customer\" />\n      <Column dataField=\"OrderDate\" dataType=\"date\" sortOrder=\"desc\" />\n      <Column dataField=\"Amount\" dataType=\"number\" format=\"currency\" />\n    </DataGrid>\n  );\n}\n"
+        },
+        "product": {
+            "language": "tsx",
+            "code": "import { useCallback, useMemo, useState } from 'react';\nimport type {\n  CellValueChangedEvent,\n  ColDef,\n  GetRowIdParams,\n  ValueFormatterParams,\n} from 'ag-grid-community';\nimport { AllCommunityModule } from 'ag-grid-community';\nimport { AgGridProvider, AgGridReact } from 'ag-grid-react';\nimport { orders, type Order } from './orders';\n\nconst modules = [AllCommunityModule];\n\nexport default function OrdersGrid() {\n  const [rowData] = useState<Order[]>(orders);\n  const [quickFilterText, setQuickFilterText] = useState('');\n\n  const columnDefs = useMemo<ColDef<Order>[]>(() => [\n    { field: 'OrderID', headerName: 'Order', pinned: 'left', editable: false },\n    { field: 'Customer' },\n    { field: 'OrderDate', sort: 'desc', filter: 'agDateColumnFilter' },\n    {\n      field: 'Amount',\n      filter: 'agNumberColumnFilter',\n      valueFormatter: (params: ValueFormatterParams<Order, number>) =>\n        params.value == null\n          ? ''\n          : params.value.toLocaleString('en-US', { style: 'currency', currency: 'USD' }),\n    },\n  ], []);\n\n  // FilterRow -> floating filters; Editing mode=\"cell\" -> editable\n  const defaultColDef = useMemo<ColDef>(() => ({\n    filter: true,\n    floatingFilter: true,\n    editable: true,\n  }), []);\n\n  const getRowId = useCallback(\n    (params: GetRowIdParams<Order>) => String(params.data.OrderID),\n    [],\n  );\n\n  const onCellValueChanged = useCallback((event: CellValueChangedEvent<Order>) => {\n    // The grid has already updated event.data; save it to your API here.\n    console.log('Saved', event.data);\n  }, []);\n\n  return (\n    <AgGridProvider modules={modules}>\n      {/* SearchPanel -> Quick Filter fed by your own input */}\n      <input\n        type=\"search\"\n        placeholder=\"Search...\"\n        value={quickFilterText}\n        onChange={(e) => setQuickFilterText(e.target.value)}\n      />\n      <div style={{ height: 500 }}>\n        <AgGridReact<Order>\n          rowData={rowData}\n          columnDefs={columnDefs}\n          defaultColDef={defaultColDef}\n          getRowId={getRowId}\n          rowSelection={{ mode: 'multiRow' }}\n          quickFilterText={quickFilterText}\n          pagination={true}\n          paginationPageSize={20}\n          paginationPageSizeSelector={[20, 50, 100]}\n          onCellValueChanged={onCellValueChanged}\n        />\n      </div>\n    </AgGridProvider>\n  );\n}\n"
+        }
+    },
+    "faq": [
+        {
+            "question": "Is DevExtreme free?",
+            "answer": "No. DevExpress requires a paid 12-month subscription to build commercial applications with DevExtreme, whether the application is sold or given away, and each developer needs a licence. There is a 30-day trial. AG Grid Community is MIT-licensed and free for production use; AG Grid Enterprise needs a commercial licence (see [pricing](/license-pricing/))."
+        },
+        {
+            "question": "What is the difference between DevExpress and DevExtreme?",
+            "answer": "DevExpress (Developer Express Inc.) is the company. DevExtreme is its suite of JavaScript UI components for Angular, React, Vue and jQuery, which includes the DataGrid. DevExpress also sells .NET and VCL component suites, and its ASP.NET and Blazor subscription includes DevExtreme."
+        },
+        {
+            "question": "Which DevExtreme DataGrid features need AG Grid Enterprise?",
+            "answer": "Row grouping and the group panel, group and total summaries via aggregation, master-detail, batch editing, the header filter value list (Set Filter), Excel export, the toolbar and the Server-Side Row Model. Sorting, filter rows, quick search, paging, cell and row editing, selection, fixed columns, CSV export and the Infinite Row Model are in AG Grid Community."
+        },
+        {
+            "question": "How do I replace a DevExtreme CustomStore in AG Grid?",
+            "answer": "For server paging, sorting and filtering on Community, use the [Infinite Row Model](./infinite-scrolling/): set `rowModelType` to `'infinite'` and supply a `datasource` with `getRows(params)`. The grid passes `startRow`, `endRow`, `sortModel` and `filterModel`, and you call `params.successCallback(rows, lastRow)`. If you also need server-side grouping or aggregation, use the [Server-Side Row Model](./server-side-model/) (Enterprise)."
+        },
+        {
+            "question": "Does AG Grid have DevExtreme's popup or form edit mode?",
+            "answer": "No. AG Grid edits in the cell or across the full row. A popup editor can be shown per cell with `cellEditorPopup`, but there is no built-in form that edits a whole record in a dialog. Apps that use the DevExtreme popup form usually keep a separate form component and update the grid row after saving."
+        },
+        {
+            "question": "How much does DevExpress cost?",
+            "answer": "DevExpress sells DevExtreme per developer as a 12-month subscription (DevExtreme Complete), and also includes it in its ASP.NET and Blazor subscription. Renewal is about half the purchase price. AG Grid Community is free under the MIT licence; AG Grid Enterprise needs a commercial licence. See [pricing](/license-pricing/)."
+        }
+    ],
+    "proseClaims": [
+        {
+            "claim": "Commercial use of DevExtreme needs a paid 12-month subscription, per developer, whether the application is sold or given away; there is no free tier for commercial use.",
+            "sourceUrl": "https://js.devexpress.com/Licensing/",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "DevExtreme has a 30-day trial; an unlicensed app shows an on-screen message and a console warning.",
+            "sourceUrl": "https://js.devexpress.com/React/Documentation/Guide/Common/Licensing/",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "A DevExtreme licence key is generated with the devextreme-license CLI, run as a prebuild step ('devextreme-license --out src/devextreme-license.ts --force').",
+            "sourceUrl": "https://js.devexpress.com/React/Documentation/Guide/Common/Licensing/",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "Renewal costs about 50% of the purchase price; without renewal you keep using the last version you were entitled to.",
+            "sourceUrl": "https://js.devexpress.com/Licensing/",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "DevExtreme Complete is a DevExtreme subscription; the ASP.NET and Blazor subscription includes DevExtreme.",
+            "sourceUrl": "https://www.devexpress.com/buy/angular-react-vue-javascript/",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "devextreme-react is MIT-licensed; the devextreme core package is under the DevExtreme licence; the current version is 26.1.6.",
+            "sourceUrl": "https://registry.npmjs.org/devextreme-react/latest",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "DevExtreme supports Angular, React, Vue and jQuery.",
+            "sourceUrl": "https://js.devexpress.com/Licensing/",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "DevExtreme is a product of Developer Express Inc. (DevExpress).",
+            "sourceUrl": "https://www.devexpress.com/aboutus/",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "DevExpress sells .NET and VCL component suites.",
+            "sourceUrl": "https://www.devexpress.com/",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "DevExtreme Excel export uses exportDataGrid from devextreme/excel_exporter with the devextreme-exceljs-fork and file-saver packages.",
+            "sourceUrl": "https://js.devexpress.com/React/Documentation/ApiReference/UI_Components/dxDataGrid/Configuration/export/",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "'currency' is a predefined DevExtreme format value, usable as a column format.",
+            "sourceUrl": "https://js.devexpress.com/React/Documentation/ApiReference/Common_Types/#Format",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "DataGrid paging is enabled by default with a page size of 20.",
+            "sourceUrl": "https://js.devexpress.com/React/Documentation/ApiReference/UI_Components/dxDataGrid/Configuration/paging/",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "editing.mode defaults to 'row' and accepts 'batch', 'cell', 'row', 'form' and 'popup'; batch mode saves from a Save button.",
+            "sourceUrl": "https://js.devexpress.com/React/Documentation/ApiReference/UI_Components/dxDataGrid/Configuration/editing/#mode",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "The React DataGrid is imported from devextreme-react/data-grid with named imports, and the theme with a CSS import such as devextreme/dist/css/dx.fluent.blue.light.css.",
+            "sourceUrl": "https://js.devexpress.com/React/Documentation/Guide/UI_Components/DataGrid/Getting_Started_with_DataGrid/",
+            "checkedOn": "2026-11-30"
+        }
+    ]
+}
