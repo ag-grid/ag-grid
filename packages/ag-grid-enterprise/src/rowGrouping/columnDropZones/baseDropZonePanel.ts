@@ -227,6 +227,27 @@ export abstract class BaseDropZonePanel extends PillDropZonePanel<DropZoneColumn
                 closeMenuOntoChip();
                 this.getChipComp(column)?.dispatchLocalEvent({ type: 'columnRemove' });
             },
+            setAggFunc: (func) => {
+                closeMenuOntoChip();
+                const { beans, updateParams } = this;
+                beans.columnStateUpdateStrategy.setColumnAggFunc(
+                    isDeferredMode(updateParams),
+                    column,
+                    func,
+                    'toolPanelUi'
+                );
+                refreshDeferredToolPanelUi(beans, updateParams);
+            },
+            setShowValuesAs: (selection) => {
+                closeMenuOntoChip();
+                const { beans, updateParams } = this;
+                beans.columnStateUpdateStrategy.applyColumnState(
+                    isDeferredMode(updateParams),
+                    [{ colId: column.getColId(), showValuesAs: selection }],
+                    'toolPanelUi'
+                );
+                refreshDeferredToolPanelUi(beans, updateParams);
+            },
         };
     }
 

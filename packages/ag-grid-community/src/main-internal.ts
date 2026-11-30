@@ -365,7 +365,7 @@ export type { ISelectionService, ISetNodesSelectedParams } from './interfaces/iS
 export type { IServerSideRowModel } from './interfaces/iServerSideRowModel';
 export type { IShowRowGroupColsService } from './interfaces/iShowRowGroupColsService';
 export type { GroupValueResult, IShowRowGroupColsValueService } from './interfaces/iShowRowGroupColsValueService';
-export type { IShowValuesAsService } from './interfaces/iShowValuesAsService';
+export type { IShowValuesAsService, ShowValuesAsMenuOverrides } from './interfaces/iShowValuesAsService';
 export type { ISideBar, ISideBarService } from './interfaces/iSideBar';
 export type { SortOption } from './interfaces/iSortOption';
 export { _getColumnStringComparator } from './sort/accentedSort';

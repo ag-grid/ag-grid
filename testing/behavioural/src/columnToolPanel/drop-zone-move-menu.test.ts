@@ -13,6 +13,7 @@ import {
     open,
     order,
     pill,
+    readOnlyDisabledEntries,
     setupDropZoneMoveMenuSuite,
 } from './dropZoneMoveMenuHarness';
 
@@ -44,6 +45,8 @@ const DEFAULT_TOKENS: Record<Zone, string[]> = {
     aggregation: [
         'sortAscending',
         'sortDescending',
+        'separator',
+        'valueAggSubMenu',
         'separator',
         'moveToRowGroups',
         'separator',
@@ -113,7 +116,7 @@ describe('drop zone move menus', () => {
             expect(item.getAttribute('aria-haspopup')).toBe('menu');
             const menu = await open(api, zone, horizontal);
             expect(menuEntries(menu)).toEqual(defaultMenuEntries(zone, horizontal, false));
-            expect(disabledEntries(menu)).toEqual([...moveLabels(horizontal), 'Remove Field']);
+            expect(disabledEntries(menu)).toEqual(readOnlyDisabledEntries(zone, horizontal));
             await user.click(getByRole(menu, 'menuitem', { name: moveLabels(horizontal)[0] }));
             await user.click(getByRole(menu, 'menuitem', { name: 'Remove Field' }));
             expect(order(api, zone)).toEqual(['a', 'b', 'c']);

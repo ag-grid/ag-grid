@@ -60,8 +60,9 @@ export interface GetColumnDropZoneMenuItemsParams<TData = any, TContext = any> e
     /** The function of the drop zone, regardless of its orientation or location. */
     source: 'rowGroup' | 'pivot' | 'aggregation';
     /**
-     * The built-in items that apply to this pill, in default order: sort, Move to, move (up/down for vertical panels,
-     * left/right for horizontal panels, disabled when the pill cannot move) and Remove Field, with separators between groups.
+     * The built-in items that apply to this pill, in default order: sort, Value Aggregation and Show Values As
+     * (Values pills only; Show Values As not in pivot mode), Move to, move (up/down for vertical panels, left/right
+     * for horizontal panels, disabled when the pill cannot move) and Remove Field, with separators between groups.
      */
     defaultItems: DefaultColumnDropZoneMenuItem[];
 }
