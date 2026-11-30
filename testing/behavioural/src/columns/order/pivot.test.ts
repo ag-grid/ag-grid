@@ -1,3 +1,4 @@
+import { waitFor } from '@testing-library/dom';
 import { GridColumns, GridRows, TestGridsManager, applyTransactionChecked, asyncSetTimeout } from 'ag-test-utils';
 
 import type { ColDef, ColGroupDef } from 'ag-grid-community';
@@ -1800,6 +1801,41 @@ describe('pivotMode=true', () => {
         api.setGridOption('pivotMode', true);
 
         expect(pivotOrder(api)).toEqual([...first].reverse());
+    });
+
+    test('a pivot sort keeps the pivot result columns left in sorted order when a transaction removes the rows of one', async () => {
+        const rows = [
+            { id: 'a', year: 2020, sales: 1 },
+            { id: 'b', year: 2021, sales: 1 },
+            { id: 'c', year: 2022, sales: 1 },
+        ];
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: [
+                { field: 'year', pivot: true },
+                { field: 'sales', aggFunc: 'sum' },
+            ],
+            rowData: rows,
+            getRowId: (params) => params.data.id,
+            pivotMode: true,
+        });
+        const pivotIds = () =>
+            api
+                .getAllDisplayedColumns()
+                .map((col) => col.getColId())
+                .filter((id) => id.startsWith('pivot_'));
+        const unsorted = pivotIds();
+
+        api.applyColumnState({ state: [{ colId: 'year', pivotSort: 'desc' }] });
+        const sorted = pivotIds();
+
+        applyTransactionChecked(api, { remove: [rows[1]] });
+        await waitFor(() => expect(pivotIds()).toHaveLength(2));
+
+        expect({ unsorted, sorted, afterRemove: pivotIds() }).toEqual({
+            unsorted: ['pivot_year_2020_sales', 'pivot_year_2021_sales', 'pivot_year_2022_sales'],
+            sorted: ['pivot_year_2022_sales', 'pivot_year_2021_sales', 'pivot_year_2020_sales'],
+            afterRemove: ['pivot_year_2022_sales', 'pivot_year_2020_sales'],
+        });
     });
 
     describe('pivot toggle preserves primary column live state', () => {

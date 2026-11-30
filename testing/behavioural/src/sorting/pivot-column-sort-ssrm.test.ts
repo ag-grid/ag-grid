@@ -1,10 +1,11 @@
 import { waitFor } from '@testing-library/dom';
-import { TestGridsManager, asyncSetTimeout, waitForNoLoadingRows } from 'ag-test-utils';
+import { TestGridsManager, asyncSetTimeout, runToIdle, waitForNoLoadingRows } from 'ag-test-utils';
 
-import type { ColDef, GridApi, GridOptions, IServerSideDatasource } from 'ag-grid-community';
+import type { AutoGroupColumnDef, ColDef, GridApi, GridOptions, IServerSideDatasource } from 'ag-grid-community';
 import { getGridElement } from 'ag-grid-community';
 import { AllEnterpriseModule } from 'ag-grid-enterprise';
 
+import type { IOlympicData } from '../columnToolPanel/deferredPivotModeFakeServer';
 import { createFakeServer, createServerSideDatasource } from '../columnToolPanel/deferredPivotModeFakeServer';
 import { getColumnOrder } from '../columns/column-test-utils';
 
@@ -14,10 +15,43 @@ describe('SSRM: interactive pivot column sorting (pivotSort)', () => {
     beforeEach(() => gridsManager.reset());
     afterEach(() => gridsManager.reset());
 
-    const rowData = [
-        { athlete: 'a', country: 'USA', year: 2000, sport: 'Swimming', gold: 1, silver: 0, bronze: 0, total: 1 },
-        { athlete: 'b', country: 'USA', year: 2004, sport: 'Swimming', gold: 1, silver: 0, bronze: 0, total: 1 },
-        { athlete: 'c', country: 'USA', year: 2008, sport: 'Swimming', gold: 1, silver: 0, bronze: 0, total: 1 },
+    const rowData: IOlympicData[] = [
+        {
+            athlete: 'a',
+            age: 20,
+            country: 'USA',
+            year: 2000,
+            date: '01/08/2000',
+            sport: 'Swimming',
+            gold: 1,
+            silver: 0,
+            bronze: 0,
+            total: 1,
+        },
+        {
+            athlete: 'b',
+            age: 20,
+            country: 'USA',
+            year: 2004,
+            date: '01/08/2004',
+            sport: 'Swimming',
+            gold: 1,
+            silver: 0,
+            bronze: 0,
+            total: 1,
+        },
+        {
+            athlete: 'c',
+            age: 20,
+            country: 'USA',
+            year: 2008,
+            date: '01/08/2008',
+            sport: 'Swimming',
+            gold: 1,
+            silver: 0,
+            bronze: 0,
+            total: 1,
+        },
     ];
 
     /** Wraps the fake datasource so tests can assert how many blocks were requested from the server. */
@@ -190,7 +224,7 @@ describe('SSRM: interactive pivot column sorting (pivotSort)', () => {
     test('pivotSort reorders application-supplied pivot result columns', async () => {
         // No pivotResultFields in the response, so the grid never generates the pivot result columns itself.
         const datasource: IServerSideDatasource = {
-            getRows: (params) => setTimeout(() => params.success({ rowData: rowData as any, rowCount: 3 }), 0),
+            getRows: (params) => setTimeout(() => params.success({ rowData, rowCount: 3 }), 0),
         };
         const api = await createPivotGrid(datasource);
 
@@ -226,7 +260,7 @@ describe('SSRM: interactive pivot column sorting (pivotSort)', () => {
 
     test('supplied pivot result columns start unsorted and the first pill click sorts them ascending', async () => {
         const datasource: IServerSideDatasource = {
-            getRows: (params) => setTimeout(() => params.success({ rowData: rowData as any, rowCount: 3 }), 0),
+            getRows: (params) => setTimeout(() => params.success({ rowData, rowCount: 3 }), 0),
         };
         const api = await createPivotGrid(datasource);
 
@@ -275,7 +309,7 @@ describe('SSRM: interactive pivot column sorting (pivotSort)', () => {
             pivotPanelShow: 'always',
             rowModelType: 'serverSide',
             serverSideDatasource: {
-                getRows: (params) => setTimeout(() => params.success({ rowData: rowData as any, rowCount: 3 }), 0),
+                getRows: (params) => setTimeout(() => params.success({ rowData, rowCount: 3 }), 0),
             },
         });
         await waitForNoLoadingRows(api);
@@ -305,7 +339,7 @@ describe('SSRM: interactive pivot column sorting (pivotSort)', () => {
 
     test('sorting supplied pivot result columns does not mutate the application-owned arrays', async () => {
         const datasource: IServerSideDatasource = {
-            getRows: (params) => setTimeout(() => params.success({ rowData: rowData as any, rowCount: 3 }), 0),
+            getRows: (params) => setTimeout(() => params.success({ rowData, rowCount: 3 }), 0),
         };
         const api = await createPivotGrid(datasource);
 
@@ -370,7 +404,7 @@ describe('SSRM: interactive pivot column sorting (pivotSort)', () => {
 
     test('pivotSort orders supplied pivot groups without reordering the measures inside them', async () => {
         const datasource: IServerSideDatasource = {
-            getRows: (params) => setTimeout(() => params.success({ rowData: rowData as any, rowCount: 3 }), 0),
+            getRows: (params) => setTimeout(() => params.success({ rowData, rowCount: 3 }), 0),
         };
         const api = await gridsManager.createGridAndWait('ssrmFlat', {
             columnDefs: [
@@ -416,7 +450,7 @@ describe('SSRM: interactive pivot column sorting (pivotSort)', () => {
 
     test('pivotKeys mark supplied leaves as a flattened inner pivot level', async () => {
         const datasource: IServerSideDatasource = {
-            getRows: (params) => setTimeout(() => params.success({ rowData: rowData as any, rowCount: 3 }), 0),
+            getRows: (params) => setTimeout(() => params.success({ rowData, rowCount: 3 }), 0),
         };
         const api = await gridsManager.createGridAndWait('ssrmInnerFlat', {
             columnDefs: [
@@ -458,7 +492,7 @@ describe('SSRM: interactive pivot column sorting (pivotSort)', () => {
 
     test('pivotSort orders flat supplied pivot columns when pivoting on two columns', async () => {
         const datasource: IServerSideDatasource = {
-            getRows: (params) => setTimeout(() => params.success({ rowData: rowData as any, rowCount: 3 }), 0),
+            getRows: (params) => setTimeout(() => params.success({ rowData, rowCount: 3 }), 0),
         };
         const api = await gridsManager.createGridAndWait('ssrmTwoLevelFlat', {
             columnDefs: [
@@ -489,7 +523,7 @@ describe('SSRM: interactive pivot column sorting (pivotSort)', () => {
 
     test('pivotSort pins a supplied non-group column while the groups beside it reorder', async () => {
         const datasource: IServerSideDatasource = {
-            getRows: (params) => setTimeout(() => params.success({ rowData: rowData as any, rowCount: 3 }), 0),
+            getRows: (params) => setTimeout(() => params.success({ rowData, rowCount: 3 }), 0),
         };
         const api = await createPivotGrid(datasource);
 
@@ -510,7 +544,7 @@ describe('SSRM: interactive pivot column sorting (pivotSort)', () => {
 
     test('a supplied total marked with empty pivotKeys is pinned in a flat level', async () => {
         const datasource: IServerSideDatasource = {
-            getRows: (params) => setTimeout(() => params.success({ rowData: rowData as any, rowCount: 3 }), 0),
+            getRows: (params) => setTimeout(() => params.success({ rowData, rowCount: 3 }), 0),
         };
         const api = await createPivotGrid(datasource);
 
@@ -540,4 +574,54 @@ describe('SSRM: interactive pivot column sorting (pivotSort)', () => {
         await asyncSetTimeout(0);
         expect(getRowsCount()).toBe(countBeforeChange + 1);
     });
+
+    const comparator = () => 0;
+    test.each<{
+        sorted: string;
+        serverSideSortAllLevels: boolean;
+        autoGroupColumnDefs: (AutoGroupColumnDef | undefined)[];
+    }>([
+        { sorted: 'ag-Grid-AutoColumn', serverSideSortAllLevels: false, autoGroupColumnDefs: [{ comparator }] },
+        { sorted: 'ag-Grid-AutoColumn', serverSideSortAllLevels: true, autoGroupColumnDefs: [{ comparator }] },
+        { sorted: 'country', serverSideSortAllLevels: false, autoGroupColumnDefs: [{ comparator }, {}] },
+    ])(
+        'a new autoGroupColumnDef comparator with $sorted sorted makes no request, serverSideSortAllLevels $serverSideSortAllLevels',
+        async (row) => {
+            const routes: (string[] | undefined)[] = [];
+            const delegate = createServerSideDatasource(createFakeServer(rowData));
+            const api = await gridsManager.createGridAndWait('ssrm', {
+                columnDefs: [
+                    { field: 'country', rowGroup: true, hide: true },
+                    { field: 'gold', aggFunc: 'sum' },
+                ],
+                rowModelType: 'serverSide',
+                serverSideSortAllLevels: row.serverSideSortAllLevels,
+                serverSideDatasource: {
+                    getRows: (params) => {
+                        routes.push(params.request.groupKeys);
+                        delegate.getRows(params);
+                    },
+                },
+                getRowId: ({ data, level }) => (level === 0 ? data.country : data.athlete),
+            });
+            await waitForNoLoadingRows(api);
+            api.applyColumnState({ state: [{ colId: row.sorted, sort: 'asc' }] });
+            await waitForNoLoadingRows(api);
+            api.getRowNode('USA')!.setExpanded(true);
+            await waitForNoLoadingRows(api);
+            expect(api.getRowNode('a')?.data.athlete).toBe('a');
+            const sort = () => api.getColumnState().find((s) => s.colId === row.sorted)!.sort;
+            expect(sort()).toBe('asc');
+
+            routes.length = 0;
+            for (const autoGroupColumnDef of row.autoGroupColumnDefs) {
+                await runToIdle(() => api.setGridOption('autoGroupColumnDef', autoGroupColumnDef));
+            }
+            expect({ routes, sort: sort() }).toEqual({ routes: [], sort: 'asc' });
+
+            // the same observer sees a request once the sort model changes
+            await runToIdle(() => api.applyColumnState({ state: [{ colId: row.sorted, sort: 'desc' }] }));
+            expect(routes).toContainEqual(['USA']);
+        }
+    );
 });

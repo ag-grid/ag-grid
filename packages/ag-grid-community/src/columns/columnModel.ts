@@ -783,7 +783,7 @@ export class ColumnModel extends BeanStub implements NamedBean {
         this.cachedColsByDef = null;
         this.cachedAllCols = null;
         this.cachedColsInStateOrder = null;
-        this.beans.sortSvc?.invalidate();
+        this.beans.sortSvc.invalidate();
     }
 
     /** Lazily stamp each col's index in `colsList` onto `AgColumn.colsListIndex`, once per order change.

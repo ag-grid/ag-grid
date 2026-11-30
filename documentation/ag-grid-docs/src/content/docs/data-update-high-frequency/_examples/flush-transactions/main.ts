@@ -201,7 +201,12 @@ function onFlushTransactions() {
 function startFeed(api: GridApi) {
     let count = 1;
 
-    setInterval(() => {
+    const feedInterval = setInterval(() => {
+        // The timer outlives the grid, so stop once it is gone rather than calling a destroyed API.
+        if (api.isDestroyed()) {
+            clearInterval(feedInterval);
+            return;
+        }
         const thisCount = count++;
         const updatedIndexes = new Set<number>();
         const updatedItems: any[] = [];

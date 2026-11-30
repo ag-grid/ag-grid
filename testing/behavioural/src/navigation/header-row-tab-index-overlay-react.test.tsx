@@ -28,6 +28,18 @@ describe('header row tabindex and exclusive overlays (react)', () => {
         await waitFor(() => expect(headerRowTabIndexes()).toEqual(['0']));
     });
 
+    test('header rows a column definitions update adds stay out of the tab order when the same render suppresses header focus', async () => {
+        const groupedColumnDefs: (ColDef | ColGroupDef)[] = [
+            { field: 'athlete' },
+            { headerName: 'Details', children: [{ field: 'age' }] },
+        ];
+        const view = render(<AgGridReact columnDefs={columnDefs} rowData={[]} />);
+        await waitFor(() => expect(headerRowTabIndexes()).toEqual(['0']));
+
+        view.rerender(<AgGridReact columnDefs={groupedColumnDefs} rowData={[]} suppressHeaderFocus />);
+        await waitFor(() => expect(headerRowTabIndexes()).toEqual([null, null]));
+    });
+
     test('a header row with no cells is hidden from assistive technology and the tab order, through a StrictMode remount', async () => {
         const groupedColumnDefs: (ColDef | ColGroupDef)[] = [
             { field: 'make' },

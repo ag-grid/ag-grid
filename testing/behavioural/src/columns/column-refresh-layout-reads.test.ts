@@ -282,7 +282,7 @@ describe('Column refresh layout reads', () => {
         api.ensureColumnVisible('c60');
         await asyncSetTimeout(0);
 
-        const viewport = document.querySelector('.ag-grid-viewport') as HTMLElement;
+        const viewport = document.querySelector<HTMLElement>('.ag-grid-viewport')!;
         expect(viewport, 'grid viewport should be rendered').not.toBeNull();
 
         const reads = await countPropertyReads(viewport, 'scrollLeft', () => api.ensureColumnVisible('c120'));

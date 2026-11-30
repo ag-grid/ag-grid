@@ -5,6 +5,7 @@ import {
     MOVE_ARMS,
     countryAuto,
     createGrid,
+    createRegroupGrid,
     gridsManager,
     moveColumn,
     regionAuto,
@@ -133,5 +134,58 @@ describe('calculated columns - placement after row grouping is cleared and set a
                 state: { afterCall: state.afterCall, regrouped: state.regrouped },
             }).toEqual({ maintainColumnOrder, move: placed(move.x1), state: placed(state.x1) });
         }
+    });
+
+    test('moveColumns with a negative index places a column from the end, with calculated columns added', async () => {
+        const { api, x1, x2 } = await createRegroupGrid('regroup-negative-index', false, LEAF_DEFS);
+
+        api.moveColumns(['cost'], -1);
+
+        expect(order(api)).toEqual([regionAuto, x1, x2, countryAuto, 'region', 'country', 'cost', 'revenue']);
+    });
+
+    test('moveColumns with a negative index moving two calculated columns keeps both where it put them when row grouping is cleared and set again', async () => {
+        const { api, x1, x2 } = await createRegroupGrid('regroup-negative-index-two', false, LEAF_DEFS);
+
+        // each column is inserted at the same index from the end, so the two land reversed
+        api.moveColumns([x1, x2], -1);
+        const moved = [regionAuto, countryAuto, 'region', 'country', 'revenue', x2, x1, 'cost'];
+        expect({ step: 'moved', order: order(api) }).toEqual({ step: 'moved', order: moved });
+
+        await regroup(api);
+        expect({ step: 'regrouped', order: order(api) }).toEqual({ step: 'regrouped', order: moved });
+    });
+    test('a move with a fractional or negative index that changes no order leaves a placed column placed, as no move would', async () => {
+        const run = async (noOpMove: number | null) => {
+            gridsManager.reset();
+            const api = createGrid(`regroup-no-op-move-${noOpMove}`, {
+                groupDisplayType: 'multipleColumns',
+                rowData: [{ id: 'r1', region: 'EMEA', country: 'UK', revenue: 10, cost: 3 }],
+                columnDefs: [
+                    { field: 'region', rowGroup: true, hide: true },
+                    { field: 'country', hide: true },
+                    { field: 'revenue', headerName: 'Revenue', aggFunc: 'sum' },
+                    { field: 'cost', headerName: 'Cost', aggFunc: 'sum' },
+                ],
+            });
+            await waitFor(() => expect(order(api)).toContain(regionAuto));
+            const x1 = await addViaDialog(api, regionAuto, '[Revenue] - [Cost]');
+            // placed by the user, then back at its seat by moving the others: still placed
+            api.moveColumns([x1], 5);
+            api.moveColumns(['region', 'country', 'revenue', 'cost'], 2);
+            expect(order(api)).toEqual([regionAuto, x1, 'region', 'country', 'revenue', 'cost']);
+            if (noOpMove !== null) {
+                api.moveColumns([x1], noOpMove);
+                expect(order(api)).toEqual([regionAuto, x1, 'region', 'country', 'revenue', 'cost']);
+            }
+            api.moveColumns([regionAuto], 5);
+            await regroup(api);
+            return order(api).map((id) => (id === x1 ? 'x1' : id));
+        };
+        const unmoved = await run(null);
+        expect({ fractional: await run(1.5), negative: await run(-4) }).toEqual({
+            fractional: unmoved,
+            negative: unmoved,
+        });
     });
 });

@@ -9,6 +9,7 @@ import type {
     NamedBean,
     PropertyValueChangedEvent,
     RowNode,
+    SortDef,
     TooltipCallbackParams,
     TooltipComponentSelectorResult,
 } from 'ag-grid-community';
@@ -28,7 +29,9 @@ import {
     _isGroupMultiAutoColumn,
     _isGroupUseEntireRow,
     _mergeDeep,
+    _mergedEqual,
     _resolveGroupTooltipValue,
+    _resolveSortComparator,
 } from 'ag-grid-community';
 
 import { isGroupFilterDef } from './rowHierarchyUtils';
@@ -149,22 +152,97 @@ export class AutoColService extends BeanStub implements NamedBean, IAutoColServi
     public updateColumns(event: PropertyValueChangedEvent<'autoGroupColumnDef'>) {
         const cols = this.columns;
         const len = cols.length;
-        if (len === 0) {
-            return;
-        }
         const beans = this.beans;
-        const source = _convertColumnEventSourceType(event.source);
-        const state = new Array<ColumnState>(len);
-        const colModel = beans.colModel;
-        colModel.beginColUpdate();
-        try {
-            for (let i = 0; i < len; ++i) {
-                state[i] = this.updateOneAutoCol(cols[i], i, source);
+        const { colModel, gos, rowModel } = beans;
+        // nested in a column defs rebuild, whose own end refreshes the rows and expires the caches
+        const nested = colModel.colUpdateDepth > 0;
+        // the client-side row model refreshes here, the others on their own
+        const csrm = !nested && _isClientSideRowModel(gos, rowModel) ? rowModel : undefined;
+        const treeData = gos.get('treeData');
+        const hadComparator = !!event.previousValue?.comparator;
+        let rowsStep: 'filter' | 'sort' | undefined;
+        if (len === 0) {
+            // with no auto column and no tree data, the comparator decides whether row groups sort by their column
+            if (!treeData && hadComparator !== !!event.currentValue?.comparator) {
+                beans.sortSvc.invalidate();
+                rowsStep = beans.rowGroupColsSvc?.columns.length ? 'sort' : undefined;
             }
-            // one state pass lays the auto cols out once, and tells them together
-            _applyColumnState(beans, { state }, source, true);
-        } finally {
-            colModel.endColUpdate();
+        } else {
+            const source = _convertColumnEventSourceType(event.source);
+            const state = new Array<ColumnState>(len);
+            const sortDefs = new Array<SortDef | null>(len);
+            const sortIndexes = new Array<number | null | undefined>(len);
+            let quickTextChanged = false;
+            // a comparator added or removed flips the coupling, and the rows follow either side's
+            const coupled = !treeData && !(hadComparator && event.currentValue?.comparator);
+            colModel.beginColUpdate();
+            try {
+                for (let i = 0; i < len; ++i) {
+                    const col = cols[i];
+                    const oldColDef = col.colDef;
+                    const sortDef = col.getSortDef();
+                    sortDefs[i] = sortDef;
+                    sortIndexes[i] = col.sortIndex;
+                    state[i] = this.updateOneAutoCol(col, i, source);
+                    const colDef = col.colDef;
+                    const valueChanged =
+                        colDef.field !== oldColDef.field || colDef.valueGetter !== oldColDef.valueGetter;
+                    if (valueChanged && !nested) {
+                        beans.valueCache?.expire();
+                    }
+                    const filterValueChanged = valueChanged || colDef.filterValueGetter !== oldColDef.filterValueGetter;
+                    const colQuickTextChanged =
+                        filterValueChanged || colDef.getQuickFilterText !== oldColDef.getQuickFilterText;
+                    quickTextChanged ||= colQuickTextChanged;
+                    if (!csrm || rowsStep === 'filter') {
+                        continue;
+                    }
+                    // a filter step re-sorts too, so it wins over a sort step
+                    if (
+                        (colQuickTextChanged && beans.quickFilter?.isFilterPresent()) ||
+                        (col.isFilterActive() &&
+                            (filterValueChanged || !_mergedEqual(colDef.filterParams, oldColDef.filterParams)))
+                    ) {
+                        rowsStep = 'filter';
+                    } else if (
+                        !rowsStep &&
+                        (((valueChanged || !_mergedEqual(colDef.comparator, oldColDef.comparator)) &&
+                            (sortDef?.direction ||
+                                (coupled &&
+                                    beans.showRowGroupCols
+                                        ?.getSourceColumnsForGroupColumn(col)
+                                        ?.some((src) => src.getSortDef()?.direction)))) ||
+                            // its strings sort differently, unless the comparator for its sort type orders them
+                            (sortDef &&
+                                colModel.accentedSortChangedCols.includes(col) &&
+                                !_resolveSortComparator(colDef.comparator, sortDef.type)))
+                    ) {
+                        rowsStep = 'sort';
+                    }
+                }
+                // the filter step below sorts too, so the row model holds a sortChanged refresh for it
+                colModel.changeEventsDispatching = rowsStep === 'filter';
+                // one state pass lays the auto cols out once, and tells them together
+                _applyColumnState(beans, { state }, source, true);
+                // a sort changed re-sorted the rows already, through the row model's sortChanged refresh
+                for (let i = 0; rowsStep === 'sort' && i < len; ++i) {
+                    const col = cols[i];
+                    const sortSame = col.getSortDef() === sortDefs[i] && col.sortIndex == sortIndexes[i];
+                    rowsStep = sortSame ? rowsStep : undefined;
+                }
+            } finally {
+                try {
+                    colModel.endColUpdate();
+                } finally {
+                    colModel.changeEventsDispatching = false;
+                }
+            }
+            if (quickTextChanged && !nested) {
+                beans.quickFilter?.resetCache();
+            }
+        }
+        if (rowsStep && csrm) {
+            csrm.refreshModel({ step: rowsStep, keepRenderedRows: true, animate: !gos.get('suppressAnimationFrame') });
         }
     }
 

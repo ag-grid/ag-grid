@@ -8,7 +8,6 @@ import {
     installFilterLayoutMock,
     uninstallFilterLayoutMock,
 } from 'ag-test-utils';
-import type { MockInstance } from 'vitest';
 import { expect } from 'vitest';
 
 import type { ColDef, GridApi, GridOptions, IssueRaisedEvent } from 'ag-grid-community';
@@ -108,7 +107,7 @@ const containsHandler = () => ({ doesFilterPass: containsPass });
 const text = (filter: string) => ({ filterType: 'text', type: 'contains', filter });
 const multiModel = (filter: string) => ({ filterType: 'multi', filterModels: [text(filter), null] });
 
-interface Entry {
+export interface Entry {
     name: string;
     options: GridOptions;
     /** The model applied through `api.setColumnFilterModel` to `colId`. */
@@ -124,7 +123,7 @@ interface Entry {
 
 const col = (def: ColDef): ColDef => ({ field: 'name', ...def });
 
-const customFilterEntries: Entry[] = [
+export const customFilterEntries: Entry[] = [
     { name: 'legacy class', options: { columnDefs: [col({ filter: LegacyContains })] }, model: 'alp', warn: [343] },
     {
         name: 'legacy class by registered name',
@@ -216,7 +215,7 @@ const customFilterEntries: Entry[] = [
     },
 ];
 
-const builtInEntries: Entry[] = [
+export const builtInEntries: Entry[] = [
     { name: 'filter: true', options: { columnDefs: [col({ filter: true })] }, model: text('alp'), warn: [] },
     {
         name: 'text filter, string name',
@@ -366,7 +365,7 @@ const builtInEntries: Entry[] = [
     },
 ];
 
-const multiEntries: Entry[] = [
+export const multiEntries: Entry[] = [
     {
         name: 'default Multi Filter',
         options: { columnDefs: [col({ filter: 'agMultiColumnFilter' })] },
@@ -535,7 +534,7 @@ const multiEntries: Entry[] = [
     },
 ];
 
-const instanceEntries: Entry[] = [
+export const instanceEntries: Entry[] = [
     {
         name: 'app calls getModel on a set filter instance',
         options: {
@@ -571,7 +570,7 @@ const instanceEntries: Entry[] = [
     },
 ];
 
-const floatingEntries: Entry[] = [
+export const floatingEntries: Entry[] = [
     {
         name: 'legacy custom floating filter on a built-in filter',
         options: {
@@ -637,7 +636,7 @@ const floatingEntries: Entry[] = [
     },
 ];
 
-const eventEntries: Entry[] = [
+export const eventEntries: Entry[] = [
     {
         name: 'filterChanged, filterOpened, filterUiChanged, floatingFilterUiChanged listeners',
         options: {
@@ -724,7 +723,7 @@ const typeInFloating = async (api: GridApi): Promise<unknown> => {
     return [api.getDisplayedRowCount(), api.getColumnFilterModel('name')];
 };
 
-const uiEntries: Entry[] = [
+export const uiEntries: Entry[] = [
     {
         name: 'typing in a text filter popup',
         options: { columnDefs: [col({ filter: 'agTextColumnFilter', filterParams: { debounceMs: 0 } })] },
@@ -770,7 +769,7 @@ const uiEntries: Entry[] = [
     },
 ];
 
-const miscEntries: Entry[] = [
+export const miscEntries: Entry[] = [
     {
         name: '{ component: registered legacy name } with no logic',
         options: {
@@ -852,137 +851,127 @@ const miscEntries: Entry[] = [
     },
 ];
 
-const ALL = [
-    ...customFilterEntries,
-    ...builtInEntries,
-    ...multiEntries,
-    ...instanceEntries,
-    ...floatingEntries,
-    ...eventEntries,
-    ...uiEntries,
-    ...miscEntries,
-];
-
-describe('legacy filter mode matrix', () => {
-    const gridsManager = new TestGridsManager({
-        modules: [
-            ClientSideRowModelModule,
-            ValidationModule,
-            CustomFilterModule,
-            TextFilterModule,
-            NumberFilterModule,
-            DateFilterModule,
-            ExternalFilterModule,
-            SetFilterModule,
-            MultiFilterModule,
-            RowGroupingModule,
-        ],
-    });
-
-    let consoleWarnSpy: MockInstance;
-    let raised: IssueRaisedEvent[];
-    const report: string[] = [];
-
-    const onIssueRaised = (event: IssueRaisedEvent) => {
-        if (event.attributedToThisGrid) {
-            raised.push(event);
-        }
-    };
-    const legacyIds = () =>
-        [...new Set(raised.map((e) => e.id))].filter((id) => LEGACY_FILTER_WARNING_IDS.includes(id)).sort();
-    const otherWarnings = () =>
-        raised
-            .filter((e) => !LEGACY_FILTER_WARNING_IDS.includes(e.id))
-            .map((e) => `#${e.id} ${e.message.slice(0, 90)}`);
-    const otherIds = () => raised.map((e) => e.id).filter((id) => !LEGACY_FILTER_WARNING_IDS.includes(id));
-
-    beforeAll(() => {
-        setupAgTestIds();
-        installFilterLayoutMock();
-    });
-
-    afterAll(() => uninstallFilterLayoutMock());
-
-    beforeEach(() => {
-        gridsManager.reset();
-        _resetValidationLogging();
-        _doOnce._set.clear();
-        enableDevValidations({ throwOn: [], showOverlayOn: [] });
-        consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-        vi.spyOn(console, 'error').mockImplementation(() => {});
-        raised = [];
-    });
-
-    afterEach(() => {
-        gridsManager.reset();
-        vi.restoreAllMocks();
-    });
-
-    afterAll(() => {
-        console.log(`\nMATRIX REPORT\n${report.join('\n')}`);
-    });
-
-    const run = async (entry: Entry, enableFilterHandlers: boolean | undefined) => {
-        raised = [];
-        const api = await gridsManager.createGridAndWait(`grid-${String(enableFilterHandlers)}`, {
-            rowData,
-            onIssueRaised,
-            ...entry.options,
-            ...(enableFilterHandlers === undefined ? {} : { enableFilterHandlers }),
+/** One file's share of the matrix: each entry under unset, true and false `enableFilterHandlers`. */
+export function describeLegacyFilterModeMatrix(title: string, entries: Entry[]): void {
+    describe(title, () => {
+        const gridsManager = new TestGridsManager({
+            modules: [
+                ClientSideRowModelModule,
+                ValidationModule,
+                CustomFilterModule,
+                TextFilterModule,
+                NumberFilterModule,
+                DateFilterModule,
+                ExternalFilterModule,
+                SetFilterModule,
+                MultiFilterModule,
+                RowGroupingModule,
+            ],
         });
-        let outcome: unknown;
-        try {
-            if (entry.act) {
-                outcome = await entry.act(api);
-            } else {
-                const colId = entry.colId ?? 'name';
-                await api.setColumnFilterModel(colId, entry.model);
-                outcome = [api.getDisplayedRowCount(), api.getColumnFilterModel(colId)];
+
+        let raised: IssueRaisedEvent[];
+        const report: string[] = [];
+
+        const onIssueRaised = (event: IssueRaisedEvent) => {
+            if (event.attributedToThisGrid) {
+                raised.push(event);
             }
-        } catch (e) {
-            outcome = `THROWS ${(e as Error).message.slice(0, 120)}`;
-        }
-        const result = {
-            ids: legacyIds(),
-            other: otherWarnings(),
-            otherIds: otherIds(),
-            outcome: JSON.stringify(outcome),
         };
-        gridsManager.reset();
-        return result;
-    };
+        const legacyIds = () =>
+            [...new Set(raised.map((e) => e.id))].filter((id) => LEGACY_FILTER_WARNING_IDS.includes(id)).sort();
+        const otherWarnings = () =>
+            raised
+                .filter((e) => !LEGACY_FILTER_WARNING_IDS.includes(e.id))
+                .map((e) => `#${e.id} ${e.message.slice(0, 90)}`);
+        const otherIds = () => raised.map((e) => e.id).filter((id) => !LEGACY_FILTER_WARNING_IDS.includes(id));
 
-    test.each(ALL.map((entry) => [entry.name, entry] as const))('%s', async (_name, entry) => {
-        const unset = await run(entry, undefined);
-        const handlers = await run(entry, true);
-        const legacy = await run(entry, false);
+        beforeAll(() => {
+            setupAgTestIds();
+            installFilterLayoutMock();
+        });
 
-        report.push(
-            [
-                `${entry.name}`,
-                `  unset   warn=${JSON.stringify(unset.ids)} outcome=${unset.outcome}`,
-                `  true    warn=${JSON.stringify(handlers.ids)} outcome=${handlers.outcome}`,
-                `  false   warn=${JSON.stringify(legacy.ids)} outcome=${legacy.outcome}`,
-                unset.other.length ? `  OTHER unset: ${unset.other.join(' | ')}` : '',
-                handlers.other.length ? `  OTHER true: ${handlers.other.join(' | ')}` : '',
-            ]
-                .filter(Boolean)
-                .join('\n')
-        );
+        afterAll(() => uninstallFilterLayoutMock());
 
-        expect(unset.ids, 'warnings with enableFilterHandlers unset').toEqual(entry.warn);
-        expect(handlers.ids, 'warnings with enableFilterHandlers: true').toEqual([]);
-        expect(legacy.ids, 'warnings with enableFilterHandlers: false').toEqual([348]);
-        if (entry.existingWarn) {
-            expect(unset.otherIds, 'the grid already warns why this fails without filter handlers').toContain(
-                entry.existingWarn
+        beforeEach(() => {
+            gridsManager.reset();
+            _resetValidationLogging();
+            _doOnce._set.clear();
+            enableDevValidations({ throwOn: [], showOverlayOn: [] });
+            vi.spyOn(console, 'warn').mockImplementation(() => {});
+            vi.spyOn(console, 'error').mockImplementation(() => {});
+            raised = [];
+        });
+
+        afterEach(() => {
+            gridsManager.reset();
+            vi.restoreAllMocks();
+        });
+
+        afterAll(() => {
+            console.log(`\nMATRIX REPORT\n${report.join('\n')}`);
+        });
+
+        const run = async (entry: Entry, enableFilterHandlers: boolean | undefined) => {
+            raised = [];
+            const api = await gridsManager.createGridAndWait(`grid-${String(enableFilterHandlers)}`, {
+                rowData,
+                onIssueRaised,
+                ...entry.options,
+                ...(enableFilterHandlers === undefined ? {} : { enableFilterHandlers }),
+            });
+            let outcome: unknown;
+            try {
+                if (entry.act) {
+                    outcome = await entry.act(api);
+                } else {
+                    const colId = entry.colId ?? 'name';
+                    await api.setColumnFilterModel(colId, entry.model);
+                    outcome = [api.getDisplayedRowCount(), api.getColumnFilterModel(colId)];
+                }
+            } catch (e) {
+                outcome = `THROWS ${(e as Error).message.slice(0, 120)}`;
+            }
+            const result = {
+                ids: legacyIds(),
+                other: otherWarnings(),
+                otherIds: otherIds(),
+                outcome: JSON.stringify(outcome),
+            };
+            gridsManager.reset();
+            return result;
+        };
+
+        test.each(entries.map((entry) => [entry.name, entry] as const))('%s', async (_name, entry) => {
+            const unset = await run(entry, undefined);
+            const handlers = await run(entry, true);
+            const legacy = await run(entry, false);
+
+            report.push(
+                [
+                    `${entry.name}`,
+                    `  unset   warn=${JSON.stringify(unset.ids)} outcome=${unset.outcome}`,
+                    `  true    warn=${JSON.stringify(handlers.ids)} outcome=${handlers.outcome}`,
+                    `  false   warn=${JSON.stringify(legacy.ids)} outcome=${legacy.outcome}`,
+                    unset.other.length ? `  OTHER unset: ${unset.other.join(' | ')}` : '',
+                    handlers.other.length ? `  OTHER true: ${handlers.other.join(' | ')}` : '',
+                ]
+                    .filter(Boolean)
+                    .join('\n')
             );
-        } else if (entry.warn.length === 0) {
-            expect(unset.outcome, 'the probe must run, not throw').not.toMatch(/THROWS/);
-            expect(unset.outcome, 'unwarned, so the same with enableFilterHandlers unset and true').toBe(
-                handlers.outcome
-            );
-        }
-        expect(consoleWarnSpy).toBeDefined();
+
+            expect(unset.ids, 'warnings with enableFilterHandlers unset').toEqual(entry.warn);
+            expect(handlers.ids, 'warnings with enableFilterHandlers: true').toEqual([]);
+            expect(legacy.ids, 'warnings with enableFilterHandlers: false').toEqual([348]);
+            if (entry.existingWarn) {
+                expect(unset.otherIds, 'the grid already warns why this fails without filter handlers').toContain(
+                    entry.existingWarn
+                );
+            } else if (entry.warn.length === 0) {
+                expect(unset.outcome, 'the probe must run, not throw').not.toMatch(/THROWS/);
+                expect(unset.outcome, 'unwarned, so the same with enableFilterHandlers unset and true').toBe(
+                    handlers.outcome
+                );
+            }
+        });
     });
-});
+}

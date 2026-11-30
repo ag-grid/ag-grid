@@ -207,7 +207,7 @@ export class CsrmExpansionService
         dispatch();
     }
 
-    private dispatchExpandedEvents() {
+    public dispatchExpandedEvents(): void {
         const { eventSvc, rowRenderer } = this.beans;
         const eventsToDispatch = this.events;
         const eventsLen = eventsToDispatch?.length;

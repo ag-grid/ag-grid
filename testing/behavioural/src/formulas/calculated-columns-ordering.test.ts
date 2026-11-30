@@ -293,6 +293,62 @@ describe('calculated columns - display ordering', () => {
         `);
     });
 
+    test('a column added from a calculated column without a source and moved stays where it was moved when another column is added', async () => {
+        const api = createGrid('calc-chain-without-source-moved', {
+            rowData: [{ id: 'r1', a: 1, b: 2 }],
+            columnDefs: [{ field: 'a' }, { field: 'b' }],
+        });
+        const c1 = await addViaDialog(api, 'b', '[a]');
+        const c2 = await addViaDialog(api, c1, '[a]');
+        // removing c1 leaves c2 with no source, so c3 added from c2 starts a chain with no column under it
+        await removeViaMenu(api, c1);
+        const c3 = await addViaDialog(api, c2, '[a] + 1');
+        expect(order(api)).toEqual(['a', 'b', c2, c3]);
+
+        api.moveColumns([c3], 0);
+        expect(order(api)).toEqual([c3, 'a', 'b', c2]);
+
+        const c4 = await addViaDialog(api, 'a', '[a] + 2');
+        expect(order(api)).toEqual([c3, 'a', c4, 'b', c2]);
+    });
+
+    test('calculated columns whose saved groups make each the source of the other stay in the grid: in place when another column is added, last when the order is reset', async () => {
+        const columnDefs: ColGroupDef[] = [
+            { groupId: 'g1', headerName: 'G1', children: [{ field: 'a' }] },
+            { groupId: 'g2', headerName: 'G2', children: [{ field: 'c' }, { field: 'd' }] },
+        ];
+        const api = createGrid('calc-source-cycle', {
+            rowData: [{ id: 'r1', a: 1, c: 2, d: 3, e: 4 }],
+            columnDefs: [...columnDefs, { field: 'e' }],
+        });
+        const x1 = await addViaDialog(api, 'a', '[a] + 1');
+        const x2 = await addViaDialog(api, x1, '[a] + 2');
+        const x3 = await addViaDialog(api, 'e', '[a] + 3');
+        const saved = (colId: string, parentGroupId: string | null, value: string) => ({
+            colId,
+            created: true,
+            parentGroupId,
+            properties: [{ property: 'calculatedExpression' as const, value }],
+        });
+        // x2 joins g2 after d; then x1 joins g2, whose last column is x2, while x2 joins g1, whose last is x1
+        api.setState({
+            userColumns: [saved(x1, 'g1', '[a] + 1'), saved(x2, 'g2', '[a] + 2'), saved(x3, null, '[a] + 3')],
+        });
+        await waitFor(() => expect(api.getColumn(x2)!.getParent()!.getGroupId()).toBe('g2'));
+        api.setState({
+            userColumns: [saved(x1, 'g2', '[a] + 1'), saved(x2, 'g1', '[a] + 2'), saved(x3, null, '[a] + 3')],
+        });
+        await waitFor(() => expect(api.getColumn(x2)!.getParent()!.getGroupId()).not.toBe('g2'));
+        const placed = ['a', x1, x2, 'c', 'd', 'e', x3];
+        expect(order(api)).toEqual(placed);
+
+        const x4 = await addViaDialog(api, 'c', '[a] + 4');
+        expect(order(api)).toEqual(['a', x1, x2, 'c', x4, 'd', 'e', x3]);
+
+        api.setPivotResultColumns([{ colId: 'pivotResult', field: 'a' }]);
+        expect(order(api)).toEqual(['a', 'c', x4, 'd', 'e', x3, x1, x2]);
+    });
+
     test('addCalculatedColumn appends after a manual reorder, preserving the reorder', async () => {
         const api = createGrid('api-append-after-move', {
             rowData: [{ id: 'r1', a: 1, b: 2, c: 3 }],
@@ -889,30 +945,22 @@ describe('calculated columns - display ordering', () => {
         expect(order(api).at(-1)).toBe(x1);
     });
 
-    test('a column added from the auto group column keeps its place across rebuilds while the auto group column is gone', async () => {
-        const api = createGrid('dialog-autogroup-anchor-group-column-gone', {
-            rowData: [{ id: 'r1', g: 'EMEA', revenue: 10, cost: 3 }],
-            columnTypes: { t: { rowGroup: true } },
-            columnDefs: [
-                { field: 'g', type: 't', hide: true },
-                { field: 'revenue', headerName: 'Revenue', aggFunc: 'sum' },
-                { field: 'cost', headerName: 'Cost', aggFunc: 'sum' },
-            ],
+    test('a column the user moved is put back next to its source by a column state restore after resetColumnState, and a column added from a neighbour lands beside it', async () => {
+        const api = createGrid('moved-column-state-restore-after-reset', {
+            rowData: [{ id: 'r1', a: 1, b: 2, c: 3 }],
+            columnDefs: [{ field: 'a' }, { field: 'b' }, { field: 'c' }],
         });
-        await waitFor(() => expect(order(api)).toContain('ag-Grid-AutoColumn'));
-        const added = await addViaDialog(api, 'ag-Grid-AutoColumn', '[Revenue] - [Cost]');
+        const x1 = await addViaDialog(api, 'a', '[a] + 1');
+        api.moveColumns([x1], 3);
+        expect(order(api)).toEqual(['a', 'b', 'c', x1]);
+        const saved = api.getColumnState();
 
-        api.setGridOption('columnTypes', { t: { rowGroup: false } });
-        await waitFor(() => expect(order(api)).not.toContain('ag-Grid-AutoColumn'));
-        const goneOrder = order(api);
-        expect(goneOrder).toContain(added);
+        api.resetColumnState();
+        api.applyColumnState({ state: saved });
+        expect(order(api)).toEqual(['a', x1, 'b', 'c']);
 
-        api.setGridOption('columnTypes', { t: { rowGroup: false, width: 98 } });
-        await nextAnimationFrame();
-        expect(order(api)).toEqual(goneOrder);
-
-        api.setGridOption('columnTypes', { t: { rowGroup: true } });
-        await waitFor(() => expect(order(api)).toContain('ag-Grid-AutoColumn'));
+        const x2 = await addViaDialog(api, 'b', '[a] + 2');
+        expect(order(api)).toEqual(['a', x1, 'b', x2, 'c']);
     });
 
     test('a columnTypes change ungrouping and regrouping the source keeps a calculated column where the user moved it, with or without maintainColumnOrder', async () => {
@@ -1253,6 +1301,25 @@ describe('calculated columns - display ordering', () => {
             `);
     });
 
+    test('removing a declared calc col keeps the column added from it in place, also when another column is added', async () => {
+        const api = createGrid('dialog-anchor-static-removed', {
+            rowData: [{ id: 'r1', revenue: 10, cost: 3 }],
+            columnDefs: [
+                { field: 'revenue', headerName: 'Revenue' },
+                { colId: 'profit', calculatedExpression: '[revenue] - [cost]', cellDataType: 'number' },
+                { field: 'cost', headerName: 'Cost' },
+            ],
+        });
+        const added = await addViaDialog(api, 'profit', '[Revenue] - [Cost]');
+        expect(order(api)).toEqual(['revenue', 'profit', added, 'cost']);
+
+        await removeViaMenu(api, 'profit');
+        await waitFor(() => expect(order(api)).toEqual(['revenue', added, 'cost']));
+
+        const next = await addViaDialog(api, 'revenue', '[Revenue] + 1');
+        expect(order(api)).toEqual(['revenue', next, added, 'cost']);
+    });
+
     // === removal preserves the order of the remaining columns ====================================
 
     test('removing a dynamic calc col leaves the remaining order intact', async () => {
@@ -1382,5 +1449,31 @@ describe('calculated columns - display ordering', () => {
             ├── cost "Cost" width:200
             └── profit width:200 ƒ
         `);
+    });
+
+    test('a column added from the auto group column keeps its place across rebuilds while the auto group column is gone', async () => {
+        const api = createGrid('dialog-autogroup-anchor-group-column-gone', {
+            rowData: [{ id: 'r1', g: 'EMEA', revenue: 10, cost: 3 }],
+            columnTypes: { t: { rowGroup: true } },
+            columnDefs: [
+                { field: 'g', type: 't', hide: true },
+                { field: 'revenue', headerName: 'Revenue', aggFunc: 'sum' },
+                { field: 'cost', headerName: 'Cost', aggFunc: 'sum' },
+            ],
+        });
+        await waitFor(() => expect(order(api)).toContain('ag-Grid-AutoColumn'));
+        const added = await addViaDialog(api, 'ag-Grid-AutoColumn', '[Revenue] - [Cost]');
+
+        api.setGridOption('columnTypes', { t: { rowGroup: false } });
+        await waitFor(() => expect(order(api)).not.toContain('ag-Grid-AutoColumn'));
+        const goneOrder = order(api);
+        expect(goneOrder).toContain(added);
+
+        api.setGridOption('columnTypes', { t: { rowGroup: false, width: 98 } });
+        await nextAnimationFrame();
+        expect(order(api)).toEqual(goneOrder);
+
+        api.setGridOption('columnTypes', { t: { rowGroup: true } });
+        await waitFor(() => expect(order(api)).toContain('ag-Grid-AutoColumn'));
     });
 });

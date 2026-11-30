@@ -11,7 +11,15 @@ import {
     waitForNoLoadingRows,
 } from 'ag-test-utils';
 
-import type { AgColumn, ColDef, ColGroupDef, GridApi, IColumnStateUpdateStrategy } from 'ag-grid-community';
+import type {
+    AgColumn,
+    ColDef,
+    ColGroupDef,
+    DragItem,
+    GridApi,
+    GridDragSource,
+    IColumnStateUpdateStrategy,
+} from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     GridStateModule,
@@ -152,7 +160,27 @@ export async function createDeferredPivotModeGrid(): Promise<{
     };
 }
 
-export async function createDeferredNonPivotGrid(columnDefs: ColDef[] = baseColumnDefs): Promise<{
+export function createDeferredNonPivotGrid(columnDefs: ColDef[] = baseColumnDefs): Promise<{
+    gridApi: GridApi;
+    toolPanel: any;
+    toolPanelGui: HTMLElement;
+}> {
+    return createNonPivotGrid(columnDefs, true);
+}
+
+/** As {@link createDeferredNonPivotGrid}, with a panel that applies each change at once. */
+export function createImmediateNonPivotGrid(columnDefs: ColDef[]): Promise<{
+    gridApi: GridApi;
+    toolPanel: any;
+    toolPanelGui: HTMLElement;
+}> {
+    return createNonPivotGrid(columnDefs, false);
+}
+
+async function createNonPivotGrid(
+    columnDefs: ColDef[],
+    deferred: boolean
+): Promise<{
     gridApi: GridApi;
     toolPanel: any;
     toolPanelGui: HTMLElement;
@@ -168,7 +196,7 @@ export async function createDeferredNonPivotGrid(columnDefs: ColDef[] = baseColu
                     labelKey: 'columns',
                     iconKey: 'columns',
                     toolPanel: 'agColumnsToolPanel',
-                    toolPanelParams: { buttons: ['apply', 'cancel'] as const },
+                    toolPanelParams: deferred ? { buttons: ['apply', 'cancel'] as const } : {},
                 },
             ],
             defaultToolPanel: 'columns',
@@ -364,6 +392,12 @@ export function createPrimaryColumnComp(toolPanel: any, label: string): any {
     expect(rowIndex).toBeGreaterThanOrEqual(0);
 
     return listPanel['createComponentFromItem'](displayedColsList[rowIndex], document.createElement('div'));
+}
+
+/** The drag item the primary column's tool panel drag source builds when a drag starts. */
+export function getPrimaryColumnDragItem(toolPanel: any, label: string): DragItem {
+    const comp: { dragSource: GridDragSource } = createPrimaryColumnComp(toolPanel, label);
+    return comp.dragSource.getDragItem();
 }
 
 export function getUpdateStrategy(toolPanel: any): IColumnStateUpdateStrategy {

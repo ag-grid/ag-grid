@@ -5,7 +5,6 @@ import type {
     ColumnEventType,
     ColumnPanelItemDragStartEvent,
 } from 'ag-grid-community';
-import { isProvidedColumnGroup } from 'ag-grid-community';
 
 import type { VirtualListDragItem } from '../agStack/iVirtualListDragFeature';
 import type { ToolPanelColumnComp } from './toolPanelColumnComp';
@@ -17,13 +16,6 @@ export interface ToolPanelColumnMove {
     canMove(isUp: boolean): boolean;
     move(isUp: boolean): void;
 }
-
-export const getCurrentColumnsBeingMoved = (column: AgColumn | AgProvidedColumnGroup | null): AgColumn[] => {
-    if (isProvidedColumnGroup(column)) {
-        return column.getLeafColumns();
-    }
-    return column ? [column] : [];
-};
 
 const getMoveTargetIndex = (
     currentColumns: AgColumn[] | null,
