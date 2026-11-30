@@ -32,6 +32,15 @@ jobs:
     runs-on: ubuntu-latest
     environment: production
     steps:
+      # Anyone who can push a `release-*` tag picks its name, so reject anything but a
+      # release version before the job creates tokens or uses the name.
+      - name: Validate release tag
+        run: |
+          if [[ ! "$TAG_NAME" =~ ^release-[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Release tag must match release-X.Y.Z"
+            exit 1
+          fi
+
       - name: Authenticate with GitHub App
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
         id: app-token
@@ -48,11 +57,11 @@ jobs:
 
       - name: Fetch Refs
         run: |
-          git fetch origin --depth 1 ${{ github.ref_name }}
+          git fetch origin --depth 1 "$TAG_NAME"
 
       - name: Set Env
         run: |
-          RELEASE_VERSION=$(echo $TAG_NAME | sed 's/release-//')
+          RELEASE_VERSION=$(echo "$TAG_NAME" | sed 's/release-//')
           echo "RELEASE_VERSION=$RELEASE_VERSION" >> $GITHUB_ENV
 
       # No `registry-url` here: it writes an .npmrc referencing ${NODE_AUTH_TOKEN},
@@ -76,9 +85,12 @@ jobs:
         run: |
           NODE_ENV=production yarn nx pack:verify --prod --skip-nx-cache
 
+      # Runs the devDependency pinned in yarn.lock, rather than whatever version `npx` would
+      # fetch, because this job holds the npm publishing OIDC permission. Call the binary
+      # directly: under `yarn` it would pick up yarn's npm_execpath and fail to find npm.
       - name: Generate SBOM
         run: |
-          npx --yes @cyclonedx/cyclonedx-npm -o ./dist/artifacts/packages/sbom.json --ignore-npm-errors --omit dev --omit peer --omit optional
+          ./node_modules/.bin/cyclonedx-npm -o ./dist/artifacts/packages/sbom.json --ignore-npm-errors --omit dev --omit peer --omit optional
 
       # Ensure npm 11.5.1 or later is installed - required for OIDC
       # pinned to 11.10.1 due to https://github.com/npm/cli/issues/9151

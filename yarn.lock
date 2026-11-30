@@ -3812,6 +3812,51 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@cyclonedx/cyclonedx-library@npm:^10.4.0":
+  version: 10.5.1
+  resolution: "@cyclonedx/cyclonedx-library@npm:10.5.1"
+  peerDependencies:
+    ajv: ^8.12.0
+    ajv-formats: ^3.0.1
+    ajv-formats-draft2019: ^1.6.1
+    libxmljs2: ^0.35||^0.37
+    packageurl-js: "*"
+    spdx-expression-parse: "*"
+    xmlbuilder2: ^3.0.2||^4.0.0
+  peerDependenciesMeta:
+    ajv:
+      optional: true
+    ajv-formats:
+      optional: true
+    ajv-formats-draft2019:
+      optional: true
+    libxmljs2:
+      optional: true
+    packageurl-js:
+      optional: true
+    spdx-expression-parse:
+      optional: true
+    xmlbuilder2:
+      optional: true
+  checksum: 10c0/529ed27e0e10d9b100a6de4d503a3d1c00fc0d104c432d3ba1bf0b58bb3af7d0e0bef1b72fc5360c75cb7d93db722d5fae40de984bfa4d840ba56572a6332bbf
+  languageName: node
+  linkType: hard
+
+"@cyclonedx/cyclonedx-npm@npm:7.0.1":
+  version: 7.0.1
+  resolution: "@cyclonedx/cyclonedx-npm@npm:7.0.1"
+  dependencies:
+    "@cyclonedx/cyclonedx-library": "npm:^10.4.0"
+    commander: "npm:^14.0.0"
+    normalize-package-data: "npm:^7.0.0 || ^8.0.0"
+    packageurl-js: "npm:^2.0.1"
+    spdx-expression-parse: "npm:^3.0.1 || ^4.0.0"
+  bin:
+    cyclonedx-npm: bin/cyclonedx-npm-cli.js
+  checksum: 10c0/b8b0f1038e28a49e99ed5545d98631a1cff1a6b4561009f876d275c7ed1f3c2d9a8f9cc7896090bcfeabc7a306d3fbd1fc1b58d2fc65168b906544cc74e72658
+  languageName: node
+  linkType: hard
+
 "@dash0/sdk-web@npm:^0.28.3":
   version: 0.28.3
   resolution: "@dash0/sdk-web@npm:0.28.3"
@@ -13907,6 +13952,7 @@ __metadata:
   dependencies:
     "@axe-core/cli": "npm:^4.13.0"
     "@axe-core/playwright": "npm:^4.14.0"
+    "@cyclonedx/cyclonedx-npm": "npm:7.0.1"
     "@eslint/js": "npm:^10.0.1"
     "@lavamoat/allow-scripts": "npm:^5.1.0"
     "@modelcontextprotocol/server-sequential-thinking": "npm:^2.0.0"
@@ -25101,6 +25147,17 @@ __metadata:
   languageName: node
   linkType: hard
 
+"normalize-package-data@npm:^7.0.0 || ^8.0.0":
+  version: 8.0.0
+  resolution: "normalize-package-data@npm:8.0.0"
+  dependencies:
+    hosted-git-info: "npm:^9.0.0"
+    semver: "npm:^7.3.5"
+    validate-npm-package-license: "npm:^3.0.4"
+  checksum: 10c0/abd9d85912d6435979a5779d30e54b7725a6271e36186f284d00b33886a584d738ca7c2d2569e7f7e1be9cc72d90c1485d58562f546163b49edb87ea30804acf
+  languageName: node
+  linkType: hard
+
 "normalize-path@npm:^3.0.0, normalize-path@npm:~3.0.0":
   version: 3.0.0
   resolution: "normalize-path@npm:3.0.0"
@@ -26110,6 +26167,13 @@ __metadata:
   version: 1.9.0
   resolution: "package-manager-detector@npm:1.9.0"
   checksum: 10c0/c901b08e9d284e9b517d27be1783fc279f3e814fac9de4c30441129a3a4b1475b16314ff95b98268daf49e20d5076478c50bc7b1b3ff8a591eb39f03f02dbb16
+  languageName: node
+  linkType: hard
+
+"packageurl-js@npm:^2.0.1":
+  version: 2.0.1
+  resolution: "packageurl-js@npm:2.0.1"
+  checksum: 10c0/8a45bc925243bea0fd7f027b54bf7c363ab70dae2b01676d67856eb788352d7344f38b86c8cfa510410220c6848dc57bc152146bf6518fb06c272d3dbe003b55
   languageName: node
   linkType: hard
 
@@ -30128,7 +30192,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"spdx-expression-parse@npm:^4.0.0":
+"spdx-expression-parse@npm:^3.0.1 || ^4.0.0, spdx-expression-parse@npm:^4.0.0":
   version: 4.0.0
   resolution: "spdx-expression-parse@npm:4.0.0"
   dependencies:
@@ -32644,7 +32708,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"validate-npm-package-license@npm:^3.0.1":
+"validate-npm-package-license@npm:^3.0.1, validate-npm-package-license@npm:^3.0.4":
   version: 3.0.4
   resolution: "validate-npm-package-license@npm:3.0.4"
   dependencies:
