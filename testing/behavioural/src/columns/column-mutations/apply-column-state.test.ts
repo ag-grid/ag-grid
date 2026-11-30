@@ -4,8 +4,14 @@
  */
 import { ALL_SEVERITIES, GridColumns, GridRows, TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
 
-import type { ColDef, Column, GridApi } from 'ag-grid-community';
-import { ClientSideRowModelModule, RowSelectionModule, enableDevValidations } from 'ag-grid-community';
+import type { ColDef, Column, DataTypeDefinitions, GridApi } from 'ag-grid-community';
+import {
+    ClientSideRowModelModule,
+    ColumnAutoSizeModule,
+    RowSelectionModule,
+    ValidationModule,
+    enableDevValidations,
+} from 'ag-grid-community';
 import { PivotModule, RowGroupingModule, RowNumbersModule, TreeDataModule } from 'ag-grid-enterprise';
 
 // Listening to a deprecated event raises deprecation #306, which the global throw-on-validation setup would throw on.
@@ -1186,6 +1192,36 @@ describe('Column Mutations - applyColumnState', () => {
             `);
         });
 
+        test('inferred pivot cols are threaded into the existing pivot order, and a pivot applied before inference stays', async () => {
+            const dataTypeDefinitions: DataTypeDefinitions = {
+                pivotNumber: {
+                    baseDataType: 'number',
+                    extendsDataType: 'number',
+                    columnTypes: ['pivotableNumber'],
+                    dataTypeMatcher: (value) => typeof value === 'number',
+                },
+            };
+            const pivotIds = (api: GridApi) => api.getPivotColumns().map((c: Column) => c.getColId());
+
+            const api = gridsManager.createGrid('restoreColumnOrder_pivot_inference', {
+                columnTypes: { pivotableNumber: { pivot: true } },
+                dataTypeDefinitions,
+                columnDefs: [{ field: 'a' }, { field: 'x', pivot: true }, { field: 'c' }, { field: 's' }],
+            });
+            await asyncSetTimeout(0);
+            expect(pivotIds(api)).toEqual(['x']);
+
+            // `s` takes its pivot from the state applied before the rows arrive, `a` and `c` from their inferred type.
+            api.applyColumnState({ state: [{ colId: 's', pivot: true }] });
+            expect(pivotIds(api)).toEqual(['x', 's']);
+
+            api.setGridOption('rowData', [{ a: 1, x: 2, c: 3, s: 'text' }]);
+            await asyncSetTimeout(0);
+
+            expect(pivotIds(api)).toEqual(['a', 'x', 'c', 's']);
+            expect(api.getColumnState().map((s) => `${s.colId}:${s.pivotIndex}`)).toEqual(['a:0', 'x:1', 'c:2', 's:3']);
+        });
+
         test('a width applied before inference is kept over the width of the inferred column type, even at the current width', async () => {
             const api = gridsManager.createGrid('widthKeptOverInference', {
                 columnTypes: { narrow: { width: 80 } },
@@ -1256,6 +1292,139 @@ describe('Column Mutations - applyColumnState', () => {
             await asyncSetTimeout(0);
 
             expect(api.getColumnState().map((s) => `${s.colId}:${s.width}`)).toEqual(['a:200', 'b:150', 'f:650']);
+        });
+
+        test('a columnDefs update validates its definitions at once, also after rows came and went', async () => {
+            enableDevValidations({ showOverlayOn: [], suppress: [306] });
+            const consoleWarn = vitest.spyOn(console, 'warn').mockImplementation(() => {});
+            onTestFinished(() => consoleWarn.mockRestore());
+            const api = gridsManager.createGrid(
+                'validatedAfterRowsCleared',
+                { columnDefs: [{ field: 'b' }, { field: 'a' }] },
+                { modules: [ValidationModule] }
+            );
+            api.setGridOption('rowData', [{ a: 1, b: 2 }]);
+            await asyncSetTimeout(0);
+            api.setGridOption('rowData', []);
+            await asyncSetTimeout(0);
+
+            const issues: (number | string | undefined)[] = [];
+            api.addEventListener('issueRaised', (e) => issues.push(e.id));
+            const withUnknownProperty = { field: 'a', cellDataType: 'number', rowGroup: true, bogusProp: '1' };
+            api.setGridOption('columnDefs', [{ field: 'b' }, withUnknownProperty]);
+
+            // raised by the call itself, before any row arrives
+            expect(issues).toEqual([307, 310]);
+            expect(consoleWarn).toHaveBeenCalledTimes(issues.length);
+        });
+
+        test('a width set on a col is kept when a columnDefs update with the same initialWidth has it infer its data type again', async () => {
+            const api = gridsManager.createGrid('widthKeptOverReinference', {
+                columnDefs: [{ field: 'a', initialWidth: 100 }],
+                rowData: [{ a: 1 }],
+            });
+            await asyncSetTimeout(0);
+
+            api.setColumnWidths([{ key: 'a', newWidth: 300 }]);
+            api.setGridOption('rowData', []);
+            await asyncSetTimeout(0);
+            api.setGridOption('columnDefs', [{ field: 'a', initialWidth: 100 }]);
+            api.setGridOption('rowData', [{ a: 2 }]);
+            await asyncSetTimeout(0);
+
+            expect(api.getColumnState().map((s) => `${s.colId}:${s.width}`)).toEqual(['a:300']);
+        });
+
+        test('a width the app sets after the rows are cleared is kept over the type the next load infers', async () => {
+            const dataTypeDefinitions: DataTypeDefinitions = {
+                narrowNumber: {
+                    baseDataType: 'number',
+                    extendsDataType: 'number',
+                    columnTypes: ['narrow'],
+                    dataTypeMatcher: (value) => typeof value === 'number',
+                },
+            };
+            const api = gridsManager.createGrid('appWidthAfterRowsCleared', {
+                columnTypes: { narrow: { width: 80 } },
+                dataTypeDefinitions,
+                getRowId: (params) => String(params.data.id),
+                columnDefs: [{ field: 'a' }, { colId: 'b' }],
+                rowData: [{ id: 1, a: 1, b: 2 }],
+            });
+            await asyncSetTimeout(0);
+
+            api.setGridOption('rowData', []);
+            api.applyColumnState({ state: [{ colId: 'b', width: 300 }] });
+            api.setGridOption('columnDefs', [{ field: 'a' }, { colId: 'b', field: 'b' }]);
+            api.setGridOption('rowData', [{ id: 2, a: 3, b: 4 }]);
+            await asyncSetTimeout(0);
+
+            expect(api.getColumnState().map((s) => `${s.colId}:${s.width}`)).toEqual(['a:80', 'b:300']);
+        });
+
+        test('sizeColumnsToFit called while the columns wait for their data types fits them once inferred, on a later load too', async () => {
+            const api = gridsManager.createGrid(
+                'fitWaitsForInference',
+                {
+                    columnTypes: { narrow: { width: 80 } },
+                    dataTypeDefinitions: {
+                        narrowNumber: {
+                            baseDataType: 'number',
+                            extendsDataType: 'number',
+                            columnTypes: ['narrow'],
+                            dataTypeMatcher: (value) => typeof value === 'number',
+                        },
+                    },
+                    columnDefs: [{ field: 'a' }, { field: 'b' }],
+                },
+                { modules: [ColumnAutoSizeModule] }
+            );
+            await asyncSetTimeout(0);
+            const widths = () => api.getColumnState().map((s) => `${s.colId}:${s.width}`);
+
+            api.sizeColumnsToFit();
+            api.setGridOption('rowData', [{ a: 1, b: 2 }]);
+            await asyncSetTimeout(0);
+            expect(widths()).toEqual(['a:500', 'b:500']);
+
+            api.setGridOption('rowData', []);
+            api.setGridOption('columnDefs', [{ field: 'a' }, { field: 'b' }]);
+            await asyncSetTimeout(0);
+            api.sizeColumnsToFit();
+            api.setGridOption('rowData', [{ a: 3, b: 4 }]);
+            await asyncSetTimeout(0);
+            expect(widths()).toEqual(['a:500', 'b:500']);
+        });
+
+        test('a row group and a pivot the app removes before inference stay removed over the indexes the column definitions give', async () => {
+            const api = gridsManager.createGrid('groupPivotRemovedBeforeInference', {
+                columnTypes: { narrow: { width: 80 } },
+                dataTypeDefinitions: {
+                    narrowNumber: {
+                        baseDataType: 'number',
+                        extendsDataType: 'number',
+                        columnTypes: ['narrow'],
+                        dataTypeMatcher: (value) => typeof value === 'number',
+                    },
+                },
+                columnDefs: [{ field: 'g', rowGroupIndex: 0 }, { field: 'p', pivotIndex: 0 }, { field: 'n' }],
+            });
+            await asyncSetTimeout(0);
+
+            api.applyColumnState({
+                state: [
+                    { colId: 'g', rowGroup: false },
+                    { colId: 'p', pivot: false },
+                ],
+            });
+            api.setGridOption('rowData', [{ g: 1, p: 2, n: 3 }]);
+            await asyncSetTimeout(0);
+
+            expect({
+                rowGroup: api.getRowGroupColumns().map((c: Column) => c.getColId()),
+                pivot: api.getPivotColumns().map((c: Column) => c.getColId()),
+                widths: api.getColumnState().map((s) => `${s.colId}:${s.width}`),
+            }).toEqual({ rowGroup: [], pivot: [], widths: ['g:80', 'p:80', 'n:80'] });
         });
     });
 
@@ -1995,6 +2164,34 @@ describe('Column Mutations - applyColumnState', () => {
         });
     });
 
+    describe('saved state with flex and width restores a resized column', () => {
+        const rowData = [
+            { country: 'Ireland', sport: 'Swimming', gold: 1 },
+            { country: 'Spain', sport: 'Tennis', gold: 2 },
+        ];
+
+        test('a centre column with flex gets its flex and the width of the flex pass back, through applyColumnState', async () => {
+            const api = gridsManager.createGrid('centreFlexRestore', {
+                columnDefs: [{ field: 'country', flex: 1, width: 500 }, { field: 'sport' }, { field: 'gold' }],
+                rowData,
+            });
+            await asyncSetTimeout(0);
+
+            const flexedWidth = api.getColumn('country')!.getActualWidth();
+            const saved = api.getColumnState();
+            expect(api.getColumn('country')!.getFlex()).toBe(1);
+
+            api.setColumnWidths([{ key: 'country', newWidth: 120 }]);
+            expect(api.getColumn('country')!.getActualWidth()).toBe(120);
+
+            api.applyColumnState({ state: saved, applyOrder: true });
+            await asyncSetTimeout(0);
+
+            expect(api.getColumn('country')!.getFlex()).toBe(1);
+            expect(api.getColumn('country')!.getActualWidth()).toBe(flexedWidth);
+        });
+    });
+
     describe('applyColumnState width guard and null-field semantics', () => {
         test('width below minWidth is ignored; width >= minWidth is applied', async () => {
             const api = gridsManager.createGrid('widthGuard', {
@@ -2019,7 +2216,7 @@ describe('Column Mutations - applyColumnState', () => {
             `);
         });
 
-        test('width: null is a no-op; sortIndex: null clears the index', async () => {
+        test('width: null is a no-op; sortIndex: null removes the index, so the column ranks after the columns keeping one', async () => {
             const api = gridsManager.createGrid('nullFields', {
                 columnDefs: [{ colId: 'a' }, { colId: 'b' }],
             });
@@ -2034,16 +2231,12 @@ describe('Column Mutations - applyColumnState', () => {
             api.applyColumnState({ state: [{ colId: 'a', width: null }] });
             expect(api.getColumnState().find((s) => s.colId === 'a')!.width).toBe(150);
 
-            // sortIndex: null clears just the index, keeping the sort direction.
+            // sortIndex: null removes just the index, keeping the sort direction; a then takes the next free priority.
             api.applyColumnState({ state: [{ colId: 'a', sortIndex: null }] });
-            const aAfterIndexNull = api.getColumnState().find((s) => s.colId === 'a')!;
-            expect(aAfterIndexNull.sort).toBe('asc');
-            expect(aAfterIndexNull.sortIndex).toBeNull();
-            await new GridColumns(api, `null fields applied`).checkColumns(`
-                CENTER
-                ├── a width:150 sort:asc
-                └── b width:200 sort:asc sortIndex:1
-            `);
+            expect(api.getColumnState().map((s) => [s.colId, s.width, s.sort, s.sortIndex])).toEqual([
+                ['a', 150, 'asc', 2],
+                ['b', 200, 'asc', 1],
+            ]);
         });
     });
 
