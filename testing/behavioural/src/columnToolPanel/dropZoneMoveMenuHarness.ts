@@ -1,7 +1,7 @@
-import { findByRole, fireEvent, getByText } from '@testing-library/dom';
+import { findByRole, fireEvent, getByRole, getByText, waitFor } from '@testing-library/dom';
 import { TestGridsManager } from 'ag-test-utils';
 
-import type { Column, GridApi, GridOptions } from 'ag-grid-community';
+import type { Column, GridApi, GridOptions, Module } from 'ag-grid-community';
 import { LocaleModule, getGridElement } from 'ag-grid-community';
 import { ColumnsToolPanelModule, PivotModule, RowGroupingModule, RowGroupingPanelModule } from 'ag-grid-enterprise';
 
@@ -9,9 +9,9 @@ import { ColumnsToolPanelModule, PivotModule, RowGroupingModule, RowGroupingPane
 export type Zone = 'rowGroup' | 'pivot' | 'aggregation';
 
 /** Registers the suite hooks and returns its grids managers and grid builders. */
-export function setupDropZoneMoveMenuSuite() {
+export function setupDropZoneMoveMenuSuite(extraModules: Module[] = []) {
     const grids = new TestGridsManager({
-        modules: [ColumnsToolPanelModule, PivotModule, RowGroupingModule, RowGroupingPanelModule],
+        modules: [ColumnsToolPanelModule, PivotModule, RowGroupingModule, RowGroupingPanelModule, ...extraModules],
     });
     const headerGrids = new TestGridsManager({ modules: [RowGroupingModule, RowGroupingPanelModule, LocaleModule] });
 
@@ -78,10 +78,12 @@ export const panel = (api: GridApi, zone: Zone, horizontal = false) =>
     getGridElement(api)!.querySelector<HTMLElement>(
         `.ag-column-drop-${horizontal ? 'horizontal' : 'vertical'}.ag-column-drop-${zone.toLowerCase()}`
     )!;
+/** The chip of the column named `name`, whose label in the Values zone is wrapped in its agg func, e.g. `avg(B)`. */
 export const pill = (api: GridApi, zone: Zone, horizontal = false, name = 'B') =>
-    getByText(panel(api, zone, horizontal), zone === 'aggregation' ? `sum(${name})` : name).closest<HTMLElement>(
-        '.ag-column-drop-cell'
-    )!;
+    getByText(
+        panel(api, zone, horizontal),
+        zone === 'aggregation' ? new RegExp(`^\\w+\\(${name}\\)$`) : name
+    ).closest<HTMLElement>('.ag-column-drop-cell')!;
 
 /** The part of a drop zone panel that tests call directly. */
 interface DropZonePanel {
@@ -114,6 +116,26 @@ export const menuEntries = (menu: HTMLElement) =>
         el.classList.contains('ag-menu-separator') ? 'separator' : el.textContent!
     );
 
+/** Opens the submenu of the menu's item `name` as hovering it does, and returns the submenu. */
+export async function openSubMenu(menu: HTMLElement, name: string) {
+    const item = getByRole(menu, 'menuitem', { name });
+    item.dispatchEvent(new MouseEvent('mouseenter'));
+    return waitFor(() => {
+        expect(item.getAttribute('aria-expanded')).toBe('true');
+        const menus = Array.from(document.querySelectorAll<HTMLElement>('[role="menu"]'));
+        return menus[menus.length - 1];
+    });
+}
+
+/** The names of a submenu's radio items, each mapped to its `aria-checked`. */
+export const radioEntries = (subMenu: HTMLElement) =>
+    Object.fromEntries(
+        Array.from(subMenu.querySelectorAll('[role="menuitemradio"]'), (el) => [
+            el.textContent!,
+            el.getAttribute('aria-checked'),
+        ])
+    );
+
 /** The names of the menu's disabled items. */
 export const disabledEntries = (menu: HTMLElement) =>
     Array.from(menu.querySelectorAll('[role="menuitem"][aria-disabled="true"]'), (el) => el.textContent!);
@@ -127,6 +149,11 @@ const SORT_ENTRIES: Record<Zone, string[]> = {
     pivot: ['Sort Ascending', 'Sort Descending', 'Clear Sort'],
     aggregation: ['Sort Ascending', 'Sort Descending'],
 };
+const VALUE_ENTRIES: Record<Zone, string[]> = {
+    rowGroup: [],
+    pivot: [],
+    aggregation: ['Value Aggregation'],
+};
 const MOVE_TO_ENTRIES: Record<Zone, string[]> = {
     rowGroup: ['Move to Values'],
     pivot: ['Move to Row Groups', 'Move to Values'],
@@ -136,8 +163,24 @@ const MOVE_TO_ENTRIES: Record<Zone, string[]> = {
 export const moveLabels = (horizontal: boolean) =>
     horizontal ? ['Move Left', 'Move Right'] : ['Move Up', 'Move Down'];
 
-/** The default menu of a chip in the `create` fixture, optionally without its Move to items (as for a read-only chip). */
-export const defaultMenuEntries = (zone: Zone, horizontal = false, withMoveTo = true) =>
-    [SORT_ENTRIES[zone], withMoveTo ? MOVE_TO_ENTRIES[zone] : [], moveLabels(horizontal), ['Remove Field']]
+/**
+ * The default menu of a chip in the `create` fixture, optionally without its Move to items (as for a read-only chip),
+ * and with Show Values As for a Values chip whose column offers it.
+ */
+export const defaultMenuEntries = (zone: Zone, horizontal = false, withMoveTo = true, withShowValuesAs = false) =>
+    [
+        SORT_ENTRIES[zone],
+        withShowValuesAs ? [...VALUE_ENTRIES[zone], 'Show Values As'] : VALUE_ENTRIES[zone],
+        withMoveTo ? MOVE_TO_ENTRIES[zone] : [],
+        moveLabels(horizontal),
+        ['Remove Field'],
+    ]
         .filter((section) => section.length)
         .flatMap((section, index) => (index ? ['separator', ...section] : section));
+
+/** The disabled items of a read-only chip's default menu. */
+export const readOnlyDisabledEntries = (zone: Zone, horizontal = false) => [
+    ...VALUE_ENTRIES[zone],
+    ...moveLabels(horizontal),
+    'Remove Field',
+];
