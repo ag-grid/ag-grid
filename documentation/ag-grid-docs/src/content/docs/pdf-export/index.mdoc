@@ -19,7 +19,7 @@ api.exportDataAsPdf();
 
 Set `suppressPdfExport=true` to disable both `exportDataAsPdf()` and `getDataAsPdf()`.
 
-`exportDataAsPdf()` returns a Promise, see [Awaiting an Export](./csv-export/#awaiting-an-export). The grid also fires [Export Events](./csv-export/#export-events) when an export starts and ends.
+`exportDataAsPdf()` returns a Promise that resolves once the file download has been triggered, and rejects if the export fails.
 
 ## Default PDF Export
 

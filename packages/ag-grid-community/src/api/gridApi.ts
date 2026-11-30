@@ -1523,7 +1523,7 @@ export interface _CsvExportGridApi {
 
     /**
      * Downloads a CSV export of the grid's data.
-     * Returns a Promise that resolves once the download has been triggered, so it can be awaited before e.g. destroying the grid.
+     * Returns a Promise that resolves once the download has been triggered.
      * @agModule `CsvExportModule`
      */
     exportDataAsCsv(params?: CsvExportParams): Promise<void>;
@@ -1879,7 +1879,7 @@ export interface _ExcelExportGridApi {
 
     /**
      * Downloads an Excel export of the grid's data.
-     * Returns a Promise that resolves once the download has been triggered, so it can be awaited before e.g. destroying the grid.
+     * Returns a Promise that resolves once the download has been triggered.
      * @agModule `ExcelExportModule`
      */
     exportDataAsExcel(params?: ExcelExportParams): Promise<void>;
