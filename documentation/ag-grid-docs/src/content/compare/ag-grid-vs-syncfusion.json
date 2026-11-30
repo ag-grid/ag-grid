@@ -52,9 +52,9 @@
                         "competitor": {
                             "status": "yes",
                             "plan": "Grid SDK",
-                            "detail": "React, Angular, Vue, JavaScript and TypeScript; also Blazor, ASP.NET Core and MVC, .NET MAUI, WPF, WinForms, WinUI, UWP and Flutter",
-                            "sourceUrl": "https://help.syncfusion.com/grid-sdk/overview",
-                            "checkedOn": "2026-11-19"
+                            "detail": "React, Angular, Vue, JavaScript and TypeScript; also Blazor, ASP.NET Core and MVC, .NET MAUI, WPF, WinForms, WinUI, UWP and Flutter. Syncfusion's React grid uses a wrapper and sits outside React's component tree: each re-render re-applies its settings and data, and user edits bypass React state, so you have to keep the two in sync yourself",
+                            "sourceUrl": "https://github.com/syncfusion/ej2-react-ui-components/blob/18ae2247501b231c0b7a0638ff91f1573e5bd6b6/components/base/src/component-base.ts#L122-L133",
+                            "checkedOn": "2026-11-30"
                         }
                     },
                     {
@@ -845,6 +845,16 @@
             "claim": "Syncfusion's React Data Grid documents a recipe for natural-language filtering, sorting, grouping and paging with your own LLM, in which you build the prompt, a backend proxy and the code that applies the response.",
             "sourceUrl": "https://help.syncfusion.com/grid-sdk/react/data-grid/smart-grid/smart-grid",
             "checkedOn": "2026-11-24"
+        },
+        {
+            "claim": "Syncfusion's React GridComponent extends its framework-agnostic Grid class; React renders an empty element that the Syncfusion grid then builds its own DOM into.",
+            "sourceUrl": "https://github.com/syncfusion/ej2-react-ui-components/blob/18ae2247501b231c0b7a0638ff91f1573e5bd6b6/components/grids/src/grid/grid.component.tsx#L22-L53",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "Syncfusion grid edits on local data merge the new values into the row objects of the array passed in, in place, without updating React state.",
+            "sourceUrl": "https://github.com/syncfusion/ej2-javascript-ui-controls/blob/03de1a97556505c42f353cbd34a25673bd197c4b/controls/data/src/adaptors.ts#L510-L520",
+            "checkedOn": "2026-11-30"
         }
     ]
 }

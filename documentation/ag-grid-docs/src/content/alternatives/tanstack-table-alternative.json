@@ -28,7 +28,7 @@
     "whyProduct": [
         {
             "title": "One grid for every framework",
-            "body": "Official packages for React, Angular and Vue, plus plain JavaScript, with the same grid features in each."
+            "body": "Native React rendering, with packages for Angular, Vue and plain JavaScript, with the same grid features in each."
         },
         {
             "title": "Large datasets in the free version",
@@ -51,7 +51,11 @@
         "Integrated charts",
         "CSV export",
         "Excel (.xlsx) export",
-        "Accessibility"
+        "Accessibility",
+        "Advanced Filter",
+        "Tree data",
+        "Calculated columns",
+        "PDF export"
     ],
     "faq": [
         {
