@@ -1,4 +1,4 @@
-import { getByRole, getByText } from '@testing-library/dom';
+import { findByRole, getByRole } from '@testing-library/dom';
 import userEvent from '@testing-library/user-event';
 
 import type {
@@ -8,9 +8,10 @@ import type {
     GridApi,
 } from 'ag-grid-community';
 import { getGridElement } from 'ag-grid-community';
-import { ShowValuesAsModule } from 'ag-grid-enterprise';
+import { ColumnMenuModule, ShowValuesAsModule } from 'ag-grid-enterprise';
 
 import {
+    button,
     chips,
     defaultMenuEntries,
     disabledEntries,
@@ -23,8 +24,6 @@ import {
     setupDropZoneMoveMenuSuite,
 } from './dropZoneMoveMenuHarness';
 
-const button = (api: GridApi, label: string) =>
-    getByText(getGridElement(api)!.querySelector<HTMLElement>('.ag-column-panel-buttons')!, label) as HTMLButtonElement;
 const columnState = (api: GridApi, colId: string) => api.getColumnState().find((state) => state.colId === colId)!;
 const withShowValuesAs = { defaultColDef: { enableShowValuesAs: true } };
 
@@ -61,7 +60,7 @@ const scaledColDef: ColDef = {
 };
 
 describe('Values chip menu', () => {
-    const { create, createDeferred } = setupDropZoneMoveMenuSuite([ShowValuesAsModule]);
+    const { create, createDeferred } = setupDropZoneMoveMenuSuite([ShowValuesAsModule, ColumnMenuModule]);
 
     test('offers Value Aggregation with the allowed agg funcs and Show Values As, between the sort and Move to items', async () => {
         const api = await create('aggregation', {
@@ -265,6 +264,48 @@ describe('Values chip menu', () => {
             button(api, 'Apply').click();
             expect(order(api, 'aggregation')).toEqual(['a', 'c']);
             expect(api.getColumn('c')!.getAggFunc()).toBe('avg');
+        });
+
+        test('discards a staged Show Values As mode when the column menu changes the mode', async () => {
+            const api = await createDeferred('aggregation', withShowValuesAs);
+            await choose(api, 'Show Values As', '% of Grand Total');
+            expect(button(api, 'Apply').disabled).toBe(false);
+
+            api.showColumnMenu('b');
+            const columnMenu = await findByRole(getGridElement(api) as HTMLElement, 'menu');
+            await userEvent.click(
+                getByRole(await openSubMenu(columnMenu, 'Show Values As'), 'menuitemradio', {
+                    name: '% of Column Total',
+                })
+            );
+            expect(button(api, 'Apply').disabled).toBe(true);
+            expect(await checked(api, 'Show Values As')).toEqual(['% of Column Total']);
+            expect(columnState(api, 'b').showValuesAs).toBe('percentOfColumnTotal');
+        });
+
+        test('stages None over a live Show Values As mode until Apply', async () => {
+            const api = await createDeferred('aggregation', withShowValuesAs);
+            api.applyColumnState({ state: [{ colId: 'b', showValuesAs: 'percentOfGrandTotal' }] });
+            expect(button(api, 'Apply').disabled).toBe(true);
+
+            await choose(api, 'Show Values As', 'None');
+            expect(button(api, 'Apply').disabled).toBe(false);
+            expect(await checked(api, 'Show Values As')).toEqual(['None']);
+            expect(columnState(api, 'b').showValuesAs).toBe('percentOfGrandTotal');
+
+            button(api, 'Apply').click();
+            expect(columnState(api, 'b').showValuesAs).toBeNull();
+        });
+
+        test('hides Show Values As while the grid is in pivot mode, even with pivot mode turned off in the draft', async () => {
+            const api = await createDeferred('aggregation', { ...withShowValuesAs, pivotMode: true });
+            getGridElement(api)!.querySelector<HTMLInputElement>('.ag-pivot-mode-select input')!.click();
+            expect(button(api, 'Apply').disabled).toBe(false);
+            expect(api.isPivotMode()).toBe(true);
+
+            const entries = menuEntries(await open(api, 'aggregation'));
+            expect(entries).toContain('Value Aggregation');
+            expect(entries).not.toContain('Show Values As');
         });
     });
 });

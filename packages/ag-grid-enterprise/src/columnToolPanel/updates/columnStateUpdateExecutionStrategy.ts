@@ -692,7 +692,11 @@ class DeferredColumnStateUpdateStrategy implements ColumnStateConcreteUpdateStra
             eventType,
             seq,
         };
-        clearShowValuesAsPatches(this.state, (colId) => !draftColIds.has(colId));
+        clearDeferredFunctionPatches(
+            this.state,
+            'showValuesAs',
+            (colId, patch) => patch.showValuesAs != null && !draftColIds.has(colId)
+        );
     }
 
     public setColumnAggFunc(column: AgColumn, aggFunc: ColAggFunc, eventType: ColumnEventType): void {
@@ -718,7 +722,7 @@ class DeferredColumnStateUpdateStrategy implements ColumnStateConcreteUpdateStra
     public getColumnShowValuesAs(column: AgColumn): ShowValuesAs | null {
         const patch = this.state.columnState?.patches.get(column.colId);
         if (patch?.showValuesAs !== undefined) {
-            return this.beans.showValuesAsSvc ? normaliseShowValuesAs(patch.showValuesAs) : null;
+            return normaliseShowValuesAs(patch.showValuesAs);
         }
         return getLiveShowValuesAs(this.beans, column);
     }
@@ -1039,28 +1043,11 @@ function mergeColumnStatePatch(state: DeferredState, patch: ColumnState): void {
     const existing = columnState.patches.get(colId);
     columnState.patches.set(colId, existing ? { ...existing, ...patch } : patch);
     if (patch.aggFunc === null) {
-        clearShowValuesAsPatches(state, (patchColId) => patchColId === colId);
-    }
-}
-
-/** Column-state ops replay after the Values ops, so a drafted mode with a `defaultAggFunc` would re-add a column
- *  that left the Values draft. */
-function clearShowValuesAsPatches(state: DeferredState, isLeavingValues: (colId: string) => boolean): void {
-    const patches = state.columnState?.patches;
-    if (!patches?.size) {
-        return;
-    }
-    for (const [colId, patch] of patches) {
-        if (patch.showValuesAs == null || !isLeavingValues(colId)) {
-            continue;
-        }
-        const nextPatch = { ...patch };
-        delete nextPatch.showValuesAs;
-        if (Object.keys(nextPatch).length === 1) {
-            patches.delete(colId);
-        } else {
-            patches.set(colId, nextPatch);
-        }
+        clearDeferredFunctionPatches(
+            state,
+            'showValuesAs',
+            (patchColId, nextPatch) => patchColId === colId && nextPatch.showValuesAs != null
+        );
     }
 }
 
@@ -1087,14 +1074,20 @@ function getLiveShowValuesAs(beans: StrategyBeans, column: AgColumn): ShowValues
     return showValuesAsSvc ? normaliseShowValuesAs(showValuesAsSvc.toColState(column)) : null;
 }
 
-function clearDeferredFunctionPatches(state: DeferredState, patchKey: 'rowGroup' | 'pivot' | 'aggFunc'): void {
+/** A drafted mode with a `defaultAggFunc` would re-add a column that left the Values draft when the column-state op
+ *  replays, so callers clear `showValuesAs` from such columns. */
+function clearDeferredFunctionPatches(
+    state: DeferredState,
+    patchKey: 'rowGroup' | 'pivot' | 'aggFunc' | 'showValuesAs',
+    shouldClear?: (colId: string, patch: ColumnState) => boolean
+): void {
     const patches = state.columnState?.patches;
     if (!patches?.size) {
         return;
     }
 
     for (const [colId, patch] of patches) {
-        if (!(patchKey in patch)) {
+        if (!(patchKey in patch) || (shouldClear && !shouldClear(colId, patch))) {
             continue;
         }
 

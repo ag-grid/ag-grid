@@ -176,7 +176,9 @@ function getValueItems({ beans, column, zone, deferMode }: ChipMenuParams): Defa
     if (beans.aggFuncSvc && beans.valueColsSvc) {
         items.push('valueAggSubMenu');
     }
-    if (beans.showValuesAsSvc?.isMenuEligible(column) && !beans.columnStateUpdateStrategy.getPivotMode(deferMode)) {
+    // A mode set on the primary column does not reach the pivot result columns, live or after Apply.
+    const pivotMode = beans.colModel.pivotMode || beans.columnStateUpdateStrategy.getPivotMode(deferMode);
+    if (!pivotMode && beans.showValuesAsSvc?.isMenuEligible(column)) {
         items.push('showValuesAsSubMenu');
     }
     return items;

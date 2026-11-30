@@ -85,6 +85,10 @@ export const pill = (api: GridApi, zone: Zone, horizontal = false, name = 'B') =
         zone === 'aggregation' ? new RegExp(`^\\w+\\(${name}\\)$`) : name
     ).closest<HTMLElement>('.ag-column-drop-cell')!;
 
+/** The button labelled `label` at the foot of a deferred columns tool panel, e.g. Apply. */
+export const button = (api: GridApi, label: string) =>
+    getByText(getGridElement(api)!.querySelector<HTMLElement>('.ag-column-panel-buttons')!, label) as HTMLButtonElement;
+
 /** The part of a drop zone panel that tests call directly. */
 interface DropZonePanel {
     openChipMenu(column: Column | null): boolean;
