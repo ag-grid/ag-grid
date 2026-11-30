@@ -44,7 +44,7 @@ const gridOptions = {
 
 ### Debouncing
 
-The grid calls the handlers once the view has stopped moving for `debounceMs` milliseconds (default `50`), so rows scrolled past quickly are never subscribed. Raise it when each subscription is costly. Set it to `0` to subscribe while scrolling, and keep the handlers fast so scrolling doesn't lag.
+The grid calls the handlers once the view has stopped moving for `debounceMs` milliseconds (default `50`), so rows in a short flick are never subscribed. Raise it when each subscription is costly. Set it to `0` to call the handlers as soon as the view moves, then at most once every `throttleMs` while it keeps moving.
 
 ```{% frameworkTransform=true %}
 const gridOptions = {
@@ -54,14 +54,14 @@ const gridOptions = {
 };
 ```
 
-A slow, continuous scroll never stops for `debounceMs`, so no rows are subscribed until it ends. Set `throttleMs` to also call the handlers every `throttleMs` milliseconds while the view keeps moving. A final call is always made once the view stops.
+A slow, continuous scroll never stops for `debounceMs`, so the grid also calls the handlers every `throttleMs` milliseconds (default `250`) while the view keeps moving. A final call is always made once the view stops. Raise `throttleMs` to call the handlers less often during a scroll. Set it to `0` to subscribe rows only once the scroll ends.
 
 With `throttleMs` set, `debounceMs` still applies: a row that comes into view while the view is still is subscribed after `debounceMs`. Calls are never closer together than `throttleMs`, so when the handlers were called less than `throttleMs` ago, that call waits until `throttleMs` has passed since the last one.
 
 ```{% frameworkTransform=true %}
 const gridOptions = {
     viewSubscription: {
-        throttleMs: 250,
+        throttleMs: 500,
     },
 };
 ```

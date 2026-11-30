@@ -46,6 +46,7 @@ interface ViewEnds {
 }
 
 const DEFAULT_DEBOUNCE_MS = 50;
+const DEFAULT_THROTTLE_MS = 250;
 
 export class ViewSubscriptionService extends BeanStub implements NamedBean {
     beanName = 'viewSubSvc' as const;
@@ -214,7 +215,7 @@ export class ViewSubscriptionService extends BeanStub implements NamedBean {
 
     /**
      * Only a moving view pushes a pending debounce back, so a steady stream of data updates cannot starve it.
-     * With `throttleMs`, a pending flush never waits longer than `throttleMs`, and flushes are never closer together.
+     * With a positive `throttleMs`, a pending flush never waits longer than `throttleMs`, and flushes are never closer together.
      */
     private schedule(viewMoved = false): void {
         const sub = this.sub;
@@ -226,10 +227,10 @@ export class ViewSubscriptionService extends BeanStub implements NamedBean {
             sub.firstScheduleTime = now;
         }
         const options = this.getOptions();
-        const throttleMs = options?.throttleMs;
+        const throttleMs = options?.throttleMs ?? DEFAULT_THROTTLE_MS;
         const settledTime = now + (options?.debounceMs ?? DEFAULT_DEBOUNCE_MS);
         const dueTime =
-            throttleMs == null
+            throttleMs <= 0
                 ? settledTime
                 : Math.max(sub.lastFlushTime + throttleMs, Math.min(settledTime, sub.firstScheduleTime + throttleMs));
         clearTimeout(sub.timer);
