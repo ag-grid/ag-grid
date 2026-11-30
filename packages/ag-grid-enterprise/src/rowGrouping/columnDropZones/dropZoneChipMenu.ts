@@ -131,7 +131,7 @@ function getSortItems(params: ChipMenuParams): DefaultColumnDropZoneMenuItem[] {
     }
     // A pivot sort has no sort type, and clearing a sort works whatever its type.
     const directionItems: DefaultColumnDropZoneMenuItem[] =
-        zone === 'pivot' || _isSortTypeAvailable(column, 'default') ? ['sortAscending', 'sortDescending'] : [];
+        zone === 'pivot' || _isSortTypeAvailable(beans.gos, column, 'default') ? ['sortAscending', 'sortDescending'] : [];
     return sortDirection ? [...directionItems, 'sortUnSort'] : directionItems;
 }
 
