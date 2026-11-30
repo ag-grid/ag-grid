@@ -14,7 +14,6 @@ import type { BeanCollection } from '../context/context';
 import type { AgColumn } from '../entities/agColumn';
 import type {
     ColDef,
-    SortComparatorFn,
     SuppressKeyboardEventParams,
     ValueFormatterFunc,
     ValueFormatterParams,
@@ -300,7 +299,7 @@ export class DataTypeService extends BeanStub implements NamedBean {
             colDef.valueParser = dataTypeDefinition.valueParser;
         }
         if (!dataTypeDefinition.suppressDefaultProperties) {
-            this.setColDefPropertiesForBaseDataType(colDef, cellDataType, dataTypeDefinition);
+            this.setColDefPropertiesForBaseDataType(colDef, cellDataType, dataTypeDefinition, colId);
         }
         return dataTypeDefinition.columnTypes;
     }
@@ -597,7 +596,9 @@ export class DataTypeService extends BeanStub implements NamedBean {
         (args: {
             colDef: ColDef;
             cellDataType: string;
+            colModel: ColumnModel;
             dataTypeDefinition: (DataTypeDefinition | CoreDataTypeDefinition) & GroupSafeValueFormatter;
+            colId: string;
             formatValue: DataTypeFormatValueFunc;
             filterModuleBean: BeanCollection['filterManager'];
         }) => Partial<ColDef>
@@ -640,14 +641,24 @@ export class DataTypeService extends BeanStub implements NamedBean {
         dateTimeString(args) {
             return this.dateString(args);
         },
-        object({ formatValue }) {
+        object({ formatValue, colModel, colId }) {
             return {
                 cellEditorParams: {
                     useFormatter: true,
                 },
-                // `AgColumn` sets its own comparator, which stays the same when its colDef is rebuilt; `undefined`
-                // still replaces a `defaultColDef` comparator
-                comparator: undefined,
+                comparator: (a: any, b: any) => {
+                    const column = colModel.getNonPivotColById(colId);
+                    const colDef = column?.colDef;
+                    if (!column || !colDef) {
+                        return 0;
+                    }
+                    const valA = a == null ? '' : formatValue({ column, node: null, value: a });
+                    const valB = b == null ? '' : formatValue({ column, node: null, value: b });
+                    if (valA === valB) {
+                        return 0;
+                    }
+                    return valA > valB ? 1 : -1;
+                },
                 keyCreator: formatValue,
             };
         },
@@ -656,57 +667,19 @@ export class DataTypeService extends BeanStub implements NamedBean {
         },
     };
 
-    /**
-     * The comparator the column's cell data type provides (`bigint`, `object`), or `undefined`. A pivot result column
-     * shares its value column's comparator, as it copies the value column's colDef.
-     */
-    public getDataTypeComparator(column: AgColumn, colDef: ColDef): ColDef['comparator'] {
-        const cellDataType = colDef.cellDataType;
-        const definition = typeof cellDataType === 'string' ? this.dataTypeDefinitions[cellDataType] : undefined;
-        if (!definition || definition.suppressDefaultProperties) {
-            return undefined;
-        }
-        switch (definition.baseDataType) {
-            case 'bigint':
-                // the bigint filter's module provides no comparator, see `columnDefinitionPropsPerDataType`
-                return this.beans.filterManager ? undefined : BIGINT_COMPARATORS;
-            case 'object':
-                return this.getObjectComparator((colDef.pivotValueColumn as AgColumn | null | undefined) ?? column);
-            default:
-                return undefined;
-        }
-    }
-
-    /** Compares the column's object values by their formatted text. Created once per column. */
-    private getObjectComparator(column: AgColumn): SortComparatorFn {
-        const colId = column.colId;
-        return (column.objectComparator ??= (a: any, b: any) => {
-            // the column in the grid now, so a removed column's comparator orders every pair as equal
-            const current = this.colModel.getNonPivotColById(colId);
-            if (!current) {
-                return 0;
-            }
-            const formatValues = this.formatValueFuncs;
-            const formatValue = formatValues[current.colDef.cellDataType as string] ?? formatValues.object;
-            const valA = a == null ? '' : formatValue({ column: current, node: null, value: a });
-            const valB = b == null ? '' : formatValue({ column: current, node: null, value: b });
-            if (valA === valB) {
-                return 0;
-            }
-            return valA > valB ? 1 : -1;
-        });
-    }
-
     private setColDefPropertiesForBaseDataType(
         colDef: ColDef,
         cellDataType: string,
-        dataTypeDefinition: (DataTypeDefinition | CoreDataTypeDefinition) & GroupSafeValueFormatter
+        dataTypeDefinition: (DataTypeDefinition | CoreDataTypeDefinition) & GroupSafeValueFormatter,
+        colId: string
     ): void {
         const formatValue = this.formatValueFuncs[cellDataType];
         const partialColDef = this.columnDefinitionPropsPerDataType[dataTypeDefinition.baseDataType]({
             colDef,
             cellDataType,
+            colModel: this.colModel,
             dataTypeDefinition,
+            colId,
             formatValue,
             filterModuleBean: this.beans.filterManager,
         });
@@ -972,11 +945,22 @@ function doesColDefPropPreventInference(
     }
 }
 
-/** The `bigint` data type's comparators, to tell them from a user's. Columns get a copy, as merging edits it. */
-const BIGINT_COMPARATORS = {
-    default: bigintComparator,
-    absolute: bigintAbsoluteComparator,
-};
+/**
+ * Values that are not big integers (such as `NaN` or formula errors) are equal to each other and sort after all
+ * big integers, as `NaN` does with the default comparator.
+ */
+function compareBigInts(bigA: bigint | null, bigB: bigint | null): number {
+    if (bigA == null) {
+        return bigB == null ? 0 : 1;
+    }
+    if (bigB == null) {
+        return -1;
+    }
+    if (bigA === bigB) {
+        return 0;
+    }
+    return bigA > bigB ? 1 : -1;
+}
 
 function bigintComparator(valueA: any, valueB: any): number {
     if (valueA == null) {
@@ -987,13 +971,7 @@ function bigintComparator(valueA: any, valueB: any): number {
     }
     const bigA = _parseBigIntOrNull(valueA);
     const bigB = _parseBigIntOrNull(valueB);
-    if (bigA != null && bigB != null) {
-        if (bigA === bigB) {
-            return 0;
-        }
-        return bigA > bigB ? 1 : -1;
-    }
-    return 0;
+    return compareBigInts(bigA, bigB);
 }
 
 function bigintAbsoluteComparator(valueA: any, valueB: any): number {
@@ -1005,13 +983,7 @@ function bigintAbsoluteComparator(valueA: any, valueB: any): number {
     }
     const bigA = toAbsoluteBigInt(valueA);
     const bigB = toAbsoluteBigInt(valueB);
-    if (bigA != null && bigB != null) {
-        if (bigA === bigB) {
-            return 0;
-        }
-        return bigA > bigB ? 1 : -1;
-    }
-    return 0;
+    return compareBigInts(bigA, bigB);
 }
 
 function toAbsoluteBigInt(value: any): bigint | null {

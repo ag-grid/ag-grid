@@ -1087,7 +1087,7 @@ export interface ColDef<TData = any, TValue = any> extends AbstractColDef<TData,
      * - `'last'`: missing values are always last, in both directions, as in Excel.
      *
      * Missing values are equal to each other, so they keep their original order.
-     * Not used when a `comparator` is provided.
+     * With `'first'` or `'last'`, a `comparator` only compares values that are not missing.
      * @default 'inOrder'
      */
     sortMissingValues?: SortMissingValues;
