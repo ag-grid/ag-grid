@@ -174,6 +174,10 @@ export class HeaderRowComp extends Component {
         ctrl.setComp({
             setText: (text) => (eGui.textContent = text),
             setColIndex: (ariaColIndex) => _setAriaColIndex(eGui, ariaColIndex),
+            setPosition: (left, right) => {
+                eGui.style.left = left;
+                eGui.style.right = right;
+            },
         });
         return eGui;
     }

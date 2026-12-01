@@ -1,5 +1,12 @@
+import type { BeanCollection } from '../../context/context';
 import type { AgColumn } from '../../entities/agColumn';
 import type { AgColumnGroup } from '../../entities/agColumnGroup';
+import { _isDomLayout } from '../../gridOptionsUtils';
+import {
+    getAnchoredPosition,
+    getPrintLayoutOffset,
+    isRightAnchored,
+} from '../../rendering/features/horizontalPositionUtils';
 import type { HeaderCellCtrlInstanceId } from '../cells/abstractCell/abstractHeaderCellCtrl';
 import { _nextHeaderCellInstanceId } from '../cells/abstractCell/abstractHeaderCellCtrl';
 
@@ -7,6 +14,8 @@ import { _nextHeaderCellInstanceId } from '../cells/abstractCell/abstractHeaderC
 export interface IHeaderAriaCellComp {
     setText(text: string): void;
     setColIndex(ariaColIndex: number): void;
+    /** One of `left` and `right` is a length, the other empty. */
+    setPosition(left: string, right: string): void;
 }
 
 /**
@@ -23,7 +32,10 @@ export class HeaderAriaCellCtrl {
     private comp: IHeaderAriaCellComp | null = null;
     private text = '';
 
-    constructor(public readonly column: AgColumn) {
+    constructor(
+        public readonly column: AgColumn,
+        private readonly beans: BeanCollection
+    ) {
         this.instanceId = _nextHeaderCellInstanceId(column);
     }
 
@@ -31,7 +43,7 @@ export class HeaderAriaCellCtrl {
         this.comp = comp;
         if (comp) {
             comp.setText(this.text);
-            comp.setColIndex(this.column.ariaColIndex);
+            this.refresh();
         }
     }
 
@@ -42,7 +54,23 @@ export class HeaderAriaCellCtrl {
         }
     }
 
-    public refreshColIndex(): void {
-        this.comp?.setColIndex(this.column.ariaColIndex);
+    /** Places the cell at its column, as a screen reader scrolls the cell it reads into view. */
+    public refresh(): void {
+        const { comp, column, beans } = this;
+        if (!comp) {
+            return;
+        }
+        comp.setColIndex(column.ariaColIndex);
+        const { gos, visibleCols } = beans;
+        const lane = column.pinnedLane;
+        const width = column.getActualWidth();
+        const isPrintLayout = _isDomLayout(gos, 'print');
+        const isRtl = gos.get('enableRtl');
+        const offset = isPrintLayout ? getPrintLayoutOffset(column.left, lane, width, isRtl, visibleCols) : column.left;
+        if (offset != null) {
+            const rightAnchored = isRightAnchored(lane, isRtl, isPrintLayout);
+            const position = `${getAnchoredPosition(offset, width, rightAnchored, isRtl, visibleCols)}px`;
+            comp.setPosition(rightAnchored ? '' : position, rightAnchored ? position : '');
+        }
     }
 }

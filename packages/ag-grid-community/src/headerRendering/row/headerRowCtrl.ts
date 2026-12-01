@@ -195,9 +195,8 @@ export class HeaderRowCtrl extends BeanStub implements CompBeanOwner {
         this.onVirtualColumnsChanged(false, layoutChanged);
         if (layoutChanged) {
             this.refreshCellPositions();
-        }
-        for (const ariaCell of this.ariaCells.values()) {
-            ariaCell.refreshColIndex();
+        } else {
+            this.refreshAriaCells();
         }
         this.onRowHeightChanged();
     }
@@ -216,6 +215,13 @@ export class HeaderRowCtrl extends BeanStub implements CompBeanOwner {
         const allCtrls = this.allCtrls;
         for (let i = 0, len = allCtrls.length; i < len; ++i) {
             allCtrls[i].refreshPosition();
+        }
+        this.refreshAriaCells();
+    }
+
+    private refreshAriaCells(): void {
+        for (const ariaCell of this.ariaCells.values()) {
+            ariaCell.refresh();
         }
     }
 
@@ -409,7 +415,7 @@ export class HeaderRowCtrl extends BeanStub implements CompBeanOwner {
                 if (ariaCell?.column === col) {
                     oldAriaCells.delete(id);
                 } else {
-                    ariaCell = new HeaderAriaCellCtrl(col);
+                    ariaCell = new HeaderAriaCellCtrl(col, beans);
                 }
                 ariaCell.group = groupCtrl ? (group as AgColumnGroup) : null;
                 ariaCell.setText((groupCtrl as HeaderGroupCellCtrl | undefined)?.getDisplayName() ?? '');

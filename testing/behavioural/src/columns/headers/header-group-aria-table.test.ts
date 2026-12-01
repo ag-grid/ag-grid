@@ -302,6 +302,26 @@ describe('column group headers in the browser table model (AG-19436)', () => {
         }
     });
 
+    test('each hidden cell is placed at its own column, as a screen reader scrolls it into view', async () => {
+        const api = gridsManager.createGrid('placedAria', {
+            columnDefs: mixedColumnDefs(),
+            rowData: [{}],
+            rowNumbers: true,
+        });
+        const grid = getGridElement(api)!;
+        await waitFor(() => expect(grid.querySelector('.ag-header-aria-cell')).not.toBeNull());
+
+        const placement = (cell: HTMLElement) => ({ left: cell.style.left, right: cell.style.right });
+        const placed = Array.from(grid.querySelectorAll<HTMLElement>('.ag-header-aria-cell'), (cell) => {
+            const column = grid.querySelector<HTMLElement>(
+                `.ag-header-row-column [aria-colindex="${cell.getAttribute('aria-colindex')}"]`
+            )!;
+            return { cell: placement(cell), column: placement(column) };
+        });
+        expect(placed.length).toBeGreaterThan(5);
+        expect(placed.map(({ cell }) => cell)).toEqual(placed.map(({ column }) => column));
+    });
+
     test('renaming a group renames the hidden cells repeating its name', async () => {
         const api = gridsManager.createGrid('renameAria', {
             columnDefs: mixedColumnDefs(),
