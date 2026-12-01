@@ -449,7 +449,7 @@ describe('SSRM selection with a destroyed footer row node', () => {
         const api = await createGroupGrid();
         const grandTotal = api.getRowNode(GRAND_TOTAL_ROW_ID)!;
         expect(grandTotal.footer).toBe(true);
-        expect(grandTotal.primaryRow.id).toBeUndefined();
+        expect(grandTotal.primaryRow.id).toBe(ROOT_NODE_ID);
 
         api.setNodesSelected({ nodes: [api.getRowNode('ie-1')!], newValue: true, source: 'api' });
         const selectionState = JSON.stringify(api.getServerSideSelectionState());

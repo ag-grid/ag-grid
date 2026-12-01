@@ -937,7 +937,7 @@ describe('StateService - Grid State Management', () => {
                     └── medals "Medals" width:200
                 `);
             await new GridRows(api, `SSRM: getState captures rowGroupExpansion, setState restores it setup`).check(`
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 └── LEAF_GROUP collapsed id:rowIndex:0
             `);
 
@@ -953,7 +953,7 @@ describe('StateService - Grid State Management', () => {
                 api,
                 `SSRM: getState captures rowGroupExpansion, setState restores it after setRowNodeExpanded`
             ).check(`
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 ├─┬ GROUP-leafGroup id:ie ag-Grid-AutoColumn:"Ireland" country:"Ireland"
                 │ └── filler id:rowIndex:1
                 └── GROUP-leafGroup collapsed id:fr ag-Grid-AutoColumn:"France" country:"France"
@@ -973,7 +973,7 @@ describe('StateService - Grid State Management', () => {
                 api,
                 `SSRM: getState captures rowGroupExpansion, setState restores it after setRowNodeExpanded #2`
             ).check(`
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 ├── GROUP-leafGroup collapsed id:ie ag-Grid-AutoColumn:"Ireland" country:"Ireland"
                 └── GROUP-leafGroup collapsed id:fr ag-Grid-AutoColumn:"France" country:"France"
             `);
@@ -1027,7 +1027,7 @@ describe('StateService - Grid State Management', () => {
             await waitForNoLoadingRows(api);
 
             await new GridRows(api, `SSRM: setState re-displays the child rows of a restored expanded group`).check(`
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 ├─┬ GROUP-leafGroup id:ie ag-Grid-AutoColumn:"Ireland" country:"Ireland"
                 │ └── LEAF id:Ireland-leaf country:"Ireland" medals:5
                 └── GROUP-leafGroup collapsed id:fr ag-Grid-AutoColumn:"France" country:"France"
@@ -1068,7 +1068,7 @@ describe('StateService - Grid State Management', () => {
                 api,
                 `SSRM expandAll strategy: setState re-displays the child rows of a restored expanded group`
             ).check(`
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 ├─┬ GROUP-leafGroup id:ie ag-Grid-AutoColumn:"Ireland" country:"Ireland"
                 │ └── LEAF id:Ireland-leaf country:"Ireland" medals:5
                 └── GROUP-leafGroup collapsed id:fr ag-Grid-AutoColumn:"France" country:"France"
@@ -1091,7 +1091,7 @@ describe('StateService - Grid State Management', () => {
             await waitForNoLoadingRows(api);
 
             await new GridRows(api, `SSRM: setState expands a group that has never been expanded`).check(`
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 ├─┬ GROUP-leafGroup id:ie ag-Grid-AutoColumn:"Ireland" country:"Ireland"
                 │ └── LEAF id:Ireland-leaf country:"Ireland" medals:5
                 └── GROUP-leafGroup collapsed id:fr ag-Grid-AutoColumn:"France" country:"France"
@@ -1120,7 +1120,7 @@ describe('StateService - Grid State Management', () => {
 
             await new GridRows(api, `SSRM: setState re-displays children when purgeClosedRowNodes destroyed the store`)
                 .check(`
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 ├─┬ GROUP-leafGroup id:ie ag-Grid-AutoColumn:"Ireland" country:"Ireland"
                 │ └── LEAF id:Ireland-leaf country:"Ireland" medals:5
                 └── GROUP-leafGroup collapsed id:fr ag-Grid-AutoColumn:"France" country:"France"
@@ -1166,7 +1166,7 @@ describe('StateService - Grid State Management', () => {
                 api,
                 `SSRM expandAll strategy: getState captures RowGroupBulkExpansionState, setState  setup`
             ).check(`
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 └── LEAF_GROUP collapsed id:rowIndex:0
             `);
             await waitForNoLoadingRows(api);
@@ -1177,7 +1177,7 @@ describe('StateService - Grid State Management', () => {
                 api,
                 `SSRM expandAll strategy: getState captures RowGroupBulkExpansionState, setState  after expandAll`
             ).check(`
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 ├─┬ GROUP-leafGroup id:ie ag-Grid-AutoColumn:"Ireland" country:"Ireland"
                 │ └── filler id:rowIndex:1
                 └─┬ GROUP-leafGroup id:fr ag-Grid-AutoColumn:"France" country:"France"
@@ -1191,7 +1191,7 @@ describe('StateService - Grid State Management', () => {
                 api,
                 `SSRM expandAll strategy: getState captures RowGroupBulkExpansionState, setState  after setRowNodeExpanded`
             ).check(`
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 ├─┬ GROUP-leafGroup id:ie ag-Grid-AutoColumn:"Ireland" country:"Ireland"
                 │ └── LEAF id:Ireland-leaf country:"Ireland" medals:1
                 └── GROUP-leafGroup collapsed id:fr ag-Grid-AutoColumn:"France" country:"France"
@@ -1211,7 +1211,7 @@ describe('StateService - Grid State Management', () => {
                 api,
                 `SSRM expandAll strategy: getState captures RowGroupBulkExpansionState, setState  after collapseAll`
             ).check(`
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 ├── GROUP-leafGroup collapsed id:ie ag-Grid-AutoColumn:"Ireland" country:"Ireland"
                 └── GROUP-leafGroup collapsed id:fr ag-Grid-AutoColumn:"France" country:"France"
             `);
@@ -1305,7 +1305,7 @@ describe('StateService - Grid State Management', () => {
                 api,
                 `SSRM expandAll strategy: initialState with ssrmRowGroupExpansion restores on gri setup`
             ).check(`
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 └── LEAF_GROUP collapsed id:rowIndex:0
             `);
             await waitForNoLoadingRows(api);
@@ -1317,7 +1317,7 @@ describe('StateService - Grid State Management', () => {
                 api,
                 `SSRM expandAll strategy: initialState with ssrmRowGroupExpansion restores on gri final state`
             ).check(`
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 ├─┬ GROUP-leafGroup id:ie ag-Grid-AutoColumn:"Ireland" country:"Ireland"
                 │ └── LEAF id:Ireland-leaf country:"Ireland" medals:1
                 └── GROUP-leafGroup collapsed id:fr ag-Grid-AutoColumn:"France" country:"France"

@@ -88,7 +88,7 @@ describe('SSRM grouped initial row count (characterization)', () => {
         expect(requests).toEqual([{ groupKeys: [], rowGroupColIds: ['country'], range: [0, 100] }]);
 
         await new GridRows(api, 'grouped initial row count before root resolves').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF_GROUP collapsed id:rowIndex:0
             ├── LEAF_GROUP collapsed id:rowIndex:1
             ├── LEAF_GROUP collapsed id:rowIndex:2
@@ -142,7 +142,7 @@ describe('SSRM grouped initial row count (characterization)', () => {
         expect(countLoadingRows(api)).toBe(0);
 
         await new GridRows(api, 'grouped initial row count after root resolves').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── GROUP-leafGroup collapsed id:group-UK ag-Grid-AutoColumn:"UK" country:"UK"
             ├── GROUP-leafGroup collapsed id:group-US ag-Grid-AutoColumn:"US" country:"US"
             └── GROUP-leafGroup collapsed id:group-FR ag-Grid-AutoColumn:"FR" country:"FR"
@@ -232,7 +232,7 @@ describe('SSRM grouped initial row count (characterization)', () => {
         expect(countLoadingRows(api)).toBe(1);
 
         await new GridRows(api, 'grouped initial row count child level before resolve').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├─┬ GROUP-leafGroup id:group-UK ag-Grid-AutoColumn:"UK" country:"UK"
             │ └── filler id:rowIndex:1
             ├── GROUP-leafGroup collapsed id:group-US ag-Grid-AutoColumn:"US" country:"US"

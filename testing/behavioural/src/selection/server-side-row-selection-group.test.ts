@@ -57,7 +57,7 @@ describe('Row Selection Grid Options', () => {
                     └── date "Date" width:200
                 `);
                 await new GridRows(api, `checking a group row selects only that row setup`).check(`
-                    ROOT id:<no-id>
+                    ROOT id:ROOT_NODE_ID
                     ├── GROUP collapsed id:':{"country":"United States"}' ag-Grid-AutoColumn:"United States" country:"United States"
                     ├── GROUP collapsed id:':{"country":"Russia"}' ag-Grid-AutoColumn:"Russia" country:"Russia"
                     ├── GROUP collapsed id:':{"country":"Australia"}' ag-Grid-AutoColumn:"Australia" country:"Australia"
@@ -71,7 +71,7 @@ describe('Row Selection Grid Options', () => {
                 actions.toggleCheckboxByIndex(0);
                 assertSelectedRowsByIndex([0], api);
                 await new GridRows(api, `checking a group row selects only that row final state`).check(`
-                    ROOT id:<no-id>
+                    ROOT id:ROOT_NODE_ID
                     ├── GROUP selected collapsed id:':{"country":"United States"}' ag-Grid-AutoColumn:"United States" country:"United States"
                     ├── GROUP collapsed id:':{"country":"Russia"}' ag-Grid-AutoColumn:"Russia" country:"Russia"
                     ├── GROUP collapsed id:':{"country":"Australia"}' ag-Grid-AutoColumn:"Australia" country:"Australia"
@@ -130,7 +130,7 @@ describe('Row Selection Grid Options', () => {
                     api,
                     `clicking group row with _groupSelects = "descendants"_ enabled selects that row  final state`
                 ).check(`
-                    ROOT id:<no-id>
+                    ROOT id:ROOT_NODE_ID
                     ├─┬ GROUP id:':{"country":"United States"}' ag-Grid-AutoColumn:"United States" country:"United States"
                     │ ├── GROUP-leafGroup collapsed id:'United States:{"sport":"Swimming"}' ag-Grid-AutoColumn:"Swimming" sport:"Swimming"
                     │ └── GROUP-leafGroup collapsed id:'United States:{"sport":"Gymnastics"}' ag-Grid-AutoColumn:"Gymnastics" sport:"Gymnastics"
@@ -173,7 +173,7 @@ describe('Row Selection Grid Options', () => {
                     api,
                     `de/select group row with _groupSelects = "descendants"_ and _enableClickSelectio final state`
                 ).check(`
-                    ROOT id:<no-id>
+                    ROOT id:ROOT_NODE_ID
                     ├─┬ GROUP indeterminate id:':{"country":"United States"}' ag-Grid-AutoColumn:"United States" country:"United States"
                     │ ├── GROUP-leafGroup collapsed id:'United States:{"sport":"Swimming"}' ag-Grid-AutoColumn:"Swimming" sport:"Swimming"
                     │ └── GROUP-leafGroup selected collapsed id:'United States:{"sport":"Gymnastics"}' ag-Grid-AutoColumn:"Gymnastics" sport:"Gymnastics"
@@ -391,7 +391,7 @@ describe('Row Selection Grid Options', () => {
                     api,
                     `Cannot select group rows where _isRowSelectable_ returns false and _groupSelects setup`
                 ).check(`
-                    ROOT id:<no-id>
+                    ROOT id:ROOT_NODE_ID
                     ├── GROUP 🚫 collapsed id:':{"country":"United States"}' ag-Grid-AutoColumn:"United States" country:"United States"
                     ├── GROUP 🚫 collapsed id:':{"country":"Russia"}' ag-Grid-AutoColumn:"Russia" country:"Russia"
                     ├── GROUP 🚫 collapsed id:':{"country":"Australia"}' ag-Grid-AutoColumn:"Australia" country:"Australia"
@@ -418,7 +418,7 @@ describe('Row Selection Grid Options', () => {
                     api,
                     `Cannot select group rows where _isRowSelectable_ returns false and _groupSelects final state`
                 ).check(`
-                    ROOT id:<no-id>
+                    ROOT id:ROOT_NODE_ID
                     ├─┬ GROUP 🚫 id:':{"country":"United States"}' ag-Grid-AutoColumn:"United States" country:"United States"
                     │ ├── GROUP-leafGroup selected collapsed id:'United States:{"sport":"Swimming"}' ag-Grid-AutoColumn:"Swimming" sport:"Swimming"
                     │ └── GROUP-leafGroup 🚫 collapsed id:'United States:{"sport":"Gymnastics"}' ag-Grid-AutoColumn:"Gymnastics" sport:"Gymnastics"
@@ -450,7 +450,7 @@ describe('Row Selection Grid Options', () => {
                     api,
                     `Cannot select group rows where _isRowSelectable_ returns false and _groupSelects final state`
                 ).check(`
-                    ROOT id:<no-id>
+                    ROOT id:ROOT_NODE_ID
                     ├─┬ GROUP 🚫 id:':{"country":"United States"}' ag-Grid-AutoColumn:"United States" country:"United States"
                     │ ├── GROUP-leafGroup collapsed id:'United States:{"sport":"Swimming"}' ag-Grid-AutoColumn:"Swimming" sport:"Swimming"
                     │ └── GROUP-leafGroup 🚫 collapsed id:'United States:{"sport":"Gymnastics"}' ag-Grid-AutoColumn:"Gymnastics" sport:"Gymnastics"
@@ -685,7 +685,7 @@ describe('Row Selection Grid Options', () => {
                     api,
                     `Selection state does not change when _isRowSelectable_ changes after setGridOption rowSelection`
                 ).check(`
-                    ROOT id:<no-id>
+                    ROOT id:ROOT_NODE_ID
                     ├─┬ GROUP indeterminate 🚫 id:':{"country":"United States"}' ag-Grid-AutoColumn:"United States" country:"United States"
                     │ ├── GROUP-leafGroup selected 🚫 collapsed id:'United States:{"sport":"Swimming"}' ag-Grid-AutoColumn:"Swimming" sport:"Swimming"
                     │ └── GROUP-leafGroup collapsed id:'United States:{"sport":"Gymnastics"}' ag-Grid-AutoColumn:"Gymnastics" sport:"Gymnastics"
@@ -726,7 +726,7 @@ describe('Row Selection Grid Options', () => {
                 );
                 await new GridRows(api, `Selection when _enableSelectionWithoutKeys_ for defaultStrategy final state`)
                     .check(`
-                        ROOT id:<no-id>
+                        ROOT id:ROOT_NODE_ID
                         ├─┬ GROUP id:':{"country":"United States"}' ag-Grid-AutoColumn:"United States" country:"United States"
                         │ ├── GROUP-leafGroup selected collapsed id:'United States:{"sport":"Swimming"}' ag-Grid-AutoColumn:"Swimming" sport:"Swimming"
                         │ └── GROUP-leafGroup selected collapsed id:'United States:{"sport":"Gymnastics"}' ag-Grid-AutoColumn:"Gymnastics" sport:"Gymnastics"
@@ -785,7 +785,7 @@ describe('Row Selection Grid Options', () => {
                 assertSelectedRowsById([':{"country":"United States"}'], api);
                 await new GridRows(api, `selecting footer node selects sibling (i.e. group node) final state`).check(
                     `
-                        ROOT id:<no-id>
+                        ROOT id:ROOT_NODE_ID
                         ├─┬ GROUP selected id:':{"country":"United States"}' ag-Grid-AutoColumn:"United States" country:"United States"
                         │ ├── GROUP-leafGroup collapsed id:'United States:{"sport":"Swimming"}' ag-Grid-AutoColumn:"Swimming" sport:"Swimming"
                         │ ├── GROUP-leafGroup collapsed id:'United States:{"sport":"Gymnastics"}' ag-Grid-AutoColumn:"Gymnastics" sport:"Gymnastics"
@@ -827,7 +827,7 @@ describe('Row Selection Grid Options', () => {
                     api,
                     `selecting footer node selects sibling (i.e. group node) when _groupSelects = "de final state`
                 ).check(`
-                    ROOT id:<no-id>
+                    ROOT id:ROOT_NODE_ID
                     ├─┬ GROUP selected id:':{"country":"United States"}' ag-Grid-AutoColumn:"United States" country:"United States"
                     │ ├── GROUP-leafGroup selected collapsed id:'United States:{"sport":"Swimming"}' ag-Grid-AutoColumn:"Swimming" sport:"Swimming"
                     │ ├── GROUP-leafGroup selected collapsed id:'United States:{"sport":"Gymnastics"}' ag-Grid-AutoColumn:"Gymnastics" sport:"Gymnastics"

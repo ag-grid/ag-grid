@@ -262,7 +262,7 @@ describe('Row Selection Grid API', () => {
                         },
                     });
                     await new GridRows(api, `Prevented from selecting all rows via the API setup`).check(`
-                        ROOT id:<no-id>
+                        ROOT id:ROOT_NODE_ID
                         └── filler id:rowIndex:0
                     `);
 
@@ -273,7 +273,7 @@ describe('Row Selection Grid API', () => {
 
                     assertSelectedRowNodes([], api);
                     await new GridRows(api, `Prevented from selecting all rows via the API final state`).check(`
-                        ROOT id:<no-id>
+                        ROOT id:ROOT_NODE_ID
                         ├── LEAF id:football sport:"football"
                         ├── LEAF id:rugby sport:"rugby"
                         ├── LEAF id:tennis sport:"tennis"
@@ -308,7 +308,7 @@ describe('Row Selection Grid API', () => {
 
                     assertSelectedRowNodes(toSelect, api);
                     await new GridRows(api, `Select single row final state`).check(`
-                        ROOT id:<no-id>
+                        ROOT id:ROOT_NODE_ID
                         ├── LEAF id:football sport:"football"
                         ├── LEAF id:rugby sport:"rugby"
                         ├── LEAF id:tennis sport:"tennis"
@@ -343,7 +343,7 @@ describe('Row Selection Grid API', () => {
 
                     assertSelectedRowNodes([], api);
                     await new GridRows(api, `Cannot select multiple rows final state`).check(`
-                        ROOT id:<no-id>
+                        ROOT id:ROOT_NODE_ID
                         ├── LEAF id:football sport:"football"
                         ├── LEAF id:rugby sport:"rugby"
                         ├── LEAF id:tennis sport:"tennis"
@@ -471,7 +471,7 @@ describe('Row Selection Grid API', () => {
 
                     assertSelectedRowNodes(toSelect, api);
                     await new GridRows(api, `Select single row final state`).check(`
-                        ROOT id:<no-id>
+                        ROOT id:ROOT_NODE_ID
                         ├── LEAF id:football sport:"football"
                         ├── LEAF id:rugby sport:"rugby"
                         ├── LEAF id:tennis sport:"tennis"
@@ -504,7 +504,7 @@ describe('Row Selection Grid API', () => {
 
                     assertSelectedRowNodes(toSelect, api);
                     await new GridRows(api, `Can select multiple rows final state`).check(`
-                        ROOT id:<no-id>
+                        ROOT id:ROOT_NODE_ID
                         ├── LEAF id:football sport:"football"
                         ├── LEAF id:rugby sport:"rugby"
                         ├── LEAF selected id:tennis sport:"tennis"
@@ -539,7 +539,7 @@ describe('Row Selection Grid API', () => {
                     assertSelectedRowsByIndex([3, 4, 5], api);
                     await new GridRows(api, `API calls will update selection context for bulk selection final state`)
                         .check(`
-                            ROOT id:<no-id>
+                            ROOT id:ROOT_NODE_ID
                             ├── LEAF id:football sport:"football"
                             ├── LEAF id:rugby sport:"rugby"
                             ├── LEAF id:tennis sport:"tennis"
@@ -895,7 +895,7 @@ describe('Row Selection Grid API', () => {
                     api,
                     `selection state maintained after add transaction after applyServerSideTransaction`
                 ).check(`
-                    ROOT id:<no-id>
+                    ROOT id:ROOT_NODE_ID
                     ├── LEAF id:1 sport:"football"
                     ├── LEAF id:2 sport:"rugby"
                     ├── LEAF selected id:3 sport:"tennis"
@@ -932,7 +932,7 @@ describe('Row Selection Grid API', () => {
 
                 assertSelectedRowsByIndex([2, 4, 6], api);
                 await new GridRows(api, `selection state maintained after update transaction final state`).check(`
-                    ROOT id:<no-id>
+                    ROOT id:ROOT_NODE_ID
                     ├── LEAF id:1 sport:"football"
                     ├── LEAF id:2 sport:"rugby"
                     ├── LEAF selected id:3 sport:"tennis"
@@ -967,7 +967,7 @@ describe('Row Selection Grid API', () => {
                     api,
                     `selection state updated after remove transaction after applyServerSideTransaction`
                 ).check(`
-                    ROOT id:<no-id>
+                    ROOT id:ROOT_NODE_ID
                     ├── LEAF id:1 sport:"football"
                     ├── LEAF id:2 sport:"rugby"
                     ├── LEAF selected id:3 sport:"tennis"
@@ -1025,7 +1025,7 @@ describe('Row Selection Grid API', () => {
                     `);
                 await new GridRows(api, `group selection state updated after add and remove transaction setup`).check(
                     `
-                        ROOT id:<no-id>
+                        ROOT id:ROOT_NODE_ID
                         └── LEAF_GROUP collapsed id:rowIndex:0
                     `
                 );
@@ -1064,7 +1064,7 @@ describe('Row Selection Grid API', () => {
                     api,
                     `group selection state updated after add and remove transaction after applyServerSideTransaction`
                 ).check(`
-                    ROOT id:<no-id>
+                    ROOT id:ROOT_NODE_ID
                     ├─┬ GROUP-leafGroup selected id:':{"country":"United States"}' ag-Grid-AutoColumn:"United States" country:"United States"
                     │ ├── LEAF selected id:'United States:{"athlete":"Michael Phelps","age":23,"country":"United States","year":2008,"date":"24/08/2008","sport":"Swimming","gold":8,"silver":0,"bronze":0,"total":8}' ag-Grid-AutoColumn:"Michael Phelps" country:"United States" sport:"Swimming" age:23 year:2008 date:"24/08/2008"
                     │ ├── LEAF selected id:'United States:{"athlete":"Michael Phelps","age":19,"country":"United States","year":2004,"date":"29/08/2004","sport":"Swimming","gold":6,"silver":0,"bronze":2,"total":8}' ag-Grid-AutoColumn:"Michael Phelps" country:"United States" sport:"Swimming" age:19 year:2004 date:"29/08/2004"
@@ -1103,7 +1103,7 @@ describe('Row Selection Grid API', () => {
                     api,
                     `group selection state updated after add and remove transaction after applyServerSideTransaction #2`
                 ).check(`
-                    ROOT id:<no-id>
+                    ROOT id:ROOT_NODE_ID
                     ├─┬ GROUP-leafGroup selected id:':{"country":"United States"}' ag-Grid-AutoColumn:"United States" country:"United States"
                     │ ├── LEAF selected id:'United States:{"athlete":"Michael Phelps","age":23,"country":"United States","year":2008,"date":"24/08/2008","sport":"Swimming","gold":8,"silver":0,"bronze":0,"total":8}' ag-Grid-AutoColumn:"Michael Phelps" country:"United States" sport:"Swimming" age:23 year:2008 date:"24/08/2008"
                     │ ├── LEAF selected id:'United States:{"athlete":"Michael Phelps","age":19,"country":"United States","year":2004,"date":"29/08/2004","sport":"Swimming","gold":6,"silver":0,"bronze":2,"total":8}' ag-Grid-AutoColumn:"Michael Phelps" country:"United States" sport:"Swimming" age:19 year:2004 date:"29/08/2004"

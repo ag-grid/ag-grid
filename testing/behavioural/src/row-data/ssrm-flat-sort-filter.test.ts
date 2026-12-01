@@ -141,7 +141,7 @@ describe('SSRM flat sort/filter (characterization)', () => {
 
         // Rows re-render in server-sorted (name asc) order: Alpha, Bravo, Charlie, Delta, Echo.
         await new GridRows(api, 'flat sort name asc').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:3 id:3 name:"Alpha" category:"Y"
             ├── LEAF id:1 id:1 name:"Bravo" category:"Y"
             ├── LEAF id:4 id:4 name:"Charlie" category:"X"
@@ -175,7 +175,7 @@ describe('SSRM flat sort/filter (characterization)', () => {
 
         // Back to the datasource's natural (id) order after the sort is cleared.
         await new GridRows(api, 'flat sort cleared').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:0 id:0 name:"Delta" category:"X"
             ├── LEAF id:1 id:1 name:"Bravo" category:"Y"
             ├── LEAF id:2 id:2 name:"Echo" category:"X"
@@ -205,7 +205,7 @@ describe('SSRM flat sort/filter (characterization)', () => {
         // Only category X rows remain (ids 0, 2, 4), in the datasource's natural order.
         expect(api.getDisplayedRowCount()).toBe(3);
         await new GridRows(api, 'flat filter category X').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:0 id:0 name:"Delta" category:"X"
             ├── LEAF id:2 id:2 name:"Echo" category:"X"
             └── LEAF id:4 id:4 name:"Charlie" category:"X"
@@ -233,7 +233,7 @@ describe('SSRM flat sort/filter (characterization)', () => {
         // Category X rows sorted by name asc: Charlie, Delta, Echo.
         expect(api.getDisplayedRowCount()).toBe(3);
         await new GridRows(api, 'flat sort+filter combined').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:4 id:4 name:"Charlie" category:"X"
             ├── LEAF id:0 id:0 name:"Delta" category:"X"
             └── LEAF id:2 id:2 name:"Echo" category:"X"

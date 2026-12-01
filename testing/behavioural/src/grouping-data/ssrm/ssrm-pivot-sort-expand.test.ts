@@ -139,7 +139,7 @@ describe('SSRM pivot-mode sort and expand/collapse (characterization)', () => {
 
         // Groups re-render in the server-sorted order (ascending by 2004_gold => USA(2), Russia(4)).
         await new GridRows(api, '1. server-side sort on pivot value column').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── GROUP-leafGroup collapsed id:2 ag-Grid-AutoColumn:"USA" 2000_gold:1 2004_gold:2
             └── GROUP-leafGroup collapsed id:3 ag-Grid-AutoColumn:"Russia" 2000_gold:3 2004_gold:4
         `);
@@ -204,7 +204,7 @@ describe('SSRM pivot-mode sort and expand/collapse (characterization)', () => {
 
         // Two-level pivot groups: country groups are expandable (non-leaf); sport groups are leaf groups.
         await new GridRows(api, '2a. collapsed root groups').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── GROUP collapsed id:USA ag-Grid-AutoColumn:"USA" 2000_gold:6 2004_gold:2
             └── GROUP collapsed id:Russia ag-Grid-AutoColumn:"Russia" 2000_gold:4 2004_gold:0
         `);
@@ -222,7 +222,7 @@ describe('SSRM pivot-mode sort and expand/collapse (characterization)', () => {
         expect(expandRequest.pivotCols).toEqual(['year']);
 
         await new GridRows(api, '2b. USA expanded').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├─┬ GROUP id:USA ag-Grid-AutoColumn:"USA" 2000_gold:6 2004_gold:2
             │ ├── GROUP-leafGroup collapsed id:USA-Athletics ag-Grid-AutoColumn:"Athletics" 2000_gold:5 2004_gold:0
             │ └── GROUP-leafGroup collapsed id:USA-Swimming ag-Grid-AutoColumn:"Swimming" 2000_gold:1 2004_gold:2
@@ -249,7 +249,7 @@ describe('SSRM pivot-mode sort and expand/collapse (characterization)', () => {
         expect(reExpandRequest.groupKeys).toEqual(['USA']);
 
         await new GridRows(api, '2c. USA re-expanded after purge').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├─┬ GROUP id:USA ag-Grid-AutoColumn:"USA" 2000_gold:6 2004_gold:2
             │ ├── GROUP-leafGroup collapsed id:USA-Athletics ag-Grid-AutoColumn:"Athletics" 2000_gold:5 2004_gold:0
             │ └── GROUP-leafGroup collapsed id:USA-Swimming ag-Grid-AutoColumn:"Swimming" 2000_gold:1 2004_gold:2

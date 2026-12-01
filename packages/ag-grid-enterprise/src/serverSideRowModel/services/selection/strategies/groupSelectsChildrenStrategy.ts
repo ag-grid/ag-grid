@@ -36,7 +36,7 @@ export class GroupSelectsChildrenStrategy extends BeanStub implements ISelection
     private selectedState: SelectionState = { selectAllChildren: false, toggledNodes: new Map() };
     /**
      * The root has no route of its own, so its selection is held apart from the tree rather than keyed
-     * into it, where a data row carrying `ROOT_NODE_ID` would share the slot.
+     * into it, where it would share the slot of a top-level row's state.
      */
     private rootSelected = false;
 
@@ -196,7 +196,7 @@ export class GroupSelectsChildrenStrategy extends BeanStub implements ISelection
             }
             const node = nodes[0].primaryRow;
             // the resolved row is what selection acts on, so a request it cannot take is dropped, not cleared
-            if ((node.id === undefined && node.level !== -1) || (newValue && !node.selectable)) {
+            if (node.id === undefined || (newValue && !node.selectable)) {
                 return 0;
             }
             this.deselectAllRowNodes();
@@ -226,7 +226,7 @@ export class GroupSelectsChildrenStrategy extends BeanStub implements ISelection
         }
 
         this.removeRedundantState();
-        // the anchor is stored by row id, and the root has none
+        // the anchor is stored by row id, which a row still loading lacks
         const anchor = nodes.length === 1 && source === 'api' ? nodes[0].primaryRow : undefined;
         if (anchor?.id !== undefined) {
             this.selectionCtx.setRoot(anchor);

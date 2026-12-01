@@ -37,7 +37,7 @@ describe('Server Side Row Model Transactions', () => {
             └── value "Value" width:200
         `);
         await new GridRows(api, `repeated remove transaction does not remove unrelated rows setup`).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── filler id:rowIndex:0
         `);
 
@@ -87,7 +87,7 @@ describe('Server Side Row Model Transactions', () => {
             └── value "Value" width:200
         `);
         await new GridRows(api, `remove transaction honours supplied rowCount setup`).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── filler id:rowIndex:0
         `);
 
@@ -130,7 +130,7 @@ describe('Server Side Row Model Transactions', () => {
             `);
         await new GridRows(api, `removing cached and uncached rows marks non-contiguous rows for refresh setup`).check(
             `
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 └── filler id:rowIndex:0
             `
         );
@@ -176,7 +176,7 @@ describe('Server Side Row Model Transactions', () => {
             └── value "Value" width:200
         `);
         await new GridRows(api, `getRowNode does not throw when passed a numeric id setup`).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── filler id:rowIndex:0
         `);
         await waitForEvent('firstDataRendered', api);
@@ -185,7 +185,7 @@ describe('Server Side Row Model Transactions', () => {
         expect(api.getRowNode(1 as any)).toBeTruthy();
         expect(api.getRowNode(999 as any)).toBeUndefined();
         await new GridRows(api, `getRowNode does not throw when passed a numeric id final state`).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:1 value:"a"
             └── LEAF id:2 value:"b"
         `);
