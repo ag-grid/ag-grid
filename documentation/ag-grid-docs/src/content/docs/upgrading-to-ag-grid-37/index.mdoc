@@ -50,7 +50,7 @@ Grid tooltips now default to target anchoring, `top-start` placement, and an arr
 const gridOptions = {
     tooltipAnchor: 'pointer',
     tooltipPosition: 'bottom-start',
-    tooltipOffset: 6,
+    tooltipOffset: { vertical: 6, horizontal: 0 },
     theme: themeQuartz.withParams({ tooltipArrowSize: 0 }),
 };
 ```
@@ -61,12 +61,6 @@ This does not reproduce the exact previous appearance. Focus and built-in contro
 
 ### Tooltips
 
-- `tooltipShowMode` now defaults to `'auto'`: grid-rendered cells, headers, Set Filter items, tool panel labels and drop-zone pills show automatic tooltips when truncated. Configured content appears when truncated or different from the default tooltip value (`valueFormatted` when available, otherwise `value` for cells). This also applies to native browser titles.
-- Explicit `'standard'` and `'whenTruncated'` still require configured tooltip content: `'standard'` shows it without truncation checks, and `'whenTruncated'` requires truncation. The new `'whenDifferent'` mode also requires configured content, showing it only when it differs from the default tooltip value. Callbacks returning no content suppress the tooltip in every mode.
-- Set Filter `showTooltips` now defaults to unset, following `tooltipShowMode`. Set it to `false` to disable item previews, or `true` to configure them explicitly.
-- Custom renderers receive no automatic text tooltip. In `'auto'` mode, configured content matching the default tooltip value needs a truncation check through `setTooltip(value, shouldDisplay)`. The callback overrides the mode's display check. Explicit `'whenTruncated'` preserves the custom-renderer fallback when truncation cannot be measured. Remove `headerTooltip` if your custom header already manages its own tooltip.
-- Automatic text tooltips use the same component selection as configured tooltips at each location, including column/group custom components where supported. `builtInTooltipComponent` and `suppressBuiltInTooltips` only apply to control hints; `IBuiltInTooltipParams.control` is required. Ordinary `ITooltipParams` no longer includes `control`.
-- Built-in control tooltips are enabled by default with `TooltipModule`, replacing managed controls' native `title` hints. They always support hover and immediate keyboard focus, regardless of `tooltipTrigger` or `tooltipShowDelay`, and remain target-anchored. Set `suppressBuiltInTooltips: true` to hide them or use `builtInTooltipComponent` for custom rendering. See [Built-in Control Tooltips](./tooltips-built-in/).
 - `tooltipTrigger: 'focus'` now uses the same show-delay rules as hover for ordinary tooltips. Set `tooltipShowDelay: 0` for immediate display, except for filter Apply-button validation and Advanced Filter validation tooltips, which override it with 1 second. Pointer switching uses `tooltipSwitchShowDelay` instead (200 ms by default). Screen-reader descriptions remain available immediately on focus.
 - Tooltips no longer hide after 10 seconds by default. Set `tooltipHideDelay: 10000` to restore the timeout.
 - All tooltips now accept the pointer and remain open while hovered. `tooltipInteraction` is only needed for focusable custom content; use `true` or a callback to select individual sources.

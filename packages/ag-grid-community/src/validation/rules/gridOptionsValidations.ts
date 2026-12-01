@@ -669,7 +669,22 @@ const GRID_OPTION_VALIDATIONS: () => Validations<GridOptions> = () => {
         },
         tooltipOffset: {
             validate: ({ tooltipOffset }) => {
-                if (tooltipOffset != null && !Number.isFinite(tooltipOffset)) {
+                if (tooltipOffset == null) {
+                    return null;
+                }
+                if (typeof tooltipOffset === 'object') {
+                    for (const axis of ['vertical', 'horizontal'] as const) {
+                        const value = tooltipOffset[axis];
+                        if (!Number.isFinite(value)) {
+                            return `tooltipOffset.${axis}: value should be a finite number`;
+                        }
+                        if (value < 0) {
+                            return _createValidationWarning(317, { property: `tooltipOffset.${axis}`, min: 0 });
+                        }
+                    }
+                    return null;
+                }
+                if (!Number.isFinite(tooltipOffset)) {
                     return 'tooltipOffset: value should be a finite number';
                 }
                 return toConstrainedNum('tooltipOffset', tooltipOffset, 0);

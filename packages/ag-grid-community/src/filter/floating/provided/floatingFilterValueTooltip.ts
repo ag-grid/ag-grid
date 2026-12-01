@@ -14,7 +14,7 @@ export function _addFloatingFilterValueTooltip(
     input: GridInputTextField | (() => HTMLInputElement | null | undefined),
     getTooltipValue?: () => string | null | undefined
 ): (() => void) | undefined {
-    if (!beans.tooltipSvc) {
+    if (!beans.tooltipSvc || beans.gos.get('tooltipShowMode') !== 'auto') {
         return;
     }
     const field = typeof input === 'function' ? undefined : input;
@@ -28,7 +28,7 @@ export function _addFloatingFilterValueTooltip(
     const isTruncated = _isElementOverflowingCallback(getElement);
     let tooltipValue: string | null | undefined;
     const tooltip = owner.addTooltip({
-        control: 'floatingFilterValue',
+        getTextElement: getElement,
         getFocusElement: () => header ?? owner.getGui(),
         getAriaElement: () => (getInput()?.disabled && header ? header : getElement()),
         shouldDisplayTooltipOnFocus: () => {
@@ -42,7 +42,11 @@ export function _addFloatingFilterValueTooltip(
             if (truncated) {
                 tooltipValue ??= getValue();
             }
-            return { value: truncated ? tooltipValue : null, params: { column: getColumn() } };
+            return {
+                value: truncated ? tooltipValue : null,
+                requiresTruncation: true,
+                params: { column: getColumn() },
+            };
         },
     });
     if (!tooltip) {

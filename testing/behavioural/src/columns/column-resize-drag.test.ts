@@ -1817,10 +1817,16 @@ describe('group header resize handle', () => {
         expect({ afterHide, afterShow }).toEqual({ afterHide: false, afterShow: true });
     });
 
-    test('the resize tooltip of a group goes when its handle hides', async () => {
+    test('a group resize handle has no control hint before or after it hides', async () => {
         const api = gridsManager.createGrid(
             'groupHandleTooltipHides',
-            { columnDefs: groupDefs([false, true]), rowData: [{}], tooltipShowDelay: 0, tooltipSwitchShowDelay: 0 },
+            {
+                columnDefs: groupDefs([false, true]),
+                rowData: [{}],
+                enableControlTooltips: true,
+                tooltipShowDelay: 0,
+                tooltipSwitchShowDelay: 0,
+            },
             { modules: [ClientSideRowModelModule, ColumnApiModule, TooltipModule] }
         );
         expect(handleShown(api)).toBe(true);
@@ -1830,7 +1836,7 @@ describe('group header resize handle', () => {
         await user.hover(bar.closest<HTMLElement>('.ag-header-group-cell')!);
         await user.hover(bar);
         await vi.advanceTimersByTimeAsync(0);
-        expect(getVisibleTooltips().map((tooltip) => tooltip.textContent)).toEqual(['Resize column']);
+        expect(getVisibleTooltips()).toEqual([]);
 
         api.setColumnsVisible(['c1'], false);
         await vi.advanceTimersByTimeAsync(0);

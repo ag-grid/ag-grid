@@ -29,9 +29,30 @@ test('sidebar hints face the grid and allow moving between labelled and icon-onl
     const { grid, withApi } = await mountGrid(page, {
         enterprise: true,
         options: () => ({
+            enableControlTooltips: true,
             columnDefs: [{ field: 'athlete' }],
             rowData: [{ athlete: 'One' }],
-            sideBar: true,
+            sideBar: {
+                toolPanels: [
+                    {
+                        id: 'columns',
+                        labelDefault: 'Columns',
+                        labelKey: 'columns',
+                        iconKey: 'columnsToolPanel',
+                        toolPanel: 'agColumnsToolPanel',
+                        tooltipDefault: 'Configure columns',
+                    },
+                    {
+                        id: 'filters',
+                        labelDefault: 'Filters',
+                        labelKey: 'filters',
+                        iconKey: 'filter',
+                        toolPanel: 'agFiltersToolPanel',
+                        tooltipDefault: 'Configure filters',
+                    },
+                ],
+                defaultToolPanel: 'columns',
+            },
             tooltipShowDelay: 0,
             tooltipSwitchShowDelay: 0,
         }),
@@ -53,9 +74,30 @@ test('sidebar hints follow the visual side in RTL', async ({ page }) => {
     const { grid, withApi } = await mountGrid(page, {
         enterprise: true,
         options: () => ({
+            enableControlTooltips: true,
             columnDefs: [{ field: 'athlete' }],
             rowData: [{ athlete: 'One' }],
-            sideBar: true,
+            sideBar: {
+                toolPanels: [
+                    {
+                        id: 'columns',
+                        labelDefault: 'Columns',
+                        labelKey: 'columns',
+                        iconKey: 'columnsToolPanel',
+                        toolPanel: 'agColumnsToolPanel',
+                        tooltipDefault: 'Configure columns',
+                    },
+                    {
+                        id: 'filters',
+                        labelDefault: 'Filters',
+                        labelKey: 'filters',
+                        iconKey: 'filter',
+                        toolPanel: 'agFiltersToolPanel',
+                        tooltipDefault: 'Configure filters',
+                    },
+                ],
+                defaultToolPanel: 'columns',
+            },
             enableRtl: true,
             tooltipShowDelay: 0,
             tooltipSwitchShowDelay: 0,
@@ -70,9 +112,30 @@ test('sidebar hints respect restored position, focus persistence and placement c
     const { grid, withApi } = await mountGrid(page, {
         enterprise: true,
         options: () => ({
+            enableControlTooltips: true,
             columnDefs: [{ field: 'athlete' }],
             rowData: [{ athlete: 'One' }],
-            sideBar: true,
+            sideBar: {
+                toolPanels: [
+                    {
+                        id: 'columns',
+                        labelDefault: 'Columns',
+                        labelKey: 'columns',
+                        iconKey: 'columnsToolPanel',
+                        toolPanel: 'agColumnsToolPanel',
+                        tooltipDefault: 'Configure columns',
+                    },
+                    {
+                        id: 'filters',
+                        labelDefault: 'Filters',
+                        labelKey: 'filters',
+                        iconKey: 'filter',
+                        toolPanel: 'agFiltersToolPanel',
+                        tooltipDefault: 'Configure filters',
+                    },
+                ],
+                defaultToolPanel: 'columns',
+            },
             initialState: { sideBar: { visible: true, position: 'left', openToolPanel: 'columns', toolPanels: {} } },
             tooltipShowDelay: 0,
             tooltipSwitchShowDelay: 0,
@@ -81,6 +144,7 @@ test('sidebar hints respect restored position, focus persistence and placement c
     });
     await expectSideBarTooltips(page, grid, 'right');
     const columns = grid.getByRole('tab', { name: 'Columns', exact: true });
+    await page.keyboard.press('Tab');
     await columns.focus();
     const tooltip = page.getByRole('tooltip');
     await expect(tooltip).toHaveText('Configure columns');
@@ -103,6 +167,7 @@ test('short control hints stay on one line at the right edge of the grid', async
         enterprise: true,
         width: 650,
         options: () => ({
+            enableControlTooltips: true,
             columnDefs: [{ field: 'athlete' }, { field: 'country' }],
             defaultColDef: { flex: 1 },
             rowData: [
@@ -117,7 +182,7 @@ test('short control hints stay on one line at the right edge of the grid', async
         }),
     });
     for (const control of [
-        grid.getByRole('button', { name: 'Last Page', exact: true }),
+        grid.getByRole('button', { name: 'Go to last page', exact: true }),
         headerCell('country').locator('.ag-header-cell-menu-button'),
     ]) {
         await control.hover();
@@ -139,10 +204,11 @@ test('short control hints stay on one line at the right edge of the grid', async
     }
 });
 
-test('Advanced Filter add buttons retain their hints over the nested picker', async ({ page }) => {
+test('Advanced Filter add buttons open their picker without an action hint', async ({ page }) => {
     const { grid, withApi } = await mountGrid(page, {
         enterprise: true,
         options: () => ({
+            enableControlTooltips: true,
             columnDefs: [{ field: 'country', filter: true }],
             rowData: [{ country: 'UK' }],
             enableAdvancedFilter: true,
@@ -162,15 +228,18 @@ test('Advanced Filter add buttons retain their hints over the nested picker', as
     await expect(buttons).toHaveCount(2);
     for (const button of await buttons.all()) {
         await button.hover();
-        await expect(page.getByRole('tooltip')).toHaveText('Add Filter or Group');
+        await button.click();
+        await expect(grid.getByRole('option', { name: 'Add Filter', exact: true })).toBeVisible();
+        await expect(page.getByRole('tooltip')).toHaveCount(0);
         await page.keyboard.press('Escape');
     }
 });
 
-test('the Close tooltip does not move focus out of an always-on-top dialog', async ({ page }) => {
+test('dialog Close retains focus without an action hint', async ({ page }) => {
     const { withApi, headerCell } = await mountGrid(page, {
         enterprise: true,
         options: () => ({
+            enableControlTooltips: true,
             columnDefs: [{ field: 'athlete', headerNameEditable: true }],
             rowData: [{ athlete: 'Michael Phelps' }],
             columnHeaderEdit: { applyMode: 'deferred' },
@@ -179,10 +248,11 @@ test('the Close tooltip does not move focus out of an always-on-top dialog', asy
     await withApi((api) => api.showColumnMenu('athlete'));
     await page.getByRole('menuitem', { name: 'Edit Column Name' }).click();
     const input = page.getByRole('textbox', { name: 'Column Name Editor' });
+    await expect(input).toBeFocused();
     await input.fill('Competitor');
     const close = page.getByRole('button', { name: 'Close', exact: true });
     await close.focus();
-    await expect(page.getByRole('tooltip')).toHaveText('Close');
+    await expect(page.getByRole('tooltip')).toHaveCount(0);
     await expect(close).toBeFocused();
 
     await page.keyboard.press('Enter');
@@ -197,6 +267,7 @@ for (const focused of [false, true]) {
         const { headerCell } = await mountGrid(page, {
             enterprise: true,
             options: () => ({
+                enableControlTooltips: true,
                 columnDefs: [{ field: 'value', headerTooltip: 'Column description', width: 350 }],
                 rowData: [{ value: 'One' }],
                 tooltipTrigger: 'hoverOrFocus',
@@ -233,6 +304,7 @@ for (const custom of [false, true]) {
     }) => {
         const { grid, withApi } = await mountGrid(page, {
             options: () => ({
+                enableControlTooltips: true,
                 columnDefs: [{ field: 'value' }],
                 rowData: [{ value: 'One' }, { value: 'Two' }],
                 pagination: true,
@@ -261,7 +333,7 @@ for (const custom of [false, true]) {
                 )
             );
         }
-        const next = grid.getByRole('button', { name: 'Next Page' });
+        const next = grid.getByRole('button', { name: 'Go to next page' });
         const tooltip = page.getByRole('tooltip');
         await next.hover({ position: { x: 2, y: 2 } });
         await expect(tooltip).toHaveText('Go to next page');
@@ -300,13 +372,16 @@ for (const custom of [false, true]) {
     });
 }
 
-test('floating filter value tooltips follow actual input truncation and edits', async ({ page }) => {
+test('automatic floating filter previews follow truncation and edits independently of control hints', async ({
+    page,
+}) => {
     const { grid } = await mountGrid(page, {
         options: () => ({
+            tooltipShowMode: 'auto',
             columnDefs: [{ field: 'value', filter: 'agTextColumnFilter', floatingFilter: true, width: 180 }],
             rowData: [{ value: 'A long filter value that cannot fit in the floating filter input' }],
-            tooltipTrigger: 'hover',
-            tooltipShowDelay: 10000,
+            tooltipTrigger: 'hoverOrFocus',
+            tooltipShowDelay: 0,
         }),
     });
     const input = grid.locator('.ag-floating-filter-input input');
@@ -328,4 +403,139 @@ test('floating filter value tooltips follow actual input truncation and edits', 
     await expect(input).toBeFocused();
     await page.clock.runFor(1);
     await expect(tooltip).toHaveCount(0);
+});
+
+test('control hints distinguish keyboard focus from clicks and reopen only after re-entry or new focus', async ({
+    page,
+}) => {
+    const { grid, cell, withApi } = await mountGrid(page, {
+        options: () => ({
+            columnDefs: [{ field: 'value', tooltip: true }],
+            rowData: Array.from({ length: 8 }, (_, i) => ({ value: `Row ${i}` })),
+            pagination: true,
+            paginationPageSize: 1,
+            paginationPageSizeSelector: false,
+            enableControlTooltips: true,
+            tooltipTrigger: 'hoverOrFocus',
+            tooltipShowDelay: 0,
+            tooltipSwitchShowDelay: 0,
+        }),
+    });
+    const next = grid.getByRole('button', { name: 'Go to next page', exact: true });
+    const last = grid.getByRole('button', { name: 'Go to last page', exact: true });
+    const tooltip = page.getByRole('tooltip');
+    await next.hover();
+    await expect(tooltip).toHaveText('Go to next page');
+    await next.click();
+    await expect(next).toBeFocused();
+    await expect(tooltip).toHaveCount(0);
+    await page.clock.install();
+    await page.clock.runFor(1000);
+    await expect(tooltip).toHaveCount(0);
+
+    await page.mouse.move(700, 250);
+    await page.clock.runFor(1000);
+    await expect(next).toBeFocused();
+    await expect(tooltip).toHaveCount(0);
+    await next.hover();
+    await expect(tooltip).toHaveText('Go to next page');
+    await next.click();
+    await expect(tooltip).toHaveCount(0);
+
+    await page.keyboard.press('Tab');
+    await expect(last).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(next).toBeFocused();
+    await expect(next).toHaveJSProperty('tabIndex', 0);
+    expect(await next.evaluate((element) => element.matches(':focus-visible'))).toBe(true);
+    await expect(tooltip).toHaveText('Go to next page');
+    await page.mouse.move(700, 250);
+    await page.clock.runFor(1000);
+    await expect(tooltip).toHaveText('Go to next page');
+
+    await page.keyboard.press('Enter');
+    await expect(next).toBeFocused();
+    await page.clock.runFor(1000);
+    await expect(tooltip).toHaveCount(0);
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Shift+Tab');
+    await expect(next).toBeFocused();
+    await expect(tooltip).toHaveText('Go to next page');
+
+    await withApi((api) => api.paginationGoToFirstPage());
+    await cell(0, 'value').click();
+    await expect(tooltip).toHaveText('Row 0');
+    await page.mouse.move(700, 250);
+    await page.clock.runFor(1000);
+    await expect(cell(0, 'value')).toBeFocused();
+    await expect(tooltip).toHaveText('Row 0');
+});
+
+test('a hovered select-all tooltip closes after shrinking away from the pointer', async ({ page }) => {
+    const { grid, withApi } = await mountGrid(page, {
+        css: '#myGrid { margin: 150px 0 0 250px; }',
+        options: () => ({
+            columnDefs: [{ field: 'value' }],
+            rowData: [{ value: 'One' }, { value: 'Two' }],
+            rowSelection: { mode: 'multiRow' },
+            enableControlTooltips: true,
+            popupParent: document.body,
+            tooltipPosition: 'top',
+            tooltipShowDelay: 0,
+            tooltipSwitchShowDelay: 0,
+        }),
+    });
+    const source = grid.locator('.ag-header-select-all');
+    const checkbox = source.locator('input');
+    const tooltip = page.getByRole('tooltip');
+    await source.hover();
+    await expect(tooltip).toHaveText('Select all rows');
+    const shortBounds = (await tooltip.boundingBox())!;
+    await withApi((api) => api.selectAll());
+    await expect(checkbox).toBeChecked();
+    await expect(tooltip).toHaveText('Deselect all rows');
+    const longBounds = (await tooltip.boundingBox())!;
+    const point = { x: longBounds.x + longBounds.width - 3, y: longBounds.y + longBounds.height / 2 };
+    expect(point.x).toBeGreaterThan(shortBounds.x + shortBounds.width);
+    await page.mouse.move(point.x, point.y, { steps: 5 });
+    expect(await tooltip.evaluate((element) => element.matches(':hover'))).toBe(true);
+    await expect(checkbox).not.toBeFocused();
+
+    await page.clock.install();
+    await withApi((api) => api.deselectAll());
+    await page.clock.runFor(1);
+    await expect(tooltip).toHaveText('Select all rows');
+    await expect(checkbox).not.toBeChecked();
+    await page.mouse.move(point.x + 100, point.y);
+    await page.clock.runFor(1000);
+    await expect(tooltip).toHaveCount(0);
+});
+
+test('clicking a control cancels a pending hover hint until pointer re-entry', async ({ page }) => {
+    const { grid } = await mountGrid(page, {
+        options: () => ({
+            columnDefs: [{ field: 'value' }],
+            rowData: [{ value: 'One' }, { value: 'Two' }, { value: 'Three' }],
+            pagination: true,
+            paginationPageSize: 1,
+            paginationPageSizeSelector: false,
+            enableControlTooltips: true,
+            tooltipShowDelay: 500,
+            tooltipSwitchShowDelay: 0,
+        }),
+    });
+    await page.clock.install();
+    const next = grid.getByRole('button', { name: 'Go to next page', exact: true });
+    const tooltip = page.getByRole('tooltip');
+    await next.hover();
+    await page.clock.runFor(100);
+    await expect(tooltip).toHaveCount(0);
+    await next.click();
+    await page.clock.runFor(1000);
+    await expect(next).toBeFocused();
+    await expect(tooltip).toHaveCount(0);
+    await page.mouse.move(700, 250);
+    await next.hover();
+    await page.clock.runFor(500);
+    await expect(tooltip).toHaveText('Go to next page');
 });

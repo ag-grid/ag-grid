@@ -1,4 +1,3 @@
-import type { ITooltipFeature } from 'ag-stack';
 import { RefPlaceholder, _clearElement, _setAriaExpanded, _setAriaLabel, _setAriaRole, _setDisplayed } from 'ag-stack';
 
 import type {
@@ -57,7 +56,6 @@ export class ToolPanelFilterComp extends Component<ToolPanelFilterCompEvent> {
     private underlyingFilter: IFilterComp | null;
     private filterComp?: FilterComp;
     private tooltipFeature?: TooltipFeature;
-    private expandTooltip?: ITooltipFeature;
 
     constructor(
         private readonly hideHeader: boolean,
@@ -134,17 +132,7 @@ export class ToolPanelFilterComp extends Component<ToolPanelFilterCompEvent> {
                 },
             })
         );
-        this.expandTooltip = this.addTooltip({
-            control: 'filterExpand',
-            getGui: () => this.eExpand,
-            getLocation: () => 'filterToolPanelColumnGroup',
-            getTooltip: () => ({
-                value: this.expanded
-                    ? this.getLocaleTextFunc()('tooltipCollapseFilter', 'Collapse filter')
-                    : this.getLocaleTextFunc()('tooltipExpandFilter', 'Expand filter'),
-                params: { column: this.column },
-            }),
-        });
+
         this.addManagedEventListeners({ newColumnsLoaded: () => this.tooltipFeature?.refreshTooltip() });
     }
 
@@ -211,7 +199,7 @@ export class ToolPanelFilterComp extends Component<ToolPanelFilterCompEvent> {
         }
 
         this.expanded = true;
-        this.expandTooltip?.refreshTooltip();
+
         _setAriaExpanded(this.eFilterToolPanelHeader, true);
 
         _setDisplayed(this.eExpandChecked, true);
@@ -251,7 +239,7 @@ export class ToolPanelFilterComp extends Component<ToolPanelFilterCompEvent> {
         }
 
         this.expanded = false;
-        this.expandTooltip?.refreshTooltip();
+
         _setAriaExpanded(this.eFilterToolPanelHeader, false);
         this.removeFilterElement();
 
