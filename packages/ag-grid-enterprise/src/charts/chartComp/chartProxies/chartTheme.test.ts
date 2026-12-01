@@ -16,6 +16,8 @@ describe('isStockTheme', () => {
         'ag-financial-dark',
         'ag-accessible',
         'ag-accessible-dark',
+        'ag-accessible-financial',
+        'ag-accessible-financial-dark',
     ])('%s is a stock theme', (themeName) => {
         expect(isStockTheme(themeName)).toBe(true);
     });
