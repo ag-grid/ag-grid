@@ -36,6 +36,10 @@ import { refreshFirstAndLastStyles } from '../cssClassApplier';
 
 let instanceIdSequence = 0;
 
+/** Unique across every header cell, so ids keyed by column cannot collide in a row's comp map or React keys. */
+export const _nextHeaderCellInstanceId = (column: AgColumn | AgColumnGroup): HeaderCellCtrlInstanceId =>
+    (column.getUniqueId() + '-' + instanceIdSequence++) as HeaderCellCtrlInstanceId;
+
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export interface IAbstractHeaderCellComp {
     setWidth(width: string): void;
@@ -97,7 +101,7 @@ export abstract class AbstractHeaderCellCtrl<
         super();
 
         // unique id to this instance, including the column ID to help with debugging in React as it's used in 'key'
-        this.instanceId = (column.getUniqueId() + '-' + instanceIdSequence++) as HeaderCellCtrlInstanceId;
+        this.instanceId = _nextHeaderCellInstanceId(column);
     }
 
     public postConstruct(): void {

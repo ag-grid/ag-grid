@@ -297,7 +297,9 @@ export type {
     PinnedSectionWidths,
     PinnedSectionWidthsCache,
 } from './headerRendering/headerUtils';
-export type { HeaderRowCtrl, IHeaderRowComp } from './headerRendering/row/headerRowCtrl';
+export { HeaderAriaCellCtrl } from './headerRendering/row/headerAriaCellCtrl';
+export type { IHeaderAriaCellComp } from './headerRendering/row/headerAriaCellCtrl';
+export type { HeaderRowCell, HeaderRowCtrl, IHeaderRowComp } from './headerRendering/row/headerRowCtrl';
 export { HeaderRowContainerCtrl } from './headerRendering/rowContainer/headerRowContainerCtrl';
 export type { IHeaderRowsComp } from './headerRendering/rowContainer/headerRowContainerCtrl';
 export type { IAdvancedFilterCtrl } from './interfaces/iAdvancedFilterCtrl';

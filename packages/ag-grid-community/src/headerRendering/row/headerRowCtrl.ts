@@ -17,7 +17,11 @@ import {
     getFloatingFiltersHeight,
     getGroupRowsHeight,
 } from '../headerUtils';
+import { HeaderAriaCellCtrl } from './headerAriaCellCtrl';
 import type { HeaderRowType } from './headerRowComp';
+
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
+export type HeaderRowCell = AbstractHeaderCellCtrl | HeaderAriaCellCtrl;
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export interface IHeaderRowComp {
@@ -26,7 +30,7 @@ export interface IHeaderRowComp {
     /** The cells in column order, by lane: left pinned before `centreStart`, right pinned from `rightStart`; print
      *  layout has none pinned. */
     setHeaderCtrls(
-        ctrls: AbstractHeaderCellCtrl[],
+        ctrls: HeaderRowCell[],
         centreStart: number,
         rightStart: number,
         forceOrder: boolean,
@@ -56,6 +60,13 @@ export class HeaderRowCtrl extends BeanStub implements CompBeanOwner {
     /** Where the centre and the right lanes start in {@link allCtrls}. */
     private centreStart = 0;
     private rightStart = 0;
+    /** What the comp draws: {@link allCtrls}, plus in a group row the aria cells, merged by lane in column order. */
+    private cells: HeaderRowCell[] = [];
+    private cellsCentreStart = 0;
+    private cellsRightStart = 0;
+    /** A group row's aria cells by the unique id of the column they sit above. */
+    private ariaCells = new Map<HeaderColumnId, HeaderAriaCellCtrl>();
+    private hasAccessibleCells = false;
 
     private isPrintLayout: boolean;
     private isEnsureDomOrder: boolean;
@@ -129,7 +140,7 @@ export class HeaderRowCtrl extends BeanStub implements CompBeanOwner {
         if (!comp) {
             return;
         }
-        const hasCells = this.allCtrls.length > 0;
+        const hasCells = this.hasAccessibleCells;
         comp.setAriaHidden(!hasCells);
         comp.setTabIndex(hasCells && !_isHeaderFocusSuppressed(beans) ? gos.get('tabIndex') : undefined);
     }
@@ -184,6 +195,9 @@ export class HeaderRowCtrl extends BeanStub implements CompBeanOwner {
         this.onVirtualColumnsChanged(false, layoutChanged);
         if (layoutChanged) {
             this.refreshCellPositions();
+        }
+        for (const ariaCell of this.ariaCells.values()) {
+            ariaCell.refreshColIndex();
         }
         this.onRowHeightChanged();
     }
@@ -272,11 +286,23 @@ export class HeaderRowCtrl extends BeanStub implements CompBeanOwner {
         }
         this.renderedHeaderRowsVersion = headerRowsVersion;
 
-        const hadCells = this.allCtrls.length > 0;
+        const hadCells = this.hasAccessibleCells;
         this.updateHeaderCtrls();
+        if (this.type === 'group') {
+            this.updateGroupRowCells();
+        } else {
+            this.cells = this.allCtrls;
+            this.cellsCentreStart = this.centreStart;
+            this.cellsRightStart = this.rightStart;
+            this.hasAccessibleCells = this.allCtrls.length > 0;
+        }
+        if (this.isPrintLayout) {
+            this.cellsCentreStart = 0;
+            this.cellsRightStart = this.cells.length;
+        }
         const forceOrder = this.isEnsureDomOrder || this.isPrintLayout;
-        this.comp.setHeaderCtrls(this.allCtrls, this.centreStart, this.rightStart, forceOrder, afterScroll);
-        if (hadCells !== this.allCtrls.length > 0) {
+        this.comp.setHeaderCtrls(this.cells, this.cellsCentreStart, this.cellsRightStart, forceOrder, afterScroll);
+        if (hadCells !== this.hasAccessibleCells) {
             this.refreshAccessibility();
         }
     }
@@ -335,9 +361,92 @@ export class HeaderRowCtrl extends BeanStub implements CompBeanOwner {
             this.centreStart += lane === 0 ? 1 : 0;
             this.rightStart += lane < 2 ? 1 : 0;
         }
-        if (this.isPrintLayout) {
-            this.centreStart = 0;
-            this.rightStart = allCtrls.length;
+    }
+
+    /**
+     * Gives each column the column header row draws one cell in this group row: the group cell above its group's
+     * first drawn column, else an aria cell. A group cell above no drawn column (kept to measure its height) is hidden
+     * from assistive technology, as it would take a column; a row with no other group cell gets no aria cells.
+     */
+    private updateGroupRowCells(): void {
+        const { allCtrls, ctrlsById, beans } = this;
+        const { colViewport, colNames } = beans;
+        const oldAriaCells = this.ariaCells;
+        const ariaCells = new Map<HeaderColumnId, HeaderAriaCellCtrl>();
+        const cells: HeaderRowCell[] = [];
+        const laneEnds = [this.centreStart, this.rightStart, allCtrls.length];
+        const placed = new Set<AbstractHeaderCellCtrl>();
+        let ctrlIndex = 0;
+        for (let lane = 0; lane < 3; ++lane) {
+            const laneEnd = laneEnds[lane];
+            const cols = colViewport.getColumnHeadersToRender(lane as ColumnLane);
+            for (let i = 0, len = cols.length; i < len; ++i) {
+                const col = cols[i];
+                let group = col.parent;
+                let groupCtrl: AbstractHeaderCellCtrl | undefined;
+                while (group) {
+                    groupCtrl = ctrlsById!.get(group.getUniqueId());
+                    if (groupCtrl?.column === group) {
+                        break;
+                    }
+                    groupCtrl = undefined;
+                    group = group.parent;
+                }
+                if (groupCtrl && !placed.has(groupCtrl)) {
+                    // group cells come in column order, so any not yet placed before this one are above no column
+                    while (ctrlIndex < laneEnd && allCtrls[ctrlIndex] !== groupCtrl) {
+                        cells.push(allCtrls[ctrlIndex++]);
+                    }
+                    if (ctrlIndex < laneEnd) {
+                        ++ctrlIndex;
+                    }
+                    placed.add(groupCtrl);
+                    cells.push(groupCtrl);
+                    continue;
+                }
+                const id = col.getUniqueId();
+                let ariaCell = oldAriaCells.get(id);
+                if (ariaCell?.column === col) {
+                    oldAriaCells.delete(id);
+                } else {
+                    ariaCell = new HeaderAriaCellCtrl(col);
+                }
+                ariaCell.group = groupCtrl ? (group as AgColumnGroup) : null;
+                ariaCell.setText(groupCtrl ? colNames.getDisplayNameForColumnGroup(group!, 'header') ?? '' : '');
+                ariaCells.set(id, ariaCell);
+                cells.push(ariaCell);
+            }
+            while (ctrlIndex < laneEnd) {
+                cells.push(allCtrls[ctrlIndex++]);
+            }
+            if (lane === 0) {
+                this.cellsCentreStart = cells.length;
+            } else if (lane === 1) {
+                this.cellsRightStart = cells.length;
+            }
+        }
+
+        for (let i = 0, len = allCtrls.length; i < len; ++i) {
+            (allCtrls[i] as HeaderGroupCellCtrl).setHiddenFromAt(!placed.has(allCtrls[i]));
+        }
+        this.hasAccessibleCells = placed.size > 0;
+        if (this.hasAccessibleCells) {
+            this.ariaCells = ariaCells;
+            this.cells = cells;
+        } else {
+            this.ariaCells = new Map();
+            this.cells = allCtrls;
+            this.cellsCentreStart = this.centreStart;
+            this.cellsRightStart = this.rightStart;
+        }
+    }
+
+    /** Called by a group cell in this row when its name changes, for the aria cells repeating it. */
+    public onGroupDisplayNameChanged(group: AgColumnGroup, displayName: string | null): void {
+        for (const ariaCell of this.ariaCells.values()) {
+            if (ariaCell.group === group) {
+                ariaCell.setText(displayName ?? '');
+            }
         }
     }
 
@@ -429,6 +538,8 @@ export class HeaderRowCtrl extends BeanStub implements CompBeanOwner {
 
     public override destroy(): void {
         this.allCtrls = this.destroyBeans(this.allCtrls);
+        this.cells = [];
+        this.ariaCells.clear();
         this.ctrlsById = undefined;
         this.comp = null;
         destroyCompBean(this);
