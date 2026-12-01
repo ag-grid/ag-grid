@@ -87,6 +87,7 @@ This does not reproduce the exact previous appearance. Focus and built-in contro
 ### Cell Editing
 
 - When `allowTyping` is not enabled and no `searchType` is set, typing in the [Rich Select Cell Editor](./provided-cell-editors-rich-select-customisation/#search-values) now moves to the first value that starts with the typed text, instead of the closest fuzzy match. To keep the previous behaviour, set `searchType: 'fuzzy'` in `cellEditorParams`.
+- A cell being edited whose value fails validation now uses the new `cellEditingErrorBorder` [theme parameter](./theming-parameters/), a solid border in `invalidColor` as wide as `rangeSelectionBorderWidth`. Previously the error state kept the width and style of `cellEditingBorder` and only changed its colour. If you set the width or style of `cellEditingBorder`, set them on `cellEditingErrorBorder` too, for example `cellEditingErrorBorder: { width: 3, style: 'dashed', color: { ref: 'invalidColor' } }`.
 
 ### Keyboard Interaction
 

@@ -144,6 +144,11 @@ export interface CoreParams extends SharedThemeParams {
     cellEditingBorder: BorderValue;
 
     /**
+     * Border around cells being edited whose value fails validation. Replaces `cellEditingBorder` while the value is invalid, so if you customise the width or style of `cellEditingBorder`, set them here too.
+     */
+    cellEditingErrorBorder: BorderValue;
+
+    /**
      * Shadow for cells being edited
      */
     cellEditingShadow: ShadowValue;
@@ -162,6 +167,11 @@ export interface CoreParams extends SharedThemeParams {
      * Text color for cells in batch edit mode
      */
     cellBatchEditTextColor: ColorValue;
+
+    /**
+     * Border for cells in batch edit mode, drawn inside the cell so that the cell content does not move
+     */
+    cellBatchEditBorder: BorderValue;
 
     /**
      * Background color for rows in batch edit mode
@@ -1075,6 +1085,10 @@ export const coreDefaults: Readonly<Omit<CoreParams, keyof SharedThemeParams>> =
         width: { ref: 'rangeSelectionBorderWidth' },
         color: accentColor,
     },
+    cellEditingErrorBorder: {
+        width: { ref: 'rangeSelectionBorderWidth' },
+        color: { ref: 'invalidColor' },
+    },
     cellEditingShadow: { ref: 'cardShadow' },
     fullRowEditInvalidBackgroundColor: {
         ref: 'invalidColor',
@@ -1083,6 +1097,7 @@ export const coreDefaults: Readonly<Omit<CoreParams, keyof SharedThemeParams>> =
     },
     cellBatchEditBackgroundColor: 'rgba(220 181 139 / 16%)',
     cellBatchEditTextColor: '#422f00',
+    cellBatchEditBorder: false,
     rowBatchEditBackgroundColor: { ref: 'cellBatchEditBackgroundColor' },
     rowBatchEditTextColor: { ref: 'cellBatchEditTextColor' },
     columnSelectIndentSize: {

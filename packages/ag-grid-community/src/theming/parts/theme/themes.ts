@@ -21,7 +21,12 @@ import {
 } from '../button-style/button-styles';
 import type { CheckboxStyleParams } from '../checkbox-style/checkbox-styles';
 import { checkboxStyleDefault } from '../checkbox-style/checkbox-styles';
-import { colorSchemeOpalVariable, colorSchemeVariable, opalSeparatorColor } from '../color-scheme/color-schemes';
+import {
+    colorSchemeOpalVariable,
+    colorSchemeVariable,
+    opalSeparatorColorPrimary,
+    opalSeparatorColorTertiary,
+} from '../color-scheme/color-schemes';
 import { columnDropStyleBordered, columnDropStylePlain } from '../column-drop-style/column-drop-styles';
 import { iconSetBalham } from '../icon-set/balham/icon-set-balham';
 import { iconSetAlpine, iconSetMaterial, iconSetQuartzRegular } from '../icon-set/icon-sets';
@@ -98,20 +103,21 @@ const themeOpalParams = () => ({
     listItemFocusShadow: { spread: opalBorderWidth, color: accentColor },
     focusShadow: { spread: 3, color: { ref: 'accentColor', mix: 0.75 } },
     focusErrorShadow: { spread: 3, color: { ref: 'invalidColor', mix: 0.75 } },
-    selectCellBorder: { width: opalBorderWidth, color: opalSeparatorColor.primary },
-    columnDropCellBorder: { width: opalBorderWidth, color: opalSeparatorColor.primary },
-    inputBorder: { width: opalBorderWidth, color: opalSeparatorColor.primary },
-    inputFocusBorder: { width: opalBorderWidth, color: opalSeparatorColor.primary },
+    selectCellBorder: { width: opalBorderWidth, color: opalSeparatorColorPrimary },
+    columnDropCellBorder: { width: opalBorderWidth, color: opalSeparatorColorPrimary },
+    inputBorder: { width: opalBorderWidth, color: opalSeparatorColorPrimary },
+    inputFocusBorder: { width: opalBorderWidth, color: opalSeparatorColorPrimary },
     inputInvalidBorder: { width: opalBorderWidth, color: { ref: 'invalidColor' } },
     inputDisabledBorder: { width: opalBorderWidth, color: foregroundMix(0.2) },
     pickerButtonBorder: { ref: 'inputBorder' },
-    buttonBorder: { width: opalBorderWidth, color: opalSeparatorColor.primary },
+    buttonBorder: { width: opalBorderWidth, color: opalSeparatorColorPrimary },
     buttonActiveBorder: { width: opalBorderWidth, color: accentColor },
-    dragAndDropImageBorder: { width: opalBorderWidth, color: opalSeparatorColor.primary },
+    dragAndDropImageBorder: { width: opalBorderWidth, color: opalSeparatorColorPrimary },
     dragAndDropImageNotAllowedBorder: { width: opalBorderWidth, color: { ref: 'invalidColor' } },
     rangeSelectionBorderWidth: opalBorderWidth,
-    rowBorder: { color: opalSeparatorColor.tertiary },
+    rowBorder: { color: opalSeparatorColorTertiary },
     selectedRowBorder: { color: accentColor },
+    cellBatchEditBorder: { style: 'dashed', width: opalBorderWidth, color: opalSeparatorColorPrimary },
     menuBorder: { color: { ref: 'borderColor' } },
     dialogBorder: { color: { ref: 'borderColor' } },
     headerRowBorder: { color: { ref: 'borderColor' } },

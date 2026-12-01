@@ -125,15 +125,13 @@ const makeColorSchemeVariableTreeShakeable = () =>
 export const colorSchemeVariable = /*#__PURE__*/ makeColorSchemeVariableTreeShakeable();
 
 // Applies to borders and dividers, primary should be 7:1 on every neutral background in both modes
-export const opalSeparatorColor = {
-    primary: foregroundBackgroundMix(0.8),
-    secondary: foregroundBackgroundMix(0.5),
-    tertiary: foregroundBackgroundMix(0.2),
-};
+export const opalSeparatorColorPrimary = foregroundBackgroundMix(0.8);
+const opalSeparatorColorSecondary = foregroundBackgroundMix(0.5);
+export const opalSeparatorColorTertiary = foregroundBackgroundMix(0.2);
 
 const opalColorParams = () =>
     ({
-        borderColor: opalSeparatorColor.secondary,
+        borderColor: opalSeparatorColorSecondary,
         columnDropCellBackgroundColor: backgroundColor,
         tabBarBackgroundColor: foregroundMix(0.025),
         menuBackgroundColor: { ref: 'chromeBackgroundColor' },
@@ -153,7 +151,7 @@ const opalColorParams = () =>
         inputDisabledTextColor: { ref: 'textColor' },
         inputDisabledBackgroundColor: backgroundColor,
         headerColumnResizeHandleColor: { ref: 'textColor' },
-        checkboxUncheckedBorderColor: opalSeparatorColor.primary,
+        checkboxUncheckedBorderColor: opalSeparatorColorPrimary,
         // opaque so the border, drawn over the background, isn't darker than it
         checkboxIndeterminateBackgroundColor: foregroundBackgroundMix(0.69),
         checkboxIndeterminateBorderColor: { ref: 'checkboxIndeterminateBackgroundColor' },

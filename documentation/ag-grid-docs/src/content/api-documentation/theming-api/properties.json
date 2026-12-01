@@ -144,9 +144,11 @@
         "cellHorizontalPadding": {},
         "cellHorizontalPaddingScale": {},
         "cellEditingBorder": {},
+        "cellEditingErrorBorder": {},
         "cellEditingShadow": {},
         "cellBatchEditBackgroundColor": {},
-        "cellBatchEditTextColor": {}
+        "cellBatchEditTextColor": {},
+        "cellBatchEditBorder": {}
     },
     "buttons": {
         "meta": {
