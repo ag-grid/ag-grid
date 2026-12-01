@@ -58,7 +58,6 @@ const gridOptions: GridOptions<IOlympicData> = {
     tooltipShowMode: 'standard',
     enableControlTooltips: true,
     tooltipShowDelay: 500,
-    tooltipSwitchShowDelay: 0,
     pagination: true,
     paginationPageSizeSelector: false,
     sideBar: {
