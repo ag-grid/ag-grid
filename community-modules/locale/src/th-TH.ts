@@ -1032,6 +1032,7 @@ export const AG_GRID_LOCALE_TH_TH = {
     calculatedColumnTitle: 'ชื่อเรื่อง',
     calculatedColumnType: 'ชนิด',
     calculatedColumnExpression: 'นิพจน์',
+    calculatedColumnExpressionTooltip: '${label}: ${expression}',
     calculatedColumnExpressionPlaceholder: 'พิมพ์ที่นี่',
     calculatedColumnExpressionToolsLabel: 'แทรก',
     calculatedColumnColumns: 'คอลัมน์',

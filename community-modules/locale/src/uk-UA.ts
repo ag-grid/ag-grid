@@ -1011,6 +1011,7 @@ export const AG_GRID_LOCALE_UK_UA = {
     calculatedColumnTitle: 'Назва',
     calculatedColumnType: 'Тип',
     calculatedColumnExpression: 'Вираз',
+    calculatedColumnExpressionTooltip: '${label}: ${expression}',
     calculatedColumnExpressionPlaceholder: 'Введіть тут',
     calculatedColumnExpressionToolsLabel: 'Вставити',
     calculatedColumnColumns: 'Стовпці',

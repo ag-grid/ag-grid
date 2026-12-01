@@ -1034,6 +1034,7 @@ export const AG_GRID_LOCALE_HI_IN = {
     calculatedColumnTitle: 'शीर्षक',
     calculatedColumnType: 'प्रकार',
     calculatedColumnExpression: 'अभिव्यक्ति',
+    calculatedColumnExpressionTooltip: '${label}: ${expression}',
     calculatedColumnExpressionPlaceholder: 'यहां टाइप करें',
     calculatedColumnExpressionToolsLabel: 'सम्मिलित करें',
     calculatedColumnColumns: 'कॉलम',

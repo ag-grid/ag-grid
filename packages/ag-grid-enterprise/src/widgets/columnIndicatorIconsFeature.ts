@@ -1,7 +1,5 @@
-import { _setDisplayed } from 'ag-stack';
-
-import type { AgColumn, ColumnIndicatorIcon } from 'ag-grid-community';
-import { BeanStub, _createElement, _createIconNoSpan } from 'ag-grid-community';
+import type { AgColumn, ColumnIndicatorIcon, TooltipLocation } from 'ag-grid-community';
+import { BeanStub, _createElement, _createIconNoSpan, _setupColumnIndicatorIcon } from 'ag-grid-community';
 
 /** Wraps a column's name, outside the header, with the indicator icons that modules supply for it. */
 export class ColumnIndicatorIconsFeature extends BeanStub {
@@ -10,7 +8,8 @@ export class ColumnIndicatorIconsFeature extends BeanStub {
 
     constructor(
         private readonly column: AgColumn,
-        private readonly eName: HTMLElement
+        private readonly eName: HTMLElement,
+        private readonly tooltipLocation: TooltipLocation
     ) {
         super();
     }
@@ -31,17 +30,14 @@ export class ColumnIndicatorIconsFeature extends BeanStub {
     }
 
     private addIcon(icon: ColumnIndicatorIcon): void {
-        const { column, eText } = this;
+        const eText = this.eText;
         const eIcon = this.createIcon(icon);
         if (icon.position === 'after') {
             eText.appendChild(eIcon);
         } else {
             eText.before(eIcon);
         }
-
-        const refresh = () => _setDisplayed(eIcon, icon.refresh(column, eIcon), { skipAriaHidden: true });
-        icon.addRefreshListeners(this, column, refresh);
-        refresh();
+        _setupColumnIndicatorIcon(this, this.beans, this.column, icon, eIcon, this.tooltipLocation);
     }
 
     private createIcon({ iconName, cls }: ColumnIndicatorIcon): HTMLElement {

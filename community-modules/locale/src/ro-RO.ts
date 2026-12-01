@@ -1013,6 +1013,7 @@ export const AG_GRID_LOCALE_RO_RO = {
     calculatedColumnTitle: 'Titlu',
     calculatedColumnType: 'Tip',
     calculatedColumnExpression: 'Expresie',
+    calculatedColumnExpressionTooltip: '${label}: ${expression}',
     calculatedColumnExpressionPlaceholder: 'Introduceți aici',
     calculatedColumnExpressionToolsLabel: 'Inserare',
     calculatedColumnColumns: 'Coloane',

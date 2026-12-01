@@ -1013,6 +1013,7 @@ export const AG_GRID_LOCALE_SV_SE = {
     calculatedColumnTitle: 'Titel',
     calculatedColumnType: 'Typ',
     calculatedColumnExpression: 'Uttryck',
+    calculatedColumnExpressionTooltip: '${label}: ${expression}',
     calculatedColumnExpressionPlaceholder: 'Skriv här',
     calculatedColumnExpressionToolsLabel: 'Infoga',
     calculatedColumnColumns: 'Kolumner',

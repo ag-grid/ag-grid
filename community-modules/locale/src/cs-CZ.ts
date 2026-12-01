@@ -1010,6 +1010,7 @@ export const AG_GRID_LOCALE_CS_CZ = {
     calculatedColumnTitle: 'Název',
     calculatedColumnType: 'Typ',
     calculatedColumnExpression: 'Výraz',
+    calculatedColumnExpressionTooltip: '${label}: ${expression}',
     calculatedColumnExpressionPlaceholder: 'Pište zde',
     calculatedColumnExpressionToolsLabel: 'Vložit',
     calculatedColumnColumns: 'Sloupce',

@@ -280,6 +280,7 @@ export type {
     HeaderGroupCellCtrl,
     IHeaderGroupCellComp,
 } from './headerRendering/cells/columnGroup/headerGroupCellCtrl';
+export { _setupColumnIndicatorIcon } from './headerRendering/cells/column/columnIndicatorIcon';
 export { _getHeaderClassesFromColDef, _getToolPanelClassesFromColDef } from './headerRendering/cells/cssClassApplier';
 export type { HeaderFilterCellCtrl } from './headerRendering/cells/floatingFilter/headerFilterCellCtrl';
 export type { IHeaderFilterCellComp } from './headerRendering/cells/floatingFilter/iHeaderFilterCellComp';

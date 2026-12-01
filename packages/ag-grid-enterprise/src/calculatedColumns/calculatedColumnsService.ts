@@ -5,6 +5,7 @@ import {
     _isNothingFocused,
     _isStringLargerThan,
     _requestAnimationFrame,
+    _translateTokens,
 } from 'ag-stack';
 
 import type {
@@ -187,6 +188,7 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
         cls: 'ag-calculated-column-icon',
         addRefreshListeners: (bean, column, refresh) => bean.addManagedListeners(column, { colDefChanged: refresh }),
         refresh: (column) => column.isCalculatedCol,
+        getTooltip: (column) => (column.isCalculatedCol ? this.getExpressionTooltip(column) : null),
     };
 
     /** Dynamic calc cols (API/dialog added), keyed by colId. Insertion order = tree append order. */
@@ -336,6 +338,17 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
      *  edit. Validation state events read the built expression instead, as that is the one the grid evaluates. */
     private getResolvedAuthoredColDef(column: AgColumn): ColDef {
         return this.dynamicColumns.get(column.colId)?.resolvedAuthoredColDef ?? column.colDef;
+    }
+
+    /** The expression as the dialog shows it, with references by header name, after the dialog's field label. */
+    private getExpressionTooltip(column: AgColumn): string {
+        const beans = this.beans;
+        const mapper = createCalculatedColumnReferenceMapper(beans, beans.colModel.colDefList, column.colId);
+        const localeTextFunc = this.getLocaleTextFunc();
+        return _translateTokens(localeTextFunc, 'calculatedColumnExpressionTooltip', '${label}: ${expression}', {
+            label: localeTextFunc('calculatedColumnExpression', 'Expression'),
+            expression: mapper.toDisplayExpression(this.getResolvedAuthoredColDef(column).calculatedExpression ?? ''),
+        });
     }
 
     public isHighlightedColumn(column: AgColumn | null): boolean {

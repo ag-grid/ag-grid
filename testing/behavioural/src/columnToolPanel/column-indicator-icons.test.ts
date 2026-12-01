@@ -1,9 +1,9 @@
-import { waitFor } from '@testing-library/dom';
-import { TestGridsManager } from 'ag-test-utils';
+import { fireEvent, waitFor } from '@testing-library/dom';
+import { TestGridsManager, getVisibleTooltips } from 'ag-test-utils';
 
 import type { ColDef, GridApi, GridOptions } from 'ag-grid-community';
-import { enableDevValidations, getGridElement } from 'ag-grid-community';
-import { AllEnterpriseModule } from 'ag-grid-enterprise';
+import { ClientSideRowModelModule, enableDevValidations, getGridElement } from 'ag-grid-community';
+import { AllEnterpriseModule, ColumnsToolPanelModule, RowGroupingModule, ShowValuesAsModule } from 'ag-grid-enterprise';
 
 /**
  * The Columns Tool Panel list and every column chip mirror the header's column-type indicators: ƒx before the
@@ -11,9 +11,13 @@ import { AllEnterpriseModule } from 'ag-grid-enterprise';
  */
 describe('column indicator icons in the Columns Tool Panel and chips', () => {
     const gridMgr = new TestGridsManager({ modules: [AllEnterpriseModule] });
+    const noTooltipGridMgr = new TestGridsManager({
+        modules: [ClientSideRowModelModule, ColumnsToolPanelModule, RowGroupingModule, ShowValuesAsModule],
+    });
 
     afterEach(() => {
         gridMgr.reset();
+        noTooltipGridMgr.reset();
     });
 
     const rowData = [
@@ -229,6 +233,49 @@ describe('column indicator icons in the Columns Tool Panel and chips', () => {
             expect(calcIcon(listItem(api, 'Profit'))).toBeNull();
             expect(calcIcon(chipIn(api, 'toolPanel', 'sum(Profit)'))).toBeNull();
         });
+    });
+
+    const tooltipColDefs: ColDef[] = [
+        { field: 'country' },
+        { field: 'gold' },
+        { ...calcDef, aggFunc: 'sum', showValuesAs: 'percentOfGrandTotal' },
+    ];
+
+    function headerIcon(api: GridApi, colId: string, cls: string): HTMLElement {
+        return getGridElement(api)!.querySelector<HTMLElement>(`.ag-header-cell[col-id="${colId}"] .${cls}`)!;
+    }
+
+    test('ƒx shows the formula and Show Values As its mode as tooltips, in the list, chips and header', async () => {
+        const api = createGrid(tooltipColDefs, { tooltipShowDelay: 0, tooltipSwitchShowDelay: 0 });
+
+        await waitFor(() => expectShowValuesAsIconAfterName(chipIn(api, 'toolPanel', 'sum(Profit)')));
+        const cases: [HTMLElement, string][] = [
+            [calcIcon(listItem(api, 'Profit'))!, 'Expression: [Gold] * 2'],
+            [showValuesAsIcon(chipIn(api, 'toolPanel', 'sum(Profit)'))!, 'Grand Total'],
+            [headerIcon(api, 'profit', 'ag-calculated-column-icon'), 'Expression: [Gold] * 2'],
+            [headerIcon(api, 'profit', 'ag-show-values-as-icon'), 'Grand Total'],
+        ];
+        for (const [icon, text] of cases) {
+            fireEvent.mouseEnter(icon);
+            await waitFor(() => {
+                const tooltips = getVisibleTooltips();
+                expect(tooltips).toHaveLength(1);
+                expect(tooltips[0].textContent).toContain(text);
+            });
+            fireEvent.mouseLeave(icon);
+        }
+    });
+
+    // Calculated columns depend on the tooltip module, so only Show Values As can run without it.
+    test('without the tooltip module, Show Values As shows its mode as the browser title', async () => {
+        const api = noTooltipGridMgr.createGrid('column-indicator-icons', {
+            columnDefs: [{ field: 'country' }, { field: 'gold', aggFunc: 'sum', showValuesAs: 'percentOfGrandTotal' }],
+            rowData,
+            sideBar: 'columns',
+        });
+
+        await waitFor(() => expect(showValuesAsIcon(listItem(api, 'Gold'))?.title).toContain('Grand Total'));
+        expect(headerIcon(api, 'gold', 'ag-show-values-as-icon').title).toContain('Grand Total');
     });
 
     test('icons replaced through the icons grid option are used in the list and chips', async () => {

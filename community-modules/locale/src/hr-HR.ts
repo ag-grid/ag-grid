@@ -1011,6 +1011,7 @@ export const AG_GRID_LOCALE_HR_HR = {
     calculatedColumnTitle: 'Naslov',
     calculatedColumnType: 'Vrsta',
     calculatedColumnExpression: 'Izraz',
+    calculatedColumnExpressionTooltip: '${label}: ${expression}',
     calculatedColumnExpressionPlaceholder: 'Upišite ovdje',
     calculatedColumnExpressionToolsLabel: 'Umetni',
     calculatedColumnColumns: 'Stupci',

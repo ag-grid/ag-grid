@@ -1017,6 +1017,7 @@ export const AG_GRID_LOCALE_HU_HU = {
     calculatedColumnTitle: 'Cím',
     calculatedColumnType: 'Típus',
     calculatedColumnExpression: 'Kifejezés',
+    calculatedColumnExpressionTooltip: '${label}: ${expression}',
     calculatedColumnExpressionPlaceholder: 'Írjon ide',
     calculatedColumnExpressionToolsLabel: 'Beszúrás',
     calculatedColumnColumns: 'Oszlopok',

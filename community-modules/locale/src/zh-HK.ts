@@ -1008,6 +1008,7 @@ export const AG_GRID_LOCALE_ZH_HK = {
     calculatedColumnTitle: '標題',
     calculatedColumnType: '類型',
     calculatedColumnExpression: '運算式',
+    calculatedColumnExpressionTooltip: '${label}: ${expression}',
     calculatedColumnExpressionPlaceholder: '在此輸入',
     calculatedColumnExpressionToolsLabel: '插入',
     calculatedColumnColumns: '欄',

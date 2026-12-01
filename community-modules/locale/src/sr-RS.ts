@@ -1033,6 +1033,7 @@ export const AG_GRID_LOCALE_SR_RS = {
     calculatedColumnTitle: 'Наслов',
     calculatedColumnType: 'Тип',
     calculatedColumnExpression: 'Израз',
+    calculatedColumnExpressionTooltip: '${label}: ${expression}',
     calculatedColumnExpressionPlaceholder: 'Укуцајте овде',
     calculatedColumnExpressionToolsLabel: 'Уметни',
     calculatedColumnColumns: 'Колоне',

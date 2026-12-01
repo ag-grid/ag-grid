@@ -1014,6 +1014,7 @@ export const AG_GRID_LOCALE_BG_BG = {
     calculatedColumnTitle: 'Заглавие',
     calculatedColumnType: 'Тип',
     calculatedColumnExpression: 'Израз',
+    calculatedColumnExpressionTooltip: '${label}: ${expression}',
     calculatedColumnExpressionPlaceholder: 'Въведете тук',
     calculatedColumnExpressionToolsLabel: 'Вмъкване',
     calculatedColumnColumns: 'Колони',

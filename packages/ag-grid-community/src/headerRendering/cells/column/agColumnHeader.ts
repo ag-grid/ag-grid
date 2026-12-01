@@ -14,6 +14,7 @@ import { _mergedEqual } from '../../../utils/mergeDeep';
 import { Component } from '../../../widgets/component';
 import { getColumnHeaderMenuAnchor } from '../../headerUtils';
 import { _addPopupToggleButtonListeners } from '../popupToggleButton';
+import { _setupColumnIndicatorIcon } from './columnIndicatorIcon';
 import { HeaderCellMouseListenerFeature } from './headerCellMouseListenerFeature';
 
 /** The default template's indicators as bits, so two headers needing the same template compare equal. */
@@ -423,12 +424,20 @@ export class AgColumnHeader extends Component implements IHeaderComp {
 
     private setupCalculatedColumnIcon(): void {
         const { eCalculatedColumn, params } = this;
-
-        if (!eCalculatedColumn) {
+        const { calculatedColsSvc } = this.beans;
+        if (!eCalculatedColumn || !calculatedColsSvc) {
             return;
         }
-
-        this.addInIcon('calculatedColumnsHeader', eCalculatedColumn, params.column as AgColumn);
+        const column = params.column as AgColumn;
+        this.addInIcon('calculatedColumnsHeader', eCalculatedColumn, column);
+        _setupColumnIndicatorIcon(
+            this,
+            this.beans,
+            column,
+            calculatedColsSvc.indicatorIcon,
+            eCalculatedColumn,
+            'header'
+        );
     }
 
     private setupFilterIcon(): void {
@@ -451,11 +460,7 @@ export class AgColumnHeader extends Component implements IHeaderComp {
         }
         const column = params.column as AgColumn;
         this.addInIcon('showValuesAs', eShowValuesAs, column);
-        const { indicatorIcon } = showValuesAsSvc;
-        const refresh = () =>
-            _setDisplayed(eShowValuesAs, indicatorIcon.refresh(column, eShowValuesAs), { skipAriaHidden: true });
-        indicatorIcon.addRefreshListeners(this, column, refresh);
-        refresh();
+        _setupColumnIndicatorIcon(this, this.beans, column, showValuesAsSvc.indicatorIcon, eShowValuesAs, 'header');
     }
 
     private setupFilterButton(): void {

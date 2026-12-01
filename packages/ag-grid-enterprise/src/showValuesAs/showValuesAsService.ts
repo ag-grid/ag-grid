@@ -309,10 +309,10 @@ export class ShowValuesAsService extends BeanStub implements NamedBean, IShowVal
             const show = column.showValuesAs != null && !column.showValuesAsDef?.suppressHeaderIndicator;
             if (show) {
                 eIcon.classList.toggle('ag-show-values-as-dormant', !this.isApplying(column));
-                eIcon.title = this.getActiveModeTooltip(column) ?? '';
             }
             return show;
         },
+        getTooltip: (column) => this.getActiveModeTooltip(column),
     };
 
     public isApplying(column: AgColumn): boolean {

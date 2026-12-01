@@ -1010,6 +1010,7 @@ export const AG_GRID_LOCALE_SK_SK = {
     calculatedColumnTitle: 'Názov',
     calculatedColumnType: 'Typ',
     calculatedColumnExpression: 'Výraz',
+    calculatedColumnExpressionTooltip: '${label}: ${expression}',
     calculatedColumnExpressionPlaceholder: 'Píšte sem',
     calculatedColumnExpressionToolsLabel: 'Vložiť',
     calculatedColumnColumns: 'Stĺpce',

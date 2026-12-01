@@ -1008,6 +1008,7 @@ export const AG_GRID_LOCALE_AR_EG = {
     calculatedColumnTitle: 'العنوان',
     calculatedColumnType: 'النوع',
     calculatedColumnExpression: 'التعبير',
+    calculatedColumnExpressionTooltip: '${label}: ${expression}',
     calculatedColumnExpressionPlaceholder: 'اكتب هنا',
     calculatedColumnExpressionToolsLabel: 'إدراج',
     calculatedColumnColumns: 'أعمدة',

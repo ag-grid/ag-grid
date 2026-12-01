@@ -1010,6 +1010,7 @@ export const AG_GRID_LOCALE_VI_VN = {
     calculatedColumnTitle: 'Tiêu đề',
     calculatedColumnType: 'Loại',
     calculatedColumnExpression: 'Biểu thức',
+    calculatedColumnExpressionTooltip: '${label}: ${expression}',
     calculatedColumnExpressionPlaceholder: 'Nhập tại đây',
     calculatedColumnExpressionToolsLabel: 'Chèn',
     calculatedColumnColumns: 'Cột',

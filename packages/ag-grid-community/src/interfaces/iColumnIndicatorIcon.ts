@@ -16,4 +16,5 @@ export interface ColumnIndicatorIcon {
     ): void;
     /** Updates `eIcon` for `column` and returns whether it shows. */
     refresh(column: AgColumn, eIcon: HTMLElement): boolean;
+    getTooltip(column: AgColumn): string | null;
 }

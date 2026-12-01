@@ -1013,6 +1013,7 @@ export const AG_GRID_LOCALE_TR_TR = {
     calculatedColumnTitle: 'Başlık',
     calculatedColumnType: 'Tür',
     calculatedColumnExpression: 'İfade',
+    calculatedColumnExpressionTooltip: '${label}: ${expression}',
     calculatedColumnExpressionPlaceholder: 'Buraya yazın',
     calculatedColumnExpressionToolsLabel: 'Ekle',
     calculatedColumnColumns: 'Sütunlar',

@@ -1036,6 +1036,7 @@ export const AG_GRID_LOCALE_RU_RU = {
     calculatedColumnTitle: 'Заголовок',
     calculatedColumnType: 'Тип',
     calculatedColumnExpression: 'Выражение',
+    calculatedColumnExpressionTooltip: '${label}: ${expression}',
     calculatedColumnExpressionPlaceholder: 'Введите здесь',
     calculatedColumnExpressionToolsLabel: 'Вставить',
     calculatedColumnColumns: 'Столбцы',

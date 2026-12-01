@@ -1035,6 +1035,7 @@ export const AG_GRID_LOCALE_ID_ID = {
     calculatedColumnTitle: 'Judul',
     calculatedColumnType: 'Tipe',
     calculatedColumnExpression: 'Ekspresi',
+    calculatedColumnExpressionTooltip: '${label}: ${expression}',
     calculatedColumnExpressionPlaceholder: 'Ketik di sini',
     calculatedColumnExpressionToolsLabel: 'Sisipkan',
     calculatedColumnColumns: 'Kolom',

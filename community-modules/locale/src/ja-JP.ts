@@ -1009,6 +1009,7 @@ export const AG_GRID_LOCALE_JA_JP = {
     calculatedColumnTitle: 'タイトル',
     calculatedColumnType: '種類',
     calculatedColumnExpression: '式',
+    calculatedColumnExpressionTooltip: '${label}: ${expression}',
     calculatedColumnExpressionPlaceholder: 'ここに入力',
     calculatedColumnExpressionToolsLabel: '挿入',
     calculatedColumnColumns: '列',

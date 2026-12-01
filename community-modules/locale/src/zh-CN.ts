@@ -1008,6 +1008,7 @@ export const AG_GRID_LOCALE_ZH_CN = {
     calculatedColumnTitle: '标题',
     calculatedColumnType: '类型',
     calculatedColumnExpression: '表达式',
+    calculatedColumnExpressionTooltip: '${label}: ${expression}',
     calculatedColumnExpressionPlaceholder: '在此输入',
     calculatedColumnExpressionToolsLabel: '插入',
     calculatedColumnColumns: '列',

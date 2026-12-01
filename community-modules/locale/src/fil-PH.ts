@@ -1041,6 +1041,7 @@ export const AG_GRID_LOCALE_FIL_PH = {
     calculatedColumnTitle: 'Pamagat',
     calculatedColumnType: 'Uri',
     calculatedColumnExpression: 'Expression',
+    calculatedColumnExpressionTooltip: '${label}: ${expression}',
     calculatedColumnExpressionPlaceholder: 'I-type dito',
     calculatedColumnExpressionToolsLabel: 'Ipasok',
     calculatedColumnColumns: 'Mga Column',

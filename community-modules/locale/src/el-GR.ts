@@ -1014,6 +1014,7 @@ export const AG_GRID_LOCALE_EL_GR = {
     calculatedColumnTitle: 'Τίτλος',
     calculatedColumnType: 'Τύπος',
     calculatedColumnExpression: 'Έκφραση',
+    calculatedColumnExpressionTooltip: '${label}: ${expression}',
     calculatedColumnExpressionPlaceholder: 'Πληκτρολογήστε εδώ',
     calculatedColumnExpressionToolsLabel: 'Εισαγωγή',
     calculatedColumnColumns: 'Στήλες',

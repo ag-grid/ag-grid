@@ -1033,6 +1033,7 @@ export const AG_GRID_LOCALE_SR_LATN_RS = {
     calculatedColumnTitle: 'Naslov',
     calculatedColumnType: 'Tip',
     calculatedColumnExpression: 'Izraz',
+    calculatedColumnExpressionTooltip: '${label}: ${expression}',
     calculatedColumnExpressionPlaceholder: 'Ukucajte ovde',
     calculatedColumnExpressionToolsLabel: 'Umetni',
     calculatedColumnColumns: 'Kolone',

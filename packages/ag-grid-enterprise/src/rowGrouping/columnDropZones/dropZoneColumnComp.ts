@@ -82,7 +82,7 @@ export class DropZoneColumnComp extends PillDragComp<AgColumn> {
 
         super.postConstruct();
 
-        this.createManagedBean(new ColumnIndicatorIconsFeature(this.column, this.eText));
+        this.createManagedBean(new ColumnIndicatorIconsFeature(this.column, this.eText, this.getTooltipLocation()));
 
         if (this.deferApply) {
             this.eDragHandle.dataset.columnToolPanelDeferred = '';

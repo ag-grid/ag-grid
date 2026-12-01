@@ -1037,6 +1037,7 @@ export const AG_GRID_LOCALE_MS_MY = {
     calculatedColumnTitle: 'Tajuk',
     calculatedColumnType: 'Jenis',
     calculatedColumnExpression: 'Ungkapan',
+    calculatedColumnExpressionTooltip: '${label}: ${expression}',
     calculatedColumnExpressionPlaceholder: 'Taip di sini',
     calculatedColumnExpressionToolsLabel: 'Sisip',
     calculatedColumnColumns: 'Lajur',
