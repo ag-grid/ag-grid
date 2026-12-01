@@ -1,4 +1,5 @@
-import { fireEvent } from '@testing-library/dom';
+import { fireEvent, waitFor } from '@testing-library/dom';
+import userEvent from '@testing-library/user-event';
 import {
     ALL_SEVERITIES,
     ColumnFilterHarness,
@@ -13,7 +14,7 @@ import {
 } from 'ag-test-utils';
 import type { MockInstance } from 'vitest';
 
-import type { GridApi, SuppressHeaderKeyboardEventParams } from 'ag-grid-community';
+import type { ColDef, GridApi, SuppressHeaderKeyboardEventParams } from 'ag-grid-community';
 import {
     BigIntFilterModule,
     ClientSideRowModelModule,
@@ -25,7 +26,7 @@ import {
     getGridElement,
     setupAgTestIds,
 } from 'ag-grid-community';
-import { SetFilterModule } from 'ag-grid-enterprise';
+import { MultiFilterModule, SetFilterModule } from 'ag-grid-enterprise';
 
 /** Asserts AG Grid logged warning `#id`, its message containing `phrase`, to the silenced `console.warn`. */
 const expectWarned = (warnSpy: MockInstance, id: number, phrase: string): void =>
@@ -180,9 +181,9 @@ describe('Floating filter editing', () => {
         await api.onFilterChanged();
         await asyncSetTimeout(0);
 
-        // A combined model is never editable in the floating filter: input is disabled and shows a summary.
+        // A combined model is never editable in the floating filter: input is read-only and shows a summary.
         const input = floatingInput(api, 'country');
-        expect(input.disabled).toBe(true);
+        expect(input.readOnly).toBe(true);
         expect(input.value).toBe('ita OR ice');
         expect(api.getDisplayedRowCount()).toBe(2);
         await new GridRows(api, 'text combined rows').check(`
@@ -193,7 +194,7 @@ describe('Floating filter editing', () => {
         await new FilterDom(api, 'text floating read-only', { mode: 'floating-filter', colId: 'country' })
             .checkFilterDom(`
                 FLOATING FILTER country
-                input: "ita OR ice" ⊘
+                input: "ita OR ice" [read-only]
                 active: true
                 model:
                   filterType: "text"
@@ -269,10 +270,10 @@ describe('Floating filter editing', () => {
         await api.onFilterChanged();
         await asyncSetTimeout(0);
 
-        // A 2-input option is not editable in the floating filter: the single input is disabled and
+        // A 2-input option is not editable in the floating filter: the single input is read-only and
         // shows the range summary rather than an editable value.
         const input = floatingInput(api, 'age');
-        expect(input.disabled).toBe(true);
+        expect(input.readOnly).toBe(true);
         expect(input.value).toContain('20');
         expect(input.value).toContain('35');
         expect(api.getDisplayedRowCount()).toBe(1);
@@ -283,7 +284,7 @@ describe('Floating filter editing', () => {
         await new FilterDom(api, 'number floating read-only', { mode: 'floating-filter', colId: 'age' })
             .checkFilterDom(`
                 FLOATING FILTER age
-                input: "20-35" ⊘
+                input: "20-35" [read-only]
                 active: true
                 model:
                   filterType: "number"
@@ -331,7 +332,7 @@ describe('Floating filter editing', () => {
         // Default equals option → an editable date input is shown.
         const input = floatingInput(api, 'date');
         expect(input.type).toBe('date');
-        expect(input.disabled).toBe(false);
+        expect(input.readOnly).toBe(false);
 
         typeInto(input, '2024-05-01');
         await asyncSetTimeout(0);
@@ -368,7 +369,7 @@ describe('Floating filter editing', () => {
         // Single-input equals stays editable: the date input (not the read-only text) shows the value.
         const input = floatingInput(api, 'date');
         expect(input.type).toBe('date');
-        expect(input.disabled).toBe(false);
+        expect(input.readOnly).toBe(false);
         expect(input.value).toBe('2024-09-01');
         expect(api.getDisplayedRowCount()).toBe(1);
         await new GridRows(api, 'date api writeback rows').check(`
@@ -405,10 +406,10 @@ describe('Floating filter editing', () => {
         await api.onFilterChanged();
         await asyncSetTimeout(0);
 
-        // Read-only: the visible input is the disabled summary text, not the editable date input.
+        // Read-only: the visible input is the summary text, not the editable date input.
         const input = floatingInput(api, 'date');
         expect(input.type).toBe('text');
-        expect(input.disabled).toBe(true);
+        expect(input.readOnly).toBe(true);
         expect(input.value).toContain('2024-03-15');
         expect(input.value).toContain('2024-06-30');
 
@@ -423,7 +424,7 @@ describe('Floating filter editing', () => {
         `);
         await new FilterDom(api, 'date floating read-only', { mode: 'floating-filter', colId: 'date' }).checkFilterDom(`
             FLOATING FILTER date
-            input: "2024-03-15-2024-06-30" ⊘
+            input: "2024-03-15-2024-06-30" [read-only]
             active: true
             model:
               filterType: "date"
@@ -464,7 +465,7 @@ describe('Floating filter editing', () => {
         // does move: a two-value option has no single editor, so the summary takes the slot.
         expect(floating.allInputs()).toHaveLength(expectedInputs);
         expect(floating.inputs()).toHaveLength(1);
-        expect(floating.input().disabled).toBe(readOnlyWhenApplied);
+        expect(floating.input().readOnly).toBe(readOnlyWhenApplied);
         expect(floating.input().value).not.toBe('');
     });
 
@@ -571,9 +572,9 @@ describe('Floating filter editing', () => {
             });
             await asyncSetTimeout(0);
 
-            // No model → the read-only input is empty and disabled.
+            // No model → the read-only input is empty.
             const input = floatingInput(api, 'country');
-            expect(input.disabled).toBe(true);
+            expect(input.readOnly).toBe(true);
             expect(input.value).toBe('');
 
             // Single value selected via API → `(1) Australia`.
@@ -605,7 +606,7 @@ describe('Floating filter editing', () => {
                 colId: 'country',
             }).checkFilterDom(`
                 FLOATING FILTER country
-                input: "(2) Australia,France" ⊘
+                input: "(2) Australia,France" [read-only]
                 active: true
                 model:
                   filterType: "set"
@@ -661,5 +662,245 @@ describe('Floating filter editing', () => {
                 └── LEAF id:3 country:"Italy"
             `);
         });
+    });
+});
+
+const readOnlyRowData = [
+    { country: 'Italy', age: 25, date: '2024-04-01' },
+    { country: 'France', age: 40, date: '2024-09-01' },
+];
+
+const setFilter: ColDef = { field: 'country', filter: 'agSetColumnFilter' };
+const twoConditions: ColDef = { field: 'age', filter: 'agNumberColumnFilter' };
+const textRange: ColDef = {
+    field: 'country',
+    filter: 'agTextColumnFilter',
+    filterParams: { filterOptions: ['contains', 'notContains'], debounceMs: 0 },
+};
+const dateRange: ColDef = { field: 'date', filter: 'agDateColumnFilter' };
+const readOnlyText: ColDef = { field: 'country', filter: 'agTextColumnFilter', filterParams: { readOnly: true } };
+
+const READ_ONLY_CASES: [string, ColDef, object][] = [
+    ['a set filter', setFilter, { filterType: 'set', values: ['Italy'] }],
+    [
+        'a number filter with two conditions',
+        twoConditions,
+        {
+            filterType: 'number',
+            operator: 'AND',
+            conditions: [
+                { filterType: 'number', type: 'greaterThan', filter: 20 },
+                { filterType: 'number', type: 'lessThan', filter: 30 },
+            ],
+        },
+    ],
+    [
+        'a text filter with two conditions',
+        textRange,
+        {
+            filterType: 'text',
+            operator: 'AND',
+            conditions: [
+                { filterType: 'text', type: 'contains', filter: 'ita' },
+                { filterType: 'text', type: 'notContains', filter: 'z' },
+            ],
+        },
+    ],
+    ['a date range', dateRange, { filterType: 'date', type: 'inRange', dateFrom: '2024-03-15', dateTo: '2024-06-30' }],
+];
+
+describe.each([false, true])('Read-only floating filter inputs (enableFilterHandlers: %s)', (enableFilterHandlers) => {
+    const gridsManager = new TestGridsManager({
+        modules: [
+            ClientSideRowModelModule,
+            TextFilterModule,
+            NumberFilterModule,
+            DateFilterModule,
+            SetFilterModule,
+            MultiFilterModule,
+        ],
+    });
+
+    beforeAll(() => {
+        setupAgTestIds();
+        installFilterLayoutMock();
+    });
+    afterAll(() => uninstallFilterLayoutMock());
+    beforeEach(() => {
+        enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [348] });
+    });
+    afterEach(() => gridsManager.reset());
+
+    const createWithModel = async (colDef: ColDef, model: object): Promise<GridApi> => {
+        const api = await gridsManager.createGridAndWait('grid1', {
+            enableFilterHandlers,
+            columnDefs: [{ ...colDef, floatingFilter: true }],
+            rowData: readOnlyRowData,
+        });
+        await api.setColumnFilterModel(colDef.field!, model);
+        api.onFilterChanged();
+        await asyncSetTimeout(0);
+        return api;
+    };
+
+    const filterButton = (floating: FloatingFilterHarness): HTMLElement =>
+        floating.body.closest('.ag-floating-filter')!.querySelector<HTMLElement>('.ag-floating-filter-button-button')!;
+
+    test.each(READ_ONLY_CASES)(
+        '%s: the input is read-only, not disabled, and can be focused',
+        async (_, colDef, model) => {
+            const api = await createWithModel(colDef, model);
+            const input = FloatingFilterHarness.get(api, colDef.field!).input();
+
+            expect({ readOnly: input.readOnly, disabled: input.disabled }).toEqual({ readOnly: true, disabled: false });
+            input.focus();
+            expect(document.activeElement).toBe(input);
+        }
+    );
+
+    test.each(READ_ONLY_CASES)('%s: the clear button removes the filter', async (_, colDef, model) => {
+        const colId = colDef.field!;
+        const api = await createWithModel(colDef, model);
+        expect(api.getDisplayedRowCount()).toBe(1);
+        const floating = FloatingFilterHarness.get(api, colId);
+
+        floating.clearButton()!.click();
+
+        await waitFor(() => expect(api.getColumnFilterModel(colId)).toBeNull());
+        expect(api.getDisplayedRowCount()).toBe(2);
+        expect(floating.input().value).toBe('');
+        expect(floating.clearButton()).toBeNull();
+    });
+
+    test('a set filter input has no clear button when no filter is applied', async () => {
+        const api = await gridsManager.createGridAndWait('grid1', {
+            enableFilterHandlers,
+            columnDefs: [{ ...setFilter, floatingFilter: true }],
+            rowData: readOnlyRowData,
+        });
+
+        expect(FloatingFilterHarness.get(api, 'country').clearButton()).toBeNull();
+    });
+
+    test('after clearing two conditions, focus stays on the input, which can be typed into', async () => {
+        const api = await createWithModel(twoConditions, READ_ONLY_CASES[1][2]);
+        const floating = FloatingFilterHarness.get(api, 'age');
+
+        await userEvent.setup().click(floating.clearButton()!);
+
+        await waitFor(() => expect(floating.input().readOnly).toBe(false));
+        expect(document.activeElement).toBe(floating.input());
+    });
+
+    test.each<[string, ColDef, object]>([
+        ...READ_ONLY_CASES,
+        ['a readOnly: true filter', readOnlyText, { filterType: 'text', type: 'contains', filter: 'ita' }],
+    ])('%s: clicking the input opens the filter popup without focusing the input', async (_, colDef, model) => {
+        const api = await createWithModel(colDef, model);
+        const input = FloatingFilterHarness.get(api, colDef.field!).input();
+
+        await userEvent.setup().click(input);
+
+        await waitFor(() => expect(document.querySelector('.ag-filter-menu')).not.toBeNull());
+        expect(document.activeElement).not.toBe(input);
+    });
+
+    test('clicking an editable input focuses it and does not open the filter popup', async () => {
+        const api = await gridsManager.createGridAndWait('grid1', {
+            enableFilterHandlers,
+            columnDefs: [{ field: 'country', filter: 'agTextColumnFilter', floatingFilter: true }],
+            rowData: readOnlyRowData,
+        });
+        const input = FloatingFilterHarness.get(api, 'country').input();
+
+        await userEvent.setup().click(input);
+        await asyncSetTimeout(0);
+
+        expect(document.activeElement).toBe(input);
+        expect(document.querySelector('.ag-filter-menu')).toBeNull();
+    });
+
+    test.each<[string, ColDef]>([
+        ['text', readOnlyText],
+        ['set', { ...setFilter, filterParams: { readOnly: true } }],
+    ])('a readOnly: true %s filter shows no clear button', async (_, colDef) => {
+        const model =
+            colDef.filter === 'agSetColumnFilter'
+                ? { filterType: 'set', values: ['Italy'] }
+                : { filterType: 'text', type: 'contains', filter: 'ita' };
+        const api = await createWithModel(colDef, model);
+
+        expect(FloatingFilterHarness.get(api, 'country').clearButton()).toBeNull();
+    });
+
+    test('Tab moves from a read-only input to its clear button, then to the filter button', async () => {
+        const api = await createWithModel(setFilter, READ_ONLY_CASES[0][2]);
+        const floating = FloatingFilterHarness.get(api, 'country');
+        const user = userEvent.setup();
+
+        floating.input().focus();
+        await user.tab();
+        expect(document.activeElement).toBe(floating.clearButton());
+        await user.tab();
+        expect(document.activeElement).toBe(filterButton(floating));
+    });
+
+    test('Enter on the floating filter cell focuses the read-only input without opening the popup', async () => {
+        const api = await createWithModel(setFilter, READ_ONLY_CASES[0][2]);
+        const floating = FloatingFilterHarness.get(api, 'country');
+
+        floating.body.closest<HTMLElement>('.ag-floating-filter')!.focus();
+        await userEvent.setup().keyboard('{Enter}');
+
+        expect(document.activeElement).toBe(floating.input());
+        expect(document.querySelector('.ag-filter-menu')).toBeNull();
+    });
+
+    test('keys pressed in a read-only text input leave the filter unchanged', async () => {
+        const model = READ_ONLY_CASES[2][2];
+        const api = await createWithModel(textRange, model);
+        const input = FloatingFilterHarness.get(api, 'country').input();
+
+        input.focus();
+        await userEvent.setup().keyboard('{ArrowRight}{Enter}x');
+        await asyncSetTimeout(0);
+
+        expect(api.getColumnFilterModel('country')).toEqual(model);
+    });
+
+    test('inside a multi filter, the clear button removes only that child filter', async () => {
+        const api = await gridsManager.createGridAndWait('grid1', {
+            enableFilterHandlers,
+            columnDefs: [
+                {
+                    field: 'country',
+                    floatingFilter: true,
+                    filter: 'agMultiColumnFilter',
+                    filterParams: { filters: [{ filter: 'agTextColumnFilter' }, { filter: 'agSetColumnFilter' }] },
+                },
+            ],
+            rowData: readOnlyRowData,
+        });
+        await api.setColumnFilterModel('country', {
+            filterType: 'multi',
+            filterModels: [
+                { filterType: 'text', type: 'contains', filter: 'a' },
+                { filterType: 'set', values: ['Italy'] },
+            ],
+        });
+        api.onFilterChanged();
+        await asyncSetTimeout(0);
+        const floating = FloatingFilterHarness.get(api, 'country');
+        expect(floating.input().value).toBe('(1) Italy');
+
+        floating.clearButton()!.click();
+
+        await waitFor(() =>
+            expect(api.getColumnFilterModel('country')).toEqual({
+                filterType: 'multi',
+                filterModels: [{ filterType: 'text', type: 'contains', filter: 'a' }, null],
+            })
+        );
+        expect(api.getDisplayedRowCount()).toBe(2);
     });
 });

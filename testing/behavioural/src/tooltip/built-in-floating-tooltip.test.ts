@@ -260,7 +260,7 @@ describe.each([false, true])('Built-in floating filter tooltips (enableFilterHan
         await api.setColumnFilterModel('value', model);
         api.onFilterChanged();
         const header = getGridElement(api)!.querySelector<HTMLElement>('.ag-floating-filter')!;
-        const input = header.querySelector<HTMLInputElement>('input:disabled')!;
+        const input = header.querySelector<HTMLInputElement>('input[readonly]')!;
         await waitFor(() => expect(input.value).not.toBe(''));
         vi.spyOn(input, 'scrollWidth', 'get').mockReturnValue(2000);
         vi.spyOn(input, 'clientWidth', 'get').mockReturnValue(100);
@@ -278,7 +278,7 @@ describe.each([false, true])('Built-in floating filter tooltips (enableFilterHan
         api.refreshHeader();
         const refreshedHeader = getGridElement(api)!.querySelector<HTMLElement>('.ag-floating-filter')!;
         expect(refreshedHeader).not.toBe(header);
-        const refreshedInput = refreshedHeader.querySelector<HTMLInputElement>('input:disabled')!;
+        const refreshedInput = refreshedHeader.querySelector<HTMLInputElement>('input[readonly]')!;
         vi.spyOn(refreshedInput, 'scrollWidth', 'get').mockReturnValue(2000);
         vi.spyOn(refreshedInput, 'clientWidth', 'get').mockReturnValue(100);
         refreshedHeader.focus();
@@ -349,10 +349,14 @@ describe.each([false, true])('Built-in floating filter tooltips (enableFilterHan
         await waitFor(() => expect(header).toHaveAccessibleDescription(updatedTooltip));
         expect(input).not.toHaveAttribute('aria-describedby');
         await user.keyboard('{Enter}');
-        expect(header.querySelector('button')).toHaveFocus();
+        expect(input).toHaveFocus();
+        await user.tab();
+        await user.tab();
+        const filterButton = header.querySelector('.ag-floating-filter-button-button');
+        expect(filterButton).toHaveFocus();
         await waitFor(() => expect(tooltipTexts()).toEqual(['Open filter']));
         await user.keyboard('{Escape}');
-        expect(header.querySelector('button')).toHaveFocus();
+        expect(filterButton).toHaveFocus();
         expect(tooltipTexts()).toEqual([]);
         await user.keyboard('{Escape}');
         expect(header).toHaveFocus();
@@ -398,7 +402,7 @@ describe.each([false, true])('Built-in floating filter tooltips (enableFilterHan
             const summary = isSetFilter ? `(11) ${values.slice(0, 10).join(',')},...` : values[0];
             const tooltip = isSetFilter ? `(11) ${values.slice(0, 11).join(',')}` : values[0];
             await waitFor(() => expect(input.value).toBe(summary));
-            expect(input.disabled).toBe(true);
+            expect(input.readOnly).toBe(true);
             vi.spyOn(input, 'scrollWidth', 'get').mockReturnValue(2000);
             vi.spyOn(input, 'clientWidth', 'get').mockReturnValue(100);
 
