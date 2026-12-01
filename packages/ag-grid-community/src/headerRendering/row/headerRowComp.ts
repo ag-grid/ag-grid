@@ -135,8 +135,10 @@ export class HeaderRowComp extends Component {
             let eNext: HTMLElement | null = null;
             for (let i = laneStarts[lane + 1] - 1, start = laneStarts[lane]; i >= start; --i) {
                 const gui = guis[i];
-                if (!drawn[i]) {
-                    eLane.insertBefore(gui, eNext);
+                if (!drawn[i] && eNext) {
+                    eNext.before(gui);
+                } else if (!drawn[i]) {
+                    eLane.appendChild(gui);
                 }
                 eNext = gui;
             }
