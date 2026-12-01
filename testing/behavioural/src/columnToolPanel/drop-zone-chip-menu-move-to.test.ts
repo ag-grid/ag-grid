@@ -294,4 +294,38 @@ describe('drop zone chip menu Move to only targets a shown section', () => {
         const horizontal = source === 'rowGroup';
         expect(menuEntries(await open(api, source, horizontal)).includes(item)).toBe(shown);
     });
+
+    test.each<{ name: string; source: Zone; item: string; options: GridOptions; show: boolean }>([
+        {
+            name: 'hiding Values at runtime',
+            source: 'rowGroup',
+            item: 'Move to Values',
+            options: {},
+            show: false,
+        },
+        {
+            name: 'showing a suppressed Values section at runtime',
+            source: 'rowGroup',
+            item: 'Move to Values',
+            options: { sideBar: columnsToolPanel({ suppressValues: true }) },
+            show: true,
+        },
+        {
+            name: 'hiding Row Groups at runtime with no Row Groups panel above the grid',
+            source: 'aggregation',
+            item: 'Move to Row Groups',
+            options: { rowGroupPanelShow: 'never' },
+            show: false,
+        },
+    ])('$item follows $name', async ({ source, item, options, show }) => {
+        const api = await create(source, options);
+        const toolPanel = api.getToolPanelInstance('columns')!;
+        if (item === 'Move to Values') {
+            toolPanel.setValuesSectionVisible(show);
+        } else {
+            toolPanel.setRowGroupsSectionVisible(show);
+        }
+        const horizontal = source === 'rowGroup';
+        expect(menuEntries(await open(api, source, horizontal)).includes(item)).toBe(show);
+    });
 });

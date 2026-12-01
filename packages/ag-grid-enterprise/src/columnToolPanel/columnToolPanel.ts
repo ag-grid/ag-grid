@@ -14,6 +14,7 @@ import type {
 } from 'ag-grid-community';
 import { Component, FilterButtonComp, _addGridCommonParams, _resetColumnState } from 'ag-grid-community';
 
+import type { TDropZone } from '../rowGrouping/columnDropZones/baseDropZonePanel';
 import type { PivotDropZonePanel } from '../rowGrouping/columnDropZones/pivotDropZonePanel';
 import type { RowGroupDropZonePanel } from '../rowGrouping/columnDropZones/rowGroupDropZonePanel';
 import type { ValuesDropZonePanel } from '../rowGrouping/columnDropZones/valueDropZonePanel';
@@ -357,6 +358,19 @@ export class ColumnToolPanel extends Component implements IColumnToolPanel, IToo
         this.rowGroupDropZonePanel?.refreshGui();
         this.valuesDropZonePanel?.refreshGui();
         this.pivotDropZonePanel?.refresh();
+    }
+
+    /** Whether `zone`'s section is shown, or `undefined` before the panel first opens. */
+    public isDropZoneSectionShown(zone: TDropZone): boolean | undefined {
+        if (!this.initialised) {
+            return undefined;
+        }
+        const panels = {
+            rowGroup: this.rowGroupDropZonePanel,
+            aggregation: this.valuesDropZonePanel,
+            pivot: this.pivotDropZonePanel,
+        };
+        return !!panels[zone]?.isDisplayed();
     }
 
     public setPivotModeSectionVisible(visible: boolean): void {
