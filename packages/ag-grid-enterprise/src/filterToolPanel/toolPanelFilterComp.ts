@@ -1,4 +1,13 @@
-import { RefPlaceholder, _clearElement, _setAriaExpanded, _setAriaLabel, _setAriaRole, _setDisplayed } from 'ag-stack';
+import type { _SpaceKeyAction } from 'ag-stack';
+import {
+    RefPlaceholder,
+    _addSpaceKeyAction,
+    _clearElement,
+    _setAriaExpanded,
+    _setAriaLabel,
+    _setAriaRole,
+    _setDisplayed,
+} from 'ag-stack';
 
 import type {
     AgColumn,
@@ -53,6 +62,7 @@ export class ToolPanelFilterComp extends Component<ToolPanelFilterCompEvent> {
     private eExpandUnchecked: Element;
     private column: AgColumn;
     private expanded: boolean = false;
+    private spaceKeyAction: _SpaceKeyAction;
     private underlyingFilter: IFilterComp | null;
     private filterComp?: FilterComp;
     private tooltipFeature?: TooltipFeature;
@@ -84,6 +94,7 @@ export class ToolPanelFilterComp extends Component<ToolPanelFilterCompEvent> {
         const { eFilterToolPanelHeader, eFilterIcon, eExpandChecked, hideHeader } = this;
         this.refreshFilterName();
         this.addManagedListeners(column, { headerNameChanged: this.refreshFilterName.bind(this) });
+        this.spaceKeyAction = _addSpaceKeyAction(this, eFilterToolPanelHeader);
         this.addManagedListeners(eFilterToolPanelHeader, {
             click: this.toggleExpanded.bind(this),
             keydown: this.onKeyDown.bind(this),
@@ -146,8 +157,10 @@ export class ToolPanelFilterComp extends Component<ToolPanelFilterCompEvent> {
 
         e.preventDefault();
 
-        if (key === ENTER || key === SPACE) {
+        if (key === ENTER) {
             this.toggleExpanded();
+        } else if (key === SPACE) {
+            this.spaceKeyAction.arm(e, () => this.toggleExpanded());
         } else if (key === KeyCode.LEFT) {
             this.collapse();
         } else {

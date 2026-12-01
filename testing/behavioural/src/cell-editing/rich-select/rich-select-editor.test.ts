@@ -371,6 +371,40 @@ describe('Rich Select cell editor', () => {
         );
     });
 
+    test('multiSelect toggles the highlighted item once, when a held Space is released', async () => {
+        const api = await createGrid({
+            columnDefs: [
+                {
+                    field: 'a',
+                    editable: true,
+                    cellDataType: false,
+                    cellEditor: 'agRichSelectCellEditor',
+                    cellEditorParams: { values: ['Alpha', 'Beta', 'Gamma'], multiSelect: true },
+                },
+            ],
+            rowData: [{ id: '0', a: ['Alpha'] }],
+            getRowId: (p) => p.data.id,
+        });
+        const gridDiv = getGridElement(api)! as HTMLElement;
+        const popup = await openEditor(api, gridDiv, 0, 'a');
+        const wrapper = gridDiv.querySelector<HTMLElement>('.ag-picker-field-wrapper')!;
+        const isAlphaSelected = () =>
+            getRows(popup)
+                .find((row) => row.textContent?.trim() === 'Alpha')!
+                .classList.contains('ag-rich-select-row-selected');
+        await waitFor(() => expect(getHighlightedRow(popup)?.textContent?.trim()).toBe('Alpha'));
+        expect(isAlphaSelected()).toBe(true);
+
+        fireEvent.keyDown(wrapper, { key: ' ' });
+        fireEvent.keyDown(wrapper, { key: ' ', repeat: true });
+        fireEvent.keyDown(wrapper, { key: ' ', repeat: true });
+        await asyncSetTimeout(0);
+        expect(isAlphaSelected()).toBe(true);
+
+        fireEvent.keyUp(wrapper, { key: ' ' });
+        await waitFor(() => expect(isAlphaSelected()).toBe(false));
+    });
+
     test('allowTyping with multiSelect does not add a second clear button', async () => {
         const api = await createGrid({
             columnDefs: [
