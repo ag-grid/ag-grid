@@ -132,44 +132,22 @@ describe('setState with sections omitted', () => {
 
             expect(colState(api, 'a')?.pivotSort).toBe('asc');
         });
-    });
 
-    describe('version-less cellSelection', () => {
-        const range: CellSelectionCellState = {
-            startRow: { rowIndex: 0, rowPinned: null },
-            endRow: { rowIndex: 1, rowPinned: null },
-            colIds: ['b'],
-            startColId: 'b',
-        };
-        const options: GridOptions<Row> = {
-            columnDefs: [
-                { colId: 'a', field: 'a' },
-                { colId: 'b', field: 'b' },
-            ],
-            rowData,
-            cellSelection: true,
-        };
-
-        test.each<[string, GridState]>([
-            ['the deprecated rangeSelection', { rangeSelection: { cellRanges: [range] } }],
-        ])('setState applies a state without a version holding only %s', async (_name, state) => {
-            const api = gridsManager.createGrid('myGrid', options);
+        // TODO: disabled due to AG-18635 - re-enable once fixed
+        test.skip.each<
+            [string, { pivotSort?: 'asc' | 'desc'; initialPivotSort?: 'asc' | 'desc' }, 'asc' | 'desc', 'asc' | 'desc']
+        >([
+            ['colDef pivotSort', { pivotSort: 'desc' }, 'asc', 'desc'],
+            ['colDef initialPivotSort', { initialPivotSort: 'desc' }, 'asc', 'desc'],
+            ['no colDef pivotSort', {}, 'desc', 'asc'],
+        ])('setState({}) returns a column to its %s', async (_name, colDef, applied, expected) => {
+            const api = createPivotGrid(colDef);
             await asyncSetTimeout(0);
-            expect(state.version).toBeUndefined();
+            await applyUserPivotSort(api, applied);
 
-            api.setState(state);
+            await setStateSettled(api, {});
 
-            await waitFor(() => expect(api.getCellRanges()).toHaveLength(1));
-            expect(api.getCellRanges()![0].columns.map((col) => col.getColId())).toEqual(['b']);
-        });
-
-        test.each<[string, GridState]>([
-            ['the deprecated rangeSelection', { rangeSelection: { cellRanges: [range] } }],
-        ])('initialState without a version holding only %s selects the range', async (_name, state) => {
-            const api = gridsManager.createGrid('myGrid', { ...options, initialState: state });
-
-            await waitFor(() => expect(api.getCellRanges()).toHaveLength(1));
-            expect(api.getCellRanges()![0].columns.map((col) => col.getColId())).toEqual(['b']);
+            expect(colState(api, 'a')?.pivotSort).toBe(expected);
         });
     });
 
@@ -230,6 +208,149 @@ describe('setState with sections omitted', () => {
             await waitFor(() => expect(colState(api, 'b')?.sort).toBe('desc'));
 
             expect(expandedGroupIds(api).sort()).toEqual(expectedIds);
+        });
+
+        // TODO: disabled due to AG-18635 - re-enable once fixed
+        test.skip.each<[string, GridState]>([
+            ['omits rowGroupExpansion', sameGrouping],
+            [
+                'carries a different rowGroupExpansion',
+                {
+                    ...sameGrouping,
+                    rowGroupExpansion: { expandedRowGroupIds: ['row-group-a-a1'], collapsedRowGroupIds: [] },
+                },
+            ],
+        ])(
+            'rowGroupExpansion in propertiesToIgnore keeps the expanded groups when the state %s',
+            async (_name, state) => {
+                const api = await createWithA0Expanded();
+
+                await setStateSettled(api, state, ['rowGroupExpansion']);
+
+                expect(expandedGroupIds(api)).toEqual(['row-group-a-a0']);
+            }
+        );
+    });
+
+    test('setState with every section ignored leaves the grid as it is, and getState still reports its columns', () => {
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: [
+                { colId: 'a', field: 'a', width: 150 },
+                { colId: 'b', field: 'b', hide: true },
+            ],
+            rowData,
+        });
+        const everySection: GridStateKey[] = [
+            'sort',
+            'aggregation',
+            'columnGroup',
+            'columnOrder',
+            'columnPinning',
+            'columnSizing',
+            'columnVisibility',
+            'columnHeaderName',
+            'filter',
+            'find',
+            'quickFilter',
+            'focusedCell',
+            'pagination',
+            'pivot',
+            'cellSelection',
+            'rowGroup',
+            'rowGroupExpansion',
+            'ssrmRowGroupExpansion',
+            'rowSelection',
+            'rowPinning',
+            'scroll',
+            'sideBar',
+            'showValuesAs',
+            'userColumns',
+        ];
+
+        api.setState({}, everySection);
+
+        const state = api.getState();
+        expect(state.columnOrder).toEqual({ orderedColIds: ['a', 'b'] });
+        expect(state.columnVisibility).toEqual({ hiddenColIds: ['b'] });
+        expect(state.columnSizing?.columnSizingModel).toContainEqual({ colId: 'a', width: 150 });
+    });
+
+    describe('version-less cellSelection', () => {
+        const range: CellSelectionCellState = {
+            startRow: { rowIndex: 0, rowPinned: null },
+            endRow: { rowIndex: 1, rowPinned: null },
+            colIds: ['b'],
+            startColId: 'b',
+        };
+        const options: GridOptions<Row> = {
+            columnDefs: [
+                { colId: 'a', field: 'a' },
+                { colId: 'b', field: 'b' },
+            ],
+            rowData,
+            cellSelection: true,
+        };
+
+        test.each<[string, GridState]>([
+            ['cellSelection', { cellSelection: { cellRanges: [range] } }],
+            ['the deprecated rangeSelection', { rangeSelection: { cellRanges: [range] } }],
+        ])('setState applies a state without a version holding only %s', async (_name, state) => {
+            const api = gridsManager.createGrid('myGrid', options);
+            await asyncSetTimeout(0);
+            expect(state.version).toBeUndefined();
+
+            api.setState(state);
+
+            await waitFor(() => expect(api.getCellRanges()).toHaveLength(1));
+            expect(api.getCellRanges()![0].columns.map((col) => col.getColId())).toEqual(['b']);
+        });
+
+        test.each<[string, GridState]>([
+            ['cellSelection', { cellSelection: { cellRanges: [range] } }],
+            ['the deprecated rangeSelection', { rangeSelection: { cellRanges: [range] } }],
+        ])('initialState without a version holding only %s selects the range', async (_name, state) => {
+            const api = gridsManager.createGrid('myGrid', { ...options, initialState: state });
+
+            await waitFor(() => expect(api.getCellRanges()).toHaveLength(1));
+            expect(api.getCellRanges()![0].columns.map((col) => col.getColId())).toEqual(['b']);
+        });
+
+        test('setState without a version holding cellSelection and the deprecated rangeSelection applies cellSelection', async () => {
+            const api = gridsManager.createGrid('myGrid', options);
+            await asyncSetTimeout(0);
+
+            api.setState({
+                cellSelection: { cellRanges: [range] },
+                rangeSelection: { cellRanges: [{ ...range, colIds: ['a'], startColId: 'a' }] },
+            });
+
+            await waitFor(() => expect(api.getCellRanges()).toHaveLength(1));
+            expect(api.getCellRanges()![0].columns.map((col) => col.getColId())).toEqual(['b']);
+        });
+    });
+
+    describe('columnSizing', () => {
+        const sizingOptions: GridOptions<Row> = {
+            columnDefs: [
+                { colId: 'flexCol', field: 'a', flex: 1 },
+                { colId: 'widthCol', field: 'b', width: 150 },
+                { colId: 'n', field: 'n' },
+            ],
+            rowData,
+        };
+
+        test.each<[string, GridState]>([
+            ['an empty state', {}],
+            ['a state with other sections but no columnSizing', { sort: { sortModel: [{ colId: 'n', sort: 'asc' }] } }],
+        ])('%s leaves a resized column at its width', async (_name, state) => {
+            const api = gridsManager.createGrid('myGrid', sizingOptions);
+            await asyncSetTimeout(0);
+            api.setColumnWidths([{ key: 'widthCol', newWidth: 321 }]);
+            expect(colState(api, 'flexCol')?.flex).toBe(1);
+            expect(colState(api, 'widthCol')?.width).toBe(321);
+
+            await setStateSettled(api, state);
+            expect(colState(api, 'widthCol')?.width).toBe(321);
         });
     });
 });

@@ -94,6 +94,17 @@ Regular Column Headers may have selection checkboxes, sorting functions and menu
 
 While navigating the Floating Filter Columns Headers with the keyboard, pressing {% kbd "←" /%} {% kbd "→" /%} will move focus from one Column Header to the next. If you wish to navigate within the Floating Filter Cell, press {% kbd "↵ Enter" /%} to focus the first enabled element within the current Floating Filter Cell, and press {% kbd "⎋ Esc" /%} to return focus to the Floating Filter Column Header.
 
+## Column Drop Zone Pills
+
+The pills in the Row Groups, Values and Column Labels sections of the [Columns Tool Panel](./tool-panel-columns/), and in a [Row Group Panel](./grouping-group-panel/) or [Pivot Panel](./pivoting/#enabling-the-pivot-panel), can be used with the keyboard. When a pill is focused, you can do the following:
+
+- Press {% kbd "↵ Enter" /%} to toggle the sorting state of that column. Values pills in pivot mode do not sort.
+- Press {% kbd "⌥ Alt" /%}+{% kbd "↓" /%} to open the [pill menu](./tool-panel-columns-customising/#drop-zone-menus). {% kbd "⇧ Shift" /%}+{% kbd "F10" /%} or the context-menu key opens it too.
+- Press {% kbd "Delete" /%} to remove the column from the section.
+- Press the arrow keys to move focus between pills: {% kbd "↑" /%} / {% kbd "↓" /%} in vertical sections, and {% kbd "←" /%} / {% kbd "→" /%} in horizontal panels.
+- Press {% kbd "⇧ Shift" /%} + the same arrow keys to move the pill within its section.
+- When the menu is open, press {% kbd "⎋ Esc" /%} to close it and the focus will return to the pill.
+
 ## Example
 
 The example below has grouped headers, headers and floating filters to demonstrate the features mentioned above:
@@ -230,6 +241,8 @@ It is possible to stop the grid acting on particular events. To do this implemen
 {% apiDocumentation source="column-properties/properties.json" section="columns" names=["suppressKeyboardEvent"] /%}
 
 The callback is available as a [column callback](./column-properties/#reference-columns-suppressKeyboardEvent) (set on the column definition). If you want it to apply to all columns then apply to the `defaultColDef` property.
+
+When {% kbd "Delete" /%} (or {% kbd "⌫ Backspace" /%} on macOS) [clears a cell range](./cell-selection/#delete-cell-range), the callback is called for each editable cell in the range, not only the focused cell. `params.event` is the key press on the focused cell. Return `true` to keep that cell's value.
 
 ### Example: Suppress Keyboard Navigation
 

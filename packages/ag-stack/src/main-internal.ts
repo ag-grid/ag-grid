@@ -66,7 +66,7 @@ export type {
     AgPropertyValueChangedListener,
     IPropertiesService,
 } from './interfaces/iProperties';
-export type { ITooltipFeature, TooltipCtrl } from './interfaces/iTooltip';
+export type { ComponentTooltipSource, ITooltipFeature, TooltipCtrl, TooltipDetails } from './interfaces/iTooltip';
 export { AgPopupComponent } from './popup/agPopupComponent';
 export { BasePopupService } from './popup/basePopupService';
 export {
@@ -78,11 +78,28 @@ export {
     toRelativeRect as _toRelativeRect,
 } from './popup/popupPositionUtils';
 export type { Alignment, Anchor } from './popup/popupPositionUtils';
+export {
+    isTooltipPosition as _isTooltipPosition,
+    TOOLTIP_POSITIONS as _TOOLTIP_POSITIONS,
+} from './popup/tooltipPositionUtils';
 export { AgPositionableFeature } from './rendering/agPositionableFeature';
 export type { PositionableOptions, ResizableSides, ResizableStructure } from './rendering/agPositionableFeature';
 export { AutoScrollService } from './rendering/autoScrollService';
 export { CssClassManager } from './rendering/cssClassManager';
+export {
+    _STATIC_CSS_INHERIT_CLASS,
+    _STATIC_CSS_THEME_CLASS,
+    _STATIC_CSS_THEME_DEFAULT_PARTS,
+    _staticCssGridFile,
+    _staticCssIconSetFile,
+    _staticCssPartName,
+    _themePartClass,
+    _themePartOverrideClass,
+} from './theming/staticCssTheme';
+export { _isStaticCssTheme } from './theming/staticCssThemeTypes';
+export type { StaticCssThemePart } from './theming/staticCssThemeTypes';
 export { _setStyleInjectionEnabledForTesting } from './theming/inject';
+export { PartImpl } from './theming/partImpl';
 export { defaultFontFamily, defaultLightColorSchemeParams, sharedDefaults } from './theming/shared/shared-css';
 export type { SharedThemeParams } from './theming/shared/shared-css';
 export {
@@ -91,6 +108,7 @@ export {
     _initStyledRoot,
     _initStyledRootFromInnerOfThreeElements,
 } from './theming/styledRoot';
+export type { _ThemeHooks } from './theming/themeHooks';
 export { _asThemeImpl, createSharedTheme, ThemeImpl } from './theming/themeImpl';
 export type { ThemeLogger } from './theming/themeLogger';
 export {
@@ -102,6 +120,7 @@ export {
     paramValueToCss,
 } from './theming/themeTypeUtils';
 export type { ParamType } from './theming/themeTypeUtils';
+export { _themePartFeatures } from './theming/themeTypes';
 export {
     accentColor,
     accentMix,
@@ -120,6 +139,8 @@ export { BaseTooltipStateManager } from './tooltip/baseTooltipStateManager';
 export type { BaseTooltipParams } from './tooltip/baseTooltipStateManager';
 export {
     _getAriaCheckboxStateName,
+    _getAriaDescribedBy,
+    _getAriaLabelWithState,
     _getAriaLabel,
     _getAriaPosInSet,
     _removeAriaExpanded,
@@ -214,6 +235,7 @@ export {
     _isElementOverflowingCallback,
     _isFocusableFormField,
     _isHorizontalScrollShowing,
+    _isVerticalScrollShowing,
     _isInDOM,
     _isNodeOrElement,
     _isVisible,
@@ -263,6 +285,7 @@ export {
     _scrollHorizontallyToShow,
 } from './utils/focus';
 export { _debounce } from './utils/debounce';
+export { _throwErrors } from './utils/error';
 export { _batchCall, _doOnce, _throttle } from './utils/function';
 export { _fuzzySuggestions } from './utils/fuzzyMatch';
 export { AgTypeAhead } from './utils/typeAhead';
@@ -276,8 +299,18 @@ export {
     _missing,
     _toStringOrNull,
 } from './utils/generic';
+export type { StringComparator } from './utils/generic';
 export { _isEventFromPrintableCharacter } from './utils/keyboard';
-export { _getLocaleTextFromFunc, _getLocaleTextFromMap, _getLocaleTextFunc, _translate } from './utils/locale';
+export {
+    _fillLocaleTokens,
+    _getLocaleTextFromFunc,
+    _getLocaleTextFromMap,
+    _getLocaleTextFunc,
+    _getLocaleTokenTemplate,
+    _translate,
+    _translateTokens,
+} from './utils/locale';
+export type { LocaleTokenValues } from './utils/locale';
 export { _isPromise } from './utils/promise';
 export {
     _camelCaseToHumanText,

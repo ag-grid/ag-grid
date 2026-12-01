@@ -1,0 +1,29 @@
+---
+import type { Framework } from '@ag-grid-types';
+import { renderMarkdocHtml } from '@ag-website-shared/components/landing-pages/renderFAQAnswers';
+
+import styles from '../DecisionPage.module.scss';
+import type { KeyFigure } from '../types';
+
+interface Props {
+    figures: KeyFigure[];
+    framework: Framework;
+}
+
+const { figures, framework } = Astro.props;
+---
+
+<ul class={styles.keyFigures}>
+    {figures.map(({ value, valueSuffix, label, detail }) => (
+        <li class={styles.keyFigure}>
+            <span class={styles.keyFigureValue}>
+                {value}
+                {valueSuffix && <span class={styles.keyFigureSuffix}> {valueSuffix}</span>}
+            </span>
+            <span class={styles.keyFigureText}>
+                <span class={styles.keyFigureLabel}>{label}</span>
+                <span class={styles.keyFigureDetail} set:html={renderMarkdocHtml(detail, framework)} />
+            </span>
+        </li>
+    ))}
+</ul>

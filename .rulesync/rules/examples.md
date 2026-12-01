@@ -24,7 +24,7 @@ documentation/ag-grid-docs/src/content/docs/feature-name/
         ├── main.ts          # Main example code
         ├── index.html       # HTML template
         ├── example.spec.ts  # Playwright test (required — see below)
-        ├── styles.css       # Optional — required when using a wrapper div
+        ├── styles.css       # Optional — example-specific styles
         └── data.ts          # Optional data file
 ```
 
@@ -44,6 +44,7 @@ All public documentation examples MUST work across all frameworks:
 - Keep event handlers as simple function calls
 - Avoid complex DOM manipulation
 - No external library dependencies
+- Use `Math.random()` for random data. The generator replaces it with the seeded `window.agRandom()` so tests see stable data; don't call `window.agRandom()` yourself
 
 ### Hand-authored `provided/` framework variants
 
@@ -77,16 +78,20 @@ shape differences:
   options are JSX props; modules are passed via `AgGridProvider modules={...}` (no
   `ModuleRegistry`). Do not add a `useFetchJson.tsx`: the generator writes its own for any React
   variant that uses the hook, replacing a local copy, and adds the import if it is missing.
+- **All frameworks** — use the shared row types (`IOlympicData` and the others in
+  `src/types/index.d.ts`) and `useFetchJson` as globals, as `main.ts` does. Don't import them from
+  `./interfaces` or `./useFetchJson`: those files only exist in the generated output, where the
+  generator adds the imports.
 - **Angular** — `columnDefs` is a typed class field; grid options are template bindings
   (`[option]="..."`); modules via `ModuleRegistry.registerModules`.
 - **Vue** — `columnDefs` is a typed `ref`; grid options are template bindings (`:option="..."`);
   modules via `ModuleRegistry.registerModules`. Note comments inside the `template:` string are
   in a template literal, but `setup()` body comments are ordinary code — don't escape backticks
-  there.
+  there. Wrap options-API components in `defineComponent` and declare `params` as a typed prop:
+  `params: { type: Object as PropType<ICellRendererParams<IOlympicData>>, required: true }`.
 
-After editing, run `yarn nx generate-examples ag-grid-docs` and
-`yarn nx format --sort-root-tsconfig-paths=false` to confirm every variant still typechecks and is
-formatted.
+After editing, type-check the example (see [Validation](#validation)) and run
+`yarn nx format --sort-root-tsconfig-paths=false`.
 
 ## Deleting or renaming an example
 
@@ -100,9 +105,27 @@ Examples are referenced through the `{% gridExampleRunner %}` tag, so its `name`
 
 ## Validation
 
+Examples are type-checked with `strict`, at two levels. Run both after adding or changing an
+example:
+
+- `validate-examples` checks every example source file and `provided/` variant. `./checks.sh` and
+  CI run it.
+- `test:validate-generated-examples` regenerates the examples and checks the TypeScript, React,
+  Angular and Vue variants users get in the code viewer, Plunker and CodeSandbox. CI runs it as part
+  of the docs `test` target. Pass example paths, a page path or example names to check only those.
+
+Neither checks Angular or Vue templates, which are strings to TypeScript: run the example in those
+frameworks (its `example.spec.ts` does) to catch a broken binding or handler call.
+
+Fix a type error at its source, with the grid's types, rather than with `as any` or `@ts-ignore`.
+An error that appears only in a generated variant usually needs a generator fix.
+
 ```bash
-# Validate all examples typecheck
+# Type-check example sources and provided variants
 yarn nx validate-examples ag-grid-docs
+
+# Type-check the generated framework variants of one example (omit the path to check all)
+yarn nx run ag-grid-docs:test:validate-generated-examples docs/<page>/_examples/<example>
 
 # Generate framework variants
 yarn nx generate-examples ag-grid-docs
@@ -131,33 +154,54 @@ Use a single div with `height: 100%`:
 
 ### Grid with buttons or controls
 
-Wrap everything in an `example-wrapper` div and add a `styles.css`:
+Put the controls in `.example-controls`, one `.controls-row` per line of controls, and wrap them and the grid in `.example-wrapper`:
 
-**index.html:**
 ```html
 <div class="example-wrapper">
-    <div style="margin-bottom: 1rem">
-        <button onclick="onDoSomething()">Do Something</button>
+    <div class="example-controls">
+        <div class="controls-row">
+            <button onclick="onDoSomething()">Do Something</button>
+        </div>
     </div>
+
     <div id="myGrid"></div>
 </div>
 ```
 
-**styles.css:**
-```css
-.example-wrapper {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-}
+The shared example stylesheet, linked into every example, styles these classes. The controls keep their natural height at the top, the grid fills the rest, and the gap between them is standard. A layout like this needs no `styles.css`. Don't add:
 
-#myGrid {
-    flex: 1 1 0px;
-    width: 100%;
-}
+- a wrapper div around the grid, such as `.grid-wrapper`, or layout CSS for `.example-wrapper` or `#myGrid`
+- inline spacing between the controls and the grid
+- a font override, such as `font-family: Verdana`
+- a width for a text input in the controls: the shared stylesheet makes them 200px. If an input needs another width, give it a class and size that.
+
+### Grid that sets its own height
+
+When the grid sizes itself to its rows (`domLayout: 'autoHeight'` or `'print'`), add `example-wrapper--auto-height`. The wrapper then takes its content's height instead of holding the grid at the iframe's height, and the controls keep their gap:
+
+```html
+<div class="example-wrapper example-wrapper--auto-height">
+    <div class="example-controls">...</div>
+    <div id="myGrid"></div>
+</div>
 ```
 
-The flexbox layout makes the controls sit at the top and the grid fills the remaining vertical space.
+### Grids side by side
+
+Add `example-wrapper--row` to the root and make each column its own `.example-wrapper`, so each column stacks its controls above its grid. The row doesn't size its columns, so give them a width in `styles.css`, such as `flex: 1 1 auto; min-width: 0`:
+
+```html
+<div class="example-wrapper example-wrapper--row">
+    <div class="grid-col example-wrapper">
+        <div class="example-controls">...</div>
+        <div id="eLeftGrid"></div>
+    </div>
+    <div class="grid-col example-wrapper">
+        <div class="example-controls">...</div>
+        <div id="eRightGrid"></div>
+    </div>
+</div>
+```
 
 ## Example Spec File (Required)
 

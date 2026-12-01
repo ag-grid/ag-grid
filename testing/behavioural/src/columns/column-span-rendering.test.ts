@@ -2,7 +2,6 @@ import { waitFor } from '@testing-library/dom';
 import { userEvent } from '@testing-library/user-event';
 import { GridColumns, GridRows, TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
 import { mockGridLayout } from 'ag-test-utils/polyfills/mockGridLayout';
-import { installMockResizeObserver } from 'ag-test-utils/polyfills/mockResizeObserver';
 
 import type { ColDef, GridApi } from 'ag-grid-community';
 import {
@@ -282,6 +281,32 @@ describe('Legacy colSpan rendering', () => {
         Object.defineProperty(cellC.firstElementChild, 'offsetHeight', { value: 80, configurable: true });
 
         await waitFor(() => expect(api.getDisplayedRowAtIndex(0)!.rowHeight).toBeGreaterThanOrEqual(80));
+    });
+
+    test('an auto-height column spans the columns its colSpan gives', () => {
+        const api = gridsManager.createGrid(
+            'myGrid',
+            {
+                columnDefs: [
+                    {
+                        field: 'a',
+                        colId: 'a',
+                        width: 100,
+                        autoHeight: true,
+                        colSpan: (p) => (p.node!.rowIndex === 0 ? 2 : 1),
+                    },
+                    { field: 'b', colId: 'b', width: 100 },
+                    { field: 'c', colId: 'c', width: 100 },
+                ],
+                rowData: [
+                    { a: 'a0', b: 'b0', c: 'c0' },
+                    { a: 'a1', b: 'b1', c: 'c1' },
+                ],
+            },
+            { modules: [RowAutoHeightModule] }
+        );
+
+        expect([renderedRow(api, 0), renderedRow(api, 1)]).toEqual(['a:200px c:100px', 'a:100px b:100px c:100px']);
     });
 
     // A pinned section is built from its own column list rather than the centre one, so a run there is a
@@ -1338,7 +1363,6 @@ describe('colSpan follows row data updates', () => {
     describe('with an auto-height column', () => {
         const SYMBOL_HEIGHT = 120;
         const ROW_HEIGHT = 30;
-        let uninstallResizeObserver: () => void;
 
         beforeAll(() => {
             mockGridLayout.useRealOffsetDimensions = true;
@@ -1351,14 +1375,6 @@ describe('colSpan follows row data updates', () => {
         afterAll(() => {
             mockGridLayout.useRealOffsetDimensions = false;
             mockGridLayout.elementHeightOverride = undefined;
-        });
-
-        beforeEach(() => {
-            uninstallResizeObserver = installMockResizeObserver();
-        });
-
-        afterEach(() => {
-            uninstallResizeObserver();
         });
 
         test('a re-measure asks getRowHeight only for the rows whose auto-height cells are all measured', async () => {

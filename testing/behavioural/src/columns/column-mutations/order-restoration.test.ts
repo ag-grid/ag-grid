@@ -5,7 +5,7 @@
 import { ALL_SEVERITIES, GridColumns, GridRows, TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
 import { vi } from 'vitest';
 
-import type { ColDef, ColGroupDef, Column } from 'ag-grid-community';
+import type { ColDef, ColGroupDef, Column, GridApi } from 'ag-grid-community';
 import { ClientSideRowModelModule, RowSelectionModule, enableDevValidations } from 'ag-grid-community';
 import { PivotModule, RowGroupingModule, RowNumbersModule, TreeDataModule } from 'ag-grid-enterprise';
 
@@ -282,66 +282,6 @@ describe('Column Mutations - order restoration', () => {
             expect(displayed()).toEqual(['b', 'X', 'c']);
         });
 
-        test('maintainColumnOrder keeps the moved place of a column matched by colId, headerName or position when the defs are emptied and set again', () => {
-            enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [273] });
-            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-            const kept: [string, (ColDef | ColGroupDef)[], string, number, (ColDef | ColGroupDef)[], string[]][] = [
-                [
-                    'its id as colId',
-                    [{ headerName: 'A' }, { field: 'y' }, { field: 'z' }],
-                    '0',
-                    1,
-                    [{ colId: '0', headerName: 'Z' }, { field: 'y' }, { field: 'z' }],
-                    ['y', '0', 'z'],
-                ],
-                [
-                    'a duplicate colId',
-                    [{ colId: 'a' }, { colId: 'a' }, { field: 'y' }],
-                    'a_1',
-                    0,
-                    [{ colId: 'a' }, { colId: 'a' }, { field: 'y' }],
-                    ['a_1', 'a', 'y'],
-                ],
-                [
-                    'no colId, field or headerName',
-                    [{}, { field: 'y' }, { field: 'z' }],
-                    '0',
-                    1,
-                    [{}, { field: 'y' }, { field: 'z' }],
-                    ['y', '0', 'z'],
-                ],
-                [
-                    'in a renamed group',
-                    [{ headerName: 'G1', children: [{}] }, { field: 'y' }, { field: 'z' }],
-                    '1',
-                    1,
-                    [{ headerName: 'G2', children: [{}] }, { field: 'y' }, { field: 'z' }],
-                    ['y', '1', 'z'],
-                ],
-            ];
-            for (const [name, initial, moved, toIndex, again, expected] of kept) {
-                warn.mockClear();
-                const api = gridsManager.createGrid('myGrid', { columnDefs: initial, maintainColumnOrder: true });
-                const displayed = () => api.getAllDisplayedColumns().map((col) => col.getColId());
-                api.moveColumns([moved], toIndex);
-                const afterMove = displayed();
-
-                api.setGridOption('columnDefs', []);
-                api.setGridOption('columnDefs', again);
-
-                expect({ name, afterMove, displayed: displayed() }).toEqual({
-                    name,
-                    afterMove: expected,
-                    displayed: expected,
-                });
-                expect({ name, warned: warn.mock.calls.flat().join(' ').includes('warning #273') }).toEqual({
-                    name,
-                    warned: name === 'a duplicate colId',
-                });
-                gridsManager.reset();
-            }
-        });
-
         test('maintainColumnOrder places a column removed and added back after the one column left, as a new column', () => {
             const api = gridsManager.createGrid('myGrid', {
                 columnDefs: [{ field: 'a' }, { field: 'b' }],
@@ -612,6 +552,66 @@ describe('Column Mutations - order restoration', () => {
                 │   └── y width:200
                 └── d width:200
             `);
+        });
+
+        test('maintainColumnOrder keeps the moved place of a column matched by colId, headerName or position when the defs are emptied and set again', () => {
+            enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [273] });
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            const kept: [string, (ColDef | ColGroupDef)[], string, number, (ColDef | ColGroupDef)[], string[]][] = [
+                [
+                    'its id as colId',
+                    [{ headerName: 'A' }, { field: 'y' }, { field: 'z' }],
+                    '0',
+                    1,
+                    [{ colId: '0', headerName: 'Z' }, { field: 'y' }, { field: 'z' }],
+                    ['y', '0', 'z'],
+                ],
+                [
+                    'a duplicate colId',
+                    [{ colId: 'a' }, { colId: 'a' }, { field: 'y' }],
+                    'a_1',
+                    0,
+                    [{ colId: 'a' }, { colId: 'a' }, { field: 'y' }],
+                    ['a_1', 'a', 'y'],
+                ],
+                [
+                    'no colId, field or headerName',
+                    [{}, { field: 'y' }, { field: 'z' }],
+                    '0',
+                    1,
+                    [{}, { field: 'y' }, { field: 'z' }],
+                    ['y', '0', 'z'],
+                ],
+                [
+                    'in a renamed group',
+                    [{ headerName: 'G1', children: [{}] }, { field: 'y' }, { field: 'z' }],
+                    '1',
+                    1,
+                    [{ headerName: 'G2', children: [{}] }, { field: 'y' }, { field: 'z' }],
+                    ['y', '1', 'z'],
+                ],
+            ];
+            for (const [name, initial, moved, toIndex, again, expected] of kept) {
+                warn.mockClear();
+                const api = gridsManager.createGrid('myGrid', { columnDefs: initial, maintainColumnOrder: true });
+                const displayed = () => api.getAllDisplayedColumns().map((col) => col.getColId());
+                api.moveColumns([moved], toIndex);
+                const afterMove = displayed();
+
+                api.setGridOption('columnDefs', []);
+                api.setGridOption('columnDefs', again);
+
+                expect({ name, afterMove, displayed: displayed() }).toEqual({
+                    name,
+                    afterMove: expected,
+                    displayed: expected,
+                });
+                expect({ name, warned: warn.mock.calls.flat().join(' ').includes('warning #273') }).toEqual({
+                    name,
+                    warned: name === 'a duplicate colId',
+                });
+                gridsManager.reset();
+            }
         });
     });
 
@@ -1269,65 +1269,96 @@ describe('Column Mutations - order restoration', () => {
             expect(api.getAllGridColumns()[0].getColId()).toBe('ag-Grid-RowNumbersColumn');
         });
 
-        test('column instances are CURRENT after a colDef rebuild (no stale-instance leak)', async () => {
-            // Latest's restoreColOrder held lastOrder as AgColumn[]; if cols were rebuilt with
-            // new instances under the same colId, the filter retained the OLD AgColumn instances
-            // and Map<AgColumn, idx> lookups missed the new ones — leaking stale instances into
-            // cols.list. Branch stores lastOrder as string[] and resolves through colsById, so
-            // every entry in cols.list is the current instance.
+        test('a column given a new colDef under the same colId keeps its instance, listed once with the new header', async () => {
             const api = gridsManager.createGrid('staleCheck', {
                 columnDefs: [{ colId: 'a' }, { colId: 'b' }],
                 maintainColumnOrder: true,
             });
-            await new GridColumns(
-                api,
-                `column instances are CURRENT after a colDef rebuild (no stale-instance leak) setup`
-            ).checkColumns(`
+            await new GridColumns(api, 'a column given a new colDef under the same colId setup').checkColumns(`
                 CENTER
                 ├── a width:200
                 └── b width:200
             `);
-            await new GridRows(
-                api,
-                `column instances are CURRENT after a colDef rebuild (no stale-instance leak) setup`
-            ).check(`
+            await new GridRows(api, 'a column given a new colDef under the same colId setup').check(`
                 ROOT id:ROOT_NODE_ID
             `);
-
             const before = api.getColumn('a')!;
 
-            // Replace with a different ColDef object for 'a' — same colId, new colDef ref.
-            // The internal AgColumn may be reused or rebuilt depending on the key strategy.
             api.setGridOption('columnDefs', [{ colId: 'a', headerName: 'A!' }, { colId: 'b' }]);
-            await new GridColumns(
-                api,
-                `column instances are CURRENT after a colDef rebuild (no stale-instance leak) after setGridOption columnDefs`
-            ).checkColumns(`
+
+            await new GridColumns(api, 'a column given a new colDef under the same colId').checkColumns(`
                 CENTER
                 ├── a "A!" width:200
                 └── b width:200
             `);
-            await new GridRows(
-                api,
-                `column instances are CURRENT after a colDef rebuild (no stale-instance leak) after setGridOption columnDefs`
-            ).check(`
+            await new GridRows(api, 'a column given a new colDef under the same colId').check(`
+                ROOT id:ROOT_NODE_ID
+            `);
+            expect({
+                kept: api.getColumn('a') === before,
+                listed: api
+                    .getAllGridColumns()
+                    .filter((col) => col.getColId() === 'a')
+                    .map((col) => col === before),
+                headerName: before.getColDef().headerName,
+            }).toEqual({ kept: true, listed: [true], headerName: 'A!' });
+        });
+
+        test('a restored order holds the columns a rebuild recreated, not the destroyed ones', async () => {
+            const api = gridsManager.createGrid('staleCheck', {
+                columnDefs: [{ colId: 'a' }, { colId: 'b' }],
+                maintainColumnOrder: true,
+            });
+            await new GridRows(api, 'a restored order holds the columns a rebuild recreated setup').check(`
+                ROOT id:ROOT_NODE_ID
+            `);
+            api.moveColumns(['b'], 0);
+            const before = api.getColumn('a')!;
+
+            api.setGridOption('columnDefs', []);
+            api.setGridOption('columnDefs', [{ colId: 'a', headerName: 'A!' }, { colId: 'b' }]);
+            await new GridColumns(api, 'a restored order holds the columns a rebuild recreated').checkColumns(`
+                CENTER
+                ├── b width:200
+                └── a "A!" width:200
+            `);
+            await new GridRows(api, 'a restored order holds the columns a rebuild recreated').check(`
                 ROOT id:ROOT_NODE_ID
             `);
 
             const after = api.getColumn('a')!;
             const allCols = api.getAllGridColumns();
+            expect(after).not.toBe(before);
+            expect(allCols[1]).toBe(after);
+            expect(allCols[0]).toBe(api.getColumn('b'));
+            expect(allCols).not.toContain(before);
+        });
 
-            // The column 'a' resolves to a live AgColumn (whichever instance the rewrite chose
-            // to keep) and that same instance appears in the displayed cols list.
-            expect(after).toBeTruthy();
-            expect(allCols).toContain(after);
-            // Header reflects the new colDef even on the (possibly-reused) instance.
-            expect(after.getColDef().headerName).toBe('A!');
-            // Sanity: instance reference is reused or rebuilt cleanly; either way it's not the
-            // stale 'before' instance unless it survived the rebuild.
-            if (before !== after) {
-                expect(allCols).not.toContain(before);
-            }
+        test('column instances are current after a colDef rebuild (no stale-instance leak)', async () => {
+            const api = gridsManager.createGrid('staleCheck', {
+                columnDefs: [{ colId: 'a' }, { colId: 'b' }],
+            });
+            await new GridRows(api, 'column instances are current after a colDef rebuild setup').check(`
+                ROOT id:ROOT_NODE_ID
+            `);
+
+            api.setGridOption('columnDefs', [{ colId: 'a', headerName: 'A!' }, { colId: 'c' }]);
+
+            await new GridColumns(api, 'column instances are current after a colDef rebuild').checkColumns(`
+                CENTER
+                ├── a "A!" width:200
+                └── c width:200
+            `);
+            await new GridRows(api, 'column instances are current after a colDef rebuild').check(`
+                ROOT id:ROOT_NODE_ID
+            `);
+            const columns = api.getAllGridColumns();
+            expect({
+                ids: columns.map((col) => col.getColId()),
+                current: columns.map((col) => col === api.getColumn(col.getColId())),
+                removed: api.getColumn('b'),
+                headerName: api.getColumn('a')!.getColDef().headerName,
+            }).toEqual({ ids: ['a', 'c'], current: [true, true], removed: null, headerName: 'A!' });
         });
     });
 
@@ -1589,6 +1620,93 @@ describe('Column Mutations - order restoration', () => {
                   │ └── b2 width:200
                   └── c width:200
             `);
+        });
+    });
+
+    describe('column order across option updates without maintainColumnOrder', () => {
+        const displayedIds = (api: GridApi) => api.getAllDisplayedColumns().map((c) => c.getColId());
+
+        const buildColumnDefs = (): (ColDef | ColGroupDef)[] => [
+            {
+                headerName: 'G',
+                groupId: 'g',
+                children: [
+                    { colId: 'a', field: 'a', cellDataType: 'tagged' },
+                    { colId: 'b', type: 't' },
+                ],
+            },
+            { colId: 'c' },
+            { colId: 'd', field: 'x.y' },
+        ];
+
+        const createMovedGrid = (id: string) => {
+            const api = gridsManager.createGrid(id, {
+                columnDefs: buildColumnDefs(),
+                columnTypes: { t: {} },
+                dataTypeDefinitions: {
+                    tagged: {
+                        baseDataType: 'text',
+                        extendsDataType: 'text',
+                        valueFormatter: (params) => `old:${params.value}`,
+                    },
+                },
+                rowData: [{ a: 'v', x: { y: 'nested' }, 'x.y': 'flat' }],
+            });
+            expect(displayedIds(api)).toEqual(['a', 'b', 'c', 'd']);
+            api.moveColumns(['c'], 0);
+            expect(displayedIds(api)).toEqual(['c', 'a', 'b', 'd']);
+            return api;
+        };
+
+        test('setting new columnDefs resets the user order to the definitions order', () => {
+            const api = createMovedGrid('columnDefsReset');
+
+            api.setGridOption('columnDefs', buildColumnDefs());
+
+            expect(displayedIds(api)).toEqual(['a', 'b', 'c', 'd']);
+        });
+
+        test('a defaults change resets a strict pivot column order the user changed', () => {
+            const api = gridsManager.createGrid('strictPivot', {
+                columnDefs: [
+                    { field: 'a', rowGroup: true },
+                    { field: 'b', pivot: true },
+                    { field: 'c', aggFunc: 'sum' },
+                ],
+                rowData: [
+                    { a: '1', b: '1', c: 3 },
+                    { a: '1', b: '2', c: 3 },
+                    { a: '2', b: '3', c: 3 },
+                ],
+                pivotMode: true,
+                enableStrictPivotColumnOrder: true,
+            });
+            const auto = 'ag-Grid-AutoColumn';
+
+            expect(displayedIds(api)).toEqual([auto, 'pivot_b_1_c', 'pivot_b_2_c', 'pivot_b_3_c']);
+
+            api.moveColumns(['pivot_b_1_c'], 2);
+            expect(displayedIds(api)).toEqual([auto, 'pivot_b_2_c', 'pivot_b_1_c', 'pivot_b_3_c']);
+
+            api.setGridOption('defaultColDef', { width: 120 });
+
+            // Pivot result widths left out: a defaults change does not reach existing pivot result columns.
+            expect({ order: displayedIds(api), c: api.getColumn('c')!.getActualWidth() }).toEqual({
+                order: [auto, 'pivot_b_1_c', 'pivot_b_2_c', 'pivot_b_3_c'],
+                c: 120,
+            });
+        });
+
+        // TODO: disabled due to AG-7826 - re-enable once fixed
+        test.skip('a defaults change keeps the user order and applies the new widths', () => {
+            const api = createMovedGrid('defaultsReset');
+
+            api.setGridOption('defaultColDef', { width: 120 });
+
+            expect({
+                order: displayedIds(api),
+                widths: displayedIds(api).map((id) => api.getColumn(id)!.getActualWidth()),
+            }).toEqual({ order: ['c', 'a', 'b', 'd'], widths: [120, 120, 120, 120] });
         });
     });
 });

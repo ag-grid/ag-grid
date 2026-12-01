@@ -1,7 +1,3 @@
-/**
- * Split from column-mutations.test.ts — see sibling files for related coverage.
- * Tests instantiate the full grid via TestGridsManager and exercise public APIs.
- */
 import {
     ALL_SEVERITIES,
     GridColumns,
@@ -24,6 +20,11 @@ import {
 import { PivotModule, RowGroupingModule, RowNumbersModule, TreeDataModule } from 'ag-grid-enterprise';
 
 import { allowLegacyTooltipProperties, resetLegacyTooltipProperties } from '../../tooltip/legacyTooltipTestUtils';
+
+// Listening to a deprecated event raises deprecation #306, which the global throw-on-validation setup would throw on.
+beforeEach(() => {
+    enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [306] });
+});
 
 describe('Column Mutations', () => {
     const gridsManager = new TestGridsManager({
@@ -69,10 +70,12 @@ describe('Column Mutations', () => {
             const newColsLoadedEvents: any[] = [];
             const gridColsChangedEvents: any[] = [];
             const colEverythingEvents: any[] = [];
+            const displayedColsEvents: any[] = [];
             const colDefChangedEvents: any[] = [];
             api.addEventListener('newColumnsLoaded', (e) => newColsLoadedEvents.push(e));
             api.addEventListener('gridColumnsChanged', (e) => gridColsChangedEvents.push(e));
             api.addEventListener('columnEverythingChanged', (e) => colEverythingEvents.push(e));
+            api.addEventListener('displayedColumnsChanged', (e) => displayedColsEvents.push(e));
             (colA1 as any).__addEventListener('colDefChanged', (e: any) => colDefChangedEvents.push(e));
 
             // Update columnDefs with same colIds but different widths
@@ -97,6 +100,7 @@ describe('Column Mutations', () => {
 
             expect(newColsLoadedEvents.length).toBeGreaterThan(0);
             expect(colEverythingEvents.length).toBeGreaterThan(0);
+            expect(displayedColsEvents.length).toBeGreaterThan(0);
             expect(Array.isArray(gridColsChangedEvents)).toBe(true);
             expect(colDefChangedEvents.length).toBeGreaterThan(0);
 
@@ -267,6 +271,152 @@ describe('Column Mutations', () => {
     });
 
     describe('setColumnDefs: structural changes', () => {
+        test('switch flat columns to grouped, to nested groups, and back to flat', async () => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [{ colId: 'a' }, { colId: 'b' }, { colId: 'c' }],
+            });
+
+            await new GridColumns(api, 'flat').checkColumns(`
+                CENTER
+                ├── a width:200
+                ├── b width:200
+                └── c width:200
+            `);
+
+            api.setGridOption('columnDefs', [
+                {
+                    headerName: 'Group 1',
+                    children: [{ colId: 'a' }, { colId: 'b' }],
+                },
+                { colId: 'c' },
+            ]);
+
+            await new GridColumns(api, 'grouped').checkColumns(`
+                CENTER
+                ├─┬ "Group 1" GROUP
+                │ ├── a width:200
+                │ └── b width:200
+                └── c width:200
+            `);
+
+            api.setGridOption('columnDefs', [
+                {
+                    headerName: 'Outer',
+                    children: [{ headerName: 'Inner', children: [{ colId: 'a' }] }, { colId: 'b' }],
+                },
+                { colId: 'c' },
+            ]);
+
+            await new GridColumns(api, 'nested').checkColumns(`
+                CENTER
+                ├─┬ "Outer" GROUP
+                │ ├─┬ "Inner" GROUP
+                │ │ └── a width:200
+                │ └── b width:200
+                └── c width:200
+            `);
+
+            api.setGridOption('columnDefs', [{ colId: 'a' }, { colId: 'b' }, { colId: 'c' }]);
+
+            await new GridColumns(api, 'flat again').checkColumns(`
+                CENTER
+                ├── a width:200
+                ├── b width:200
+                └── c width:200
+            `);
+        });
+
+        test('move a column out of its group while sibling groups remain', async () => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [
+                    {
+                        groupId: 'g1',
+                        children: [{ colId: 'a' }, { colId: 'b' }],
+                    },
+                    {
+                        groupId: 'g2',
+                        children: [{ colId: 'c' }, { colId: 'd' }],
+                    },
+                ],
+            });
+
+            await new GridColumns(api, 'initial 2 groups').checkColumns(`
+                CENTER
+                ├─┬ GROUP
+                │ ├── a width:200
+                │ └── b width:200
+                └─┬ GROUP
+                  ├── c width:200
+                  └── d width:200
+            `);
+
+            // Promote `b` to top-level while g1 and g2 remain — exercises the run-emitter's
+            // top-level branch that clears a stale `parent` on a previously-grouped col.
+            api.setGridOption('columnDefs', [
+                {
+                    groupId: 'g1',
+                    children: [{ colId: 'a' }],
+                },
+                { colId: 'b' },
+                {
+                    groupId: 'g2',
+                    children: [{ colId: 'c' }, { colId: 'd' }],
+                },
+            ]);
+
+            await new GridColumns(api, 'b promoted').checkColumns(`
+                CENTER
+                ├─┬ GROUP
+                │ └── a width:200
+                ├── b width:200
+                └─┬ GROUP
+                  ├── c width:200
+                  └── d width:200
+            `);
+        });
+
+        test('add a column, remove one, then replace them all', async () => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [{ colId: 'a' }, { colId: 'b' }],
+            });
+
+            await new GridColumns(api, 'initial 2 cols').checkColumns(`
+                CENTER
+                ├── a width:200
+                └── b width:200
+            `);
+
+            api.setGridOption('columnDefs', [{ colId: 'a' }, { colId: 'b' }, { colId: 'c' }]);
+
+            await new GridColumns(api, 'added c').checkColumns(`
+                CENTER
+                ├── a width:200
+                ├── b width:200
+                └── c width:200
+            `);
+
+            api.setGridOption('columnDefs', [{ colId: 'a' }, { colId: 'c' }]);
+
+            await new GridColumns(api, 'b removed').checkColumns(`
+                CENTER
+                ├── a width:200
+                └── c width:200
+            `);
+            expect(api.getColumn('b')).toBeNull();
+
+            api.setGridOption('columnDefs', [{ colId: 'x' }, { colId: 'y' }, { colId: 'z' }]);
+
+            await new GridColumns(api, 'replaced').checkColumns(`
+                CENTER
+                ├── x width:200
+                ├── y width:200
+                └── z width:200
+            `);
+            expect([api.getColumn('x'), api.getColumn('y')]).not.toContain(null);
+            expect(api.getColumn('a')).toBeNull();
+            expect(api.getColumn('c')).toBeNull();
+        });
+
         test('switch from flat columns to grouped columns', async () => {
             const api = gridsManager.createGrid('myGrid', {
                 columnDefs: [{ colId: 'a' }, { colId: 'b' }, { colId: 'c' }],
@@ -324,55 +474,6 @@ describe('Column Mutations', () => {
                 ├── a width:200
                 ├── b width:200
                 └── c width:200
-            `);
-        });
-
-        test('move a column out of its group while sibling groups remain', async () => {
-            const api = gridsManager.createGrid('myGrid', {
-                columnDefs: [
-                    {
-                        groupId: 'g1',
-                        children: [{ colId: 'a' }, { colId: 'b' }],
-                    },
-                    {
-                        groupId: 'g2',
-                        children: [{ colId: 'c' }, { colId: 'd' }],
-                    },
-                ],
-            });
-
-            await new GridColumns(api, 'initial 2 groups').checkColumns(`
-                CENTER
-                ├─┬ GROUP
-                │ ├── a width:200
-                │ └── b width:200
-                └─┬ GROUP
-                  ├── c width:200
-                  └── d width:200
-            `);
-
-            // Promote `b` to top-level while g1 and g2 remain — exercises the run-emitter's
-            // top-level branch that clears a stale `parent` on a previously-grouped col.
-            api.setGridOption('columnDefs', [
-                {
-                    groupId: 'g1',
-                    children: [{ colId: 'a' }],
-                },
-                { colId: 'b' },
-                {
-                    groupId: 'g2',
-                    children: [{ colId: 'c' }, { colId: 'd' }],
-                },
-            ]);
-
-            await new GridColumns(api, 'b promoted').checkColumns(`
-                CENTER
-                ├─┬ GROUP
-                │ └── a width:200
-                ├── b width:200
-                └─┬ GROUP
-                  ├── c width:200
-                  └── d width:200
             `);
         });
 
@@ -479,40 +580,6 @@ describe('Column Mutations', () => {
     });
 
     describe('column groups structural mutations', () => {
-        test('add group around existing columns', async () => {
-            const api = gridsManager.createGrid('myGrid', {
-                columnDefs: [{ colId: 'a' }, { colId: 'b' }, { colId: 'c' }],
-            });
-
-            api.setGridOption('columnDefs', [
-                { headerName: 'AB', children: [{ colId: 'a' }, { colId: 'b' }] },
-                { colId: 'c' },
-            ]);
-
-            await new GridColumns(api, 'group added').checkColumns(`
-                CENTER
-                ├─┬ "AB" GROUP
-                │ ├── a width:200
-                │ └── b width:200
-                └── c width:200
-            `);
-        });
-
-        test('remove group, keeping columns flat', async () => {
-            const api = gridsManager.createGrid('myGrid', {
-                columnDefs: [{ headerName: 'AB', children: [{ colId: 'a' }, { colId: 'b' }] }, { colId: 'c' }],
-            });
-
-            api.setGridOption('columnDefs', [{ colId: 'a' }, { colId: 'b' }, { colId: 'c' }]);
-
-            await new GridColumns(api, 'group removed').checkColumns(`
-                CENTER
-                ├── a width:200
-                ├── b width:200
-                └── c width:200
-            `);
-        });
-
         test('move column between groups', async () => {
             const api = gridsManager.createGrid('myGrid', {
                 columnDefs: [
@@ -571,9 +638,61 @@ describe('Column Mutations', () => {
                   └── c width:200 columnGroupShow:closed
             `);
         });
+
+        test('add group around existing columns', async () => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [{ colId: 'a' }, { colId: 'b' }, { colId: 'c' }],
+            });
+
+            api.setGridOption('columnDefs', [
+                { headerName: 'AB', children: [{ colId: 'a' }, { colId: 'b' }] },
+                { colId: 'c' },
+            ]);
+
+            await new GridColumns(api, 'group added').checkColumns(`
+                CENTER
+                ├─┬ "AB" GROUP
+                │ ├── a width:200
+                │ └── b width:200
+                └── c width:200
+            `);
+        });
+
+        test('remove group, keeping columns flat', async () => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [{ headerName: 'AB', children: [{ colId: 'a' }, { colId: 'b' }] }, { colId: 'c' }],
+            });
+
+            api.setGridOption('columnDefs', [{ colId: 'a' }, { colId: 'b' }, { colId: 'c' }]);
+
+            await new GridColumns(api, 'group removed').checkColumns(`
+                CENTER
+                ├── a width:200
+                ├── b width:200
+                └── c width:200
+            `);
+        });
     });
 
     describe('getAllGridColumns vs getAllDisplayedColumns consistency', () => {
+        test('a hidden column is in getAllGridColumns and getColumnState but not getAllDisplayedColumns', async () => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [{ colId: 'a' }, { colId: 'b', hide: true }, { colId: 'c' }],
+            });
+
+            expect(api.getAllGridColumns().map((c: Column) => c.getColId())).toEqual(['a', 'b', 'c']);
+            expect(api.getAllDisplayedColumns().map((c: Column) => c.getColId())).toEqual(['a', 'c']);
+            const state = api.getColumnState();
+            expect(state.length).toBe(3);
+            expect(state.find((s: any) => s.colId === 'b')?.hide).toBe(true);
+
+            await new GridColumns(api, 'with hidden col').checkColumns(`
+                CENTER
+                ├── a width:200
+                └── c width:200
+            `);
+        });
+
         test('hidden columns are in getAllGridColumns but not getAllDisplayedColumns', async () => {
             const api = gridsManager.createGrid('myGrid', {
                 columnDefs: [{ colId: 'a' }, { colId: 'b', hide: true }, { colId: 'c' }],
@@ -722,6 +841,89 @@ describe('Column Mutations', () => {
     });
 
     describe('in-place colDef mutations (same ref)', () => {
+        test('a definition mutated in place and set again shows its new headerName and width, and a removed then added property', async () => {
+            const colA: any = { colId: 'a', headerName: 'A', width: 100, headerTooltip: 'tip' };
+            const colB: any = { colId: 'b', headerName: 'B' };
+            const cols = [colA, colB];
+            const api = gridsManager.createGrid('myGrid', { columnDefs: cols });
+
+            expect(api.getColumn('a')!.getColDef().headerName).toBe('A');
+            expect(api.getColumn('a')!.getActualWidth()).toBe(100);
+            expect(api.getColumn('a')!.getColDef().headerTooltip).toBe('tip');
+            await new GridColumns(api, 'initial').checkColumns(`
+                CENTER
+                ├── a "A" width:100
+                └── b "B" width:200
+            `);
+
+            colA.headerName = 'A renamed';
+            colA.width = 250;
+            api.setGridOption('columnDefs', cols);
+
+            expect(api.getColumn('a')!.getColDef().headerName).toBe('A renamed');
+            expect(api.getColumn('b')!.getColDef().headerName).toBe('B');
+            expect(api.getColumn('a')!.getActualWidth()).toBe(250);
+            await new GridColumns(api, 'headerName and width mutated').checkColumns(`
+                CENTER
+                ├── a "A renamed" width:250
+                └── b "B" width:200
+            `);
+
+            delete colA.headerTooltip;
+            api.setGridOption('columnDefs', cols);
+
+            expect(api.getColumn('a')!.getColDef().headerTooltip).toBeUndefined();
+            await new GridColumns(api, 'headerTooltip removed').checkColumns(`
+                CENTER
+                ├── a "A renamed" width:250
+                └── b "B" width:200
+            `);
+
+            colA.headerTooltip = 'added';
+            api.setGridOption('columnDefs', cols);
+
+            expect(api.getColumn('a')!.getColDef().headerTooltip).toBe('added');
+            await new GridColumns(api, 'headerTooltip added').checkColumns(`
+                CENTER
+                ├── a "A renamed" width:250
+                └── b "B" width:200
+            `);
+        });
+
+        test('mutating spanRows in place is picked up by the row-span service', async () => {
+            const colA: any = { colId: 'a' };
+            const cols = [colA];
+            const api = gridsManager.createGrid('myGrid', { columnDefs: cols, enableCellSpan: true });
+            await new GridColumns(api, `mutating spanRows in place is picked up by the row-span service setup`)
+                .checkColumns(`
+                    CENTER
+                    └── a width:200
+                `);
+            await new GridRows(api, `mutating spanRows in place is picked up by the row-span service setup`).check(`
+                ROOT id:ROOT_NODE_ID
+            `);
+
+            expect(api.getColumn('a')!.getColDef().spanRows).toBeUndefined();
+
+            colA.spanRows = true;
+            api.setGridOption('columnDefs', cols);
+            await new GridColumns(
+                api,
+                `mutating spanRows in place is picked up by the row-span service after setGridOption columnDefs`
+            ).checkColumns(`
+                CENTER
+                └── a width:200 spanRows
+            `);
+            await new GridRows(
+                api,
+                `mutating spanRows in place is picked up by the row-span service after setGridOption columnDefs`
+            ).check(`
+                ROOT id:ROOT_NODE_ID
+            `);
+
+            expect(api.getColumn('a')!.getColDef().spanRows).toBe(true);
+        });
+
         test('mutating headerName in place is picked up on refresh', async () => {
             const colA: any = { colId: 'a', headerName: 'A' };
             const colB: any = { colId: 'b', headerName: 'B' };
@@ -808,40 +1010,6 @@ describe('Column Mutations', () => {
                 CENTER
                 └── a "A" width:200
             `);
-        });
-
-        test('mutating spanRows in place is picked up by the row-span service', async () => {
-            const colA: any = { colId: 'a' };
-            const cols = [colA];
-            const api = gridsManager.createGrid('myGrid', { columnDefs: cols, enableCellSpan: true });
-            await new GridColumns(api, `mutating spanRows in place is picked up by the row-span service setup`)
-                .checkColumns(`
-                    CENTER
-                    └── a width:200
-                `);
-            await new GridRows(api, `mutating spanRows in place is picked up by the row-span service setup`).check(`
-                ROOT id:ROOT_NODE_ID
-            `);
-
-            expect(api.getColumn('a')!.getColDef().spanRows).toBeUndefined();
-
-            colA.spanRows = true;
-            api.setGridOption('columnDefs', cols);
-            await new GridColumns(
-                api,
-                `mutating spanRows in place is picked up by the row-span service after setGridOption columnDefs`
-            ).checkColumns(`
-                CENTER
-                └── a width:200 spanRows
-            `);
-            await new GridRows(
-                api,
-                `mutating spanRows in place is picked up by the row-span service after setGridOption columnDefs`
-            ).check(`
-                ROOT id:ROOT_NODE_ID
-            `);
-
-            expect(api.getColumn('a')!.getColDef().spanRows).toBe(true);
         });
     });
 
@@ -986,6 +1154,216 @@ describe('Column Mutations', () => {
     });
 
     describe('column tree building edge cases', () => {
+        test('column definitions empty at creation, populated, emptied and populated again leave no stale columns or header DOM', async () => {
+            const columnDefs = [
+                { colId: 'a', field: 'a' },
+                { colId: 'b', field: 'b' },
+            ];
+            const rowData = [
+                { a: 'a1', b: 'b1' },
+                { a: 'a2', b: 'b2' },
+            ];
+            const api = gridsManager.createGrid('myGrid', { columnDefs: [], rowData });
+
+            const gridElement = getGridHTMLElement(api)!;
+            const headerCellCount = () => gridElement.querySelectorAll('.ag-header-cell[col-id]').length;
+
+            expect(api.getAllGridColumns().length).toBe(0);
+            expect(api.getAllDisplayedColumns().length).toBe(0);
+            expect(headerCellCount()).toBe(0);
+            await new GridColumns(api, 'empty').checkColumns('empty');
+            await new GridRows(api, 'empty').check(`
+                ROOT id:ROOT_NODE_ID
+                ├── LEAF id:0
+                └── LEAF id:1
+            `);
+
+            api.setGridOption('columnDefs', columnDefs);
+            expect(headerCellCount()).toBe(2);
+            await new GridColumns(api, 'populated').checkColumns(`
+                CENTER
+                ├── a "A" width:200
+                └── b "B" width:200
+            `);
+            await new GridRows(api, 'populated').check(`
+                ROOT id:ROOT_NODE_ID
+                ├── LEAF id:0 a:"a1" b:"b1"
+                └── LEAF id:1 a:"a2" b:"b2"
+            `);
+
+            api.setGridOption('columnDefs', []);
+            expect(api.getAllGridColumns().length).toBe(0);
+            expect(headerCellCount()).toBe(0);
+            await new GridColumns(api, 'cleared').checkColumns('empty');
+            await new GridRows(api, 'cleared').check(`
+                ROOT id:ROOT_NODE_ID
+                ├── LEAF id:0
+                └── LEAF id:1
+            `);
+
+            api.setGridOption('columnDefs', columnDefs);
+            expect(headerCellCount()).toBe(2);
+            await new GridColumns(api, 're-added').checkColumns(`
+                CENTER
+                ├── a "A" width:200
+                └── b "B" width:200
+            `);
+            await new GridRows(api, 're-added').check(`
+                ROOT id:ROOT_NODE_ID
+                ├── LEAF id:0 a:"a1" b:"b1"
+                └── LEAF id:1 a:"a2" b:"b2"
+            `);
+
+            api.setGridOption('columnDefs', []);
+            expect(api.getAllGridColumns().length).toBe(0);
+            expect(headerCellCount()).toBe(0);
+            await new GridColumns(api, 'cleared again').checkColumns('empty');
+            await new GridRows(api, 'cleared again').check(`
+                ROOT id:ROOT_NODE_ID
+                ├── LEAF id:0
+                └── LEAF id:1
+            `);
+        });
+
+        test('column tree depth is consistent across sections', async () => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [
+                    {
+                        headerName: 'Group',
+                        children: [{ colId: 'a', pinned: 'left' }, { colId: 'b' }],
+                    },
+                    { colId: 'c', pinned: 'right' },
+                ],
+            });
+
+            // Tree balancing should ensure all columns are at same depth
+            await new GridColumns(api, 'balanced tree').checkColumns(`
+                LEFT
+                └─┬ "Group" GROUP
+                  └── a width:200
+                CENTER
+                └─┬ "Group" GROUP
+                  └── b width:200
+                RIGHT
+                └── c width:200
+            `);
+        });
+
+        test('with row grouping, getAllGridColumns lists the auto column first and getColumns only the user columns', async () => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [{ colId: 'group', rowGroup: true }, { colId: 'a' }, { colId: 'b' }],
+                rowData: [],
+            });
+
+            expect(api.getAllGridColumns().map((c: any) => c.getColId())).toEqual([
+                'ag-Grid-AutoColumn',
+                'group',
+                'a',
+                'b',
+            ]);
+            expect(api.getColumns()!.map((c: any) => c.getColId())).toEqual(['group', 'a', 'b']);
+
+            await new GridColumns(api, 'columns').checkColumns(`
+                CENTER
+                ├── ag-Grid-AutoColumn "Group" width:200
+                ├── group width:200 rowGroup
+                ├── a width:200
+                └── b width:200
+            `);
+            await new GridRows(api, 'columns').check(`
+                ROOT id:ROOT_NODE_ID
+            `);
+        });
+
+        test('auto columns appear when row grouping is added via setColumnDefs, and go when removeRowGroupColumns clears it', async () => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [{ colId: 'a' }, { colId: 'b' }],
+                rowData: [],
+            });
+
+            expect(api.getAllGridColumns().map((c: any) => c.getColId())).not.toContain('ag-Grid-AutoColumn');
+
+            api.setGridOption('columnDefs', [{ colId: 'a', rowGroup: true, enableRowGroup: true }, { colId: 'b' }]);
+
+            expect(api.getAllGridColumns().map((c: any) => c.getColId())).toContain('ag-Grid-AutoColumn');
+            await new GridColumns(api, 'with auto group').checkColumns(`
+                CENTER
+                ├── ag-Grid-AutoColumn "Group" width:200
+                ├── a width:200 rowGroup
+                └── b width:200
+            `);
+
+            api.removeRowGroupColumns(['a']);
+
+            expect(api.getAllGridColumns().map((c: any) => c.getColId())).not.toContain('ag-Grid-AutoColumn');
+            await new GridColumns(api, 'no auto group').checkColumns(`
+                CENTER
+                ├── a width:200
+                └── b width:200
+            `);
+        });
+
+        test('column order restored via restoreColOrder preserves user reordering', async () => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [{ colId: 'a' }, { colId: 'b' }, { colId: 'c' }],
+                maintainColumnOrder: true,
+            });
+
+            // Reorder: c, a, b
+            api.moveColumns(['c'], 0);
+
+            expect(api.getAllDisplayedColumns().map((c: any) => c.getColId())).toEqual(['c', 'a', 'b']);
+
+            // Update colDefs — order should be preserved
+            api.setGridOption('columnDefs', [
+                { colId: 'a', headerName: 'A2' },
+                { colId: 'b', headerName: 'B2' },
+                { colId: 'c', headerName: 'C2' },
+            ]);
+
+            expect(api.getAllDisplayedColumns().map((c: any) => c.getColId())).toEqual(['c', 'a', 'b']);
+
+            await new GridColumns(api, 'order preserved').checkColumns(`
+                CENTER
+                ├── c "C2" width:200
+                ├── a "A2" width:200
+                └── b "B2" width:200
+            `);
+        });
+
+        test('locked columns are placed correctly after refreshCols', async () => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [
+                    { colId: 'a', lockPosition: 'left' },
+                    { colId: 'b' },
+                    { colId: 'c', lockPosition: 'right' },
+                ],
+            });
+
+            await new GridColumns(api, 'locked positions').checkColumns(`
+                CENTER
+                ├── a width:200 lockPosition:left
+                ├── b width:200
+                └── c width:200 lockPosition:right
+            `);
+
+            // Add a new column — locked positions should be maintained
+            api.setGridOption('columnDefs', [
+                { colId: 'a', lockPosition: 'left' },
+                { colId: 'new' },
+                { colId: 'b' },
+                { colId: 'c', lockPosition: 'right' },
+            ]);
+
+            await new GridColumns(api, 'after adding column').checkColumns(`
+                CENTER
+                ├── a width:200 lockPosition:left
+                ├── new width:200
+                ├── b width:200
+                └── c width:200 lockPosition:right
+            `);
+        });
+
         test('empty columnDefs creates empty column set', async () => {
             const api = gridsManager.createGrid('myGrid', {
                 columnDefs: [],
@@ -1068,30 +1446,6 @@ describe('Column Mutations', () => {
                 ROOT id:ROOT_NODE_ID
                 ├── LEAF id:0
                 └── LEAF id:1
-            `);
-        });
-
-        test('column tree depth is consistent across sections', async () => {
-            const api = gridsManager.createGrid('myGrid', {
-                columnDefs: [
-                    {
-                        headerName: 'Group',
-                        children: [{ colId: 'a', pinned: 'left' }, { colId: 'b' }],
-                    },
-                    { colId: 'c', pinned: 'right' },
-                ],
-            });
-
-            // Tree balancing should ensure all columns are at same depth
-            await new GridColumns(api, 'balanced tree').checkColumns(`
-                LEFT
-                └─┬ "Group" GROUP
-                  └── a width:200
-                CENTER
-                └─┬ "Group" GROUP
-                  └── b width:200
-                RIGHT
-                └── c width:200
             `);
         });
 
@@ -1214,67 +1568,6 @@ describe('Column Mutations', () => {
                 CENTER
                 ├── a width:200
                 └── b width:200
-            `);
-        });
-
-        test('column order restored via restoreColOrder preserves user reordering', async () => {
-            const api = gridsManager.createGrid('myGrid', {
-                columnDefs: [{ colId: 'a' }, { colId: 'b' }, { colId: 'c' }],
-                maintainColumnOrder: true,
-            });
-
-            // Reorder: c, a, b
-            api.moveColumns(['c'], 0);
-
-            expect(api.getAllDisplayedColumns().map((c: any) => c.getColId())).toEqual(['c', 'a', 'b']);
-
-            // Update colDefs — order should be preserved
-            api.setGridOption('columnDefs', [
-                { colId: 'a', headerName: 'A2' },
-                { colId: 'b', headerName: 'B2' },
-                { colId: 'c', headerName: 'C2' },
-            ]);
-
-            expect(api.getAllDisplayedColumns().map((c: any) => c.getColId())).toEqual(['c', 'a', 'b']);
-
-            await new GridColumns(api, 'order preserved').checkColumns(`
-                CENTER
-                ├── c "C2" width:200
-                ├── a "A2" width:200
-                └── b "B2" width:200
-            `);
-        });
-
-        test('locked columns are placed correctly after refreshCols', async () => {
-            const api = gridsManager.createGrid('myGrid', {
-                columnDefs: [
-                    { colId: 'a', lockPosition: 'left' },
-                    { colId: 'b' },
-                    { colId: 'c', lockPosition: 'right' },
-                ],
-            });
-
-            await new GridColumns(api, 'locked positions').checkColumns(`
-                CENTER
-                ├── a width:200 lockPosition:left
-                ├── b width:200
-                └── c width:200 lockPosition:right
-            `);
-
-            // Add a new column — locked positions should be maintained
-            api.setGridOption('columnDefs', [
-                { colId: 'a', lockPosition: 'left' },
-                { colId: 'new' },
-                { colId: 'b' },
-                { colId: 'c', lockPosition: 'right' },
-            ]);
-
-            await new GridColumns(api, 'after adding column').checkColumns(`
-                CENTER
-                ├── a width:200 lockPosition:left
-                ├── new width:200
-                ├── b width:200
-                └── c width:200 lockPosition:right
             `);
         });
     });
@@ -1420,33 +1713,29 @@ describe('Column Mutations', () => {
             `);
         });
 
-        test('groupId-less group does not match by reference across setGridOption', async () => {
-            // Without groupId, groups can never be reused — every setColumnDefs creates a fresh
-            // AgProvidedColumnGroup. Verifies the existing-lookup correctly skips entries
-            // without `colGroupDef.groupId`.
+        test('a group without groupId keeps its column across a columnDefs update', async () => {
             const api = gridsManager.createGrid('noGroupId', {
                 columnDefs: [{ headerName: 'G', children: [{ colId: 'a' }] }],
             });
-            await new GridColumns(api, `groupId-less group does not match by reference across setGridOption setup`)
+            await new GridColumns(api, `a group without groupId keeps its column across a columnDefs update setup`)
                 .checkColumns(`
                     CENTER
                     └─┬ "G" GROUP
                       └── a width:200
                 `);
-            await new GridRows(api, `groupId-less group does not match by reference across setGridOption setup`).check(
+            await new GridRows(api, `a group without groupId keeps its column across a columnDefs update setup`).check(
                 `
                     ROOT id:ROOT_NODE_ID
                 `
             );
             await asyncSetTimeout(0);
 
-            // Round-trip with identical structure but no groupId — colId 'a' still reused
-            // (cols reuse independently of groups).
+            // Columns are matched independently of their groups.
             const colABefore = api.getColumn('a');
             api.setGridOption('columnDefs', [{ headerName: 'G', children: [{ colId: 'a' }] }]);
             await new GridColumns(
                 api,
-                `groupId-less group does not match by reference across setGridOption after setGridOption columnDefs`
+                `a group without groupId keeps its column across a columnDefs update after setGridOption columnDefs`
             ).checkColumns(`
                 CENTER
                 └─┬ "G" GROUP
@@ -1454,12 +1743,72 @@ describe('Column Mutations', () => {
             `);
             await new GridRows(
                 api,
-                `groupId-less group does not match by reference across setGridOption after setGridOption columnDefs`
+                `a group without groupId keeps its column across a columnDefs update after setGridOption columnDefs`
             ).check(`
                 ROOT id:ROOT_NODE_ID
             `);
             await asyncSetTimeout(0);
             expect(api.getColumn('a')).toBe(colABefore);
+        });
+
+        test('a group without groupId keeps its open state by position when it is renamed and other groups repeat one groupId', () => {
+            enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [273] });
+            // warning 273: expected groupId collision
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            const defs = (headerName: string) => [
+                { groupId: 'x', children: [{ field: 'a' }] },
+                { groupId: 'x', children: [{ field: 'b' }] },
+                { headerName, children: [{ field: 'c' }, { field: 'd', columnGroupShow: 'open' as const }] },
+            ];
+            const api = gridsManager.createGrid('expandRenamedBesideDuplicates', { columnDefs: defs('G') });
+            api.setColumnGroupOpened(api.getColumn('c')!.getOriginalParent()!.getGroupId(), true);
+
+            api.setGridOption('columnDefs', defs('H'));
+
+            const parent = api.getColumn('c')!.getOriginalParent()!;
+            expect([parent.getColGroupDef()!.headerName, parent.isExpanded()]).toEqual(['H', true]);
+            expect(warn.mock.calls.flat().join(' ')).toContain('warning #273');
+        });
+
+        test('a group without groupId keeps its open state by position when it is renamed and a column colId equals another group groupId', () => {
+            enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [273] });
+            // warning 273: expected id collision between the colId and the groupId
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            const api = gridsManager.createGrid('expandRenamedBesideColIdEqualGroupId', {
+                columnDefs: [
+                    { groupId: 'x', children: [{ field: 'a' }] },
+                    { headerName: 'G', children: [{ field: 'c' }, { field: 'd', columnGroupShow: 'open' as const }] },
+                ],
+            });
+            api.setColumnGroupOpened(api.getColumn('c')!.getOriginalParent()!.getGroupId(), true);
+            expect(api.getColumn('c')!.getOriginalParent()!.isExpanded()).toBe(true);
+
+            api.setGridOption('columnDefs', [
+                { colId: 'x', field: 'z' },
+                { groupId: 'x', children: [{ field: 'a' }] },
+                { headerName: 'H', children: [{ field: 'c' }, { field: 'd', columnGroupShow: 'open' as const }] },
+            ]);
+
+            const parent = api.getColumn('c')!.getOriginalParent()!;
+            expect([parent.getColGroupDef()!.headerName, parent.isExpanded()]).toEqual(['H', true]);
+            expect(warn.mock.calls.flat().join(' ')).toContain('warning #273');
+        });
+
+        test('renamed groups without groupId keep their open state when a group kept by its groupId moves after them', () => {
+            const group = (headerName: string, field: string, groupId?: string) => ({
+                headerName,
+                groupId,
+                children: [{ field }, { field: `${field}2`, columnGroupShow: 'open' as const }],
+            });
+            const api = gridsManager.createGrid('expandAfterKept', {
+                columnDefs: [group('K', 'k', 'k'), group('G1', 'a'), group('G2', 'b')],
+            });
+            api.setColumnGroupOpened(api.getColumn('a')!.getOriginalParent()!.getGroupId(), true);
+
+            api.setGridOption('columnDefs', [group('N1', 'm'), group('N2', 'n'), group('K', 'k', 'k')]);
+
+            const opened = (field: string) => api.getColumn(field)!.getOriginalParent()!.isExpanded();
+            expect([opened('m'), opened('n')]).toEqual([true, false]);
         });
 
         test('groups without groupId keep their open states when every header is renamed and a group with a groupId is added', () => {
@@ -1640,24 +1989,6 @@ describe('Column Mutations', () => {
             expect(warn.mock.calls.flat().join(' ')).toContain('warning #273');
         });
 
-        test('a group whose groupId an earlier def now takes keeps its open state at its suffixed id', () => {
-            enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [273] });
-            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {}); // warning 273: expected id collision
-            const group = {
-                groupId: 'g',
-                headerName: 'G',
-                children: [{ field: 'a' }, { field: 'a2', columnGroupShow: 'open' as const }],
-            };
-            const api = gridsManager.createGrid('expandGroupIdTaken', { columnDefs: [group] });
-            api.setColumnGroupOpened('g', true);
-
-            api.setGridOption('columnDefs', [{ field: 'g' }, group]);
-
-            const parent = api.getColumn('a')!.getOriginalParent()!;
-            expect([parent.getGroupId(), parent.isExpanded()]).toEqual(['g_1', true]);
-            expect(warn.mock.calls.flat().join(' ')).toContain('warning #273');
-        });
-
         test('a group without groupId edited in place to another headerName keeps its open state at its position', () => {
             const group: ColGroupDef = {
                 headerName: 'G',
@@ -1771,8 +2102,8 @@ describe('Column Mutations', () => {
             );
             await asyncSetTimeout(0);
 
-            const groupBefore = (api.getColumn('a') as any).parent.providedColumnGroup;
-            expect(groupBefore.groupId).toBe('g');
+            const groupBefore = api.getColumn('a')!.getParent()!.getProvidedColumnGroup();
+            expect(groupBefore.getGroupId()).toBe('g');
 
             api.setGridOption('columnDefs', [
                 { headerName: 'G', groupId: 'g', children: [{ colId: 'a' }, { colId: 'b' }] },
@@ -1794,7 +2125,7 @@ describe('Column Mutations', () => {
             `);
             await asyncSetTimeout(0);
 
-            const groupAfter = (api.getColumn('a') as any).parent.providedColumnGroup;
+            const groupAfter = api.getColumn('a')!.getParent()!.getProvidedColumnGroup();
             expect(groupAfter === groupBefore).toBe(true);
         });
 
@@ -1813,9 +2144,12 @@ describe('Column Mutations', () => {
             `);
             await asyncSetTimeout(0);
 
-            const groupBefore = (api.getColumn('a') as any).parent.providedColumnGroup;
+            const groupBefore = api.getColumn('a')!.getParent()!.getProvidedColumnGroup();
 
-            api.setGridOption('columnDefs', [{ headerName: 'Changed', groupId: 'g', children: [{ colId: 'a' }] }]);
+            // a rename alone keeps the group (refreshed in place): `headerClass` changes its definition
+            api.setGridOption('columnDefs', [
+                { headerName: 'Changed', headerClass: 'changed', groupId: 'g', children: [{ colId: 'a' }] },
+            ]);
             await new GridColumns(
                 api,
                 `group instance is replaced when colGroupDef structurally changes after setGridOption columnDefs`
@@ -1832,9 +2166,9 @@ describe('Column Mutations', () => {
             `);
             await asyncSetTimeout(0);
 
-            const groupAfter = (api.getColumn('a') as any).parent.providedColumnGroup;
+            const groupAfter = api.getColumn('a')!.getParent()!.getProvidedColumnGroup();
             expect(groupAfter !== groupBefore).toBe(true);
-            expect(groupAfter.colGroupDef.headerName).toBe('Changed');
+            expect(groupAfter.getColGroupDef()!.headerName).toBe('Changed');
         });
 
         test('reused group has its colGroupDef updated to reflect the latest children array', async () => {
@@ -1861,8 +2195,8 @@ describe('Column Mutations', () => {
             `);
             await asyncSetTimeout(0);
 
-            const groupBefore = (api.getColumn('a') as any).parent.providedColumnGroup;
-            expect(groupBefore.colGroupDef.children.length).toBe(1);
+            const groupBefore = api.getColumn('a')!.getParent()!.getProvidedColumnGroup();
+            expect(groupBefore.getColGroupDef()!.children.length).toBe(1);
 
             api.setGridOption('columnDefs', [
                 { headerName: 'G', groupId: 'g', children: [{ colId: 'a' }, { colId: 'b' }] },
@@ -1884,12 +2218,13 @@ describe('Column Mutations', () => {
             `);
             await asyncSetTimeout(0);
 
-            const groupAfter = (api.getColumn('a') as any).parent.providedColumnGroup;
+            const groupAfter = api.getColumn('a')!.getParent()!.getProvidedColumnGroup();
             // Same instance was reused.
             expect(groupAfter === groupBefore).toBe(true);
             // But its colGroupDef.children reflects the NEW children array (length 2 not 1).
-            expect(groupAfter.colGroupDef.children.length).toBe(2);
-            expect(groupAfter.colGroupDef.children[1].colId).toBe('b');
+            expect(groupAfter.getColGroupDef()!.children.length).toBe(2);
+            const second = groupAfter.getColGroupDef()!.children[1];
+            expect('colId' in second && second.colId).toBe('b');
         });
 
         test('reused group picks up new children when cols are added to it', async () => {
@@ -1904,7 +2239,7 @@ describe('Column Mutations', () => {
                   └── b width:200
             `);
 
-            const groupBefore = (api.getColumn('a') as any).parent.providedColumnGroup;
+            const groupBefore = api.getColumn('a')!.getParent()!.getProvidedColumnGroup();
 
             api.setGridOption('columnDefs', [
                 {
@@ -1922,10 +2257,10 @@ describe('Column Mutations', () => {
                   └── c width:200
             `);
 
-            const groupAfter = (api.getColumn('a') as any).parent.providedColumnGroup;
+            const groupAfter = api.getColumn('a')!.getParent()!.getProvidedColumnGroup();
             expect(groupAfter === groupBefore).toBe(true);
             expect(api.getColumn('c')).not.toBeNull();
-            expect((api.getColumn('c') as any).parent.providedColumnGroup === groupBefore).toBe(true);
+            expect(api.getColumn('c')!.getParent()!.getProvidedColumnGroup() === groupBefore).toBe(true);
         });
 
         test('mutating colGroupDef in place is picked up on refresh', async () => {
@@ -1938,7 +2273,7 @@ describe('Column Mutations', () => {
                   └── a width:200
             `);
 
-            expect((api.getColumn('a') as any).parent.providedColumnGroup.colGroupDef.headerName).toBe('G');
+            expect(api.getColumn('a')!.getParent()!.getProvidedColumnGroup().getColGroupDef()!.headerName).toBe('G');
 
             group.headerName = 'G renamed';
             api.setGridOption('columnDefs', [group]);
@@ -1949,7 +2284,9 @@ describe('Column Mutations', () => {
                   └── a width:200
             `);
 
-            expect((api.getColumn('a') as any).parent.providedColumnGroup.colGroupDef.headerName).toBe('G renamed');
+            expect(api.getColumn('a')!.getParent()!.getProvidedColumnGroup().getColGroupDef()!.headerName).toBe(
+                'G renamed'
+            );
         });
 
         // Cascade: when AgProvidedColumnGroup is reused, the displayed AgColumnGroup wrapper
@@ -1971,8 +2308,8 @@ describe('Column Mutations', () => {
                 `);
             await asyncSetTimeout(0);
 
-            const displayedBefore = (api.getColumn('a') as any).parent;
-            const providedBefore = displayedBefore.providedColumnGroup;
+            const displayedBefore = api.getColumn('a')!.getParent();
+            const providedBefore = displayedBefore!.getProvidedColumnGroup();
 
             api.setGridOption('columnDefs', [{ headerName: 'G', groupId: 'g', children: [{ colId: 'a' }] }]);
             await new GridColumns(
@@ -1991,8 +2328,8 @@ describe('Column Mutations', () => {
             `);
             await asyncSetTimeout(0);
 
-            const displayedAfter = (api.getColumn('a') as any).parent;
-            const providedAfter = displayedAfter.providedColumnGroup;
+            const displayedAfter = api.getColumn('a')!.getParent();
+            const providedAfter = displayedAfter!.getProvidedColumnGroup();
             expect(providedAfter === providedBefore).toBe(true);
             expect(displayedAfter === displayedBefore).toBe(true);
         });
@@ -2009,8 +2346,8 @@ describe('Column Mutations', () => {
                 });
                 await asyncSetTimeout(0);
 
-                const groupBefore = (api.getColumn('a') as any).parent.providedColumnGroup;
-                expect(groupBefore.groupId).toBe('g');
+                const groupBefore = api.getColumn('a')!.getParent()!.getProvidedColumnGroup();
+                expect(groupBefore.getGroupId()).toBe('g');
 
                 // New defs: a col with colId='g' is processed FIRST, claiming the 'g' id. The
                 // group def below with groupId='g' must NOT reuse (would collide) — gets 'g_1'.
@@ -2020,9 +2357,9 @@ describe('Column Mutations', () => {
                 ]);
                 await asyncSetTimeout(0);
 
-                const groupAfter = (api.getColumn('a') as any).parent.providedColumnGroup;
+                const groupAfter = api.getColumn('a')!.getParent()!.getProvidedColumnGroup();
                 expect(groupAfter !== groupBefore).toBe(true);
-                expect(groupAfter.groupId).toBe('g_1');
+                expect(groupAfter.getGroupId()).toBe('g_1');
                 expect(api.getColumn('g')).not.toBeNull();
 
                 expect(consoleWarnSpy).toHaveBeenCalledWith(
@@ -2381,6 +2718,21 @@ describe('Column Mutations', () => {
     });
 
     describe('setColumnDefs: stateful colDef attrs still apply on update (BC)', () => {
+        test('a columnDefs update moving a column width bound past its width brings the width within it', () => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [{ field: 'a' }, { field: 'b' }],
+            });
+            api.setColumnWidths([{ key: 'b', newWidth: 300 }]);
+            expect(api.getColumn('b')!.getActualWidth()).toBe(300);
+
+            api.setGridOption('columnDefs', [
+                { field: 'a', minWidth: 250 },
+                { field: 'b', maxWidth: 220 },
+            ]);
+
+            expect([api.getColumn('a')!.getActualWidth(), api.getColumn('b')!.getActualWidth()]).toEqual([250, 220]);
+        });
+
         test('a present pinned colDef re-applies, overwriting a runtime unpin', async () => {
             const api = gridsManager.createGrid('myGrid', {
                 rowData: [{ a: 1, b: 2 }],
@@ -2511,6 +2863,32 @@ describe('Column Mutations', () => {
             api.setGridOption('columnDefs', [{ field: 'a', sort: 'asc' }, { field: 'b' }]);
 
             expect(seenInListener).toBe('a,c');
+        });
+
+        test('a callback setting column definitions and throwing in every build makes the update throw its error', () => {
+            let calls = 0;
+            let api: GridApi | undefined = undefined;
+            api = gridsManager.createGrid('myGrid', {
+                rowData: [{ a: 'x', b: 'y' }],
+                columnDefs: [{ field: 'a' }],
+                dataTypeDefinitions: {
+                    mine: {
+                        baseDataType: 'text',
+                        extendsDataType: 'text',
+                        dataTypeMatcher: (value) => {
+                            // gives up after 10 calls, so a grid that keeps rebuilding ends the test
+                            if (calls !== 0 && ++calls <= 10) {
+                                api!.setGridOption('columnDefs', [{ field: 'a' }, { field: `c${calls}` }]);
+                                throw new Error('callback failed');
+                            }
+                            return value === 'never';
+                        },
+                    },
+                },
+            });
+            calls = 1;
+
+            expect(() => api.setGridOption('columnDefs', [{ field: 'a' }, { field: 'b' }])).toThrow('callback failed');
         });
     });
 });

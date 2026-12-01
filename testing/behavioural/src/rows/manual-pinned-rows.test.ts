@@ -1,18 +1,12 @@
 import { waitFor } from '@testing-library/dom';
 import { userEvent } from '@testing-library/user-event';
-import {
-    GridColumns,
-    GridRows,
-    TestGridsManager,
-    asyncSetTimeout,
-    clickMenuOption,
-    polyfillOffsetParent,
-} from 'ag-test-utils';
+import { GridColumns, GridRows, TestGridsManager, asyncSetTimeout, clickMenuOption } from 'ag-test-utils';
 
 import {
     CellSpanModule,
     ClientSideRowModelModule,
     CsvExportModule,
+    EventApiModule,
     GRAND_TOTAL_ROW_ID,
     GridStateModule,
     PaginationModule,
@@ -31,6 +25,7 @@ import type {
     RowPinnedType,
 } from 'ag-grid-community';
 import {
+    AggregationModule,
     CellSelectionModule,
     ContextMenuModule,
     MasterDetailModule,
@@ -65,6 +60,8 @@ describe('Manual pinned rows', () => {
             RowGroupingModule,
             PaginationModule,
             PivotModule,
+            AggregationModule,
+            EventApiModule,
             TextFilterModule,
             GridStateModule,
             RowSelectionModule,
@@ -392,42 +389,37 @@ describe('Manual pinned rows', () => {
     });
 
     test('a grand total pinned by `grandTotalRow` stays there when a context menu item pins or unpins it', async () => {
-        const restoreOffsetParent = polyfillOffsetParent();
-        try {
-            const isRowPinned = vi.fn((_node: IRowNode) => null);
-            const api = await gridsManager.createGridAndWait('myGrid', {
-                columnDefs,
-                rowData,
-                enableRowPinning: true,
-                grandTotalRow: 'pinnedBottom',
-                getContextMenuItems: () => ['pinTop', 'unpinRow'],
-                isRowPinned,
-            });
-            // the rows `isRowPinned` can pin: the grand total is not one of them
-            expect(isRowPinned.mock.calls.map(([node]) => node.id)).toEqual(['0', '1', '2', '3', '4', '5', '6']);
-            const pinnedBottomElements = () => getGridElement(api)!.querySelectorAll('.ag-row-pinned[row-index^="b"]');
-            const expectPinnedBottomOnly = () => {
-                assertPinnedRows(api, 'top', []);
-                assertPinnedRows(api, 'bottom', ['b-bottom-rowGroupFooter_ROOT_NODE_ID']);
-                expect(pinnedBottomElements().length).toBe(1);
-            };
-            await waitFor(() => expect(pinnedBottomElements().length).toBe(1));
-            const modelUpdated = vi.fn();
-            api.addEventListener('modelUpdated', modelUpdated);
+        const isRowPinned = vi.fn((_node: IRowNode) => null);
+        const api = await gridsManager.createGridAndWait('myGrid', {
+            columnDefs,
+            rowData,
+            enableRowPinning: true,
+            grandTotalRow: 'pinnedBottom',
+            getContextMenuItems: () => ['pinTop', 'unpinRow'],
+            isRowPinned,
+        });
+        // the rows `isRowPinned` can pin: the grand total is not one of them
+        expect(isRowPinned.mock.calls.map(([node]) => node.id)).toEqual(['0', '1', '2', '3', '4', '5', '6']);
+        const pinnedBottomElements = () => getGridElement(api)!.querySelectorAll('.ag-row-pinned[row-index^="b"]');
+        const expectPinnedBottomOnly = () => {
+            assertPinnedRows(api, 'top', []);
+            assertPinnedRows(api, 'bottom', ['b-bottom-rowGroupFooter_ROOT_NODE_ID']);
+            expect(pinnedBottomElements().length).toBe(1);
+        };
+        await waitFor(() => expect(pinnedBottomElements().length).toBe(1));
+        const modelUpdated = vi.fn();
+        api.addEventListener('modelUpdated', modelUpdated);
 
-            for (const option of ['Pin to Top', 'Unpin Row']) {
-                await userEvent.pointer({
-                    keys: '[MouseRight]',
-                    target: pinnedBottomElements()[0].querySelector<HTMLElement>('.ag-cell')!,
-                });
-                await clickMenuOption(option);
-                await asyncSetTimeout(0);
-                expectPinnedBottomOnly();
-            }
-            expect(modelUpdated).not.toHaveBeenCalled(); // nothing to re-map when the pin is refused
-        } finally {
-            restoreOffsetParent();
+        for (const option of ['Pin to Top', 'Unpin Row']) {
+            await userEvent.pointer({
+                keys: '[MouseRight]',
+                target: pinnedBottomElements()[0].querySelector<HTMLElement>('.ag-cell')!,
+            });
+            await clickMenuOption(option);
+            await asyncSetTimeout(0);
+            expectPinnedBottomOnly();
         }
+        expect(modelUpdated).not.toHaveBeenCalled(); // nothing to re-map when the pin is refused
     });
 
     test('a grand total pinned by `grandTotalRow` stays there when the row pinning state names it', async () => {
@@ -568,36 +560,31 @@ describe('Manual pinned rows', () => {
     });
 
     test('a grand total the user unpinned stays unpinned when the rows refresh', async () => {
-        const restoreOffsetParent = polyfillOffsetParent();
-        try {
-            const api = await gridsManager.createGridAndWait('myGrid', {
-                columnDefs,
-                rowData,
-                enableRowPinning: true,
-                grandTotalRow: 'bottom',
-                getContextMenuItems: () => ['pinTop', 'unpinRow'],
-            });
-            const gridElement = getGridElement(api)!;
-            await userEvent.pointer({
-                keys: '[MouseRight]',
-                target: gridElement.querySelector<HTMLElement>(`[row-id="${GRAND_TOTAL_ROW_ID}"] .ag-cell`)!,
-            });
-            await clickMenuOption('Pin to Top');
-            await waitFor(() => assertPinnedRows(api, 'top', ['t-top-rowGroupFooter_ROOT_NODE_ID']));
+        const api = await gridsManager.createGridAndWait('myGrid', {
+            columnDefs,
+            rowData,
+            enableRowPinning: true,
+            grandTotalRow: 'bottom',
+            getContextMenuItems: () => ['pinTop', 'unpinRow'],
+        });
+        const gridElement = getGridElement(api)!;
+        await userEvent.pointer({
+            keys: '[MouseRight]',
+            target: gridElement.querySelector<HTMLElement>(`[row-id="${GRAND_TOTAL_ROW_ID}"] .ag-cell`)!,
+        });
+        await clickMenuOption('Pin to Top');
+        await waitFor(() => assertPinnedRows(api, 'top', ['t-top-rowGroupFooter_ROOT_NODE_ID']));
 
-            await userEvent.pointer({
-                keys: '[MouseRight]',
-                target: gridElement.querySelector<HTMLElement>('.ag-row-pinned .ag-cell')!,
-            });
-            await clickMenuOption('Unpin Row');
-            await waitFor(() => assertPinnedRows(api, 'top', []));
-            expect(api.getState().rowPinning).toEqual({ top: [], bottom: [] });
+        await userEvent.pointer({
+            keys: '[MouseRight]',
+            target: gridElement.querySelector<HTMLElement>('.ag-row-pinned .ag-cell')!,
+        });
+        await clickMenuOption('Unpin Row');
+        await waitFor(() => assertPinnedRows(api, 'top', []));
+        expect(api.getState().rowPinning).toEqual({ top: [], bottom: [] });
 
-            api.setGridOption('rowData', rowData);
-            assertPinnedRows(api, 'top', []);
-        } finally {
-            restoreOffsetParent();
-        }
+        api.setGridOption('rowData', rowData);
+        assertPinnedRows(api, 'top', []);
     });
 
     test('a pinned grand total is removed in pivot mode without row groups, where the root row shows the totals', async () => {
@@ -1520,6 +1507,64 @@ describe('Manual pinned rows', () => {
         await waitFor(() => expect(getPinnedRows(api, 'top').length).toBe(initialCount));
     });
 
+    test('a pivotMode toggle raises one pinnedRowsChanged after its modelUpdated, once the pinned top row count is final', async () => {
+        const api = await gridsManager.createGridAndWait('myGrid', {
+            columnDefs: [
+                { field: 'country', rowGroup: true, hide: true },
+                { field: 'year', pivot: true, hide: true },
+                { field: 'sport' },
+                { field: 'value', aggFunc: 'sum' },
+            ],
+            rowData: [
+                { country: 'A', year: 2024, sport: 'rugby', value: 1 },
+                { country: 'A', year: 2024, sport: 'tennis', value: 2 },
+                { country: 'B', year: 2024, sport: 'rugby', value: 3 },
+            ],
+            enableRowPinning: true,
+            isRowPinned: (node) => (node.id === 'leaf-A-rugby' ? 'top' : null),
+            getRowId: (params) => (params.data?.sport ? `leaf-${params.data.country}-${params.data.sport}` : ''),
+        });
+        expect(api.getPinnedTopRowCount()).toBe(1);
+        expect(api.getPinnedTopRow(0)?.id).toBe('t-top-leaf-A-rugby');
+
+        const events: string[] = [];
+        const countReadInListener: number[] = [];
+        api.addGlobalListener((type) => {
+            if (type === 'pinnedRowsChanged') {
+                events.push(type);
+                countReadInListener.push(api.getPinnedTopRowCount());
+            } else if (type === 'modelUpdated') {
+                events.push(type);
+            }
+        });
+        const toggle = async (pivotMode: boolean) => {
+            events.length = 0;
+            countReadInListener.length = 0;
+            api.setGridOption('pivotMode', pivotMode);
+            await waitFor(() => expect(events).toContain('pinnedRowsChanged'), { timeout: 500 });
+            // one more tick, so a second pinnedRowsChanged would land in the record
+            await asyncSetTimeout(0);
+            return {
+                events: [...events],
+                countReadInListener: [...countReadInListener],
+                finalCount: api.getPinnedTopRowCount(),
+            };
+        };
+
+        expect(await toggle(true)).toEqual({
+            events: ['modelUpdated', 'pinnedRowsChanged'],
+            countReadInListener: [0],
+            finalCount: 0,
+        });
+
+        expect(await toggle(false)).toEqual({
+            events: ['modelUpdated', 'pinnedRowsChanged'],
+            countReadInListener: [1],
+            finalCount: 1,
+        });
+        expect(api.getPinnedTopRow(0)?.id).toBe('t-top-leaf-A-rugby');
+    });
+
     test('pinned rows survive data updates to other rows', async () => {
         const api = await gridsManager.createGridAndWait('myGrid', {
             columnDefs,
@@ -1957,13 +2002,6 @@ describe('Manual pinned rows', () => {
     });
 
     describe('pinning through the context menu', () => {
-        let restoreOffsetParent: (() => void) | undefined;
-
-        afterEach(() => {
-            restoreOffsetParent?.();
-            restoreOffsetParent = undefined;
-        });
-
         const createMenuGrid = (initialState?: GridState) => {
             const api = gridsManager.createGrid('myGrid', {
                 columnDefs: [{ field: 'country' }, { field: 'sport' }],
@@ -1978,7 +2016,6 @@ describe('Manual pinned rows', () => {
                 initialState,
                 getContextMenuItems: () => ['pinTop', 'pinBottom', 'unpinRow'],
             });
-            restoreOffsetParent = polyfillOffsetParent();
             return api;
         };
 
@@ -2046,7 +2083,6 @@ describe('Manual pinned rows', () => {
                 enableCellSpan: true,
                 getContextMenuItems: () => ['pinTop'],
             });
-            restoreOffsetParent = polyfillOffsetParent();
             const spannedCell = await waitFor(() => {
                 const found = document.querySelector<HTMLElement>('#myGrid .ag-spanned-cell-wrapper .ag-cell');
                 expect(found).not.toBeNull();

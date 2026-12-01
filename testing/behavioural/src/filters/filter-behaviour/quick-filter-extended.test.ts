@@ -9,7 +9,7 @@ import {
     uninstallFilterLayoutMock,
 } from 'ag-test-utils';
 
-import type { GetQuickFilterTextParams, GridApi } from 'ag-grid-community';
+import type { ColDef, GetQuickFilterTextParams, GridApi } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     QuickFilterModule,
@@ -424,5 +424,86 @@ describe('Quick Filter — applyQuickFilterBeforePivotOrAgg', () => {
         await new GridRows(api, 'default-mode does not match raw leaf text').check(`
             ROOT id:ROOT_NODE_ID pivot_sport_Gymnastics_gold:7 pivot_sport_Swimming_gold:2
         `);
+    });
+
+    test('with a quick filter set, each pivot change refreshes the rows once', async () => {
+        const columnDefs: ColDef[] = [
+            { field: 'country', rowGroup: true },
+            { field: 'year', pivot: true },
+            { field: 'sport' },
+            { field: 'gold', aggFunc: 'sum' },
+            { field: 'silver' },
+        ];
+        const api = gridsManager.createGrid('grid', {
+            columnDefs,
+            rowData: [
+                { country: 'USA', year: '2020', sport: 'Golf', gold: 1, silver: 2 },
+                { country: 'USA', year: '2021', sport: 'Tennis', gold: 3, silver: 1 },
+                { country: 'France', year: '2020', sport: 'Tennis', gold: 2, silver: 4 },
+                { country: 'France', year: '2021', sport: 'Golf', gold: 5, silver: 3 },
+            ],
+            quickFilterText: 'usa',
+        });
+        await asyncSetTimeout(0);
+
+        const events: string[] = [];
+        api.addEventListener('filterChanged', () => events.push('filterChanged'));
+        api.addEventListener('modelUpdated', () => events.push('modelUpdated'));
+
+        const displayedGroups = () => {
+            const keys: string[] = [];
+            api.forEachNodeAfterFilter((node) => {
+                if (node.group) {
+                    keys.push(node.key!);
+                }
+            });
+            return keys;
+        };
+        const pivotColIds = () => api.getPivotResultColumns()?.map((col) => col.getColId()) ?? [];
+
+        const step = async (action: () => void) => {
+            const before = pivotColIds();
+            events.length = 0;
+            action();
+            await asyncSetTimeout(0);
+            await asyncSetTimeout(0);
+            const after = pivotColIds();
+            return { changed: after.join() !== before.join(), events: [...events], groups: displayedGroups() };
+        };
+
+        const sportPivotDefs: ColDef[] = [
+            { field: 'country', rowGroup: true },
+            { field: 'year', pivot: false },
+            { field: 'sport', pivot: true },
+            { field: 'gold', aggFunc: 'sum' },
+            { field: 'silver' },
+        ];
+
+        const results = {
+            pivotMode: await step(() => api.setGridOption('pivotMode', true)),
+            pivotColumnAdded: await step(() => api.applyColumnState({ state: [{ colId: 'sport', pivot: true }] })),
+            valueColumnAdded: await step(() => api.applyColumnState({ state: [{ colId: 'silver', aggFunc: 'sum' }] })),
+            columnDefsReplaced: await step(() => api.setGridOption('columnDefs', sportPivotDefs)),
+        };
+
+        const oneRefresh = { changed: true, events: ['modelUpdated'], groups: ['USA'] };
+        // a changed pivot column re-runs the filters over the new pivot result columns
+        const oneRefilter = { changed: true, events: ['filterChanged', 'modelUpdated'], groups: ['USA'] };
+        expect(results).toEqual({
+            pivotMode: oneRefresh,
+            pivotColumnAdded: oneRefilter,
+            valueColumnAdded: oneRefresh,
+            columnDefsReplaced: oneRefilter,
+        });
+
+        // positive control: a changed quick filter text raises filterChanged, then modelUpdated
+        events.length = 0;
+        api.setGridOption('quickFilterText', 'france');
+        await asyncSetTimeout(0);
+        await asyncSetTimeout(0);
+        expect({ events: [...events], groups: displayedGroups() }).toEqual({
+            events: ['filterChanged', 'modelUpdated'],
+            groups: ['France'],
+        });
     });
 });

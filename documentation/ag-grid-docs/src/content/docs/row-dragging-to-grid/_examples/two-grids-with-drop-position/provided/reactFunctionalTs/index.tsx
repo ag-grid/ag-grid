@@ -160,6 +160,9 @@ const GridExample = () => {
     const addGridDropZone = (side: string, api: GridApi) => {
         const dropApi = side === 'Left' ? rightApi : leftApi;
         const dropZone = dropApi!.getRowDropZoneParams();
+        if (!dropZone) {
+            return;
+        }
 
         api.addRowDropZone(dropZone);
     };
@@ -195,7 +198,7 @@ const GridExample = () => {
     );
 
     const getInnerGridCol = (side: string) => (
-        <div className="inner-col">
+        <div className="inner-col example-wrapper">
             <div className="toolbar example-controls">
                 <div className="controls-row">
                     {['Red', 'Green', 'Blue'].map((color) => getAddRecordButton(side, color))}

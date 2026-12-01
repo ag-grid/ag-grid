@@ -700,6 +700,26 @@ describe('pivot with groupHierarchy (date-time)', () => {
         ]);
     });
 
+    test('a column without colId or field skips a kept number part colId, as it does its string form', async () => {
+        // JSON definitions, where a colId can be a number
+        const date = (): ColDef[] => JSON.parse('[{"field":"date","rowGroup":true,"groupHierarchy":[{"colId":1}]}]');
+        const api = gridsManager.createGrid('hierarchyNumberPartPositional', {
+            columnDefs: date(),
+            rowData: [{ date: new Date(2020, 0, 1) }],
+        });
+        await asyncSetTimeout(0);
+        const before = api.getColumn('1');
+        api.setGridOption('columnDefs', [{ headerName: 'A' }, ...date(), { headerName: 'B' }]);
+        await asyncSetTimeout(0);
+        expect(api.getAllGridColumns().map((c) => (c === before ? 'kept' : String(c.getColId())))).toEqual([
+            'ag-Grid-AutoColumn',
+            'kept',
+            '0',
+            'date',
+            '2',
+        ]);
+    });
+
     test('a column added at the part colId of a source without colId or field keeps the hierarchy column at it', async () => {
         const source: ColDef = {
             headerName: 'When',
@@ -1487,10 +1507,7 @@ describe('pivot with groupHierarchy (date-time)', () => {
     });
 
     test('setRowGroupColumns adding a hierarchy col to an existing group keeps rowGroupActiveIndex in order', async () => {
-        // singleColumn display => the auto-group column count does NOT change when a second row-group
-        // level is added, so no auto-col-driven colDef rebuild is forced. This isolates the
-        // setColList re-stamp path: onColumnsChanged stamps rowGroupActiveIndex BEFORE setColActive
-        // splices the date col's virtuals into the list.
+        // singleColumn: adding a level rebuilds no auto column, so only setRowGroupColumns re-stamps the indexes
         const api = gridsManager.createGrid('setRowGroupHierarchyIndexSingle', {
             columnDefs: [
                 { field: 'country', rowGroup: true },
@@ -1745,5 +1762,59 @@ describe('pivot with groupHierarchy (date-time)', () => {
         await asyncSetTimeout(0);
 
         expect(api.getColumn('ag-Grid-HierarchyColumn-date-year')!.isAllowPivot()).toBe(false);
+    });
+
+    describe('groupHierarchyConfig colId', () => {
+        const rowGroupIds = (api: ReturnType<typeof gridsManager.createGrid>) =>
+            api.getRowGroupColumns().map((c) => c.getColId());
+
+        test('a config entry without colId keeps the generated hierarchy column id', async () => {
+            const api = gridsManager.createGrid('hierarchyConfigNoColId', {
+                columnDefs: [{ field: 'd', rowGroup: true, groupHierarchy: ['wk'] }, { field: 'v' }],
+                groupHierarchyConfig: { wk: { headerName: 'Week', valueGetter: () => 'W1' } },
+                rowData: [{ d: new Date(2020, 0, 6), v: 1 }],
+            });
+            await asyncSetTimeout(0);
+            expect(rowGroupIds(api)).toEqual(['ag-Grid-HierarchyColumn-d-wk', 'd']);
+        });
+    });
+
+    test('adding a hierarchy source col that is already grouped leaves the row group columns as they were', async () => {
+        const api = createHierarchyGrid('hierarchyReAddSource');
+        await asyncSetTimeout(0);
+        api.removeRowGroupColumns([YEAR_COL]);
+        await asyncSetTimeout(0);
+        expect(api.getRowGroupColumns().map((c) => c.getColId())).toEqual([MONTH_COL, 'date']);
+
+        api.addRowGroupColumns(['date']);
+        await asyncSetTimeout(0);
+
+        expect(api.getRowGroupColumns().map((c) => c.getColId())).toEqual([MONTH_COL, 'date']);
+    });
+
+    test('an array getRowGroupColumns returned keeps its order when column state sets new row group indexes', async () => {
+        const api = gridsManager.createGrid('hierarchyHeldArray', {
+            columnDefs: [
+                { field: 'country', rowGroup: true },
+                { field: 'date', rowGroup: true, groupHierarchy: ['year', 'month'] },
+            ],
+            rowData: [
+                { country: 'USA', date: new Date(2020, 0, 1) },
+                { country: 'UK', date: new Date(2021, 5, 15) },
+            ],
+            groupDisplayType: 'multipleColumns',
+        });
+        await asyncSetTimeout(0);
+        const before = api.getRowGroupColumns();
+        expect(before.map((c) => c.getColId())).toEqual(['country', YEAR_COL, MONTH_COL, 'date']);
+
+        api.applyColumnState({
+            state: [
+                { colId: 'date', rowGroupIndex: 0 },
+                { colId: 'country', rowGroupIndex: 1 },
+            ],
+        });
+        await asyncSetTimeout(0);
+        expect(before.map((c) => c.getColId())).toEqual(['country', YEAR_COL, MONTH_COL, 'date']);
     });
 });

@@ -1169,6 +1169,38 @@ describe('ag-grid formulas interactive workflows', () => {
         `);
     });
 
+    test('column headers show their formula reference only while a cell of a formula column is being edited', async () => {
+        const api = await createGrid('header-references', {
+            columnDefs: [{ field: 'a' }, { field: 'b', allowFormula: false }, { field: 'c' }],
+            rowData: [{ id: 'r0', a: 'x', b: 'y', c: 'z' }],
+        });
+        const shownReferences = () =>
+            Array.from(
+                getGridElement(api)!.querySelectorAll('.ag-header-cell[col-id] .ag-header-col-ref:not(.ag-hidden)'),
+                (ref) => ref.closest('.ag-header-cell')!.getAttribute('col-id')
+            );
+        const flush = async () => {
+            await asyncSetTimeout(0);
+            await asyncSetTimeout(0);
+        };
+
+        expect(shownReferences()).toEqual([]);
+
+        api.startEditingCell({ rowIndex: 0, colKey: 'a' });
+        await waitFor(() => expect(shownReferences()).toEqual(['a', 'b', 'c']), { timeout: 1000 });
+
+        api.stopEditing();
+        await waitFor(() => expect(shownReferences()).toEqual([]), { timeout: 1000 });
+
+        api.startEditingCell({ rowIndex: 0, colKey: 'b' });
+        await waitFor(() => expect(api.getEditingCells().map((cell) => cell.colId)).toEqual(['b']), {
+            timeout: 1000,
+        });
+        await flush();
+        expect(shownReferences()).toEqual([]);
+        api.stopEditing();
+    });
+
     // Inside a shadow root the page's focused element is the host, never the editor, so focus is read through the grid's root.
     test('typing a function name in a formula cell of a grid inside a shadow root suggests the matching functions', async () => {
         const host = document.body.appendChild(document.createElement('div'));

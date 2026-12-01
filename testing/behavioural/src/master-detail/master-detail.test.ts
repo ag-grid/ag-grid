@@ -13,7 +13,13 @@ import { mockGridLayout } from 'ag-test-utils/polyfills/mockGridLayout';
 import type { MockInstance } from 'vitest';
 import { onTestFinished, vi } from 'vitest';
 
-import type { GetDetailRowDataParams, GetRowIdParams, GridApi, GridOptions } from 'ag-grid-community';
+import type {
+    FullWidthNotesDataSource,
+    GetDetailRowDataParams,
+    GetRowIdParams,
+    GridApi,
+    GridOptions,
+} from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ColumnApiModule,
@@ -22,7 +28,7 @@ import {
     enableDevValidations,
     getGridElement,
 } from 'ag-grid-community';
-import { MasterDetailModule } from 'ag-grid-enterprise';
+import { MasterDetailModule, NotesModule } from 'ag-grid-enterprise';
 
 describe('ag-grid master detail', () => {
     const gridsManager = new TestGridsManager({
@@ -163,6 +169,68 @@ describe('ag-grid master detail', () => {
         await gridRows.check(`
             ROOT id:ROOT_NODE_ID
             └── LEAF id:0 k:"1"
+        `);
+    });
+
+    test('turning masterDetail on after load makes masters of the rows isRowMaster picks, and turning it off resets them', async () => {
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: [{ field: 'k' }],
+            rowData: [
+                { k: '1', records: [{ x: 'a' }] },
+                { k: '2', records: [] },
+            ],
+            getRowId: ({ data }) => data.k,
+            isRowMaster: (data) => data.records.length > 0,
+            detailCellRendererParams: {
+                detailGridOptions: { columnDefs: [{ field: 'x' }] },
+                getDetailRowData: (params: GetDetailRowDataParams) => params.successCallback(params.data.records),
+            },
+        });
+        const masterChanged: string[] = [];
+        const listen = (id: string) =>
+            api.getRowNode(id)!.addEventListener('masterChanged', () => masterChanged.push(id));
+        const masterState = () => {
+            const state: Record<string, [boolean, boolean]> = {};
+            api.forEachNode((node) => (state[node.id!] = [node.master, node.expanded]));
+            return state;
+        };
+        listen('1');
+        listen('2');
+
+        api.applyTransaction({ add: [{ k: '3', records: [{ x: 'b' }] }], update: [{ k: '2', records: [{ x: 'c' }] }] });
+        listen('3');
+        expect(masterState()).toEqual({ '1': [false, false], '2': [false, false], '3': [false, false] });
+        expect(masterChanged).toEqual([]);
+
+        consoleErrorSpy = vitest.spyOn(console, 'error').mockImplementation(() => {});
+        api.setGridOption('masterDetail', true);
+        consoleErrorSpy.mockRestore();
+        expect(masterState()).toEqual({ '1': [true, false], '2': [true, false], '3': [true, false] });
+        expect(masterChanged).toEqual(['1', '2', '3']);
+
+        api.getRowNode('1')!.setExpanded(true);
+        await waitFor(() => expect(api.getDisplayedRowCount()).toBe(4));
+        await new GridRows(api, 'expanded').check(`
+            ROOT id:ROOT_NODE_ID
+            ├─┬ master id:1 k:"1"
+            │ └─┬ detail id:detail_1 k:"1"
+            │ · └─┬ ROOT id:ROOT_NODE_ID
+            │ · · └── LEAF id:0 x:"a"
+            ├── master collapsed id:2 k:"2"
+            └── master collapsed id:3 k:"3"
+        `);
+
+        masterChanged.length = 0;
+        consoleErrorSpy = vitest.spyOn(console, 'error').mockImplementation(() => {});
+        api.setGridOption('masterDetail', false);
+        consoleErrorSpy.mockRestore();
+        expect(masterState()).toEqual({ '1': [false, false], '2': [false, false], '3': [false, false] });
+        expect(masterChanged).toEqual(['1', '2', '3']);
+        await new GridRows(api, 'collapsed').check(`
+            ROOT id:ROOT_NODE_ID
+            ├── LEAF id:1 k:"1"
+            ├── LEAF id:2 k:"2"
+            └── LEAF id:3 k:"3"
         `);
     });
 
@@ -516,6 +584,78 @@ describe('ag-grid master detail', () => {
         api.setColumnsVisible(['v'], false);
         await setExpanded(true);
         expect(sectionWidths()).toEqual(['0px', '150px', '0px']);
+        expect(details.length).toBe(built);
+    });
+
+    test('a detail row kept while collapsed is shown again with its notes indicator on the sections as they are now', async () => {
+        const details: HTMLElement[] = [];
+        class Detail {
+            private readonly eGui = document.createElement('div');
+            constructor() {
+                details.push(this.eGui);
+            }
+            public getGui(): HTMLElement {
+                return this.eGui;
+            }
+            public refresh(): boolean {
+                return true;
+            }
+        }
+        // a note for the left section of the detail row only
+        const notesDataSource: FullWidthNotesDataSource = {
+            supportsFullWidthRows: true,
+            getNote: (params) =>
+                params.location === 'fullWidthRow' && params.rowNode.detail && params.pinned === 'left'
+                    ? { text: 'left section note' }
+                    : undefined,
+            setNote: () => {},
+        };
+        const api = gridsManager.createGrid(
+            'myGrid',
+            {
+                columnDefs: [
+                    { field: 'l', width: 100 },
+                    { field: 'v', width: 200 },
+                ],
+                rowData: [{ id: '1', l: 'x', v: 'y' }],
+                getRowId: (params) => params.data.id,
+                masterDetail: true,
+                isRowMaster: () => true,
+                detailCellRenderer: Detail,
+                keepDetailRows: true,
+                embedFullWidthRows: true,
+                notesDataSource,
+            },
+            { modules: [NotesModule] }
+        );
+        // the indicator sits on the container inside each section
+        const noted = () =>
+            ['ag-grid-pinned-left-cells', 'ag-grid-scrolling-cells', 'ag-grid-pinned-right-cells'].map(
+                (section) => !!getGridElement(api)!.querySelector(`.ag-full-width-row .${section} .ag-has-cell-notes`)
+            );
+        const master = api.getRowNode('1')!;
+        const setExpanded = async (expanded: boolean) => {
+            master.setExpanded(expanded);
+            await waitFor(() => expect(api.getDisplayedRowCount()).toBe(expanded ? 2 : 1));
+        };
+
+        await setExpanded(true);
+        const built = details.length;
+        // no left section yet, so nothing carries the indicator
+        expect(noted().includes(true)).toBe(false);
+
+        await setExpanded(false);
+        api.setColumnsPinned(['l'], 'left');
+        await setExpanded(true);
+        expect(noted()).toEqual([true, false, false]);
+        // the kept row is shown again, not built anew
+        expect(details.length).toBe(built);
+        expect(getGridElement(api)!.querySelector('.ag-full-width-row')!.contains(details[0])).toBe(true);
+
+        await setExpanded(false);
+        api.setColumnsPinned(['l'], null);
+        await setExpanded(true);
+        expect(noted().includes(true)).toBe(false);
         expect(details.length).toBe(built);
     });
 

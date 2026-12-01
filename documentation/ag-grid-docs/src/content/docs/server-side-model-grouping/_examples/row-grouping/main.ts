@@ -17,9 +17,9 @@ const gridOptions: GridOptions<IOlympicData> = {
         { field: 'country', rowGroup: true, hide: true },
         { field: 'sport', rowGroup: true, hide: true },
         { field: 'year', minWidth: 100 },
-        { field: 'gold', aggFunc: 'sum', enableValue: true },
-        { field: 'silver', aggFunc: 'sum', enableValue: true },
-        { field: 'bronze', aggFunc: 'sum', enableValue: true },
+        { field: 'gold' },
+        { field: 'silver' },
+        { field: 'bronze' },
     ],
     defaultColDef: {
         flex: 1,
@@ -33,8 +33,6 @@ const gridOptions: GridOptions<IOlympicData> = {
 
     // use the server-side row model
     rowModelType: 'serverSide',
-
-    cacheBlockSize: 5,
 };
 
 function getServerSideDatasource(server: any): IServerSideDatasource {
@@ -67,7 +65,7 @@ document.addEventListener('DOMContentLoaded', function () {
         .then((response) => response.json())
         .then(function (data) {
             // setup the fake server with entire dataset
-            const fakeServer = new FakeServer(data);
+            const fakeServer = FakeServer(data);
 
             // create datasource with a reference to the fake server
             const datasource = getServerSideDatasource(fakeServer);

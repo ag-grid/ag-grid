@@ -18,7 +18,6 @@ import {
 import { focusAuditEnabled, recordFocusShadows, reportFocusShadows } from './test/focusShadow';
 import { routeSiteSources, warnOnNetworkAccess } from './test/localSources';
 import { PendingRequests } from './test/pendingRequests';
-import { type AsyncGridApi, type EventLog, createRemoteGridApiProxy } from './test/remoteGridapi';
 import { whileTheRequestMatters } from './test/routeGuard';
 import { shouldBeAsyncGuard } from './test/shouldBeAsyncGuard';
 import { WAF_BYPASS_HEADER, wafBypassSecret } from './test/wafBypass';
@@ -35,11 +34,6 @@ type LoadPageOptions = {
     agThemeMode?: 'dark-blue' | 'light';
 };
 
-type RemoteGrid = ((page: Page, gridId?: string) => AsyncGridApi) & {
-    eventLog: EventLog;
-    waitForEventlog: (timeoutMs: number) => Promise<EventLog>;
-};
-
 export type AgGridFixtures = {
     agFramework: AgFramework;
     agExampleUrl?: AgExampleUrl;
@@ -49,7 +43,6 @@ export type AgGridFixtures = {
     agIdFor: AgIdFor;
     loadPageOptions?: LoadPageOptions;
     agModules?: AgModuleName[];
-    remoteGrid: RemoteGrid;
     cpuThrottle?: number;
 };
 
@@ -139,7 +132,6 @@ const licenseTexts = [
 // TEMPORARY: maybe need a cleaner way of ignoring these warnings for specific tests
 // Errors that we want to exclude from the test based on partial text match
 const excludeErrors = [
-    'AG Grid: Using custom components without `reactiveCustomComponents = true` is deprecated.',
     'ERROR ResizeObserver loop completed with undelivered notifications',
     // This error is thrown when a favicon is not found which is not relevant to the test
     'Failed to load resource: the server responded with a status of 404 ()',
@@ -311,21 +303,6 @@ export const extended = base.extend<TestFixtures>({
     bypassRequestCache: [false, { option: true }],
     loadPageOptions: [({}, use) => use(undefined), { option: true }],
     agModules: [undefined, { option: true }],
-    remoteGrid: [
-        ({ page }, use) => {
-            const eventLog: any[] = [];
-
-            const fn = (page: Page, gridId: string) => createRemoteGridApiProxy(page, gridId, eventLog);
-            fn.eventLog = eventLog;
-            fn.waitForEventlog = async (timeoutMs: number) => {
-                await page.waitForTimeout(timeoutMs);
-                return eventLog;
-            };
-
-            use(fn as unknown as RemoteGrid);
-        },
-        { option: true },
-    ],
     cpuThrottle: [undefined, { option: true }],
     // A fixture rather than a loadPage call so specs that navigate themselves get them too. Declared before
     // wafBypass, which must register later to run first and pass its header down via fallback.
@@ -392,7 +369,6 @@ const frameworkTest =
                 agExampleUrl,
                 agIdFor,
                 loadPageOptions,
-                remoteGrid,
                 agModules,
                 cpuThrottle,
                 baseURL,
@@ -416,7 +392,6 @@ const frameworkTest =
                 agIdFor,
                 agFramework,
                 loadPageOptions,
-                remoteGrid,
                 baseURL,
                 request,
                 context,
@@ -935,7 +910,11 @@ export async function serializeGridDom(page: Page, options?: ConsistentDomOption
     return serialised;
 }
 
-export { ensureGridReady, waitForGridContent } from './test/remoteGridapi';
+export { gridApiHandle } from './test/gridApiHandle';
+export { type EventLog, type GridEventLog, gridEventLog } from './test/gridEventLog';
+export { recreateGrid } from './test/recreateGrid';
+export { dismissValidationOverlay } from './test/dismissValidationOverlay';
+export { ensureGridReady, waitForGridContent } from './test/waitForGrid';
 export { orderedValues } from './test/orderedValues';
 export { repeat } from './test/repeat';
 export { scrollGridRelative } from './test/scrollGridRelative';

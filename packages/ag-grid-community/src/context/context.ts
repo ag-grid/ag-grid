@@ -215,6 +215,7 @@ export type UserComponentName =
     | 'agFileInputOverlay'
     | 'agErrorOverlay'
     | 'agTooltipComponent'
+    | 'agBuiltInTooltipComponent'
     | 'agReadOnlyFloatingFilter'
     | 'agTextColumnFilter'
     | 'agNumberColumnFilter'
@@ -304,7 +305,7 @@ interface CoreBeanCollection extends AgBeanCollection<
     animationFrameSvc?: AnimationFrameService;
     dragSvc?: DragService;
     dragAndDrop?: DragAndDropService;
-    sortSvc?: SortService;
+    sortSvc: SortService;
     colFilter?: ColumnFilterService;
     filterManager?: FilterManager;
     rowContainerHeight: RowContainerHeightService;
@@ -389,7 +390,7 @@ interface CoreBeanCollection extends AgBeanCollection<
     aggChildrenSvc?: IAggregatedChildrenSvc;
     pivotStage?: IRowNodePivotStage;
     filterAggStage?: IRowNodeFilterAggregateStage;
-    rowNodeSorter?: RowNodeSorter;
+    rowNodeSorter: RowNodeSorter;
     pivotColDefSvc?: IPivotColDefService;
     chartSvc?: IChartService;
     aggColNameSvc?: IAggColumnNameService;
@@ -452,6 +453,7 @@ export type BeanName = keyof BeanCollection;
 
 /** Things used in enterprise or elsewhere that we haven't created interfaces for */
 type UntypedBeanNames =
+    | 'viewSubSvc'
     | 'advFilterExpSvc'
     | 'advFilterSetSvc'
     | 'advSettingsMenuFactory'

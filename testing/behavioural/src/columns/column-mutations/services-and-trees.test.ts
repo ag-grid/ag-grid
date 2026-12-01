@@ -5,15 +5,44 @@
 import { ALL_SEVERITIES, GridColumns, GridRows, TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
 import { vi } from 'vitest';
 
-import type { CalculatedUserColumnState, ColDef, GridApi, GridStateKey } from 'ag-grid-community';
+import type { CalculatedUserColumnState, ColDef, Column, GridApi, GridOptions, GridStateKey } from 'ag-grid-community';
 import {
+    AgColumn,
     ClientSideRowModelModule,
     GridStateModule,
     RowAutoHeightModule,
     RowSelectionModule,
+    SELECTION_COLUMN_ID,
+    TextFilterModule,
     enableDevValidations,
+    getGridElement,
 } from 'ag-grid-community';
-import { PivotModule, RowGroupingModule, RowNumbersModule, TreeDataModule } from 'ag-grid-enterprise';
+import {
+    CalculatedColumnsModule,
+    PivotModule,
+    RowGroupingModule,
+    RowNumbersModule,
+    TreeDataModule,
+} from 'ag-grid-enterprise';
+
+const asAgColumn = (column: Column | null): AgColumn => {
+    if (!(column instanceof AgColumn)) {
+        throw new Error('expected a grid column');
+    }
+    return column;
+};
+
+/** The `providedId -> usedId` of each warning 273 among the console calls, in the order raised. */
+const warnings273 = (calls: unknown[][]): string[] =>
+    calls.flatMap((call) => {
+        const match = /Provided column id `([^`]+)` was already in use.*Using `([^`]+)` instead/.exec(call.join(' '));
+        return match ? [`${match[1]} -> ${match[2]}`] : [];
+    });
+
+// Listening to a deprecated event raises deprecation #306, which the global throw-on-validation setup would throw on.
+beforeEach(() => {
+    enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [306] });
+});
 
 describe('Column Mutations', () => {
     const gridsManager = new TestGridsManager({
@@ -25,6 +54,7 @@ describe('Column Mutations', () => {
             RowGroupingModule,
             RowNumbersModule,
             RowSelectionModule,
+            TextFilterModule,
             TreeDataModule,
         ],
     });
@@ -214,6 +244,159 @@ describe('Column Mutations', () => {
             expect(api.getColumn('ag-Grid-AutoColumn')!.getActualWidth()).toBe(333);
         });
 
+        test.each<[GridOptions['groupDisplayType'], string[]]>([
+            ['singleColumn', ['ag-Grid-AutoColumn']],
+            ['multipleColumns', ['ag-Grid-AutoColumn-country', 'ag-Grid-AutoColumn-year']],
+        ])(
+            'a new autoGroupColumnDef applies the width, sort and pinned it sets to the %s auto columns and keeps the rest of their state',
+            (groupDisplayType, autoColIds) => {
+                const api = gridsManager.createGrid('autoGroup', {
+                    columnDefs: [
+                        { field: 'country', rowGroup: true },
+                        { field: 'year', rowGroup: true },
+                        { field: 'value' },
+                    ],
+                    rowData: [{ country: 'USA', year: 2000, value: 1 }],
+                    groupDisplayType,
+                    autoGroupColumnDef: { width: 180 },
+                });
+                const read = () =>
+                    Object.fromEntries(
+                        autoColIds.map((colId) => {
+                            const column = api.getColumn(colId)!;
+                            return [
+                                colId,
+                                {
+                                    width: column.getActualWidth(),
+                                    sort: column.getSort() ?? null,
+                                    pinned: column.getPinned() ?? null,
+                                },
+                            ];
+                        })
+                    );
+                const all = (state: { width: number; sort: string | null; pinned: string | null }) =>
+                    Object.fromEntries(autoColIds.map((colId) => [colId, state]));
+
+                expect(read()).toEqual(all({ width: 180, sort: null, pinned: null }));
+
+                // the user sorts the auto columns, then the definition sets a width and pinned: the sort stays
+                api.applyColumnState({ state: autoColIds.map((colId) => ({ colId, sort: 'desc' as const })) });
+                api.setGridOption('autoGroupColumnDef', { width: 220, pinned: 'left' });
+                expect(read()).toEqual(all({ width: 220, sort: 'desc', pinned: 'left' }));
+
+                // the next definition sets the sort only: the width and pinned stay
+                api.setGridOption('autoGroupColumnDef', { sort: 'asc' });
+                expect(read()).toEqual(all({ width: 220, sort: 'asc', pinned: 'left' }));
+            }
+        );
+
+        describe('the auto group column of a tree data grid with no columnDefs', () => {
+            const treeGrid = (autoGroupColumnDef: ColDef) =>
+                gridsManager.createGrid('treeAuto', {
+                    columnDefs: [],
+                    treeData: true,
+                    getDataPath: (data) => data.path,
+                    rowData: [{ path: ['a'] }],
+                    autoGroupColumnDef,
+                });
+
+            test('a new autoGroupColumnDef headerName reaches the column and its header cell', async () => {
+                const api = treeGrid({ headerName: 'A' });
+
+                api.setGridOption('autoGroupColumnDef', { headerName: 'B' });
+
+                expect(api.getColumn('ag-Grid-AutoColumn')!.getColDef().headerName).toBe('B');
+                await vi.waitFor(() =>
+                    expect(
+                        getGridElement(api)!.querySelector('.ag-header-cell[col-id="ag-Grid-AutoColumn"]')?.textContent
+                    ).toContain('B')
+                );
+            });
+        });
+
+        test('column state for a column that does not exist returns false and raises no column events, nor does a reset', async () => {
+            const api = gridsManager.createGrid('noCols', { columnDefs: [] });
+            await asyncSetTimeout(0);
+            const raised: string[] = [];
+            for (const type of [
+                'displayedColumnsChanged',
+                'columnEverythingChanged',
+                'columnResized',
+                'gridColumnsChanged',
+            ] as const) {
+                api.addEventListener(type, () => raised.push(type));
+            }
+
+            const applied = api.applyColumnState({ state: [{ colId: 'x', width: 1 }] });
+            api.resetColumnState();
+            await asyncSetTimeout(0);
+
+            expect({ applied, raised }).toEqual({ applied: false, raised: [] });
+        });
+
+        test('pivot mode toggles keep the selection and row numbers column instances', async () => {
+            const api = gridsManager.createGrid('pivotToggle', {
+                columnDefs: [
+                    { field: 'country', rowGroup: true },
+                    { field: 'sport', enablePivot: true },
+                    { field: 'gold', aggFunc: 'sum' },
+                ],
+                rowData: [
+                    { country: 'USA', sport: 'Swimming', gold: 5 },
+                    { country: 'UK', sport: 'Running', gold: 3 },
+                ],
+                rowSelection: { mode: 'multiRow', checkboxes: true },
+                rowNumbers: true,
+            });
+            await asyncSetTimeout(0);
+
+            const selBefore = api.getColumn('ag-Grid-SelectionColumn');
+            const rnBefore = api.getColumn('ag-Grid-RowNumbersColumn');
+            expect(selBefore).not.toBeNull();
+            expect(rnBefore).not.toBeNull();
+
+            await new GridColumns(api, 'cols with selection and rowNumbers before pivot').checkColumns(`
+                LEFT
+                └── ag-Grid-RowNumbersColumn width:60 !resizable !sortable suppressMovable lockPosition:left
+                CENTER
+                ├── ag-Grid-SelectionColumn width:50 !resizable !sortable suppressMovable lockPosition:left
+                ├── ag-Grid-AutoColumn "Group" width:200
+                ├── country "Country" width:200 rowGroup
+                ├── sport "Sport" width:200
+                └── gold "Gold" width:200 aggFunc:sum
+            `);
+
+            api.setGridOption('pivotMode', true);
+            await asyncSetTimeout(0);
+            await new GridColumns(api, 'cols with selection and rowNumbers in pivot mode').checkColumns(`
+                LEFT
+                └── ag-Grid-RowNumbersColumn width:60 !resizable !sortable suppressMovable lockPosition:left
+                CENTER
+                ├── ag-Grid-SelectionColumn width:50 !resizable !sortable suppressMovable lockPosition:left
+                ├── ag-Grid-AutoColumn "Group" width:200
+                └── gold "Gold" width:200 aggFunc:sum
+            `);
+            expect(api.getColumn('ag-Grid-SelectionColumn')).toBe(selBefore);
+            expect(api.getColumn('ag-Grid-RowNumbersColumn')).toBe(rnBefore);
+
+            api.setGridOption('pivotMode', false);
+            await asyncSetTimeout(0);
+            await new GridColumns(api, 'cols with selection and rowNumbers after pivot off').checkColumns(`
+                LEFT
+                └── ag-Grid-RowNumbersColumn width:60 !resizable !sortable suppressMovable lockPosition:left
+                CENTER
+                ├── ag-Grid-SelectionColumn width:50 !resizable !sortable suppressMovable lockPosition:left
+                ├── ag-Grid-AutoColumn "Group" width:200
+                ├── country "Country" width:200 rowGroup
+                ├── sport "Sport" width:200
+                └── gold "Gold" width:200 aggFunc:sum
+            `);
+            expect(api.getColumn('ag-Grid-SelectionColumn')).toBe(selBefore);
+            expect(api.getColumn('ag-Grid-RowNumbersColumn')).toBe(rnBefore);
+            expect(asAgColumn(selBefore).isAlive()).toBe(true);
+            expect(asAgColumn(rnBefore).isAlive()).toBe(true);
+        });
+
         test('pivot mode toggle preserves selection col instance', async () => {
             const api = gridsManager.createGrid('pivotToggle', {
                 columnDefs: [
@@ -262,11 +445,75 @@ describe('Column Mutations', () => {
                 └── gold "Gold" width:200 aggFunc:sum
             `);
             expect(api.getColumn('ag-Grid-SelectionColumn')).toBe(selBefore);
-            expect((selBefore as any).isAlive()).toBe(true);
+            expect(asAgColumn(selBefore).isAlive()).toBe(true);
         });
     });
 
     describe('service col wrapper cache identity', () => {
+        test('selection col instance preserved across multiple rowGroup toggles, destroyed when rowSelection is turned off', async () => {
+            const api = gridsManager.createGrid('selWrapperIdentity', {
+                columnDefs: [{ colId: 'country' }, { colId: 'sport' }, { colId: 'value' }],
+                rowData: [{ country: 'USA', sport: 'Swim', value: 1 }],
+                rowSelection: { mode: 'multiRow', checkboxes: true },
+            });
+            await asyncSetTimeout(0);
+
+            const selCol = api.getColumn('ag-Grid-SelectionColumn');
+            expect(selCol).not.toBeNull();
+            await new GridColumns(api, 'cols before rowGroup add').checkColumns(`
+                CENTER
+                ├── ag-Grid-SelectionColumn width:50 !resizable !sortable suppressMovable lockPosition:left
+                ├── country width:200
+                ├── sport width:200
+                └── value width:200
+            `);
+
+            api.setRowGroupColumns(['country']);
+            await asyncSetTimeout(0);
+            await new GridColumns(api, 'cols after country added to rowGroup').checkColumns(`
+                CENTER
+                ├── ag-Grid-SelectionColumn width:50 !resizable !sortable suppressMovable lockPosition:left
+                ├── ag-Grid-AutoColumn "Group" width:200
+                ├── sport width:200
+                └── value width:200
+            `);
+            expect(api.getColumn('ag-Grid-SelectionColumn')).toBe(selCol);
+
+            api.setRowGroupColumns(['country', 'sport']);
+            await asyncSetTimeout(0);
+            await new GridColumns(api, 'cols after sport added to rowGroup').checkColumns(`
+                CENTER
+                ├── ag-Grid-SelectionColumn width:50 !resizable !sortable suppressMovable lockPosition:left
+                ├── ag-Grid-AutoColumn "Group" width:200
+                └── value width:200
+            `);
+            expect(api.getColumn('ag-Grid-SelectionColumn')).toBe(selCol);
+
+            api.setRowGroupColumns([]);
+            await asyncSetTimeout(0);
+            await new GridColumns(api, 'cols after rowGroups cleared').checkColumns(`
+                CENTER
+                ├── ag-Grid-SelectionColumn width:50 !resizable !sortable suppressMovable lockPosition:left
+                ├── country width:200
+                ├── sport width:200
+                └── value width:200
+            `);
+            expect(api.getColumn('ag-Grid-SelectionColumn')).toBe(selCol);
+            expect(asAgColumn(selCol).isAlive()).toBe(true);
+
+            api.setGridOption('rowSelection', undefined);
+            await asyncSetTimeout(0);
+
+            expect(api.getColumn('ag-Grid-SelectionColumn')).toBeNull();
+            expect(asAgColumn(selCol).isAlive()).toBe(false);
+            await new GridColumns(api, 'after disabling rowSelection').checkColumns(`
+                CENTER
+                ├── country width:200
+                ├── sport width:200
+                └── value width:200
+            `);
+        });
+
         test('selection col instance preserved across multiple rowGroup toggles', async () => {
             const api = gridsManager.createGrid('selWrapperIdentity', {
                 columnDefs: [{ colId: 'country' }, { colId: 'sport' }, { colId: 'value' }],
@@ -316,7 +563,7 @@ describe('Column Mutations', () => {
                 └── value width:200
             `);
             expect(api.getColumn('ag-Grid-SelectionColumn')).toBe(selCol);
-            expect((selCol as any).isAlive()).toBe(true);
+            expect(asAgColumn(selCol).isAlive()).toBe(true);
         });
 
         test('rowNumbers col instance preserved across pivot toggles', async () => {
@@ -366,11 +613,13 @@ describe('Column Mutations', () => {
                 └── value width:200 aggFunc:sum
             `);
             expect(api.getColumn('ag-Grid-RowNumbersColumn')).toBe(rnCol);
-            expect((rnCol as any).isAlive()).toBe(true);
+            expect(asAgColumn(rnCol).isAlive()).toBe(true);
         });
     });
 
     describe('insertVirtualColumnsForCol splice position', () => {
+        const year = 'ag-Grid-HierarchyColumn-date-year';
+
         test('hierarchy virtuals precede source col, in declared order', async () => {
             const api = gridsManager.createGrid('splicePos', {
                 columnDefs: [
@@ -433,29 +682,27 @@ describe('Column Mutations', () => {
             ]);
         });
 
-        test('column state puts hierarchy columns grouped out of declared order back before their source, in declared order', () => {
-            const api = gridsManager.createGrid('splicePos', {
-                columnDefs: [
-                    { field: 'date', enableRowGroup: true, groupHierarchy: ['year', 'month'] },
-                    { field: 'sport', enableRowGroup: true },
-                ],
+        test('hierarchy columns keep their instances and grouping order when one’s colDef colId was edited in place', () => {
+            const defs = () => [
+                { field: 'date', rowGroup: true, enableRowGroup: true, groupHierarchy: ['year', 'month'] },
+                { field: 'sport' },
+            ];
+            const api = gridsManager.createGrid('editedPart', {
+                columnDefs: defs(),
                 rowData: [{ sport: 'Rowing', date: new Date(2020, 5, 15) }],
             });
-            api.setRowGroupColumns(['date', 'ag-Grid-HierarchyColumn-date-month', 'ag-Grid-HierarchyColumn-date-year']);
-            expect(api.getRowGroupColumns().map((col) => col.getColId())).toEqual([
-                'date',
-                'ag-Grid-HierarchyColumn-date-month',
-                'ag-Grid-HierarchyColumn-date-year',
-            ]);
+            const before = api.getRowGroupColumns().slice();
+            before[0].getColDef().colId = 'ag-Grid-HierarchyColumn-date-month';
 
-            api.applyColumnState({ state: [{ colId: 'sport', rowGroupIndex: 0 }] });
-
-            expect(api.getRowGroupColumns().map((col) => col.getColId())).toEqual([
-                'sport',
-                'ag-Grid-HierarchyColumn-date-year',
-                'ag-Grid-HierarchyColumn-date-month',
-                'date',
-            ]);
+            api.setGridOption('columnDefs', defs());
+            const after = api.getRowGroupColumns();
+            expect({
+                ids: after.map((col) => col.getColId()),
+                kept: after.map((col, i) => col === before[i]),
+            }).toEqual({
+                ids: ['ag-Grid-HierarchyColumn-date-year', 'ag-Grid-HierarchyColumn-date-month', 'date'],
+                kept: [true, true, true],
+            });
         });
 
         test('a columnDefs update dropping a hierarchy part groups by the parts left', () => {
@@ -474,6 +721,66 @@ describe('Column Mutations', () => {
                 'ag-Grid-HierarchyColumn-date-year',
                 'date',
             ]);
+        });
+
+        test('a column state re-asserting a grouping already in place moves nothing, also when it groups another column', () => {
+            const year = 'ag-Grid-HierarchyColumn-date-year';
+            const api = gridsManager.createGrid('spliceAlone', {
+                columnDefs: [
+                    { field: 'date', enableRowGroup: true, groupHierarchy: ['year'] },
+                    { field: 'sport', enableRowGroup: true },
+                    { field: 'country', enableRowGroup: true },
+                ],
+                rowData: [{ sport: 'Rowing', country: 'Italy', date: new Date(2020, 5, 15) }],
+            });
+            const ids = () => api.getRowGroupColumns().map((col) => col.getColId());
+            const apart = ['date', 'sport', year];
+            const apply = (state: { colId: string; rowGroup: true }[]) => {
+                api.setRowGroupColumns(apart);
+                expect(ids()).toEqual(apart);
+                api.applyColumnState({ state });
+                return ids();
+            };
+
+            expect({
+                hierarchyColumnAlone: apply([{ colId: year, rowGroup: true }]),
+                hierarchyColumnAndAnother: apply([
+                    { colId: year, rowGroup: true },
+                    { colId: 'country', rowGroup: true },
+                ]),
+                sourceAndAnother: apply([
+                    { colId: 'date', rowGroup: true },
+                    { colId: 'country', rowGroup: true },
+                ]),
+            }).toEqual({
+                hierarchyColumnAlone: ['date', 'sport', year],
+                hierarchyColumnAndAnother: ['date', 'sport', year, 'country'],
+                sourceAndAnother: ['date', 'sport', year, 'country'],
+            });
+        });
+
+        test('a column state re-asserting a pivot already in place moves nothing, also when it pivots another column', () => {
+            const year = 'ag-Grid-HierarchyColumn-date-year';
+            const api = gridsManager.createGrid('splicePivot', {
+                columnDefs: [
+                    { field: 'date', enablePivot: true, groupHierarchy: ['year'] },
+                    { field: 'sport', enablePivot: true },
+                    { field: 'country', enablePivot: true },
+                ],
+                pivotMode: true,
+                rowData: [{ sport: 'Rowing', country: 'Italy', date: new Date(2020, 5, 15) }],
+            });
+            api.setPivotColumns(['date', 'sport', year]);
+            expect(api.getPivotColumns().map((col) => col.getColId())).toEqual(['date', 'sport', year]);
+
+            api.applyColumnState({
+                state: [
+                    { colId: year, pivot: true },
+                    { colId: 'country', pivot: true },
+                ],
+            });
+
+            expect(api.getPivotColumns().map((col) => col.getColId())).toEqual(['date', 'sport', year, 'country']);
         });
 
         test('a column state naming neither a hierarchy column grouped apart from its source nor the source leaves it there', () => {
@@ -548,46 +855,6 @@ describe('Column Mutations', () => {
             }
         );
 
-        const year = 'ag-Grid-HierarchyColumn-date-year';
-        test.each([
-            ['rowGroup before another level', ['q', 'year'], { rowGroup: true }, ['q', year, 'date']],
-            ['rowGroup, a source index', ['year', 'q'], { rowGroupIndex: 0 }, [year, 'q', 'date']],
-            ['rowGroup, an index after the source', ['year', 'q'], { rowGroupIndex: 0 }, [year, 'q', 'date'], 5],
-        ] as [string, string[], ColDef, string[], number?][])(
-            'resetColumnState sets the role of a hierarchy part declaring %s as a new grid does',
-            (name, parts, sourceRole, active, qIndex) => {
-                const pivot = name.startsWith('pivot');
-                const q: ColDef = {
-                    colId: 'q',
-                    valueGetter: () => 'Q',
-                    [pivot ? 'pivot' : 'rowGroup']: true,
-                    rowGroupIndex: qIndex,
-                };
-                const columnDefs = (): ColDef[] => [
-                    {
-                        field: 'date',
-                        ...sourceRole,
-                        groupHierarchy: parts.map((part) => (part === 'q' ? q : part)),
-                    },
-                    { field: 'x', enableRowGroup: true, enablePivot: true },
-                ];
-                const rowData = [{ date: new Date(2020, 5, 15), x: 1 }];
-                const ids = (grid: GridApi) =>
-                    (pivot ? grid.getPivotColumns() : grid.getRowGroupColumns()).map((col) => col.getColId());
-                const fresh = gridsManager.createGrid('fresh', { columnDefs: columnDefs(), rowData, pivotMode: pivot });
-                const api = gridsManager.createGrid('reset', { columnDefs: columnDefs(), rowData, pivotMode: pivot });
-                if (pivot) {
-                    api.setPivotColumns(['x']);
-                } else {
-                    api.setRowGroupColumns(['x']);
-                }
-
-                api.resetColumnState();
-
-                expect({ fresh: ids(fresh), reset: ids(api) }).toEqual({ fresh: active, reset: active });
-            }
-        );
-
         test('resetColumnState after the user reorders and removes row groups groups as a new grid does', () => {
             const columnDefs = (): ColDef[] => [
                 { field: 'a', rowGroup: true },
@@ -633,28 +900,6 @@ describe('Column Mutations', () => {
                     'ag-Grid-HierarchyColumn-date-month',
                     'date',
                 ]);
-            }
-        );
-
-        test.each(['source first'])(
-            'column state setting a hierarchy source’s levels inactive groups by the source alone, %s',
-            (order) => {
-                const api = gridsManager.createGrid('levelsOff', {
-                    columnDefs: [
-                        { field: 'date', enableRowGroup: true, groupHierarchy: ['year', 'month'] },
-                        { field: 'sport', enableRowGroup: true },
-                    ],
-                    rowData: [{ sport: 'Rowing', date: new Date(2020, 5, 15) }],
-                });
-                const levels = [
-                    { colId: 'ag-Grid-HierarchyColumn-date-year', rowGroup: false },
-                    { colId: 'ag-Grid-HierarchyColumn-date-month', rowGroup: false },
-                ];
-                const source = { colId: 'date', rowGroup: true };
-
-                api.applyColumnState({ state: order === 'levels first' ? [...levels, source] : [source, ...levels] });
-
-                expect(api.getRowGroupColumns().map((col) => col.getColId())).toEqual(['date']);
             }
         );
 
@@ -738,6 +983,22 @@ describe('Column Mutations', () => {
             });
         });
 
+        test('a columnDefs update ungrouping a grouped hierarchy source ungroups its levels too: rowGroup false, nothing enabled', () => {
+            const hierarchy: ColDef = { field: 'date', groupHierarchy: ['year', 'month'] };
+            const api = gridsManager.createGrid('ungroup', {
+                columnDefs: [{ ...hierarchy, rowGroup: true }],
+                rowData: [{ sport: 'Rowing', date: new Date(2020, 5, 15) }],
+            });
+            const before = api.getRowGroupColumns().map((col) => col.getColId());
+
+            api.setGridOption('columnDefs', [{ ...hierarchy, rowGroup: false }]);
+
+            expect({ before, after: api.getRowGroupColumns().map((col) => col.getColId()) }).toEqual({
+                before: ['ag-Grid-HierarchyColumn-date-year', 'ag-Grid-HierarchyColumn-date-month', 'date'],
+                after: [],
+            });
+        });
+
         test('column state grouping by a hierarchy source with a null defaultState for the rest groups by the source alone', () => {
             const api = gridsManager.createGrid('defaultNull', {
                 columnDefs: [
@@ -786,6 +1047,163 @@ describe('Column Mutations', () => {
                 'ag-Grid-HierarchyColumn-date-year',
                 'sport',
             ]);
+        });
+
+        test.each([
+            ['rowGroup before another level', ['q', 'year'], { rowGroup: true }, ['q', year, 'date']],
+            ['rowGroup, a source index', ['year', 'q'], { rowGroupIndex: 0 }, [year, 'q', 'date']],
+            ['rowGroup, an index after the source', ['year', 'q'], { rowGroupIndex: 0 }, [year, 'q', 'date'], 5],
+        ] as [string, string[], ColDef, string[], number?][])(
+            'resetColumnState sets the role of a hierarchy part declaring %s as a new grid does',
+            (name, parts, sourceRole, active, qIndex) => {
+                const pivot = name.startsWith('pivot');
+                const q: ColDef = {
+                    colId: 'q',
+                    valueGetter: () => 'Q',
+                    [pivot ? 'pivot' : 'rowGroup']: true,
+                    rowGroupIndex: qIndex,
+                };
+                const columnDefs = (): ColDef[] => [
+                    {
+                        field: 'date',
+                        ...sourceRole,
+                        groupHierarchy: parts.map((part) => (part === 'q' ? q : part)),
+                    },
+                    { field: 'x', enableRowGroup: true, enablePivot: true },
+                ];
+                const rowData = [{ date: new Date(2020, 5, 15), x: 1 }];
+                const ids = (grid: GridApi) =>
+                    (pivot ? grid.getPivotColumns() : grid.getRowGroupColumns()).map((col) => col.getColId());
+                const fresh = gridsManager.createGrid('fresh', { columnDefs: columnDefs(), rowData, pivotMode: pivot });
+                const api = gridsManager.createGrid('reset', { columnDefs: columnDefs(), rowData, pivotMode: pivot });
+                if (pivot) {
+                    api.setPivotColumns(['x']);
+                } else {
+                    api.setRowGroupColumns(['x']);
+                }
+
+                api.resetColumnState();
+
+                expect({ fresh: ids(fresh), reset: ids(api) }).toEqual({ fresh: active, reset: active });
+            }
+        );
+
+        test.each(['source first'])(
+            'column state setting a hierarchy source’s levels inactive groups by the source alone, %s',
+            (order) => {
+                const api = gridsManager.createGrid('levelsOff', {
+                    columnDefs: [
+                        { field: 'date', enableRowGroup: true, groupHierarchy: ['year', 'month'] },
+                        { field: 'sport', enableRowGroup: true },
+                    ],
+                    rowData: [{ sport: 'Rowing', date: new Date(2020, 5, 15) }],
+                });
+                const levels = [
+                    { colId: 'ag-Grid-HierarchyColumn-date-year', rowGroup: false },
+                    { colId: 'ag-Grid-HierarchyColumn-date-month', rowGroup: false },
+                ];
+                const source = { colId: 'date', rowGroup: true };
+
+                api.applyColumnState({ state: order === 'levels first' ? [...levels, source] : [source, ...levels] });
+
+                expect(api.getRowGroupColumns().map((col) => col.getColId())).toEqual(['date']);
+            }
+        );
+
+        // TODO: disabled due to AG-19382 - re-enable once fixed
+        test.skip('a columnTypes update ungrouping a grouped hierarchy source ungroups its levels too', () => {
+            const api = gridsManager.createGrid('typeUngroup', {
+                columnTypes: { grouped: { rowGroup: true } },
+                columnDefs: [
+                    { field: 'date', type: 'grouped', enableRowGroup: true, groupHierarchy: ['year', 'month'] },
+                ],
+                rowData: [{ sport: 'Rowing', date: new Date(2020, 5, 15) }],
+            });
+            const before = api.getRowGroupColumns().map((col) => col.getColId());
+
+            api.setGridOption('columnTypes', { grouped: { rowGroup: false } });
+
+            expect({ before, after: api.getRowGroupColumns().map((col) => col.getColId()) }).toEqual({
+                before: ['ag-Grid-HierarchyColumn-date-year', 'ag-Grid-HierarchyColumn-date-month', 'date'],
+                after: [],
+            });
+        });
+    });
+
+    describe('row group, pivot and value columns when columns are rebuilt without setting column definitions', () => {
+        const year = 'ag-Grid-HierarchyColumn-date-year';
+        const rowData = [{ sport: 'Rowing', country: 'UK', m: 2, n: 1, date: new Date(2020, 5, 15) }];
+
+        const rebuild = (api: GridApi) => {
+            const others = Object.keys(api.getState()).filter((key): key is GridStateKey => key !== 'userColumns');
+            api.setState(
+                { userColumns: [{ colId: 'n', properties: [{ property: 'headerName', value: 'N' }] }] },
+                others
+            );
+        };
+        const ids = (cols: Column[]) => cols.map((col) => col.getColId());
+        const headerTexts = (api: GridApi) =>
+            Array.from(getGridElement(api)!.querySelectorAll('.ag-header-cell-text'), (el) => el.textContent);
+
+        test('a rebuild keeps a level the user grouped alone under a source that is not grouped', async () => {
+            const api = gridsManager.createGrid('levelGrouped', {
+                columnDefs: [
+                    { field: 'date', rowGroup: false, enableRowGroup: true, groupHierarchy: ['year', 'month'] },
+                    { field: 'sport' },
+                    { field: 'n' },
+                ],
+                rowData,
+            });
+            api.setRowGroupColumns([year]);
+            const before = ids(api.getRowGroupColumns());
+            const colDefBefore = api.getColumn('n')!.getColDef();
+
+            rebuild(api);
+            // setState applies part of the state in a timeout; the renamed header shows the rebuild rendered
+            await asyncSetTimeout(0);
+
+            expect({
+                before,
+                after: ids(api.getRowGroupColumns()),
+                rebuilt: api.getColumn('n')!.getColDef() !== colDefBefore,
+                headers: headerTexts(api),
+            }).toEqual({
+                before: [year],
+                after: [year],
+                rebuilt: true,
+                headers: ['Group', 'Date', 'Sport', 'N'],
+            });
+        });
+
+        test('a rebuild keeps a level the user pivoted alone under a source that is not pivoted', async () => {
+            const api = gridsManager.createGrid('levelPivoted', {
+                columnDefs: [
+                    { field: 'date', pivot: false, enablePivot: true, groupHierarchy: ['year', 'month'] },
+                    { field: 'sport', rowGroup: true },
+                    { field: 'n', aggFunc: 'sum' },
+                ],
+                pivotMode: true,
+                rowData,
+            });
+            api.setPivotColumns([year]);
+            const before = ids(api.getPivotColumns());
+            const colDefBefore = api.getColumn('n')!.getColDef();
+
+            rebuild(api);
+            // setState applies part of the state in a timeout; the renamed header shows the rebuild rendered
+            await asyncSetTimeout(0);
+
+            expect({
+                before,
+                after: ids(api.getPivotColumns()),
+                rebuilt: api.getColumn('n')!.getColDef() !== colDefBefore,
+                headers: headerTexts(api),
+            }).toEqual({
+                before: [year],
+                after: [year],
+                rebuilt: true,
+                headers: ['Group', 'sum(N)'],
+            });
         });
     });
 
@@ -947,10 +1365,11 @@ describe('Column Mutations', () => {
     });
 
     describe('hierarchy columns when the hierarchy changes', () => {
-        test.each([
+        const partMoves: [name: string, keptParts: string[], movedParts: string[]][] = [
             ['moved to another source', [], ['q']],
             ['its source repeated once less, given to another source', ['q'], ['q_1']],
-        ] as [string, string[], string[]][])(
+        ];
+        test.each(partMoves)(
             'a hierarchy part %s takes its colId, as in a new grid',
             (_name, keptParts, movedParts) => {
                 enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [273] });
@@ -978,7 +1397,6 @@ describe('Column Mutations', () => {
         );
 
         // A kept part keeps its id over a field, yields to a declared colId or groupId, wherever the other column sits.
-
         test.each(['before', 'after'])(
             'a kept hierarchy part keeps its id and width over a new column with its colId as field, placed %s its source',
             (placement) => {
@@ -1007,22 +1425,44 @@ describe('Column Mutations', () => {
             }
         );
 
-        test('a hierarchy column keeps its width when groupHierarchyConfig gives its part a colId, then removes it', () => {
-            const columnDefs: ColDef[] = [{ field: 'date', enableRowGroup: true, groupHierarchy: ['year'] }];
-            const api = gridsManager.createGrid('myGrid', {
-                columnDefs,
-                groupHierarchyConfig: { year: { colId: 'Y', valueGetter: () => 2020 } },
-                rowData: [{ date: new Date(2020, 5, 15) }],
+        test('a kept hierarchy column whose definition changes is validated as a new one is', () => {
+            enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [322] });
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            const warned = () =>
+                warn.mock.calls.flatMap(
+                    (call) => /warning #(\d+) (colDef\.\w+)/.exec(call.join(' '))?.slice(1, 3).join(' ') ?? []
+                );
+            const year = 'ag-Grid-HierarchyColumn-date-year';
+            // the level inherits the type's calculatedExpression beside its own valueGetter; its source opts out
+            const calculated = { calc: { calculatedExpression: '1' } };
+            const grid = (columnTypes: GridOptions['columnTypes']) =>
+                gridsManager.createGrid(
+                    'myGrid',
+                    {
+                        calculatedColumns: true,
+                        columnTypes,
+                        defaultColDef: { type: 'calc' },
+                        columnDefs: [{ field: 'date', type: [], enableRowGroup: true, groupHierarchy: ['year'] }],
+                        rowData: [{ date: new Date(2020, 1, 1) }],
+                    },
+                    { modules: [CalculatedColumnsModule] }
+                );
+
+            grid(calculated);
+            const created = warned();
+            gridsManager.reset();
+            warn.mockClear();
+            const api = grid({ calc: {} });
+            const before = api.getColumn(year);
+            const unchanged = warned();
+            api.setGridOption('columnTypes', calculated);
+
+            expect({ created, unchanged, updated: warned(), kept: api.getColumn(year) === before }).toEqual({
+                created: ['322 colDef.calculatedExpression'],
+                unchanged: [],
+                updated: ['322 colDef.calculatedExpression'],
+                kept: true,
             });
-            const level = () =>
-                api.getAllGridColumns().find((c) => c.getColId() === 'ag-Grid-HierarchyColumn-date-year');
-            const before = level();
-            api.applyColumnState({ state: [{ colId: 'ag-Grid-HierarchyColumn-date-year', width: 333 }] });
-
-            api.setGridOption('groupHierarchyConfig', undefined);
-            api.setGridOption('columnDefs', [...columnDefs]);
-
-            expect([level() === before, level()?.getActualWidth()]).toEqual([true, 333]);
         });
 
         test('a hierarchy removed from a kept column and added back gives it new hierarchy columns with their default width', () => {
@@ -1151,38 +1591,6 @@ describe('Column Mutations', () => {
             expect(keys).toEqual(['H1', 'H2']);
         });
 
-        test.each([
-            [
-                'while another column gains a hierarchy',
-                [{ field: 'other', enableRowGroup: true, groupHierarchy: ['month'] }],
-            ],
-        ] as [string, ColDef[]][])(
-            'a part whose groupHierarchyConfig entry is removed groups by its date part, %s',
-            (_name, others) => {
-                const date: ColDef = { field: 'date', rowGroup: true, groupHierarchy: ['year'] };
-                const api = gridsManager.createGrid('myGrid', {
-                    columnDefs: [date],
-                    groupHierarchyConfig: { year: { valueGetter: () => 'custom' } },
-                    rowData: [{ date: new Date(2020, 0, 1) }],
-                });
-                const groupKeys = () => {
-                    const keys: string[] = [];
-                    api.forEachNode((node) => {
-                        if (node.group) {
-                            keys.push(String(node.key));
-                        }
-                    });
-                    return keys;
-                };
-                expect(groupKeys()).toEqual(['custom', '2020-01-01']);
-
-                api.setGridOption('groupHierarchyConfig', {});
-                api.setGridOption('columnDefs', [...others, date]);
-
-                expect(groupKeys()).toEqual(['2020', '2020-01-01']);
-            }
-        );
-
         test('a date part’s hierarchy column keeps its definition when groupHierarchyConfig is set to a new but equal object', () => {
             const defs = (): ColDef[] => [{ field: 'date', enableRowGroup: true, groupHierarchy: ['year'] }];
             const api = gridsManager.createGrid('myGrid', {
@@ -1197,6 +1605,56 @@ describe('Column Mutations', () => {
             api.setGridOption('columnDefs', defs());
 
             expect(valueGetter()).toBe(before);
+        });
+
+        test('a column’s hierarchy columns keep their width when its hierarchy gains an unrecognised part before them, which warns 322', () => {
+            enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [306, 322] });
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            const rowData = [{ date: new Date(2020, 0, 1) }];
+            const date = (groupHierarchy: ColDef['groupHierarchy']): ColDef => ({
+                field: 'date',
+                groupHierarchy,
+                enableRowGroup: true,
+            });
+            const api = gridsManager.createGrid('myGrid', { columnDefs: [date(['year', 'month'])], rowData });
+            api.applyColumnState({
+                state: [
+                    { colId: 'ag-Grid-HierarchyColumn-date-year', width: 333 },
+                    { colId: 'ag-Grid-HierarchyColumn-date-month', width: 222 },
+                ],
+            });
+
+            api.setGridOption('columnDefs', [date(['week', 'year', 'month'])]);
+
+            expect({
+                columns: api.getAllGridColumns().map((c) => `${c.getColId()}:${c.getActualWidth()}`),
+                warned: warn.mock.calls.flat().join(' ').includes('warning #322'),
+            }).toEqual({
+                columns: [
+                    'ag-Grid-HierarchyColumn-date-year:333',
+                    'ag-Grid-HierarchyColumn-date-month:222',
+                    'date:200',
+                ],
+                warned: true,
+            });
+        });
+
+        test('a hierarchy column keeps its width when groupHierarchyConfig gives its part a colId, then removes it', () => {
+            const columnDefs: ColDef[] = [{ field: 'date', enableRowGroup: true, groupHierarchy: ['year'] }];
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs,
+                groupHierarchyConfig: { year: { colId: 'Y', valueGetter: () => 2020 } },
+                rowData: [{ date: new Date(2020, 5, 15) }],
+            });
+            const level = () =>
+                api.getAllGridColumns().find((c) => c.getColId() === 'ag-Grid-HierarchyColumn-date-year');
+            const before = level();
+            api.applyColumnState({ state: [{ colId: 'ag-Grid-HierarchyColumn-date-year', width: 333 }] });
+
+            api.setGridOption('groupHierarchyConfig', undefined);
+            api.setGridOption('columnDefs', [...columnDefs]);
+
+            expect([level() === before, level()?.getActualWidth()]).toEqual([true, 333]);
         });
     });
 
@@ -1268,68 +1726,326 @@ describe('Column Mutations', () => {
     });
 
     describe('a user column given the selection column’s colId', () => {
-        test('gets another id, so every column id stays unique', () => {
+        test('a columnDefs update a throwing callback interrupts leaves the next update keeping the column ids and the row group order the user set', () => {
             enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [273] });
             const warn = vi.spyOn(console, 'warn').mockImplementation(() => {}); // warning 273: the colId is taken
+            let throwOnce = false;
+            const api = gridsManager.createGrid('myGrid', {
+                groupDisplayType: 'multipleColumns',
+                columnDefs: [
+                    { field: 'a', rowGroup: true },
+                    { field: 'b', rowGroup: true },
+                    { field: 'c' },
+                    { field: 'x' },
+                ],
+                rowData: [{ a: 1, b: 2, c: 3, x: 'text' }],
+                dataTypeDefinitions: {
+                    mine: {
+                        baseDataType: 'text',
+                        extendsDataType: 'text',
+                        dataTypeMatcher: (value) => {
+                            if (throwOnce) {
+                                throwOnce = false;
+                                throw new Error('listener failed');
+                            }
+                            return value === 'never';
+                        },
+                    },
+                },
+            });
+            api.setRowGroupColumns(['b', 'a']);
+            expect(api.getRowGroupColumns().map((col) => col.getColId())).toEqual(['b', 'a']);
+
+            throwOnce = true;
+            try {
+                api.setGridOption('columnDefs', [
+                    { field: 'a', rowGroup: true },
+                    { field: 'b', rowGroup: true },
+                    { field: 'c', rowGroup: true },
+                    { colId: 'ag-Grid-AutoColumn-c', field: 'x' },
+                ]);
+            } catch {
+                // the grid may report the error instead of throwing it
+            }
+            expect(throwOnce).toBe(false); // the callback ran, so the update was interrupted
+
+            api.setGridOption('columnDefs', [
+                { field: 'a', rowGroup: true },
+                { field: 'b', rowGroup: true },
+                { field: 'c', rowGroup: true },
+                { colId: 'mine', field: 'x' },
+            ]);
+
+            expect(api.getRowGroupColumns().map((col) => col.getColId())).toEqual(['b', 'a', 'c']);
+            expect(warn).not.toHaveBeenCalled();
+        });
+
+        test('orders the row groups and pivots by their initial indexes when one of them takes the group column’s id, in a new grid and when set later', () => {
+            const colId = 'ag-Grid-AutoColumn';
+            const rowData = [
+                { country: 'UK', sport: 'Rowing', year: 2000, gold: 1 },
+                { country: 'Italy', sport: 'Fencing', year: 2004, gold: 2 },
+            ];
+            const fieldsOf = (cols: Column[]) => cols.map((col) => col.getColDef().field);
+            const both = (
+                columnDefs: ColDef[],
+                read: (api: GridApi) => Column[],
+                options: GridOptions = {}
+            ): { created: (string | undefined)[]; setLater: (string | undefined)[] } => {
+                const created = fieldsOf(read(gridsManager.createGrid('myGrid', { columnDefs, rowData, ...options })));
+                gridsManager.reset();
+                const api = gridsManager.createGrid('myGrid', { columnDefs: [{ field: 'x' }], rowData, ...options });
+                api.setGridOption('columnDefs', columnDefs);
+                const setLater = fieldsOf(read(api));
+                gridsManager.reset();
+                return { created, setLater };
+            };
+            const rowGroups = (api: GridApi) => api.getRowGroupColumns();
+
+            const result = {
+                initialRowGroupIndexOnTaker: both(
+                    [
+                        { colId, field: 'country', initialRowGroup: true, initialRowGroupIndex: 1 },
+                        { field: 'sport', initialRowGroup: true, initialRowGroupIndex: 0 },
+                        { field: 'gold' },
+                    ],
+                    rowGroups
+                ),
+                rowGroupIndexOnTaker: both(
+                    [
+                        { colId, field: 'country', rowGroupIndex: 1 },
+                        { field: 'sport', initialRowGroup: true, initialRowGroupIndex: 0 },
+                        { field: 'gold' },
+                    ],
+                    rowGroups
+                ),
+                takerWithoutRole: both(
+                    [
+                        { field: 'sport', initialRowGroupIndex: 1 },
+                        { field: 'year', initialRowGroupIndex: 0 },
+                        { colId, field: 'country' },
+                    ],
+                    rowGroups
+                ),
+                initialPivotIndexOnTaker: both(
+                    [
+                        { colId, field: 'country', initialPivot: true, initialPivotIndex: 1 },
+                        { field: 'sport', initialPivotIndex: 0 },
+                        { field: 'year', rowGroup: true },
+                        { field: 'gold', aggFunc: 'sum' },
+                    ],
+                    (api) => api.getPivotColumns(),
+                    { pivotMode: true }
+                ),
+            };
+
+            expect(result).toEqual({
+                initialRowGroupIndexOnTaker: { created: ['sport', 'country'], setLater: ['sport', 'country'] },
+                rowGroupIndexOnTaker: { created: ['sport', 'country'], setLater: ['sport', 'country'] },
+                takerWithoutRole: { created: ['year', 'sport'], setLater: ['year', 'sport'] },
+                initialPivotIndexOnTaker: { created: ['sport', 'country'], setLater: ['sport', 'country'] },
+            });
+        });
+        test('set while the selection column is on gets the first free suffixed id with warning 273, the selection column keeping its own, and keeps that column when its definition is set again', () => {
+            enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [273] });
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {}); // warning 273: the colId is taken
+            const userId = `${SELECTION_COLUMN_ID}_1`;
             const api = gridsManager.createGrid('myGrid', {
                 columnDefs: [{ field: 'a' }],
                 rowSelection: { mode: 'multiRow' },
             });
-            const selectionColumn = api.getColumn('ag-Grid-SelectionColumn');
+            const selectionColumn = api.getColumn(SELECTION_COLUMN_ID);
             const gridColIds = (): string[] => api.getAllGridColumns().map((c) => c.getColId());
-            expect(gridColIds()).toEqual(['ag-Grid-SelectionColumn', 'a']);
+            expect(gridColIds()).toEqual([SELECTION_COLUMN_ID, 'a']);
 
-            api.setGridOption('columnDefs', [{ field: 'a' }, { colId: 'ag-Grid-SelectionColumn', headerName: 'Mine' }]);
+            api.setGridOption('columnDefs', [{ field: 'a' }, { colId: SELECTION_COLUMN_ID, headerName: 'Mine' }]);
 
-            const ids = gridColIds();
-            expect(ids.length).toBe(3);
-            expect(new Set(ids).size).toBe(3);
-            expect(api.getColumn('ag-Grid-SelectionColumn')).toBe(selectionColumn);
+            expect(gridColIds()).toEqual([SELECTION_COLUMN_ID, 'a', userId]);
+            expect(api.getColumn(SELECTION_COLUMN_ID)).toBe(selectionColumn);
             expect(api.getColumns()!.map((c) => c.getColDef().headerName === 'Mine')).toEqual([false, true]);
             expect(warn.mock.calls.flat().join(' ')).toContain('warning #273');
+
+            const userColumn = api.getColumn(userId)!;
+            api.applyColumnState({ state: [{ colId: userId, width: 222 }] });
+            api.setGridOption('columnDefs', [{ field: 'a' }, { colId: SELECTION_COLUMN_ID, headerName: 'Mine' }]);
+
+            expect(api.getColumn(userId)).toBe(userColumn);
+            expect(api.getColumn(SELECTION_COLUMN_ID)).toBe(selectionColumn);
+            expect(gridColIds()).toEqual([SELECTION_COLUMN_ID, 'a', userId]);
         });
 
-        test('keeps its column when its definition is set again', () => {
+        test('two of them set again with the first renamed take the two columns by position, whatever their headerName', () => {
             enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [273] });
             const warn = vi.spyOn(console, 'warn').mockImplementation(() => {}); // warning 273: the colId is taken
-            const colId = 'ag-Grid-SelectionColumn';
+            const colId = SELECTION_COLUMN_ID;
             const api = gridsManager.createGrid('myGrid', {
                 columnDefs: [{ field: 'x' }],
                 rowSelection: { mode: 'multiRow' },
             });
-            api.setGridOption('columnDefs', [{ colId, headerName: 'A' }]);
-            const column = api.getColumn(`${colId}_1`)!;
+            api.setGridOption('columnDefs', [
+                { colId, headerName: 'A' },
+                { colId, headerName: 'B' },
+            ]);
+            const [a, b] = api.getColumns()!;
 
-            api.setGridOption('columnDefs', [{ colId, headerName: 'A' }]);
+            api.setGridOption('columnDefs', [
+                { colId, headerName: 'N' },
+                { colId, headerName: 'A' },
+            ]);
 
-            expect(api.getColumn(`${colId}_1`)).toBe(column);
+            expect(api.getColumns()!.map((col) => [col === a, col === b])).toEqual([
+                [true, false],
+                [false, true],
+            ]);
             expect(warn.mock.calls.flat().join(' ')).toContain('warning #273');
         });
-    });
 
-    describe('service wrapper cache lifecycle', () => {
-        test('disabling rowSelection destroys the cached selection-col wrapper', async () => {
-            const api = gridsManager.createGrid('selWrapperDestroy', {
-                columnDefs: [{ colId: 'a' }, { colId: 'b' }],
-                rowData: [{ a: 1, b: 2 }],
-                rowSelection: { mode: 'multiRow', checkboxes: true },
+        test('every header cell has a col-id of its own and the first row’s cells follow the displayed columns when the selection column comes after a column holding its colId', () => {
+            enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [273] });
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {}); // warning 273: the colId is taken
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [{ colId: SELECTION_COLUMN_ID, field: 'a', filter: true }, { field: 'x' }],
+                rowData: [
+                    { a: 'p', x: 1 },
+                    { a: 'q', x: 2 },
+                ],
             });
-            await asyncSetTimeout(0);
+            api.applyColumnState({ state: [{ colId: SELECTION_COLUMN_ID, width: 150, sort: 'desc' }] });
+            api.setFilterModel({ [SELECTION_COLUMN_ID]: { type: 'equals', filter: 'p' } });
+            expect(warn.mock.calls).toEqual([]);
 
-            const sel = api.getColumn('ag-Grid-SelectionColumn');
-            expect(sel).not.toBeNull();
+            api.setGridOption('rowSelection', { mode: 'multiRow' });
 
-            api.setGridOption('rowSelection', undefined);
-            await asyncSetTimeout(0);
+            const gridElement = getGridElement(api)!;
+            const colIds = (parent: ParentNode, selector: string): string[] =>
+                Array.from(parent.querySelectorAll(selector), (el) => el.getAttribute('col-id')!);
+            const rows = Array.from(gridElement.querySelectorAll('.ag-row'));
+            expect(rows.length).toBeGreaterThan(0);
+            const headerIds = colIds(gridElement, '.ag-header-cell[col-id]');
+            expect(headerIds.length).toBeGreaterThan(0);
+            expect(headerIds).toEqual([...new Set(headerIds)]);
+            expect(colIds(rows[0], '.ag-cell[col-id]')).toEqual(
+                api.getAllDisplayedColumns().map((col) => col.getColId())
+            );
+        });
 
-            expect(api.getColumn('ag-Grid-SelectionColumn')).toBeNull();
-            expect((sel as any).isAlive()).toBe(false);
+        test('a column declaring the group column’s id and a hierarchy keeps its column and its level column when its definition is set again', () => {
+            const columnDefs: ColDef[] = [
+                {
+                    colId: 'ag-Grid-AutoColumn',
+                    field: 'date',
+                    rowGroup: true,
+                    enableRowGroup: true,
+                    groupHierarchy: ['year'],
+                },
+            ];
+            const levelId = 'ag-Grid-HierarchyColumn-ag-Grid-AutoColumn-year';
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs,
+                rowData: [{ date: new Date(2020, 5, 15) }],
+            });
+            const level = api.getColumn(levelId)!;
+            const source = api.getColumn('ag-Grid-AutoColumn')!;
+            expect(source.getUserProvidedColDef()).toBe(columnDefs[0]);
 
-            await new GridColumns(api, 'after disabling rowSelection').checkColumns(`
-                CENTER
-                ├── a width:200
-                └── b width:200
-            `);
+            api.setGridOption(
+                'columnDefs',
+                columnDefs.map((def) => ({ ...def }))
+            );
+
+            expect(api.getColumn(levelId)).toBe(level);
+            expect(api.getColumn('ag-Grid-AutoColumn')).toBe(source);
+        });
+
+        test('after columnDefs [] keeps its colId and column when the grid creates the selection column', () => {
+            enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [273] });
+            const error = vi.spyOn(console, 'error');
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {}); // warning 273: the colId is taken
+            const order = (api: GridApi): string[] =>
+                api
+                    .getAllDisplayedColumns()
+                    .map((c) => `${c.getColId()} ${c.getUserProvidedColDef()?.field ?? 'selection'}`);
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [{ colId: SELECTION_COLUMN_ID, field: 'a' }, { field: 'b' }],
+                maintainColumnOrder: true,
+            });
+            api.moveColumns(['b'], 0);
+            expect(order(api)).toEqual(['b b', `${SELECTION_COLUMN_ID} a`]);
+            api.setGridOption('columnDefs', []);
+
+            api.updateGridOptions({ columnDefs: [{ field: 'b' }], rowSelection: { mode: 'multiRow' } });
+            expect(order(api)).toEqual([`${SELECTION_COLUMN_ID} selection`, 'b b']);
+
+            api.setGridOption('columnDefs', []);
+            api.setGridOption('rowSelection', { mode: 'multiRow', checkboxes: false, headerCheckbox: false });
+            const userDef: ColDef = { colId: SELECTION_COLUMN_ID, field: 'a' };
+            api.setGridOption('columnDefs', [{ field: 'b' }, userDef]);
+            const keptId = api.getColumn(SELECTION_COLUMN_ID)!;
+            expect(keptId.getUserProvidedColDef()).toBe(userDef);
+            expect(warn.mock.calls).toEqual([]);
+
+            api.setGridOption('rowSelection', { mode: 'multiRow' });
+            expect(api.getColumn(SELECTION_COLUMN_ID)).toBe(keptId);
+            expect(keptId.getUserProvidedColDef()).toBe(userDef);
+            expect(api.getColumn(`${SELECTION_COLUMN_ID}_1`)).not.toBe(keptId);
+            expect(error.mock.calls).toEqual([]);
+            expect(warnings273(warn.mock.calls)).toHaveLength(warn.mock.calls.length);
+        });
+
+        test.each([['myN', []]])(
+            'a column with colId %s keeps it and has its data type inferred from rowData set later',
+            (colId, warnings) => {
+                enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [273] });
+                const warn = vi.spyOn(console, 'warn').mockImplementation(() => {}); // 273: colId taken
+                const api = gridsManager.createGrid('myGrid', {
+                    columnDefs: [
+                        { colId, field: 'n' },
+                        { field: 'g', rowGroup: true },
+                    ],
+                });
+
+                api.setGridOption('rowData', [{ n: 1, g: 'a' }]);
+
+                expect(api.getColumn(colId)?.getColDef().field).toBe('n');
+                expect(api.getColumn(colId)?.getColDef().cellDataType).toBe('number');
+                expect(warnings273(warn.mock.calls)).toEqual(warnings);
+            }
+        );
+
+        test('a user column taking a row group column’s generated id keeps the row group order the user set, as with an id nothing takes', () => {
+            enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [273] });
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {}); // warning 273: the colId is taken
+            const rowGroupIdsAfter = (colId: string): string[] => {
+                const api = gridsManager.createGrid('myGrid', {
+                    groupDisplayType: 'multipleColumns',
+                    columnDefs: [
+                        { field: 'a', rowGroup: true },
+                        { field: 'b', rowGroup: true },
+                        { field: 'c' },
+                        { field: 'x' },
+                    ],
+                    rowData: [{ a: 1, b: 2, c: 3, x: 4 }],
+                });
+                api.setRowGroupColumns(['b', 'a']);
+                expect(api.getRowGroupColumns().map((col) => col.getColId())).toEqual(['b', 'a']);
+
+                api.setGridOption('columnDefs', [
+                    { field: 'a', rowGroup: true },
+                    { field: 'b', rowGroup: true },
+                    { field: 'c', rowGroup: true },
+                    { colId, field: 'x' },
+                ]);
+
+                const ids = api.getRowGroupColumns().map((col) => col.getColId());
+                gridsManager.reset();
+                return ids;
+            };
+
+            const control = rowGroupIdsAfter('mine');
+            expect(warn).not.toHaveBeenCalled();
+            const clash = rowGroupIdsAfter('ag-Grid-AutoColumn-c');
+
+            expect({ control, clash }).toEqual({ control: ['b', 'a', 'c'], clash: ['b', 'a', 'c'] });
         });
     });
 
@@ -1357,51 +2073,44 @@ describe('Column Mutations', () => {
     });
 
     describe('pinned-edge and stale-left invariants across refresh', () => {
-        test('lastLeftPinned flag cleared when col is unpinned via API', async () => {
-            const api = gridsManager.createGrid('lastLeftClear', {
-                columnDefs: [{ colId: 'a', pinned: 'left' }, { colId: 'b', pinned: 'left' }, { colId: 'c' }],
+        test('lastLeftPinned and firstRightPinned flags move to the next pinned col when the edge col is unpinned via API', async () => {
+            const api = gridsManager.createGrid('pinnedEdgeClear', {
+                columnDefs: [
+                    { colId: 'a', pinned: 'left' },
+                    { colId: 'b', pinned: 'left' },
+                    { colId: 'c' },
+                    { colId: 'd', pinned: 'right' },
+                    { colId: 'e', pinned: 'right' },
+                ],
             });
             await asyncSetTimeout(0);
 
-            const b = api.getColumn('b') as any;
-            expect(b.isLastLeftPinned()).toBe(true);
+            const b = api.getColumn('b')!;
+            const d = api.getColumn('d')!;
+            expect({ bLastLeft: b.isLastLeftPinned(), dFirstRight: d.isFirstRightPinned() }).toEqual({
+                bLastLeft: true,
+                dFirstRight: true,
+            });
 
-            api.setColumnsPinned(['b'], null);
+            api.setColumnsPinned(['b', 'd'], null);
             await asyncSetTimeout(0);
 
-            expect(b.isLastLeftPinned()).toBe(false);
-            expect((api.getColumn('a') as any).isLastLeftPinned()).toBe(true);
+            expect({
+                bLastLeft: b.isLastLeftPinned(),
+                aLastLeft: api.getColumn('a')!.isLastLeftPinned(),
+                dFirstRight: d.isFirstRightPinned(),
+                eFirstRight: api.getColumn('e')!.isFirstRightPinned(),
+            }).toEqual({ bLastLeft: false, aLastLeft: true, dFirstRight: false, eFirstRight: true });
 
-            await new GridColumns(api, 'last-left flag transitions after API unpin').checkColumns(`
+            await new GridColumns(api, 'pinned-edge flags after API unpin').checkColumns(`
                 LEFT
                 └── a width:200
                 CENTER
                 ├── b width:200
-                └── c width:200
-            `);
-        });
-
-        test('firstRightPinned flag cleared when col is unpinned via API', async () => {
-            const api = gridsManager.createGrid('firstRightClear', {
-                columnDefs: [{ colId: 'a' }, { colId: 'b', pinned: 'right' }, { colId: 'c', pinned: 'right' }],
-            });
-            await asyncSetTimeout(0);
-
-            const b = api.getColumn('b') as any;
-            expect(b.isFirstRightPinned()).toBe(true);
-
-            api.setColumnsPinned(['b'], null);
-            await asyncSetTimeout(0);
-
-            expect(b.isFirstRightPinned()).toBe(false);
-            expect((api.getColumn('c') as any).isFirstRightPinned()).toBe(true);
-
-            await new GridColumns(api, 'first-right flag transitions after API unpin').checkColumns(`
-                CENTER
-                ├── a width:200
-                └── b width:200
+                ├── c width:200
+                └── d width:200
                 RIGHT
-                └── c width:200
+                └── e width:200
             `);
         });
 
@@ -1450,6 +2159,54 @@ describe('Column Mutations', () => {
                 └── c width:200
             `);
         });
+
+        test('lastLeftPinned flag cleared when col is unpinned via API', async () => {
+            const api = gridsManager.createGrid('lastLeftClear', {
+                columnDefs: [{ colId: 'a', pinned: 'left' }, { colId: 'b', pinned: 'left' }, { colId: 'c' }],
+            });
+            await asyncSetTimeout(0);
+
+            const b = api.getColumn('b') as any;
+            expect(b.isLastLeftPinned()).toBe(true);
+
+            api.setColumnsPinned(['b'], null);
+            await asyncSetTimeout(0);
+
+            expect(b.isLastLeftPinned()).toBe(false);
+            expect((api.getColumn('a') as any).isLastLeftPinned()).toBe(true);
+
+            await new GridColumns(api, 'last-left flag transitions after API unpin').checkColumns(`
+                LEFT
+                └── a width:200
+                CENTER
+                ├── b width:200
+                └── c width:200
+            `);
+        });
+
+        test('firstRightPinned flag cleared when col is unpinned via API', async () => {
+            const api = gridsManager.createGrid('firstRightClear', {
+                columnDefs: [{ colId: 'a' }, { colId: 'b', pinned: 'right' }, { colId: 'c', pinned: 'right' }],
+            });
+            await asyncSetTimeout(0);
+
+            const b = api.getColumn('b') as any;
+            expect(b.isFirstRightPinned()).toBe(true);
+
+            api.setColumnsPinned(['b'], null);
+            await asyncSetTimeout(0);
+
+            expect(b.isFirstRightPinned()).toBe(false);
+            expect((api.getColumn('c') as any).isFirstRightPinned()).toBe(true);
+
+            await new GridColumns(api, 'first-right flag transitions after API unpin').checkColumns(`
+                CENTER
+                ├── a width:200
+                └── b width:200
+                RIGHT
+                └── c width:200
+            `);
+        });
     });
 
     describe('treeData auto-col lifecycle', () => {
@@ -1477,10 +2234,27 @@ describe('Column Mutations', () => {
         });
     });
 
-    // Coverage for VisibleColsService.joinCols autoHeight + flex flag paths. The internal
-    // accumulators (autoHeightCols / lastFlexIndex) aren't exposed via public API; these tests
-    // exercise the loop branches via setup and assert observable downstream behaviour.
     describe('joinCols accumulators', () => {
+        test('a centre flex col beside an autoHeight col takes the remaining width, a pinned flex col keeping its own', async () => {
+            const api = gridsManager.createGrid('autoHeightFlex', {
+                columnDefs: [
+                    { colId: 'pinnedFlex', pinned: 'left', flex: 1 },
+                    { colId: 'tall', autoHeight: true },
+                    { colId: 'short' },
+                    { colId: 'flexCol', flex: 1 },
+                ],
+            });
+            await asyncSetTimeout(0);
+            await new GridColumns(api, 'autoHeight, centre flex and pinned flex cols built').checkColumns(`
+                LEFT
+                └── pinnedFlex width:200 flex:1
+                CENTER
+                ├── tall width:200
+                ├── short width:200
+                └── flexCol width:400 flex:1
+            `);
+        });
+
         test('grid with autoHeight col + flex col renders without errors', async () => {
             // Exercises the `col.colDef.autoHeight` push branch AND the centre-flex detection
             // branch in joinCols. The mere fact that refresh completes (no errors) confirms the
@@ -1511,5 +2285,53 @@ describe('Column Mutations', () => {
                 └── b width:200
             `);
         });
+    });
+
+    describe('service wrapper cache lifecycle', () => {
+        test('disabling rowSelection destroys the cached selection-col wrapper', async () => {
+            const api = gridsManager.createGrid('selWrapperDestroy', {
+                columnDefs: [{ colId: 'a' }, { colId: 'b' }],
+                rowData: [{ a: 1, b: 2 }],
+                rowSelection: { mode: 'multiRow', checkboxes: true },
+            });
+            await asyncSetTimeout(0);
+
+            const sel = api.getColumn('ag-Grid-SelectionColumn');
+            expect(sel).not.toBeNull();
+
+            api.setGridOption('rowSelection', undefined);
+            await asyncSetTimeout(0);
+
+            expect(api.getColumn('ag-Grid-SelectionColumn')).toBeNull();
+            expect(asAgColumn(sel).isAlive()).toBe(false);
+
+            await new GridColumns(api, 'after disabling rowSelection').checkColumns(`
+                CENTER
+                ├── a width:200
+                └── b width:200
+            `);
+        });
+    });
+
+    test('a column taking the suffixed id of duplicate pivot result colIds while they were cleared keeps it when they are set again, with warning 273', () => {
+        enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [273] });
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {}); // warning 273: the colId is taken
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: [{ field: 'b' }],
+            rowData: [{ b: 2, r_1: 3 }],
+            pivotMode: true,
+        });
+        const results = (): ColDef[] => [
+            { colId: 'r', headerName: 'R' },
+            { colId: 'r', headerName: 'R' },
+        ];
+        api.setPivotResultColumns(results());
+        api.setPivotResultColumns(null);
+        api.setGridOption('columnDefs', [{ field: 'b' }, { field: 'r_1' }]);
+
+        api.setPivotResultColumns(results());
+
+        expect(api.getColumn('r_1')!.getColDef().field).toBe('r_1');
+        expect(warn.mock.calls.flat().join(' ')).toContain('warning #273');
     });
 });

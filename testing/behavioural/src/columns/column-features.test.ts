@@ -20,9 +20,9 @@ import {
     TestGridsManager,
     asyncSetTimeout,
     mockGridLayout,
-    polyfillOffsetParent,
+    nextAnimationFrame,
 } from 'ag-test-utils';
-import { installMockResizeObserver, triggerResizeObservers } from 'ag-test-utils/polyfills/mockResizeObserver';
+import { triggerResizeObservers } from 'ag-test-utils/polyfills/mockResizeObserver';
 
 import type {
     ColDef,
@@ -45,6 +45,8 @@ import {
     ColumnAutoSizeModule,
     ColumnHoverModule,
     DragAndDropModule,
+    GridStateModule,
+    NumberFilterModule,
     RenderApiModule,
     RowAutoHeightModule,
     RowDragModule,
@@ -58,8 +60,11 @@ import {
     BatchEditModule,
     CellSelectionModule,
     ClipboardModule,
+    ColumnsToolPanelModule,
+    PivotModule,
     RowGroupingModule,
     RowNumbersModule,
+    SideBarModule,
 } from 'ag-grid-enterprise';
 
 import { allowLegacyTooltipProperties, resetLegacyTooltipProperties } from '../tooltip/legacyTooltipTestUtils';
@@ -79,6 +84,41 @@ function getGroupRowHeights(api: GridApi): number[] {
 function getHeaderHeight(api: GridApi): number {
     const header = TestGridsManager.getHTMLElement(api)!.querySelector('.ag-header') as HTMLElement;
     return parseFloat(header.style.height);
+}
+
+/** Every element carrying `ag-column-hover`, as `kind:colId` (cell, header or filter), sorted. */
+function columnHoverMarks(gridElement: HTMLElement): string {
+    return Array.from(gridElement.querySelectorAll('.ag-column-hover'), (element) => {
+        if (element.classList.contains('ag-cell')) {
+            return `cell:${element.getAttribute('col-id')}`;
+        }
+        const kind = element.classList.contains('ag-floating-filter') ? 'filter' : 'header';
+        return `${kind}:${element.closest('[col-id]')?.getAttribute('col-id') ?? element.getAttribute('col-id')}`;
+    })
+        .sort()
+        .join(' ');
+}
+
+function ancestorsNotContaining(element: Element, other: Element | null): Element[] {
+    const chain: Element[] = [];
+    for (let current: Element | null = element; current && !current.contains(other); current = current.parentElement) {
+        chain.push(current);
+    }
+    return chain;
+}
+
+/** Fires the events a browser fires when the pointer moves from `from` (null: from outside the page) onto `to`. */
+function movePointer(from: Element | null, to: Element): void {
+    if (from) {
+        from.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: to }));
+        for (const element of ancestorsNotContaining(from, to)) {
+            element.dispatchEvent(new MouseEvent('mouseleave', { relatedTarget: to }));
+        }
+    }
+    to.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, relatedTarget: from }));
+    for (const element of ancestorsNotContaining(to, from).reverse()) {
+        element.dispatchEvent(new MouseEvent('mouseenter', { relatedTarget: from }));
+    }
 }
 
 describe('Column Features', () => {
@@ -151,6 +191,54 @@ describe('Column Features', () => {
     });
 
     describe('column headers', () => {
+        describe('header height follows header row type changes', () => {
+            const rowClasses = (api: GridApi) =>
+                Array.from(TestGridsManager.getHTMLElement(api)!.querySelectorAll('.ag-header-row'), (row) =>
+                    ['ag-header-row-group', 'ag-header-row-column', 'ag-header-row-filter'].find((cls) =>
+                        row.classList.contains(cls)
+                    )
+                );
+            const heights = { headerHeight: 30, groupHeaderHeight: 20, floatingFiltersHeight: 40 };
+            const filteredColDefs = [
+                { field: 'a', filter: 'agTextColumnFilter', floatingFilter: true },
+                { field: 'b', filter: 'agTextColumnFilter', floatingFilter: true },
+            ];
+            const groupedColDefs = [{ headerName: 'Group', children: [{ field: 'a' }, { field: 'b' }] }];
+
+            test('[column, floating filter] -> [group, column]', async () => {
+                const api = await gridsManager.createGridAndWait(
+                    'myGrid',
+                    { ...heights, columnDefs: filteredColDefs, rowData: [{ a: 'a1', b: 'b1' }] },
+                    { modules: [TextFilterModule] }
+                );
+                expect(rowClasses(api)).toEqual(['ag-header-row-column', 'ag-header-row-filter']);
+                // The header is sized for its rows plus the theme's header row border.
+                const border = getHeaderHeight(api) - (30 + 40);
+                expect(border).toBeGreaterThanOrEqual(0);
+
+                api.setGridOption('columnDefs', groupedColDefs);
+
+                await waitFor(() => expect(rowClasses(api)).toEqual(['ag-header-row-group', 'ag-header-row-column']));
+                await waitFor(() => expect(getHeaderHeight(api)).toBe(20 + 30 + border));
+            });
+
+            test('[group, column] -> [column, floating filter]', async () => {
+                const api = await gridsManager.createGridAndWait(
+                    'myGrid',
+                    { ...heights, columnDefs: groupedColDefs, rowData: [{ a: 'a1', b: 'b1' }] },
+                    { modules: [TextFilterModule] }
+                );
+                expect(rowClasses(api)).toEqual(['ag-header-row-group', 'ag-header-row-column']);
+                const border = getHeaderHeight(api) - (20 + 30);
+                expect(border).toBeGreaterThanOrEqual(0);
+
+                api.setGridOption('columnDefs', filteredColDefs);
+
+                await waitFor(() => expect(rowClasses(api)).toEqual(['ag-header-row-column', 'ag-header-row-filter']));
+                await waitFor(() => expect(getHeaderHeight(api)).toBe(30 + 40 + border));
+            });
+        });
+
         test('headerValueGetter overrides headerName', async () => {
             const api = gridsManager.createGrid('myGrid', {
                 columnDefs: [
@@ -172,6 +260,110 @@ describe('Column Features', () => {
                 ├── a "Dynamic Header" width:200
                 └── b width:200
             `);
+        });
+
+        describe('a headerValueGetter reading pivot mode is re-evaluated when pivotMode is toggled through the API', () => {
+            const modeOf = (params: { api: GridApi }) => (params.api.isPivotMode() ? 'pivot' : 'flat');
+            /** Group and column header texts, and the floating filter buttons' labels, as shown. */
+            const shownHeaders = (api: GridApi) => {
+                const gridElement = TestGridsManager.getHTMLElement(api)!;
+                return {
+                    groups: Array.from(
+                        gridElement.querySelectorAll('.ag-header-group-cell .ag-header-group-text'),
+                        (e) => e.textContent!.trim()
+                    ),
+                    columns: Array.from(
+                        gridElement.querySelectorAll('.ag-header-cell[col-id] .ag-header-cell-text'),
+                        (e) => e.textContent!.trim()
+                    ),
+                    filterButtons: Array.from(gridElement.querySelectorAll('.ag-floating-filter-button-button'), (e) =>
+                        e.getAttribute('aria-label')
+                    ),
+                };
+            };
+            const valueHeaderText = (api: GridApi) =>
+                TestGridsManager.getHTMLElement(api)!.querySelector(
+                    '.ag-header-cell[col-id="value"] .ag-header-cell-text'
+                );
+            const flatHeaders = {
+                groups: ['G flat'],
+                columns: ['Group flat', 'Country', 'sum(V flat)', 'sum(Other)'],
+                filterButtons: [
+                    'Open Group flat Filter Menu',
+                    'Open Country Filter Menu',
+                    'Open sum(V flat) Filter Menu',
+                    'Open sum(Other) Filter Menu',
+                ],
+            };
+            const pivotHeaders = {
+                groups: ['G pivot'],
+                columns: ['Group pivot', 'sum(V pivot)', 'sum(Other)'],
+                filterButtons: [
+                    'Open Group pivot Filter Menu',
+                    'Open sum(V pivot) Filter Menu',
+                    'Open sum(Other) Filter Menu',
+                ],
+            };
+
+            test.each([
+                { name: 'without the side bar', sideBar: undefined },
+                {
+                    name: 'with the columns tool panel shown',
+                    sideBar: { toolPanels: ['columns'], defaultToolPanel: 'columns' },
+                },
+            ])('$name', async (row) => {
+                const sideBar = row.sideBar;
+                const api = await gridsManager.createGridAndWait(
+                    'myGrid',
+                    {
+                        columnDefs: [
+                            { field: 'country', rowGroup: true },
+                            {
+                                headerName: 'G',
+                                headerValueGetter: (params) => 'G ' + modeOf(params),
+                                children: [
+                                    {
+                                        field: 'value',
+                                        aggFunc: 'sum',
+                                        filter: 'agNumberColumnFilter',
+                                        floatingFilter: true,
+                                        headerValueGetter: (params) => 'V ' + modeOf(params),
+                                    },
+                                    { field: 'other', aggFunc: 'sum' },
+                                ],
+                            },
+                        ],
+                        autoGroupColumnDef: { headerValueGetter: (params) => 'Group ' + modeOf(params) },
+                        rowData: [{ country: 'A', value: 1, other: 2 }],
+                        ...(sideBar ? { sideBar } : {}),
+                    },
+                    { modules: [ColumnsToolPanelModule, NumberFilterModule, PivotModule, SideBarModule] }
+                );
+                // The row group column shows only outside pivot mode, so its header tells each toggle has landed.
+                const settle = async (on: boolean) => {
+                    await waitFor(() =>
+                        expect({
+                            pivotMode: api.isPivotMode(),
+                            countryShown: shownHeaders(api).columns.includes('Country'),
+                        }).toEqual({ pivotMode: on, countryShown: !on })
+                    );
+                    await asyncSetTimeout(0);
+                };
+                await settle(false);
+                expect(api.isToolPanelShowing()).toBe(!!sideBar);
+                expect(shownHeaders(api)).toEqual(flatHeaders);
+                const valueHeaderBefore = valueHeaderText(api);
+
+                api.setGridOption('pivotMode', true);
+                await settle(true);
+                expect(shownHeaders(api)).toEqual(pivotHeaders);
+
+                api.setGridOption('pivotMode', false);
+                await settle(false);
+                expect(shownHeaders(api)).toEqual(flatHeaders);
+                // the default header component is refreshed in place, not created again
+                expect(valueHeaderText(api)).toBe(valueHeaderBefore);
+            });
         });
 
         test('field auto-generates headerName with camelCase split', async () => {
@@ -649,11 +841,7 @@ describe('Column Features', () => {
 
         test('a viewport resize in one grid leaves the flex columns of the other grid flexing', async () => {
             const originalGridWidth = mockGridLayout.gridWidth;
-            let uninstallResizeObserver: (() => void) | undefined;
-            let restoreOffsetParent: (() => void) | undefined;
             try {
-                restoreOffsetParent = polyfillOffsetParent();
-                uninstallResizeObserver = installMockResizeObserver();
                 const api1 = gridsManager.createGrid('grid1', {
                     columnDefs: ['a', 'b', 'c'].map((colId) => ({ colId, flex: 1 })),
                 });
@@ -675,8 +863,6 @@ describe('Column Features', () => {
                 expect(api2.getColumn('b')!.getActualWidth()).toBe(366);
             } finally {
                 mockGridLayout.gridWidth = originalGridWidth;
-                uninstallResizeObserver?.();
-                restoreOffsetParent?.();
             }
         });
 
@@ -756,11 +942,7 @@ describe('Column Features', () => {
 
         test('a resize or a viewport resize in one grid leaves a column flexing differently in the other grid flexing there', async () => {
             const originalGridWidth = mockGridLayout.gridWidth;
-            let uninstallResizeObserver: (() => void) | undefined;
-            let restoreOffsetParent: (() => void) | undefined;
             try {
-                restoreOffsetParent = polyfillOffsetParent();
-                uninstallResizeObserver = installMockResizeObserver();
                 const columnDefs = (flex: number) => [
                     { colId: 'a', width: 200 },
                     { colId: 'b', flex },
@@ -782,8 +964,6 @@ describe('Column Features', () => {
                 ]);
             } finally {
                 mockGridLayout.gridWidth = originalGridWidth;
-                uninstallResizeObserver?.();
-                restoreOffsetParent?.();
             }
         });
 
@@ -1105,6 +1285,34 @@ describe('Column Features', () => {
             expect([api2.getColumn('a')!.getActualWidth(), api3.isDestroyed()]).toEqual([150, true]);
         });
 
+        test('a listener throwing on a replayed change stops neither grid telling the other its later changes', () => {
+            const columnDefs = ['a', 'b'].map((colId) => ({ colId, width: 100 }));
+            const api1 = gridsManager.createGrid('grid1', { columnDefs });
+            const api2 = gridsManager.createGrid('grid2', { columnDefs });
+            api1.setGridOption('alignedGrids', [{ api: api2 }]);
+            api2.setGridOption('alignedGrids', [{ api: api1 }]);
+            let throwNext = true;
+            api2.getColumn('a')!.addEventListener('widthChanged', () => {
+                if (throwNext) {
+                    throwNext = false;
+                    throw new Error('listener failed');
+                }
+            });
+            const widths = (api: GridApi) => api.getAllDisplayedColumns().map((col) => col.getActualWidth());
+
+            expect(() => api1.setColumnWidths([{ key: 'a', newWidth: 150 }])).toThrow('listener failed');
+            expect([throwNext, widths(api2)]).toEqual([false, [150, 100]]);
+
+            // the receiving grid's own change goes first, as a replay completing would reset what the throw left
+            api2.setColumnWidths([{ key: 'b', newWidth: 120 }]);
+            api1.setColumnWidths([{ key: 'a', newWidth: 160 }]);
+
+            expect([widths(api1), widths(api2)]).toEqual([
+                [160, 120],
+                [160, 120],
+            ]);
+        });
+
         test("colResizeDefault 'shift': the other grid takes the widths a shift resize sets, adjacent column included", () => {
             const columnDefs = ['a', 'b', 'c', 'd'].map((colId) => ({ colId, width: 100 }));
             const api1 = gridsManager.createGrid('grid1', { columnDefs, colResizeDefault: 'shift' });
@@ -1161,6 +1369,25 @@ describe('Column Features', () => {
             viewport(api1).scrollLeft = 400;
             viewport(api1).dispatchEvent(new Event('scroll'));
             await waitFor(() => expect(viewport(api2).scrollLeft).toBe(400));
+        });
+
+        test('a flex column given the other grid width keeps its width and turns fixed, in its column state and in the grid state', () => {
+            const api1 = gridsManager.createGrid('grid1', { columnDefs: [{ colId: 'a', width: 200 }] });
+            const api2 = gridsManager.createGrid(
+                'grid2',
+                { columnDefs: [{ colId: 'a', flex: 1, minWidth: 300, maxWidth: 300 }] },
+                { modules: [GridStateModule] }
+            );
+            api1.setGridOption('alignedGrids', [{ api: api2 }]);
+            const sizing = () => api2.getState().columnSizing?.columnSizingModel.find((col) => col.colId === 'a');
+            expect(api2.getColumn('a')!.getActualWidth()).toBe(300);
+            expect(sizing()?.flex).toBe(1);
+
+            api1.setColumnWidths([{ key: 'a', newWidth: 300 }]);
+
+            expect(api2.getColumn('a')!.getActualWidth()).toBe(300);
+            expect(api2.getColumnState().find((col) => col.colId === 'a')).toMatchObject({ flex: null, width: 300 });
+            expect(sizing()).toEqual({ colId: 'a', width: 300 });
         });
 
         test('an aligned grid entry with no grid is reported, and the others are still told', () => {
@@ -1245,6 +1472,52 @@ describe('Column Features', () => {
             press('ArrowLeft');
             expect(order()).toEqual(['a', 'b', 'c']);
             expect(api.getColumn('b')!.getActualWidth()).toBe(100);
+        });
+
+        test('Shift+Arrow on the header of a suppressMovable column leaves the order, as suppressMovableColumns does, while another column still moves', async () => {
+            const columnDefs = (suppressMovable: boolean) =>
+                ['a', 'b', 'c', 'd'].map((colId) => ({
+                    colId,
+                    width: 100,
+                    suppressMovable: suppressMovable && colId === 'b',
+                }));
+            const press = async (api: GridApi, colId: string, key: string): Promise<string[]> => {
+                api.setFocusedHeader(colId);
+                const header = document.activeElement;
+                if (!(header instanceof HTMLElement)) {
+                    throw new Error('no focused header');
+                }
+                const left = api.getColumn(colId)!.getLeft()!;
+                // the mock layout puts every header at 0; the move aims past the header's own rect
+                const rect = vi.spyOn(header, 'getBoundingClientRect').mockReturnValue(new DOMRect(left, 0, 100, 20));
+                header.dispatchEvent(new KeyboardEvent('keydown', { key, shiftKey: true, bubbles: true }));
+                rect.mockRestore();
+                await asyncSetTimeout(0);
+                return api.getAllDisplayedColumns().map((col) => col.getColId());
+            };
+            const create = async (id: string, options: GridOptions) => {
+                const api = gridsManager.createGrid(id, { rowData: [{}], ...options });
+                await asyncSetTimeout(0);
+                return api;
+            };
+
+            const control = await create('movable', { columnDefs: columnDefs(false) });
+            const controlOrder = await press(control, 'b', 'ArrowRight');
+            const column = await create('suppressMovable', { columnDefs: columnDefs(true) });
+            const suppressedOrder = await press(column, 'b', 'ArrowRight');
+            const otherOrder = await press(column, 'd', 'ArrowLeft');
+            const grid = await create('suppressMovableColumns', {
+                columnDefs: columnDefs(false),
+                suppressMovableColumns: true,
+            });
+            const gridOrder = await press(grid, 'b', 'ArrowRight');
+
+            expect({ controlOrder, suppressedOrder, otherOrder, gridOrder }).toEqual({
+                controlOrder: ['a', 'c', 'b', 'd'],
+                suppressedOrder: ['a', 'b', 'c', 'd'],
+                otherOrder: ['a', 'b', 'd', 'c'],
+                gridOrder: ['a', 'b', 'c', 'd'],
+            });
         });
 
         test('suppressHeaderKeyboardEvent returning true stops keyboard moves, resizes and copies on a column or group', async () => {
@@ -1595,7 +1868,6 @@ describe('Column Features', () => {
                 el.classList.contains('ag-cell-wrapper')
                     ? cellHeights.get(el.closest('.ag-cell')?.getAttribute('col-id') ?? '')
                     : undefined;
-            const uninstallResizeObserver = installMockResizeObserver();
             try {
                 const api = gridsManager.createGrid('myGrid', {
                     columnDefs: [
@@ -1614,7 +1886,6 @@ describe('Column Features', () => {
                 ]);
                 await waitFor(() => expect(row.rowHeight).toBe(60));
             } finally {
-                uninstallResizeObserver();
                 mockGridLayout.useRealOffsetDimensions = false;
                 mockGridLayout.elementHeightOverride = undefined;
             }
@@ -1882,6 +2153,17 @@ describe('Column Features', () => {
                 // Stale measured height is cleared and the rendered header contracts to headerHeight.
                 await waitFor(() => expect(getHeaderRowHeight(api)).toBe(10));
                 expect(autoCol.getAutoHeaderHeight()).toBeNull();
+
+                // With autoHeaderHeight off, neither a resize nor a rename measures the header
+                triggerResizeObservers();
+                await nextAnimationFrame();
+                api.setGridOption('columnDefs', [{ colId: 'auto', headerName: 'Renamed' }, { colId: 'normal' }]);
+                await nextAnimationFrame();
+                await nextAnimationFrame();
+                expect({ measured: autoCol.getAutoHeaderHeight(), rowHeight: getHeaderRowHeight(api) }).toEqual({
+                    measured: null,
+                    rowHeight: 10,
+                });
             } finally {
                 mockGridLayout.useRealOffsetDimensions = false;
             }
@@ -2165,8 +2447,8 @@ describe('Column Features', () => {
                 `deprecated sort helpers reflect current sort + absolute-sort initialSort exercis after applyColumnState`
             ).checkColumns(`
                 CENTER
-                ├── a width:200 sort:asc
-                └── b width:200 sort:asc
+                ├── a width:200 sort:asc sortIndex:0
+                └── b width:200 sort:asc sortIndex:1
             `);
             await new GridRows(
                 api,
@@ -2183,8 +2465,8 @@ describe('Column Features', () => {
                 `deprecated sort helpers reflect current sort + absolute-sort initialSort exercis after applyColumnState #2`
             ).checkColumns(`
                 CENTER
-                ├── a width:200 sort:desc
-                └── b width:200 sort:asc
+                ├── a width:200 sort:desc sortIndex:0
+                └── b width:200 sort:asc sortIndex:1
             `);
             await new GridRows(
                 api,
@@ -2966,6 +3248,122 @@ describe('Column Features', () => {
             rowNumberHeader.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
             expect(hovered()).toBe('');
             expect(api.isColumnHovered(rowNumbersCol)).toBe(false);
+        });
+
+        test('moving down a hovered column keeps it marked and hovered; moving to the next column moves both', async () => {
+            const api = hoverGridsManager.createGrid('myGrid', {
+                columnDefs: [{ field: 'a' }, { field: 'b' }],
+                defaultColDef: { filter: 'agTextColumnFilter', floatingFilter: true },
+                rowData: [
+                    { a: 'a1', b: 'b1' },
+                    { a: 'a2', b: 'b2' },
+                    { a: 'a3', b: 'b3' },
+                ],
+                columnHoverHighlight: true,
+            });
+            await asyncSetTimeout(0);
+            const gridElement = TestGridsManager.getHTMLElement(api)!;
+            const colA = api.getColumn('a')!;
+            const colB = api.getColumn('b')!;
+            const cell = (rowIndex: number, colId: string) =>
+                gridElement.querySelector(`.ag-row[row-index="${rowIndex}"] .ag-cell[col-id="${colId}"]`)!;
+            const state = () => ({
+                marks: columnHoverMarks(gridElement),
+                aHovered: api.isColumnHovered(colA),
+                bHovered: api.isColumnHovered(colB),
+            });
+            const seen = [state()];
+
+            movePointer(null, cell(0, 'a'));
+            seen.push(state());
+            await asyncSetTimeout(0);
+            movePointer(cell(0, 'a'), cell(1, 'a'));
+            seen.push(state());
+            await asyncSetTimeout(0);
+            movePointer(cell(1, 'a'), cell(2, 'b'));
+            seen.push(state());
+            await asyncSetTimeout(0);
+
+            expect(seen).toEqual([
+                { marks: '', aHovered: false, bHovered: false },
+                { marks: 'cell:a cell:a cell:a filter:a header:a', aHovered: true, bHovered: false },
+                { marks: 'cell:a cell:a cell:a filter:a header:a', aHovered: true, bHovered: false },
+                { marks: 'cell:b cell:b cell:b filter:b header:b', aHovered: false, bHovered: true },
+            ]);
+        });
+
+        test('with columnHoverHighlight off nothing is marked or hovered; turning it on reads the column under the pointer as hovered and marks it at the next move', async () => {
+            const api = hoverGridsManager.createGrid('myGrid', {
+                columnDefs: [{ field: 'a' }, { field: 'b' }],
+                defaultColDef: { filter: 'agTextColumnFilter', floatingFilter: true },
+                rowData: [
+                    { a: 'a1', b: 'b1' },
+                    { a: 'a2', b: 'b2' },
+                    { a: 'a3', b: 'b3' },
+                ],
+            });
+            await asyncSetTimeout(0);
+            const gridElement = TestGridsManager.getHTMLElement(api)!;
+            const colA = api.getColumn('a')!;
+            const colB = api.getColumn('b')!;
+            const cell = (rowIndex: number, colId: string) =>
+                gridElement.querySelector(`.ag-row[row-index="${rowIndex}"] .ag-cell[col-id="${colId}"]`)!;
+            const state = () => ({
+                marks: columnHoverMarks(gridElement),
+                aHovered: api.isColumnHovered(colA),
+                bHovered: api.isColumnHovered(colB),
+            });
+            const seen: ReturnType<typeof state>[] = [];
+
+            movePointer(null, cell(0, 'a'));
+            seen.push(state());
+            movePointer(cell(0, 'a'), cell(0, 'b'));
+            seen.push(state());
+            movePointer(cell(0, 'b'), cell(1, 'a'));
+            api.setGridOption('columnHoverHighlight', true);
+            seen.push(state());
+            movePointer(cell(1, 'a'), cell(2, 'a'));
+            seen.push(state());
+
+            expect(seen).toEqual([
+                { marks: '', aHovered: false, bHovered: false },
+                { marks: '', aHovered: false, bHovered: false },
+                { marks: '', aHovered: true, bHovered: false },
+                { marks: 'cell:a cell:a cell:a filter:a header:a', aHovered: true, bHovered: false },
+            ]);
+        });
+
+        test('hovering a column group header marks the cells of every column in the group', async () => {
+            const api = hoverGridsManager.createGrid('myGrid', {
+                columnDefs: [
+                    { field: 'a' },
+                    { field: 'b' },
+                    { groupId: 'G', headerName: 'G', children: [{ field: 'c' }, { field: 'd' }] },
+                ],
+                defaultColDef: { filter: 'agTextColumnFilter', floatingFilter: true },
+                rowData: [
+                    { a: 'a1', b: 'b1', c: 'c1', d: 'd1' },
+                    { a: 'a2', b: 'b2', c: 'c2', d: 'd2' },
+                    { a: 'a3', b: 'b3', c: 'c3', d: 'd3' },
+                ],
+                columnHoverHighlight: true,
+            });
+            await asyncSetTimeout(0);
+            const gridElement = TestGridsManager.getHTMLElement(api)!;
+            const groupText = Array.from(
+                gridElement.querySelectorAll('.ag-header-group-cell .ag-header-group-text')
+            ).find((element) => element.textContent === 'G')!;
+            const cellMarks = () =>
+                columnHoverMarks(gridElement)
+                    .split(' ')
+                    .filter((mark) => mark.startsWith('cell:'))
+                    .join(' ');
+            const seen = [cellMarks()];
+
+            movePointer(null, groupText);
+            seen.push(cellMarks());
+
+            expect(seen).toEqual(['', 'cell:c cell:c cell:c cell:d cell:d cell:d']);
         });
     });
 });

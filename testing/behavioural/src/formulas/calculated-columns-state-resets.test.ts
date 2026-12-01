@@ -120,7 +120,6 @@ describe('calculated columns - grid state persistence - resets and reclaims', ()
         expect(api.getState().userColumns).toBeUndefined();
     });
 
-    // === parked columns: resetColumnState / applyColumnState ======================================
     test('resetColumnState drops the calc col from getState, and applyColumnState brings it back', async () => {
         const api = createGrid('state-parked-roundtrip', {
             rowData: [{ id: 'r1', a: 5, b: 2 }],

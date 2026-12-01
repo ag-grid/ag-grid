@@ -29,6 +29,39 @@ const MEASURED_WIDTH = 120;
 const START_WIDTH = 300;
 
 describe('Continuous Column Autosize', () => {
+    test('a data change after a column state reset raises columnResized with source autosizeColumns for the re-sized column', async () => {
+        vi.useFakeTimers();
+        const api = createGrid();
+        await settleOnFakeClock();
+        api.resetColumnState();
+        const resized: string[] = [];
+        api.addEventListener('columnResized', (event) =>
+            resized.push(`${(event.columns ?? []).map((column) => column.getColId())}:${event.source}`)
+        );
+
+        api.setGridOption('rowData', LONGER_DATA);
+        await settleOnFakeClock();
+
+        expect(resized).toEqual(['eligible:autosizeColumns']);
+    });
+
+    test('a widthChanged listener throwing while a data change re-sizes a column does not escape the autosize timer', async () => {
+        vi.useFakeTimers();
+        const api = createGrid();
+        await settleOnFakeClock();
+        api.resetColumnState();
+        let thrown = 0;
+        api.getColumn('eligible')!.addEventListener('widthChanged', () => {
+            ++thrown;
+            throw new Error('listener boom');
+        });
+
+        api.setGridOption('rowData', LONGER_DATA);
+        await settleOnFakeClock();
+
+        expect(thrown).toBe(1);
+    });
+
     const gridsManager = new TestGridsManager({
         modules: [ClientSideRowModelModule, ColumnAutoSizeModule, AlignedGridsModule, PaginationModule],
     });

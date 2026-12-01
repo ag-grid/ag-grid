@@ -1,4 +1,4 @@
-import type { IComponent } from 'ag-stack';
+import type { IComponent, ITooltipFeature } from 'ag-stack';
 import { RefPlaceholder, _addManagedElementListeners, _exists, _setDisplayed, _toString } from 'ag-stack';
 
 import { _setColGroupOpen } from '../../../columns/columnGroups/columnGroupState';
@@ -27,7 +27,7 @@ export interface IHeaderGroupParams<TData = any, TContext = any> extends AgGridC
     /**
      * Sets a tooltip to the main element of this component.
      * @param value The value to be displayed by the tooltip
-     * @param shouldDisplayTooltip A function returning a boolean that allows the tooltip to be displayed conditionally. This option does not work when `enableBrowserTooltips={true}`.
+     * @param shouldDisplayTooltip A function returning a boolean that allows the tooltip to be displayed conditionally.
      */
     setTooltip: (value: string, shouldDisplayTooltip?: () => boolean) => void;
     /**
@@ -60,22 +60,23 @@ export interface IHeaderGroupParams<TData = any, TContext = any> extends AgGridC
     eGridHeader: HTMLElement;
 }
 
-export interface IHeaderGroup {
+export interface IHeaderGroup<TData = any, TContext = any> {
     /**
      * Optional: update the component in place instead of recreating it (e.g. when the group header name
      * is edited). Return `true` if the update was handled, `false` to have the grid recreate the component.
      */
-    refresh?(params: IHeaderGroupParams): boolean;
+    refresh?(params: IHeaderGroupParams<TData, TContext>): boolean;
 }
 
-export interface IHeaderGroupComp extends IHeaderGroup, IComponent<IHeaderGroupParams> {}
+export interface IHeaderGroupComp<TData = any, TContext = any>
+    extends IHeaderGroup<TData, TContext>, IComponent<IHeaderGroupParams<TData, TContext>> {}
 
 export interface IInnerHeaderGroupComponent<
     TData = any,
     TContext = any,
     TParams extends Readonly<IHeaderGroupParams<TData, TContext>> = IHeaderGroupParams<TData, TContext>,
 >
-    extends IComponent<TParams>, IHeaderGroup {}
+    extends IComponent<TParams>, IHeaderGroup<TData, TContext> {}
 
 const HeaderGroupCompElement: ElementParams = {
     tag: 'div',
@@ -96,10 +97,17 @@ export class AgColumnGroupHeader extends Component implements IHeaderGroupComp {
     private readonly agLabel: HTMLElement = RefPlaceholder;
 
     private innerHeaderGroupComponent: IInnerHeaderGroupComponent | undefined;
+    private innerHeaderGroupComponentClass: unknown;
     private isLoadingInnerComponent: boolean = false;
+    private expandTooltips?: ITooltipFeature[];
+    private tooltipExpanded?: boolean;
 
     constructor() {
         super(HeaderGroupCompElement);
+    }
+
+    public getTooltipTextElement(): HTMLElement | undefined {
+        return this.innerHeaderGroupComponent || this.isLoadingInnerComponent ? undefined : this.agLabel;
     }
 
     public init(params: IHeaderGroupParams): void {
@@ -115,26 +123,20 @@ export class AgColumnGroupHeader extends Component implements IHeaderGroupComp {
     }
 
     public refresh(params: IHeaderGroupParams): boolean {
-        const { innerHeaderGroupComponent, isLoadingInnerComponent } = this;
-        // Inner component still resolving: let the grid recreate so the two stay in sync.
-        if (isLoadingInnerComponent) {
+        const innerHeaderGroupComponent = this.innerHeaderGroupComponent;
+        // resolved as init resolves it; one still loading, added, removed, swapped or not refreshed is recreated
+        const details = _getInnerHeaderGroupCompDetails(this.beans.userCompFactory, params, params);
+        if (
+            this.isLoadingInnerComponent ||
+            details?.componentClass !== this.innerHeaderGroupComponentClass ||
+            (innerHeaderGroupComponent && !innerHeaderGroupComponent.refresh?.(details!.params))
+        ) {
             return false;
         }
-        if (innerHeaderGroupComponent) {
-            // Delegate to a custom inner component when it supports refresh; otherwise recreate.
-            if (!innerHeaderGroupComponent.refresh) {
-                return false;
-            }
-            const handled = innerHeaderGroupComponent.refresh(params);
-            if (handled) {
-                this.params = params;
-            }
-            return handled;
-        }
-        // Default text label: update in place rather than recreating the component.
         this.params = params;
-        const { displayName } = params;
-        this.agLabel.textContent = _exists(displayName) ? _toString(displayName) : '';
+        if (!innerHeaderGroupComponent) {
+            this.agLabel.textContent = _toString(params.displayName) ?? '';
+        }
         return true;
     }
 
@@ -153,6 +155,7 @@ export class AgColumnGroupHeader extends Component implements IHeaderGroupComp {
             return;
         }
 
+        this.innerHeaderGroupComponentClass = userCompDetails.componentClass;
         this.isLoadingInnerComponent = true;
         userCompDetails.newAgStackInstance().then((comp) => {
             this.isLoadingInnerComponent = false;
@@ -210,6 +213,24 @@ export class AgColumnGroupHeader extends Component implements IHeaderGroupComp {
         _addManagedElementListeners(this, this.getGui(), { dblclick: expandAction });
 
         this.updateIconVisibility();
+        for (const { element, expanded, key, defaultValue } of [
+            { element: agOpened, expanded: true, key: 'tooltipCollapseGroup', defaultValue: 'Collapse group' },
+            { element: agClosed, expanded: false, key: 'tooltipExpandGroup', defaultValue: 'Expand group' },
+        ]) {
+            const tooltip = this.addTooltip({
+                control: 'groupExpand',
+                getGui: () => element,
+                getLocation: () => 'headerGroup',
+                getTooltip: () => ({
+                    value: this.tooltipExpanded === expanded ? this.getLocaleTextFunc()(key, defaultValue) : undefined,
+                    params: { column: this.params.columnGroup },
+                }),
+            });
+            if (tooltip) {
+                this.expandTooltips ??= [];
+                this.expandTooltips.push(tooltip);
+            }
+        }
 
         const providedColumnGroup = columnGroup.getProvidedColumnGroup();
         const updateIcon = this.updateIconVisibility.bind(this);
@@ -230,13 +251,15 @@ export class AgColumnGroupHeader extends Component implements IHeaderGroupComp {
             agClosed,
             params: { columnGroup },
         } = this;
-        if (columnGroup.isExpandable()) {
-            const expanded = columnGroup.isExpanded();
-            _setDisplayed(agOpened, expanded);
-            _setDisplayed(agClosed, !expanded);
-        } else {
-            _setDisplayed(agOpened, false);
-            _setDisplayed(agClosed, false);
+        const expanded = columnGroup.isExpandable() ? columnGroup.isExpanded() : undefined;
+        _setDisplayed(agOpened, expanded === true);
+        _setDisplayed(agClosed, expanded === false);
+        if (this.tooltipExpanded !== expanded) {
+            this.tooltipExpanded = expanded;
+            for (const tooltip of this.expandTooltips ?? []) {
+                tooltip.attemptToHideTooltip();
+                tooltip.refreshTooltip();
+            }
         }
     }
 

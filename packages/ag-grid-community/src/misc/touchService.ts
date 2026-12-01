@@ -43,23 +43,15 @@ export class TouchService extends BeanStub implements NamedBean {
     }
 
     public mockRowContextMenu(ctrl: RowContainerEventsFeature): void {
-        // we do NOT want this when not in iPad, otherwise we will be doing
-        if (!_isIOSUserAgent()) {
-            return;
-        }
-
         const listener = (mouseListener?: MouseEvent, touch?: Touch, touchEvent?: TouchEvent) => {
-            const { rowCtrl, cellCtrl } = ctrl.getControlsForEventTarget(touchEvent?.target ?? null);
+            const { rowCtrl, cellCtrl } = ctrl.getControlsForEventTarget(touch?.target ?? null);
             this.beans.contextMenuSvc?.handleContextMenuMouseEvent(undefined, touchEvent, rowCtrl, cellCtrl);
         };
         this.mockContextMenu(ctrl, ctrl.element, listener, {
             shouldHandleLongTap: () => this.isBodyContextMenuEnabled(),
-            onLongTapDetected: ({ touchEvent }) => {
-                if (!_isEventFromThisInstance(this.beans, touchEvent)) {
-                    return;
-                }
-                ctrl.confirmPendingTouchDown(touchEvent.target);
-                const { cellCtrl } = ctrl.getControlsForEventTarget(touchEvent.target);
+            onLongTapDetected: ({ touchStart, touchEvent }) => {
+                ctrl.confirmPendingTouchDown(touchStart.target);
+                const { cellCtrl } = ctrl.getControlsForEventTarget(touchStart.target);
                 if (cellCtrl?.column) {
                     cellCtrl.dispatchCellContextMenuEvent(touchEvent);
                 }
@@ -96,22 +88,26 @@ export class TouchService extends BeanStub implements NamedBean {
         }
         const { params, eMenu, eFilterButton } = comp;
 
-        const touchListener = new TouchListener(comp.getGui(), true);
+        // read at the tap: a reused header's column definition can have changed since it was set up
+        const shouldHandleLongTap = () =>
+            _shouldOpenHeaderMenuOnLongTap(
+                comp.params.enableMenu,
+                !!menuSvc?.isHeaderContextMenuEnabled(comp.params.column as AgColumn),
+                _isLegacyMenuEnabled(gos)
+            );
+        // a header handling neither gesture leaves the touch, and its click, to the content
+        const touchListener = new TouchListener(comp.getGui(), {
+            preventClick: true,
+            shouldHandleLongTap,
+            shouldTrackTouch: () => !!comp.params.enableSorting || shouldHandleLongTap(),
+        });
         comp.addDestroyFunc(() => touchListener.destroy());
 
         const suppressMenuHide = comp.shouldSuppressMenuHide();
-        const isHeaderContextMenuEnabled = !!menuSvc?.isHeaderContextMenuEnabled(params.column as AgColumn);
-        const shouldOpenMenuOnLongTap = _shouldOpenHeaderMenuOnLongTap(
-            params.enableMenu,
-            isHeaderContextMenuEnabled,
-            _isLegacyMenuEnabled(gos)
-        );
 
-        const showMenuFn = (event: TapEvent | LongTapEvent) => params.showColumnMenuAfterMouseClick(event.touchStart);
-
-        if (shouldOpenMenuOnLongTap) {
-            comp.addManagedListeners(touchListener, { longTap: showMenuFn });
-        }
+        comp.addManagedListeners(touchListener, {
+            longTap: (event: LongTapEvent) => comp.params.showColumnMenuAfterMouseClick(event.touchStart),
+        });
 
         if (params.enableSorting) {
             const tapListener = (event: TapEvent) => {
@@ -122,7 +118,7 @@ export class TouchService extends BeanStub implements NamedBean {
                     return;
                 }
 
-                sortSvc?.progressSort(params.column as AgColumn, false, 'uiColumnSorted');
+                sortSvc.progressSort(params.column as AgColumn, false, 'uiColumnSorted');
             };
 
             comp.addManagedListeners(touchListener, { tap: tapListener });
@@ -164,16 +160,18 @@ export class TouchService extends BeanStub implements NamedBean {
         listener: (mouseListener?: MouseEvent, touch?: Touch, touchEvent?: TouchEvent) => void,
         options: TouchListenerOptions
     ): void {
-        // we do NOT want this when not in iPad
-        if (!_isIOSUserAgent()) {
+        if (this.gos.get('suppressTouch')) {
             return;
         }
 
-        const touchListener = new TouchListener(element, options);
+        const touchListener = new TouchListener(element, {
+            ...options,
+            // Preserve iOS's synthetic cell event; elsewhere only claim gestures with an available menu.
+            shouldTrackTouch: (event) =>
+                (_isIOSUserAgent() || options.shouldHandleLongTap?.() !== false) &&
+                _isEventFromThisInstance(this.beans, event),
+        });
         const longTapListener = (event: LongTapEvent) => {
-            if (!_isEventFromThisInstance(this.beans, event.touchEvent)) {
-                return;
-            }
             listener(undefined, event.touchStart, event.touchEvent);
         };
 

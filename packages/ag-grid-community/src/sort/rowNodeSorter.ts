@@ -7,7 +7,7 @@ import { BeanStub } from '../context/beanStub';
 import type { BeanCollection } from '../context/context';
 import type { AgColumn } from '../entities/agColumn';
 import type { RowNode } from '../entities/rowNode';
-import { _isClientSideRowModel, _isColumnsSortingCoupledToGroup, _isGroupUseEntireRow } from '../gridOptionsUtils';
+import { _isClientSideRowModel, _isGroupUseEntireRow } from '../gridOptionsUtils';
 import type { IFormulaService } from '../interfaces/formulas';
 import type { SortOption } from '../interfaces/iSortOption';
 import type { ValueService } from '../valueService/valueService';
@@ -18,8 +18,6 @@ import type { ValueService } from '../valueService/valueService';
 export class RowNodeSorter extends BeanStub implements NamedBean {
     beanName = 'rowNodeSorter' as const;
 
-    private accentedSort: boolean = false;
-    private primaryColumnsSortGroups: boolean = false;
     private pivotActive: boolean = false;
     private firstLeaf: (row: RowNode) => RowNode | undefined;
 
@@ -34,20 +32,11 @@ export class RowNodeSorter extends BeanStub implements NamedBean {
             this.pivotActive = this.colModel.isPivotActive();
         };
 
-        const updateOptions = () => {
-            const gos = this.gos;
-            this.accentedSort = !!gos.get('accentedSort');
-            this.primaryColumnsSortGroups = _isColumnsSortingCoupledToGroup(gos);
-        };
-
-        this.addManagedPropertyListeners(['accentedSort', 'autoGroupColumnDef', 'treeData'], updateOptions);
-
         this.addManagedEventListeners({
             columnPivotModeChanged: updatePivotModeState,
             columnPivotChanged: updatePivotModeState,
         });
 
-        updateOptions();
         updatePivotModeState();
     }
 
@@ -63,8 +52,6 @@ export class RowNodeSorter extends BeanStub implements NamedBean {
     }
 
     public compareRowNodes(sortOptions: SortOption[], nodeA: RowNode, nodeB: RowNode): number {
-        const accentedCompare = this.accentedSort;
-
         // Iterate columns, return the first that doesn't match. Comparators are resolved up front
         // (see _resolveSortOptions): a col comparator applies to every row; a row-group display col falls back
         // to its primary column's comparator for leaf rows only; otherwise the grid's default comparator is used.
@@ -72,21 +59,23 @@ export class RowNodeSorter extends BeanStub implements NamedBean {
             const sortOption = sortOptions[i];
             const column = sortOption.column as AgColumn;
             const descending = sortOption.descending;
-            const valueA = this.getValue(nodeA, column);
-            const valueB = this.getValue(nodeB, column);
+            const coupledToGroup = sortOption.coupledToGroup;
+            const valueA = this.getValue(nodeA, column, coupledToGroup);
+            const valueB = this.getValue(nodeB, column, coupledToGroup);
 
             const comparator = sortOption.colComparator ?? (nodeA.group ? undefined : sortOption.leafComparator);
             let result: number;
             if (comparator) {
                 result = comparator(valueA, valueB, nodeA, nodeB, descending);
-            } else if (sortOption.absolute) {
-                result = _defaultComparator(
-                    absoluteValueTransformer(valueA),
-                    absoluteValueTransformer(valueB),
-                    accentedCompare
-                );
             } else {
-                result = _defaultComparator(valueA, valueB, accentedCompare);
+                const stringComparator = sortOption.stringComparator;
+                result = sortOption.absolute
+                    ? _defaultComparator(
+                          absoluteValueTransformer(valueA),
+                          absoluteValueTransformer(valueB),
+                          stringComparator
+                      )
+                    : _defaultComparator(valueA, valueB, stringComparator);
             }
 
             // user comparators can return NaN for unhandled undefined values; NaN is falsy → treated as equal.
@@ -98,8 +87,8 @@ export class RowNodeSorter extends BeanStub implements NamedBean {
         return 0;
     }
 
-    private getValue(node: RowNode, column: AgColumn): any {
-        if (this.primaryColumnsSortGroups) {
+    private getValue(node: RowNode, column: AgColumn, coupledToGroup: boolean): any {
+        if (coupledToGroup) {
             if (node.rowGroupColumn === column) {
                 return this.getGroupDataValue(node, column);
             }

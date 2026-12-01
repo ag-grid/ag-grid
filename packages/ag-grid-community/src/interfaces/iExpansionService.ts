@@ -43,6 +43,9 @@ export interface IExpansionService<T extends RowGroupExpansionState | RowGroupBu
 
     onGroupExpandedOrCollapsed(): void;
 
+    /** Dispatches the expansion events still batched for later, so the state they change is read now. */
+    dispatchExpandedEvents?(): void;
+
     setExpanded(rowNode: RowNode, expanded: boolean, e?: MouseEvent | KeyboardEvent, forceSync?: boolean): void;
 
     isExpandable(rowNode: RowNode): boolean;

@@ -1,6 +1,6 @@
 import { waitFor } from '@testing-library/dom';
 import { ALL_SEVERITIES, GridRows, asyncSetTimeout, clickMenuOption } from 'ag-test-utils';
-import { vi } from 'vitest';
+import { onTestFinished, vi } from 'vitest';
 
 import type { CalculatedUserColumnState, GridApi, GridOptions, GridState } from 'ag-grid-community';
 import { enableDevValidations } from 'ag-grid-community';
@@ -14,7 +14,7 @@ import {
     createGrid,
     editViaDialog,
     entryOf,
-    getDialog,
+    getCalculatedColumnDialog,
     order,
     propertiesOf,
     removeViaMenu,
@@ -37,7 +37,7 @@ describe('calculated columns - grid state persistence - overrides of columnDefs-
 
         api.showColumnMenu('a');
         await clickMenuOption('Add Calculated Column');
-        await waitFor(() => getDialog());
+        await waitFor(() => getCalculatedColumnDialog());
         setExpression('[A] * 2');
         // Typing does not commit under deferred mode, so nothing is persisted yet.
         expect(order(api)).toEqual(['a', 'b']);
@@ -58,7 +58,7 @@ describe('calculated columns - grid state persistence - overrides of columnDefs-
 
         api.showColumnMenu('a');
         await clickMenuOption('Add Calculated Column');
-        await waitFor(() => getDialog());
+        await waitFor(() => getCalculatedColumnDialog());
         setExpression('[A] * 2');
         clickDialogButton('Cancel');
 
@@ -78,14 +78,14 @@ describe('calculated columns - grid state persistence - overrides of columnDefs-
 
         api.showColumnMenu('a');
         await clickMenuOption('Add Calculated Column');
-        await waitFor(() => getDialog());
+        await waitFor(() => getCalculatedColumnDialog());
         setExpression('[A] * 2');
         clickDialogButton('Apply');
         await waitFor(() => expect(api.getColumn('calculated_1')).toBeTruthy());
 
         api.showColumnMenu('calculated_1');
         await clickMenuOption('Edit Calculated Column');
-        await waitFor(() => getDialog());
+        await waitFor(() => getCalculatedColumnDialog());
         setExpression('[A] * 3');
         clickDialogButton('Cancel');
 
@@ -229,6 +229,7 @@ describe('calculated columns - grid state persistence - overrides of columnDefs-
         enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [319] });
         // Suppression stops the throw but not the log, by design, so hold the console and assert #319 fires.
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        onTestFinished(() => warn.mockRestore());
         const anonymousColumnDefs = (): GridOptions['columnDefs'] => [
             { field: 'a' },
             { field: 'b' },
@@ -344,6 +345,7 @@ describe('calculated columns - grid state persistence - overrides of columnDefs-
 
     test('a created column cannot take the colId of a declared column the user had removed', async () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        onTestFinished(() => warn.mockRestore());
         const api = createGrid('state-created-vs-tombstoned-declared', {
             rowData: STATIC_ROW_DATA,
             columnDefs: staticColumnDefs(),
@@ -369,7 +371,6 @@ describe('calculated columns - grid state persistence - overrides of columnDefs-
         expect(warn).toHaveBeenCalledWith(
             expect.stringContaining(`userColumns: colId 'declared' is declared in columnDefs; skipping.`)
         );
-        warn.mockRestore();
     });
 
     test('restoring userColumns that lift a tombstone keeps a declared duplicate-field column apart from a created column holding its suffixed id', async () => {

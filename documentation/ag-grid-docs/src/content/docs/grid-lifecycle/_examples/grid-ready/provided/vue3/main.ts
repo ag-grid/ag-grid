@@ -19,10 +19,7 @@ const VueExample = defineComponent({
             <div class="example-wrapper">
                 <div class="example-controls">
                     <div class="controls-row">
-                        <div>
-                            <input type="checkbox" id="pinFirstColumnOnLoad">
-                            <label for="pinFirstColumnOnLoad">Pin first column on load</label>
-                        </div>
+                        <label for="pinFirstColumnOnLoad"><input type="checkbox" id="pinFirstColumnOnLoad">Pin first column on load</label>
                         <button id="reloadGridButton" v-on:click="reloadGrid()">Reload Grid</button>
                     </div>
                 </div>
@@ -69,7 +66,7 @@ const VueExample = defineComponent({
 
         const gridApi = shallowRef<GridApi | null>(null);
 
-        const rowData = ref<any[]>(null);
+        const rowData = ref<any[] | null>(null);
         const isVisible = ref(true);
 
         onBeforeMount(() => {
@@ -83,7 +80,7 @@ const VueExample = defineComponent({
         const onGridReady = (params: GridReadyEvent) => {
             gridApi.value = params.api;
 
-            const checkbox = document.querySelector('#pinFirstColumnOnLoad');
+            const checkbox = document.querySelector<HTMLInputElement>('#pinFirstColumnOnLoad');
             const shouldPinFirstColumn = checkbox && checkbox.checked;
 
             if (shouldPinFirstColumn) {

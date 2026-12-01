@@ -46,12 +46,13 @@ const VueExample = defineComponent({
             <div class="example-wrapper">
                 <div class="example-controls">
                     <div class="controls-row">
-                        <input type="text" id="filter-text-box" style="width: 100px;" v-on:input="onQuickFilterChanged()" placeholder="Filter...">
+                        <input type="text" id="filter-text-box" v-on:input="onQuickFilterChanged()" placeholder="Filter...">
                         <span class="gap-left">Period:</span>
                         <button v-on:click="onChangeMonth(-1)"><i class="fa fa-chevron-left"></i></button>
                         <button v-on:click="onChangeMonth(1)"><i class="fa fa-chevron-right"></i></button>
                         <span id="monthName" style="width: 100px; display: inline-block;">Year to Jan</span>
-                        <span class="legend-item gap-left">
+                        <span class="gap-left">Legend:</span>
+                        <span class="legend-item">
                             <span class="legend-swatch cell-bud"></span>
                             Actual
                         </span>
@@ -146,10 +147,10 @@ const VueExample = defineComponent({
             flex: 1,
             minWidth: 120,
         });
-        const context = ref(null);
-        const autoGroupColumnDef = ref<ColDef>(null);
-        const rowData = ref<any[]>(null);
-        const rowSelection = ref<RowSelectionOptions>(null);
+        const context = ref<{ month: number; months: string[] } | null>(null);
+        const autoGroupColumnDef = ref<ColDef | null>(null);
+        const rowData = ref<any[] | null>(null);
+        const rowSelection = ref<RowSelectionOptions | null>(null);
 
         onBeforeMount(() => {
             context.value = {
@@ -169,8 +170,8 @@ const VueExample = defineComponent({
             };
         });
 
-        const onChangeMonth = (i) => {
-            var newMonth = (context.value.month += i);
+        const onChangeMonth = (i: number) => {
+            var newMonth = (context.value!.month += i);
             if (newMonth < -1) {
                 newMonth = -1;
             }
@@ -178,18 +179,21 @@ const VueExample = defineComponent({
                 newMonth = 5;
             }
             // Mutate the context object in place
-            context.value.month = newMonth;
-            document.querySelector('#monthName').textContent = monthNames[newMonth + 1];
-            gridApi.value.refreshClientSideRowModel('aggregate');
-            gridApi.value.refreshCells();
+            context.value!.month = newMonth;
+            document.querySelector('#monthName')!.textContent = monthNames[newMonth + 1];
+            gridApi.value!.refreshClientSideRowModel('aggregate');
+            gridApi.value!.refreshCells();
         };
         const onQuickFilterChanged = () => {
-            gridApi.value.setGridOption('quickFilterText', document.getElementById('filter-text-box').value);
+            gridApi.value!.setGridOption(
+                'quickFilterText',
+                (document.getElementById('filter-text-box') as HTMLInputElement).value
+            );
         };
         const onGridReady = (params: GridReadyEvent) => {
             gridApi.value = params.api;
 
-            const updateData = (data) => {
+            const updateData = (data: any[]) => {
                 rowData.value = data;
             };
 

@@ -2,7 +2,7 @@ import { GridColumns, GridRows, TestGridsManager, waitForMissingModuleReports } 
 import type { MockInstance } from 'vitest';
 
 import type { ColGroupDef, GridOptions } from 'ag-grid-community';
-import { ClientSideRowModelModule, ValidationModule, enableDevValidations } from 'ag-grid-community';
+import { ClientSideRowModelModule, EventApiModule, ValidationModule, enableDevValidations } from 'ag-grid-community';
 import { ServerSideRowModelModule } from 'ag-grid-enterprise';
 
 describe('ag-grid validation warnings', () => {
@@ -21,6 +21,65 @@ describe('ag-grid validation warnings', () => {
     afterEach(() => {
         gridsManager.reset();
         consoleWarnSpy.mockRestore();
+    });
+
+    test.each(['hover', 'focus', 'hoverOrFocus', 'hoverAnddFocus'])(
+        'validates tooltipTrigger: %s',
+        (tooltipTrigger) => {
+            const options: GridOptions = { columnDefs: [], rowData: [] };
+            Object.assign(options, { tooltipTrigger });
+            gridsManager.createGrid('tooltip-trigger', options);
+
+            if (tooltipTrigger === 'hoverAnddFocus') {
+                expect(consoleWarnSpy).toHaveBeenCalledWith(
+                    expect.stringContaining('warning #320'),
+                    expect.stringContaining('tooltipTrigger'),
+                    expect.any(String)
+                );
+            } else {
+                expect(consoleWarnSpy).not.toHaveBeenCalled();
+            }
+        }
+    );
+
+    test.each([
+        ['tooltipPosition', 'above', 320],
+        ['tooltipAnchor', 'mouse', 320],
+        ['tooltipOffset', -1, 317],
+        ['tooltipInteraction', 'true', 314],
+    ] as const)('validates %s: %s', (property, value, warning) => {
+        gridsManager.createGrid('tooltip-placement', { columnDefs: [], rowData: [], [property]: value });
+        expect(consoleWarnSpy).toHaveBeenCalledWith(
+            expect.stringContaining(`warning #${warning}`),
+            expect.stringContaining(property),
+            expect.any(String)
+        );
+    });
+
+    test.each([NaN, Infinity, -Infinity])('rejects a non-finite tooltipOffset: %s', (tooltipOffset) => {
+        gridsManager.createGrid('tooltip-offset', { columnDefs: [], rowData: [], tooltipOffset });
+        expect(consoleWarnSpy).toHaveBeenCalledWith(
+            expect.any(String),
+            expect.stringContaining('tooltipOffset: value should be a finite number'),
+            expect.any(String)
+        );
+    });
+
+    test.each([true, false, () => true, () => false])('accepts tooltipInteraction: %s', (tooltipInteraction) => {
+        gridsManager.createGrid('tooltip-interaction', { columnDefs: [], rowData: [], tooltipInteraction });
+        expect(consoleWarnSpy).not.toHaveBeenCalled();
+    });
+
+    test('accepts tooltip placement values and callbacks', () => {
+        const api = gridsManager.createGrid('tooltip-placement', {
+            columnDefs: [],
+            rowData: [],
+            tooltipPosition: 'left-end',
+            tooltipAnchor: 'pointer',
+            tooltipOffset: 0,
+        });
+        api.setGridOption('tooltipPosition', () => undefined);
+        expect(consoleWarnSpy).not.toHaveBeenCalled();
     });
 
     test('validates loadingRows rowCount and accepts runtime configuration updates', () => {
@@ -205,6 +264,53 @@ describe('ag-grid validation warnings', () => {
             await new GridRows(api, `warns only once for same deprecated property final state`).check(`
                 ROOT id:ROOT_NODE_ID
             `);
+        });
+    });
+
+    describe('deprecated event listeners', () => {
+        const eventGridsManager = new TestGridsManager({
+            modules: [ClientSideRowModelModule, EventApiModule, ValidationModule],
+        });
+
+        beforeEach(() => eventGridsManager.reset());
+        afterEach(() => eventGridsManager.reset());
+
+        const deprecationWarnings = (name: string) =>
+            consoleWarnSpy.mock.calls.filter((args) => args.join(' ').includes(`\`${name}\` is deprecated`));
+
+        test('api.addEventListener warns once for a deprecated event', () => {
+            const api = eventGridsManager.createGrid('myGrid', { columnDefs: [], rowData: [] });
+
+            api.addEventListener('columnEverythingChanged', () => {});
+            api.addEventListener('columnEverythingChanged', () => {});
+
+            expect(consoleWarnSpy).toHaveBeenCalledWith(
+                expect.stringContaining('warning #306'),
+                expect.stringContaining('`columnEverythingChanged` is deprecated'),
+                expect.any(String)
+            );
+            expect(deprecationWarnings('columnEverythingChanged')).toHaveLength(1);
+        });
+
+        test.each([
+            ['columnEverythingChanged', 'Either use `displayedColumnsChanged`'],
+            ['rangeSelectionChanged', 'Use `cellSelectionChanged` instead'],
+        ] as const)('the %s warning names replacement events, not grid options', (eventType, replacement) => {
+            const api = eventGridsManager.createGrid('myGrid', { columnDefs: [], rowData: [] });
+
+            api.addEventListener(eventType, () => {});
+
+            const [warning] = consoleWarnSpy.mock.calls.filter((args) => args.join(' ').includes(`\`${eventType}\``));
+            expect(warning.join(' ')).toContain(replacement);
+            expect(warning.join(' ')).not.toMatch(/\bon[A-Z]/);
+        });
+
+        test('api.addEventListener does not warn for a non-deprecated event', () => {
+            const api = eventGridsManager.createGrid('myGrid', { columnDefs: [], rowData: [] });
+
+            api.addEventListener('displayedColumnsChanged', () => {});
+
+            expect(consoleWarnSpy).not.toHaveBeenCalled();
         });
     });
 

@@ -719,10 +719,12 @@ export class ChartDataModel extends BeanStub {
                     leafComparator: undefined,
                     descending: false,
                     absolute: false,
+                    stringComparator: undefined,
+                    coupledToGroup: false,
                 });
             }
         });
-        _resolveSortOptions(sortOptions, this.beans.colModel);
+        _resolveSortOptions(sortOptions, this.beans.colModel, this.gos);
         return sortOptions;
     }
 }

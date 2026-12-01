@@ -1,8 +1,8 @@
 import { waitFor } from '@testing-library/dom';
-import { GridColumns, GridRows, asyncSetTimeout, waitForNoLoadingRows } from 'ag-test-utils';
+import { ALL_SEVERITIES, GridColumns, GridRows, asyncSetTimeout, waitForNoLoadingRows } from 'ag-test-utils';
 
-import { DragSourceType, getGridElement } from 'ag-grid-community';
-import type { AgColumn } from 'ag-grid-community';
+import { DragSourceType, enableDevValidations, getGridElement } from 'ag-grid-community';
+import type { AgColumn, GridApi } from 'ag-grid-community';
 
 import {
     addPrimaryColumnBackToRowGroups,
@@ -14,6 +14,7 @@ import {
     createDeferredPivotModeGrid,
     createNonDeferredPivotModeGrid,
     createPrimaryColumnComp,
+    dragRenderedPrimaryColumnToEndOfPrimaryList,
     dragRenderedPrimaryColumnToRowGroups,
     getApplyButton,
     getCancelButton,
@@ -25,6 +26,40 @@ import {
     rowData,
     setupDeferredPivotModeSuite,
 } from './deferredPivotModeHarness';
+
+/** happy-dom gives the virtual list no height, so it needs one before it renders every column. */
+async function renderWholeColumnList(toolPanelGui: HTMLElement, count: number): Promise<void> {
+    const viewport = toolPanelGui.querySelector<HTMLElement>('.ag-column-select-virtual-list-viewport')!;
+    Object.defineProperty(viewport, 'offsetHeight', { value: 300, configurable: true });
+    viewport.dispatchEvent(new Event('scroll'));
+    await waitFor(() => expect(getColumnListLabels(toolPanelGui)).toHaveLength(count), { timeout: 500 });
+}
+
+const getColumnListLabels = (toolPanelGui: HTMLElement): string[] =>
+    getColumnListItems(toolPanelGui).map(getColumnListLabel);
+
+function getColumnListCheckbox(toolPanelGui: HTMLElement, label: string): HTMLInputElement {
+    return getColumnListItem(toolPanelGui, label).querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+}
+
+const getColumnListItems = (toolPanelGui: HTMLElement): HTMLElement[] =>
+    Array.from(toolPanelGui.querySelectorAll<HTMLElement>('.ag-column-select-column'));
+
+const getColumnListLabel = (item: HTMLElement): string =>
+    item.querySelector('.ag-column-select-column-label')!.textContent!.trim();
+
+function getColumnListItem(toolPanelGui: HTMLElement, label: string): HTMLElement {
+    const item = getColumnListItems(toolPanelGui).find((candidate) => getColumnListLabel(candidate) === label);
+    if (!item) {
+        throw new Error(`no column list item "${label}" among ${getColumnListLabels(toolPanelGui)}`);
+    }
+    return item;
+}
+
+// Listening to a deprecated event raises deprecation #306, which the global throw-on-validation setup would throw on.
+beforeEach(() => {
+    enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [306] });
+});
 
 describe('deferred column tool panel pivot mode - staging changes and committing them', () => {
     setupDeferredPivotModeSuite();
@@ -385,6 +420,152 @@ describe('deferred column tool panel pivot mode - staging changes and committing
         expect(gridApi.isPivotMode()).toBe(false);
     });
 
+    test('commit raises displayedColumnsChanged and each granular pivot event once', async () => {
+        const { gridApi, toolPanel } = await createDeferredPivotModeGrid();
+
+        // `displayedColumnsChanged` also fires for internal refreshes, so only its presence is asserted.
+        const raised: Record<string, number> = {
+            displayedColumnsChanged: 0,
+            columnPivotModeChanged: 0,
+            columnPivotChanged: 0,
+        };
+        for (const type of Object.keys(raised) as (keyof typeof raised & string)[]) {
+            gridApi.addEventListener(type as 'displayedColumnsChanged', () => {
+                raised[type]++;
+            });
+        }
+
+        getUpdateStrategy(toolPanel).setPivotMode(true, false, 'toolPanelUi');
+        commitChanges(toolPanel);
+
+        // eslint-disable-next-line no-restricted-syntax -- waits a macrotask for any duplicate event to arrive; polling would pass on the first event and never catch it
+        await asyncSetTimeout(1);
+
+        expect(gridApi.isPivotMode()).toBe(false);
+        expect(raised.displayedColumnsChanged).toBeGreaterThan(0);
+        expect(raised.columnPivotModeChanged).toBe(1);
+        expect(raised.columnPivotChanged).toBe(1);
+    });
+
+    test('commit raises the pivot change and its column moves before the pivot mode change', async () => {
+        const { gridApi, toolPanelGui } = await createDeferredPivotModeGrid();
+
+        getPivotModeToggle(toolPanelGui).click();
+
+        const raised: string[] = [];
+        for (const type of ['columnPivotChanged', 'columnMoved', 'columnPivotModeChanged'] as const) {
+            gridApi.addEventListener(type, () => {
+                raised.push(type);
+            });
+        }
+        getApplyButton(toolPanelGui).click();
+
+        await waitFor(() => expect(raised).toContain('columnPivotModeChanged'), { timeout: 500 });
+        await asyncSetTimeout(0);
+
+        expect({ raised, pivotMode: gridApi.isPivotMode() }).toEqual({
+            raised: ['columnPivotChanged', 'columnMoved', 'columnPivotModeChanged'],
+            pivotMode: false,
+        });
+    });
+
+    test('turning pivot mode off raises the pivot change before the pivot mode change in the immediate panel, as in the deferred one', async () => {
+        /** The ordered pivot events of switching pivot mode off from the panel's toggle, with pivot columns set. */
+        async function pivotEventsOfTurningPivotModeOff(
+            panel: { gridApi: GridApi; toolPanel: any },
+            deferred: boolean
+        ): Promise<string[]> {
+            const { gridApi, toolPanel } = panel;
+            const toolPanelGui: HTMLElement = toolPanel.getGui();
+            expect({
+                pivotMode: gridApi.isPivotMode(),
+                pivots: gridApi.getPivotColumns().map((c) => c.getColId()),
+            }).toEqual({ pivotMode: true, pivots: ['year'] });
+
+            const raised: string[] = [];
+            for (const type of ['columnPivotChanged', 'columnMoved', 'columnPivotModeChanged'] as const) {
+                gridApi.addEventListener(type, () => {
+                    raised.push(type);
+                });
+            }
+            // The toggle carries its test id on a debounce, after the panel is up.
+            const toggle = await waitFor(() => getPivotModeToggle(toolPanelGui), { timeout: 500 });
+            toggle.click();
+            if (deferred) {
+                // Staged only: the grid has told its listeners nothing yet.
+                expect({ raised, pivotMode: gridApi.isPivotMode() }).toEqual({ raised: [], pivotMode: true });
+                getApplyButton(toolPanelGui).click();
+            }
+
+            await waitFor(() => expect(raised).toContain('columnPivotModeChanged'), { timeout: 500 });
+            // eslint-disable-next-line no-restricted-syntax -- waits a macrotask for any further event to arrive; polling would pass on the first one
+            await asyncSetTimeout(1);
+            expect(gridApi.isPivotMode()).toBe(false);
+            return raised;
+        }
+
+        const deferredPanel = await createDeferredNonPivotGrid();
+        deferredPanel.gridApi.setGridOption('pivotMode', true);
+        await waitFor(() => expect(deferredPanel.gridApi.isPivotMode()).toBe(true), { timeout: 500 });
+        const deferredEvents = await pivotEventsOfTurningPivotModeOff(deferredPanel, true);
+        gridMgr.reset();
+
+        const immediateEvents = await pivotEventsOfTurningPivotModeOff(await createNonDeferredPivotModeGrid(), false);
+
+        // The deferred apply's order is the one the sibling test above pins; the immediate toggle must give the same.
+        expect({
+            deferredEvents,
+            immediateEvents,
+        }).toEqual({
+            deferredEvents: ['columnPivotChanged', 'columnMoved', 'columnPivotModeChanged'],
+            immediateEvents: ['columnPivotChanged', 'columnMoved', 'columnPivotModeChanged'],
+        });
+    });
+
+    test('one Apply of a row group dragged in, then pivot mode switched on, raises the row group change first', async () => {
+        const { gridApi, toolPanel, toolPanelGui } = await createDeferredNonPivotGrid([
+            { field: 'athlete', enableRowGroup: true },
+            { field: 'age' },
+            { field: 'country' },
+            { field: 'gold' },
+        ]);
+        const raised: string[] = [];
+        for (const type of ['columnRowGroupChanged', 'columnPivotModeChanged'] as const) {
+            gridApi.addEventListener(type, () => {
+                raised.push(type);
+            });
+        }
+
+        await dragRenderedPrimaryColumnToRowGroups(
+            toolPanel,
+            toolPanelGui,
+            'Athlete',
+            toolPanel.rowGroupDropZonePanel.getGui()
+        );
+        await waitFor(() => expect(getDropZoneText(toolPanel.rowGroupDropZonePanel)).toContain('Athlete'), {
+            timeout: 500,
+        });
+        getPivotModeToggle(toolPanelGui).click();
+
+        // Staged only: the grid has told its listeners nothing yet.
+        expect(raised).toEqual([]);
+        getApplyButton(toolPanelGui).click();
+
+        await waitFor(() => expect(raised).toContain('columnPivotModeChanged'), { timeout: 500 });
+        // eslint-disable-next-line no-restricted-syntax -- waits a macrotask for any further (duplicate) event to arrive; polling would pass on the first event and never catch the duplicate
+        await asyncSetTimeout(1);
+
+        expect({
+            raised,
+            rowGroups: gridApi.getRowGroupColumns().map((col) => col.getColId()),
+            pivotMode: gridApi.isPivotMode(),
+        }).toEqual({
+            raised: ['columnRowGroupChanged', 'columnPivotModeChanged'],
+            rowGroups: ['athlete'],
+            pivotMode: true,
+        });
+    });
+
     test('toggling pivot mode in deferred mode persists pivot state to grid state and restores pivot columns', async () => {
         const { gridApi, toolPanel } = await createDeferredPivotModeGrid();
 
@@ -520,7 +701,7 @@ describe('deferred column tool panel pivot mode - staging changes and committing
         ).toEqual(['year']);
     });
 
-    test('onGridExit and onGridEnter drag callbacks should be no-ops in deferred mode', async () => {
+    test('onGridExit drag callback should be a no-op in deferred mode', async () => {
         const { gridApi, toolPanel } = await createDeferredPivotModeGrid();
 
         // Country is an active row group
@@ -535,10 +716,11 @@ describe('deferred column tool panel pivot mode - staging changes and committing
         const entry = dragAndDrop['dragSourceAndParamsList'].find(
             (e: any) => e.dragSource.eElement === countryComp.eDragHandle
         );
-        expect(entry).toBeTruthy();
+        expect(entry?.dragSource.eElement).toBe(countryComp.eDragHandle);
         const dragSource = entry.dragSource;
 
         // Trigger onGridExit — should not call onChangeCommon in deferred mode
+        dragSource.onDragStarted();
         dragSource.onGridExit(null);
 
         expect(onChangeCommonSpy).not.toHaveBeenCalled();
@@ -586,5 +768,85 @@ describe('deferred column tool panel pivot mode - staging changes and committing
         expect(gridApi.getPivotColumns()).toEqual([]);
         expect(gridApi.getValueColumns()).toEqual([]);
         expect(toolPanel.rowGroupDropZonePanel.isInterestedIn(DragSourceType.ToolPanel)).toBe(true);
+    });
+
+    test('a dragged-in row group and a column hide stay staged, the grid telling its listeners nothing until Apply', async () => {
+        const { gridApi, toolPanel, toolPanelGui } = await createDeferredNonPivotGrid([
+            { field: 'athlete', enableRowGroup: true },
+            { field: 'age' },
+            { field: 'country' },
+            { field: 'gold' },
+        ]);
+        const raised: string[] = [];
+        for (const type of ['displayedColumnsChanged', 'columnRowGroupChanged'] as const) {
+            gridApi.addEventListener(type, () => {
+                raised.push(type);
+            });
+        }
+
+        await dragRenderedPrimaryColumnToRowGroups(
+            toolPanel,
+            toolPanelGui,
+            'Athlete',
+            toolPanel.rowGroupDropZonePanel.getGui()
+        );
+        await waitFor(() => expect(getDropZoneText(toolPanel.rowGroupDropZonePanel)).toContain('Athlete'), {
+            timeout: 500,
+        });
+
+        await renderWholeColumnList(toolPanelGui, 4);
+        const ageCheckbox = getColumnListCheckbox(toolPanelGui, 'Age');
+        expect(ageCheckbox.checked).toBe(true);
+        ageCheckbox.click();
+        await waitFor(() => expect(getColumnListCheckbox(toolPanelGui, 'Age').checked).toBe(false), {
+            timeout: 500,
+        });
+
+        // Staged only: the grid has told its listeners nothing yet.
+        expect(raised).toEqual([]);
+        expect(getApplyButton(toolPanelGui).disabled).toBe(false);
+
+        getApplyButton(toolPanelGui).click();
+        // eslint-disable-next-line no-restricted-syntax -- lets the Apply's events arrive before the grid is torn down
+        await asyncSetTimeout(1);
+    });
+
+    test('a dragged-in row group and a column reordered in the list stay staged, the grid telling its listeners nothing until Apply', async () => {
+        const { gridApi, toolPanel, toolPanelGui } = await createDeferredNonPivotGrid([
+            { field: 'athlete', enableRowGroup: true },
+            { field: 'age' },
+            { field: 'country' },
+            { field: 'gold' },
+        ]);
+        const raised: string[] = [];
+        gridApi.addEventListener('displayedColumnsChanged', () => {
+            raised.push('displayedColumnsChanged');
+        });
+
+        await dragRenderedPrimaryColumnToRowGroups(
+            toolPanel,
+            toolPanelGui,
+            'Athlete',
+            toolPanel.rowGroupDropZonePanel.getGui()
+        );
+        await waitFor(() => expect(getDropZoneText(toolPanel.rowGroupDropZonePanel)).toContain('Athlete'), {
+            timeout: 500,
+        });
+
+        await renderWholeColumnList(toolPanelGui, 4);
+        expect(getColumnListLabels(toolPanelGui)).toEqual(['Athlete', 'Age', 'Country', 'Gold']);
+        await dragRenderedPrimaryColumnToEndOfPrimaryList(toolPanel, 'Age');
+        await waitFor(() => expect(getColumnListLabels(toolPanelGui)).toEqual(['Athlete', 'Country', 'Gold', 'Age']), {
+            timeout: 500,
+        });
+
+        // Staged only: the grid has told its listeners nothing yet.
+        expect(raised).toEqual([]);
+        expect(gridApi.getRowGroupColumns()).toEqual([]);
+        expect(getApplyButton(toolPanelGui).disabled).toBe(false);
+
+        getApplyButton(toolPanelGui).click();
+        // eslint-disable-next-line no-restricted-syntax -- lets the Apply's events arrive before the grid is torn down
+        await asyncSetTimeout(1);
     });
 });

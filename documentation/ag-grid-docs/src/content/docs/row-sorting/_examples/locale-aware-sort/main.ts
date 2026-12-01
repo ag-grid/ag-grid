@@ -8,19 +8,23 @@ if (process.env.NODE_ENV !== 'production') {
 
 ModuleRegistry.registerModules([ClientSideRowModelModule]);
 
-const columnDefs: ColDef[] = [{ headerName: 'Locale-specific Sort', field: 'letter', sort: 'asc' }];
+const columnDefs: ColDef[] = [{ headerName: 'Locale-specific Sort', field: 'letter', sort: 'asc', accentedSort: true }];
 
 function applyLocale() {
     gridApi!.updateGridOptions({
-        accentedSort: true,
-        columnDefs: [{ field: 'letter', sort: 'asc', headerName: 'Locale-specific Sort' }],
+        columnDefs: [{ field: 'letter', sort: 'asc', headerName: 'Locale-specific Sort', accentedSort: true }],
+    });
+}
+
+function applySwedish() {
+    gridApi!.updateGridOptions({
+        columnDefs: [{ field: 'letter', sort: 'asc', headerName: 'Swedish Sort', accentedSort: { locales: 'sv' } }],
     });
 }
 
 function applyDefault() {
     gridApi!.updateGridOptions({
-        accentedSort: false,
-        columnDefs: [{ field: 'letter', sort: 'asc', headerName: 'Default Sort' }],
+        columnDefs: [{ field: 'letter', sort: 'asc', headerName: 'Default Sort', accentedSort: false }],
     });
 }
 
@@ -28,8 +32,7 @@ let gridApi: GridApi;
 
 const gridOptions: GridOptions = {
     columnDefs: columnDefs,
-    accentedSort: true,
-    rowData: [...'bàac'].map((x) => ({ letter: x })),
+    rowData: [...'bàacäz'].map((x) => ({ letter: x })),
 };
 
 // setup the grid after the page has finished loading

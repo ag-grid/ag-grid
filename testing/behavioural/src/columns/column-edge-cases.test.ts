@@ -9,11 +9,17 @@
  * - Selection column edge cases
  * - RTL column interactions
  */
+import { waitFor } from '@testing-library/dom';
 import { ALL_SEVERITIES, GridColumns, GridRows, TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
 
 import type { ColDef, Column, ColumnGroup, GridOptions } from 'ag-grid-community';
 import { ClientSideRowModelModule, RowSelectionModule, enableDevValidations } from 'ag-grid-community';
 import { PivotModule, RowGroupingModule, RowNumbersModule, TreeDataModule } from 'ag-grid-enterprise';
+
+// Listening to a deprecated event raises deprecation #306, which the global throw-on-validation setup would throw on.
+beforeEach(() => {
+    enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [306] });
+});
 
 describe('Column Edge Cases', () => {
     const gridsManager = new TestGridsManager({
@@ -153,60 +159,77 @@ describe('Column Edge Cases', () => {
             `);
         });
 
-        test('grid constructed without columnDefs + rowSelection change — refreshAll() !ready guard short-circuits', async () => {
-            // selectionColService.onSelectionOptionsChanged calls `colModel.refreshAll(source)`
-            // when checkboxes/headerCheckbox/checkboxLocation change. On a !ready grid (no
-            // columnDefs yet), refreshAll must take its `!this.ready` early-return without throwing.
+        test('grid constructed without columnDefs + rowSelection change — creates no columns, and columnDefs then build from the changed rowSelection', async () => {
+            // Without columnDefs there are no columns to refresh, so the change must still apply once they arrive.
             const api = gridsManager.createGrid('uninitSel', {
                 rowSelection: { mode: 'multiRow', checkboxes: true },
                 // intentionally no columnDefs
             });
             await new GridColumns(
                 api,
-                `grid constructed without columnDefs + rowSelection change — refreshAll() !ready  setup`
+                `grid constructed without columnDefs + rowSelection change — setup`
             ).checkColumns(``);
-            await new GridRows(
-                api,
-                `grid constructed without columnDefs + rowSelection change — refreshAll() !ready  setup`
-            ).check(`
+            await new GridRows(api, `grid constructed without columnDefs + rowSelection change — setup`).check(`
                 ROOT id:ROOT_NODE_ID
             `);
 
-            // Change checkboxes setting — fires onSelectionOptionsChanged → colModel.refreshAll
-            api.setGridOption('rowSelection', { mode: 'multiRow', checkboxes: false });
+            // both checkboxes off: the changed rowSelection has no selection column
+            api.setGridOption('rowSelection', { mode: 'multiRow', checkboxes: false, headerCheckbox: false });
             await new GridColumns(
                 api,
-                `grid constructed without columnDefs + rowSelection change — refreshAll() !ready  after setGridOption rowSelection`
+                `grid constructed without columnDefs + rowSelection change — after setGridOption rowSelection`
             ).checkColumns(``);
             await new GridRows(
                 api,
-                `grid constructed without columnDefs + rowSelection change — refreshAll() !ready  after setGridOption rowSelection`
+                `grid constructed without columnDefs + rowSelection change — after setGridOption rowSelection`
             ).check(`
                 ROOT id:ROOT_NODE_ID
             `);
             expect(api.getAllGridColumns()).toEqual([]);
 
-            // Provide columnDefs → grid transitions to ready and rebuilds normally.
             api.setGridOption('columnDefs', [{ colId: 'a' }, { colId: 'b' }]);
             await new GridColumns(
                 api,
-                `grid constructed without columnDefs + rowSelection change — refreshAll() !ready  after setGridOption columnDefs`
+                `grid constructed without columnDefs + rowSelection change — after setGridOption columnDefs`
+            ).checkColumns(`
+                CENTER
+                ├── a width:200
+                └── b width:200
+            `);
+            await new GridRows(
+                api,
+                `grid constructed without columnDefs + rowSelection change — after setGridOption columnDefs`
+            ).check(`
+                ROOT id:ROOT_NODE_ID
+            `);
+            await asyncSetTimeout(0);
+            expect(api.getAllGridColumns().map((c) => c.getColId())).toEqual(['a', 'b']);
+        });
+
+        test('grid constructed without columnDefs + rowSelection change keeping the default headerCheckbox — columnDefs then build a selection column', async () => {
+            const api = gridsManager.createGrid('uninitSelHeader', {
+                rowSelection: { mode: 'multiRow', checkboxes: true },
+                // intentionally no columnDefs
+            });
+
+            // checkboxes off, headerCheckbox left at its default (on): the selection column is still owed
+            api.setGridOption('rowSelection', { mode: 'multiRow', checkboxes: false });
+            await new GridColumns(
+                api,
+                `grid constructed without columnDefs + default headerCheckbox — after setGridOption rowSelection`
+            ).checkColumns(``);
+            expect(api.getAllGridColumns()).toEqual([]);
+
+            api.setGridOption('columnDefs', [{ colId: 'a' }, { colId: 'b' }]);
+            await new GridColumns(
+                api,
+                `grid constructed without columnDefs + default headerCheckbox — after setGridOption columnDefs`
             ).checkColumns(`
                 CENTER
                 ├── ag-Grid-SelectionColumn width:50 !resizable !sortable suppressMovable lockPosition:left
                 ├── a width:200
                 └── b width:200
             `);
-            await new GridRows(
-                api,
-                `grid constructed without columnDefs + rowSelection change — refreshAll() !ready  after setGridOption columnDefs`
-            ).check(`
-                ROOT id:ROOT_NODE_ID
-            `);
-            await asyncSetTimeout(0);
-            const ids = api.getAllGridColumns().map((c) => c.getColId());
-            expect(ids).toContain('a');
-            expect(ids).toContain('b');
         });
 
         test('grid constructed without columnDefs property — api methods safe on !ready grid; later setGridOption activates cols', async () => {
@@ -268,6 +291,62 @@ describe('Column Edge Cases', () => {
 
             expect(api.getAllGridColumns().map((c) => c.getColId())).toEqual(['a', 'b']);
             expect(api.getColumns()).not.toBeNull();
+        });
+
+        test('grid constructed without columnDefs + rowSelection change — refreshAll() !ready guard short-circuits', async () => {
+            // selectionColService.onSelectionOptionsChanged calls `colModel.refreshAll(source)`
+            // when checkboxes/headerCheckbox/checkboxLocation change. On a !ready grid (no
+            // columnDefs yet), refreshAll must take its `!this.ready` early-return without throwing.
+            const api = gridsManager.createGrid('uninitSel', {
+                rowSelection: { mode: 'multiRow', checkboxes: true },
+                // intentionally no columnDefs
+            });
+            await new GridColumns(
+                api,
+                `grid constructed without columnDefs + rowSelection change — refreshAll() !ready  setup`
+            ).checkColumns(``);
+            await new GridRows(
+                api,
+                `grid constructed without columnDefs + rowSelection change — refreshAll() !ready  setup`
+            ).check(`
+                ROOT id:ROOT_NODE_ID
+            `);
+
+            // Change checkboxes setting — fires onSelectionOptionsChanged → colModel.refreshAll
+            api.setGridOption('rowSelection', { mode: 'multiRow', checkboxes: false });
+            await new GridColumns(
+                api,
+                `grid constructed without columnDefs + rowSelection change — refreshAll() !ready  after setGridOption rowSelection`
+            ).checkColumns(``);
+            await new GridRows(
+                api,
+                `grid constructed without columnDefs + rowSelection change — refreshAll() !ready  after setGridOption rowSelection`
+            ).check(`
+                ROOT id:ROOT_NODE_ID
+            `);
+            expect(api.getAllGridColumns()).toEqual([]);
+
+            // Provide columnDefs → grid transitions to ready and rebuilds normally.
+            api.setGridOption('columnDefs', [{ colId: 'a' }, { colId: 'b' }]);
+            await new GridColumns(
+                api,
+                `grid constructed without columnDefs + rowSelection change — refreshAll() !ready  after setGridOption columnDefs`
+            ).checkColumns(`
+                CENTER
+                ├── ag-Grid-SelectionColumn width:50 !resizable !sortable suppressMovable lockPosition:left
+                ├── a width:200
+                └── b width:200
+            `);
+            await new GridRows(
+                api,
+                `grid constructed without columnDefs + rowSelection change — refreshAll() !ready  after setGridOption columnDefs`
+            ).check(`
+                ROOT id:ROOT_NODE_ID
+            `);
+            await asyncSetTimeout(0);
+            const ids = api.getAllGridColumns().map((c) => c.getColId());
+            expect(ids).toContain('a');
+            expect(ids).toContain('b');
         });
     });
 
@@ -379,6 +458,24 @@ describe('Column Edge Cases', () => {
     });
 
     describe('column events', () => {
+        test('displayedColumnsChanged fires on setColumnDefs', async () => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [{ colId: 'a' }],
+            });
+
+            const listener = vitest.fn();
+            api.addEventListener('displayedColumnsChanged', listener);
+
+            api.setGridOption('columnDefs', [{ colId: 'a' }, { colId: 'b' }]);
+            await waitFor(() => expect(listener).toHaveBeenCalled());
+            api.removeEventListener('displayedColumnsChanged', listener);
+            await new GridColumns(api, 'columns').checkColumns(`
+                CENTER
+                ├── a width:200
+                └── b width:200
+            `);
+        });
+
         test('columnEverythingChanged fires on setColumnDefs', async () => {
             const api = gridsManager.createGrid('myGrid', {
                 columnDefs: [{ colId: 'a' }],
@@ -1008,6 +1105,37 @@ describe('Column Edge Cases', () => {
                 ├── country width:200 rowGroup
                 └── gold width:200
             `);
+        });
+    });
+
+    describe('tree data with groupDisplayType=multipleColumns', () => {
+        test('warns #182 and shows the single auto group column', async () => {
+            // Asserts warning #182 (tree data cannot show groups in multiple columns).
+            enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [182] });
+            const warnSpy = vitest.spyOn(console, 'warn').mockImplementation(() => {});
+            try {
+                const api = gridsManager.createGrid('myGrid', {
+                    columnDefs: [{ field: 'year' }],
+                    rowData: [{ path: ['Ireland'], year: 2000 }],
+                    treeData: true,
+                    getDataPath: (data) => data.path,
+                    groupDisplayType: 'multipleColumns',
+                });
+
+                const autoColumnIds = api
+                    .getAllGridColumns()
+                    .map((c: Column) => c.getColId())
+                    .filter((colId) => colId.startsWith('ag-Grid-AutoColumn'));
+                expect(autoColumnIds).toEqual(['ag-Grid-AutoColumn']);
+                expect(api.getAllDisplayedColumns().map((c: Column) => c.getColId())).toEqual([
+                    'ag-Grid-AutoColumn',
+                    'year',
+                ]);
+                const warnMsg = warnSpy.mock.calls.map((c) => String(c[0])).join(' ');
+                expect(warnMsg).toContain('#182');
+            } finally {
+                warnSpy.mockRestore();
+            }
         });
     });
 

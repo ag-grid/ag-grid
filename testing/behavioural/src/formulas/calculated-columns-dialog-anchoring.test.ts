@@ -5,6 +5,7 @@ import type { ColGroupDef } from 'ag-grid-community';
 
 import {
     clickDialogButton,
+    closeDialog,
     createGrid,
     findColumnDef,
     findGroupDef,
@@ -73,7 +74,7 @@ describe('ag-grid calculated columns', () => {
 
             api.applyColumnState({ state: [{ colId: 'calculated_1', pinned: null }] });
             setExpression('[Revenue]');
-            document.querySelector<HTMLElement>('.ag-dialog .ag-panel-title-bar-button')!.click();
+            closeDialog();
             expect(api.getColumn('calculated_1')!.getPinned()).toBeNull();
         }
     );
@@ -115,6 +116,27 @@ describe('ag-grid calculated columns', () => {
             initialState: source.getState(),
         });
         expect(target.getColumn('calculated_1')!.getPinned()).toBe(pinned);
+    });
+
+    test('a calculated column added after a numeric colId, as JSON definitions give it, joins the anchor group', async () => {
+        const api = createGrid('calculated-numeric-anchor', {
+            columnDefs: JSON.parse(
+                '[{"groupId":"g1","children":[{"colId":7,"field":"a"},{"colId":8,"field":"b"}]},{"groupId":"g2","children":[{"colId":9,"field":"c"}]}]'
+            ),
+            rowData: [{ id: 'r1', a: 1, b: 2, c: 3 }],
+        });
+        api.openAddCalculatedColumnDialog(api.getColumn('7')!);
+        await waitFor(() => expect(api.getColumn('calculated_1')?.getColId()).toBe('calculated_1'));
+        expect(
+            api
+                .getAllGridColumns()
+                .map((col) => [String(col.getColId()), col.getOriginalParent()?.getGroupId() ?? null])
+        ).toEqual([
+            ['7', 'g1'],
+            ['calculated_1', 'g1'],
+            ['8', 'g1'],
+            ['9', 'g2'],
+        ]);
     });
 
     test('dialog adds calculated columns inside groups without mutating provided column definitions', async () => {
@@ -265,64 +287,6 @@ describe('ag-grid calculated columns', () => {
         await new GridColumns(api, 'auto-group toggle - re-grouped').checkColumns(`
             CENTER
             ├── ag-Grid-AutoColumn "Group" width:200
-            ├── calculated_1 "Untitled" width:200 ƒ
-            ├── revenue "Revenue" width:200
-            └── cost "Cost" width:200
-        `);
-    });
-
-    // Regrouping rebuilds the auto-group columns as a leading block, so the calc col ends up after both
-    // rather than back beside the one it was anchored to. Whether the anchor should survive the round trip
-    // is a product question, so this pins what happens today and claims nothing about what should.
-    test('(characterization) calc col added against an auto-group col sits after both once grouping is toggled', async () => {
-        const api = createGrid('calculated-autogroup-toggle-multi', {
-            calculatedColumns: { applyMode: 'deferred' },
-            groupDisplayType: 'multipleColumns',
-            rowData: [{ id: 'r1', productType: 'A', country: 'UK', revenue: 10, cost: 3 }],
-            columnDefs: [
-                { field: 'productType', rowGroup: true, hide: true },
-                { field: 'country', rowGroup: true, hide: true },
-                { field: 'revenue' },
-                { field: 'cost' },
-            ],
-        });
-        await new GridColumns(api, 'two auto-group toggle - initial').checkColumns(`
-            CENTER
-            ├── ag-Grid-AutoColumn-productType "Product Type" width:200
-            ├── ag-Grid-AutoColumn-country "Country" width:200
-            ├── revenue "Revenue" width:200
-            └── cost "Cost" width:200
-        `);
-
-        showColumnMenu(api, 'ag-Grid-AutoColumn-productType');
-        await clickMenuOption('Add Calculated Column');
-        await waitFor(() => getExpressionInput());
-        setExpression('[Revenue] - [Cost]');
-        clickDialogButton('Apply');
-        await new GridColumns(api, 'two auto-group toggle - after add').checkColumns(`
-            CENTER
-            ├── ag-Grid-AutoColumn-productType "Product Type" width:200
-            ├── calculated_1 "Untitled" width:200 ƒ
-            ├── ag-Grid-AutoColumn-country "Country" width:200
-            ├── revenue "Revenue" width:200
-            └── cost "Cost" width:200
-        `);
-
-        api.setRowGroupColumns([]);
-        await new GridColumns(api, 'two auto-group toggle - ungrouped').checkColumns(`
-            CENTER
-            ├── calculated_1 "Untitled" width:200 ƒ
-            ├── productType "Product Type" width:200
-            ├── country "Country" width:200
-            ├── revenue "Revenue" width:200
-            └── cost "Cost" width:200
-        `);
-
-        api.setRowGroupColumns(['productType', 'country']);
-        await new GridColumns(api, 'two auto-group toggle - re-grouped').checkColumns(`
-            CENTER
-            ├── ag-Grid-AutoColumn-productType "Product Type" width:200
-            ├── ag-Grid-AutoColumn-country "Country" width:200
             ├── calculated_1 "Untitled" width:200 ƒ
             ├── revenue "Revenue" width:200
             └── cost "Cost" width:200

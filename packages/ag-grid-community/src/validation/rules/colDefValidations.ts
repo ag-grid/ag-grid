@@ -5,6 +5,7 @@ import type { AbstractColDef, ColDef, ColGroupDef, ColumnMenuTab } from '../../e
 import { toStringWithNullUndefined } from '../logging';
 import type { Deprecations, ModuleValidation, OptionsValidator, Validations } from '../validationTypes';
 import { _createDeprecationWarning, _createValidationWarning, buildAllValidNames } from '../validationTypes';
+import { validateAccentedSort } from './accentedSortValidation';
 import { USER_COMP_MODULES } from './userCompValidations';
 
 function quote(s: string): string {
@@ -48,6 +49,7 @@ export const COLUMN_DEFINITION_MOD_VALIDATIONS: ModuleValidation<ColDef | ColGro
     calculatedExpression: 'CalculatedColumns',
     calculatedColumnReadOnly: 'CalculatedColumns',
     aggFunc: 'SharedAggregation',
+    aggValueGetter: 'SharedAggregation',
     showValuesAs: 'ShowValuesAs',
     initialShowValuesAs: 'ShowValuesAs',
     showValuesAsDef: 'ShowValuesAs',
@@ -259,6 +261,9 @@ const COLUMN_DEFINITION_VALIDATIONS: () => Validations<ColDef | ColGroupDef> = (
                 return `initialSort must be of non-null type (SortDirection | SortDef), currently it is ${typeof _options.initialSort === 'object' ? JSON.stringify(_options.initialSort) : toStringWithNullUndefined(_options.initialSort)}`;
             },
         },
+        accentedSort: {
+            validate: ({ accentedSort }) => validateAccentedSort('colDef.accentedSort', accentedSort),
+        },
         sortingOrder: {
             validate: (_options) => {
                 const sortingOrder = _options.sortingOrder;
@@ -295,6 +300,23 @@ const COLUMN_DEFINITION_VALIDATIONS: () => Validations<ColDef | ColGroupDef> = (
                     property: 'colDef.type',
                     expected: 'of type `string` | `string[]`',
                 });
+            },
+        },
+        aggValueGetter: {
+            validate: ({
+                aggValueGetter,
+                aggFunc,
+                initialAggFunc,
+                enableValue,
+                groupRowEditable,
+                groupRowValueSetter,
+            }) => {
+                // only columns that can be aggregated, so a getter in `defaultColDef` warns for those alone
+                const aggregatable = aggFunc != null || initialAggFunc != null || !!enableValue;
+                if (aggValueGetter && aggregatable && groupRowEditable && typeof groupRowValueSetter !== 'function') {
+                    return '`colDef.groupRowEditable` has no effect with `colDef.aggValueGetter` unless `colDef.groupRowValueSetter` is a function. The built-in distribution cannot reverse the getter, so group cells in this column are not editable.';
+                }
+                return null;
             },
         },
         rowSpan: {
@@ -423,6 +445,7 @@ const colDefPropertyMap: Record<ColOrGroupKey, undefined> = {
     initialAggFunc: undefined,
     defaultAggFunc: undefined,
     aggFunc: undefined,
+    aggValueGetter: undefined,
     valueIndex: undefined,
     initialValueIndex: undefined,
     groupRowEditable: undefined,
@@ -526,6 +549,8 @@ const colDefPropertyMap: Record<ColOrGroupKey, undefined> = {
     valueFormatter: undefined,
     valueParser: undefined,
     comparator: undefined,
+    accentedSort: undefined,
+    caseInsensitiveSort: undefined,
     equals: undefined,
     pivotComparator: undefined,
     suppressKeyboardEvent: undefined,

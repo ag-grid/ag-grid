@@ -27,7 +27,7 @@ import {
     dispatchColumnVisibleEvent,
 } from './columnEventUtils';
 import { _setColGroupHeaderNameOverride } from './columnGroups/columnGroupState';
-import { GROUP_AUTO_COLUMN_ID, SELECTION_COLUMN_ID } from './columnUtils';
+import { GROUP_AUTO_COLUMN_ID, SELECTION_COLUMN_ID, getSortIndexFromColDef } from './columnUtils';
 import { _setColumnWidthAnimation, _startReorderingColumnWidthAnimation } from './columnWidthAnimation';
 
 export interface ColumnStateParams {
@@ -122,11 +122,9 @@ export const updateSomeColumnState = (
     if (hide !== undefined) {
         column.setVisible(!hide, source);
     }
-    if (sortSvc) {
-        sortSvc.updateColSort(column, sort, source);
-        if (sortIndex !== undefined) {
-            sortSvc.setColSortIndex(column, sortIndex, source);
-        }
+    sortSvc.updateColSort(column, sort, source);
+    if (sortIndex !== undefined) {
+        sortSvc.setColSortIndex(column, sortIndex, source);
     }
     if (pinned !== undefined) {
         pinnedCols?.setColPinned(column, pinned, source);
@@ -514,6 +512,7 @@ function resetColumnState(beans: BeanCollection, source: ColumnEventType): void 
     let maxValueIndex = -1;
     const addColState = (col: AgColumn) => {
         const stateItem = getColumnStateFromColDef(beans, col);
+        stateItem.sortIndex ??= null; // clears every index the colDef does not give, reported per column as before
         const { rowGroupIndex, pivotIndex, valueIndex } = stateItem;
         if (rowGroupIndex != null && rowGroupIndex > maxRowGroupIndex) {
             maxRowGroupIndex = rowGroupIndex;
@@ -706,6 +705,7 @@ function insertMissedAutoGroupCols(newOrder: AgColumn[], autoGroupMissed: AgColu
  *  mutation to fire the resulting events. Used by both apply-column-state and apply-new-column-defs. */
 export function captureColumnStateChanges(beans: BeanCollection): ColumnStateChanges {
     const { rowGroupColsSvc, pivotColsSvc, colModel } = beans;
+    beans.sortSvc.getSortedCols(); // the sort priority saved first, so the event diff compares saved priorities
     const rowGroupCols = rowGroupColsSvc?.columns;
     const pivotCols = pivotColsSvc?.columns;
     const cols = colModel.getColsInStateOrder();
@@ -770,6 +770,7 @@ function dispatchColumnFieldChanges(
     before: Map<string, ColumnStateBefore>
 ): void {
     const { eventSvc, sortSvc } = beans;
+    sortSvc.getSortedCols(); // priorities saved first, so a state giving back the same one raises no sortChanged
     const allCols = beans.colModel.getAllCols();
     let changedValues: AgColumn[] | null = null;
     let changedResizes: AgColumn[] | null = null;
@@ -799,7 +800,7 @@ function dispatchColumnFieldChanges(
             changedValues ??= [];
             changedValues.push(col);
         }
-        if (sortSvc && isSortChanged(col, cs)) {
+        if (isSortChanged(col, cs)) {
             changedSort ??= [];
             changedSort.push(col);
         }
@@ -821,7 +822,7 @@ function dispatchColumnFieldChanges(
         dispatchColumnVisibleEvent(eventSvc, changedVisible, source);
     }
     if (changedSort) {
-        sortSvc?.dispatchSortChangedEvents(source, changedSort);
+        sortSvc.dispatchSortChangedEvents(source, changedSort);
     }
     // Pivot sort is isolated from sort - a pivotSort change fires columnPivotChanged to rebuild pivot columns.
     if (changedPivotSort) {
@@ -884,6 +885,7 @@ export const _getColumnState = (beans: BeanCollection): ColumnState[] => {
     if (!colModel.isAlive()) {
         return [];
     }
+    beans.sortSvc.getSortedCols(); // the sort priority saved first, so the first read reports it
     const cols = colModel.getColsInStateOrder();
     const defaultPivotSort = _defaultPivotSort(beans);
     const res = new Array<ColumnState>(cols.length);
@@ -933,7 +935,7 @@ export function getColumnStateFromColDef(beans: BeanCollection, column: AgColumn
         colId: column.colId,
         sort: sortDef.direction,
         sortType: sortDef.type,
-        sortIndex: colDef.sortIndex ?? colDef.initialSortIndex ?? null,
+        sortIndex: getSortIndexFromColDef(colDef),
         hide: colDef.hide ?? colDef.initialHide ?? null,
         pinned: colDef.pinned ?? colDef.initialPinned ?? null,
         width: colDef.width ?? colDef.initialWidth ?? null,

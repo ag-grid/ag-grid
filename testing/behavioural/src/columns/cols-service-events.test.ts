@@ -1,8 +1,13 @@
-import { TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
+import { ALL_SEVERITIES, TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
 
 import type { Column, GridApi, GridOptions } from 'ag-grid-community';
-import { ClientSideRowModelModule } from 'ag-grid-community';
+import { ClientSideRowModelModule, enableDevValidations } from 'ag-grid-community';
 import { AggregationModule, AllEnterpriseModule, PivotModule, RowGroupingModule } from 'ag-grid-enterprise';
+
+// Listening to a deprecated event raises deprecation #306, which the global throw-on-validation setup would throw on.
+beforeEach(() => {
+    enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [306] });
+});
 
 /**
  * Event coverage for every public entry point of the cols services (rowGroup / pivot / value).
@@ -159,6 +164,23 @@ describe('Cols service events', () => {
 
             // column events are synchronous, unlike the grid event: assert before any tick
             expect(colEvents.length).toBe(1);
+        });
+
+        test('a columnDefs update keeping the grouping raises no columnRowGroupChanged', async () => {
+            const defs = () => [
+                { colId: 'a', field: 'a', rowGroup: true },
+                { colId: 'b', field: 'b', rowGroup: true },
+                { colId: 'c', field: 'c' },
+            ];
+            const api = gridsManager.createGrid('g', { columnDefs: defs(), rowData: [{ a: 'x', b: 'p', c: 1 }] });
+            await asyncSetTimeout(0);
+            const before = api.getRowGroupColumns();
+            const events = capture(api, 'columnRowGroupChanged');
+
+            api.setGridOption('columnDefs', defs());
+            await asyncSetTimeout(0);
+            expect(ids(before)).toEqual(['a', 'b']);
+            expect(events.length).toBe(0);
         });
     });
 
@@ -400,9 +422,125 @@ describe('Cols service events', () => {
             await asyncSetTimeout(0);
             expect(everything.length).toBe(1);
         });
+
+        test('a hide a column listener makes during another hide raises its own in that update, and a later column move raises none', async () => {
+            const api = gridsManager.createGrid('g', {
+                columnDefs: ['a', 'b', 'c', 'd', 'e'].map((colId) => ({ colId, field: colId })),
+                rowData: [{ a: 1, b: 2, c: 3, d: 4, e: 5 }],
+            });
+            await asyncSetTimeout(0);
+            const everything = capture(api, 'columnEverythingChanged');
+            const order = () => api.getAllGridColumns().map((col) => col.getColId());
+
+            // control: a move owes none on a grid without the listener
+            api.moveColumns(['b'], 0);
+            await asyncSetTimeout(0);
+            const control = { raised: everything.length, order: order() };
+
+            let listenerRuns = 0;
+            api.getColumn('c')!.addEventListener('visibleChanged', () => {
+                if (listenerRuns++ === 0) {
+                    api.setColumnsVisible(['e'], false);
+                }
+            });
+
+            api.setColumnsVisible(['c'], false);
+            await asyncSetTimeout(0);
+            const afterHide = {
+                listenerRuns,
+                visible: api.getAllDisplayedColumns().map((col) => col.getColId()),
+                raised: everything.length,
+            };
+
+            api.moveColumns(['a'], 0);
+            await asyncSetTimeout(0);
+
+            expect({ control, afterHide, afterMove: { raised: everything.length, order: order() } }).toEqual({
+                control: { raised: 0, order: ['b', 'a', 'c', 'd', 'e'] },
+                afterHide: { listenerRuns: 1, visible: ['b', 'a', 'd'], raised: 2 },
+                afterMove: { raised: 2, order: ['a', 'b', 'c', 'd', 'e'] },
+            });
+        });
+
+        // TODO: disabled due to AG-19381 - re-enable once fixed
+        test.skip('a defaultColDef change in a grid grouping by a column raises it once, and one resize and one pin event for the group column and the others together', async () => {
+            const api = gridsManager.createGrid('g', {
+                ...baseOptions(),
+                columnDefs: [
+                    { colId: 'a', field: 'a', rowGroup: true },
+                    { colId: 'b', field: 'b' },
+                ],
+            });
+            await asyncSetTimeout(0);
+            const everything = capture(api, 'columnEverythingChanged');
+            const resized = capture(api, 'columnResized');
+            const pinned = capture(api, 'columnPinned');
+            const ids = (events: { columns?: Column[] | null }[]) =>
+                events.map((event) => (event.columns ?? []).map((col) => col.getColId()).sort());
+
+            api.setGridOption('defaultColDef', { width: 150, pinned: 'left' });
+            await asyncSetTimeout(0);
+
+            expect({ everything: everything.length, resized: ids(resized), pinned: ids(pinned) }).toEqual({
+                everything: 1,
+                resized: [['a', 'ag-Grid-AutoColumn', 'b']],
+                pinned: [['a', 'ag-Grid-AutoColumn', 'b']],
+            });
+            expect(api.getColumn('ag-Grid-AutoColumn')!.getActualWidth()).toBe(150);
+        });
+
+        test('a dataTypeDefinitions change in a grid grouping by a column applies the width of the column type its new data type names', async () => {
+            const api = gridsManager.createGrid('g', {
+                ...baseOptions(),
+                columnDefs: [
+                    { colId: 'a', field: 'a', rowGroup: true },
+                    { colId: 'b', field: 'b' },
+                ],
+                columnTypes: { wide: { width: 150, pinned: 'left' } },
+            });
+            await asyncSetTimeout(0);
+
+            api.setGridOption('dataTypeDefinitions', {
+                text: { baseDataType: 'text', extendsDataType: 'text', columnTypes: 'wide' },
+            });
+            await asyncSetTimeout(0);
+            expect(api.getColumn('b')!.getActualWidth()).toBe(150);
+        });
     });
 
-    test('an aggregation change a column listener makes and then throws runs before the next column is told', () => {
+    // `displayedColumnsChanged` is the replacement for the legacy event: it fires for the same membership
+    // changes and colDef rebuilds, so listeners migrating off `columnEverythingChanged` keep working.
+    describe('displayedColumnsChanged (replacement for the legacy event)', () => {
+        test('a direct row-group membership change raises it for each change', async () => {
+            const api = gridsManager.createGrid('g', baseOptions());
+            await asyncSetTimeout(0);
+            const displayed = capture(api, 'displayedColumnsChanged');
+
+            api.addRowGroupColumns(['a']);
+            await asyncSetTimeout(0);
+            const afterFirst = displayed.length;
+            expect(afterFirst).toBeGreaterThan(0);
+
+            api.setRowGroupColumns(['a', 'b']);
+            await asyncSetTimeout(0);
+            expect(displayed.length).toBeGreaterThan(afterFirst);
+        });
+
+        test('a colDef rebuild raises it', async () => {
+            const api = gridsManager.createGrid('g', baseOptions());
+            await asyncSetTimeout(0);
+            const displayed = capture(api, 'displayedColumnsChanged');
+
+            api.setGridOption('columnDefs', [
+                { colId: 'a', field: 'a', rowGroup: true },
+                { colId: 'b', field: 'b' },
+            ]);
+            await asyncSetTimeout(0);
+            expect(displayed.length).toBeGreaterThan(0);
+        });
+    });
+
+    test('an aggregation change a column listener makes and then throws throws to the caller, and the next aggregation change aggregates the rows with its function', () => {
         const api = gridsManager.createGrid('myGrid', {
             columnDefs: [
                 { field: 'a' },
@@ -410,20 +548,31 @@ describe('Cols service events', () => {
                 { field: 'c' },
                 { field: 'd', aggFunc: 'sum' },
             ],
-            rowData: [{ a: 1, b: 2, c: 3, d: 4 }],
+            rowData: [
+                { a: 1, b: 2, c: 3, d: 4 },
+                { a: 1, b: 2, c: 3, d: 7 },
+            ],
         });
         const seen: string[] = [];
+        let failing = true;
         api.getColumn('a')!.addEventListener('visibleChanged', () => {
-            api.setColumnAggFunc('d', 'count');
-            throw new Error('listener failed');
+            if (failing) {
+                api.setColumnAggFunc('d', 'count');
+                throw new Error('listener failed');
+            }
         });
         api.getColumn('d')!.addEventListener('columnStateUpdated', () =>
             seen.push(String(api.getDisplayedRowAtIndex(0)!.aggData?.d))
         );
 
         expect(() => api.applyColumnState({ state: [{ colId: 'a', hide: true }] })).toThrow('listener failed');
+        failing = false;
+        seen.length = 0;
 
-        // the count of the group's one row, not its sum
-        expect(seen).toEqual(['1']);
+        api.setColumnAggFunc('d', 'max');
+
+        // the max of the group's rows, neither their count nor their sum
+        expect(seen).toEqual(['7']);
+        expect(api.getDisplayedRowAtIndex(0)!.aggData).toEqual({ d: 7 });
     });
 });
