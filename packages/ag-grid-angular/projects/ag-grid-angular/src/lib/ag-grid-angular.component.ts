@@ -959,7 +959,7 @@ export class AgGridAngular<TData = any, TColDef extends ColDef<TData> = ColDef<a
      */
     @Input({ transform: booleanAttribute }) public includeHiddenColumnsInCharts: boolean | undefined = undefined;
     /** The list of chart themes that a user can choose from in the chart panel.
-     * @default ['ag-default', 'ag-material', 'ag-sheets', 'ag-polychroma', 'ag-vivid'];
+     * @default ['ag-default', 'ag-material', 'ag-sheets', 'ag-polychroma', 'ag-vivid', 'ag-accessible'];
      * @initial
      * @agModule `IntegratedChartsModule`
      */

@@ -10,13 +10,13 @@ Integrated Charts can be customised via the [AG Charts Theme API](https://www.ag
 The following themes are provided to Integrated Charts by default.
 
 ```js
-['ag-default', 'ag-material', 'ag-sheets', 'ag-polychroma', 'ag-vivid']
+['ag-default', 'ag-material', 'ag-sheets', 'ag-polychroma', 'ag-vivid', 'ag-accessible']
 ```
 
-These themes correspond to [AG Charts Base Themes](https://www.ag-grid.com/charts/themes-api/#reference-AgChartTheme-baseTheme).
+These themes correspond to [AG Charts Base Themes](https://www.ag-grid.com/charts/themes-api/#reference-AgChartTheme-baseTheme). The `'ag-accessible'` theme uses fill patterns as well as colours to distinguish series.
 
 {% note %}
-When using a dark colour scheme for the grid, the application must provide the dark equivalents of the chart themes. If a default AG Chart theme is used, the dark themes are named with a `-dark` suffix, e.g. `'ag-vivid-dark'`.
+When using a dark colour scheme for the grid, the application must provide the dark equivalents of the chart themes. If a default AG Chart theme is used, the dark themes are named with a `-dark` suffix, e.g. `'ag-vivid-dark'` or `'ag-accessible-dark'`.
 {% /note %}
 
 The selected theme can be changed by the user via the [Chart Tool Panel](./integrated-charts-chart-tool-panels/) or

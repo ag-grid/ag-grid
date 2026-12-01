@@ -32,7 +32,7 @@ import {
     supportsInvertedCategorySeries,
 } from './utils/seriesTypeMapper';
 
-export const DEFAULT_THEMES = ['ag-default', 'ag-material', 'ag-sheets', 'ag-polychroma', 'ag-vivid'];
+export const DEFAULT_THEMES = ['ag-default', 'ag-material', 'ag-sheets', 'ag-polychroma', 'ag-vivid', 'ag-accessible'];
 
 type ChartControllerEvent =
     | 'chartUpdated'

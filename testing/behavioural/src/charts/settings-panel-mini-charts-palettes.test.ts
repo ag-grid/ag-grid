@@ -112,6 +112,23 @@ describe('chart settings panel mini chart palettes', () => {
         });
     });
 
+    describe('default themes', () => {
+        test('the last page is the accessible theme, previewed in solid colours and applied when selected', async () => {
+            const api = await openSettingsPanel(gridsManager);
+            const cardSelector = document.querySelector<HTMLElement>('.ag-chart-settings-card-selector')!;
+            expect(cardSelector.getAttribute('aria-label')).toBe('Palette 1 of 6');
+
+            document.querySelector<HTMLElement>('.ag-chart-settings-prev-button')!.click();
+
+            expect(cardSelector.getAttribute('aria-label')).toBe('Palette 6 of 6');
+            await waitFor(() =>
+                expect(seriesPaints('groupedColumn', 'fill')).toEqual(['#4884cb', '#be6503', '#257a38'])
+            );
+            expect(seriesPaints('line', 'stroke')).toEqual(['#4884cb', '#be6503', '#257a38']);
+            expect(api.getChartModels()![0].chartThemeName).toBe('ag-accessible');
+        });
+    });
+
     describe('theme-coloured thumbnails', () => {
         test('custom themes colour box plot, treemap, heatmap and waterfall from the palette', async () => {
             await openSettingsPanel(gridsManager, { gridOptions: themedGridOptions({ t1: T1 }) });
