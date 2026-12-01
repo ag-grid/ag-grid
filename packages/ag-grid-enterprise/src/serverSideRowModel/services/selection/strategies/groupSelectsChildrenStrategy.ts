@@ -226,9 +226,10 @@ export class GroupSelectsChildrenStrategy extends BeanStub implements ISelection
         }
 
         this.removeRedundantState();
-        // the anchor is stored by row id, which a row still loading lacks
+        // the anchor is stored by row id, which a row still loading lacks,
+        // and it must be a displayed row, which the root never is
         const anchor = nodes.length === 1 && source === 'api' ? nodes[0].primaryRow : undefined;
-        if (anchor?.id !== undefined) {
+        if (anchor && anchor.id !== undefined && anchor.level !== -1) {
             this.selectionCtx.setRoot(anchor);
         }
         return updatedCount;
