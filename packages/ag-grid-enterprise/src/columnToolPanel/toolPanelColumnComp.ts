@@ -271,8 +271,7 @@ export class ToolPanelColumnComp extends Component {
     }
 
     private onNameAreaClicked(e: MouseEvent): void {
-        const target = e.target as Element;
-        if (this.eLabel.contains(target) || target.closest('.ag-column-indicator-icon')) {
+        if ((e.target as Element).closest('.ag-column-select-column-label, .ag-column-indicator-icon')) {
             this.onLabelClicked();
         }
     }

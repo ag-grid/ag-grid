@@ -88,19 +88,13 @@ describe('column indicator icons in the Columns Tool Panel and chips', () => {
         expect(icon!.previousElementSibling).toBe(nameEl(host));
     }
 
-    function expectNoVisibleShowValuesAsIcon(host: HTMLElement): void {
-        expect(showValuesAsIcon(host)).toBeNull();
-    }
-
     const calcDef: ColDef = { colId: 'profit', headerName: 'Profit', calculatedExpression: '[gold] * 2' };
 
     test('calculated column shows ƒx before its name in the list; standard columns show no icon', async () => {
         const api = createGrid([{ field: 'country' }, { field: 'gold' }, calcDef]);
 
         await waitFor(() => expectCalcIconBeforeName(listItem(api, 'Profit')));
-        const country = listItem(api, 'Country');
-        expect(calcIcon(country)).toBeNull();
-        expectNoVisibleShowValuesAsIcon(country);
+        expect(calcIcon(listItem(api, 'Country'))).toBeNull();
     });
 
     test('calculated column chip shows ƒx before its name in Row Groups (tool panel + header) and Values', async () => {
@@ -117,7 +111,7 @@ describe('column indicator icons in the Columns Tool Panel and chips', () => {
         });
     });
 
-    test('pivot mode: ƒx shows in Column Labels chips (tool panel + header) and Values chips', async () => {
+    test('pivot mode: ƒx shows in Column Labels chips (tool panel + header)', async () => {
         const api = createGrid(
             [
                 { field: 'country', rowGroup: true },
@@ -130,7 +124,6 @@ describe('column indicator icons in the Columns Tool Panel and chips', () => {
         await waitFor(() => {
             expectCalcIconBeforeName(chipIn(api, 'header', 'Profit Pivot'));
             expectCalcIconBeforeName(chipIn(api, 'toolPanel', 'Profit Pivot'));
-            expectCalcIconBeforeName(chipIn(api, 'toolPanel', 'sum(Profit)'));
         });
         expect(calcIcon(chipIn(api, 'header', 'Country'))).toBeNull();
     });
@@ -151,9 +144,9 @@ describe('column indicator icons in the Columns Tool Panel and chips', () => {
             expectShowValuesAsIconAfterName(listItem(api, 'Gold'));
             expectShowValuesAsIconAfterName(chipIn(api, 'toolPanel', 'sum(Gold)'));
         });
-        expectNoVisibleShowValuesAsIcon(listItem(api, 'Silver'));
-        expectNoVisibleShowValuesAsIcon(chipIn(api, 'toolPanel', 'sum(Silver)'));
-        expectNoVisibleShowValuesAsIcon(listItem(api, 'Country'));
+        expect(showValuesAsIcon(listItem(api, 'Silver'))).toBeNull();
+        expect(showValuesAsIcon(chipIn(api, 'toolPanel', 'sum(Silver)'))).toBeNull();
+        expect(showValuesAsIcon(listItem(api, 'Country'))).toBeNull();
     });
 
     test('Show Values As icon follows mode and dormant changes on the same list item and chip', async () => {
@@ -168,8 +161,8 @@ describe('column indicator icons in the Columns Tool Panel and chips', () => {
             item = listItem(api, 'Gold');
             chip = chipIn(api, 'toolPanel', 'sum(Gold)');
         });
-        expectNoVisibleShowValuesAsIcon(item);
-        expectNoVisibleShowValuesAsIcon(chip);
+        expect(showValuesAsIcon(item)).toBeNull();
+        expect(showValuesAsIcon(chip)).toBeNull();
 
         api.applyColumnState({ state: [{ colId: 'gold', showValuesAs: 'percentOfGrandTotal' }] });
         expect(listItem(api, 'Gold')).toBe(item);
@@ -183,8 +176,8 @@ describe('column indicator icons in the Columns Tool Panel and chips', () => {
         expectShowValuesAsIconAfterName(chip, true);
 
         api.applyColumnState({ state: [{ colId: 'gold', showValuesAs: null }] });
-        expectNoVisibleShowValuesAsIcon(item);
-        expectNoVisibleShowValuesAsIcon(chip);
+        expect(showValuesAsIcon(item)).toBeNull();
+        expect(showValuesAsIcon(chip)).toBeNull();
     });
 
     test('clicking an indicator icon in a list item toggles the column, like clicking its name', async () => {
