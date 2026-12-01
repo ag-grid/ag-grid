@@ -37,13 +37,20 @@ describe('integrated charts default theme from the grid theme', () => {
 
     const themeName = (api: GridApi) => api.getChartModels()![0].chartThemeName;
 
-    function renderedBaseTheme(api: GridApi): unknown {
+    type RenderedTheme = { baseTheme?: unknown; palette?: { fills?: string[] } };
+
+    function renderedThemes(api: GridApi): RenderedTheme[] {
+        const themes: RenderedTheme[] = [];
         let theme: unknown = api.getChartRef(api.getChartModels()![0].chartId)!.chart.getOptions().theme;
         while (typeof theme === 'object' && theme !== null) {
-            theme = (theme as { baseTheme?: unknown }).baseTheme;
+            themes.push(theme as RenderedTheme);
+            theme = (theme as RenderedTheme).baseTheme;
         }
-        return theme;
+        return themes;
     }
+
+    const renderedBaseTheme = (api: GridApi) => renderedThemes(api).at(-1)?.baseTheme;
+    const renderedFills = (api: GridApi) => renderedThemes(api).find((theme) => theme.palette)?.palette?.fills;
 
     const accessible = () => themeQuartz.withChartTheme('ag-accessible');
 
@@ -115,13 +122,11 @@ describe('integrated charts default theme from the grid theme', () => {
         const withPalette = (fill: string) =>
             themeQuartz.withChartTheme({ baseTheme: 'ag-vivid', palette: { fills: [fill], strokes: ['blue'] } });
         const api = await createChart({ theme: withPalette('red') });
-        const renderedFills = () =>
-            (api.getChartRef(api.getChartModels()![0].chartId)!.chart.getOptions().theme as any).palette?.fills;
-        expect(renderedFills()).toEqual(['red']);
+        expect(renderedFills(api)).toEqual(['red']);
 
         api.setGridOption('theme', withPalette('green'));
 
-        await waitFor(() => expect(renderedFills()).toEqual(['green']));
+        await waitFor(() => expect(renderedFills(api)).toEqual(['green']));
     });
 
     test('a picked stock theme maps to its dark variant when the grid theme turns dark', async () => {
