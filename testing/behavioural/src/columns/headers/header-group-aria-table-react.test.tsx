@@ -61,6 +61,17 @@ describe('React header rows in the browser table model', () => {
             columns: ['a', 'b', 'c', 'z'],
             groups: ['G', 'G', 'G', ''],
         });
+
+        // each hidden cell sits at its own column, as a screen reader scrolls it into view
+        const placement = (cell: HTMLElement) => ({ left: cell.style.left, right: cell.style.right });
+        const placed = Array.from(groupRow().querySelectorAll<HTMLElement>('.ag-header-aria-cell'), (cell) => ({
+            cell: placement(cell),
+            column: placement(
+                columnRow().querySelector<HTMLElement>(`[aria-colindex="${cell.getAttribute('aria-colindex')}"]`)!
+            ),
+        }));
+        expect(placed).toHaveLength(3);
+        expect(placed.map(({ cell }) => cell)).toEqual(placed.map(({ column }) => column));
     });
     it('renaming a group renames the hidden cells repeating its name', async () => {
         const apiRef: { current?: GridApi } = {};
