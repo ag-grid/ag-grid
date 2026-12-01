@@ -863,6 +863,7 @@ export const AG_GRID_LOCALE_MS_MY = {
     ariaRowSelectAll: 'Tekan Space untuk menogol pemilihan semua baris',
     ariaRowToggleSelection: 'Tekan Space untuk menogol pemilihan baris',
     ariaRowSelect: 'Tekan SPACE untuk memilih baris ini',
+    ariaRowSelectOnly: 'Tekan SPACE untuk memilih baris ini sahaja',
     ariaRowSelectionDisabled: 'Pemilihan Baris dilumpuhkan untuk baris ini',
     ariaSearch: 'Cari',
     ariaFindActiveMatch: 'Padanan ${match} daripada ${total}, ${column}, baris ${row}',

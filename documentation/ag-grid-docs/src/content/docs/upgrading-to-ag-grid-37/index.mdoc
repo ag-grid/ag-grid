@@ -96,7 +96,7 @@ This does not reproduce the exact previous appearance. Focus and built-in contro
 
 ### Row Selection
 
-- With `enableClickSelection` enabled, clicking the only selected row now deselects it. Clicking a selected row while other rows are selected still reduces the selection to that row.
+- With `enableClickSelection` enabled, clicking the only selected row now deselects it; a double-click leaves it selected. Clicking a selected row while other rows are selected still reduces the selection to that row.
 - {% kbd "␣ Space" /%} on a cell without a selection checkbox now follows `enableClickSelection`, and selects or deselects the row as clicking it would. With click selection disabled, the default, it no longer changes the selection; {% kbd "␣ Space" /%} on a selection checkbox cell still toggles the row. Set `enableClickSelection: true` to select rows with {% kbd "␣ Space" /%} from any cell. See [Click Selection](./row-selection-multi-row/#enable-click-selection--deselection).
 - {% kbd "^ Ctrl" /%}+{% kbd "␣ Space" /%} on a cell now adds the row to or removes it from the selection, as {% kbd "^ Ctrl" /%}-click does.
 

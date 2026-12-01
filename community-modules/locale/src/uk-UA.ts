@@ -845,6 +845,7 @@ export const AG_GRID_LOCALE_UK_UA = {
     ariaRowSelectAll: 'Натисніть Space для перемикання вибору всіх рядків',
     ariaRowToggleSelection: 'Натисніть Space для перемикання вибору рядка',
     ariaRowSelect: 'Натисніть SPACE для вибору цього рядка',
+    ariaRowSelectOnly: 'Натисніть SPACE для вибору лише цього рядка',
     ariaRowSelectionDisabled: 'Вибір рядка відключено для цього рядка',
     ariaSearch: 'Пошук',
     ariaFindActiveMatch: 'Збіг ${match} з ${total}, ${column}, рядок ${row}',

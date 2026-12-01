@@ -843,6 +843,7 @@ export const AG_GRID_LOCALE_UR_PK = {
     ariaRowSelectAll: 'تمام صفوں کا انتخاب ٹوگل کرنے کے لیے SPACE دبائیں',
     ariaRowToggleSelection: 'صف کا انتخاب ٹوگل کرنے کے لیے SPACE دبائیں',
     ariaRowSelect: 'اس صف کو منتخب کرنے کے لیے SPACE دبائیں',
+    ariaRowSelectOnly: 'صرف اس صف کو منتخب کرنے کے لیے SPACE دبائیں',
     ariaRowSelectionDisabled: 'اس صف کا انتخاب غیر فعال ہے',
     ariaSearch: 'تلاش',
     ariaFindActiveMatch: '${total} میں سے مماثلت ${match}، ${column}، صف ${row}',

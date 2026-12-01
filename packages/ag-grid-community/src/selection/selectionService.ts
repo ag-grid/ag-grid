@@ -92,6 +92,7 @@ export class SelectionService extends BaseSelectionService implements NamedBean,
             rowNode,
             event.shiftKey,
             event.metaKey || event.ctrlKey,
+            event.detail > 1,
             source,
             column
         );

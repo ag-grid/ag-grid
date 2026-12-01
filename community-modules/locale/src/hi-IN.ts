@@ -860,6 +860,7 @@ export const AG_GRID_LOCALE_HI_IN = {
     ariaRowSelectAll: 'सभी रो का चयन टॉगल करने के लिए Space दबाएं',
     ariaRowToggleSelection: 'रो चयन टॉगल करने के लिए Space दबाएं',
     ariaRowSelect: 'इस रो को चुनने के लिए SPACE दबाएं',
+    ariaRowSelectOnly: 'केवल इस रो को चुनने के लिए SPACE दबाएं',
     ariaRowSelectionDisabled: 'इस रो के लिए रो चयन अक्षम है',
     ariaSearch: 'खोजें',
     ariaFindActiveMatch: '${total} में से मिलान ${match}, ${column}, पंक्ति ${row}',

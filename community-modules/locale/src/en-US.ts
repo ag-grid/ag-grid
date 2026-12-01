@@ -848,6 +848,7 @@ export const AG_GRID_LOCALE_EN_US = {
     ariaRowSelectAll: 'Press Space to toggle all rows selection',
     ariaRowToggleSelection: 'Press Space to toggle row selection',
     ariaRowSelect: 'Press SPACE to select this row',
+    ariaRowSelectOnly: 'Press SPACE to select only this row',
     ariaRowSelectionDisabled: 'Row Selection is disabled for this row',
     ariaSearch: 'Search',
     ariaFindActiveMatch: 'Match ${match} of ${total}, ${column}, row ${row}',

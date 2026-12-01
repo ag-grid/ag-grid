@@ -859,6 +859,7 @@ export const AG_GRID_LOCALE_SR_RS = {
     ariaRowSelectAll: 'Притисните SPACE да промените избор свих редова',
     ariaRowToggleSelection: 'Притисните SPACE да промените избор реда',
     ariaRowSelect: 'Притисните SPACE да изаберете овај ред',
+    ariaRowSelectOnly: 'Притисните SPACE да изаберете само овај ред',
     ariaRowSelectionDisabled: 'Избор реда је онемогућен за овај ред',
     ariaSearch: 'Претрага',
     ariaFindActiveMatch: 'Подударање ${match} од ${total}, ${column}, ред ${row}',

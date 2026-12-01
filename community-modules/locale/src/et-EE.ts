@@ -859,6 +859,7 @@ export const AG_GRID_LOCALE_ET_EE = {
     ariaRowSelectAll: 'Vajuta tühik kõikide ridade valiku lülitamiseks',
     ariaRowToggleSelection: 'Vajuta tühik rea valiku lülitamiseks',
     ariaRowSelect: 'Vajuta TÜHIK selle rea valimiseks',
+    ariaRowSelectOnly: 'Vajuta TÜHIK ainult selle rea valimiseks',
     ariaRowSelectionDisabled: 'Rea valik on selle rea jaoks keelatud',
     ariaSearch: 'Otsi',
     ariaFindActiveMatch: 'Vaste ${match}/${total}, ${column}, rida ${row}',

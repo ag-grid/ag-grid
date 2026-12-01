@@ -847,6 +847,7 @@ export const AG_GRID_LOCALE_RO_RO = {
     ariaRowSelectAll: 'Apăsați Space pentru a comuta selecția tuturor rândurilor',
     ariaRowToggleSelection: 'Apăsați Space pentru a comuta selecția rândului',
     ariaRowSelect: 'Apăsați SPACE pentru a selecta acest rând',
+    ariaRowSelectOnly: 'Apăsați SPACE pentru a selecta doar acest rând',
     ariaRowSelectionDisabled: 'Selecția rândului este dezactivată pentru acest rând',
     ariaSearch: 'Căutare',
     ariaFindActiveMatch: 'Potrivirea ${match} din ${total}, ${column}, rândul ${row}',

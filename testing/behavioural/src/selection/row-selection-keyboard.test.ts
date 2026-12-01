@@ -756,6 +756,24 @@ describe('Row Selection with Keyboard', () => {
                 api.setFocusedCell(2, 'sport');
                 await waitFor(() => expect(getAnnouncement()).toContain('Press SPACE to select this row'));
             });
+
+            test.each([true, 'enableSelection'] as const)(
+                'offers to select only a row within a wider selection (enableClickSelection: %s)',
+                async (enableClickSelection) => {
+                    const [api] = createGrid({
+                        columnDefs,
+                        rowData,
+                        rowSelection: { mode: 'multiRow', enableClickSelection },
+                    });
+
+                    api.setNodesSelected({
+                        nodes: [api.getDisplayedRowAtIndex(1)!, api.getDisplayedRowAtIndex(3)!],
+                        newValue: true,
+                    });
+                    api.setFocusedCell(1, 'sport');
+                    await waitFor(() => expect(getAnnouncement()).toContain('Press SPACE to select only this row'));
+                }
+            );
         });
 
         describe('with grouped rows', () => {

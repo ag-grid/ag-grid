@@ -132,19 +132,35 @@ export abstract class BaseSelectionService extends BeanStub {
         }
 
         const { beans } = this;
-        const selected = rowNode.isSelected()!;
-        const isEditing = beans.editSvc?.isEditing({ rowNode });
-        if (!rowNode.selectable || isEditing || this.isSpaceKeyBlocked(rowNode, column, !selected)) {
+        if (!rowNode.selectable || beans.editSvc?.isEditing({ rowNode })) {
+            return;
+        }
+
+        const action = this.getSpaceKeyAction(rowNode, column);
+        if (!action) {
             return;
         }
 
         const translate = this.getLocaleTextFunc();
-        const label = translate(
-            selected ? 'ariaRowDeselect' : 'ariaRowSelect',
-            `Press SPACE to ${selected ? 'deselect' : 'select'} this row`
-        );
+        const label = translate(...SPACE_KEY_ACTION_LABELS[action]);
 
         beans.ariaAnnounce?.announceValue(label, 'rowSelection');
+    }
+
+    private getSpaceKeyAction(rowNode: RowNode, column: AgColumn | undefined): SpaceKeyAction | null {
+        const selected = rowNode.isSelected();
+        if (!this.isSpaceKeyClickGated('spaceKey', rowNode, column)) {
+            return selected ? 'deselect' : 'select';
+        }
+
+        const selection = this.inferClickSelection(rowNode, false);
+        if (!selection) {
+            return null;
+        }
+        if (!selection.newValue) {
+            return 'deselect';
+        }
+        return selected ? 'selectOnly' : 'select';
     }
 
     public updateGroupsFromChildrenSelections?(
@@ -345,6 +361,7 @@ export abstract class BaseSelectionService extends BeanStub {
         node: RowNode,
         shiftKey: boolean,
         metaKey: boolean,
+        isRepeatClick: boolean,
         source: SelectionEventSourceType,
         column: AgColumn | undefined
     ): null | NodeSelection {
@@ -423,9 +440,7 @@ export abstract class BaseSelectionService extends BeanStub {
         } else {
             // Otherwise we just do normal selection of a single node
             selectionCtx.setRoot(node);
-            const enableSelectionWithoutKeys = _getEnableSelectionWithoutKeys(gos);
             const groupSelectsFiltered = _getGroupSelection(gos) === 'filteredDescendants';
-            const shouldClear = isClickGated && (!enableSelectionWithoutKeys || !enableClickSelection);
 
             // Indeterminate states need to be handled differently if `groupSelects: 'filteredDescendants'` in CSRM...
             if (groupSelectsFiltered && currentSelection === undefined && _isClientSideRowModel(gos)) {
@@ -438,29 +453,13 @@ export abstract class BaseSelectionService extends BeanStub {
                     node,
                     newValue: false,
                     checkFilteredNodes: true,
-                    clearSelection: !isMultiSelect || shouldClear,
+                    clearSelection: !isMultiSelect || (isClickGated && this.doesClickClearSelection()),
                 };
             }
 
             if (isClickGated) {
-                // isSoleSelection matches by identity, so a pinned clone must resolve to its source row
-                const newValue = currentSelection
-                    ? !(enableSelectionWithoutKeys || this.isSoleSelection(node.primaryRow))
-                    : enableClickSelection;
-
-                // only transistion to same state if we also want to clear other selected nodes
-                const wouldStateBeUnchanged = newValue === currentSelection && !shouldClear;
-
-                if (wouldStateBeUnchanged || isBlockedByClickSelection(newValue)) {
-                    return null;
-                }
-
-                return {
-                    node,
-                    newValue,
-                    clearSelection: !isMultiSelect || shouldClear,
-                    keepDescendants: node.group && groupSelectsDescendants,
-                };
+                const selection = this.inferClickSelection(node, isRepeatClick);
+                return selection && { node, ...selection, keepDescendants: node.group && groupSelectsDescendants };
             }
 
             return {
@@ -471,12 +470,36 @@ export abstract class BaseSelectionService extends BeanStub {
         }
     }
 
-    private isSpaceKeyBlocked(rowNode: RowNode, column: AgColumn | undefined, newValue: boolean): boolean {
+    /**
+     * What a click without modifier keys does to `node`, as does Space where it obeys `enableClickSelection`.
+     * `isRepeatClick` keeps the second click of a double-click from deselecting the row the first one selected.
+     */
+    private inferClickSelection(
+        node: RowNode,
+        isRepeatClick: boolean
+    ): Pick<SingleNodeSelection, 'newValue' | 'clearSelection'> | null {
         const { gos } = this;
-        return (
-            this.isSpaceKeyClickGated('spaceKey', rowNode, column) &&
-            (newValue ? !_getEnableSelection(gos) : !_getEnableDeselection(gos))
-        );
+        const currentSelection = node.isSelected();
+        const enableClickSelection = _getEnableSelection(gos);
+        const shouldClear = this.doesClickClearSelection();
+        // isSoleSelection matches by identity, so a pinned clone must resolve to its source row
+        const deselects =
+            _getEnableSelectionWithoutKeys(gos) || (!isRepeatClick && this.isSoleSelection(node.primaryRow));
+        const newValue = currentSelection ? !deselects : enableClickSelection;
+
+        // only transition to the same state if other selected nodes are to be cleared
+        const wouldStateBeUnchanged = newValue === currentSelection && !shouldClear;
+        const isBlocked = newValue ? !enableClickSelection : !_getEnableDeselection(gos);
+        if (wouldStateBeUnchanged || isBlocked) {
+            return null;
+        }
+
+        return { newValue, clearSelection: !this.isMultiSelect() || shouldClear };
+    }
+
+    private doesClickClearSelection(): boolean {
+        const { gos } = this;
+        return !_getEnableSelectionWithoutKeys(gos) || !_getEnableSelection(gos);
     }
 
     /** Whether Space must obey `enableClickSelection`. On a selection checkbox cell it acts like clicking the checkbox. */
@@ -513,3 +536,11 @@ interface MultiNodeSelection {
     reset: boolean;
 }
 type NodeSelection = SingleNodeSelection | MultiNodeSelection;
+
+type SpaceKeyAction = 'select' | 'deselect' | 'selectOnly';
+
+const SPACE_KEY_ACTION_LABELS: Record<SpaceKeyAction, [key: string, defaultValue: string]> = {
+    select: ['ariaRowSelect', 'Press SPACE to select this row'],
+    deselect: ['ariaRowDeselect', 'Press SPACE to deselect this row'],
+    selectOnly: ['ariaRowSelectOnly', 'Press SPACE to select only this row'],
+};

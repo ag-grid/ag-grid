@@ -865,6 +865,7 @@ export const AG_GRID_LOCALE_FIL_PH = {
     ariaRowSelectAll: 'Pindutin ang Space para i-toggle ang pagpili ng lahat ng row',
     ariaRowToggleSelection: 'Pindutin ang Space para i-toggle ang pagpili ng row',
     ariaRowSelect: 'Pindutin ang SPACE para piliin ang row na ito',
+    ariaRowSelectOnly: 'Pindutin ang SPACE para piliin lamang ang row na ito',
     ariaRowSelectionDisabled: 'Naka-disable ang Pagpili ng Row para sa row na ito',
     ariaSearch: 'Maghanap',
     ariaFindActiveMatch: 'Tugma ${match} ng ${total}, ${column}, hilera ${row}',

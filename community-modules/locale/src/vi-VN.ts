@@ -844,6 +844,7 @@ export const AG_GRID_LOCALE_VI_VN = {
     ariaRowSelectAll: 'Nhấn SPACE để chuyển đổi chọn tất cả các hàng',
     ariaRowToggleSelection: 'Nhấn SPACE để chuyển đổi chọn hàng',
     ariaRowSelect: 'Nhấn SPACE để chọn hàng này',
+    ariaRowSelectOnly: 'Nhấn SPACE để chỉ chọn hàng này',
     ariaRowSelectionDisabled: 'Chọn hàng bị vô hiệu hoá cho hàng này',
     ariaSearch: 'Tìm kiếm',
     ariaFindActiveMatch: 'Kết quả khớp ${match}/${total}, ${column}, hàng ${row}',

@@ -842,6 +842,7 @@ export const AG_GRID_LOCALE_ZH_HK = {
     ariaRowSelectAll: '按空格切換所有行的選擇',
     ariaRowToggleSelection: '按空格切換行選擇',
     ariaRowSelect: '按 SPACE 選擇此行',
+    ariaRowSelectOnly: '按 SPACE 只選擇此行',
     ariaRowSelectionDisabled: '此行的行選擇已禁用',
     ariaSearch: '搜索',
     ariaFindActiveMatch: '第 ${match} 個相符項目，共 ${total} 個，${column}，第 ${row} 行',

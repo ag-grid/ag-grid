@@ -847,6 +847,7 @@ export const AG_GRID_LOCALE_TR_TR = {
     ariaRowSelectAll: 'Tüm satırların seçimini değiştirmek için Boşluk tuşuna basın',
     ariaRowToggleSelection: 'Satır seçimini değiştirmek için Boşluk tuşuna basın',
     ariaRowSelect: 'Bu satırı seçmek için SPACE tuşuna basın',
+    ariaRowSelectOnly: 'Yalnızca bu satırı seçmek için SPACE tuşuna basın',
     ariaRowSelectionDisabled: 'Bu satır için Satır Seçimi devre dışı bırakılmıştır',
     ariaSearch: 'Ara',
     ariaFindActiveMatch: 'Eşleşme ${match}/${total}, ${column}, satır ${row}',

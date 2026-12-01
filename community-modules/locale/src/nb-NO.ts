@@ -844,6 +844,7 @@ export const AG_GRID_LOCALE_NB_NO = {
     ariaRowSelectAll: 'Trykk SPACE for å veksle alle radvalgene',
     ariaRowToggleSelection: 'Trykk SPACE for å veksle radvalg',
     ariaRowSelect: 'Trykk SPACE for å velge denne raden',
+    ariaRowSelectOnly: 'Trykk SPACE for å velge bare denne raden',
     ariaRowSelectionDisabled: 'Radvalg er deaktivert for denne raden',
     ariaSearch: 'Søk',
     ariaFindActiveMatch: 'Treff ${match} av ${total}, ${column}, rad ${row}',

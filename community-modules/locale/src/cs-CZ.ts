@@ -844,6 +844,7 @@ export const AG_GRID_LOCALE_CS_CZ = {
     ariaRowSelectAll: 'Stiskněte SPACE pro přepnutí výběru všech řádků',
     ariaRowToggleSelection: 'Stiskněte SPACE pro přepnutí výběru řádku',
     ariaRowSelect: 'Stiskněte SPACE pro výběr tohoto řádku',
+    ariaRowSelectOnly: 'Stiskněte SPACE pro výběr pouze tohoto řádku',
     ariaRowSelectionDisabled: 'Výběr řádku je pro tento řádek zakázán',
     ariaSearch: 'Hledat',
     ariaFindActiveMatch: 'Shoda ${match} z ${total}, ${column}, řádek ${row}',

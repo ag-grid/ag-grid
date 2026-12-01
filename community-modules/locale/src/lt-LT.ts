@@ -863,6 +863,7 @@ export const AG_GRID_LOCALE_LT_LT = {
     ariaRowSelectAll: 'Spauskite Space, kad perjungtumėte visų eilučių pasirinkimą',
     ariaRowToggleSelection: 'Spauskite Space, kad perjungtumėte eilutės pasirinkimą',
     ariaRowSelect: 'Spauskite SPACE, kad pažymėtumėte šią eilutę',
+    ariaRowSelectOnly: 'Spauskite SPACE, kad pažymėtumėte tik šią eilutę',
     ariaRowSelectionDisabled: 'Eilutės pasirinkimas šioje eilutėje išjungtas',
     ariaSearch: 'Paieška',
     ariaFindActiveMatch: 'Atitikmuo ${match} iš ${total}, ${column}, eilutė ${row}',

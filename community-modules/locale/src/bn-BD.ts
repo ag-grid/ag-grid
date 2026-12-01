@@ -857,6 +857,7 @@ export const AG_GRID_LOCALE_BN_BD = {
     ariaRowSelectAll: 'সব সারির নির্বাচন টগল করতে Space চাপুন',
     ariaRowToggleSelection: 'সারির নির্বাচন টগল করতে Space চাপুন',
     ariaRowSelect: 'এই সারি নির্বাচন করতে SPACE চাপুন',
+    ariaRowSelectOnly: 'শুধুমাত্র এই সারি নির্বাচন করতে SPACE চাপুন',
     ariaRowSelectionDisabled: 'এই সারির জন্য সারি নির্বাচন নিষ্ক্রিয় করা আছে',
     ariaSearch: 'অনুসন্ধান করুন',
     ariaFindActiveMatch: '${total}টির মধ্যে মিল ${match}, ${column}, সারি ${row}',

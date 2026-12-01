@@ -858,6 +858,7 @@ export const AG_GRID_LOCALE_TH_TH = {
     ariaRowSelectAll: 'กด Space เพื่อสลับการเลือกทุกแถว',
     ariaRowToggleSelection: 'กด Space เพื่อสลับการเลือกแถว',
     ariaRowSelect: 'กด SPACE เพื่อเลือกแถวนี้',
+    ariaRowSelectOnly: 'กด SPACE เพื่อเลือกเฉพาะแถวนี้',
     ariaRowSelectionDisabled: 'การเลือกแถวถูกปิดใช้งานสำหรับแถวนี้',
     ariaSearch: 'ค้นหา',
     ariaFindActiveMatch: 'รายการที่ตรงกัน ${match} จาก ${total}, ${column}, แถว ${row}',

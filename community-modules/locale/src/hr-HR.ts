@@ -845,6 +845,7 @@ export const AG_GRID_LOCALE_HR_HR = {
     ariaRowSelectAll: 'Pritisnite SPACE za uključivanje/isključivanje odabira svih redaka',
     ariaRowToggleSelection: 'Pritisnite SPACE za uključivanje/isključivanje odabira retka',
     ariaRowSelect: 'Pritisnite SPACE za odabir ovog retka',
+    ariaRowSelectOnly: 'Pritisnite SPACE za odabir samo ovog retka',
     ariaRowSelectionDisabled: 'Odabir retka je onemogućen za ovaj redak',
     ariaSearch: 'Pretraživanje',
     ariaFindActiveMatch: 'Podudaranje ${match} od ${total}, ${column}, redak ${row}',
