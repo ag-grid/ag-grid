@@ -53,10 +53,6 @@
     margin: 0;
 }
 
-:where(.ag-column-drop-cell) .ag-column-indicator-icon {
-    display: flex;
-}
-
 :where(.ag-column-drop-cell) .ag-calculated-column-icon {
     margin-inline-end: calc(var(--ag-spacing) / 4);
 }

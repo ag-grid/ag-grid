@@ -643,17 +643,6 @@
         white-space: nowrap;
     }
 
-    :where(.ag-column-drop-cell) .ag-column-indicator-label {
-        display: flex;
-        flex: 1 1 auto;
-        align-items: center;
-        min-width: 0;
-    }
-
-    :where(.ag-column-drop-cell) .ag-column-indicator-icon {
-        display: flex;
-    }
-
     .ag-column-drop-vertical {
         display: flex;
         flex-direction: column;
@@ -1960,7 +1949,7 @@
         white-space: nowrap;
     }
 
-    :where(.ag-column-select-column) .ag-column-indicator-label {
+    .ag-column-indicator-label {
         display: flex;
         flex: 1 1 auto;
         align-items: center;
