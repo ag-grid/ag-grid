@@ -10,6 +10,7 @@ import { getSeriesType } from '../utils/seriesTypeMapper';
 export class ChartPanelFeature extends BeanStub {
     private chartType: ChartType;
     private isGrouping: boolean;
+    private themeName: string;
     private panels: Component[] = [];
 
     constructor(
@@ -38,10 +39,11 @@ export class ChartPanelFeature extends BeanStub {
     public refreshPanels(reuse?: boolean) {
         const chartType = this.chartController.getChartType();
         const isGrouping = this.chartController.isGrouping();
+        const themeName = this.chartController.getChartThemeName();
         const seriesType = getSeriesType(chartType);
 
-        if (reuse && chartType === this.chartType && isGrouping === this.isGrouping) {
-            // existing panels can be re-used
+        // panels show the values the theme resolves (e.g. font sizes), so a new theme needs fresh panels
+        if (reuse && chartType === this.chartType && isGrouping === this.isGrouping && themeName === this.themeName) {
             return;
         }
 
@@ -51,6 +53,7 @@ export class ChartPanelFeature extends BeanStub {
 
         this.chartType = chartType;
         this.isGrouping = isGrouping;
+        this.themeName = themeName;
     }
 
     private destroyPanels(): void {
