@@ -56,6 +56,7 @@ const { productName } = site;
 const { competitor, competitorFacts, beforeAfter } = content;
 const pageName = migrationPageName(competitor, productName);
 const competitorLogo = competitor.logo && site.resolveUrl(competitor.logo);
+const withFullStop = (text: string) => (/[.!?]$/.test(text.trim()) ? text.trim() : `${text.trim()}.`);
 ---
 
 <DecisionHero
@@ -78,14 +79,13 @@ const competitorLogo = competitor.logo && site.resolveUrl(competitor.logo);
 <DecisionSection id="short-answer" eyebrow={pageName} heading={COMPARISON_SECTIONS.shortAnswer}>
     <div class={styles.shortAnswer} set:html={renderMarkdocBlocksHtml(content.shortAnswer, site.framework)} />
     {competitorFacts && (
-        <dl class={styles.competitorFacts}>
-            <dt>
-                {competitor.name} {MIGRATION_SECTIONS.licence.toLowerCase()}
-            </dt>
-            <dd set:html={renderMarkdocHtml(competitorFacts.licence, site.framework)} />
-            <dt>{MIGRATION_SECTIONS.frameworks}</dt>
-            <dd set:html={renderMarkdocHtml(competitorFacts.frameworks, site.framework)} />
-        </dl>
+        <p
+            class:list={[styles.sectionNote, styles.competitorFacts]}
+            set:html={renderMarkdocHtml(
+                `${competitor.name}: ${withFullStop(competitorFacts.licence)} ${MIGRATION_SECTIONS.frameworks}: ${withFullStop(competitorFacts.frameworks)}`,
+                site.framework
+            )}
+        />
     )}
     {seeAlso.length > 0 && (
         <p class:list={[styles.sectionNote, styles.seeAlso]}>

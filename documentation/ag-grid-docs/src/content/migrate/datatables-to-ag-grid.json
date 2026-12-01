@@ -11,14 +11,15 @@
     "competitor": {
         "name": "DataTables",
         "slug": "datatables",
-        "url": "https://datatables.net/"
+        "url": "https://datatables.net/",
+        "logo": "/images/compare/logos/datatables.png"
     },
     "framework": "javascript",
     "hero": {
         "heading": "Migrate from DataTables to AG Grid",
         "subHeading": "How DataTables options and extensions map to AG Grid, which parts move across directly, and which AG Grid features need an Enterprise licence."
     },
-    "shortAnswer": "Most DataTables options have a direct AG Grid equivalent. `columns.data` becomes `field`, `columns.title` becomes `headerName`, `columns.render` becomes `valueFormatter` or `cellRenderer`, and the search box becomes the Quick Filter. Paging, CSV export, pinned columns, row selection, cell editing and virtual scrolling are all in AG Grid Community, which is free under the MIT licence. The main changes are that AG Grid renders into a div rather than enhancing a table, does not load data over Ajax for you, and does not draw a search box or buttons. Server-side processing maps to the Infinite Row Model (Community) or the Server-Side Row Model (Enterprise). Row grouping and Excel export need AG Grid Enterprise.",
+    "shortAnswer": "Most DataTables options have a direct AG Grid equivalent.\n\n- **Renamed:** `columns.data` becomes `field`, `columns.title` becomes `headerName`, `columns.render` becomes `valueFormatter` or `cellRenderer`, and the search box becomes the Quick Filter.\n- **Biggest change:** AG Grid renders into a div rather than enhancing a table, does not load data over Ajax for you, and does not draw a search box or buttons. Server-side processing maps to the Infinite Row Model, or the Server-Side Row Model in Enterprise.\n- **Free:** paging, CSV export, pinned columns, row selection, cell editing and virtual scrolling are in AG Grid Community (MIT).\n- **Enterprise:** row grouping and Excel export.",
     "competitorFacts": {
         "licence": "DataTables core and most extensions are MIT licensed. Editor, CardView, SearchPanes and StateRestore are DataTables Plus extensions under a commercial licence, licensed per developer (perpetual, with one year of updates) and activated with `DataTable.key()`.",
         "frameworks": "Plain JavaScript; dependency free since DataTables 3 (jQuery optional). Official React and Vue components. Styling integrations for Bootstrap 3, 4 and 5, Bulma, Foundation, Fomantic UI and jQuery UI."
@@ -465,7 +466,7 @@
         },
         "product": {
             "language": "js",
-            "code": "// AG Grid v36 (Community)\n// HTML: <input id=\"search\"> <button id=\"export\">CSV</button>\n//       <div id=\"employees\" style=\"height: 500px\"></div>\nimport { AllCommunityModule, ModuleRegistry, createGrid } from 'ag-grid-community';\n\nModuleRegistry.registerModules([AllCommunityModule]);\n\nconst gridOptions = {\n  columnDefs: [\n    { field: 'name', headerName: 'Name', pinned: 'left' },\n    { field: 'office', headerName: 'Office' },\n    {\n      field: 'salary',\n      headerName: 'Salary',\n      sort: 'desc',\n      valueFormatter: (p) => (p.value == null ? '' : '$' + p.value.toLocaleString())\n    }\n  ],\n  getRowId: (p) => String(p.data.id),\n  pagination: true,\n  paginationPageSize: 25,\n  paginationPageSizeSelector: [10, 25, 50, 100]\n};\n\nconst api = createGrid(document.querySelector('#employees'), gridOptions);\n\nfetch('/api/employees')\n  .then((res) => res.json())\n  .then((json) => api.setGridOption('rowData', json.data));\n\ndocument.querySelector('#search').addEventListener('input', (e) => {\n  api.setGridOption('quickFilterText', e.target.value);\n});\n\ndocument.querySelector('#export').addEventListener('click', () => {\n  api.exportDataAsCsv();\n});\n"
+            "code": "// AG Grid v36 (Community)\n// HTML: <input id=\"search\"> <button id=\"export\">CSV</button>\n//       <div id=\"employees\" style=\"height: 500px\"></div>\nimport { AllCommunityModule, ModuleRegistry, createGrid } from 'ag-grid-community';\n\nModuleRegistry.registerModules([AllCommunityModule]);\n\nconst gridOptions = {\n  columnDefs: [\n    { field: 'name', headerName: 'Name', pinned: 'left' },\n    { field: 'office', headerName: 'Office' },\n    {\n      field: 'salary',\n      headerName: 'Salary',\n      sort: 'desc',\n      valueFormatter: (p) => (p.value == null ? '' : '$' + p.value.toLocaleString())\n    }\n  ],\n  pagination: true,\n  paginationPageSize: 25,\n  paginationPageSizeSelector: [10, 25, 50, 100]\n};\n\nconst api = createGrid(document.querySelector('#employees'), gridOptions);\n\nfetch('/api/employees')\n  .then((res) => res.json())\n  .then((json) => api.setGridOption('rowData', json.data));\n\ndocument.querySelector('#search').addEventListener('input', (e) => {\n  api.setGridOption('quickFilterText', e.target.value);\n});\n\ndocument.querySelector('#export').addEventListener('click', () => {\n  api.exportDataAsCsv();\n});\n"
         }
     },
     "faq": [

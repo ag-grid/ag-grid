@@ -19,7 +19,7 @@
         "heading": "Migrate from MUI X Data Grid to AG Grid",
         "subHeading": "Install steps, a prop-by-prop API mapping and before-and-after code for moving a React app from MUI X Data Grid to AG Grid."
     },
-    "shortAnswer": "MUI X Data Grid and AG Grid are both configured with an array of rows and an array of column definitions, and `field` and `headerName` carry over unchanged. The main changes are that `rows` becomes `rowData`, `columns` becomes `columnDefs`, grid-level models for sorting, filtering, pinning and visibility become per-column properties, and `processRowUpdate` becomes the `onCellValueChanged` event. Column pinning, multi-column sorting and Ctrl- or Shift-click multi-row selection, which are in MUI X Pro, are in the free AG Grid Community edition.",
+    "shortAnswer": "Both grids take an array of rows and an array of column definitions, and `field` and `headerName` carry over unchanged.\n\n- **Renamed:** `rows` becomes `rowData`, `columns` becomes `columnDefs`, and `processRowUpdate` becomes the `onCellValueChanged` event.\n- **Biggest change:** grid-level models for sorting, filtering, pinning and visibility become per-column properties.\n- **Free:** column pinning, multi-column sorting and Ctrl- or Shift-click multi-row selection are in MUI X Pro, but free in AG Grid Community.",
     "steps": [
         {
             "title": "Install AG Grid",
@@ -541,6 +541,30 @@
             "claim": "MUI X Data Grid is installed as its own package, @mui/x-data-grid.",
             "sourceUrl": "https://mui.com/x/react-data-grid/quickstart/",
             "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "MUI X Data Grid has a free, MIT-licensed Community version and paid Pro, Premium and Enterprise plans.",
+            "sourceUrl": "https://mui.com/pricing/",
+            "checkedOn": "2026-11-11"
+        },
+        {
+            "claim": "MUI X Pro and Premium are sold per developer as an annual licence or a perpetual licence with 12 months of updates and support.",
+            "sourceUrl": "https://mui.com/pricing/",
+            "checkedOn": "2026-11-11"
+        },
+        {
+            "claim": "MUI X Data Grid is built exclusively for React.",
+            "sourceUrl": "https://mui.com/x/react-data-grid/",
+            "checkedOn": "2026-11-11"
+        },
+        {
+            "claim": "MUI X Data Grid has a peer dependency on Material UI (@mui/material).",
+            "sourceUrl": "https://mui.com/x/react-data-grid/quickstart/",
+            "checkedOn": "2026-11-11"
         }
-    ]
+    ],
+    "competitorFacts": {
+        "licence": "MIT for the free Data Grid. Pro and Premium features need a paid licence, sold per developer as an annual licence or a perpetual licence with 12 months of updates and support.",
+        "frameworks": "React only, with a peer dependency on Material UI (`@mui/material`)."
+    }
 }

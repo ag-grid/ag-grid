@@ -19,7 +19,7 @@
         "heading": "Migrate from jqGrid to AG Grid",
         "subHeading": "An option-by-option guide for moving a jqGrid table to AG Grid in plain JavaScript (v36), with no jQuery required. The mapping uses Guriddo jqGrid JS 5.9 option names, which free jqGrid 4.x shares for the core options."
     },
-    "shortAnswer": "jqGrid's core options map directly to AG Grid grid options. `colModel` becomes `columnDefs`, `name` and `label` become `field` and `headerName`, `sortname` and `sortorder` become `sort` on a column, `rowNum` and `rowList` become `paginationPageSize` and `paginationPageSizeSelector`, `filterToolbar` becomes floating filters, and frozen columns become pinned columns. The main changes: AG Grid does not use jQuery, it does not post edits for you (you save from events), and server paging uses a datasource that receives row offsets instead of `url` with `page` and `rows` parameters. Sorting, filtering, paging, cell and row editing, selection, pinning, footer rows and CSV export are free in AG Grid Community. Grouping, group summaries, tree data, sub-grids (master/detail) and Excel export need AG Grid Enterprise.",
+    "shortAnswer": "jqGrid's core options map directly to AG Grid grid options.\n\n- **Renamed:** `colModel` becomes `columnDefs`, `name` and `label` become `field` and `headerName`, `sortname` and `sortorder` become `sort` on a column, `rowNum` and `rowList` become `paginationPageSize` and `paginationPageSizeSelector`, `filterToolbar` becomes floating filters, and frozen columns become pinned columns.\n- **Biggest change:** AG Grid does not use jQuery or post edits for you (you save from events), and server paging uses a datasource that receives row offsets instead of `url` with `page` and `rows` parameters.\n- **Free:** sorting, filtering, paging, cell and row editing, selection, pinning, footer rows and CSV export are in AG Grid Community.\n- **Enterprise:** grouping, group summaries, tree data, sub-grids (master/detail) and Excel export.",
     "competitorFacts": {
         "licence": "There are three lines. jqGrid up to 4.7.0 (8 December 2014) was MIT/GPL; after that Tony Tomov's jqGrid became the commercial Guriddo jqGrid JS. Guriddo jqGrid JS is sold under commercial licences (Single Developer Standard or Subscription, Multi Developer, Enterprise and OEM) and is free for personal or school use under Creative Commons Attribution-Non-Commercial 3.0. free jqGrid is Oleg Kiriljuk's MIT/GPL fork of 4.7.0; its last release is 4.15.5 (npm, 13 August 2018) and its last GitHub commit is from 16 January 2019.",
         "frameworks": "jQuery plugin (jQuery 1.7 or later) styled with jQuery UI or Bootstrap 3, 4 or 5. Guriddo jqGrid JS 5.9.0 was released on 20 March 2026; the tonytomov/jqGrid GitHub repository had commits on 27 November 2026."
@@ -47,7 +47,7 @@
         },
         {
             "title": "Map frozen columns, footer, grouping, sub-grids and trees",
-            "body": "`frozen: true` becomes `pinned: 'left'`. A `footerrow` with `userData` becomes `pinnedBottomRowData`. `grouping` with `groupingView` becomes `rowGroup: true` and `aggFunc`; `subGrid` becomes `masterDetail`; `treeGrid` with the adjacency model becomes `treeData: true` with `treeDataParentIdField`. These three need AG Grid Enterprise."
+            "body": "`frozen: true` becomes `pinned: 'left'`. A `footerrow` with `userData` becomes `pinnedBottomRowData`. `grouping` with `groupingView` becomes `rowGroup: true` and `aggFunc`; `subGrid` becomes `masterDetail`; `treeGrid` with the adjacency model becomes `treeData: true` with `treeDataParentIdField`. Grouping, sub-grids and tree data need AG Grid Enterprise."
         },
         {
             "title": "Remove jqGrid and its CSS",
@@ -62,7 +62,7 @@
                 "docsUrl": "./getting-started/",
                 "competitor": {
                     "status": "yes",
-                    "plan": "Commercial licence",
+                    "plan": "Commercial",
                     "api": "`$('#grid').jqGrid({ ... })` on an empty `<table>` (plus a `<div>` for the pager)",
                     "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/user-guide/basic-grid/",
                     "checkedOn": "2026-11-30"
@@ -78,7 +78,7 @@
                 "docsUrl": "./installation/",
                 "competitor": {
                     "status": "yes",
-                    "plan": "Commercial licence",
+                    "plan": "Commercial",
                     "api": "jQuery 1.7 or later, plus a jQuery UI theme or Bootstrap CSS (`styleUI`)",
                     "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/",
                     "checkedOn": "2026-11-30"
@@ -94,7 +94,7 @@
                 "docsUrl": "./infinite-scrolling/",
                 "competitor": {
                     "status": "yes",
-                    "plan": "Commercial licence",
+                    "plan": "Commercial",
                     "api": "`url` + `datatype: 'json'` + `mtype`; server receives `page`, `rows`, `sidx`, `sord` and returns `{ total, page, records, rows }`",
                     "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/user-guide/basic-grid/",
                     "checkedOn": "2026-11-30"
@@ -110,7 +110,7 @@
                 "docsUrl": "./getting-started/",
                 "competitor": {
                     "status": "yes",
-                    "plan": "Commercial licence",
+                    "plan": "Commercial",
                     "api": "`loadonce: true` (first request from `url`, then `datatype` switches to `'local'`)",
                     "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/user-guide/basic-grid/",
                     "checkedOn": "2026-11-30"
@@ -126,7 +126,7 @@
                 "docsUrl": "./getting-started/",
                 "competitor": {
                     "status": "yes",
-                    "plan": "Commercial licence",
+                    "plan": "Commercial",
                     "api": "`datatype: 'local'` + `data: [...]`",
                     "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/user-guide/basic-grid/",
                     "checkedOn": "2026-11-30"
@@ -142,7 +142,7 @@
                 "docsUrl": "./column-definitions/",
                 "competitor": {
                     "status": "yes",
-                    "plan": "Commercial licence",
+                    "plan": "Commercial",
                     "api": "`colModel: [{ name, index, label }]` + `colNames` (to be deprecated in favour of `label`)",
                     "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/user-guide/basic-grid/",
                     "checkedOn": "2026-11-30"
@@ -158,7 +158,7 @@
                 "docsUrl": "./row-ids/",
                 "competitor": {
                     "status": "yes",
-                    "plan": "Commercial licence",
+                    "plan": "Commercial",
                     "api": "`colModel` `key: true` or the `id` in `jsonReader`",
                     "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/user-guide/basic-grid/",
                     "checkedOn": "2026-11-30"
@@ -174,7 +174,7 @@
                 "docsUrl": "./column-definitions/",
                 "competitor": {
                     "status": "yes",
-                    "plan": "Commercial licence",
+                    "plan": "Commercial",
                     "api": "`width` (default 150), `align`, `hidden`, `shrinkToFit` / `autowidth`",
                     "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/user-guide/basic-grid/",
                     "checkedOn": "2026-11-30"
@@ -190,7 +190,7 @@
                 "docsUrl": "./cell-data-types/",
                 "competitor": {
                     "status": "yes",
-                    "plan": "Commercial licence",
+                    "plan": "Commercial",
                     "api": "`formatter: 'number' | 'date' | 'currency'` or a custom function",
                     "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/user-guide/formatters/",
                     "checkedOn": "2026-11-30"
@@ -206,7 +206,7 @@
                 "docsUrl": "./row-sorting/",
                 "competitor": {
                     "status": "yes",
-                    "plan": "Commercial licence",
+                    "plan": "Commercial",
                     "api": "`sortname` + `sortorder` (`'asc' | 'desc'`); `multiSort: true` for several columns",
                     "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/user-guide/basic-grid/",
                     "checkedOn": "2026-11-30"
@@ -222,7 +222,7 @@
                 "docsUrl": "./row-pagination/",
                 "competitor": {
                     "status": "yes",
-                    "plan": "Commercial licence",
+                    "plan": "Commercial",
                     "api": "`rowNum` (default 20) + `rowList: [10, 20, 30]` + `pager: '#pager'` + `viewrecords`",
                     "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/user-guide/basic-grid/",
                     "checkedOn": "2026-11-30"
@@ -238,7 +238,7 @@
                 "docsUrl": "./floating-filters/",
                 "competitor": {
                     "status": "yes",
-                    "plan": "Commercial licence",
+                    "plan": "Commercial",
                     "api": "`$('#grid').jqGrid('filterToolbar', { searchOnEnter, defaultSearch })`",
                     "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/user-guide/searching/",
                     "checkedOn": "2026-11-30"
@@ -254,7 +254,7 @@
                 "docsUrl": "./cell-editing/",
                 "competitor": {
                     "status": "yes",
-                    "plan": "Commercial licence",
+                    "plan": "Commercial",
                     "api": "`cellEdit: true` + `cellsubmit: 'remote' | 'clientArray'` + `cellurl`; `colModel` `editable`, `edittype`",
                     "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/user-guide/editing/",
                     "checkedOn": "2026-11-30"
@@ -270,7 +270,7 @@
                 "docsUrl": "./cell-editing-full-row/",
                 "competitor": {
                     "status": "yes",
-                    "plan": "Commercial licence",
+                    "plan": "Commercial",
                     "api": "`editRow` / `saveRow`, `inlineNav`, `editurl`",
                     "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/user-guide/editing/",
                     "checkedOn": "2026-11-30"
@@ -286,7 +286,7 @@
                 "docsUrl": "./data-update-transactions/",
                 "competitor": {
                     "status": "yes",
-                    "plan": "Commercial licence",
+                    "plan": "Commercial",
                     "api": "`navGrid` with `editGridRow` (add, edit, delete, search, view dialogs)",
                     "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/user-guide/navigating/",
                     "checkedOn": "2026-11-30"
@@ -301,7 +301,7 @@
                 "docsUrl": "./row-selection/",
                 "competitor": {
                     "status": "yes",
-                    "plan": "Commercial licence",
+                    "plan": "Commercial",
                     "api": "`multiselect: true` (checkbox column) + `selarrrow`",
                     "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/user-guide/multiselect/",
                     "checkedOn": "2026-11-30"
@@ -317,7 +317,7 @@
                 "docsUrl": "./master-detail/",
                 "competitor": {
                     "status": "yes",
-                    "plan": "Commercial licence",
+                    "plan": "Commercial",
                     "api": "`subGrid: true` + `subGridUrl` / `subGridModel`, or `subGridRowExpanded(pID, id)` for custom content",
                     "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/user-guide/subgrid/",
                     "checkedOn": "2026-11-30"
@@ -333,7 +333,7 @@
                 "docsUrl": "./column-pinning/",
                 "competitor": {
                     "status": "yes",
-                    "plan": "Commercial licence",
+                    "plan": "Commercial",
                     "api": "`colModel` `frozen: true` + `$('#grid').jqGrid('setFrozenColumns')`",
                     "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/user-guide/frozencols/",
                     "checkedOn": "2026-11-30"
@@ -349,7 +349,7 @@
                 "docsUrl": "./grouping/",
                 "competitor": {
                     "status": "yes",
-                    "plan": "Commercial licence",
+                    "plan": "Commercial",
                     "api": "`grouping: true` + `groupingView: { groupField, groupColumnShow, groupText, groupCollapse }`",
                     "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/user-guide/grouping/",
                     "checkedOn": "2026-11-30"
@@ -365,7 +365,7 @@
                 "docsUrl": "./aggregation/",
                 "competitor": {
                     "status": "yes",
-                    "plan": "Commercial licence",
+                    "plan": "Commercial",
                     "api": "`groupingView.groupSummary` + `colModel` `summaryType` (`'sum'`, `'count'`, `'avg'`, `'min'`, `'max'`)",
                     "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/user-guide/grouping/",
                     "checkedOn": "2026-11-30"
@@ -381,7 +381,7 @@
                 "docsUrl": "./tree-data-self-referential/",
                 "competitor": {
                     "status": "yes",
-                    "plan": "Commercial licence",
+                    "plan": "Commercial",
                     "api": "`treeGrid: true` + `treeGridModel: 'adjacency' | 'nested'` + `treeReader` + `ExpandColumn`",
                     "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/user-guide/treegrid/",
                     "checkedOn": "2026-11-30"
@@ -397,7 +397,7 @@
                 "docsUrl": "./row-pinning/",
                 "competitor": {
                     "status": "yes",
-                    "plan": "Commercial licence",
+                    "plan": "Commercial",
                     "api": "`footerrow: true` + `userData` with `userDataOnFooter`, or the `footerData` method",
                     "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/user-guide/basic-grid/",
                     "checkedOn": "2026-11-30"
@@ -413,7 +413,7 @@
                 "docsUrl": "./dom-virtualisation/",
                 "competitor": {
                     "status": "yes",
-                    "plan": "Commercial licence",
+                    "plan": "Commercial",
                     "api": "`scroll: true` or `1` (virtual scrolling, pager disabled)",
                     "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/user-guide/basic-grid/",
                     "checkedOn": "2026-11-30"
@@ -429,7 +429,7 @@
                 "docsUrl": "./csv-export/",
                 "competitor": {
                     "status": "yes",
-                    "plan": "Commercial licence",
+                    "plan": "Commercial",
                     "api": "`exportToExcel` (needs JSZip), `exportToCsv`, `exportToPdf`",
                     "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/user-guide/exporting/",
                     "checkedOn": "2026-11-30"
@@ -445,7 +445,7 @@
                 "docsUrl": "./themes/",
                 "competitor": {
                     "status": "yes",
-                    "plan": "Commercial licence",
+                    "plan": "Commercial",
                     "api": "`styleUI: 'jQueryUI' | 'Bootstrap' | 'Bootstrap4' | 'Bootstrap5'` + `iconSet`",
                     "sourceUrl": "https://www.guriddo.net/documentation/guriddo/javascript/",
                     "checkedOn": "2026-11-30"
@@ -461,7 +461,7 @@
     "beforeAfter": {
         "competitor": {
             "language": "html",
-            "code": "<table id=\"grid\"></table>\n<div id=\"pager\"></div>\n<script>\n  $('#grid').jqGrid({\n    url: '/api/orders',\n    datatype: 'json',\n    mtype: 'GET',\n    colModel: [\n      { name: 'id', label: 'Order', key: true, width: 90, frozen: true },\n      { name: 'customer', label: 'Customer', width: 200, editable: true },\n      { name: 'orderDate', label: 'Date', width: 120, formatter: 'date' },\n      { name: 'amount', label: 'Amount', width: 120, align: 'right', formatter: 'number', editable: true }\n    ],\n    sortname: 'orderDate',\n    sortorder: 'desc',\n    rowNum: 20,\n    rowList: [20, 50, 100],\n    pager: '#pager',\n    viewrecords: true,\n    loadonce: true,\n    cellEdit: true,\n    cellsubmit: 'remote',\n    cellurl: '/api/orders/cell',\n    height: 400\n  });\n  $('#grid').jqGrid('filterToolbar', { searchOnEnter: false });\n  $('#grid').jqGrid('setFrozenColumns');\n</script>\n"
+            "code": "<table id=\"grid\"></table>\n<div id=\"pager\"></div>\n<script>\n  $('#grid').jqGrid({\n    url: '/api/orders',\n    datatype: 'json',\n    mtype: 'GET',\n    colModel: [\n      { name: 'id', label: 'Order', key: true, width: 90, frozen: true },\n      { name: 'customer', label: 'Customer', width: 200, editable: true },\n      { name: 'orderDate', label: 'Date', width: 120, formatter: 'date' },\n      { name: 'amount', label: 'Amount', width: 120, align: 'right', formatter: 'number', editable: true }\n    ],\n    sortname: 'orderDate',\n    sortorder: 'desc',\n    rowNum: 20,\n    rowList: [20, 50, 100],\n    pager: '#pager',\n    viewrecords: true,\n    loadonce: true,\n    cellEdit: true,\n    cellsubmit: 'remote',\n    cellurl: '/api/orders/cell',\n    height: 400,\n    shrinkToFit: false,\n    autowidth: true\n  });\n  $('#grid').jqGrid('filterToolbar', { searchOnEnter: false });\n  $('#grid').jqGrid('setFrozenColumns');\n</script>\n"
         },
         "product": {
             "language": "js",

@@ -18,11 +18,11 @@
     "framework": "react",
     "hero": {
         "heading": "Migrate from Handsontable to AG Grid",
-        "subHeading": "A mapping of Handsontable React wrapper (v19) options to AG Grid React (v36), with the AG Grid edition each feature needs."
+        "subHeading": "A mapping of Handsontable React wrapper (v18.1) options to AG Grid React (v36), with the AG Grid edition each feature needs."
     },
-    "shortAnswer": "Most Handsontable options have a direct AG Grid equivalent. `data` becomes `rowData`, `columns[].data` becomes `field`, `colHeaders` becomes `headerName`, `fixedColumnsStart` becomes `pinned: 'left'`, and `afterChange` becomes `onCellValueChanged`. Sorting, column filters, CSV export, custom renderers and editors, and the select editor are in free AG Grid Community (MIT). Tree data (Handsontable nested rows), clipboard, Excel export, the Set Filter, the column menu and formulas need AG Grid Enterprise. The main change is formulas: Handsontable uses HyperFormula with about 400 functions, while AG Grid Enterprise documents 17 built-in functions plus custom functions. AG Grid cells are read-only until you set `editable`.",
+    "shortAnswer": "Most Handsontable options have a direct AG Grid equivalent.\n\n- **Renamed:** `data` becomes `rowData`, `columns[].data` becomes `field`, `colHeaders` becomes `headerName`, `fixedColumnsStart` becomes `pinned: 'left'`, and `afterChange` becomes `onCellValueChanged`. AG Grid cells are read-only until you set `editable`.\n- **Biggest change:** formulas. Handsontable uses HyperFormula, with about 400 functions; AG Grid Enterprise documents 17 built-in functions plus custom functions.\n- **Free:** sorting, column filters, CSV export, custom renderers and editors, and the select editor are in AG Grid Community (MIT).\n- **Enterprise:** tree data (Handsontable's nested rows), clipboard, Excel export, the Set Filter, the column menu and formulas.",
     "competitorFacts": {
-        "licence": "Proprietary. Evaluation uses a trial key, non-commercial projects such as teaching or academic research can apply for a free licence, and production use connected with commercial activity needs a commercial licence. The commercial licence includes every grid feature; HyperFormula, the formula engine, is licensed separately",
+        "licence": "Proprietary. The `non-commercial-and-evaluation` key covers non-commercial use and evaluation; production use connected with commercial activity needs a commercial licence. The commercial licence includes every grid feature; HyperFormula, the formula engine, is licensed separately",
         "frameworks": "JavaScript, React (`@handsontable/react-wrapper`), Angular and Vue 3"
     },
     "steps": [
@@ -63,10 +63,10 @@
                 "docsUrl": "./installation/",
                 "competitor": {
                     "status": "yes",
-                    "plan": "Commercial licence",
+                    "plan": "Commercial",
                     "api": "`<HotTable>` from `@handsontable/react-wrapper`",
-                    "sourceUrl": "https://handsontable.com/docs/react-data-grid/installation/",
-                    "checkedOn": "2026-11-30"
+                    "sourceUrl": "https://handsontable.com/docs/18.1/react-data-grid/installation/",
+                    "checkedOn": "2026-12-01"
                 },
                 "product": {
                     "status": "yes",
@@ -79,10 +79,10 @@
                 "docsUrl": "./installation/",
                 "competitor": {
                     "status": "yes",
-                    "plan": "Commercial licence",
+                    "plan": "Commercial",
                     "api": "`registerAllModules()` from `handsontable/registry`",
-                    "sourceUrl": "https://handsontable.com/docs/react-data-grid/installation/",
-                    "checkedOn": "2026-11-30"
+                    "sourceUrl": "https://handsontable.com/docs/18.1/react-data-grid/installation/",
+                    "checkedOn": "2026-12-01"
                 },
                 "product": {
                     "status": "yes",
@@ -95,10 +95,10 @@
                 "docsUrl": "./getting-started/",
                 "competitor": {
                     "status": "yes",
-                    "plan": "Commercial licence",
+                    "plan": "Commercial",
                     "api": "`data`",
-                    "sourceUrl": "https://handsontable.com/docs/react-data-grid/binding-to-data/",
-                    "checkedOn": "2026-11-30"
+                    "sourceUrl": "https://handsontable.com/docs/18.1/react-data-grid/binding-to-data/",
+                    "checkedOn": "2026-12-01"
                 },
                 "product": {
                     "status": "yes",
@@ -111,10 +111,10 @@
                 "docsUrl": "./column-definitions/",
                 "competitor": {
                     "status": "yes",
-                    "plan": "Commercial licence",
+                    "plan": "Commercial",
                     "api": "`columns` (array) or `<HotColumn>` children",
-                    "sourceUrl": "https://handsontable.com/docs/react-data-grid/hot-column/",
-                    "checkedOn": "2026-11-30"
+                    "sourceUrl": "https://handsontable.com/docs/18.1/react-data-grid/hot-column/",
+                    "checkedOn": "2026-12-01"
                 },
                 "product": {
                     "status": "yes",
@@ -127,10 +127,10 @@
                 "docsUrl": "./column-definitions/",
                 "competitor": {
                     "status": "yes",
-                    "plan": "Commercial licence",
+                    "plan": "Commercial",
                     "api": "`columns[].data` (for example `data: 'name.first'`)",
-                    "sourceUrl": "https://handsontable.com/docs/react-data-grid/binding-to-data/",
-                    "checkedOn": "2026-11-30"
+                    "sourceUrl": "https://handsontable.com/docs/18.1/react-data-grid/binding-to-data/",
+                    "checkedOn": "2026-12-01"
                 },
                 "product": {
                     "status": "yes",
@@ -143,10 +143,10 @@
                 "docsUrl": "./column-definitions/",
                 "competitor": {
                     "status": "yes",
-                    "plan": "Commercial licence",
+                    "plan": "Commercial",
                     "api": "`colHeaders` (`true`, array or function) and `columns[].title`",
-                    "sourceUrl": "https://handsontable.com/docs/react-data-grid/column-header/",
-                    "checkedOn": "2026-11-30"
+                    "sourceUrl": "https://handsontable.com/docs/18.1/react-data-grid/column-header/",
+                    "checkedOn": "2026-12-01"
                 },
                 "product": {
                     "status": "yes",
@@ -159,10 +159,10 @@
                 "docsUrl": "./cell-data-types/",
                 "competitor": {
                     "status": "yes",
-                    "plan": "Commercial licence",
+                    "plan": "Commercial",
                     "api": "`type: 'text' | 'numeric' | 'date' | 'intl-date' | 'checkbox' | 'dropdown' | 'autocomplete' | 'password' | 'time'`, among others",
-                    "sourceUrl": "https://handsontable.com/docs/react-data-grid/cell-type/",
-                    "checkedOn": "2026-11-30"
+                    "sourceUrl": "https://handsontable.com/docs/18.1/react-data-grid/cell-type/",
+                    "checkedOn": "2026-12-01"
                 },
                 "product": {
                     "status": "yes",
@@ -175,10 +175,10 @@
                 "docsUrl": "./cell-data-types/",
                 "competitor": {
                     "status": "yes",
-                    "plan": "Commercial licence",
+                    "plan": "Commercial",
                     "api": "`type: 'numeric'` with `numericFormat`",
-                    "sourceUrl": "https://handsontable.com/docs/react-data-grid/numeric-cell-type/",
-                    "checkedOn": "2026-11-30"
+                    "sourceUrl": "https://handsontable.com/docs/18.1/react-data-grid/numeric-cell-type/",
+                    "checkedOn": "2026-12-01"
                 },
                 "product": {
                     "status": "yes",
@@ -191,10 +191,10 @@
                 "docsUrl": "./provided-cell-editors-select/",
                 "competitor": {
                     "status": "yes",
-                    "plan": "Commercial licence",
+                    "plan": "Commercial",
                     "api": "`type: 'dropdown'`, `source: [...]`",
-                    "sourceUrl": "https://handsontable.com/docs/react-data-grid/dropdown-cell-type/",
-                    "checkedOn": "2026-11-30"
+                    "sourceUrl": "https://handsontable.com/docs/18.1/react-data-grid/dropdown-cell-type/",
+                    "checkedOn": "2026-12-01"
                 },
                 "product": {
                     "status": "yes",
@@ -207,10 +207,10 @@
                 "docsUrl": "./cell-editors/",
                 "competitor": {
                     "status": "yes",
-                    "plan": "Commercial licence",
+                    "plan": "Commercial",
                     "api": "`editor` prop with a component using the `useHotEditor` hook (or a class extending a built-in editor)",
-                    "sourceUrl": "https://handsontable.com/docs/react-data-grid/cell-editor/",
-                    "checkedOn": "2026-11-30"
+                    "sourceUrl": "https://handsontable.com/docs/18.1/react-data-grid/cell-editor/",
+                    "checkedOn": "2026-12-01"
                 },
                 "product": {
                     "status": "yes",
@@ -223,10 +223,10 @@
                 "docsUrl": "./component-cell-renderer/",
                 "competitor": {
                     "status": "yes",
-                    "plan": "Commercial licence",
+                    "plan": "Commercial",
                     "api": "`renderer` prop on `HotTable` or `HotColumn` (React component), or `hotRenderer` function",
-                    "sourceUrl": "https://handsontable.com/docs/react-data-grid/cell-renderer/",
-                    "checkedOn": "2026-11-30"
+                    "sourceUrl": "https://handsontable.com/docs/18.1/react-data-grid/cell-renderer/",
+                    "checkedOn": "2026-12-01"
                 },
                 "product": {
                     "status": "yes",
@@ -239,10 +239,10 @@
                 "docsUrl": "./cell-editing/",
                 "competitor": {
                     "status": "yes",
-                    "plan": "Commercial licence",
+                    "plan": "Commercial",
                     "api": "`readOnly` (grid, column or cell)",
-                    "sourceUrl": "https://handsontable.com/docs/react-data-grid/read-only-cells/",
-                    "checkedOn": "2026-11-30"
+                    "sourceUrl": "https://handsontable.com/docs/18.1/react-data-grid/read-only-cells/",
+                    "checkedOn": "2026-12-01"
                 },
                 "product": {
                     "status": "yes",
@@ -255,10 +255,10 @@
                 "docsUrl": "./cell-editing/",
                 "competitor": {
                     "status": "yes",
-                    "plan": "Commercial licence",
+                    "plan": "Commercial",
                     "api": "`afterChange={(changes, source) => ...}` where `changes` is `[row, prop, oldValue, newValue][]`",
-                    "sourceUrl": "https://handsontable.com/docs/react-data-grid/api/hooks/",
-                    "checkedOn": "2026-11-30"
+                    "sourceUrl": "https://handsontable.com/docs/18.1/react-data-grid/api/hooks/",
+                    "checkedOn": "2026-12-01"
                 },
                 "product": {
                     "status": "yes",
@@ -271,10 +271,10 @@
                 "docsUrl": "./column-pinning/",
                 "competitor": {
                     "status": "yes",
-                    "plan": "Commercial licence",
+                    "plan": "Commercial",
                     "api": "`fixedColumnsStart={n}`; `manualColumnFreeze` for user freezing",
-                    "sourceUrl": "https://handsontable.com/docs/react-data-grid/column-freezing/",
-                    "checkedOn": "2026-11-30"
+                    "sourceUrl": "https://handsontable.com/docs/18.1/react-data-grid/column-freezing/",
+                    "checkedOn": "2026-12-01"
                 },
                 "product": {
                     "status": "yes",
@@ -287,10 +287,10 @@
                 "docsUrl": "./filtering/",
                 "competitor": {
                     "status": "yes",
-                    "plan": "Commercial licence",
+                    "plan": "Commercial",
                     "api": "`filters={true}` plus `dropdownMenu={true}` (`filter_by_condition`, `filter_by_value`)",
-                    "sourceUrl": "https://handsontable.com/docs/react-data-grid/column-filter/",
-                    "checkedOn": "2026-11-30"
+                    "sourceUrl": "https://handsontable.com/docs/18.1/react-data-grid/column-filter/",
+                    "checkedOn": "2026-12-01"
                 },
                 "product": {
                     "status": "yes",
@@ -303,10 +303,10 @@
                 "docsUrl": "./column-menu/",
                 "competitor": {
                     "status": "yes",
-                    "plan": "Commercial licence",
+                    "plan": "Commercial",
                     "api": "`dropdownMenu`",
-                    "sourceUrl": "https://handsontable.com/docs/react-data-grid/column-filter/",
-                    "checkedOn": "2026-11-30"
+                    "sourceUrl": "https://handsontable.com/docs/18.1/react-data-grid/column-filter/",
+                    "checkedOn": "2026-12-01"
                 },
                 "product": {
                     "status": "yes",
@@ -319,10 +319,10 @@
                 "docsUrl": "./row-sorting/",
                 "competitor": {
                     "status": "yes",
-                    "plan": "Commercial licence",
+                    "plan": "Commercial",
                     "api": "`columnSorting={true}`; `initialConfig { column, sortOrder }`",
-                    "sourceUrl": "https://handsontable.com/docs/react-data-grid/rows-sorting/",
-                    "checkedOn": "2026-11-30"
+                    "sourceUrl": "https://handsontable.com/docs/18.1/react-data-grid/rows-sorting/",
+                    "checkedOn": "2026-12-01"
                 },
                 "product": {
                     "status": "yes",
@@ -335,10 +335,10 @@
                 "docsUrl": "./row-sorting/",
                 "competitor": {
                     "status": "yes",
-                    "plan": "Commercial licence",
+                    "plan": "Commercial",
                     "api": "`multiColumnSorting={true}` (Ctrl/Cmd + click)",
-                    "sourceUrl": "https://handsontable.com/docs/react-data-grid/rows-sorting/",
-                    "checkedOn": "2026-11-30"
+                    "sourceUrl": "https://handsontable.com/docs/18.1/react-data-grid/rows-sorting/",
+                    "checkedOn": "2026-12-01"
                 },
                 "product": {
                     "status": "yes",
@@ -351,10 +351,10 @@
                 "docsUrl": "./tree-data-nesting/",
                 "competitor": {
                     "status": "yes",
-                    "plan": "Commercial licence",
+                    "plan": "Commercial",
                     "api": "`nestedRows={true}` with `__children` arrays in the data",
-                    "sourceUrl": "https://handsontable.com/docs/react-data-grid/row-parent-child/",
-                    "checkedOn": "2026-11-30"
+                    "sourceUrl": "https://handsontable.com/docs/18.1/react-data-grid/row-parent-child/",
+                    "checkedOn": "2026-12-01"
                 },
                 "product": {
                     "status": "yes",
@@ -367,10 +367,10 @@
                 "docsUrl": "./clipboard/",
                 "competitor": {
                     "status": "yes",
-                    "plan": "Commercial licence",
+                    "plan": "Commercial",
                     "api": "`copyPaste` (CopyPaste plugin)",
-                    "sourceUrl": "https://handsontable.com/docs/react-data-grid/basic-clipboard/",
-                    "checkedOn": "2026-11-30"
+                    "sourceUrl": "https://handsontable.com/docs/18.1/react-data-grid/basic-clipboard/",
+                    "checkedOn": "2026-12-01"
                 },
                 "product": {
                     "status": "yes",
@@ -383,10 +383,10 @@
                 "docsUrl": "./csv-export/",
                 "competitor": {
                     "status": "yes",
-                    "plan": "Commercial licence",
+                    "plan": "Commercial",
                     "api": "`exportFile` plugin: `getPlugin('exportFile').downloadFile('csv', {...})`",
-                    "sourceUrl": "https://handsontable.com/docs/react-data-grid/export-to-csv/",
-                    "checkedOn": "2026-11-30"
+                    "sourceUrl": "https://handsontable.com/docs/18.1/react-data-grid/export-to-csv/",
+                    "checkedOn": "2026-12-01"
                 },
                 "product": {
                     "status": "yes",
@@ -399,10 +399,10 @@
                 "docsUrl": "./excel-export/",
                 "competitor": {
                     "status": "yes",
-                    "plan": "Commercial licence",
-                    "api": "`exportFile` plugin: `getPlugin('exportFile').downloadFileAsync('xlsx', {...})`, with a built-in XLSX engine (ExcelJS optional)",
-                    "sourceUrl": "https://handsontable.com/docs/react-data-grid/export-to-excel/",
-                    "checkedOn": "2026-11-30"
+                    "plan": "Commercial",
+                    "api": "`exportFile` plugin: `getPlugin('exportFile').downloadFileAsync('xlsx', {...})`, with ExcelJS installed as a peer dependency",
+                    "sourceUrl": "https://handsontable.com/docs/18.1/react-data-grid/export-to-excel/",
+                    "checkedOn": "2026-12-01"
                 },
                 "product": {
                     "status": "yes",
@@ -415,10 +415,10 @@
                 "docsUrl": "./formulas/",
                 "competitor": {
                     "status": "yes",
-                    "plan": "Commercial licence",
+                    "plan": "Commercial",
                     "api": "`formulas={{ engine: HyperFormula }}` (HyperFormula, about 400 functions, installed and licensed separately)",
-                    "sourceUrl": "https://handsontable.com/docs/react-data-grid/formula-calculation/",
-                    "checkedOn": "2026-11-30"
+                    "sourceUrl": "https://handsontable.com/docs/18.1/react-data-grid/formula-calculation/",
+                    "checkedOn": "2026-12-01"
                 },
                 "product": {
                     "status": "yes",
@@ -431,10 +431,10 @@
                 "docsUrl": "./license-install/",
                 "competitor": {
                     "status": "yes",
-                    "plan": "Commercial licence",
-                    "api": "`licenseKey` prop (a trial, non-commercial or commercial key)",
-                    "sourceUrl": "https://handsontable.com/docs/react-data-grid/license-key/",
-                    "checkedOn": "2026-11-30"
+                    "plan": "Commercial",
+                    "api": "`licenseKey` prop (`'non-commercial-and-evaluation'` or a commercial key)",
+                    "sourceUrl": "https://handsontable.com/docs/18.1/react-data-grid/license-key/",
+                    "checkedOn": "2026-12-01"
                 },
                 "product": {
                     "status": "yes",
@@ -447,10 +447,10 @@
                 "docsUrl": "./themes/",
                 "competitor": {
                     "status": "yes",
-                    "plan": "Commercial licence",
+                    "plan": "Commercial",
                     "api": "`theme={mainTheme}` from `handsontable/themes` (main, horizon, classic), or CSS theme files",
-                    "sourceUrl": "https://handsontable.com/docs/react-data-grid/themes/",
-                    "checkedOn": "2026-11-30"
+                    "sourceUrl": "https://handsontable.com/docs/18.1/react-data-grid/themes/",
+                    "checkedOn": "2026-12-01"
                 },
                 "product": {
                     "status": "yes",
@@ -473,7 +473,7 @@
     "faq": [
         {
             "question": "Is Handsontable free to use?",
-            "answer": "Only for non-commercial projects, and only with a key from Handsontable. Since Handsontable 19.0, the shared `non-commercial-and-evaluation` key no longer works: non-commercial projects such as teaching or academic research can apply for a free licence, evaluation uses a trial key, and a project connected with commercial activity needs a commercial licence. AG Grid Community is MIT licensed and free for commercial production use."
+            "answer": "Only for non-commercial use and evaluation, with the `non-commercial-and-evaluation` key. Production use connected with commercial activity needs a commercial licence. AG Grid Community is MIT licensed and free for commercial production use."
         },
         {
             "question": "What are the key differences between AG Grid and Handsontable?",
@@ -499,28 +499,28 @@
     "proseClaims": [
         {
             "claim": "Handsontable is not open source: the last version released under the MIT licence was 6.2.2, on 19 December 2018.",
-            "sourceUrl": "https://handsontable.com/docs/react-data-grid/software-license/",
-            "checkedOn": "2026-11-30"
+            "sourceUrl": "https://handsontable.com/docs/18.1/react-data-grid/software-license/",
+            "checkedOn": "2026-12-01"
         },
         {
-            "claim": "Handsontable offers a free trial for evaluation, a free licence for non-commercial projects on application, and a commercial licence; a project connected with commercial activity needs a commercial licence.",
-            "sourceUrl": "https://handsontable.com/docs/react-data-grid/software-license/",
-            "checkedOn": "2026-11-30"
+            "claim": "Handsontable's Non-Commercial License allows non-commercial use such as research, private study and evaluation; commercial use is limited to evaluation, development and testing, and production use needs a commercial licence.",
+            "sourceUrl": "https://handsontable.com/docs/18.1/react-data-grid/software-license/",
+            "checkedOn": "2026-12-01"
         },
         {
             "claim": "Handsontable is available for JavaScript, Angular and Vue 3, as well as React.",
-            "sourceUrl": "https://handsontable.com/docs/javascript-data-grid/",
-            "checkedOn": "2026-11-30"
+            "sourceUrl": "https://handsontable.com/docs/18.1/javascript-data-grid/",
+            "checkedOn": "2026-12-01"
         },
         {
             "claim": "Handsontable's React component comes from the @handsontable/react-wrapper package.",
-            "sourceUrl": "https://handsontable.com/docs/react-data-grid/installation/",
-            "checkedOn": "2026-11-30"
+            "sourceUrl": "https://handsontable.com/docs/18.1/react-data-grid/installation/",
+            "checkedOn": "2026-12-01"
         },
         {
-            "claim": "The current Handsontable React wrapper is version 19 (@handsontable/react-wrapper 19.0.0, released 26 November 2026).",
-            "sourceUrl": "https://www.npmjs.com/package/@handsontable/react-wrapper",
-            "checkedOn": "2026-11-30"
+            "claim": "Handsontable 18.1's React wrapper is @handsontable/react-wrapper 18.1.x; the latest 18.1 release is 18.1.3.",
+            "sourceUrl": "https://www.npmjs.com/package/@handsontable/react-wrapper?activeTab=versions",
+            "checkedOn": "2026-12-01"
         },
         {
             "claim": "Handsontable is a JavaScript data grid that looks and feels like a spreadsheet.",
@@ -529,13 +529,13 @@
         },
         {
             "claim": "Handsontable registers all its modules with registerAllModules() from handsontable/registry.",
-            "sourceUrl": "https://handsontable.com/docs/react-data-grid/installation/",
-            "checkedOn": "2026-11-30"
+            "sourceUrl": "https://handsontable.com/docs/18.1/react-data-grid/installation/",
+            "checkedOn": "2026-12-01"
         },
         {
             "claim": "Handsontable's Formulas plugin runs on HyperFormula, which supports about 400 built-in functions.",
-            "sourceUrl": "https://handsontable.com/docs/react-data-grid/formula-calculation/",
-            "checkedOn": "2026-11-30"
+            "sourceUrl": "https://handsontable.com/docs/18.1/react-data-grid/formula-calculation/",
+            "checkedOn": "2026-12-01"
         },
         {
             "claim": "HyperFormula is a separate package that is installed and licensed separately from Handsontable DataGrid.",
@@ -548,49 +548,54 @@
             "checkedOn": "2026-11-30"
         },
         {
-            "claim": "Since Handsontable 19.0, the non-commercial-and-evaluation key no longer works; non-commercial projects such as teaching or academic research may apply for a free licence, evaluation uses a trial key, and a project connected with commercial activity needs a commercial licence.",
-            "sourceUrl": "https://handsontable.com/docs/react-data-grid/license-key/",
-            "checkedOn": "2026-11-30"
+            "claim": "In Handsontable 18.1, non-commercial use, such as teaching, academic research, evaluation, testing and experimentation, passes the 'non-commercial-and-evaluation' licence key.",
+            "sourceUrl": "https://handsontable.com/docs/18.1/react-data-grid/license-key/",
+            "checkedOn": "2026-12-01"
         },
         {
             "claim": "Handsontable cells are editable unless readOnly is set on the cell, column or grid.",
-            "sourceUrl": "https://handsontable.com/docs/react-data-grid/read-only-cells/",
-            "checkedOn": "2026-11-30"
+            "sourceUrl": "https://handsontable.com/docs/18.1/react-data-grid/read-only-cells/",
+            "checkedOn": "2026-12-01"
         },
         {
             "claim": "Returning false from Handsontable's beforeChange hook rejects the change.",
-            "sourceUrl": "https://handsontable.com/docs/react-data-grid/events-and-hooks/",
-            "checkedOn": "2026-11-30"
+            "sourceUrl": "https://handsontable.com/docs/18.1/react-data-grid/events-and-hooks/",
+            "checkedOn": "2026-12-01"
         },
         {
             "claim": "Handsontable fixedColumnsStart freezes columns at initialisation.",
-            "sourceUrl": "https://handsontable.com/docs/react-data-grid/column-freezing/",
-            "checkedOn": "2026-11-30"
+            "sourceUrl": "https://handsontable.com/docs/18.1/react-data-grid/column-freezing/",
+            "checkedOn": "2026-12-01"
         },
         {
             "claim": "Handsontable column filters are enabled with filters plus dropdownMenu.",
-            "sourceUrl": "https://handsontable.com/docs/react-data-grid/column-filter/",
-            "checkedOn": "2026-11-30"
+            "sourceUrl": "https://handsontable.com/docs/18.1/react-data-grid/column-filter/",
+            "checkedOn": "2026-12-01"
         },
         {
             "claim": "Handsontable nested rows (nestedRows: true) read child rows from __children arrays in the data.",
-            "sourceUrl": "https://handsontable.com/docs/react-data-grid/row-parent-child/",
-            "checkedOn": "2026-11-30"
+            "sourceUrl": "https://handsontable.com/docs/18.1/react-data-grid/row-parent-child/",
+            "checkedOn": "2026-12-01"
         },
         {
             "claim": "Handsontable's dropdown cell type takes its options from source.",
-            "sourceUrl": "https://handsontable.com/docs/react-data-grid/dropdown-cell-type/",
-            "checkedOn": "2026-11-30"
+            "sourceUrl": "https://handsontable.com/docs/18.1/react-data-grid/dropdown-cell-type/",
+            "checkedOn": "2026-12-01"
         },
         {
             "claim": "Handsontable's afterChange hook receives (changes, source); changes is null when the source is 'loadData'.",
-            "sourceUrl": "https://handsontable.com/docs/react-data-grid/api/hooks/",
-            "checkedOn": "2026-11-30"
+            "sourceUrl": "https://handsontable.com/docs/18.1/react-data-grid/api/hooks/",
+            "checkedOn": "2026-12-01"
         },
         {
             "claim": "Handsontable's Theme API passes a theme object such as mainTheme from handsontable/themes to the theme prop.",
-            "sourceUrl": "https://handsontable.com/docs/react-data-grid/themes/",
-            "checkedOn": "2026-11-30"
+            "sourceUrl": "https://handsontable.com/docs/18.1/react-data-grid/themes/",
+            "checkedOn": "2026-12-01"
+        },
+        {
+            "claim": "Handsontable 18.1 exports to Excel through the ExportFile plugin with ExcelJS, which must be installed as a peer dependency.",
+            "sourceUrl": "https://handsontable.com/docs/18.1/react-data-grid/export-to-excel/",
+            "checkedOn": "2026-12-01"
         }
     ]
 }

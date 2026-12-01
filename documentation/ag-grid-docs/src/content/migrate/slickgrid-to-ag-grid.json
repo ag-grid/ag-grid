@@ -19,7 +19,7 @@
         "heading": "Migrate from SlickGrid to AG Grid",
         "subHeading": "How the SlickGrid constructor, column definitions, DataView and plugins map to AG Grid, and which AG Grid features need an Enterprise licence."
     },
-    "shortAnswer": "SlickGrid columns map closely to AG Grid: `field` stays `field`, `name` becomes `headerName`, `formatter` becomes `valueFormatter` or `cellRenderer`, and `editor` becomes `cellEditor`. The largest change is the DataView. AG Grid sorts, filters, pages and updates rows itself, so `setItems` becomes `rowData`, `beginUpdate` and `endUpdate` become `applyTransaction`, `setFilter` becomes an external filter or the Quick Filter, and the `onSort` and `onRowsChanged` wiring is deleted. `frozenColumn` (the `pinning` option in SlickGrid 6) becomes `pinned` on each column, `onCellChange` becomes `onCellValueChanged`, and the checkbox column is a `rowSelection` setting. All of that is in AG Grid Community (MIT). Grouping with aggregation, cell range selection and clipboard need AG Grid Enterprise.",
+    "shortAnswer": "SlickGrid columns map closely to AG Grid.\n\n- **Renamed:** `field` stays `field`, `name` becomes `headerName`, `formatter` becomes `valueFormatter` or `cellRenderer`, `editor` becomes `cellEditor`, `frozenColumn` (the `pinning` option in SlickGrid 6) becomes `pinned` on each column, and `onCellChange` becomes `onCellValueChanged`.\n- **Biggest change:** the DataView. AG Grid sorts, filters, pages and updates rows itself, so `setItems` becomes `rowData`, `beginUpdate` and `endUpdate` become `applyTransaction`, `setFilter` becomes an external filter or the Quick Filter, and the `onSort` and `onRowsChanged` wiring is deleted.\n- **Free:** all of that, and the checkbox column as a `rowSelection` setting, is in AG Grid Community (MIT).\n- **Enterprise:** grouping with aggregation, cell range selection and clipboard.",
     "competitorFacts": {
         "licence": "MIT (copyright 2009-present Michael Leibman and Ben McIntyre). Slickgrid-Universal and its framework wrappers are also MIT.",
         "frameworks": "Plain JavaScript and TypeScript (IIFE and ESM builds). No jQuery since v4, and no runtime dependencies since v6, which removed SortableJS. Angular, React, Vue, Aurelia and Salesforce wrappers are published from the separate Slickgrid-Universal project (Angular-Slickgrid, Slickgrid-React, Slickgrid-Vue)."
@@ -39,7 +39,7 @@
         },
         {
             "title": "Remove the DataView",
-            "body": "Delete the `onRowCountChanged`, `onRowsChanged` and `onSort` handlers. Add `getRowId`, replace `beginUpdate` / `addItem` / `updateItem` / `endUpdate` with `api.applyTransaction`, and move `setFilter` logic into `doesExternalFilterPass` or use the Quick Filter."
+            "body": "Delete the `onRowCountChanged`, `onRowsChanged` and `onSort` handlers. Add `getRowId`, replace `beginUpdate` / `addItem` / `updateItem` / `endUpdate` with `api.applyTransaction`, and move `setFilter` logic into `isExternalFilterPresent` and `doesExternalFilterPass` or use the Quick Filter."
         },
         {
             "title": "Replace events and plugins",

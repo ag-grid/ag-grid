@@ -12,14 +12,16 @@
     "competitor": {
         "name": "Angular Material table (mat-table)",
         "slug": "angular-material-table",
-        "url": "https://material.angular.dev/components/table/overview"
+        "url": "https://material.angular.dev/components/table/overview",
+        "logo": "/images/compare/logos/angular-material-table.png",
+        "shortName": "Angular Material"
     },
     "framework": "angular",
     "hero": {
         "heading": "Migrate from Angular Material table (mat-table) to AG Grid",
         "subHeading": "mat-table renders rows from templates you write and leaves sorting, paging, filtering and selection to other components. AG Grid takes column definitions and builds those features into the grid."
     },
-    "shortAnswer": "Most of an Angular Material table (mat-table) moves to configuration. The data array or `MatTableDataSource.data` becomes `rowData`, and each `matColumnDef` template becomes an entry in `columnDefs`. `MatSort`, `MatPaginator` and the filter string are replaced by grid options: sorting is on by default, pagination is enabled with `pagination`, and the single search box maps to `quickFilterText`. The hand-built `SelectionModel` checkbox column becomes `rowSelection`. Sticky columns become pinned columns, and row virtualisation is on by default, so `cdk-virtual-scroll-viewport` is not needed. All of these are in AG Grid Community, which is free under the MIT licence. Expandable detail rows built with `multiTemplateDataRows` map to [Master / Detail](./master-detail/), which is an Enterprise feature.",
+    "shortAnswer": "Most of an Angular Material table (mat-table) moves into AG Grid configuration.\n\n- **Renamed:** the data array or `MatTableDataSource.data` becomes `rowData`, and each `matColumnDef` template becomes an entry in `columnDefs`.\n- **Built in:** sorting is on by default, `MatPaginator` becomes `pagination`, the filter string becomes `quickFilterText`, the `SelectionModel` checkbox column becomes `rowSelection`, and sticky columns become pinned columns. Row virtualisation is on by default, so `cdk-virtual-scroll-viewport` is not needed.\n- **Free:** all of this is in AG Grid Community, under the MIT licence.\n- **Enterprise:** expandable detail rows built with `multiTemplateDataRows` map to [Master / Detail](./master-detail/).",
     "competitorFacts": {
         "licence": "MIT (`@angular/material` on npm)",
         "frameworks": "Angular only"
