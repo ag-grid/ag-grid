@@ -1,6 +1,5 @@
 import type { BeanCollection } from '../../context/context';
 import type { AgColumn } from '../../entities/agColumn';
-import type { AgColumnGroup } from '../../entities/agColumnGroup';
 import { _isDomLayout } from '../../gridOptionsUtils';
 import {
     getAnchoredPosition,
@@ -27,10 +26,12 @@ export class HeaderAriaCellCtrl {
     public readonly instanceId: HeaderCellCtrlInstanceId;
     /** Scratch for the React list diff, trusted only where the list diffed holds this at that index. */
     public diffIndex = 0;
-    /** The group whose name this repeats; null above a column with no group in this row. */
-    public group: AgColumnGroup | null = null;
     private comp: IHeaderAriaCellComp | null = null;
     private text = '';
+    // what was last written to the comp, so a layout that leaves it costs no write
+    private drawnColIndex = -1;
+    private drawnLeft = '';
+    private drawnRight = '';
 
     constructor(
         public readonly column: AgColumn,
@@ -43,6 +44,9 @@ export class HeaderAriaCellCtrl {
         this.comp = comp;
         if (comp) {
             comp.setText(this.text);
+            this.drawnColIndex = -1;
+            this.drawnLeft = '';
+            this.drawnRight = '';
             this.refresh();
         }
     }
@@ -60,7 +64,11 @@ export class HeaderAriaCellCtrl {
         if (!comp) {
             return;
         }
-        comp.setColIndex(column.ariaColIndex);
+        const ariaColIndex = column.ariaColIndex;
+        if (ariaColIndex !== this.drawnColIndex) {
+            this.drawnColIndex = ariaColIndex;
+            comp.setColIndex(ariaColIndex);
+        }
         const { gos, visibleCols } = beans;
         const lane = column.pinnedLane;
         const width = column.getActualWidth();
@@ -70,7 +78,13 @@ export class HeaderAriaCellCtrl {
         if (offset != null) {
             const rightAnchored = isRightAnchored(lane, isRtl, isPrintLayout);
             const position = `${getAnchoredPosition(offset, width, rightAnchored, isRtl, visibleCols)}px`;
-            comp.setPosition(rightAnchored ? '' : position, rightAnchored ? position : '');
+            const left = rightAnchored ? '' : position;
+            const right = rightAnchored ? position : '';
+            if (left !== this.drawnLeft || right !== this.drawnRight) {
+                this.drawnLeft = left;
+                this.drawnRight = right;
+                comp.setPosition(left, right);
+            }
         }
     }
 }

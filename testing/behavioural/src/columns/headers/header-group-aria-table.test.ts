@@ -74,7 +74,7 @@ const announcedHeaders = (api: GridApi, colId: string, engine: Engine = 'chromiu
 const groupsOf = (api: GridApi, colId: string, engine: Engine = 'chromium') =>
     announcedHeaders(api, colId, engine).filter(Boolean).slice(0, -1);
 
-describe('column group headers in the browser table model (AG-19436)', () => {
+describe('column group headers in the browser table model', () => {
     const gridsManager = new TestGridsManager({
         modules: [ClientSideRowModelModule, ColumnApiModule, PivotModule, RowNumbersModule, ScrollApiModule],
     });

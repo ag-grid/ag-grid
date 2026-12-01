@@ -108,7 +108,6 @@ export class HeaderRowComp extends Component {
         const eLanes = this.eLanes;
         const len = cells.length;
         const guis: HTMLElement[] = new Array(len);
-        const drawn: boolean[] = new Array(len);
         for (let i = 0; i < len; ++i) {
             const cell = cells[i];
             const id = cell.instanceId;
@@ -124,7 +123,6 @@ export class HeaderRowComp extends Component {
                 gui = comp.getGui();
             }
             guis[i] = gui;
-            drawn[i] = gui.parentElement === eLanes[(i < centreStart ? 0 : 1) + (i < rightStart ? 0 : 1)];
         }
 
         // a new cell goes in before the next one already drawn, as body rows do, so the lane keeps column order
@@ -135,22 +133,22 @@ export class HeaderRowComp extends Component {
             let eNext: HTMLElement | null = null;
             for (let i = laneStarts[lane + 1] - 1, start = laneStarts[lane]; i >= start; --i) {
                 const gui = guis[i];
-                if (!drawn[i] && eNext) {
+                const drawn = gui.parentElement === eLane;
+                if (!drawn && eNext) {
                     eNext.before(gui);
-                } else if (!drawn[i]) {
+                } else if (!drawn) {
                     eLane.appendChild(gui);
                 }
                 eNext = gui;
             }
         }
 
-        for (const id of Object.keys(oldComps) as HeaderCellCtrlInstanceId[]) {
-            const comp = oldComps[id];
+        for (const comp of Object.values(oldComps)) {
             comp.getGui().remove();
             this.destroyBean(comp);
         }
-        for (const id of Object.keys(oldAriaCellEls) as HeaderCellCtrlInstanceId[]) {
-            oldAriaCellEls[id].remove();
+        for (const eGui of Object.values(oldAriaCellEls)) {
+            eGui.remove();
         }
 
         this.updatePinnedCellGroupWidths();

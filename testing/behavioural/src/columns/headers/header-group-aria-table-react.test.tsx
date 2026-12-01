@@ -21,7 +21,7 @@ const accessibleCells = (row: Element): Element[] =>
                 null
     );
 
-describe('React header rows in the browser table model (AG-19436)', () => {
+describe('React header rows in the browser table model', () => {
     afterEach(() => cleanup());
 
     it('after a group expands, each header row has one cell per column, in column order', async () => {

@@ -740,11 +740,6 @@ function isCoupledSortMode(api: GridApi): boolean {
     return !api.getGridOption('autoGroupColumnDef')?.comparator && !api.getGridOption('treeData');
 }
 
-/** Compute the expected `aria-colindex` (1-based) for every column in `colsList`, partitioning
- *  by pinned section: `[left-pinned, center, right-pinned]`. Includes hidden cols (they still
- *  occupy aria-colindex slots — keeps aria-colcount and aria-colindex consistent for screen
- *  readers). This is the black-box expected ordering; the validator asserts the rendered DOM
- *  attribute matches it, catching drift independently of how the grid computes it. */
 /** The outermost column header cells of `row` not hidden from assistive technology, by ARIA or by the theme. */
 function accessibleHeaderCells(row: Element): Element[] {
     return Array.from(row.querySelectorAll('[role="columnheader"]')).filter(
@@ -755,6 +750,11 @@ function accessibleHeaderCells(row: Element): Element[] {
     );
 }
 
+/** Compute the expected `aria-colindex` (1-based) for every column in `colsList`, partitioning
+ *  by pinned section: `[left-pinned, center, right-pinned]`. Includes hidden cols (they still
+ *  occupy aria-colindex slots — keeps aria-colcount and aria-colindex consistent for screen
+ *  readers). This is the black-box expected ordering; the validator asserts the rendered DOM
+ *  attribute matches it, catching drift independently of how the grid computes it. */
 function buildExpectedAriaColIndex(api: GridApi): Map<Column, number> {
     const cols = api.getAllGridColumns() ?? [];
     const expected = new Map<Column, number>();

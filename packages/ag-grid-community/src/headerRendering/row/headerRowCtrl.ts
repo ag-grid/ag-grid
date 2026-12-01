@@ -66,6 +66,8 @@ export class HeaderRowCtrl extends BeanStub implements CompBeanOwner {
     private cellsRightStart = 0;
     /** A group row's aria cells by the unique id of the column they sit above. */
     private ariaCells = new Map<HeaderColumnId, HeaderAriaCellCtrl>();
+    /** The aria cells repeating each group's name. */
+    private ariaCellsByGroup = new Map<AgColumnGroup, HeaderAriaCellCtrl[]>();
     private hasAccessibleCells = false;
 
     private isPrintLayout: boolean;
@@ -379,6 +381,7 @@ export class HeaderRowCtrl extends BeanStub implements CompBeanOwner {
         const colViewport = beans.colViewport;
         const oldAriaCells = this.ariaCells;
         const ariaCells = new Map<HeaderColumnId, HeaderAriaCellCtrl>();
+        const ariaCellsByGroup = new Map<AgColumnGroup, HeaderAriaCellCtrl[]>();
         const cells: HeaderRowCell[] = [];
         const laneEnds = [this.centreStart, this.rightStart, allCtrls.length];
         const placed = new Set<AbstractHeaderCellCtrl>();
@@ -417,7 +420,14 @@ export class HeaderRowCtrl extends BeanStub implements CompBeanOwner {
                 } else {
                     ariaCell = new HeaderAriaCellCtrl(col, beans);
                 }
-                ariaCell.group = groupCtrl ? (group as AgColumnGroup) : null;
+                if (groupCtrl) {
+                    const repeats = ariaCellsByGroup.get(group!);
+                    if (repeats) {
+                        repeats.push(ariaCell);
+                    } else {
+                        ariaCellsByGroup.set(group!, [ariaCell]);
+                    }
+                }
                 ariaCell.setText((groupCtrl as HeaderGroupCellCtrl | undefined)?.getDisplayName() ?? '');
                 ariaCells.set(id, ariaCell);
                 cells.push(ariaCell);
@@ -438,9 +448,11 @@ export class HeaderRowCtrl extends BeanStub implements CompBeanOwner {
         this.hasAccessibleCells = placed.size > 0;
         if (this.hasAccessibleCells) {
             this.ariaCells = ariaCells;
+            this.ariaCellsByGroup = ariaCellsByGroup;
             this.cells = cells;
         } else {
             this.ariaCells = new Map();
+            this.ariaCellsByGroup = new Map();
             this.cells = allCtrls;
             this.cellsCentreStart = this.centreStart;
             this.cellsRightStart = this.rightStart;
@@ -449,10 +461,9 @@ export class HeaderRowCtrl extends BeanStub implements CompBeanOwner {
 
     /** Called by a group cell in this row when its name is set, for the aria cells repeating it. */
     public onGroupDisplayNameChanged(group: AgColumnGroup, displayName: string | null): void {
-        for (const ariaCell of this.ariaCells.values()) {
-            if (ariaCell.group === group) {
-                ariaCell.setText(displayName ?? '');
-            }
+        const repeats = this.ariaCellsByGroup.get(group);
+        for (let i = 0, len = repeats?.length ?? 0; i < len; ++i) {
+            repeats![i].setText(displayName ?? '');
         }
     }
 
@@ -546,6 +557,7 @@ export class HeaderRowCtrl extends BeanStub implements CompBeanOwner {
         this.allCtrls = this.destroyBeans(this.allCtrls);
         this.cells = [];
         this.ariaCells.clear();
+        this.ariaCellsByGroup.clear();
         this.ctrlsById = undefined;
         this.comp = null;
         destroyCompBean(this);
