@@ -102,7 +102,8 @@ describe('integrated charts default theme from the grid theme', () => {
 
         api.setGridOption('theme', themeQuartz.withPart(colorSchemeDark));
 
-        await waitFor(() => expect(themeName(api)).toBe('ag-default-dark'));
+        await waitFor(() => expect(renderedBaseTheme(api)).toBe('ag-default-dark'));
+        expect(themeName(api)).toBe('ag-default-dark');
     });
 
     test('a picked stock theme maps to its dark variant when the grid theme turns dark', async () => {
