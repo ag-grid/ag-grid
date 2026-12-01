@@ -233,6 +233,9 @@
         "inputDisabledBackgroundColor": {},
         "inputDisabledTextColor": {},
         "inputDisabledBorder": {},
+        "inputReadOnlyBackgroundColor": {},
+        "inputReadOnlyTextColor": {},
+        "inputReadOnlyBorder": {},
         "inputInvalidBackgroundColor": {},
         "inputInvalidTextColor": {},
         "inputInvalidBorder": {}

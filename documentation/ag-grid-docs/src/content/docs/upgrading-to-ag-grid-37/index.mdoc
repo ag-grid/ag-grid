@@ -75,6 +75,7 @@ This does not reproduce the exact previous appearance. Focus and built-in contro
 - Typing in the Advanced Filter Builder dropdowns now moves to the first value that starts with the typed text, instead of the closest fuzzy match.
 - The floating filter inputs of the Set Filter, of simple filters the floating filter can't edit (for example with two conditions), of filters with `readOnly: true` and of custom filters that implement `getModelAsString()` are now read-only instead of disabled. They can be focused, so the floating filter row has more {% kbd "⇥ Tab" /%} stops, and when a filter is applied they show a clear button, except for `readOnly: true` filters. See [Read-Only Floating Filters](./floating-filters/#read-only-floating-filters).
 - Clicking one of these read-only inputs now opens the filter popup instead of doing nothing, as clicking the Set Filter's input already did.
+- These read-only inputs no longer use the disabled input colours. If you styled them with the disabled input theme parameters (for example `inputDisabledTextColor`), use `inputReadOnlyTextColor`, `inputReadOnlyBackgroundColor` and `inputReadOnlyBorder` instead. With Legacy Themes, use `--ag-input-read-only-text-color`, `--ag-input-read-only-background-color` and `--ag-input-read-only-border-color`.
 
 ### Column Headers
 
