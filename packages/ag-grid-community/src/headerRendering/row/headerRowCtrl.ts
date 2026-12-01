@@ -23,7 +23,15 @@ import type { HeaderRowType } from './headerRowComp';
 export interface IHeaderRowComp {
     setTop(top: string): void;
     setHeight(height: string): void;
-    setHeaderCtrls(ctrls: AbstractHeaderCellCtrl[], forceOrder: boolean, afterScroll: boolean): void;
+    /** The cells in column order, by lane: left pinned before `centreStart`, right pinned from `rightStart`; print
+     *  layout has none pinned. */
+    setHeaderCtrls(
+        ctrls: AbstractHeaderCellCtrl[],
+        centreStart: number,
+        rightStart: number,
+        forceOrder: boolean,
+        afterScroll: boolean
+    ): void;
     refreshPinnedCellGroupWidths(): void;
     setWidth(width: string): void;
     setRowIndex(rowIndex: number): void;
@@ -45,6 +53,9 @@ export class HeaderRowCtrl extends BeanStub implements CompBeanOwner {
     // Maintain a map and corresponding array of the header cell ctrls for performance
     private ctrlsById: Map<HeaderColumnId, AbstractHeaderCellCtrl> | undefined;
     private allCtrls: AbstractHeaderCellCtrl[] = [];
+    /** Where the centre and the right lanes start in {@link allCtrls}. */
+    private centreStart = 0;
+    private rightStart = 0;
 
     private isPrintLayout: boolean;
     private isEnsureDomOrder: boolean;
@@ -177,6 +188,16 @@ export class HeaderRowCtrl extends BeanStub implements CompBeanOwner {
         this.onRowHeightChanged();
     }
 
+    public setFormulaRefsShown(shown: boolean): void {
+        const allCtrls = this.allCtrls;
+        for (let i = 0, len = allCtrls.length; i < len; ++i) {
+            const ctrl = allCtrls[i];
+            if (ctrl instanceof HeaderCellCtrl) {
+                ctrl.setFormulaRefShown(shown);
+            }
+        }
+    }
+
     public refreshCellPositions(): void {
         const allCtrls = this.allCtrls;
         for (let i = 0, len = allCtrls.length; i < len; ++i) {
@@ -252,25 +273,38 @@ export class HeaderRowCtrl extends BeanStub implements CompBeanOwner {
         this.renderedHeaderRowsVersion = headerRowsVersion;
 
         const hadCells = this.allCtrls.length > 0;
-        const ctrlsToDisplay = this.getUpdatedHeaderCtrls();
+        this.updateHeaderCtrls();
         const forceOrder = this.isEnsureDomOrder || this.isPrintLayout;
-        this.comp.setHeaderCtrls(ctrlsToDisplay, forceOrder, afterScroll);
-        if (hadCells !== ctrlsToDisplay.length > 0) {
+        this.comp.setHeaderCtrls(this.allCtrls, this.centreStart, this.rightStart, forceOrder, afterScroll);
+        if (hadCells !== this.allCtrls.length > 0) {
             this.refreshAccessibility();
         }
     }
 
-    /**
-     * Recycles the header cell ctrls and creates new ones for the columns in the viewport
-     * @returns The updated header cell ctrls
-     */
-    public getUpdatedHeaderCtrls() {
+    /** Recycles the header cell ctrls and creates new ones for the columns in the viewport, in column order by lane. */
+    private updateHeaderCtrls(): void {
         const oldCtrls = this.ctrlsById;
-        this.ctrlsById = new Map();
-        const columns = this.getColumnsInViewport();
-
-        for (const child of columns) {
-            this.recycleAndCreateHeaderCtrls(child, this.ctrlsById, oldCtrls);
+        const ctrlsById = new Map<HeaderColumnId, AbstractHeaderCellCtrl>();
+        this.ctrlsById = ctrlsById;
+        const allCtrls: AbstractHeaderCellCtrl[] = [];
+        const colViewport = this.beans.colViewport;
+        for (let i = 0; i < 3; ++i) {
+            const lane = i as ColumnLane;
+            const cols =
+                this.type === 'group'
+                    ? colViewport.getHeadersToRender(lane, this.rowIndex)
+                    : colViewport.getColumnHeadersToRender(lane);
+            for (let j = 0, len = cols?.length ?? 0; j < len; ++j) {
+                const ctrl = this.recycleAndCreateHeaderCtrl(cols![j], ctrlsById, oldCtrls);
+                if (ctrl) {
+                    allCtrls.push(ctrl);
+                }
+            }
+            if (i === 0) {
+                this.centreStart = allCtrls.length;
+            } else if (i === 1) {
+                this.rightStart = allCtrls.length;
+            }
         }
 
         // keep focused (and still-displayed) header ctrls alive, otherwise keyboard navigation breaks.
@@ -283,7 +317,7 @@ export class HeaderRowCtrl extends BeanStub implements CompBeanOwner {
             for (const [id, oldCtrl] of oldCtrls) {
                 const keepCtrl = isFocusedAndDisplayed(oldCtrl as HeaderCellCtrl);
                 if (keepCtrl) {
-                    this.ctrlsById.set(id, oldCtrl);
+                    ctrlsById.set(id, oldCtrl);
                     keptCtrlOutOfOrder = oldCtrl as HeaderCellCtrl;
                 } else {
                     this.destroyBean(oldCtrl);
@@ -291,14 +325,20 @@ export class HeaderRowCtrl extends BeanStub implements CompBeanOwner {
             }
         }
 
-        this.allCtrls = Array.from(this.ctrlsById.values());
+        this.allCtrls = allCtrls;
         this.retainedFocusedCtrl = keptCtrlOutOfOrder;
         if (keptCtrlOutOfOrder) {
-            // a kept-alive focused ctrl was appended after the in-order viewport ctrls; restore column
-            // order so consumers (e.g. React, which derives DOM order from this array) can rely on it.
-            this.allCtrls.sort(compareCtrlsByPinnedThenLeft);
+            // a kept-alive focused ctrl is outside the viewport: back into column order, which the DOM follows
+            allCtrls.push(keptCtrlOutOfOrder);
+            allCtrls.sort(compareCtrlsByPinnedThenLeft);
+            const lane = keptCtrlOutOfOrder.column.pinnedLane;
+            this.centreStart += lane === 0 ? 1 : 0;
+            this.rightStart += lane < 2 ? 1 : 0;
         }
-        return this.allCtrls;
+        if (this.isPrintLayout) {
+            this.centreStart = 0;
+            this.rightStart = allCtrls.length;
+        }
     }
 
     /** Get the current header cell ctrls */
@@ -311,11 +351,11 @@ export class HeaderRowCtrl extends BeanStub implements CompBeanOwner {
         return ctrl?.column === column ? ctrl : undefined;
     }
 
-    private recycleAndCreateHeaderCtrls(
+    private recycleAndCreateHeaderCtrl(
         headerColumn: AgColumn | AgColumnGroup,
         currCtrls: Map<HeaderColumnId, AbstractHeaderCellCtrl>,
         oldCtrls?: Map<HeaderColumnId, AbstractHeaderCellCtrl>
-    ): void {
+    ): AbstractHeaderCellCtrl | undefined {
         // skip groups that have no displayed children. this can happen when the group is broken,
         // and this section happens to have nothing to display for the open / closed state.
         // (a broken group is one that is split, ie columns in the group have a non-group column
@@ -372,30 +412,7 @@ export class HeaderRowCtrl extends BeanStub implements CompBeanOwner {
             }
         }
         currCtrls.set(idOfChild, headerCtrl);
-    }
-
-    private getColumnsInViewport(): (AgColumn | AgColumnGroup)[] {
-        const viewportColumns: (AgColumn | AgColumnGroup)[] = [];
-        this.appendComponentsToRender(0, viewportColumns);
-        this.appendComponentsToRender(1, viewportColumns);
-        this.appendComponentsToRender(2, viewportColumns);
-        return viewportColumns;
-    }
-
-    private appendComponentsToRender(lane: ColumnLane, into: (AgColumn | AgColumnGroup)[]): void {
-        const { colViewport } = this.beans;
-        const cols =
-            this.type === 'group'
-                ? colViewport.getHeadersToRender(lane, this.rowIndex)
-                : colViewport.getColumnHeadersToRender(lane);
-        if (!cols) {
-            return;
-        }
-        // Appended one at a time: `push(...cols)` allocates an argument array per call, and this runs per
-        // header row on every virtual-columns change.
-        for (let i = 0, len = cols.length; i < len; ++i) {
-            into.push(cols[i]);
-        }
+        return headerCtrl;
     }
 
     public focusHeader(column: AgColumn | AgColumnGroup, event?: KeyboardEvent): boolean {

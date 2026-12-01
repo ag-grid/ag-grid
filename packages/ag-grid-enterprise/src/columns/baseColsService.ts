@@ -1,9 +1,10 @@
-import { _indexMap } from 'ag-stack';
+import { _areEqual, _indexMap } from 'ag-stack';
 
 import type {
     AgColumn,
     BeanCollection,
     ColKey,
+    ColsStatePass,
     ColumnEventType,
     ColumnModel,
     ColumnState,
@@ -36,12 +37,6 @@ export abstract class BaseColsService extends BeanStub implements IColsService {
     /** A staged change moved the active set/order → re-stamp indexes once at flush ({@link flushReindex}). */
     private reindexPending = false;
 
-    /** Order index recorded per active col during the current state-apply pass; consumed by {@link sortByPendingState}. */
-    protected pendingStateOrder: Map<AgColumn, number> | null = null;
-
-    /** Set when the current state-apply pass changed membership/order → re-sort + re-stamp at {@link sortByPendingState}. */
-    protected pendingStateChanged = false;
-
     /** Bucket an indexed col, opening {@link extractColsWithIndex} lazily. */
     protected extractAddColWithIndex(col: AgColumn, key: number): void {
         let bucket = this.extractColsWithIndex;
@@ -71,7 +66,7 @@ export abstract class BaseColsService extends BeanStub implements IColsService {
         }
     }
 
-    /** Active columns, in order. Ref-stable until the next edit. */
+    /** Active columns, in order. Never changed in place: a new array after a change to them, even one later undone. */
     public get columns(): AgColumn[] {
         let cache = this.colsCache;
         if (cache === null) {
@@ -132,13 +127,16 @@ export abstract class BaseColsService extends BeanStub implements IColsService {
                 this.onColActiveChanged(col, false, source);
             }
         }
+        let at = 0;
+        let sameOrder = targetArr === null && before.length === targetSet.size;
         for (const col of targetSet) {
+            sameOrder &&= before[at++] === col;
             if (this.writeColActive(col, true, source) && runSideEffects) {
                 this.onColActiveChanged(col, true, source);
             }
         }
         this.activeColSet = targetSet;
-        this.colsCache = targetArr;
+        this.colsCache = targetArr ?? (sameOrder ? before : null); // an unchanged result keeps its array
     }
 
     /** After a flush, dispatch batched per-col side-effects (rowGroup `columnVisible`). Default no-op. */
@@ -182,6 +180,7 @@ export abstract class BaseColsService extends BeanStub implements IColsService {
     }
 
     public setColumns(colKeys: ColKey[] | undefined, source: ColumnEventType): void {
+        this.onColsSet();
         const providedColKeys = colKeys ?? [];
         const colModel = this.colModel;
         if (colModel.colsList.length === 0) {
@@ -216,7 +215,13 @@ export abstract class BaseColsService extends BeanStub implements IColsService {
     /** Seat a col into `res`; base adds just the col, `OrderedColsService` seats its virtuals first.
      *  `provided`, when given, is the caller's own resolved list — `OrderedColsService` reads it to tell an
      *  explicit level selection apart from a bare source col. */
-    protected seatActiveCol(res: Set<AgColumn>, col: AgColumn, _provided?: Set<AgColumn>): void {
+    protected seatActiveCol(
+        res: Set<AgColumn>,
+        col: AgColumn,
+        _provided: Set<AgColumn> | undefined,
+        _asNewGrid: boolean,
+        _keepPrior: boolean
+    ): void {
         res.add(col);
     }
 
@@ -225,7 +230,7 @@ export abstract class BaseColsService extends BeanStub implements IColsService {
         const res = new Set<AgColumn>();
         const provided = new Set(cols);
         for (let i = 0, len = cols.length; i < len; ++i) {
-            this.seatActiveCol(res, cols[i], provided);
+            this.seatActiveCol(res, cols[i], provided, false, false);
         }
         return res;
     }
@@ -307,6 +312,7 @@ export abstract class BaseColsService extends BeanStub implements IColsService {
         if (!keys || keys.length === 0) {
             return;
         }
+        this.onColsSet();
 
         const colModel = this.colModel;
         // a removal reports the cols it moves up, so it needs the order before it
@@ -340,9 +346,9 @@ export abstract class BaseColsService extends BeanStub implements IColsService {
     /** Bucket one primary col for the pass; no-op if not in this role. `colIsNew` ⇒ `initial*` props apply. */
     public abstract extractCol(col: AgColumn, colIsNew: boolean, source: ColumnEventType): void;
 
-    /** Finalise the pass: order the buckets, diff vs the previous active cols (flagging changes), re-seat,
-     *  then release the buckets. */
-    public commitExtract(source: ColumnEventType): void {
+    /** Finalise the pass: order the buckets, diff vs the previous active cols, re-seat, release the buckets.
+     *  `keepPrior`: only new cols were extracted; every active col the build still has keeps its role and place. */
+    public commitExtract(source: ColumnEventType, asNewGrid: boolean, keepPrior: boolean): void {
         const extractColsWithIndex = this.extractColsWithIndex;
         const extractColsWithValue = this.extractColsWithValue;
         const activeColSet = this.activeColSet;
@@ -356,83 +362,89 @@ export abstract class BaseColsService extends BeanStub implements IColsService {
                 extractColsWithIndex.sort((a, b) => a.key - b.key);
             }
             for (let i = 0, len = extractColsWithIndex.length; i < len; ++i) {
-                this.seatActiveCol(res, extractColsWithIndex[i].col);
+                this.seatActiveCol(res, extractColsWithIndex[i].col, undefined, asNewGrid, keepPrior);
+            }
+        }
+        // Existing value cols keep their prior order (none as new)...
+        if (keepPrior || extractColsWithValue !== null) {
+            const colsById = this.colModel.colsById;
+            for (let i = 0, len = asNewGrid ? 0 : previousCols.length; i < len; ++i) {
+                const col = previousCols[i];
+                if (keepPrior ? colsById[col.colId] === col : extractColsWithValue!.has(col)) {
+                    this.seatActiveCol(res, col, undefined, false, keepPrior);
+                }
             }
         }
         if (extractColsWithValue !== null) {
-            // Existing value cols keep their prior order...
-            for (let i = 0, len = previousCols.length; i < len; ++i) {
-                const col = previousCols[i];
-                if (extractColsWithValue.has(col)) {
-                    this.seatActiveCol(res, col);
-                }
-            }
             // ...then newly-included value cols in col-def order.
             for (const col of extractColsWithValue) {
-                if (!activeColSet.has(col)) {
-                    this.seatActiveCol(res, col);
+                if (!asNewGrid && activeColSet.has(col)) {
+                    continue;
                 }
+                this.seatActiveCol(res, col, undefined, asNewGrid, keepPrior);
             }
         }
 
-        // Rebuild path (no side-effects); reuse `res` as the active set, array view materialises lazily.
+        // Rebuild path (no side-effects); reuse `res` as the active set, the previous array kept when unchanged.
         this.applyActiveCols(previousCols, res, null, source, false);
+        if (asNewGrid || this.colsCache !== previousCols) {
+            this.onColsSet(); // a reset, or a build changing them
+        }
         this.onColumnsChanged();
         this.extractColsWithIndex = null;
         this.extractColsWithValue = null;
     }
 
-    /** Record a col's target order index for {@link sortByPendingState} and mark the pass dirty. */
-    protected recordPendingStateOrder(col: AgColumn, index: number): void {
-        let idxMap = this.pendingStateOrder;
+    /** Each call setting this role's columns (a no-op one too, not `moveColumn`), and a build changing them. */
+    protected onColsSet(): void {}
+
+    /** Records in `pass` a col's target order index for {@link sortByPendingState}, marking the pass changed. */
+    protected recordPendingStateOrder(pass: ColsStatePass, col: AgColumn, index: number): void {
+        let idxMap = pass.order;
         if (idxMap === null) {
             idxMap = new Map();
-            this.pendingStateOrder = idxMap;
+            pass.order = idxMap;
         }
         idxMap.set(col, index);
-        this.pendingStateChanged = true;
+        pass.changed = true;
     }
 
-    /** Re-order + re-stamp active cols when this apply changed membership/order; else keep insertion order. */
-    public sortByPendingState(): void {
-        if (!this.pendingStateChanged) {
-            return;
-        }
-        this.pendingStateChanged = false;
-        const cols = this.columns;
-        if (cols.length > 0 && this.sortPendingCols(cols)) {
-            this.resetActiveCols(cols);
+    public sortByPendingState(_source: ColumnEventType, pass: ColsStatePass): void {
+        if (pass.changed) {
+            const cols = this.columns;
+            const sorted = cols.length > 0 ? this.sortPendingCols(cols, pass) : null;
+            if (sorted !== null && !_areEqual(sorted, cols)) {
+                this.resetActiveCols(sorted);
+            }
         }
         this.onColumnsChanged();
-        this.pendingStateOrder = null;
     }
 
-    protected sortPendingCols(cols: AgColumn[]): boolean {
-        if (this.pendingStateOrder) {
-            cols.sort(this.compareByStateIndex);
-            return true;
-        }
-        return false;
+    /** A sorted copy of `cols`, or null to keep their order; never sorts `cols`, which callers may hold. */
+    protected sortPendingCols(cols: readonly AgColumn[], pass: ColsStatePass): AgColumn[] | null {
+        const order = pass.order;
+        return order ? cols.slice().sort((a, b) => compareByStateIndex(order, a, b)) : null;
     }
-
-    protected readonly compareByStateIndex = (a: AgColumn, b: AgColumn): number => {
-        const indexes = this.pendingStateOrder;
-        if (!indexes) {
-            return 0;
-        }
-        const aIdx = indexes.get(a);
-        const bIdx = indexes.get(b);
-        if (aIdx == null) {
-            return bIdx == null ? 0 : 1;
-        }
-        return bIdx == null ? -1 : aIdx - bIdx;
-    };
 
     /** Apply one `ColumnState` entry to this service; ordered services share the impl, `valueColsSvc` overrides. */
     public abstract syncColState(
         column: AgColumn,
         stateItem: ColumnState | null,
         defaultState: ColumnStateParams | undefined,
-        source: ColumnEventType
+        source: ColumnEventType,
+        pass: ColsStatePass
     ): void;
+}
+
+/** Orders by the index a state pass gave; a col given none goes after those given one, keeping its place. */
+export function compareByStateIndex(order: ReadonlyMap<AgColumn, number> | null, a: AgColumn, b: AgColumn): number {
+    if (order === null) {
+        return 0;
+    }
+    const aIdx = order.get(a);
+    const bIdx = order.get(b);
+    if (aIdx == null) {
+        return bIdx == null ? 0 : 1;
+    }
+    return bIdx == null ? -1 : aIdx - bIdx;
 }

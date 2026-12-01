@@ -1,5 +1,6 @@
 import {
     KeyCode,
+    _areEqual,
     _isValidDate,
     _isValidDateTime,
     _parseBigIntOrNull,
@@ -14,6 +15,7 @@ import type { BeanCollection } from '../context/context';
 import type { AgColumn } from '../entities/agColumn';
 import type {
     ColDef,
+    SortComparatorFn,
     SuppressKeyboardEventParams,
     ValueFormatterFunc,
     ValueFormatterParams,
@@ -32,6 +34,7 @@ import type { ColumnEventType } from '../events';
 import type { GridOptionsService } from '../gridOptionsService';
 import { _isClientSideRowModel } from '../gridOptionsUtils';
 import type { IClientSideRowModel } from '../interfaces/iClientSideRowModel';
+import { _mergedEqual } from '../utils/mergeDeep';
 import { _getValueUsingDotPath, _isProtoField } from '../utils/value';
 import type { LogService } from '../validation/logService';
 import { _addColumnDefaultAndTypes } from './colDefUtils';
@@ -47,6 +50,7 @@ interface GroupSafeValueFormatter {
 type DataTypeDefinitionMap = {
     [cellDataType: BaseCellDataType | string]: (DataTypeDefinition | CoreDataTypeDefinition) & GroupSafeValueFormatter;
 };
+
 type CoreDataTypeDefMap = { [K in BaseCellDataType]: CoreDataTypeDefinition & { baseDataType: K } };
 
 /**
@@ -113,6 +117,8 @@ export class DataTypeService extends BeanStub implements NamedBean {
     private hasObjectValueParser: boolean;
     private hasObjectValueFormatter: boolean;
     private initialData: any[] | null | undefined;
+    /** The `object` comparators made here, weak, each with the formatter it reads: kept only while that is current. */
+    private readonly objectComparators = new WeakMap<object, DataTypeFormatValueFunc>();
     private isColumnTypeOverrideInDataTypeDefinitions: boolean = false;
     // keep track of any column state updates whilst waiting for data types to be inferred
     private columnStateUpdatesPendingInference: { [colId: string]: Set<keyof ColumnStateParams> } = Object.create(null);
@@ -559,17 +565,28 @@ export class DataTypeService extends BeanStub implements NamedBean {
         }
     }
 
-    public postProcess(colDef: ColDef): void {
+    public postProcess(colDef: ColDef, colId: string): void {
         const cellDataType = colDef.cellDataType;
         if (!cellDataType || typeof cellDataType !== 'string') {
             return;
         }
         const { dataTypeDefinitions, beans, formatValueFuncs } = this;
         const dataTypeDefinition = dataTypeDefinitions[cellDataType];
-        if (!dataTypeDefinition) {
+        const colFilter = beans.colFilter;
+        if (!dataTypeDefinition || !colFilter) {
             return;
         }
-        beans.colFilter?.setColDefPropsForDataType(colDef, dataTypeDefinition, formatValueFuncs[cellDataType]);
+        const ownFilterParams = colDef.filterParams;
+        colFilter.setColDefPropsForDataType(colDef, dataTypeDefinition, formatValueFuncs[cellDataType]);
+        const filterParams = colDef.filterParams;
+        const filters = filterParams !== ownFilterParams ? filterParams?.filters : undefined;
+        if (Array.isArray(filters)) {
+            // a Multi Filter's children are made again at each definition: the column keeps its own while equal
+            const kept = this.colModel.getNonPivotColById(colId)?.colDef.filterParams?.filters;
+            if (kept !== filters && _areEqual(kept, filters, _mergedEqual)) {
+                filterParams.filters = kept;
+            }
+        }
     }
 
     // noinspection JSUnusedGlobalSymbols
@@ -596,7 +613,6 @@ export class DataTypeService extends BeanStub implements NamedBean {
         (args: {
             colDef: ColDef;
             cellDataType: string;
-            colModel: ColumnModel;
             dataTypeDefinition: (DataTypeDefinition | CoreDataTypeDefinition) & GroupSafeValueFormatter;
             colId: string;
             formatValue: DataTypeFormatValueFunc;
@@ -624,9 +640,8 @@ export class DataTypeService extends BeanStub implements NamedBean {
             return {
                 cellEditor: 'agCheckboxCellEditor',
                 cellRenderer: 'agCheckboxCellRenderer',
-                getFindText: () => null,
-                suppressKeyboardEvent: ({ node, event, column }: SuppressKeyboardEventParams<any, boolean>) =>
-                    event.key === KeyCode.SPACE && column.isCellEditable(node),
+                getFindText: getNoFindText,
+                suppressKeyboardEvent: suppressSpaceOnEditableCheckbox,
             };
         },
         date({ formatValue }) {
@@ -641,31 +656,41 @@ export class DataTypeService extends BeanStub implements NamedBean {
         dateTimeString(args) {
             return this.dateString(args);
         },
-        object({ formatValue, colModel, colId }) {
-            return {
-                cellEditorParams: {
-                    useFormatter: true,
-                },
-                comparator: (a: any, b: any) => {
-                    const column = colModel.getNonPivotColById(colId);
-                    const colDef = column?.colDef;
-                    if (!column || !colDef) {
-                        return 0;
-                    }
-                    const valA = a == null ? '' : formatValue({ column, node: null, value: a });
-                    const valB = b == null ? '' : formatValue({ column, node: null, value: b });
-                    if (valA === valB) {
-                        return 0;
-                    }
-                    return valA > valB ? 1 : -1;
-                },
-                keyCreator: formatValue,
-            };
-        },
+        object: ({ formatValue, colId }) => ({
+            cellEditorParams: {
+                useFormatter: true,
+            },
+            comparator: this.getObjectComparator(colId, formatValue),
+            keyCreator: formatValue,
+        }),
         text() {
             return {};
         },
     };
+
+    /** The column's own when made here, so a column defined again keeps an equal comparator. */
+    private getObjectComparator(colId: string, formatValue: DataTypeFormatValueFunc): SortComparatorFn {
+        const colModel = this.colModel;
+        const objectComparators = this.objectComparators;
+        const kept = colModel.getNonPivotColById(colId)?.colDef.comparator;
+        if (kept != null && objectComparators.get(kept) === formatValue) {
+            return kept as SortComparatorFn; // in the map only as made below
+        }
+        const comparator: SortComparatorFn = (a, b) => {
+            const column = colModel.getNonPivotColById(colId);
+            if (!column?.colDef) {
+                return 0;
+            }
+            const valA = a == null ? '' : formatValue({ column, node: null, value: a });
+            const valB = b == null ? '' : formatValue({ column, node: null, value: b });
+            if (valA === valB) {
+                return 0;
+            }
+            return valA > valB ? 1 : -1;
+        };
+        objectComparators.set(comparator, formatValue);
+        return comparator;
+    }
 
     private setColDefPropertiesForBaseDataType(
         colDef: ColDef,
@@ -677,7 +702,6 @@ export class DataTypeService extends BeanStub implements NamedBean {
         const partialColDef = this.columnDefinitionPropsPerDataType[dataTypeDefinition.baseDataType]({
             colDef,
             cellDataType,
-            colModel: this.colModel,
             dataTypeDefinition,
             colId,
             formatValue,
@@ -943,6 +967,14 @@ function doesColDefPropPreventInference(
     } else {
         return comparisonValue === undefined ? !!value : value === comparisonValue;
     }
+}
+
+function getNoFindText(): null {
+    return null;
+}
+
+function suppressSpaceOnEditableCheckbox({ node, event, column }: SuppressKeyboardEventParams<any, boolean>): boolean {
+    return event.key === KeyCode.SPACE && column.isCellEditable(node);
 }
 
 function bigintComparator(valueA: any, valueB: any): number {

@@ -2,6 +2,7 @@ import { waitFor } from '@testing-library/dom';
 import '@testing-library/jest-dom/vitest';
 import { userEvent } from '@testing-library/user-event';
 import { ALL_SEVERITIES, LEGACY_FILTER_WARNING_IDS, TestGridsManager, getVisibleTooltips } from 'ag-test-utils';
+import type { MockInstance } from 'vitest';
 
 import type { FilterHandler, Module, NumberFilterModel, ValueFormatterParams } from 'ag-grid-community';
 import {
@@ -15,6 +16,14 @@ import {
     getGridElement,
 } from 'ag-grid-community';
 import { GroupFilterModule, RowGroupingModule, SetFilterModule } from 'ag-grid-enterprise';
+
+/** Asserts AG Grid logged warning `#id`, its message containing `phrase`, to the silenced `console.warn`. */
+const expectWarned = (warnSpy: MockInstance, id: number, phrase: string): void =>
+    expect(warnSpy).toHaveBeenCalledWith(
+        `AG Grid: warning #${id}`,
+        expect.stringContaining(phrase),
+        expect.any(String)
+    );
 
 class InteractiveTooltip {
     private readonly eGui = document.createElement('div');
@@ -35,15 +44,26 @@ describe.each([false, true])('Built-in floating filter tooltips (enableFilterHan
     const grids = new TestGridsManager({ modules: [TooltipModule] });
     const tooltipTexts = () => getVisibleTooltips().map((tooltip) => tooltip.textContent);
 
+    let warnSpy: MockInstance | undefined;
+
     beforeEach(() => {
+        warnSpy = undefined;
         if (!enableFilterHandlers) {
             enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: LEGACY_FILTER_WARNING_IDS });
+            // Every test here builds a grid with the deprecated `enableFilterHandlers: false`, so each warns #348.
+            warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
         }
     });
 
     afterEach(() => {
-        grids.reset();
-        vi.restoreAllMocks();
+        try {
+            if (warnSpy) {
+                expectWarned(warnSpy, 348, '`enableFilterHandlers: false` is deprecated');
+            }
+        } finally {
+            grids.reset();
+            vi.restoreAllMocks();
+        }
     });
 
     test.each<[boolean, string | undefined]>([

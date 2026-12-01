@@ -41,6 +41,22 @@ describe('Cols service events', () => {
         return events;
     }
 
+    /** Listens to the deprecated `columnEverythingChanged`, asserting the deprecation #306 that listening logs. */
+    function captureEverythingChanged(api: GridApi): any[] {
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        try {
+            const events = capture(api, 'columnEverythingChanged');
+            expect(warnSpy).toHaveBeenCalledWith(
+                'AG Grid: warning #306',
+                expect.stringContaining('`columnEverythingChanged` is deprecated'),
+                expect.any(String)
+            );
+            return events;
+        } finally {
+            warnSpy.mockRestore();
+        }
+    }
+
     const ids = (cols: Column[] | null | undefined): string[] => (cols ?? []).map((c) => c.getColId());
 
     describe('rowGroup', () => {
@@ -181,6 +197,27 @@ describe('Cols service events', () => {
             await asyncSetTimeout(0);
             expect(ids(before)).toEqual(['a', 'b']);
             expect(events.length).toBe(0);
+        });
+
+        test('a columnDefs update keeping the grouping changes no row group column and raises no columnRowGroupChanged', async () => {
+            const defs = () => [
+                { colId: 'a', field: 'a', rowGroup: true },
+                { colId: 'b', field: 'b', rowGroup: true },
+                { colId: 'c', field: 'c' },
+            ];
+            const api = gridsManager.createGrid('g', { columnDefs: defs(), rowData: [{ a: 'x', b: 'p', c: 1 }] });
+            await asyncSetTimeout(0);
+            const before = api.getRowGroupColumns();
+            const events = capture(api, 'columnRowGroupChanged');
+
+            api.setGridOption('columnDefs', defs());
+            await asyncSetTimeout(0);
+
+            expect({ now: ids(api.getRowGroupColumns()), before: ids(before), events: events.length }).toEqual({
+                now: ['a', 'b'],
+                before: ['a', 'b'],
+                events: 0,
+            });
         });
     });
 
@@ -360,7 +397,7 @@ describe('Cols service events', () => {
         test('a column listener grouping by another column and setting the column definitions adds one columnEverythingChanged for both', async () => {
             const api = gridsManager.createGrid('g', baseOptions());
             await asyncSetTimeout(0);
-            const everything = capture(api, 'columnEverythingChanged');
+            const everything = captureEverythingChanged(api);
             let reentered = false;
             api.getColumn('a')!.addEventListener('columnRowGroupChanged', () => {
                 if (!reentered) {
@@ -385,7 +422,7 @@ describe('Cols service events', () => {
         test('a direct row-group membership change raises it exactly once per change (never doubled)', async () => {
             const api = gridsManager.createGrid('g', baseOptions());
             await asyncSetTimeout(0);
-            const everything = capture(api, 'columnEverythingChanged');
+            const everything = captureEverythingChanged(api);
 
             api.addRowGroupColumns(['a']);
             await asyncSetTimeout(0);
@@ -400,7 +437,7 @@ describe('Cols service events', () => {
             const api = gridsManager.createGrid('g', baseOptions());
             api.setRowGroupColumns(['a', 'b']);
             await asyncSetTimeout(0);
-            const everything = capture(api, 'columnEverythingChanged');
+            const everything = captureEverythingChanged(api);
 
             api.moveColumns(['d'], 0);
             api.moveRowGroupColumn(0, 1);
@@ -413,7 +450,7 @@ describe('Cols service events', () => {
         test('a colDef rebuild raises it exactly once (a staged role flush must not double it)', async () => {
             const api = gridsManager.createGrid('g', baseOptions());
             await asyncSetTimeout(0);
-            const everything = capture(api, 'columnEverythingChanged');
+            const everything = captureEverythingChanged(api);
 
             api.setGridOption('columnDefs', [
                 { colId: 'a', field: 'a', rowGroup: true },
@@ -429,7 +466,7 @@ describe('Cols service events', () => {
                 rowData: [{ a: 1, b: 2, c: 3, d: 4, e: 5 }],
             });
             await asyncSetTimeout(0);
-            const everything = capture(api, 'columnEverythingChanged');
+            const everything = captureEverythingChanged(api);
             const order = () => api.getAllGridColumns().map((col) => col.getColId());
 
             // control: a move owes none on a grid without the listener
@@ -472,7 +509,7 @@ describe('Cols service events', () => {
                 ],
             });
             await asyncSetTimeout(0);
-            const everything = capture(api, 'columnEverythingChanged');
+            const everything = captureEverythingChanged(api);
             const resized = capture(api, 'columnResized');
             const pinned = capture(api, 'columnPinned');
             const ids = (events: { columns?: Column[] | null }[]) =>

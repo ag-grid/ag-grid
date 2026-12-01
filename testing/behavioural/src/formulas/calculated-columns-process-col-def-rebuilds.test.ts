@@ -3,6 +3,7 @@ import { vi } from 'vitest';
 
 import type { CalculatedColumnProcessColDefParams, GridApi, GridOptions } from 'ag-grid-community';
 
+import { getExpressionInput } from './calculatedColumnDialog';
 import type { ProcessColDef } from './calculatedColumnsProcessColDefHarness';
 import { ROW_DATA, userColumnsState, waitForColumn } from './calculatedColumnsProcessColDefHarness';
 import { addViaDialog, createGrid, setupCalculatedColumnsStateSuite } from './calculatedColumnsStateHarness';
@@ -385,5 +386,76 @@ describe('calculated columns - calculatedColumns.processColDef', () => {
             expect(callsForY.at(-1)?.sourceColumn).toBe(groupColumnB);
             expect(callsForY.at(-1)?.expressionValidation).toEqual({ valid: true });
         });
+    });
+
+    describe('sourceColumn of a column added from a calculated column', () => {
+        const REBUILDS: {
+            rebuild: string;
+            run: (api: GridApi, ids: { r: string; x: string }, cb: ProcessColDef) => void;
+        }[] = [
+            {
+                rebuild: 'reset then apply R, X',
+                run: (api, ids) => {
+                    api.resetColumnState();
+                    api.applyColumnState({ state: [{ colId: ids.r }, { colId: ids.x }] });
+                },
+            },
+            {
+                rebuild: 'reset then apply X, R',
+                run: (api, ids) => {
+                    api.resetColumnState();
+                    api.applyColumnState({ state: [{ colId: ids.x }, { colId: ids.r }] });
+                },
+            },
+            {
+                rebuild: 'calculatedColumns off and on',
+                run: (api, _ids, processColDef) => {
+                    api.setGridOption('calculatedColumns', false);
+                    api.setGridOption('calculatedColumns', { processColDef });
+                },
+            },
+        ];
+
+        test.each(
+            REBUILDS.flatMap((row) => [
+                { ...row, source: 'ag-Grid-AutoColumn' },
+                { ...row, source: 'a' },
+            ])
+        )('is the source calculated column after $rebuild (from $source)', async (row) => {
+            const processColDef = vi.fn<ProcessColDef>(() => undefined);
+            const api = createGrid(`pcd-source-of-calc-${row.rebuild}-${row.source}`, {
+                rowData: ROW_DATA,
+                columnDefs: [{ field: 'g', rowGroup: true, hide: true }, { field: 'a' }, { field: 'b' }],
+                calculatedColumns: { processColDef },
+            });
+            await waitForColumn(api, 'ag-Grid-AutoColumn');
+            const r = await addViaDialog(api, row.source, '[a] * 2');
+            const x = await addViaDialog(api, r, '[b] * 2');
+            processColDef.mockClear();
+
+            row.run(api, { r, x }, processColDef);
+
+            const callsForX = processColDef.mock.calls.filter(([params]) => params.colDef.colId === x);
+            expect(api.getColumn(r)).not.toBeNull();
+            expect(api.getColumn(x)).not.toBeNull();
+            expect(callsForX.map(([params]) => params.sourceColumn === api.getColumn(r))).toEqual([true]);
+        });
+    });
+
+    test('once processColDef is removed, the edit dialog shows the expression grid state set after it', async () => {
+        const api = createGrid('pcd-removed-dialog-expression', {
+            rowData: ROW_DATA,
+            columnDefs: [{ field: 'a' }, { field: 'b' }],
+            calculatedColumns: { processColDef: () => undefined },
+            initialState: { userColumns: userColumnsState('calc', '[a] * 2') },
+        });
+        await waitForColumn(api, 'calc');
+
+        api.setGridOption('calculatedColumns', true);
+        api.setState({ userColumns: userColumnsState('calc', '[b] * 3') });
+        expect(api.getCellValue({ rowNode: api.getRowNode('r1')!, colKey: 'calc' })).toBe(9);
+
+        api.openCalculatedColumnDialog('calc');
+        expect(getExpressionInput().value).toBe('[B] * 3');
     });
 });

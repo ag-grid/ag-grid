@@ -12,6 +12,16 @@ import { enableDevValidations } from 'ag-grid-community';
 
 import { ROWS, setupMultiFilterSuite, visibleFloatingChild, visibleFloatingKind } from './multiFilterHarness';
 
+const LEGACY_MODE_DEPRECATED = '`enableFilterHandlers: false` is deprecated';
+const LEGACY_MULTI_FILTER_METHOD = 'A legacy Multi Filter method';
+
+/** Keeps the test's console warnings off the output; the returned function lists the texts of those numbered `id`. */
+function captureWarnings(): (id: number) => string[] {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    onTestFinished(() => warnSpy.mockRestore());
+    return (id) => warnSpy.mock.calls.map((args) => args.join(' ')).filter((text) => text.includes(`warning #${id} `));
+}
+
 /**
  * agMultiColumnFilter's text+set default, combined model and AND across children; siblings multi-filter-children
  * and multi-filter-filters-changed share multiFilterHarness; see also multi-filter-floating-filter.
@@ -215,6 +225,7 @@ describe('Multi Filter — sub-filter combos & combined model (coverage)', () =>
 
     test('a model set before the rows arrive and cleared after is not what the rebuilt filter starts with', async () => {
         enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: LEGACY_FILTER_WARNING_IDS });
+        const warned = captureWarnings();
         const api: GridApi = gridsManager.createGrid('grid1', {
             columnDefs: [
                 {
@@ -237,10 +248,12 @@ describe('Multi Filter — sub-filter combos & combined model (coverage)', () =>
         api.destroyFilter('name');
         await asyncSetTimeout(0);
         expect((await api.getColumnFilterInstance('name'))!.getModel()).toBeNull();
+        expect(warned(347)).toEqual([expect.stringContaining(LEGACY_MULTI_FILTER_METHOD)]);
     });
 
     test("without filter handlers, a Multi Filter instance's own model methods set, read and test its column's model", async () => {
         enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: LEGACY_FILTER_WARNING_IDS });
+        const warned = captureWarnings();
         const api: GridApi = await gridsManager.createGridAndWait('grid1', {
             columnDefs: [
                 {
@@ -273,12 +286,14 @@ describe('Multi Filter — sub-filter combos & combined model (coverage)', () =>
             active: true,
             passes: [true, false],
         });
+        expect(warned(347)).toEqual([expect.stringContaining(LEGACY_MULTI_FILTER_METHOD)]);
     });
 
     test.each([false, true])(
         'with enableFilterHandlers %s, an open Multi Filter whose Number child is given an option it lacks shows no model, as it applies none',
         async (enableFilterHandlers) => {
             enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [348] });
+            const warned = captureWarnings();
             const api: GridApi = await gridsManager.createGridAndWait('grid1', {
                 enableFilterHandlers,
                 columnDefs: [
@@ -306,6 +321,7 @@ describe('Multi Filter — sub-filter combos & combined model (coverage)', () =>
                 displayed: api.getDisplayedRowCount(),
                 input: filter.input('number').value,
             }).toEqual({ model: null, displayed: 4, input: '' });
+            expect(warned(348)).toEqual(enableFilterHandlers ? [] : [expect.stringContaining(LEGACY_MODE_DEPRECATED)]);
         }
     );
 
@@ -346,6 +362,7 @@ describe('Multi Filter — sub-filter combos & combined model (coverage)', () =>
             'given $shape through $entry, with enableFilterHandlers $enableFilterHandlers, keeps only what its children apply',
             async ({ entry, enableFilterHandlers, model, kept, displayed }) => {
                 const fromState = entry === 'the initial state';
+                const warned = captureWarnings();
                 const api: GridApi = await gridsManager.createGridAndWait('grid1', {
                     enableFilterHandlers,
                     columnDefs: [{ field: 'name', filter: 'agMultiColumnFilter', floatingFilter: true }],
@@ -369,6 +386,9 @@ describe('Multi Filter — sub-filter combos & combined model (coverage)', () =>
                     floating: 'text',
                     floatingValue: kept ? 'bob' : '',
                 });
+                expect(warned(348)).toEqual(
+                    enableFilterHandlers ? [] : [expect.stringContaining(LEGACY_MODE_DEPRECATED)]
+                );
             }
         );
 
@@ -399,6 +419,7 @@ describe('Multi Filter — sub-filter combos & combined model (coverage)', () =>
             async ({ entry, enableFilterHandlers, filterParams, filterModels, keptModels }) => {
                 const model = { filterType: 'multi', filterModels };
                 const fromState = entry === 'the initial state';
+                const warned = captureWarnings();
                 const api: GridApi = await gridsManager.createGridAndWait('grid1', {
                     enableFilterHandlers,
                     columnDefs: [{ field: 'name', filter: 'agMultiColumnFilter', floatingFilter: true, filterParams }],
@@ -422,6 +443,9 @@ describe('Multi Filter — sub-filter combos & combined model (coverage)', () =>
                     floating: 'text',
                     floatingValue: 'bob',
                 });
+                expect(warned(348)).toEqual(
+                    enableFilterHandlers ? [] : [expect.stringContaining(LEGACY_MODE_DEPRECATED)]
+                );
             }
         );
     });

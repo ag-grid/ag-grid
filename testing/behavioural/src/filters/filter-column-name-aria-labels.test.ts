@@ -1,6 +1,5 @@
 import { findByTestId, waitFor } from '@testing-library/dom';
 import {
-    ALL_SEVERITIES,
     ColumnFilterHarness,
     TestGridsManager,
     asyncSetTimeout,
@@ -17,7 +16,6 @@ import {
     NumberFilterModule,
     TextFilterModule,
     agTestIdFor,
-    enableDevValidations,
     getGridElement,
     setupAgTestIds,
 } from 'ag-grid-community';
@@ -100,7 +98,6 @@ describe('Filter controls name their column', () => {
     });
 
     test('a rename refreshes the floating filter button label and not its component, which a redefinition refreshes', async () => {
-        enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [344] });
         const refreshes: unknown[] = [];
         class FloatingFilter {
             private readonly eGui = document.createElement('div');
@@ -121,7 +118,11 @@ describe('Filter controls name their column', () => {
             floatingFilterComponent: FloatingFilter,
             floatingFilterComponentParams: { step: 1 },
         };
-        const api = await gridsManager.createGridAndWait('grid1', { columnDefs: [colDef], rowData: ROW_DATA });
+        const api = await gridsManager.createGridAndWait('grid1', {
+            enableFilterHandlers: true,
+            columnDefs: [colDef],
+            rowData: ROW_DATA,
+        });
         expect(await floatingFilterButtonLabel(api, 'value')).toBe('Open Country Filter Menu');
 
         api.applyColumnState({ state: [{ colId: 'value', headerName: 'Nation' }] });
@@ -141,7 +142,6 @@ describe('Filter controls name their column', () => {
     });
 
     test('a column redefined and renamed in one update refreshes its floating filter component once, as a redefinition alone does, and shows the new name', async () => {
-        enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [344] });
         const events: Record<string, { built: number; destroyed: number; refreshes: number[] }> = {
             value: { built: 0, destroyed: 0, refreshes: [] },
             other: { built: 0, destroyed: 0, refreshes: [] },
@@ -173,6 +173,7 @@ describe('Filter controls name their column', () => {
             floatingFilterComponentParams: { step },
         });
         const api = await gridsManager.createGridAndWait('grid1', {
+            enableFilterHandlers: true,
             columnDefs: [colDef('value', 'Country', 1), colDef('other', 'Other', 1)],
             rowData: [{ value: 'Ireland', other: 'x' }],
         });
@@ -202,7 +203,6 @@ describe('Filter controls name their column', () => {
     });
 
     test('a formula column redefined in one update that moves its column letter refreshes its floating filter component once and shows the new letter', async () => {
-        enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [344] });
         const refreshes: number[] = [];
         const lifecycle = { built: 0, destroyed: 0 };
         class FloatingFilter {
@@ -230,6 +230,7 @@ describe('Filter controls name their column', () => {
             floatingFilterComponentParams: { step },
         });
         const api = await gridsManager.createGridAndWait('grid1', {
+            enableFilterHandlers: true,
             columnDefs: [{ field: 'a' }, out(1)],
             rowData: [{ a: 1, b: 2, out: '=1' }],
         });
@@ -296,7 +297,6 @@ describe('Filter controls name their column', () => {
     });
 
     test('custom floating filters of pivot result columns, redefined when one call renames their value column and changes its aggregation function, are refreshed once and not built again', async () => {
-        enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [344] });
         const lifecycle = { built: 0, destroyed: 0, refreshes: 0 };
         class FloatingFilter {
             private readonly eGui = document.createElement('div');
@@ -315,6 +315,7 @@ describe('Filter controls name their column', () => {
             }
         }
         const api = await gridsManager.createGridAndWait('grid1', {
+            enableFilterHandlers: true,
             columnDefs: [
                 { field: 'a', rowGroup: true },
                 { field: 'b', pivot: true },

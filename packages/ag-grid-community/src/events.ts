@@ -152,8 +152,6 @@ export type AgEventTypeParams<TData = any, TContext = any> = BuildEventTypeMap<
         columnPanelItemDragStart: ColumnPanelItemDragStartEvent<TData, TContext>;
         columnPanelItemDragEnd: ColumnPanelItemDragEndEvent<TData, TContext>;
         bodyHeightChanged: BodyHeightChangedEvent<TData, TContext>;
-        gridViewportWidthChanged: GridViewportWidthChangedEvent<TData, TContext>;
-        columnContainerWidthChanged: ColumnContainerWidthChangedEvent<TData, TContext>;
         displayedColumnsWidthChanged: DisplayedColumnsWidthChangedEvent<TData, TContext>;
         scrollVisibilityChanged: ScrollVisibilityChangedEvent<TData, TContext>;
         scrollGapChanged: ScrollOverflowChangedEvent<TData, TContext>;
@@ -521,11 +519,6 @@ export interface IssueRaisedEvent<TData = any, TContext = any> extends AgGlobalE
     attributedToThisGrid: boolean;
 }
 
-export interface ColumnContainerWidthChanged<TData = any, TContext = any> extends AgGlobalEvent<
-    'columnContainerWidthChanged',
-    TData,
-    TContext
-> {} // not documented
 export interface DisplayedColumnsWidthChangedEvent<TData = any, TContext = any> extends AgGlobalEvent<
     'displayedColumnsWidthChanged',
     TData,
@@ -538,11 +531,6 @@ export interface ColumnHoverChangedEvent<TData = any, TContext = any> extends Ag
 > {} // not documented
 export interface BodyHeightChangedEvent<TData = any, TContext = any> extends AgGlobalEvent<
     'bodyHeightChanged',
-    TData,
-    TContext
-> {} // not documented
-export interface GridViewportWidthChangedEvent<TData = any, TContext = any> extends AgGlobalEvent<
-    'gridViewportWidthChanged',
     TData,
     TContext
 > {} // not documented
@@ -1768,11 +1756,6 @@ export interface SuppressMenuHideEvent<TData = any, TContext = any> extends AgGl
 > {}
 export interface SuppressFieldDotNotationEvent<TData = any, TContext = any> extends AgGlobalEvent<
     'suppressFieldDotNotation',
-    TData,
-    TContext
-> {}
-export interface ColumnContainerWidthChangedEvent<TData = any, TContext = any> extends AgGlobalEvent<
-    'columnContainerWidthChanged',
     TData,
     TContext
 > {}

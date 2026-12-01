@@ -4,7 +4,7 @@ import type { ColDef, ColGroupDef } from '../../entities/colDef';
 import type { UserColumnProperty, UserColumnPropertyKey, UserColumnState } from '../../interfaces/gridState';
 import type { CalculatedExpressionError } from '../../interfaces/iCalculatedColumns';
 import { _mergedEqual } from '../../utils/mergeDeep';
-import { forEachColDef } from '../columnUtils';
+import { _toColumnId, forEachColDef } from '../columnUtils';
 
 /** One column's user-owned layer entry. `properties` holds the definition the user configured; a
  *  `removed` entry is a tombstone for a `columnDefs`-declared column the user deleted. */
@@ -141,7 +141,7 @@ export class UserColumnService extends BeanStub implements NamedBean {
      *  entries for several definitions sharing a `field` follow declaration order rather than the ids they
      *  end up with. */
     public overrideFor(def: ColDef): ColDef | null | undefined {
-        const colId = def.colId ?? def.field;
+        const colId = _toColumnId(def.colId ?? def.field);
         if (colId == null) {
             return undefined;
         }
@@ -199,7 +199,7 @@ export class UserColumnService extends BeanStub implements NamedBean {
         const next = new Map<string, UserColumnEntry>();
         for (let i = 0, len = states?.length ?? 0; i < len; ++i) {
             const state = states![i];
-            const { colId } = state;
+            const colId = _toColumnId(state.colId);
             if (colId == null) {
                 continue;
             }
@@ -208,7 +208,7 @@ export class UserColumnService extends BeanStub implements NamedBean {
             } else if (state.created) {
                 next.set(colId, {
                     properties: this.acceptProperties(state.properties),
-                    parentGroupId: state.parentGroupId ?? null,
+                    parentGroupId: _toColumnId(state.parentGroupId),
                     created: true,
                     calculatedExpressionError: state.calculatedExpressionError,
                 });
@@ -295,7 +295,7 @@ const collectDeclaredDefs = (defs: (ColDef | ColGroupDef)[] | null | undefined, 
     if (defs) {
         forEachColDef(defs, (colDef) => {
             // Same key the build matches on, before it allocates suffixed ids for duplicates.
-            const colId = colDef.colId ?? colDef.field;
+            const colId = _toColumnId(colDef.colId ?? colDef.field);
             if (colId != null && !result.has(colId)) {
                 result.set(colId, colDef);
             }

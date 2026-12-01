@@ -1,7 +1,14 @@
 import { waitFor } from '@testing-library/dom';
 import { TestGridsManager, asyncSetTimeout, runToIdle, waitForNoLoadingRows } from 'ag-test-utils';
 
-import type { AutoGroupColumnDef, ColDef, GridApi, GridOptions, IServerSideDatasource } from 'ag-grid-community';
+import type {
+    AutoGroupColumnDef,
+    ColDef,
+    ColGroupDef,
+    GridApi,
+    GridOptions,
+    IServerSideDatasource,
+} from 'ag-grid-community';
 import { getGridElement } from 'ag-grid-community';
 import { AllEnterpriseModule } from 'ag-grid-enterprise';
 
@@ -624,4 +631,26 @@ describe('SSRM: interactive pivot column sorting (pivotSort)', () => {
             expect(routes).toContainEqual(['USA']);
         }
     );
+
+    test('a pivotSort keeps the width the user gave a supplied pivot result column, and setting the columns again applies theirs', async () => {
+        const datasource: IServerSideDatasource = {
+            getRows: (params) => setTimeout(() => params.success({ rowData, rowCount: 3 }), 0),
+        };
+        const api = await createPivotGrid(datasource);
+        const supplied = (): ColGroupDef[] => [
+            { groupId: '2004', headerName: '2004', children: [{ colId: '2004_gold', field: '2004_gold', width: 120 }] },
+            { groupId: '2000', headerName: '2000', children: [{ colId: '2000_gold', field: '2000_gold', width: 120 }] },
+        ];
+        api.setPivotResultColumns(supplied());
+        await waitFor(() => expect(pivotsOf(api)).toEqual(['2004_gold', '2000_gold']));
+        const width = () => api.getColumn('2004_gold')!.getActualWidth();
+        api.setColumnWidths([{ key: '2004_gold', newWidth: 300 }]);
+
+        api.applyColumnState({ state: [{ colId: 'year', pivotSort: 'asc' }] });
+        await waitFor(() => expect(pivotsOf(api)).toEqual(['2000_gold', '2004_gold']));
+        const afterSort = width();
+        api.setPivotResultColumns(supplied());
+
+        expect({ afterSort, afterSetAgain: width() }).toEqual({ afterSort: 300, afterSetAgain: 120 });
+    });
 });

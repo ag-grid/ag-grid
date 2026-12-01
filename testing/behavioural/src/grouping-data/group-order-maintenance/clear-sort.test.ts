@@ -270,7 +270,7 @@ describe('group order maintenance / clear sort', () => {
         `);
     });
 
-    test('manual showRowGroup + own field: leaves reorder by the column own data', async () => {
+    test('a sort applied through state to a custom group column with its own field sorts the groups by their row grouped column and the leaves by its own data', async () => {
         const rowData = [
             { id: '1', country: 'Italy', athlete: 'A1', label: 'M' },
             { id: '2', country: 'Italy', athlete: 'A2', label: 'A' },
@@ -300,13 +300,14 @@ describe('group order maintenance / clear sort', () => {
 
         api.applyColumnState({ state: [{ colId: 'manualDisplay', sort: 'asc' }] });
 
-        await new GridRows(api, 'manual showRowGroup + own field: leaves reorder by label').check(`
+        expect(api.getColumn('country')!.getSort()).toBe('asc');
+        await new GridRows(api, 'manual showRowGroup + own field: groups by country, leaves by label').check(`
             ROOT id:ROOT_NODE_ID manualDisplay:null
-            ├─┬ LEAF_GROUP id:row-group-country-Italy ag-Grid-AutoColumn:"Italy" manualDisplay:"Italy"
-            │ ├── LEAF id:2 country:"Italy" athlete:"A2" manualDisplay:"A"
-            │ └── LEAF id:1 country:"Italy" athlete:"A1" manualDisplay:"M"
-            └─┬ LEAF_GROUP id:row-group-country-France ag-Grid-AutoColumn:"France" manualDisplay:"France"
-            · └── LEAF id:3 country:"France" athlete:"B1" manualDisplay:"Z"
+            ├─┬ LEAF_GROUP id:row-group-country-France ag-Grid-AutoColumn:"France" manualDisplay:"France"
+            │ └── LEAF id:3 country:"France" athlete:"B1" manualDisplay:"Z"
+            └─┬ LEAF_GROUP id:row-group-country-Italy ag-Grid-AutoColumn:"Italy" manualDisplay:"Italy"
+            · ├── LEAF id:2 country:"Italy" athlete:"A2" manualDisplay:"A"
+            · └── LEAF id:1 country:"Italy" athlete:"A1" manualDisplay:"M"
         `);
     });
 

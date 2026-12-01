@@ -541,6 +541,27 @@ describe('header cell positions', () => {
         await waitFor(() => expect(headerPositions(api, 'b').column).toBe('120px/200px'));
         expect(anchoring()).toBe('left: right:0px');
     });
+
+    test('print layout keeps the header cells in column order, the pinned ones first', async () => {
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: [
+                { field: 'p', pinned: 'left', width: 100 },
+                { field: 'q', pinned: 'left', width: 100 },
+                { field: 'a', width: 100 },
+                { field: 'b', width: 100 },
+            ],
+            rowData: [{ p: 0, q: 1, a: 2, b: 3 }],
+        });
+        const order = () =>
+            Array.from(getGridElement(api)!.querySelectorAll('.ag-header-row-column .ag-header-cell')).map((cell) =>
+                cell.getAttribute('col-id')
+            );
+        await waitFor(() => expect(order()).toEqual(['p', 'q', 'a', 'b']));
+
+        api.setGridOption('domLayout', 'print');
+        await waitFor(() => expect(headerPositions(api, 'b').column).toBe('300px/100px'));
+        expect(order()).toEqual(['p', 'q', 'a', 'b']);
+    });
 });
 
 describe('auto-height headers of columns hidden and shown again', () => {

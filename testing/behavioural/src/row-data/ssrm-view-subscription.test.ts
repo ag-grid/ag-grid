@@ -25,6 +25,15 @@ import {
 
 import { createRecorder, range, setActive, subscribe, tryApi } from './viewSubscriptionTestUtils';
 
+const NO_ROW_ID = '`getRowId` callback must be provided for `viewSubscription`';
+
+/** Keeps the test's console warnings off the output; the returned function lists the texts of those numbered `id`. */
+function captureWarnings(): (id: number) => string[] {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    onTestFinished(() => warnSpy.mockRestore());
+    return (id) => warnSpy.mock.calls.map((args) => args.join(' ')).filter((text) => text.includes(`warning #${id} `));
+}
+
 describe('SSRM viewSubscription', () => {
     const gridsManager = new TestGridsManager({
         modules: [
@@ -1056,8 +1065,10 @@ describe('SSRM viewSubscription', () => {
                 const addListener = vi.spyOn(document, 'addEventListener');
                 const recorder = createRecorder();
                 const api = await createFlatGrid({ getRowId: undefined });
+                const warned = captureWarnings();
 
                 expect(() => subscribe(api, recorder)).toThrow('warning #188');
+                expect(warned(188)).toEqual([expect.stringContaining(NO_ROW_ID)]);
 
                 expect(observers).toEqual([]);
                 expect(addListener.mock.calls.filter(([type]) => type === 'visibilitychange')).toEqual([]);
@@ -1229,10 +1240,12 @@ describe('SSRM viewSubscription', () => {
 
     test('without getRowId it warns and never calls the handlers', async () => {
         const recorder = createRecorder();
+        const warned = captureWarnings();
 
         await expect(createFlatGrid({ getRowId: undefined, viewSubscription: recorder.handlers })).rejects.toThrow(
             'warning #188'
         );
+        expect(warned(188)).toEqual([expect.stringContaining(NO_ROW_ID)]);
         expect(recorder.calls).toEqual([]);
     });
 
