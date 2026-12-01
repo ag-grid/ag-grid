@@ -207,6 +207,13 @@ describe('toolbar Row Groups chip menu', () => {
 
 describe('drop zone chip menu Move to only targets a shown section', () => {
     const { create } = setupDropZoneMoveMenuSuite([ToolbarModule]);
+    test('Move to Values follows a sideBar update that suppresses Values', async () => {
+        const api = await create('rowGroup');
+        expect(menuEntries(await open(api, 'rowGroup', true))).toContain('Move to Values');
+        api.setGridOption('sideBar', columnsToolPanel({ suppressValues: true }));
+        expect(menuEntries(await open(api, 'rowGroup', true))).not.toContain('Move to Values');
+    });
+
     test('a Columns Tool Panel the side bar could not create shows no section and logs no warning on open', async () => {
         // The skipped definition's own warning #212 is expected; any warning on open would throw.
         enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [212] });

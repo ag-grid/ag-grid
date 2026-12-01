@@ -509,6 +509,11 @@ export class ColumnToolPanel extends Component implements IColumnToolPanel, IToo
             func();
         }
         childDestroyFuncs.length = 0;
+        // init() only recreates the sections its params don't suppress.
+        this.pivotModePanel = undefined;
+        this.rowGroupDropZonePanel = undefined;
+        this.valuesDropZonePanel = undefined;
+        this.pivotDropZonePanel = undefined;
         _clearElement(this.getGui());
     }
 
