@@ -88,10 +88,6 @@
         bottom: 1px;
     }
 
-    .ag-select-agg-func-popup {
-        position: absolute;
-    }
-
     .ag-input-wrapper,
     .ag-picker-field-wrapper {
         display: flex;
@@ -687,7 +683,8 @@
         scrollbar-width: thin;
     }
 
-    .ag-column-drop-cell-button {
+    .ag-column-drop-cell-button,
+    .ag-column-drop-cell-menu-button {
         cursor: pointer;
     }
 
@@ -1933,8 +1930,7 @@
     }
 
     .ag-column-select-column,
-    .ag-column-select-column-group,
-    .ag-select-agg-func-item {
+    .ag-column-select-column-group {
         position: relative;
         align-items: center;
         display: flex;
@@ -1946,7 +1942,6 @@
         }
     }
 
-    .ag-select-agg-func-item,
     .ag-column-select-column-label {
         flex: 1 1 auto;
         overflow: hidden;

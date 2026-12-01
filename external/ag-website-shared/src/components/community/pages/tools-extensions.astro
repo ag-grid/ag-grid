@@ -1,6 +1,10 @@
 ---
 import CommunityLayout from '@ag-website-shared/components/community/layout/CommunityLayout.astro';
 import ToolsExtensions from '@ag-website-shared/components/community/components/ToolsExtensions';
+
+// Set at build time and passed in as a prop, so the server render and the hydrated client
+// request the same GitHub image URLs, and each build still fetches fresh images.
+const githubImageCacheKey = Date.now();
 ---
 
 <CommunityLayout
@@ -9,6 +13,6 @@ import ToolsExtensions from '@ag-website-shared/components/community/components/
     pageTitle="An Ecosystem of Tools and Libraries"
 >
     <section>
-        <ToolsExtensions client:load />
+        <ToolsExtensions githubImageCacheKey={githubImageCacheKey} client:load />
     </section>
 </CommunityLayout>

@@ -1,7 +1,7 @@
 import { TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
 import { onTestFinished, vi } from 'vitest';
 
-import type { ColDef, GridApi } from 'ag-grid-community';
+import type { ColDef, GridApi, ICellRendererParams } from 'ag-grid-community';
 import {
     CellApiModule,
     ClientSideRowModelModule,
@@ -71,6 +71,48 @@ describe('cell ctrl lifecycle', () => {
 
     afterEach(() => {
         gridsManager.reset();
+    });
+
+    test('a cell renderer redrawing the rows as its column is shown leaves every row drawn once with the column', async () => {
+        let redrawn = false;
+        const calls: string[] = [];
+        const rowData: Row[] = [...ROW_DATA, { id: 'r3', a: 'a3', b: 'b3' }];
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: [
+                { colId: 'a', field: 'a' },
+                {
+                    colId: 'b',
+                    field: 'b',
+                    hide: true,
+                    valueGetter: (params) => {
+                        calls.push(`${params.node?.id} ${redrawn ? 'after' : 'before'} the redraw`);
+                        return params.data?.b;
+                    },
+                    cellRenderer: (params: ICellRendererParams<Row>) => {
+                        // the first row's cell redraws the rows while the later rows are still laid out
+                        if (!redrawn) {
+                            redrawn = true;
+                            params.api.redrawRows();
+                        }
+                        return params.value;
+                    },
+                },
+            ],
+            rowData,
+            getRowId: (params) => params.data.id,
+            suppressAnimationFrame: true,
+        });
+        await asyncSetTimeout(0);
+
+        calls.length = 0;
+        api.setColumnsVisible(['b'], true);
+        await asyncSetTimeout(0);
+
+        // the rows the redraw replaced read no values: only the rows drawn after it do
+        expect({ calls, cells: [0, 1, 2].map((rowIndex) => cellFor(api, rowIndex, 'b')?.textContent) }).toEqual({
+            calls: ['r1 before the redraw', 'r1 after the redraw', 'r2 after the redraw', 'r3 after the redraw'],
+            cells: ['b1', 'b2', 'b3'],
+        });
     });
 
     // A cell whose wrapper contents change - here a row drag handle appearing - cannot be refreshed

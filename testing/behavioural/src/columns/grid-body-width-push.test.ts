@@ -63,6 +63,9 @@ const buildCols = (count: number): ColDef[] => {
 };
 
 describe('Grid body width push', () => {
+    // Printing lays out no pinned lane (printing docs: "When in print layout, the column is not pinned").
+    const PINNED = { left: '120px', right: '150px', hasLeftClass: true, hasRightClass: true };
+
     const gridsManager = new TestGridsManager({
         modules: [ClientSideRowModelModule, ColumnApiModule, GridStateModule, ScrollApiModule],
     });
@@ -491,30 +494,7 @@ describe('Grid body width push', () => {
             hasRightClass: root.classList.contains('ag-has-right-pinned-cols'),
         };
     };
-    // Printing lays out no pinned lane (printing docs: "When in print layout, the column is not pinned").
-    const PINNED = { left: '120px', right: '150px', hasLeftClass: true, hasRightClass: true };
     const NOT_PINNED = { left: '0px', right: '0px', hasLeftClass: false, hasRightClass: false };
-
-    test('restores the pinned lanes when the layout returns from print to normal', async () => {
-        const api = gridsManager.createGrid('myGrid', {
-            columnDefs: [
-                { colId: 'left', width: 120, pinned: 'left' },
-                { colId: 'a', width: 100 },
-                { colId: 'b', width: 100 },
-                { colId: 'right', width: 150, pinned: 'right' },
-            ],
-            rowData: [{}],
-        });
-        await asyncSetTimeout(0);
-        expect(pinnedLanes()).toEqual(PINNED);
-
-        api.setGridOption('domLayout', 'print');
-        await asyncSetTimeout(0);
-
-        api.setGridOption('domLayout', 'normal');
-        await asyncSetTimeout(0);
-        expect(pinnedLanes()).toEqual(PINNED);
-    });
 
     test('print layout sizes the scrollable area to the columns, not the container, with or without rows', async () => {
         const api = gridsManager.createGrid('myGrid', {
@@ -537,6 +517,41 @@ describe('Grid body width push', () => {
         api.setGridOption('domLayout', 'normal');
         await asyncSetTimeout(0);
         expect(query('.ag-grid-scrollable-area').style.width).toBe(`${VIEWPORT_WIDTH}px`);
+    });
+
+    test('offsets the pinned lanes by the vertical scrollbar while it shows: the right lane, or the left one with enableRtl', async () => {
+        const stickyOffsets = () => {
+            const style = query('.ag-root').style;
+            return [
+                style.getPropertyValue('--ag-internal-pinned-left-sticky-offset'),
+                style.getPropertyValue('--ag-internal-pinned-right-sticky-offset'),
+            ];
+        };
+        const offsetsOf = async (enableRtl: boolean, scrollbar: boolean) => {
+            gridsManager.reset();
+            gridsManager.createGrid('myGrid', {
+                columnDefs: [{ colId: 'a', pinned: 'left' }, { colId: 'b' }, { colId: 'c', pinned: 'right' }],
+                rowData: [{}],
+                // an auto-height grid grows with its rows, so it never shows the vertical scrollbar
+                ...(scrollbar ? { alwaysShowVerticalScroll: true } : { domLayout: 'autoHeight' as const }),
+                scrollbarWidth: 16,
+                enableRtl,
+            });
+            await asyncSetTimeout(0);
+            return stickyOffsets();
+        };
+
+        expect({
+            ltr: await offsetsOf(false, true),
+            rtl: await offsetsOf(true, true),
+            ltrNoScrollbar: await offsetsOf(false, false),
+            rtlNoScrollbar: await offsetsOf(true, false),
+        }).toEqual({
+            ltr: ['0px', '16px'],
+            rtl: ['16px', '0px'],
+            ltrNoScrollbar: ['0px', '0px'],
+            rtlNoScrollbar: ['0px', '0px'],
+        });
     });
 
     test('pushes zero pinned widths for a grid with none, so a grid nested inside another does not inherit its widths', async () => {
@@ -587,5 +602,26 @@ describe('Grid body width push', () => {
             hasLeftClass: true,
             hasRightClass: true,
         });
+    });
+
+    test('restores the pinned lanes when the layout returns from print to normal', async () => {
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: [
+                { colId: 'left', width: 120, pinned: 'left' },
+                { colId: 'a', width: 100 },
+                { colId: 'b', width: 100 },
+                { colId: 'right', width: 150, pinned: 'right' },
+            ],
+            rowData: [{}],
+        });
+        await asyncSetTimeout(0);
+        expect(pinnedLanes()).toEqual(PINNED);
+
+        api.setGridOption('domLayout', 'print');
+        await asyncSetTimeout(0);
+
+        api.setGridOption('domLayout', 'normal');
+        await asyncSetTimeout(0);
+        expect(pinnedLanes()).toEqual(PINNED);
     });
 });

@@ -333,6 +333,7 @@ class ReactFrameworkComponentWrapper
                 case 'columnLabelRenderer':
                     return ColumnSelectionLabelRendererComponentWrapper;
                 case 'innerHeaderComponent':
+                case 'innerHeaderGroupComponent':
                     return InnerHeaderComponentWrapper;
             }
         };

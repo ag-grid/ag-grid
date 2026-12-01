@@ -9,11 +9,17 @@
  * - Selection column edge cases
  * - RTL column interactions
  */
+import { waitFor } from '@testing-library/dom';
 import { ALL_SEVERITIES, GridColumns, GridRows, TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
 
 import type { ColDef, Column, ColumnGroup, GridOptions } from 'ag-grid-community';
 import { ClientSideRowModelModule, RowSelectionModule, enableDevValidations } from 'ag-grid-community';
 import { PivotModule, RowGroupingModule, RowNumbersModule, TreeDataModule } from 'ag-grid-enterprise';
+
+// Listening to a deprecated event raises deprecation #306, which the global throw-on-validation setup would throw on.
+beforeEach(() => {
+    enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [306] });
+});
 
 describe('Column Edge Cases', () => {
     const gridsManager = new TestGridsManager({
@@ -198,6 +204,32 @@ describe('Column Edge Cases', () => {
             `);
             await asyncSetTimeout(0);
             expect(api.getAllGridColumns().map((c) => c.getColId())).toEqual(['a', 'b']);
+        });
+
+        test('grid constructed without columnDefs + rowSelection change keeping the default headerCheckbox — columnDefs then build a selection column', async () => {
+            const api = gridsManager.createGrid('uninitSelHeader', {
+                rowSelection: { mode: 'multiRow', checkboxes: true },
+                // intentionally no columnDefs
+            });
+
+            // checkboxes off, headerCheckbox left at its default (on): the selection column is still owed
+            api.setGridOption('rowSelection', { mode: 'multiRow', checkboxes: false });
+            await new GridColumns(
+                api,
+                `grid constructed without columnDefs + default headerCheckbox — after setGridOption rowSelection`
+            ).checkColumns(``);
+            expect(api.getAllGridColumns()).toEqual([]);
+
+            api.setGridOption('columnDefs', [{ colId: 'a' }, { colId: 'b' }]);
+            await new GridColumns(
+                api,
+                `grid constructed without columnDefs + default headerCheckbox — after setGridOption columnDefs`
+            ).checkColumns(`
+                CENTER
+                ├── ag-Grid-SelectionColumn width:50 !resizable !sortable suppressMovable lockPosition:left
+                ├── a width:200
+                └── b width:200
+            `);
         });
 
         test('grid constructed without columnDefs property — api methods safe on !ready grid; later setGridOption activates cols', async () => {
@@ -426,6 +458,24 @@ describe('Column Edge Cases', () => {
     });
 
     describe('column events', () => {
+        test('displayedColumnsChanged fires on setColumnDefs', async () => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [{ colId: 'a' }],
+            });
+
+            const listener = vitest.fn();
+            api.addEventListener('displayedColumnsChanged', listener);
+
+            api.setGridOption('columnDefs', [{ colId: 'a' }, { colId: 'b' }]);
+            await waitFor(() => expect(listener).toHaveBeenCalled());
+            api.removeEventListener('displayedColumnsChanged', listener);
+            await new GridColumns(api, 'columns').checkColumns(`
+                CENTER
+                ├── a width:200
+                └── b width:200
+            `);
+        });
+
         test('columnEverythingChanged fires on setColumnDefs', async () => {
             const api = gridsManager.createGrid('myGrid', {
                 columnDefs: [{ colId: 'a' }],

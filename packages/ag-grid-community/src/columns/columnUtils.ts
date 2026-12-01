@@ -77,6 +77,11 @@ export function _getColumnStateFromColDef(beans: BeanCollection, colDef: ColDef,
         : { ...colDef, colId, sort: undefined, showValuesAs, headerName: undefined };
 }
 
+/** The sort index a column is created with: `sortIndex` wins over `initialSortIndex`; `null` or neither gives none. */
+export function getSortIndexFromColDef({ sortIndex, initialSortIndex }: ColDef): number | undefined {
+    return (sortIndex !== undefined ? sortIndex : initialSortIndex) ?? undefined;
+}
+
 export function getSortDefFromColDef(colDef: ColDef) {
     const { sort, initialSort } = colDef;
     const sortIsValid = _isSortDefValid(sort) || isSortDirectionValid(sort);

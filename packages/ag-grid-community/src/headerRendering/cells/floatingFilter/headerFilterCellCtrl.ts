@@ -123,7 +123,7 @@ export class HeaderFilterCellCtrl extends AbstractHeaderCellCtrl<IHeaderFilterCe
             getTooltipAccessibleName: () => _getAriaLabel(eButton),
             getLocation: () => 'floatingFilter',
             getTooltip: () => ({
-                value: this.getLocaleTextFunc()('tooltipFilter', 'Filter'),
+                value: this.getLocaleTextFunc()('tooltipFilter', 'Open filter'),
                 params: { column: this.column },
             }),
         };
@@ -192,6 +192,8 @@ export class HeaderFilterCellCtrl extends AbstractHeaderCellCtrl<IHeaderFilterCe
             headerNameChanged: refreshButtonLabel,
             colDefChanged: refreshButtonLabel,
         });
+        // a headerValueGetter may read pivot mode
+        compBean.addManagedEventListeners({ columnPivotModeChanged: refreshButtonLabel });
     }
 
     private onTabKeyDown(e: KeyboardEvent) {

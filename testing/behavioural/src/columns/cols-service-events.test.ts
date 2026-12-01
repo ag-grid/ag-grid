@@ -1,8 +1,13 @@
-import { TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
+import { ALL_SEVERITIES, TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
 
 import type { Column, GridApi, GridOptions } from 'ag-grid-community';
-import { ClientSideRowModelModule } from 'ag-grid-community';
+import { ClientSideRowModelModule, enableDevValidations } from 'ag-grid-community';
 import { AggregationModule, AllEnterpriseModule, PivotModule, RowGroupingModule } from 'ag-grid-enterprise';
+
+// Listening to a deprecated event raises deprecation #306, which the global throw-on-validation setup would throw on.
+beforeEach(() => {
+    enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [306] });
+});
 
 /**
  * Event coverage for every public entry point of the cols services (rowGroup / pivot / value).
@@ -63,23 +68,6 @@ describe('Cols service events', () => {
 
             expect(events.length).toBe(0);
             expect(api.getRowGroupColumns().map((c) => c.getColId())).toEqual(['a', 'b']);
-        });
-
-        test('a columnDefs update keeping the grouping raises no columnRowGroupChanged', async () => {
-            const defs = () => [
-                { colId: 'a', field: 'a', rowGroup: true },
-                { colId: 'b', field: 'b', rowGroup: true },
-                { colId: 'c', field: 'c' },
-            ];
-            const api = gridsManager.createGrid('g', { columnDefs: defs(), rowData: [{ a: 'x', b: 'p', c: 1 }] });
-            await asyncSetTimeout(0);
-            const before = api.getRowGroupColumns();
-            const events = capture(api, 'columnRowGroupChanged');
-
-            api.setGridOption('columnDefs', defs());
-            await asyncSetTimeout(0);
-            expect(ids(before)).toEqual(['a', 'b']);
-            expect(events.length).toBe(0);
         });
 
         test('removing a hierarchy column not grouped from the row groups groups none of its levels', () => {
@@ -176,6 +164,23 @@ describe('Cols service events', () => {
 
             // column events are synchronous, unlike the grid event: assert before any tick
             expect(colEvents.length).toBe(1);
+        });
+
+        test('a columnDefs update keeping the grouping raises no columnRowGroupChanged', async () => {
+            const defs = () => [
+                { colId: 'a', field: 'a', rowGroup: true },
+                { colId: 'b', field: 'b', rowGroup: true },
+                { colId: 'c', field: 'c' },
+            ];
+            const api = gridsManager.createGrid('g', { columnDefs: defs(), rowData: [{ a: 'x', b: 'p', c: 1 }] });
+            await asyncSetTimeout(0);
+            const before = api.getRowGroupColumns();
+            const events = capture(api, 'columnRowGroupChanged');
+
+            api.setGridOption('columnDefs', defs());
+            await asyncSetTimeout(0);
+            expect(ids(before)).toEqual(['a', 'b']);
+            expect(events.length).toBe(0);
         });
     });
 
@@ -418,33 +423,6 @@ describe('Cols service events', () => {
             expect(everything.length).toBe(1);
         });
 
-        // TODO: disabled due to AG-19381 - re-enable once fixed
-        test.skip('a defaultColDef change in a grid grouping by a column raises it once, and one resize and one pin event for the group column and the others together', async () => {
-            const api = gridsManager.createGrid('g', {
-                ...baseOptions(),
-                columnDefs: [
-                    { colId: 'a', field: 'a', rowGroup: true },
-                    { colId: 'b', field: 'b' },
-                ],
-            });
-            await asyncSetTimeout(0);
-            const everything = capture(api, 'columnEverythingChanged');
-            const resized = capture(api, 'columnResized');
-            const pinned = capture(api, 'columnPinned');
-            const ids = (events: { columns?: Column[] | null }[]) =>
-                events.map((event) => (event.columns ?? []).map((col) => col.getColId()).sort());
-
-            api.setGridOption('defaultColDef', { width: 150, pinned: 'left' });
-            await asyncSetTimeout(0);
-
-            expect({ everything: everything.length, resized: ids(resized), pinned: ids(pinned) }).toEqual({
-                everything: 1,
-                resized: [['a', 'ag-Grid-AutoColumn', 'b']],
-                pinned: [['a', 'ag-Grid-AutoColumn', 'b']],
-            });
-            expect(api.getColumn('ag-Grid-AutoColumn')!.getActualWidth()).toBe(150);
-        });
-
         test('a hide a column listener makes during another hide raises its own in that update, and a later column move raises none', async () => {
             const api = gridsManager.createGrid('g', {
                 columnDefs: ['a', 'b', 'c', 'd', 'e'].map((colId) => ({ colId, field: colId })),
@@ -484,6 +462,33 @@ describe('Cols service events', () => {
             });
         });
 
+        // TODO: disabled due to AG-19381 - re-enable once fixed
+        test.skip('a defaultColDef change in a grid grouping by a column raises it once, and one resize and one pin event for the group column and the others together', async () => {
+            const api = gridsManager.createGrid('g', {
+                ...baseOptions(),
+                columnDefs: [
+                    { colId: 'a', field: 'a', rowGroup: true },
+                    { colId: 'b', field: 'b' },
+                ],
+            });
+            await asyncSetTimeout(0);
+            const everything = capture(api, 'columnEverythingChanged');
+            const resized = capture(api, 'columnResized');
+            const pinned = capture(api, 'columnPinned');
+            const ids = (events: { columns?: Column[] | null }[]) =>
+                events.map((event) => (event.columns ?? []).map((col) => col.getColId()).sort());
+
+            api.setGridOption('defaultColDef', { width: 150, pinned: 'left' });
+            await asyncSetTimeout(0);
+
+            expect({ everything: everything.length, resized: ids(resized), pinned: ids(pinned) }).toEqual({
+                everything: 1,
+                resized: [['a', 'ag-Grid-AutoColumn', 'b']],
+                pinned: [['a', 'ag-Grid-AutoColumn', 'b']],
+            });
+            expect(api.getColumn('ag-Grid-AutoColumn')!.getActualWidth()).toBe(150);
+        });
+
         test('a dataTypeDefinitions change in a grid grouping by a column applies the width of the column type its new data type names', async () => {
             const api = gridsManager.createGrid('g', {
                 ...baseOptions(),
@@ -500,6 +505,38 @@ describe('Cols service events', () => {
             });
             await asyncSetTimeout(0);
             expect(api.getColumn('b')!.getActualWidth()).toBe(150);
+        });
+    });
+
+    // `displayedColumnsChanged` is the replacement for the legacy event: it fires for the same membership
+    // changes and colDef rebuilds, so listeners migrating off `columnEverythingChanged` keep working.
+    describe('displayedColumnsChanged (replacement for the legacy event)', () => {
+        test('a direct row-group membership change raises it for each change', async () => {
+            const api = gridsManager.createGrid('g', baseOptions());
+            await asyncSetTimeout(0);
+            const displayed = capture(api, 'displayedColumnsChanged');
+
+            api.addRowGroupColumns(['a']);
+            await asyncSetTimeout(0);
+            const afterFirst = displayed.length;
+            expect(afterFirst).toBeGreaterThan(0);
+
+            api.setRowGroupColumns(['a', 'b']);
+            await asyncSetTimeout(0);
+            expect(displayed.length).toBeGreaterThan(afterFirst);
+        });
+
+        test('a colDef rebuild raises it', async () => {
+            const api = gridsManager.createGrid('g', baseOptions());
+            await asyncSetTimeout(0);
+            const displayed = capture(api, 'displayedColumnsChanged');
+
+            api.setGridOption('columnDefs', [
+                { colId: 'a', field: 'a', rowGroup: true },
+                { colId: 'b', field: 'b' },
+            ]);
+            await asyncSetTimeout(0);
+            expect(displayed.length).toBeGreaterThan(0);
         });
     });
 

@@ -1,4 +1,5 @@
 import { waitFor } from '@testing-library/dom';
+import 'ag-test-utils';
 
 import {
     LEAF_DEFS,
@@ -51,6 +52,50 @@ describe('calculated columns - placement after row grouping is cleared and set a
                 maintainColumnOrder,
                 step: 'regrouped',
                 order: [regionAuto, countryAuto, 'region', 'country', 'revenue', 'cost', x2, x1],
+            });
+        }
+    });
+
+    test('a column state ordering columns between an auto group column and a column added from it keeps that column where the state put it when row grouping is cleared and set again', async () => {
+        for (const maintainColumnOrder of [false, true]) {
+            const api = createGrid(`regroup-column-between-source-and-added-${maintainColumnOrder}`, {
+                groupDisplayType: 'multipleColumns',
+                maintainColumnOrder,
+                rowData: [{ id: 'r1', region: 'EMEA', country: 'UK', revenue: 10, cost: 3 }],
+                columnDefs: LEAF_DEFS,
+            });
+            await waitFor(() => expect(order(api)).toEqual(expect.arrayContaining([regionAuto, countryAuto])));
+            const x1 = await addViaDialog(api, regionAuto, '[Revenue] - [Cost]');
+            expect({ maintainColumnOrder, step: 'added', order: order(api) }).toEqual({
+                maintainColumnOrder,
+                step: 'added',
+                order: [regionAuto, x1, countryAuto, 'region', 'country', 'revenue', 'cost'],
+            });
+
+            api.moveColumns(['revenue'], 1);
+            const moved = order(api);
+            expect({
+                maintainColumnOrder,
+                step: 'moved',
+                revenue: moved.indexOf('revenue'),
+                x1: moved.indexOf(x1),
+            }).toEqual({
+                maintainColumnOrder,
+                step: 'moved',
+                revenue: 1,
+                x1: 2,
+            });
+
+            const withoutCost = moved.filter((id) => id !== 'cost');
+            const costAfterRevenue = [...withoutCost];
+            costAfterRevenue.splice(costAfterRevenue.indexOf('revenue') + 1, 0, 'cost');
+            api.applyColumnState({ state: costAfterRevenue.map((colId) => ({ colId })), applyOrder: true });
+
+            await regroup(api);
+            const regrouped = order(api);
+            expect({ maintainColumnOrder, x1Index: regrouped.indexOf(x1) }).toEqual({
+                maintainColumnOrder,
+                x1Index: regrouped.indexOf('cost') + 1,
             });
         }
     });

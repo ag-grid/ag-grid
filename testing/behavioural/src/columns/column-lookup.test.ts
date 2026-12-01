@@ -928,8 +928,8 @@ describe('Column lookup', () => {
                 LEFT
                 └── b width:120
                 CENTER
-                ├── d width:140 sort:desc
-                └── a width:110 sort:asc
+                ├── d width:140 sort:desc sortIndex:0
+                └── a width:110 sort:asc sortIndex:1
             `);
             await new GridRows(
                 api,
@@ -955,8 +955,8 @@ describe('Column lookup', () => {
                 LEFT
                 └── b width:120
                 CENTER
-                ├── d width:140 sort:desc
-                └── a width:110 sort:asc
+                ├── d width:140 sort:desc sortIndex:0
+                └── a width:110 sort:asc sortIndex:1
             `);
             await new GridRows(
                 api,

@@ -118,6 +118,27 @@ describe('ag-grid calculated columns', () => {
         expect(target.getColumn('calculated_1')!.getPinned()).toBe(pinned);
     });
 
+    test('a calculated column added after a numeric colId, as JSON definitions give it, joins the anchor group', async () => {
+        const api = createGrid('calculated-numeric-anchor', {
+            columnDefs: JSON.parse(
+                '[{"groupId":"g1","children":[{"colId":7,"field":"a"},{"colId":8,"field":"b"}]},{"groupId":"g2","children":[{"colId":9,"field":"c"}]}]'
+            ),
+            rowData: [{ id: 'r1', a: 1, b: 2, c: 3 }],
+        });
+        api.openAddCalculatedColumnDialog(api.getColumn('7')!);
+        await waitFor(() => expect(api.getColumn('calculated_1')?.getColId()).toBe('calculated_1'));
+        expect(
+            api
+                .getAllGridColumns()
+                .map((col) => [String(col.getColId()), col.getOriginalParent()?.getGroupId() ?? null])
+        ).toEqual([
+            ['7', 'g1'],
+            ['calculated_1', 'g1'],
+            ['8', 'g1'],
+            ['9', 'g2'],
+        ]);
+    });
+
     test('dialog adds calculated columns inside groups without mutating provided column definitions', async () => {
         const year2025: ColGroupDef = {
             groupId: 'year_2025',

@@ -1,7 +1,7 @@
 import { waitFor } from '@testing-library/dom';
 import { TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
 
-import type { GridOptions } from 'ag-grid-community';
+import type { GridApi, GridOptions } from 'ag-grid-community';
 import { ClientSideRowModelModule, agTestIdFor, getGridElement, setupAgTestIds } from 'ag-grid-community';
 import { ColumnsToolPanelModule, PivotModule, RowGroupingModule, RowGroupingPanelModule } from 'ag-grid-enterprise';
 
@@ -65,6 +65,17 @@ async function expectEmptyZonesKeepTheirTestIdName(gridRoot: Element): Promise<v
     expect(testIds).toContain(agTestIdFor.columnDropArea('toolbar', 'Values'));
 }
 
+function chipLabels(api: GridApi, zoneClass: string, orientation: 'vertical' | 'horizontal' = 'vertical'): string[] {
+    return Array.from(
+        getGridElement(api)!.querySelectorAll<HTMLElement>(
+            `.ag-column-drop-${orientation}.${zoneClass} .ag-column-drop-cell`
+        ),
+        (chip) => chip.getAttribute('aria-label')!
+    );
+}
+
+const ARIA_SUFFIX = 'Press ENTER to sort, press ALT+DOWN to open menu, press DELETE to remove';
+
 describe('Column drop zone aria', () => {
     const gridsManager = new TestGridsManager({
         modules: [
@@ -113,5 +124,83 @@ describe('Column drop zone aria', () => {
             expect(el.getAttribute('role')).toBe('listbox');
             expect(el.getAttribute('aria-label')).toBe('Row Groups');
         }
+    });
+
+    describe('chip instructions', () => {
+        const rowGroupOptions: Partial<GridOptions> = {
+            columnDefs: [
+                { field: 'country', rowGroup: true, enableRowGroup: true },
+                { field: 'year', enableRowGroup: true, enablePivot: true },
+                { field: 'total', aggFunc: 'sum', enableValue: true },
+            ],
+        };
+
+        test('a sortable, removable row group announces sort, menu and delete, with its direction once sorted', async () => {
+            const api = createGrid(gridsManager, rowGroupOptions);
+            await waitFor(() =>
+                expect(chipLabels(api, 'ag-column-drop-rowgroup')).toEqual([`Country. ${ARIA_SUFFIX}`])
+            );
+            expect(chipLabels(api, 'ag-column-drop-rowgroup', 'horizontal')).toEqual([`Country. ${ARIA_SUFFIX}`]);
+
+            api.applyColumnState({ state: [{ colId: 'country', sort: 'asc' }] });
+
+            await waitFor(() =>
+                expect(chipLabels(api, 'ag-column-drop-rowgroup')).toEqual([`Country, ascending. ${ARIA_SUFFIX}`])
+            );
+        });
+
+        test('a read-only chip drops the delete instruction', async () => {
+            const api = createGrid(gridsManager, { ...rowGroupOptions, functionsReadOnly: true });
+
+            await waitFor(() =>
+                expect(chipLabels(api, 'ag-column-drop-rowgroup')).toEqual([
+                    'Country. Press ENTER to sort, press ALT+DOWN to open menu',
+                ])
+            );
+        });
+
+        test('rowGroupPanelSuppressSort drops the sort instruction', async () => {
+            const api = createGrid(gridsManager, { ...rowGroupOptions, rowGroupPanelSuppressSort: true });
+
+            await waitFor(() =>
+                expect(chipLabels(api, 'ag-column-drop-rowgroup')).toEqual([
+                    'Country. Press ALT+DOWN to open menu, press DELETE to remove',
+                ])
+            );
+        });
+
+        test('a Values chip outside pivot mode announces the aggregation and the sort instruction', async () => {
+            const api = createGrid(gridsManager, rowGroupOptions);
+
+            await waitFor(() =>
+                expect(chipLabels(api, 'ag-column-drop-aggregation')).toEqual([`sum of Total. ${ARIA_SUFFIX}`])
+            );
+        });
+
+        test('a Values chip in pivot mode has no sort instruction or direction', async () => {
+            const api = createGrid(gridsManager, { ...rowGroupOptions, pivotMode: true });
+            api.applyColumnState({ state: [{ colId: 'total', sort: 'desc' }] });
+
+            await waitFor(() =>
+                expect(chipLabels(api, 'ag-column-drop-aggregation')).toEqual([
+                    'sum of Total. Press ALT+DOWN to open menu, press DELETE to remove',
+                ])
+            );
+        });
+
+        test('a Column Labels chip announces its pivot sort direction', async () => {
+            const api = createGrid(gridsManager, {
+                columnDefs: [
+                    { field: 'country', rowGroup: true, enableRowGroup: true },
+                    { field: 'year', pivot: true, pivotSort: 'desc', enablePivot: true },
+                    { field: 'total', aggFunc: 'sum' },
+                ],
+                pivotMode: true,
+            });
+
+            await waitFor(() =>
+                expect(chipLabels(api, 'ag-column-drop-pivot')).toEqual([`Year, descending. ${ARIA_SUFFIX}`])
+            );
+        });
     });
 });

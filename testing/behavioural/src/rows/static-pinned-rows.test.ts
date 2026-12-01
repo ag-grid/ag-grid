@@ -796,8 +796,6 @@ describe('Pinned rows', () => {
         });
     });
 
-    // A pinned row's `row-index` is prefixed (`t-0`/`b-0`), so a mocked layout that parses it whole hands
-    // back NaN and every coordinate a test derives from the row — hover, click, hit-test — is NaN too.
     test('a pinned row measures to a usable rect in the mocked layout', () => {
         const api = gridsManager.createGrid('myGrid', {
             columnDefs,

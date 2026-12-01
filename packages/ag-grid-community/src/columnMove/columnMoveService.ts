@@ -253,7 +253,8 @@ export class ColumnMoveService extends BeanStub implements NamedBean {
     ): GridDragSource {
         const beans = this.beans;
         const { gos, dragAndDrop, visibleCols } = beans;
-        let hideColumnOnExit = !gos.get('suppressDragLeaveHidesColumns');
+        // set by onDragStarted, which the drag service calls before anything here reads it
+        let hideColumnOnExit = false;
         const isGroup = isColumnGroup(column);
         const columns = isGroup ? column.getProvidedColumnGroup().getLeafColumns() : [column];
         const getDragItem = isGroup
@@ -266,7 +267,10 @@ export class ColumnMoveService extends BeanStub implements NamedBean {
             getDragItem,
             dragItemName: displayName,
             onDragStarted: () => {
-                hideColumnOnExit = !gos.get('suppressDragLeaveHidesColumns');
+                // leaving the grid hides only visible columns a UI hide reaches
+                hideColumnOnExit =
+                    !gos.get('suppressDragLeaveHidesColumns') &&
+                    columns.some((col) => col.isVisible() && !col.colDef.lockVisible);
                 setColumnsMoving(columns, true);
             },
             onDragStopped: () => setColumnsMoving(columns, false),
