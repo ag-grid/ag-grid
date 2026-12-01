@@ -56,12 +56,23 @@ const gridOptions: GridOptions<IOlympicData> = {
     columnDefs: columnDefs,
     tooltipTrigger: 'hoverOrFocus',
     tooltipShowMode: 'standard',
+    enableControlTooltips: true,
     tooltipShowDelay: 500,
     tooltipSwitchShowDelay: 0,
     pagination: true,
-    paginationPageSize: 5,
     paginationPageSizeSelector: false,
-    sideBar: { toolPanels: ['columns'] },
+    sideBar: {
+        toolPanels: [
+            {
+                id: 'columns',
+                labelDefault: 'Columns',
+                labelKey: 'columns',
+                iconKey: 'columnsToolPanel',
+                toolPanel: 'agColumnsToolPanel',
+                tooltipDefault: 'Configure columns',
+            },
+        ],
+    },
     suppressMenuHide: true,
 };
 

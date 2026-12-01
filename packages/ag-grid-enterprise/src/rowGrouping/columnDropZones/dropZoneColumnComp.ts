@@ -128,15 +128,6 @@ export class DropZoneColumnComp extends PillDragComp<AgColumn> {
         }
         const iconName = _isLegacyMenuEnabled(this.gos) ? 'menu' : 'menuAlt';
         eMenuButton.appendChild(_createIconNoSpan(iconName, beans, this.column)!);
-        this.addTooltip({
-            control: 'columnMenu',
-            getGui: () => eMenuButton,
-            getLocation: () => this.getTooltipLocation(),
-            getTooltip: () => ({
-                value: this.getLocaleTextFunc()('tooltipColumnMenu', 'Open column menu'),
-                params: this.getTooltipParams(),
-            }),
-        });
     }
 
     protected getDisplayName(): string {

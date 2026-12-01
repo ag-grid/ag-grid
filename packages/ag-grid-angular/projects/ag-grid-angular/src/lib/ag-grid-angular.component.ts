@@ -481,12 +481,12 @@ export class AgGridAngular<TData = any, TColDef extends ColDef<TData> = ColDef<a
      * @agModule `TooltipModule`
      */
     @Input({ transform: booleanAttribute }) public enableBrowserTooltips: boolean | undefined = undefined;
-    /** Hide built-in control hints only.
-     * Automatic text tooltips, explicitly configured tooltips and validation tooltips are unaffected.
+    /** Set to `true` to show hints on supported built-in controls.
+     * Automatic and configured text tooltips and validation tooltips are unaffected.
      * @default false
      * @agModule `TooltipModule`
      */
-    @Input({ transform: booleanAttribute }) public suppressBuiltInTooltips: boolean | undefined = undefined;
+    @Input({ transform: booleanAttribute }) public enableControlTooltips: boolean | undefined = undefined;
     /** Custom component for built-in control hints only, separate from a column's `tooltipComponent`.
      * Receives `IBuiltInTooltipParams`.
      * @agModule `TooltipModule`
@@ -500,14 +500,14 @@ export class AgGridAngular<TData = any, TColDef extends ColDef<TData> = ColDef<a
      *  - `focus` - The tooltip shows on keyboard focus after `tooltipShowDelay`.
      *  - `hoverOrFocus` - The tooltip shows on hover or keyboard focus after `tooltipShowDelay`.
      * Source-specific show delays take precedence in all modes.
-     * Built-in control tooltips always show on hover and immediately on focus.
+     * Enabled control tooltips show on hover and immediately on visible keyboard focus, and close on click.
      * @default 'hover'
      * @initial
      * @agModule `TooltipModule`
      */
     @Input() public tooltipTrigger: 'hover' | 'focus' | 'hoverOrFocus' | undefined = undefined;
     /** Preferred tooltip placement. Flips or shifts to stay within the available space.
-     * Return `undefined` from the callback to use the default placement: towards the grid for Side Bar tabs, `top` for other built-in controls, otherwise `top-start`.
+     * Return `undefined` for the default: towards the grid for Side Bar tabs, beside column-group and header select-all controls, `top` for other controls, otherwise `top-start`.
      * Does not apply to browser tooltips.
      * @agModule `TooltipModule`
      */
@@ -518,12 +518,13 @@ export class AgGridAngular<TData = any, TColDef extends ColDef<TData> = ColDef<a
      * @agModule `TooltipModule`
      */
     @Input() public tooltipAnchor: 'target' | 'pointer' | undefined = undefined;
-    /** Distance in pixels between the tooltip and its anchor, along the placement axis.
+    /** Distance in pixels from the anchor, with an inward inset on aligned edges.
+     * A number applies to both axes; an object sets each axis separately. Centred alignment has no inset.
      * Does not apply to browser tooltips.
      * @default 6
      * @agModule `TooltipModule`
      */
-    @Input() public tooltipOffset: number | undefined = undefined;
+    @Input() public tooltipOffset: number | { vertical: number; horizontal: number } | undefined = undefined;
     /** Provides a plain-text accessible description, available on focus before the visual tooltip appears.
      * Use this for custom tooltips whose resolved `params.value` is structured data.
      * Return `undefined` to use the resolved textual value, or `null` / an empty string for no description.
@@ -532,7 +533,7 @@ export class AgGridAngular<TData = any, TColDef extends ColDef<TData> = ColDef<a
     @Input() public getTooltipAriaDescription:
         ((params: TooltipContentParams<TData>) => string | null | undefined) | undefined = undefined;
     /** The delay in milliseconds before a tooltip shows on hover or focus.
-     * Built-in control tooltips use this delay on hover but show immediately on focus.
+     * Enabled control tooltips use this delay on hover but show immediately on visible keyboard focus.
      * Filter Apply-button validation and Advanced Filter validation tooltips override this delay with 1000ms.
      * Pointer switching uses `tooltipSwitchShowDelay` instead.
      *     **Note:** This property does not work if `enableBrowserTooltips` is `true`.
@@ -567,7 +568,7 @@ export class AgGridAngular<TData = any, TColDef extends ColDef<TData> = ColDef<a
      * - `whenDifferent` - Shows only configured tooltips that differ from the default tooltip value:
      *   the formatted value when available, otherwise the raw value.
      * Applies to browser tooltips too. Custom components can supply their own display predicate.
-     * @default 'auto'
+     * @default 'standard'
      * @agModule `TooltipModule`
      */
     @Input() public tooltipShowMode: 'auto' | 'standard' | 'whenTruncated' | 'whenDifferent' | undefined = undefined;
