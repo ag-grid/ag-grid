@@ -113,8 +113,19 @@
     min-width: 0;
 }
 
+/* One line tall, so a trailing icon that does not fit wraps out of view before the name truncates. */
+:where(.ag-column-select-column) .ag-column-indicator-text {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    min-width: 0;
+    height: max(1lh, var(--ag-icon-size));
+    overflow: hidden;
+}
+
 :where(.ag-column-select-column) .ag-column-indicator-name {
     flex-grow: 0;
+    max-width: 100%;
 }
 
 :where(.ag-column-select-column) .ag-calculated-column-icon {

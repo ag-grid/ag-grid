@@ -78,7 +78,7 @@ describe('column indicator icons in the Columns Tool Panel and chips', () => {
     function expectCalcIconBeforeName(host: HTMLElement): void {
         const icon = calcIcon(host);
         expect(icon).not.toBeNull();
-        expect(icon!.nextElementSibling).toBe(nameEl(host));
+        expect(icon!.nextElementSibling?.contains(nameEl(host))).toBe(true);
     }
 
     function expectShowValuesAsIconAfterName(host: HTMLElement, dormant = false): void {

@@ -6,6 +6,7 @@ import { BeanStub, _createElement, _createIconNoSpan } from 'ag-grid-community';
 /** Wraps a column's name, outside the header, with the indicator icons that modules supply for it. */
 export class ColumnIndicatorIconsFeature extends BeanStub {
     public readonly eWrapper: HTMLElement = _createElement({ tag: 'span', cls: 'ag-column-indicator-label' });
+    private readonly eText: HTMLElement = _createElement({ tag: 'span', cls: 'ag-column-indicator-text' });
 
     constructor(
         private readonly column: AgColumn,
@@ -15,10 +16,11 @@ export class ColumnIndicatorIconsFeature extends BeanStub {
     }
 
     public postConstruct(): void {
-        const { eWrapper, eName } = this;
+        const { eWrapper, eText, eName } = this;
         eName.replaceWith(eWrapper);
         eName.classList.add('ag-column-indicator-name');
-        eWrapper.appendChild(eName);
+        eText.appendChild(eName);
+        eWrapper.appendChild(eText);
 
         const { calculatedColsSvc, showValuesAsSvc } = this.beans;
         for (const icon of [calculatedColsSvc?.indicatorIcon, showValuesAsSvc?.indicatorIcon]) {
@@ -29,12 +31,12 @@ export class ColumnIndicatorIconsFeature extends BeanStub {
     }
 
     private addIcon(icon: ColumnIndicatorIcon): void {
-        const { column, eName } = this;
+        const { column, eText } = this;
         const eIcon = this.createIcon(icon);
         if (icon.position === 'after') {
-            eName.after(eIcon);
+            eText.appendChild(eIcon);
         } else {
-            eName.before(eIcon);
+            eText.before(eIcon);
         }
 
         const refresh = () => _setDisplayed(eIcon, icon.refresh(column, eIcon), { skipAriaHidden: true });
