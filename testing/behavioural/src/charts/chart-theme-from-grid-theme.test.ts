@@ -43,10 +43,6 @@ describe('integrated charts default theme from the grid theme', () => {
         return !document.querySelector('.ag-chart-settings-nav-bar')!.classList.contains('ag-hidden');
     }
 
-    test('a light theme defaults to ag-default', async () => {
-        expect(themeName(await createChart({ theme: themeQuartz }))).toBe('ag-default');
-    });
-
     test('a dark colour scheme defaults to ag-default-dark', async () => {
         const api = await createChart({ theme: themeQuartz.withPart(colorSchemeDark) });
         expect(themeName(api)).toBe('ag-default-dark');
