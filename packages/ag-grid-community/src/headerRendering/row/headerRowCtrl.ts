@@ -370,7 +370,7 @@ export class HeaderRowCtrl extends BeanStub implements CompBeanOwner {
      */
     private updateGroupRowCells(): void {
         const { allCtrls, ctrlsById, beans } = this;
-        const { colViewport, colNames } = beans;
+        const colViewport = beans.colViewport;
         const oldAriaCells = this.ariaCells;
         const ariaCells = new Map<HeaderColumnId, HeaderAriaCellCtrl>();
         const cells: HeaderRowCell[] = [];
@@ -412,7 +412,7 @@ export class HeaderRowCtrl extends BeanStub implements CompBeanOwner {
                     ariaCell = new HeaderAriaCellCtrl(col);
                 }
                 ariaCell.group = groupCtrl ? (group as AgColumnGroup) : null;
-                ariaCell.setText(groupCtrl ? colNames.getDisplayNameForColumnGroup(group!, 'header') ?? '' : '');
+                ariaCell.setText((groupCtrl as HeaderGroupCellCtrl | undefined)?.getDisplayName() ?? '');
                 ariaCells.set(id, ariaCell);
                 cells.push(ariaCell);
             }
@@ -441,7 +441,7 @@ export class HeaderRowCtrl extends BeanStub implements CompBeanOwner {
         }
     }
 
-    /** Called by a group cell in this row when its name changes, for the aria cells repeating it. */
+    /** Called by a group cell in this row when its name is set, for the aria cells repeating it. */
     public onGroupDisplayNameChanged(group: AgColumnGroup, displayName: string | null): void {
         for (const ariaCell of this.ariaCells.values()) {
             if (ariaCell.group === group) {

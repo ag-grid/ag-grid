@@ -68,7 +68,7 @@ When inspecting the DOM you'll notice the following roles and properties have be
     - **aria-level** - present on data rows inside a `treegrid`, it exposes the row's hierarchy depth, starting at 1. Hiding open parents preserves depth; removing groups and promoting their children reduces it.
 - **role="columnheader"** - element containing a column header.
     - **aria-colindex** - announces the index of the column among all columns, hidden columns included.
-    - **aria-colspan** - only present if the header spans across multiple columns, hidden columns included, it helps guide screen readers.
+    - Each column group header row has a header cell for every column, so screen readers in every browser announce each column with its own column groups. The group's header cell sits above its first displayed column, and visually hidden cells repeat the group's name above its other columns, or are empty above a column with no group at that level. Group header cells carry no `aria-colspan`.
     - **aria-expanded** - only present in grouped headers, it announces the expand state.
     - **aria-sort** - only present in sortable columns, it announces the sort state.
 - **role="gridcell"** - element containing a grid cell.

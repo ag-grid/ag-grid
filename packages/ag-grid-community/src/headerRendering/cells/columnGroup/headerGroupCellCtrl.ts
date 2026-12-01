@@ -89,6 +89,7 @@ export class HeaderGroupCellCtrl extends AbstractHeaderCellCtrl<
         this.setupPosition();
 
         this.displayName = colNames.getDisplayNameForColumnGroup(column, 'header');
+        this.rowCtrl.onGroupDisplayNameChanged(column, this.displayName);
 
         this.refreshHeaderStyles();
         this.addClasses();
@@ -277,6 +278,10 @@ export class HeaderGroupCellCtrl extends AbstractHeaderCellCtrl<
     }
 
     /** Hides the cell from assistive technology while the row draws it above no column. */
+    public getDisplayName(): string | null {
+        return this.displayName;
+    }
+
     public setHiddenFromAt(hidden: boolean): void {
         if (hidden !== this.hiddenFromAt) {
             this.hiddenFromAt = hidden;
