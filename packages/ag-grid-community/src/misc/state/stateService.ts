@@ -42,36 +42,31 @@ import { _convertColumnGroupState, convertColumnState } from './stateUtils';
 export class StateService extends BeanStub implements NamedBean {
     beanName = 'stateSvc' as const;
 
+    /** Reads the expansion state once for a run of changes, such as a manual expand all node by node. */
     private updateRowGroupExpansionStateTimer: ReturnType<typeof setTimeout> | number = 0;
 
     private isClientSideRowModel: boolean;
     private cachedState: GridState;
     private suppressEvents = true;
+    /** State applications running (`setState` or an initial state step): events stay suppressed until the last ends. */
+    private suppressEventsDepth = 0;
+    /** Lifts the suppression a tick after the last state application ends; one starting first keeps it. */
+    private suppressEndTimer: ReturnType<typeof setTimeout> | undefined;
     private readonly queuedUpdateSources: Set<keyof GridState | 'gridInitializing' | 'api'> = new Set();
     private readonly dispatchStateUpdateEventDebounced = _debounce(
         this,
         () => this.dispatchQueuedStateUpdateEvents(),
         0
     );
-    // If user is doing a manual expand all node by node, we don't want to process one at a time.
-    // EVENT_ROW_GROUP_OPENED is already async, so no impact of making the state async here.
-    private readonly onRowGroupOpenedDebounced = _debounce(this, () => this.updateGroupExpansionState(), 0);
-    // similar to row expansion, want to debounce. However, selection is synchronous, so need to mark as stale in case `getState` is called.
-    private readonly onRowSelectedDebounced = _debounce(
-        this,
-        () => {
-            this.staleStateKeys.delete('rowSelection');
-            this.updateCachedState('rowSelection', this.getRowSelectionState());
-        },
-        0
-    );
+    // selection is synchronous, so it is marked as stale in case `getState` is called before this runs
+    private readonly onRowSelectedDebounced = _debounce(this, () => this.updateStaleRowSelectionState(), 0);
     private columnStates?: ColumnState[];
     private columnGroupStates?: { groupId: string; open: boolean; headerName?: string | null }[];
     /** Filter state held back until firstDataRendered, when pivot result columns exist. */
     private deferredFilterState?: FilterState;
     /** The initial filter state until applied, when the row count is ready or before a filter set through the API. */
     private initialFilterState?: FilterState;
-    private readonly staleStateKeys: Set<keyof GridState> = new Set();
+    private rowSelectionStale = false;
 
     public postConstruct(): void {
         const { gos, ctrlsSvc, colDelayRenderSvc } = this.beans;
@@ -127,39 +122,41 @@ export class StateService extends BeanStub implements NamedBean {
 
         // Release memory
         clearTimeout(this.updateRowGroupExpansionStateTimer);
+        clearTimeout(this.suppressEndTimer);
         this.queuedUpdateSources.clear();
     }
 
     public getState(): GridState {
-        if (this.staleStateKeys.size) {
-            this.refreshStaleState();
-        }
+        this.updateStaleRowSelectionState();
         return this.cachedState;
     }
 
     public setState(providedState: GridState, propertiesToIgnore?: GridStateKey[]): void {
+        this.startSuppressEvents();
         const state = migrateGridStateModel(providedState);
         delete state.partialColumnState;
         this.cachedState = state;
 
-        this.startSuppressEvents();
-        this.applyInitialFilterState();
-
         const source = 'api';
-
         const ignoreSet = propertiesToIgnore ? new Set(propertiesToIgnore) : undefined;
-
-        this.setGridReadyState(state, source, ignoreSet);
-
-        this.setColumnsInitialisedState(state, source, !!ignoreSet, ignoreSet);
-
-        this.setRowCountState(state, source, ignoreSet);
-
-        setTimeout(() => {
-            if (this.isAlive()) {
-                this.setFirstDataRenderedState(state, source, ignoreSet);
-            }
+        try {
+            this.applyInitialFilterState();
+            this.setGridReadyState(state, source, ignoreSet);
+            this.setColumnsInitialisedState(state, source, !!ignoreSet, ignoreSet);
+            this.setRowCountState(state, source, ignoreSet);
+        } catch (e) {
             this.stopSuppressEvents(source);
+            throw e;
+        }
+        setTimeout(() => {
+            if (!this.isAlive()) {
+                return; // a destroyed grid applies and raises nothing more
+            }
+            try {
+                this.setFirstDataRenderedState(state, source, ignoreSet);
+            } finally {
+                this.stopSuppressEvents(source);
+            }
         });
     }
 
@@ -265,7 +262,7 @@ export class StateService extends BeanStub implements NamedBean {
                 // while changeEventsDispatching=true, so CSRM defers its re-group to newColumnsLoaded.
                 // Re-read expansion state here so the cache reflects the post-re-group node IDs.
                 if (source !== 'gridInitializing' && this.isClientSideRowModel) {
-                    this.onRowGroupOpenedDebounced();
+                    this.updateGroupExpansionStateLater();
                 }
             },
             columnGroupOpened: () => this.updateCachedState('columnGroup', this.getColumnGroupState()),
@@ -329,10 +326,7 @@ export class StateService extends BeanStub implements NamedBean {
         this.setRowCountState({ ...initialState, filter: undefined }, 'gridInitializing');
 
         const updateCachedState = this.updateCachedState.bind(this);
-        const updateRowGroupExpansionState = () => {
-            this.updateRowGroupExpansionStateTimer = 0;
-            this.updateGroupExpansionState();
-        };
+        const updateRowGroupExpansionState = () => this.updateGroupExpansionState();
         const updateFilterState = () => updateCachedState('filter', this.getFilterState());
         // A case-only edit (`abc` -> `ABC`) parses to the same filter, so it dispatches no `filterChanged`.
         this.addManagedPropertyListener('quickFilterText', () =>
@@ -342,18 +336,18 @@ export class StateService extends BeanStub implements NamedBean {
         const { gos, colFilter, selectableFilter } = this.beans;
         this.addManagedEventListeners({
             filterChanged: updateFilterState,
-            rowExpansionStateChanged: this.onRowGroupOpenedDebounced,
+            rowExpansionStateChanged: () => this.updateGroupExpansionStateLater(),
             expandOrCollapseAll: updateRowGroupExpansionState,
             // `groupDefaultExpanded`/`isGroupOpenByDefault` updates expansion state without an expansion event
             columnRowGroupChanged: updateRowGroupExpansionState,
             rowDataUpdated: () => {
                 if (gos.get('groupDefaultExpanded') !== 0 || gos.get('isGroupOpenByDefault')) {
-                    // once rows are loaded, they may be expanded, start the timer only once
-                    this.updateRowGroupExpansionStateTimer ||= setTimeout(updateRowGroupExpansionState);
+                    // once rows are loaded, they may be expanded
+                    this.updateGroupExpansionStateLater();
                 }
             },
             selectionChanged: () => {
-                this.staleStateKeys.add('rowSelection');
+                this.rowSelectionStale = true;
                 this.onRowSelectedDebounced();
             },
             paginationChanged: (event) => {
@@ -987,7 +981,13 @@ export class StateService extends BeanStub implements NamedBean {
         this.beans.selectionSvc?.setSelectionState(rowSelectionState, source, source === 'api');
     }
 
+    private updateGroupExpansionStateLater(): void {
+        this.updateRowGroupExpansionStateTimer ||= setTimeout(() => this.updateGroupExpansionState());
+    }
+
     private updateGroupExpansionState(): void {
+        clearTimeout(this.updateRowGroupExpansionStateTimer);
+        this.updateRowGroupExpansionStateTimer = 0;
         const { expansionSvc, gos } = this.beans;
         const state = expansionSvc?.getExpansionState();
         const ssrmExpandAllAffectsAllRows = gos.get('ssrmExpandAllAffectsAllRows');
@@ -1038,29 +1038,19 @@ export class StateService extends BeanStub implements NamedBean {
     }
 
     private updateCachedState<K extends keyof GridState>(key: K, value: GridState[K]): void {
-        const existingValue = this.cachedState[key];
-        this.setCachedStateValue(key, value);
-        if (!_jsonEquals(value, existingValue)) {
+        const cachedState = this.cachedState;
+        this.cachedState = { ...cachedState, [key]: value };
+        if (!_jsonEquals(value, cachedState[key])) {
             this.dispatchStateUpdateEvent([key]);
         }
     }
 
-    private setCachedStateValue<K extends keyof GridState>(key: K, value: GridState[K]): void {
-        this.cachedState = {
-            ...this.cachedState,
-            [key]: value,
-        };
-    }
-
-    private refreshStaleState(): void {
-        const staleStateKeys = this.staleStateKeys;
-        for (const key of staleStateKeys) {
-            // only row selection supported for now
-            if (key === 'rowSelection') {
-                this.setCachedStateValue(key, this.getRowSelectionState());
-            }
+    private updateStaleRowSelectionState(): void {
+        if (!this.rowSelectionStale) {
+            return;
         }
-        staleStateKeys.clear();
+        this.rowSelectionStale = false;
+        this.updateCachedState('rowSelection', this.getRowSelectionState());
     }
 
     private dispatchStateUpdateEvent(sources: (keyof GridState | 'gridInitializing' | 'api')[]): void {
@@ -1075,6 +1065,9 @@ export class StateService extends BeanStub implements NamedBean {
 
     private dispatchQueuedStateUpdateEvents(): void {
         const queuedUpdateSources = this.queuedUpdateSources;
+        if (this.suppressEvents || queuedUpdateSources.size === 0) {
+            return; // the end of the last state application raises what is queued
+        }
         const sources = Array.from(queuedUpdateSources);
         queuedUpdateSources.clear();
         this.eventSvc.dispatchEvent({
@@ -1085,29 +1078,41 @@ export class StateService extends BeanStub implements NamedBean {
     }
 
     private startSuppressEvents(): void {
-        this.suppressEvents = true;
-        this.beans.colAnimation?.setSuppressAnimation(true);
+        if (this.suppressEventsDepth === 0) {
+            // what changed before this state application is raised first, with the state before it
+            this.updateStaleRowSelectionState();
+            this.beans.expansionSvc?.dispatchExpandedEvents?.();
+            if (this.updateRowGroupExpansionStateTimer) {
+                this.updateGroupExpansionState();
+            }
+            this.dispatchQueuedStateUpdateEvents();
+            clearTimeout(this.suppressEndTimer);
+            this.suppressEvents = true;
+            this.beans.colAnimation?.setSuppressAnimation(true);
+        }
+        ++this.suppressEventsDepth;
     }
 
     private stopSuppressEvents(source: 'gridInitializing' | 'api'): void {
+        this.queuedUpdateSources.add(source);
+        if (--this.suppressEventsDepth > 0) {
+            return;
+        }
         // We want to suppress any grid events, but not user events.
-        // Using a timeout here captures things like column resizing and emits a single grid initializing event.
-        setTimeout(() => {
+        // The timeout takes in follow-on changes such as column resizing: one stateUpdated names every queued source.
+        this.suppressEndTimer = setTimeout(() => {
             this.suppressEvents = false;
-            // We only want the grid initializing source.
-            this.queuedUpdateSources.clear();
-            if (!this.isAlive()) {
-                // Ensure the grid is still alive before dispatching the event.
-                return;
-            }
             this.beans.colAnimation?.setSuppressAnimation(false);
-            this.dispatchStateUpdateEvent([source]);
+            this.dispatchStateUpdateEventDebounced();
         });
     }
 
     private suppressEventsAndDispatchInitEvent(updateFunc: () => void): void {
         this.startSuppressEvents();
-        updateFunc();
-        this.stopSuppressEvents('gridInitializing');
+        try {
+            updateFunc();
+        } finally {
+            this.stopSuppressEvents('gridInitializing');
+        }
     }
 }

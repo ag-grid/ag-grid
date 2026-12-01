@@ -52,34 +52,6 @@ describe('calculated columns - calculatedColumns.processColDef', () => {
         }
     });
 
-    test('adding a calculated column passes the auto group column as sourceColumn to processColDef for the columns added from it', async () => {
-        const holder: { firstId?: string } = {};
-        const processColDef = vi.fn<ProcessColDef>((params) =>
-            params.colDef.colId === holder.firstId ? { ...params.colDef, rowGroup: false } : undefined
-        );
-        const api = createGrid('pcd-user-grouping-kept-over-process-col-def', {
-            rowData: ROW_DATA,
-            columnDefs: [{ field: 'g', rowGroup: true, hide: true }, { field: 'a' }, { field: 'b' }],
-            calculatedColumns: { processColDef },
-        });
-        await waitForColumn(api, 'ag-Grid-AutoColumn');
-        const firstId = await addViaDialog(api, 'ag-Grid-AutoColumn', '[a] * 2');
-        holder.firstId = firstId;
-        const secondId = await addViaDialog(api, 'ag-Grid-AutoColumn', '[b] * 2');
-        api.setRowGroupColumns([firstId]);
-        const autoColumn = api.getColumn('ag-Grid-AutoColumn');
-        expect(autoColumn).not.toBeNull();
-        processColDef.mockClear();
-
-        await addViaDialog(api, 'a', '[a] + [b]');
-
-        const firstCalls = processColDef.mock.calls.filter(([params]) => params.colDef.colId === firstId);
-        const secondCalls = processColDef.mock.calls.filter(([params]) => params.colDef.colId === secondId);
-        for (const [params] of [...firstCalls, ...secondCalls]) {
-            expect(params.sourceColumn).toBe(autoColumn);
-        }
-    });
-
     describe('with a level the user grouped alone under a hierarchy source that is not grouped', () => {
         const year = 'ag-Grid-HierarchyColumn-date-year';
         const hierarchyGrid = (id: string, opts: Partial<GridOptions> = {}) => {
@@ -178,31 +150,6 @@ describe('calculated columns - calculatedColumns.processColDef', () => {
             processColDef.mock.calls.map(([params]) => [params.colDef.colId, params.sourceColumn?.getColId() ?? null])
         ).toEqual([[calcId, 'ag-Grid-AutoColumn']]);
         expect(processColDef.mock.calls[0][0].sourceColumn).toBe(groupColumn);
-    });
-
-    test('a column rebuild ungrouping only a removes the auto group column of a, keeps that of b and calls processColDef', async () => {
-        const processColDef = vi.fn<ProcessColDef>();
-        const api = createGrid('pcd-source-auto-group-other-ungrouped', {
-            rowData: ROW_DATA,
-            columnDefs: [
-                { field: 'a', type: 'groupedA', hide: true },
-                { field: 'b', rowGroup: true, hide: true },
-                { field: 'g' },
-            ],
-            columnTypes: { groupedA: { rowGroup: true } },
-            groupDisplayType: 'multipleColumns',
-            autoGroupColumnDef: { showRowGroup: 'a' },
-            calculatedColumns: { processColDef },
-        });
-        await waitForColumn(api, 'ag-Grid-AutoColumn-b');
-        await addViaDialog(api, 'ag-Grid-AutoColumn-b', '[g] * 2');
-        processColDef.mockClear();
-
-        api.setGridOption('columnTypes', { groupedA: { rowGroup: false } });
-
-        expect(api.getColumn('ag-Grid-AutoColumn-a')).toBeNull();
-        expect(api.getColumn('ag-Grid-AutoColumn-b')).not.toBeNull();
-        expect(processColDef).toHaveBeenCalled();
     });
 
     test('sourceColumn is null when a column rebuild ungroups only a and the column was added from the auto group column of a', async () => {
@@ -706,5 +653,58 @@ describe('calculated columns - calculatedColumns.processColDef', () => {
                 expect(params.sourceColumn).toBe(autoColumn);
             }
         });
+    });
+
+    test('adding a calculated column passes the auto group column as sourceColumn to processColDef for the columns added from it', async () => {
+        const holder: { firstId?: string } = {};
+        const processColDef = vi.fn<ProcessColDef>((params) =>
+            params.colDef.colId === holder.firstId ? { ...params.colDef, rowGroup: false } : undefined
+        );
+        const api = createGrid('pcd-user-grouping-kept-over-process-col-def', {
+            rowData: ROW_DATA,
+            columnDefs: [{ field: 'g', rowGroup: true, hide: true }, { field: 'a' }, { field: 'b' }],
+            calculatedColumns: { processColDef },
+        });
+        await waitForColumn(api, 'ag-Grid-AutoColumn');
+        const firstId = await addViaDialog(api, 'ag-Grid-AutoColumn', '[a] * 2');
+        holder.firstId = firstId;
+        const secondId = await addViaDialog(api, 'ag-Grid-AutoColumn', '[b] * 2');
+        api.setRowGroupColumns([firstId]);
+        const autoColumn = api.getColumn('ag-Grid-AutoColumn');
+        expect(autoColumn).not.toBeNull();
+        processColDef.mockClear();
+
+        await addViaDialog(api, 'a', '[a] + [b]');
+
+        const firstCalls = processColDef.mock.calls.filter(([params]) => params.colDef.colId === firstId);
+        const secondCalls = processColDef.mock.calls.filter(([params]) => params.colDef.colId === secondId);
+        for (const [params] of [...firstCalls, ...secondCalls]) {
+            expect(params.sourceColumn).toBe(autoColumn);
+        }
+    });
+
+    test('a column rebuild ungrouping only a removes the auto group column of a, keeps that of b and calls processColDef', async () => {
+        const processColDef = vi.fn<ProcessColDef>();
+        const api = createGrid('pcd-source-auto-group-other-ungrouped', {
+            rowData: ROW_DATA,
+            columnDefs: [
+                { field: 'a', type: 'groupedA', hide: true },
+                { field: 'b', rowGroup: true, hide: true },
+                { field: 'g' },
+            ],
+            columnTypes: { groupedA: { rowGroup: true } },
+            groupDisplayType: 'multipleColumns',
+            autoGroupColumnDef: { showRowGroup: 'a' },
+            calculatedColumns: { processColDef },
+        });
+        await waitForColumn(api, 'ag-Grid-AutoColumn-b');
+        await addViaDialog(api, 'ag-Grid-AutoColumn-b', '[g] * 2');
+        processColDef.mockClear();
+
+        api.setGridOption('columnTypes', { groupedA: { rowGroup: false } });
+
+        expect(api.getColumn('ag-Grid-AutoColumn-a')).toBeNull();
+        expect(api.getColumn('ag-Grid-AutoColumn-b')).not.toBeNull();
+        expect(processColDef).toHaveBeenCalled();
     });
 });

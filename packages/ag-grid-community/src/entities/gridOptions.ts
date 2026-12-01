@@ -2,7 +2,7 @@
  * If you change the GridOptions interface, you must also update PropertyKeys to be consistent. *
  ************************************************************************************************/
 import type { AgChartTheme, AgChartThemeOverrides } from 'ag-charts-types';
-import type { Theme } from 'ag-stack';
+import type { StaticCssTheme, Theme } from 'ag-stack';
 
 import type { IsRowValidDropPositionCallback } from '../dragAndDrop/rowDragTypes';
 import type { AgPublicEventType } from '../eventTypes';
@@ -841,12 +841,6 @@ export interface GridOptions<TData = any> {
      * @agModule `AdvancedFilterModule`
      */
     advancedFilterParams?: IAdvancedFilterParams;
-    /**
-     * @deprecated As of v34, advanced filter no longer uses function evaluation, so this option has no effect.
-     * @default true
-     * @agModule `AdvancedFilterModule`
-     */
-    suppressAdvancedFilterEval?: boolean;
     /**
      * When using AG Grid Enterprise, the Set Filter is used by default when `filter: true` is set on column definitions.
      * Set to `true` to prevent this and instead use the Text Filter, Number Filter or Date Filter based on the cell data type,
@@ -2139,7 +2133,7 @@ export interface GridOptions<TData = any> {
      * Provide an object to sort using a specific locale and collator options, such as `{ locales: 'de', options: { sensitivity: 'accent' } }`.
      * Only applies when both values are strings. Also orders the values in the Set Filter list.
      *
-     * Can be overridden per column with `colDef.accentedSort`.
+     * Equivalent to setting `accentedSort` on the `defaultColDef`, which is the recommended approach. Can be overridden per column with `colDef.accentedSort`.
      * @default false
      */
     accentedSort?: boolean | AccentedSortOptions;
@@ -2275,13 +2269,16 @@ export interface GridOptions<TData = any> {
     renderingMode?: 'default' | 'legacy';
 
     /**
-     * Theme to apply to the grid, or the string "legacy" to opt back into the
-     * v32 style of theming where themes were imported as CSS files and applied
-     * by setting a class name on the parent element.
+     * Theme to apply to the grid. Use a theme created with `staticCssTheme` to style the grid with static CSS
+     * files from `ag-grid-community/css` that your application loads itself, for applications whose Content
+     * Security Policy does not allow styles to be injected.
+     *
+     * The string "legacy" is deprecated, and opts back into the v32 style of theming
+     * using the CSS files in `ag-grid-community/styles`.
      *
      * @default themeQuartz
      */
-    theme?: Theme | 'legacy';
+    theme?: Theme | StaticCssTheme | 'legacy';
 
     /**
      * If your theme uses a font that is available on Google Fonts, pass true to load it from Google's CDN.
@@ -2351,8 +2348,10 @@ export interface GridOptions<TData = any> {
     getColumnMenuItems?: GetColumnMenuItems<TData>;
     /**
      * Customise the context menu for pills in Row Group, Pivot and Values drop zones. Return `[]` to hide it.
-     * Called when pills are created to determine menu availability for accessibility, and when opening a menu.
-     * Independent of `columnMenuItems` and `getColumnMenuItems`.
+     * By default the menu holds the applicable sort, Value Aggregation, Show Values As, Move to, move and Remove Field items,
+     * which are passed as `defaultItems`.
+     * Called for every pill when it is created to determine menu availability for accessibility, and when opening a menu.
+     * Independent of `columnMenuItems`, `getColumnMenuItems`, `mainMenuItems` and `getMainMenuItems`.
      * @agModule `RowGroupingPanelModule` / `ColumnsToolPanelModule`
      */
     getColumnDropZoneMenuItems?: GetColumnDropZoneMenuItems<TData>;

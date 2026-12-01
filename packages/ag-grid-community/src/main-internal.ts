@@ -281,6 +281,7 @@ export { _getHeaderClassesFromColDef, _getToolPanelClassesFromColDef } from './h
 export type { HeaderFilterCellCtrl } from './headerRendering/cells/floatingFilter/headerFilterCellCtrl';
 export type { IHeaderFilterCellComp } from './headerRendering/cells/floatingFilter/iHeaderFilterCellComp';
 export { GridHeaderCtrl } from './headerRendering/gridHeaderCtrl';
+export { _addPopupToggleButtonListeners } from './headerRendering/cells/popupToggleButton';
 export type { IGridHeaderComp } from './headerRendering/gridHeaderCtrl';
 export {
     getFloatingFiltersHeight as _getFloatingFiltersHeight,
@@ -303,6 +304,7 @@ export type { IAggFuncService } from './interfaces/iAggFuncService';
 export type { IAggregatedChildrenSvc as _IAggregatedChildrenSvc } from './interfaces/iAggregatedChildrenSvc';
 export type { ICellRangeFeature } from './interfaces/iCellRangeFeature';
 export type { IAutoColService } from './interfaces/iAutoColService';
+export type { IClientSideRowModel } from './interfaces/iClientSideRowModel';
 export type { IClipboardService } from './interfaces/iClipboardService';
 export type {
     ColumnChangedEventType as _ColumnChangedEventType,
@@ -347,6 +349,7 @@ export type { IPivotColDefService } from './interfaces/iPivotColDefService';
 export type { IPivotResultColsService } from './interfaces/iPivotResultColsService';
 export type { IRangeService } from './interfaces/IRangeService';
 export type { IRowChildrenService } from './interfaces/iRowChildrenService';
+export type { IRowModel } from './interfaces/iRowModel';
 
 export type {
     IRowNodeAggregationStage as _IRowNodeAggregationStage,
@@ -359,13 +362,14 @@ export type {
     NestedDataGetter,
 } from './interfaces/iRowNodeStage';
 export type { ISelectionService, ISetNodesSelectedParams } from './interfaces/iSelectionService';
+export type { IServerSideRowModel } from './interfaces/iServerSideRowModel';
 export type { IShowRowGroupColsService } from './interfaces/iShowRowGroupColsService';
 export type { GroupValueResult, IShowRowGroupColsValueService } from './interfaces/iShowRowGroupColsValueService';
-export type { IShowValuesAsService } from './interfaces/iShowValuesAsService';
+export type { IShowValuesAsService, ShowValuesAsMenuOverrides } from './interfaces/iShowValuesAsService';
 export type { ISideBar, ISideBarService } from './interfaces/iSideBar';
 export type { SortOption } from './interfaces/iSortOption';
 export { _getColumnStringComparator } from './sort/accentedSort';
-export { _resolveSortOptions } from './sort/sortOptionUtils';
+export { _resolveSortComparator, _resolveSortOptions } from './sort/sortOptionUtils';
 export type { IAutoCompleteComponentParams } from './interfaces/iAutoComplete';
 export type { IToolbarComp, IToolbarService } from './interfaces/iToolbar';
 export type { IStickyRowFeature, IStickyRowService } from './interfaces/iStickyRows';
@@ -473,6 +477,7 @@ export {
     _warnForGrid,
     _warnWithoutAttribution,
 } from './validation/logging';
+export { _STATIC_CSS_THEME_PARTS } from './validation/rules/themeValidations';
 export { _emitValidationWarning, _createValidationWarning } from './validation/validationTypes';
 export type { ValidationWarning } from './validation/validationTypes';
 export type { ExpressionService } from './valueService/expressionService';

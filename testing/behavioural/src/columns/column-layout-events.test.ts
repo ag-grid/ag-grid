@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { ALL_SEVERITIES, LEGACY_FILTER_WARNING_IDS, TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
 
 import type {
+    AgEventType,
     ColDef,
     Column,
     ColumnGroup,
@@ -15,6 +16,7 @@ import type {
     IHeaderParams,
 } from 'ag-grid-community';
 import {
+    AlignedGridsModule,
     ClientSideRowModelModule,
     ColumnApiModule,
     ColumnAutoSizeModule,
@@ -25,6 +27,16 @@ import {
     getGridElement,
 } from 'ag-grid-community';
 import { PivotModule, RowGroupingModule, RowNumbersModule, ShowValuesAsModule } from 'ag-grid-enterprise';
+
+/** The grid API's listener registration, typed for the internal events too, which the grid raises the same way. */
+interface AnyEventApi {
+    addEventListener(eventType: AgEventType, listener: () => void): void;
+}
+
+// Listening to a deprecated event raises deprecation #306, which the global throw-on-validation setup would throw on.
+beforeEach(() => {
+    enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [306] });
+});
 
 /** Each displayed column as `colId@left`, failing where a column does not start where the one before it ends. */
 const contiguousLefts = (api: GridApi): string[] => {
@@ -411,6 +423,28 @@ describe('column layout events', () => {
         expect({ atCreation, told }).toEqual({ atCreation: 0, told: 1 });
     });
 
+    test("a column's own listener told it was pinned finds its header in the left pinned section at left 0", async () => {
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: [{ colId: 'a' }, { colId: 'b' }, { colId: 'c' }],
+            defaultColDef: { width: 100 },
+            rowData: [{}],
+        });
+        const root = getGridElement(api)!;
+        const header = () => root.querySelector<HTMLElement>('.ag-header-cell[col-id="b"]');
+        await waitFor(() => expect(header()).not.toBeNull());
+        const seen: { inPinnedSection: boolean | undefined; left: string | undefined }[] = [];
+        api.getColumn('b')!.addEventListener('columnStateUpdated', () =>
+            seen.push({
+                inPinnedSection: header()?.closest('.ag-header .ag-grid-pinned-left-cells') != null,
+                left: header()?.style.left,
+            })
+        );
+
+        api.setColumnsPinned(['b'], 'left');
+
+        expect(seen).toEqual([{ inPinnedSection: true, left: '0px' }]);
+    });
+
     test('a refresh raises the grid events reporting it in a fixed order', async () => {
         const api = gridsManager.createGrid('myGrid', {
             columnDefs: Array.from({ length: 30 }, (_, i) => ({ colId: `c${i}`, width: 100 })),
@@ -605,22 +639,6 @@ describe('the rows drawn for the columns', () => {
         expect(seen).toEqual(['a:100px b:100px c:100px', 'a:100px c:100px']);
     });
 
-    // TODO: disabled due to AG-18901 - re-enable once fixed
-    test.skip('a column listener told of a move reads the row as moved', async () => {
-        const api = gridsManager.createGrid('myGrid', {
-            columnDefs: [{ field: 'a' }, { field: 'b' }, { field: 'c' }],
-            defaultColDef: { width: 100 },
-            rowData: [{}],
-        });
-        await waitFor(() => expect(drawnRow(api)).toBe('a:100px b:100px c:100px'));
-        const seen: string[] = [];
-        api.getColumn('b')!.addEventListener('leftChanged', () => seen.push(drawnRow(api)));
-
-        api.moveColumns(['a'], 2);
-
-        expect(seen).toEqual(['b:100px c:100px a:100px']);
-    });
-
     test('a column call keeps the cell of every column that stays rendered, and initialises only the cells that arrive', async () => {
         const inits: Record<string, number> = {};
         class CountingRenderer {
@@ -730,6 +748,22 @@ describe('the rows drawn for the columns', () => {
                 brought: bringsCells,
             });
         }
+    });
+
+    // TODO: disabled due to AG-18901 - re-enable once fixed
+    test.skip('a column listener told of a move reads the row as moved', async () => {
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: [{ field: 'a' }, { field: 'b' }, { field: 'c' }],
+            defaultColDef: { width: 100 },
+            rowData: [{}],
+        });
+        await waitFor(() => expect(drawnRow(api)).toBe('a:100px b:100px c:100px'));
+        const seen: string[] = [];
+        api.getColumn('b')!.addEventListener('leftChanged', () => seen.push(drawnRow(api)));
+
+        api.moveColumns(['a'], 2);
+
+        expect(seen).toEqual(['b:100px c:100px a:100px']);
     });
 });
 
@@ -932,16 +966,6 @@ describe('a column update made from a layout event', () => {
         expect(api.getColumn('c')!.getActualWidth()).toBe(222);
     });
 
-    test('a columnStateUpdated listener throwing during setColumnsPinned throws out of the call and still pins the column', async () => {
-        const api = createGrid();
-        api.getColumn('a')!.addEventListener('columnStateUpdated', () => {
-            throw new Error('listener boom');
-        });
-
-        expect(() => api.setColumnsPinned(['a'], 'left')).toThrow('listener boom');
-        expect(api.getDisplayedLeftColumns().map((column) => column.getColId())).toEqual(['p', 'a']);
-    });
-
     /** The grid events of the operations on `api`, each with the columns it names. */
     const listenToGridEvents = (api: GridApi): string[] => {
         const seen: string[] = [];
@@ -1091,6 +1115,16 @@ describe('a column update made from a layout event', () => {
         expect(layoutProblems(api)).toEqual([]);
         expect(api.getDisplayedRightColumns().map((column) => column.getColId())).toEqual(['a', 'd', 'r']);
         expect(seen).toEqual(['d:true', 'r:false', 'a:true', 'd:false']);
+    });
+
+    test('a columnStateUpdated listener throwing during setColumnsPinned throws out of the call and still pins the column', async () => {
+        const api = createGrid();
+        api.getColumn('a')!.addEventListener('columnStateUpdated', () => {
+            throw new Error('listener boom');
+        });
+
+        expect(() => api.setColumnsPinned(['a'], 'left')).toThrow('listener boom');
+        expect(api.getDisplayedLeftColumns().map((column) => column.getColId())).toEqual(['p', 'a']);
     });
 });
 
@@ -1744,7 +1778,7 @@ describe('the column events of one call', () => {
     });
 
     test('a filter refresh throwing during a columnDefs update throws to the caller, and the next update raises its own grid events and refreshes every filter', async () => {
-        enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: LEGACY_FILTER_WARNING_IDS });
+        enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [...LEGACY_FILTER_WARNING_IDS, 306] });
         const refreshed: string[] = [];
         let failing = true;
         class ThrowingFilter implements IFilterComp {
@@ -2199,5 +2233,55 @@ describe('the column events of one call', () => {
             { field: 'd' },
         ]);
         await waitFor(() => expect(heard.length).toBeGreaterThanOrEqual(2), { timeout: 300 });
+    });
+});
+
+describe('the width events of a column resized from an aligned grid', () => {
+    const gridsManager = new TestGridsManager({
+        modules: [ClientSideRowModelModule, ColumnApiModule, AlignedGridsModule],
+    });
+
+    afterEach(() => {
+        gridsManager.reset();
+    });
+
+    test('a resize made in the other aligned grid raises the width events before columnResized, as a resize made in the grid itself', async () => {
+        const columnDefs: ColDef[] = [
+            { colId: 'a', width: 100 },
+            { colId: 'b', width: 100 },
+        ];
+        const api1 = gridsManager.createGrid('grid1', { columnDefs, rowData: [{}] });
+        const api2 = gridsManager.createGrid('grid2', { columnDefs, rowData: [{}] });
+        api1.setGridOption('alignedGrids', [{ api: api2 }]);
+        await asyncSetTimeout(0);
+
+        const heard: string[] = [];
+        const anyEvents: AnyEventApi = api2;
+        const widthEvents: AgEventType[] = [
+            'columnContainerWidthChanged',
+            'displayedColumnsWidthChanged',
+            'columnResized',
+        ];
+        for (const type of widthEvents) {
+            anyEvents.addEventListener(type, () => heard.push(type));
+        }
+        api2.getColumn('a')!.addEventListener('widthChanged', () => heard.push('widthChanged'));
+
+        api1.setColumnWidths([{ key: 'a', newWidth: 150 }], true);
+        await waitFor(() => expect(heard).toContain('columnResized'), { timeout: 300 });
+        await asyncSetTimeout(0);
+        const fromOtherGrid = heard.splice(0);
+        expect(api2.getColumn('a')!.getActualWidth()).toBe(150);
+
+        api2.setColumnWidths([{ key: 'a', newWidth: 170 }], true);
+        await waitFor(() => expect(heard).toContain('columnResized'), { timeout: 300 });
+        await asyncSetTimeout(0);
+        const fromOwnGrid = heard.splice(0);
+        expect(api2.getColumn('a')!.getActualWidth()).toBe(170);
+
+        expect(fromOtherGrid).toEqual(fromOwnGrid);
+        // the three width events and the column's own come before columnResized, each once
+        expect(fromOtherGrid).toHaveLength(4);
+        expect(fromOtherGrid[3]).toBe('columnResized');
     });
 });

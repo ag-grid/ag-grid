@@ -1,5 +1,5 @@
 import { waitFor } from '@testing-library/dom';
-import { DragEventDispatcher, GridRows, TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
+import { ALL_SEVERITIES, DragEventDispatcher, GridRows, TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
 
 import type {
     AgColumn,
@@ -11,16 +11,45 @@ import type {
     GridOptions,
     ICellRendererParams,
     IColumnStateUpdateStrategy,
+    KeyCreatorParams,
 } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ColumnApiModule,
     ColumnAutoSizeModule,
+    GRAND_TOTAL_ROW_ID,
     GridStateModule,
     TextFilterModule,
+    enableDevValidations,
     getGridElement,
 } from 'ag-grid-community';
-import { AllEnterpriseModule, PivotModule, RowGroupingModule } from 'ag-grid-enterprise';
+import {
+    AllEnterpriseModule,
+    PivotModule,
+    RowGroupingModule,
+    RowNumbersModule,
+    SetFilterModule,
+} from 'ag-grid-enterprise';
+
+// Listening to a deprecated event raises deprecation #306, which the global throw-on-validation setup would throw on.
+beforeEach(() => {
+    enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [306] });
+});
+
+const settle = async () => {
+    await asyncSetTimeout(0);
+    await asyncSetTimeout(0);
+};
+
+/** Each displayed row, top to bottom, as its level and its group key or its row id. */
+const displayedTree = (api: GridApi) => {
+    const rows: string[] = [];
+    for (let i = 0; i < api.getDisplayedRowCount(); ++i) {
+        const node = api.getDisplayedRowAtIndex(i)!;
+        rows.push(`${node.level} ${node.group ? node.key : node.data.id}`);
+    }
+    return rows;
+};
 
 describe('the column events of a column tool panel apply', () => {
     const gridsManager = new TestGridsManager({ modules: [AllEnterpriseModule] });
@@ -31,7 +60,8 @@ describe('the column events of a column tool panel apply', () => {
 
     const ids = (columns: Column[] | null) => (columns ?? []).map((column) => column.getColId()).join();
 
-    test('a column grouped with others by an apply is told once the apply has laid them out', async () => {
+    /** A grid whose column tool panel applies on its Apply button, and the strategy holding the pending changes. */
+    const createApplyGrid = async () => {
         const api = gridsManager.createGrid('myGrid', {
             columnDefs: [{ field: 'a' }, { field: 'b' }, { field: 'c' }, { field: 'd' }],
             rowData: [{ a: 1, b: 2, c: 3, d: 4 }],
@@ -55,6 +85,11 @@ describe('the column events of a column tool panel apply', () => {
             return panel;
         });
         const strategy: IColumnStateUpdateStrategy = toolPanel.beans.columnStateUpdateStrategy;
+        return { api, strategy };
+    };
+
+    test('a column grouped with others by an apply is told once the apply has laid them out', async () => {
+        const { api, strategy } = await createApplyGrid();
         const a = api.getColumn('a') as AgColumn;
         const seen: string[] = [];
         a.addEventListener('columnRowGroupChanged', () => seen.push(ids(api.getAllDisplayedColumns())));
@@ -67,29 +102,7 @@ describe('the column events of a column tool panel apply', () => {
     });
 
     test('a column listener resizing a column during an apply leaves the apply reporting its own source', async () => {
-        const api = gridsManager.createGrid('myGrid', {
-            columnDefs: [{ field: 'a' }, { field: 'b' }, { field: 'c' }, { field: 'd' }],
-            rowData: [{ a: 1, b: 2, c: 3, d: 4 }],
-            sideBar: {
-                toolPanels: [
-                    {
-                        id: 'columns',
-                        labelDefault: 'Columns',
-                        labelKey: 'columns',
-                        iconKey: 'columns',
-                        toolPanel: 'agColumnsToolPanel',
-                        toolPanelParams: { buttons: ['apply'] },
-                    },
-                ],
-                defaultToolPanel: 'columns',
-            },
-        });
-        const toolPanel = await waitFor(() => {
-            const panel = api.getToolPanelInstance('columns') as any;
-            expect(panel).toBeTruthy();
-            return panel;
-        });
-        const strategy: IColumnStateUpdateStrategy = toolPanel.beans.columnStateUpdateStrategy;
+        const { api, strategy } = await createApplyGrid();
         const sources: string[] = [];
         // `b` is moved by the apply alone: the listener resizes `d`, to its right
         api.getColumn('b')!.addEventListener('leftChanged', (event) => sources.push(event.source));
@@ -104,29 +117,7 @@ describe('the column events of a column tool panel apply', () => {
     });
 
     test('a listener throwing during an apply leaves the next operation telling its columns once they are final', async () => {
-        const api = gridsManager.createGrid('myGrid', {
-            columnDefs: [{ field: 'a' }, { field: 'b' }, { field: 'c' }, { field: 'd' }],
-            rowData: [{ a: 1, b: 2, c: 3, d: 4 }],
-            sideBar: {
-                toolPanels: [
-                    {
-                        id: 'columns',
-                        labelDefault: 'Columns',
-                        labelKey: 'columns',
-                        iconKey: 'columns',
-                        toolPanel: 'agColumnsToolPanel',
-                        toolPanelParams: { buttons: ['apply'] },
-                    },
-                ],
-                defaultToolPanel: 'columns',
-            },
-        });
-        const toolPanel = await waitFor(() => {
-            const panel = api.getToolPanelInstance('columns') as any;
-            expect(panel).toBeTruthy();
-            return panel;
-        });
-        const strategy: IColumnStateUpdateStrategy = toolPanel.beans.columnStateUpdateStrategy;
+        const { api, strategy } = await createApplyGrid();
         const a = api.getColumn('a') as AgColumn;
         let fail = true;
         a.addEventListener('columnRowGroupChanged', () => {
@@ -252,6 +243,23 @@ describe('the column group events of one call', () => {
         expect(seen).toEqual(['true:a,b,c,d']);
     });
 
+    test('a group closed and then removed inside one update, by a column listener, is told nothing', () => {
+        const api = createGrid(false);
+        const seen: string[] = [];
+        api.getProvidedColumnGroup('g2')!.addEventListener('expandedChanged', () => seen.push('g2'));
+        api.setColumnGroupOpened('g2', true);
+        expect(seen).toEqual(['g2']);
+        api.getColumn('a')!.addEventListener('visibleChanged', () => {
+            api.setColumnGroupOpened('g2', false);
+            api.setGridOption('columnDefs', [{ field: 'a' }, { field: 'b' }]);
+        });
+
+        api.setColumnsVisible(['a'], false);
+
+        expect(seen).toEqual(['g2']);
+        expect(ids(api)).toBe('b');
+    });
+
     test('a group a hide makes unexpandable is told once every column is hidden and laid out', () => {
         const api = createGrid(true);
         const seen: string[] = [];
@@ -341,6 +349,39 @@ describe('the header a column rebuild draws', () => {
         expect(seen).toEqual([false, true, false, true]);
     });
 
+    test.each<[string, (api: GridApi, pivotMode: boolean) => void]>([
+        ['setGridOption', (api, pivotMode) => api.setGridOption('pivotMode', pivotMode)],
+        ['columnDefs: undefined', (api, pivotMode) => api.updateGridOptions({ pivotMode, columnDefs: undefined })],
+    ])(
+        'pivot mode switched on with nothing to pivot draws none of the columns it hides, and switched off draws them all again (%s)',
+        async (_, setPivotMode) => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [{ field: 'a' }, { field: 'b' }],
+                rowData: [{ a: 1, b: 2 }],
+                suppressColumnVirtualisation: false,
+            });
+            const drawn = () => {
+                const ids = (selector: string) =>
+                    Array.from(getGridElement(api)!.querySelectorAll(selector), (el) =>
+                        el.getAttribute('col-id')
+                    ).join();
+                return { headers: ids('.ag-header-cell'), cells: ids('.ag-row[row-index="0"] .ag-cell') };
+            };
+            await waitFor(() => expect(drawn()).toEqual({ headers: 'a,b', cells: 'a,b' }));
+
+            setPivotMode(api, true);
+            await asyncSetTimeout(0);
+            const pivoted = { displayed: api.getAllDisplayedColumns().length, ...drawn() };
+            setPivotMode(api, false);
+            await asyncSetTimeout(0);
+
+            expect([pivoted, drawn()]).toEqual([
+                { displayed: 0, headers: '', cells: '' },
+                { headers: 'a,b', cells: 'a,b' },
+            ]);
+        }
+    );
+
     test('pivot mode switched on with nothing to pivot draws none of the columns it hides, and switched off draws them all again', async () => {
         const api = gridsManager.createGrid('myGrid', {
             columnDefs: [{ field: 'a' }, { field: 'b' }],
@@ -388,6 +429,31 @@ describe('the rows a column update refreshes', () => {
         return () => refreshes;
     }
 
+    test('an options change of rowData and a header option loads the rows once', async () => {
+        const events: string[] = [];
+        const api = gridsManager.createGrid('headerOptionAndRows', {
+            columnDefs: [{ field: 'value' }],
+            rowData: [{ id: '1', value: 1 }],
+            onRowDataUpdated: () => events.push('rowDataUpdated'),
+            onModelUpdated: () => events.push('modelUpdated'),
+        });
+        await waitFor(() => expect(events).toContain('modelUpdated'));
+        await asyncSetTimeout(0);
+        events.length = 0;
+
+        api.updateGridOptions({
+            suppressMenuHide: true,
+            rowData: [
+                { id: '1', value: 2 },
+                { id: '2', value: 3 },
+            ],
+        });
+        await waitFor(() => expect(events).toContain('modelUpdated'));
+        await asyncSetTimeout(0);
+
+        expect(events.sort()).toEqual(['modelUpdated', 'rowDataUpdated']);
+    });
+
     test('new column definitions that group and sort the rows refresh them once', async () => {
         const api = gridsManager.createGrid('groupAndSort', {
             columnDefs: [{ field: 'country' }, { field: 'sport' }, { field: 'gold' }],
@@ -415,44 +481,6 @@ describe('the rows a column update refreshes', () => {
         `);
     });
 
-    test('a transaction a data type matcher applies during a columnDefs update shows its row, grouped by the new columns', async () => {
-        let onMatch: (() => void) | null = null;
-        const api = gridsManager.createGrid('matcherTransaction', {
-            columnDefs: [{ field: 'sport' }],
-            rowData,
-            getRowId: (params) => params.data.id,
-            dataTypeDefinitions: {
-                mine: {
-                    baseDataType: 'text',
-                    extendsDataType: 'text',
-                    dataTypeMatcher: (value) => {
-                        const run = onMatch;
-                        onMatch = null;
-                        run?.();
-                        return value === 'never';
-                    },
-                },
-            },
-        });
-        await asyncSetTimeout(0);
-
-        onMatch = () => api.applyTransaction({ add: [{ id: '4', country: 'Spain', sport: 'Sailing', gold: 0 }] });
-        api.setGridOption('columnDefs', [{ field: 'country', rowGroup: true, hide: true }, { field: 'sport' }]);
-
-        expect(onMatch).toBeNull();
-        expect(api.getRowNode('4')!.data.sport).toBe('Sailing');
-        const displayedGroups: (string | null | undefined)[] = [];
-        for (let i = 0; i < api.getDisplayedRowCount(); ++i) {
-            displayedGroups.push(api.getDisplayedRowAtIndex(i)!.key);
-        }
-        expect({ groups: displayedGroups, columns: api.getAllGridColumns().map((col) => col.getColId()) }).toEqual({
-            groups: ['Ireland', 'France', 'Spain'],
-            columns: ['ag-Grid-AutoColumn', 'country', 'sport'],
-        });
-
-        await asyncSetTimeout(0);
-    });
-
     test('a filtered pivot result column that is replaced lets its rows back and draws no cell once gone', async () => {
         const drawn: string[] = [];
         const cellRenderer = (params: ICellRendererParams) => {
@@ -477,7 +505,7 @@ describe('the rows a column update refreshes', () => {
         drawn.length = 0;
 
         api.setPivotResultColumns([{ colId: 'r2', field: 'gold', cellRenderer }]);
-        await asyncSetTimeout(0);
+        await waitFor(() => expect(drawn).toContain('r2'));
 
         expect({ model: api.getFilterModel(), rows: api.getDisplayedRowCount(), drawn: [...new Set(drawn)] }).toEqual({
             model: {},
@@ -514,34 +542,173 @@ describe('the rows a column update refreshes', () => {
         `);
     });
 
-    // TODO: disabled due to AG-19397 - re-enable once fixed
-    test.skip('one applyColumnState grouping a column and aggregating another refreshes the rows once, grouped and aggregated', async () => {
-        const api = gridsManager.createGrid('groupAndAggregate', {
-            columnDefs: [{ field: 'country' }, { field: 'sport' }, { field: 'gold' }],
-            rowData,
-            getRowId: ({ data }) => data.id,
-        });
-        await asyncSetTimeout(0);
-        const refreshes = countRefreshes(api);
+    test('a columnDefs update that replaces the rows (a new aggregation or pivot column) refreshes them once without animation, one that keeps them animates', async () => {
+        const medalRows = [
+            { country: 'Ireland', year: '2000', gold: 1 },
+            { country: 'Ireland', year: '2004', gold: 3 },
+            { country: 'France', year: '2000', gold: 4 },
+        ];
+        const groupedDefs = (aggFunc: 'sum' | 'max', goldSort?: 'desc'): ColDef[] => [
+            { field: 'country', rowGroup: true },
+            { field: 'year' },
+            { field: 'gold', aggFunc, ...(goldSort && { sort: goldSort }) },
+        ];
 
-        api.applyColumnState({
-            state: [
-                { colId: 'country', rowGroup: true, hide: true },
-                { colId: 'gold', aggFunc: 'sum' },
+        /** Runs one columnDefs update on a settled grid and returns every modelUpdated flag pair it raised. */
+        async function recordUpdate(options: GridOptions, next: ColDef[], prepare?: (api: GridApi) => Promise<void>) {
+            const api = gridsManager.createGrid('replacedRows', {
+                rowData: medalRows,
+                animateRows: true,
+                ensureDomOrder: false, // the harness enforces the DOM order, which turns row animation off
+                ...options,
+            });
+            await asyncSetTimeout(0);
+            await prepare?.(api);
+            const refreshes: { keepRenderedRows: boolean | undefined; animate: boolean | undefined }[] = [];
+            api.addEventListener('modelUpdated', (event) =>
+                refreshes.push({ keepRenderedRows: event.keepRenderedRows, animate: event.animate })
+            );
+
+            api.setGridOption('columnDefs', next);
+            await waitFor(() => expect(refreshes).toHaveLength(1), { timeout: 300 });
+            await asyncSetTimeout(0);
+            return { api, refreshes };
+        }
+
+        const keepsRows = await recordUpdate({ columnDefs: groupedDefs('sum') }, [
+            ...groupedDefs('sum'),
+            { field: 'total', valueGetter: (params) => params.data?.gold },
+        ]);
+        gridsManager.reset();
+
+        const newAggregation = await recordUpdate({ columnDefs: groupedDefs('sum') }, groupedDefs('max'));
+        const maxByCountry: string[] = [];
+        newAggregation.api.forEachNode((node) => {
+            if (node.group) {
+                maxByCountry.push(`${node.key}:${node.aggData.gold}`);
+            }
+        });
+        gridsManager.reset();
+
+        const newPivotColumn = await recordUpdate(
+            {
+                columnDefs: [
+                    { field: 'country', rowGroup: true },
+                    { field: 'year' },
+                    { field: 'gold', aggFunc: 'sum' },
+                ],
+                pivotMode: true,
+            },
+            [
+                { field: 'country', rowGroup: true },
+                { field: 'year', pivot: true },
+                { field: 'gold', aggFunc: 'sum' },
+            ]
+        );
+
+        const pivotColumns = newPivotColumn.api.getPivotColumns().map((column) => column.getColId());
+        gridsManager.reset();
+
+        const newAggregationAndSort = await recordUpdate(
+            { columnDefs: groupedDefs('sum') },
+            groupedDefs('max', 'desc')
+        );
+        gridsManager.reset();
+
+        const newSort = await recordUpdate({ columnDefs: groupedDefs('sum') }, groupedDefs('sum', 'desc'));
+        gridsManager.reset();
+
+        const swappedRoles = await recordUpdate(
+            {
+                columnDefs: [
+                    { field: 'country', rowGroup: true },
+                    { field: 'year', pivot: true },
+                    { field: 'gold', aggFunc: 'sum' },
+                ],
+                pivotMode: true,
+            },
+            [
+                { field: 'country', pivot: true, rowGroup: false },
+                { field: 'year', rowGroup: true, pivot: false },
+                { field: 'gold', aggFunc: 'sum' },
+            ]
+        );
+        const swappedPivotColumns = swappedRoles.api.getPivotColumns().map((column) => column.getColId());
+        gridsManager.reset();
+
+        const yearFilterModel = { year: { filterType: 'text', type: 'contains', filter: '2000' } };
+        const filteredColumnDroppedWithNewAggregation = await recordUpdate(
+            {
+                columnDefs: [
+                    { field: 'country', rowGroup: true },
+                    { field: 'year', filter: 'agTextColumnFilter' },
+                    { field: 'gold', aggFunc: 'sum' },
+                ],
+            },
+            [
+                { field: 'country', rowGroup: true },
+                { field: 'gold', aggFunc: 'max' },
             ],
-        });
-        await waitFor(() => expect(refreshes()).toBe(1), { timeout: 300 });
-        await asyncSetTimeout(0);
+            async (api) => {
+                api.setFilterModel(yearFilterModel);
+                await asyncSetTimeout(0);
+            }
+        );
+        const filterModelAfterNewAggregation = filteredColumnDroppedWithNewAggregation.api.getFilterModel();
+        gridsManager.reset();
 
-        expect(refreshes()).toBe(1);
-        await new GridRows(api, 'grouped and aggregated').check(`
-            ROOT id:ROOT_NODE_ID
-            ├─┬ LEAF_GROUP collapsed id:row-group-country-Ireland ag-Grid-AutoColumn:"Ireland" gold:4
-            │ ├── LEAF hidden id:1 country:"Ireland" sport:"Rowing" gold:1
-            │ └── LEAF hidden id:2 country:"Ireland" sport:"Boxing" gold:3
-            └─┬ LEAF_GROUP collapsed id:row-group-country-France ag-Grid-AutoColumn:"France" gold:2
-            · └── LEAF hidden id:3 country:"France" sport:"Rowing" gold:2
-        `);
+        let filterModelBefore: unknown;
+        const filteredColumnDropped = await recordUpdate(
+            {
+                columnDefs: [
+                    { field: 'country', rowGroup: true },
+                    { field: 'year', filter: 'agTextColumnFilter' },
+                    { field: 'gold', aggFunc: 'sum' },
+                ],
+            },
+            [
+                { field: 'country', rowGroup: true },
+                { field: 'gold', aggFunc: 'sum' },
+            ],
+            async (api) => {
+                api.setFilterModel(yearFilterModel);
+                await asyncSetTimeout(0);
+                filterModelBefore = api.getFilterModel();
+            }
+        );
+
+        expect({
+            keepsRows: keepsRows.refreshes,
+            newAggregation: newAggregation.refreshes,
+            newPivotColumn: newPivotColumn.refreshes,
+            newAggregationAndSort: newAggregationAndSort.refreshes,
+            newSort: newSort.refreshes,
+            filteredColumnDropped: filteredColumnDropped.refreshes,
+            swappedRoles: swappedRoles.refreshes,
+            filteredColumnDroppedWithNewAggregation: filteredColumnDroppedWithNewAggregation.refreshes,
+            maxByCountry,
+            pivotColumns,
+            swappedPivotColumns,
+            filterModelAfterNewAggregation,
+            filterModelBefore,
+            filterModelAfter: filteredColumnDropped.api.getFilterModel(),
+        }).toEqual({
+            keepsRows: [{ keepRenderedRows: true, animate: true }],
+            newAggregation: [{ keepRenderedRows: false, animate: false }],
+            newPivotColumn: [{ keepRenderedRows: false, animate: false }],
+            newAggregationAndSort: [{ keepRenderedRows: false, animate: false }],
+            newSort: [{ keepRenderedRows: true, animate: true }],
+            // a dropped filter refilters the rows it keeps
+            filteredColumnDropped: [{ keepRenderedRows: true, animate: true }],
+            swappedRoles: [{ keepRenderedRows: false, animate: false }],
+            filteredColumnDroppedWithNewAggregation: [{ keepRenderedRows: false, animate: false }],
+            maxByCountry: ['Ireland:3', 'France:4'],
+            pivotColumns: ['year'],
+            swappedPivotColumns: ['country'],
+            filterModelAfterNewAggregation: {},
+            filterModelBefore: yearFilterModel,
+            filterModelAfter: {},
+        });
     });
 
     const pivotRowData = [
@@ -599,17 +766,6 @@ describe('the rows a column update refreshes', () => {
         });
     });
 
-    test('a columnDefs update reversing the pivot sort reverses the pivot result columns, refreshing the rows once', async () => {
-        const { order, displayed } = await reversePivotSort((api) =>
-            api.setGridOption('columnDefs', pivotColumnDefs({ field: 'year', pivot: true, pivotSort: 'desc' }))
-        );
-
-        expect({ refreshes: order.filter((type) => type === 'modelUpdated').length, displayed }).toEqual({
-            refreshes: 1,
-            displayed: ['2012', '2008', '2004', '2000'],
-        });
-    });
-
     const columnEvents = [
         'columnMoved',
         'columnsReset',
@@ -660,6 +816,22 @@ describe('the rows a column update refreshes', () => {
         ]);
         expect(heard[heard.length - 1]).toBe('columnsReset');
         expect(refreshes()).toBe(1);
+    });
+
+    test('resetting the column state of a grid with no columns raises no columnsReset, and raises one once it has a column', async () => {
+        const api = gridsManager.createGrid('resetNoColumns', { columnDefs: [] });
+        const heard: string[] = [];
+        api.addEventListener('columnsReset', (event) =>
+            heard.push(String(api.getColumns()?.length ?? 0) + ':' + event.source)
+        );
+
+        api.resetColumnState();
+        api.setGridOption('columnDefs', [{ field: 'a' }]);
+        api.resetColumnState();
+        await waitFor(() => expect(heard).toContain('1:api'), { timeout: 300, interval: 5 });
+        await asyncSetTimeout(0);
+
+        expect(heard).toEqual(['1:api']);
     });
 
     test('an aggregation throwing while the column state is reset throws to the caller, and the next reset raises columnsReset and reorders the pivot result columns', async () => {
@@ -792,9 +964,102 @@ describe('the rows a column update refreshes', () => {
             displayed: ['2', '3', '4', '1'],
         });
     });
+
+    test('a transaction a data type matcher applies during a columnDefs update shows its row, grouped by the new columns', async () => {
+        let onMatch: (() => void) | null = null;
+        const api = gridsManager.createGrid('matcherTransaction', {
+            columnDefs: [{ field: 'sport' }],
+            rowData,
+            getRowId: (params) => params.data.id,
+            dataTypeDefinitions: {
+                mine: {
+                    baseDataType: 'text',
+                    extendsDataType: 'text',
+                    dataTypeMatcher: (value) => {
+                        const run = onMatch;
+                        onMatch = null;
+                        run?.();
+                        return value === 'never';
+                    },
+                },
+            },
+        });
+        await asyncSetTimeout(0);
+
+        onMatch = () => api.applyTransaction({ add: [{ id: '4', country: 'Spain', sport: 'Sailing', gold: 0 }] });
+        api.setGridOption('columnDefs', [{ field: 'country', rowGroup: true, hide: true }, { field: 'sport' }]);
+
+        expect(onMatch).toBeNull();
+        expect(api.getRowNode('4')!.data.sport).toBe('Sailing');
+        const displayedGroups: (string | null | undefined)[] = [];
+        for (let i = 0; i < api.getDisplayedRowCount(); ++i) {
+            displayedGroups.push(api.getDisplayedRowAtIndex(i)!.key);
+        }
+        expect({ groups: displayedGroups, columns: api.getAllGridColumns().map((col) => col.getColId()) }).toEqual({
+            groups: ['Ireland', 'France', 'Spain'],
+            columns: ['ag-Grid-AutoColumn', 'country', 'sport'],
+        });
+
+        await asyncSetTimeout(0);
+    });
+
+    // TODO: disabled due to AG-19397 - re-enable once fixed
+    test.skip('one applyColumnState grouping a column and aggregating another refreshes the rows once, grouped and aggregated', async () => {
+        const api = gridsManager.createGrid('groupAndAggregate', {
+            columnDefs: [{ field: 'country' }, { field: 'sport' }, { field: 'gold' }],
+            rowData,
+            getRowId: ({ data }) => data.id,
+        });
+        await asyncSetTimeout(0);
+        const refreshes = countRefreshes(api);
+
+        api.applyColumnState({
+            state: [
+                { colId: 'country', rowGroup: true, hide: true },
+                { colId: 'gold', aggFunc: 'sum' },
+            ],
+        });
+        await waitFor(() => expect(refreshes()).toBe(1), { timeout: 300 });
+        await asyncSetTimeout(0);
+
+        expect(refreshes()).toBe(1);
+        await new GridRows(api, 'grouped and aggregated').check(`
+            ROOT id:ROOT_NODE_ID
+            ├─┬ LEAF_GROUP collapsed id:row-group-country-Ireland ag-Grid-AutoColumn:"Ireland" gold:4
+            │ ├── LEAF hidden id:1 country:"Ireland" sport:"Rowing" gold:1
+            │ └── LEAF hidden id:2 country:"Ireland" sport:"Boxing" gold:3
+            └─┬ LEAF_GROUP collapsed id:row-group-country-France ag-Grid-AutoColumn:"France" gold:2
+            · └── LEAF hidden id:3 country:"France" sport:"Rowing" gold:2
+        `);
+    });
+
+    test('a columnDefs update reversing the pivot sort reverses the pivot result columns, refreshing the rows once', async () => {
+        const { order, displayed } = await reversePivotSort((api) =>
+            api.setGridOption('columnDefs', pivotColumnDefs({ field: 'year', pivot: true, pivotSort: 'desc' }))
+        );
+
+        expect({ refreshes: order.filter((type) => type === 'modelUpdated').length, displayed }).toEqual({
+            refreshes: 1,
+            displayed: ['2012', '2008', '2004', '2000'],
+        });
+    });
 });
 
 describe('the column animations a column call leaves on', () => {
+    const createFittingGrid = () =>
+        gridsManager.createGrid('myGrid', {
+            columnDefs: [{ colId: 'a' }, { colId: 'b' }],
+            defaultColDef: { width: 300 },
+            animateColumnResizing: true,
+            rowData: [{}],
+        });
+
+    /** Narrows column a, the next column change after the call under test. */
+    const narrowA = (api: GridApi) => {
+        api.setColumnWidths([{ key: 'a', newWidth: 250 }]);
+        expect(api.getColumn('a')!.getActualWidth()).toBe(250);
+    };
+
     const gridsManager = new TestGridsManager({
         modules: [ClientSideRowModelModule, ColumnApiModule, ColumnAutoSizeModule],
     });
@@ -817,54 +1082,6 @@ describe('the column animations a column call leaves on', () => {
             .map((column) => column.getColId())
             .join();
 
-    const createFittingGrid = () =>
-        gridsManager.createGrid('myGrid', {
-            columnDefs: [{ colId: 'a' }, { colId: 'b' }],
-            defaultColDef: { width: 300 },
-            animateColumnResizing: true,
-            rowData: [{}],
-        });
-
-    test('a fit to the width the columns already fill keeps the column widths', async () => {
-        const api = createFittingGrid();
-        expect(resizeAnimating(api)).toBe(false);
-
-        api.sizeColumnsToFit(600);
-
-        expect(api.getAllDisplayedColumns().map((column) => column.getActualWidth())).toEqual([300, 300]);
-        await asyncSetTimeout(0);
-    });
-
-    test('a fit to the width the columns already fill does not cut short the animation of the width change before it', async () => {
-        const api = createFittingGrid();
-
-        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-        onTestFinished(() => {
-            vi.useRealTimers();
-        });
-        api.applyColumnState({ state: [{ colId: 'a', width: 400 }] });
-        expect(resizeAnimating(api)).toBe(true);
-
-        api.sizeColumnsToFit(700);
-
-        expect(api.getAllDisplayedColumns().map((column) => column.getActualWidth())).toEqual([400, 300]);
-        expect(resizeAnimating(api)).toBe(true);
-        // a width change animates for 250 ms
-        await vi.advanceTimersByTimeAsync(250);
-        expect(resizeAnimating(api)).toBe(false);
-    });
-
-    // TODO: disabled due to AG-18901 - re-enable once fixed
-    test.skip('setting the group state the groups are already in leaves the next column change jumping', async () => {
-        const api = await createGroupGrid();
-        expect(order(api)).toBe('a,c,d');
-
-        api.setColumnGroupState(api.getColumnGroupState());
-
-        widenFirstGroupColumn(api);
-        expect(moving(api)).toBe(false);
-    });
-
     const createGroupGrid = async () => {
         const api = gridsManager.createGrid('myGrid', {
             columnDefs: [
@@ -884,9 +1101,9 @@ describe('the column animations a column call leaves on', () => {
     };
 
     /** Widens the group's first column, the next column change after the call under test. */
-    const widenFirstGroupColumn = (api: GridApi) => {
-        api.setColumnWidths([{ key: 'a', newWidth: 150 }]);
-        expect(api.getColumn('a')!.getActualWidth()).toBe(150);
+    const widenFirstGroupColumn = (api: GridApi, newWidth = 150) => {
+        api.setColumnWidths([{ key: 'a', newWidth }]);
+        expect(api.getColumn('a')!.getActualWidth()).toBe(newWidth);
     };
 
     test('opening a group makes the next column change slide', async () => {
@@ -898,20 +1115,6 @@ describe('the column animations a column call leaves on', () => {
 
         widenFirstGroupColumn(api);
         expect({ moving: moving(api), cLeft: cellLeft(api, 'c') }).toEqual({ moving: true, cLeft: '250px' });
-    });
-
-    test('moving a column by moveColumns before a locked column or to the index it is already at leaves the column order unchanged', async () => {
-        const api = await createLockedGrid();
-
-        api.moveColumns(['athlete'], 0);
-
-        expect(order(api)).toBe('year,athlete,country,sport');
-        widenAthlete(api);
-
-        api.moveColumns(['athlete'], 1);
-
-        expect(order(api)).toBe('year,athlete,country,sport');
-        api.setColumnWidths([{ key: 'athlete', newWidth: 200 }]);
     });
 
     const createLockedGrid = async () => {
@@ -930,28 +1133,10 @@ describe('the column animations a column call leaves on', () => {
     };
 
     /** Widens athlete, the next column change after the call under test. */
-    const widenAthlete = (api: GridApi) => {
-        api.setColumnWidths([{ key: 'athlete', newWidth: 150 }]);
-        expect(api.getColumn('athlete')!.getActualWidth()).toBe(150);
+    const widenAthlete = (api: GridApi, newWidth = 150) => {
+        api.setColumnWidths([{ key: 'athlete', newWidth }]);
+        expect(api.getColumn('athlete')!.getActualWidth()).toBe(newWidth);
     };
-
-    test('moving a column before a locked column by moveColumns changes nothing', async () => {
-        const api = await createLockedGrid();
-
-        api.moveColumns(['athlete'], 0);
-
-        expect(order(api)).toBe('year,athlete,country,sport');
-        widenAthlete(api);
-    });
-
-    test('moving a column before a locked column by moveColumnByIndex changes nothing', async () => {
-        const api = await createLockedGrid();
-
-        api.moveColumnByIndex(1, 0);
-
-        expect(order(api)).toBe('year,athlete,country,sport');
-        widenAthlete(api);
-    });
 
     test('moving a column that is allowed to move makes the next column change slide', async () => {
         const api = await createLockedGrid();
@@ -965,15 +1150,6 @@ describe('the column animations a column call leaves on', () => {
             moving: true,
             countryLeft: '350px',
         });
-    });
-
-    test('moving a column to the index it is already at keeps the column order', async () => {
-        const api = await createLockedGrid();
-
-        api.moveColumns(['athlete'], 1);
-
-        expect(order(api)).toBe('year,athlete,country,sport');
-        widenAthlete(api);
     });
 
     test('a call made while a column move is still sliding does not cut the slide short when it changes nothing', async () => {
@@ -1010,50 +1186,6 @@ describe('the column animations a column call leaves on', () => {
         await waitFor(() => expect(moving(api)).toBe(false));
         return api;
     };
-
-    /** Narrows column a, the next column change after the call under test. */
-    const narrowA = (api: GridApi) => {
-        api.setColumnWidths([{ key: 'a', newWidth: 250 }]);
-        expect(api.getColumn('a')!.getActualWidth()).toBe(250);
-    };
-
-    test('column calls that change nothing, however many in a row, keep the column widths', async () => {
-        const api = await createAnimatedGrid();
-        const animations = () => ({ resizeAnimating: resizeAnimating(api), moving: moving(api) });
-        const off = { resizeAnimating: false, moving: false };
-        expect(animations()).toEqual(off);
-
-        api.applyColumnState({ state: api.getColumnState() });
-
-        api.applyColumnState({ state: api.getColumnState() });
-
-        api.sizeColumnsToFit(600);
-        expect(api.getAllDisplayedColumns().map((column) => column.getActualWidth())).toEqual([300, 300]);
-    });
-
-    test('a fit when every column is at its maximum width keeps every column at its maximum width', async () => {
-        const api = gridsManager.createGrid('myGrid', {
-            columnDefs: [{ colId: 'a' }, { colId: 'b' }],
-            defaultColDef: { width: 100, maxWidth: 100 },
-            animateColumnResizing: true,
-            rowData: [{}],
-        });
-        await waitFor(() => expect(moving(api)).toBe(false));
-
-        api.sizeColumnsToFit(600);
-
-        expect(api.getAllDisplayedColumns().map((column) => column.getActualWidth())).toEqual([100, 100]);
-        api.setColumnWidths([{ key: 'a', newWidth: 80 }]);
-        expect(api.getColumn('a')!.getActualWidth()).toBe(80);
-    });
-
-    test('setting column definitions equal to the current ones leaves the next column change jumping', async () => {
-        const api = await createAnimatedGrid([{ colId: 'a' }, { colId: 'b' }]);
-
-        api.setGridOption('columnDefs', [{ colId: 'a' }, { colId: 'b' }]);
-        narrowA(api);
-        expect({ moving: moving(api), bLeft: cellLeft(api, 'b') }).toEqual({ moving: false, bLeft: '250px' });
-    });
 
     test('trading width between two columns at an unchanged total animates the column that moved', async () => {
         const api = await createAnimatedGrid([{ colId: 'a' }, { colId: 'b' }, { colId: 'c' }]);
@@ -1115,44 +1247,182 @@ describe('the column animations a column call leaves on', () => {
         await vi.advanceTimersByTimeAsync(250);
         expect(resizeAnimating(api)).toBe(false);
     });
+
+    test.each<[string, (api: GridApi) => void]>([
+        [
+            'applyColumnState with the state the columns are in',
+            (api) => api.applyColumnState({ state: api.getColumnState() }),
+        ],
+        ['autoSizeColumns on a column already at its autosized width', (api) => api.autoSizeColumns(['b'])],
+    ])(
+        '%s, made from a listener of the column update that changed the width, leaves the width animation on',
+        async (_, noOp) => {
+            const api = await createAnimatedGrid();
+            // happy-dom measures no content: b settles on its autosized width, so the call in the listener changes nothing
+            vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+            onTestFinished(() => {
+                vi.useRealTimers();
+            });
+            api.autoSizeColumns(['b']);
+            await vi.advanceTimersByTimeAsync(250);
+            expect(resizeAnimating(api)).toBe(false);
+            const bWidth = api.getColumn('b')!.getActualWidth();
+            let listenerCalls = 0;
+            api.getColumn('a')!.addEventListener('widthChanged', () => {
+                ++listenerCalls;
+                noOp(api);
+            });
+
+            api.applyColumnState({ state: [{ colId: 'a', width: 400 }] });
+
+            expect({
+                listenerCalls,
+                widths: api.getAllDisplayedColumns().map((column) => column.getActualWidth()),
+                resizeAnimating: resizeAnimating(api),
+            }).toEqual({ listenerCalls: 1, widths: [400, bWidth], resizeAnimating: true });
+        }
+    );
+
+    test('a call that changes nothing, made from a columnResized listener, leaves the width animation on', async () => {
+        const api = await createAnimatedGrid();
+        let resized = 0;
+        let animatingInListener: boolean | undefined;
+        api.addEventListener('columnResized', () => {
+            ++resized;
+            api.applyColumnState({ state: api.getColumnState() });
+            animatingInListener = resizeAnimating(api);
+        });
+
+        api.applyColumnState({ state: [{ colId: 'a', width: 400 }] });
+        await waitFor(() => expect(resized).toBeGreaterThan(0), { timeout: 1000 });
+
+        expect({ animatingInListener, animatingAfter: resizeAnimating(api) }).toEqual({
+            animatingInListener: true,
+            animatingAfter: true,
+        });
+    });
+
+    test('a fit to the width the columns already fill keeps the column widths', async () => {
+        const api = createFittingGrid();
+        expect(resizeAnimating(api)).toBe(false);
+
+        api.sizeColumnsToFit(600);
+
+        expect(api.getAllDisplayedColumns().map((column) => column.getActualWidth())).toEqual([300, 300]);
+        await asyncSetTimeout(0);
+    });
+
+    test('a fit to the width the columns already fill does not cut short the animation of the width change before it', async () => {
+        const api = createFittingGrid();
+
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        onTestFinished(() => {
+            vi.useRealTimers();
+        });
+        api.applyColumnState({ state: [{ colId: 'a', width: 400 }] });
+        expect(resizeAnimating(api)).toBe(true);
+
+        api.sizeColumnsToFit(700);
+
+        expect(api.getAllDisplayedColumns().map((column) => column.getActualWidth())).toEqual([400, 300]);
+        expect(resizeAnimating(api)).toBe(true);
+        // a width change animates for 250 ms
+        await vi.advanceTimersByTimeAsync(250);
+        expect(resizeAnimating(api)).toBe(false);
+    });
+
+    // TODO: disabled due to AG-18901 - re-enable once fixed
+    test.skip('setting the group state the groups are already in leaves the next column change jumping', async () => {
+        const api = await createGroupGrid();
+        expect(order(api)).toBe('a,c,d');
+
+        api.setColumnGroupState(api.getColumnGroupState());
+
+        widenFirstGroupColumn(api);
+        expect(moving(api)).toBe(false);
+    });
+
+    test('moving a column by moveColumns before a locked column or to the index it is already at leaves the column order unchanged', async () => {
+        const api = await createLockedGrid();
+
+        api.moveColumns(['athlete'], 0);
+
+        expect(order(api)).toBe('year,athlete,country,sport');
+        widenAthlete(api);
+
+        api.moveColumns(['athlete'], 1);
+
+        expect(order(api)).toBe('year,athlete,country,sport');
+        api.setColumnWidths([{ key: 'athlete', newWidth: 200 }]);
+    });
+
+    test('moving a column before a locked column by moveColumns changes nothing', async () => {
+        const api = await createLockedGrid();
+
+        api.moveColumns(['athlete'], 0);
+
+        expect(order(api)).toBe('year,athlete,country,sport');
+        widenAthlete(api);
+    });
+
+    test('moving a column before a locked column by moveColumnByIndex changes nothing', async () => {
+        const api = await createLockedGrid();
+
+        api.moveColumnByIndex(1, 0);
+
+        expect(order(api)).toBe('year,athlete,country,sport');
+        widenAthlete(api);
+    });
+
+    test('moving a column to the index it is already at keeps the column order', async () => {
+        const api = await createLockedGrid();
+
+        api.moveColumns(['athlete'], 1);
+
+        expect(order(api)).toBe('year,athlete,country,sport');
+        widenAthlete(api);
+    });
+
+    test('column calls that change nothing, however many in a row, keep the column widths', async () => {
+        const api = await createAnimatedGrid();
+        const animations = () => ({ resizeAnimating: resizeAnimating(api), moving: moving(api) });
+        const off = { resizeAnimating: false, moving: false };
+        expect(animations()).toEqual(off);
+
+        api.applyColumnState({ state: api.getColumnState() });
+
+        api.applyColumnState({ state: api.getColumnState() });
+
+        api.sizeColumnsToFit(600);
+        expect(api.getAllDisplayedColumns().map((column) => column.getActualWidth())).toEqual([300, 300]);
+    });
+
+    test('a fit when every column is at its maximum width keeps every column at its maximum width', async () => {
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: [{ colId: 'a' }, { colId: 'b' }],
+            defaultColDef: { width: 100, maxWidth: 100 },
+            animateColumnResizing: true,
+            rowData: [{}],
+        });
+        await waitFor(() => expect(moving(api)).toBe(false));
+
+        api.sizeColumnsToFit(600);
+
+        expect(api.getAllDisplayedColumns().map((column) => column.getActualWidth())).toEqual([100, 100]);
+        api.setColumnWidths([{ key: 'a', newWidth: 80 }]);
+        expect(api.getColumn('a')!.getActualWidth()).toBe(80);
+    });
+
+    test('setting column definitions equal to the current ones leaves the next column change jumping', async () => {
+        const api = await createAnimatedGrid([{ colId: 'a' }, { colId: 'b' }]);
+
+        api.setGridOption('columnDefs', [{ colId: 'a' }, { colId: 'b' }]);
+        narrowA(api);
+        expect({ moving: moving(api), bLeft: cellLeft(api, 'b') }).toEqual({ moving: false, bLeft: '250px' });
+    });
 });
 
 describe('the column events of an updateGridOptions call changing column options', () => {
-    test('one update turning on rowNumbers and rowSelection shows both columns', async () => {
-        const api = gridsManager.createGrid('myGrid', {
-            columnDefs: [{ field: 'a' }, { field: 'b' }],
-            rowData,
-        });
-        await settle();
-
-        api.updateGridOptions({ rowNumbers: true, rowSelection: { mode: 'multiRow' } });
-        await settle();
-
-        expect(displayedIds(api).sort()).toEqual(
-            ['a', 'ag-Grid-RowNumbersColumn', 'ag-Grid-SelectionColumn', 'b'].sort()
-        );
-    });
-
-    test('one update turning on rowSelection and changing groupDisplayType and autoGroupColumnDef shows the selection column and every auto group column', async () => {
-        const api = createGroupedGrid();
-        await settle();
-
-        api.updateGridOptions({
-            groupDisplayType: 'multipleColumns',
-            rowSelection: { mode: 'multiRow' },
-            autoGroupColumnDef: { headerName: 'S' },
-        });
-        await settle();
-
-        const displayedAutoGroups = api
-            .getAllDisplayedColumns()
-            .filter((column) => column.getColId().startsWith('ag-Grid-AutoColumn'));
-        expect(displayedAutoGroups.map((column) => api.getDisplayNameForColumn(column, 'header'))).toEqual(['S', 'S']);
-        expect(displayedIds(api).filter((id) => !id.startsWith('ag-Grid-AutoColumn'))).toEqual([
-            'ag-Grid-SelectionColumn',
-            'c',
-        ]);
-    });
     const gridsManager = new TestGridsManager({ modules: [AllEnterpriseModule] });
 
     afterEach(() => {
@@ -1188,11 +1458,6 @@ describe('the column events of an updateGridOptions call changing column options
         return heard;
     };
 
-    const settle = async () => {
-        await asyncSetTimeout(0);
-        await asyncSetTimeout(0);
-    };
-
     const displayedIds = (api: GridApi) => api.getAllDisplayedColumns().map((column) => column.getColId());
 
     const autoGroupColumns = (api: GridApi) =>
@@ -1215,58 +1480,6 @@ describe('the column events of an updateGridOptions call changing column options
             'ag-Grid-AutoColumn-b',
             'c',
         ]);
-    });
-
-    test('one update turning on calculatedColumns and changing defaultColDef shows the calculated column at the new width', async () => {
-        const api = gridsManager.createGrid('myGrid', {
-            columnDefs: [{ field: 'a' }, { field: 'c' }],
-            rowData,
-            calculatedColumns: false,
-            initialState: {
-                userColumns: [
-                    {
-                        colId: 'double',
-                        created: true,
-                        properties: [{ property: 'calculatedExpression', value: '[c] * 2' }],
-                    },
-                ],
-            },
-        });
-        await settle();
-        expect(displayedIds(api)).toEqual(['a', 'c']);
-
-        api.updateGridOptions({ calculatedColumns: true, defaultColDef: { width: 170 } });
-        await settle();
-
-        expect(displayedIds(api)).toEqual(['a', 'c', 'double']);
-        expect(api.getAllDisplayedColumns().map((column) => column.getActualWidth())).toEqual([170, 170, 170]);
-    });
-
-    test('one update switching pivot mode on and changing groupDisplayType and autoGroupColumnDef turns pivot mode on with the new auto group column, raising columnPivotModeChanged and columnEverythingChanged', async () => {
-        const api = gridsManager.createGrid('myGrid', {
-            columnDefs: [
-                { field: 'a', rowGroup: true, hide: true },
-                { field: 'b', pivot: true },
-                { field: 'c', aggFunc: 'sum' },
-            ],
-            rowData,
-        });
-        await settle();
-        const heard = hear(api, ['columnPivotModeChanged', 'columnEverythingChanged', 'displayedColumnsChanged']);
-
-        api.updateGridOptions({
-            pivotMode: true,
-            groupDisplayType: 'multipleColumns',
-            autoGroupColumnDef: { headerName: 'PB' },
-        });
-        await settle();
-
-        expect(api.isPivotMode()).toBe(true);
-        expect(autoGroupColumns(api).map((column) => api.getDisplayNameForColumn(column, 'header'))).toEqual(['PB']);
-        const pivotModeChanged = heard.indexOf('columnPivotModeChanged');
-        const everythingChanged = heard.indexOf('columnEverythingChanged');
-        expect(pivotModeChanged).toBeGreaterThanOrEqual(0);
-        expect(everythingChanged).toBeGreaterThanOrEqual(0);
     });
 
     test('one update changing defaultColDef and autoGroupColumnDef gives the auto group column its own header and width and every other column the default width', async () => {
@@ -1409,46 +1622,40 @@ describe('the column events of an updateGridOptions call changing column options
         update: GridOptions;
         ids: string[];
         autoHeader: string | undefined;
-        changesDisplayedColumns: boolean;
     }>([
         {
             option: 'groupDisplayType',
             update: { groupDisplayType: 'multipleColumns' },
             ids: ['ag-Grid-AutoColumn-a', 'ag-Grid-AutoColumn-b', 'c', 'd'],
             autoHeader: undefined,
-            changesDisplayedColumns: true,
         },
         {
             option: 'autoGroupColumnDef',
             update: { autoGroupColumnDef: { headerName: 'G' } },
             ids: ['ag-Grid-AutoColumn', 'c', 'd'],
             autoHeader: 'G',
-            changesDisplayedColumns: false,
         },
         {
             option: 'rowNumbers',
             update: { rowNumbers: true },
             ids: ['ag-Grid-RowNumbersColumn', 'ag-Grid-AutoColumn', 'c', 'd'],
             autoHeader: 'Group',
-            changesDisplayedColumns: true,
         },
         {
             option: 'rowSelection',
             update: { rowSelection: { mode: 'multiRow' } },
             ids: ['ag-Grid-SelectionColumn', 'ag-Grid-AutoColumn', 'c', 'd'],
             autoHeader: 'Group',
-            changesDisplayedColumns: true,
         },
         {
             option: 'pivotMode',
             update: { pivotMode: true },
             ids: ['ag-Grid-AutoColumn', 'c'],
             autoHeader: 'Group',
-            changesDisplayedColumns: true,
         },
     ])(
-        'one update changing only $option raises at most one displayed columns change, and one when the displayed columns change',
-        async ({ option, update, ids, autoHeader, changesDisplayedColumns }) => {
+        'one update changing only $option raises one displayed columns change',
+        async ({ option, update, ids, autoHeader }) => {
             const api = createGroupedGrid({
                 columnDefs: [
                     { field: 'a', rowGroup: true, hide: true },
@@ -1470,26 +1677,111 @@ describe('the column events of an updateGridOptions call changing column options
                 ids: displayedIds(api),
                 autoHeader: auto ? api.getDisplayNameForColumn(auto, 'header') : undefined,
             }).toEqual({ option: update[option], ids, autoHeader });
-            if (changesDisplayedColumns) {
-                expect(heard).toEqual(['displayedColumnsChanged']);
-            } else {
-                expect(heard.length).toBeLessThanOrEqual(1);
-            }
+            expect(heard).toEqual(['displayedColumnsChanged']);
         }
     );
+
+    test('one update turning on rowNumbers and rowSelection shows both columns', async () => {
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: [{ field: 'a' }, { field: 'b' }],
+            rowData,
+        });
+        await settle();
+
+        api.updateGridOptions({ rowNumbers: true, rowSelection: { mode: 'multiRow' } });
+        await settle();
+
+        expect(displayedIds(api).sort()).toEqual(
+            ['a', 'ag-Grid-RowNumbersColumn', 'ag-Grid-SelectionColumn', 'b'].sort()
+        );
+    });
+
+    test('one update turning on rowSelection and changing groupDisplayType and autoGroupColumnDef shows the selection column and every auto group column', async () => {
+        const api = createGroupedGrid();
+        await settle();
+
+        api.updateGridOptions({
+            groupDisplayType: 'multipleColumns',
+            rowSelection: { mode: 'multiRow' },
+            autoGroupColumnDef: { headerName: 'S' },
+        });
+        await settle();
+
+        const displayedAutoGroups = api
+            .getAllDisplayedColumns()
+            .filter((column) => column.getColId().startsWith('ag-Grid-AutoColumn'));
+        expect(displayedAutoGroups.map((column) => api.getDisplayNameForColumn(column, 'header'))).toEqual(['S', 'S']);
+        expect(displayedIds(api).filter((id) => !id.startsWith('ag-Grid-AutoColumn'))).toEqual([
+            'ag-Grid-SelectionColumn',
+            'c',
+        ]);
+    });
+
+    test('one update turning on calculatedColumns and changing defaultColDef shows the calculated column at the new width', async () => {
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: [{ field: 'a' }, { field: 'c' }],
+            rowData,
+            calculatedColumns: false,
+            initialState: {
+                userColumns: [
+                    {
+                        colId: 'double',
+                        created: true,
+                        properties: [{ property: 'calculatedExpression', value: '[c] * 2' }],
+                    },
+                ],
+            },
+        });
+        await settle();
+        expect(displayedIds(api)).toEqual(['a', 'c']);
+
+        api.updateGridOptions({ calculatedColumns: true, defaultColDef: { width: 170 } });
+        await settle();
+
+        expect(displayedIds(api)).toEqual(['a', 'c', 'double']);
+        expect(api.getAllDisplayedColumns().map((column) => column.getActualWidth())).toEqual([170, 170, 170]);
+    });
+
+    test('one update switching pivot mode on and changing groupDisplayType and autoGroupColumnDef turns pivot mode on with the new auto group column, raising columnPivotModeChanged and columnEverythingChanged', async () => {
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: [
+                { field: 'a', rowGroup: true, hide: true },
+                { field: 'b', pivot: true },
+                { field: 'c', aggFunc: 'sum' },
+            ],
+            rowData,
+        });
+        await settle();
+        const heard = hear(api, ['columnPivotModeChanged', 'columnEverythingChanged', 'displayedColumnsChanged']);
+
+        api.updateGridOptions({
+            pivotMode: true,
+            groupDisplayType: 'multipleColumns',
+            autoGroupColumnDef: { headerName: 'PB' },
+        });
+        await settle();
+
+        expect(api.isPivotMode()).toBe(true);
+        expect(autoGroupColumns(api).map((column) => api.getDisplayNameForColumn(column, 'header'))).toEqual(['PB']);
+        const pivotModeChanged = heard.indexOf('columnPivotModeChanged');
+        const everythingChanged = heard.indexOf('columnEverythingChanged');
+        expect(pivotModeChanged).toBeGreaterThanOrEqual(0);
+        expect(everythingChanged).toBeGreaterThanOrEqual(0);
+    });
 });
 
 describe('columnDefs and rowData changed in one call', () => {
+    const rowId = (params: GetRowIdParams): string => params.data.id;
+
+    /** `update` with its keys in the order named. */
+    const inOrder = (order: 'columnDefs first' | 'rowData first', columnDefs: ColDef[], rowData: any[]): GridOptions =>
+        order === 'columnDefs first' ? { columnDefs, rowData } : { rowData, columnDefs };
+
     const gridsManager = new TestGridsManager({ modules: [AllEnterpriseModule] });
 
     afterEach(() => {
         gridsManager.reset();
     });
-
-    const settle = async () => {
-        await asyncSetTimeout(0);
-        await asyncSetTimeout(0);
-    };
 
     /** The grid events of `types` heard from now, in order. */
     const hear = (api: GridApi, types: ('modelUpdated' | 'rowDataUpdated')[]) => {
@@ -1506,10 +1798,6 @@ describe('columnDefs and rowData changed in one call', () => {
         api.forEachNode((rowNode) => values.push(api.getCellValue({ rowNode, colKey: colId })));
         return values;
     };
-
-    /** `update` with its keys in the order named. */
-    const inOrder = (order: 'columnDefs first' | 'rowData first', columnDefs: ColDef[], rowData: any[]): GridOptions =>
-        order === 'columnDefs first' ? { columnDefs, rowData } : { rowData, columnDefs };
 
     test('an update changing only rowData, and one changing only columnDefs, each refresh the rows once', async () => {
         const api = gridsManager.createGrid('myGrid', {
@@ -1533,47 +1821,6 @@ describe('columnDefs and rowData changed in one call', () => {
             id: cellValues(api, 'id'),
         }).toEqual({ afterRowData: ['modelUpdated'], afterColumnDefs: ['modelUpdated'], name: ['b'], id: [1] });
     });
-
-    const rowId = (params: GetRowIdParams): string => params.data.id;
-
-    test.each([
-        { order: 'rowData first' as const, rowIds: 'without getRowId', getRowId: undefined },
-        { order: 'rowData first' as const, rowIds: 'with getRowId', getRowId: rowId },
-        {
-            order: 'columnDefs first' as const,
-            rowIds: 'with getRowId',
-            getRowId: rowId,
-        },
-    ])(
-        'rowData and columnDefs set together on a grid created without columns load the rows once ($order, $rowIds)',
-        async (testCase) => {
-            const heard: string[] = [];
-            const api = gridsManager.createGrid('myGrid', {
-                getRowId: testCase.getRowId,
-                onRowDataUpdated: () => heard.push('rowDataUpdated'),
-                onModelUpdated: (event) => heard.push(event.newData ? 'modelUpdated:new' : 'modelUpdated'),
-            });
-            await settle();
-            heard.length = 0;
-
-            api.updateGridOptions(
-                inOrder(
-                    testCase.order,
-                    [{ field: 'x' }],
-                    [
-                        { id: 'a', x: 1 },
-                        { id: 'b', x: 2 },
-                    ]
-                )
-            );
-            await settle();
-
-            expect({ heard, x: cellValues(api, 'x') }).toEqual({
-                heard: ['rowDataUpdated', 'modelUpdated:new'],
-                x: [1, 2],
-            });
-        }
-    );
 
     test('rowData and columnDefs set together mark the new master rows', async () => {
         const columnDefs = (): ColDef[] => [{ field: 'name', cellRenderer: 'agGroupCellRenderer' }, { field: 'n' }];
@@ -1772,15 +2019,85 @@ describe('columnDefs and rowData changed in one call', () => {
     });
 
     describe('grouped rows', () => {
-        /** Each displayed row, top to bottom, as its level and its group key or its row id. */
-        const displayedTree = (api: GridApi) => {
-            const rows: string[] = [];
-            for (let i = 0; i < api.getDisplayedRowCount(); ++i) {
-                const node = api.getDisplayedRowAtIndex(i)!;
-                rows.push(`${node.level} ${node.group ? node.key : node.data.id}`);
-            }
-            return rows;
-        };
+        const reversed = (a: string, b: string) => b.localeCompare(a);
+
+        const treeColumns = (): ColDef[] => [
+            { field: 'a', rowGroup: true, hide: true },
+            { field: 'b', rowGroup: true, hide: true },
+            { field: 'v' },
+        ];
+        const treeRows = (changedValue: number) =>
+            ['X', 'Y', 'Z'].flatMap((a) =>
+                ['p', 'q'].map((b) => ({ id: `${a}-${b}`, a, b, v: a === 'X' && b === 'p' ? changedValue : 1 }))
+            );
+        const treeOptions = (): GridOptions => ({
+            columnDefs: treeColumns(),
+            groupDisplayType: 'singleColumn',
+            groupDefaultExpanded: -1,
+            getRowId: (params) => params.data.id,
+        });
+        test('rowData and autoGroupColumnDef changed in one call order every level by the new comparator, as a grid created with them', async () => {
+            const newAutoColumn = { sort: 'asc' as const, comparator: reversed };
+            const reference = gridsManager.createGrid('reference', {
+                ...treeOptions(),
+                autoGroupColumnDef: newAutoColumn,
+                rowData: treeRows(2),
+            });
+            await settle();
+            const expectedTree = displayedTree(reference);
+            gridsManager.reset();
+
+            // an immutable update touching one row: every other row keeps its data object
+            const rows = treeRows(1);
+            const api = gridsManager.createGrid('myGrid', {
+                ...treeOptions(),
+                autoGroupColumnDef: { sort: 'asc' },
+                rowData: rows,
+            });
+            await settle();
+            expect(displayedTree(api)).toEqual([
+                '0 X',
+                '1 p',
+                '2 X-p',
+                '1 q',
+                '2 X-q',
+                '0 Y',
+                '1 p',
+                '2 Y-p',
+                '1 q',
+                '2 Y-q',
+                '0 Z',
+                '1 p',
+                '2 Z-p',
+                '1 q',
+                '2 Z-q',
+            ]);
+
+            api.updateGridOptions({
+                rowData: rows.map((row) => (row.id === 'X-p' ? { ...row, v: 2 } : row)),
+                autoGroupColumnDef: newAutoColumn,
+            });
+            await settle();
+
+            expect(displayedTree(api)).toEqual(expectedTree);
+            expect(expectedTree).toEqual([
+                '0 Z',
+                '1 q',
+                '2 Z-q',
+                '1 p',
+                '2 Z-p',
+                '0 Y',
+                '1 q',
+                '2 Y-q',
+                '1 p',
+                '2 Y-p',
+                '0 X',
+                '1 q',
+                '2 X-q',
+                '1 p',
+                '2 X-p',
+            ]);
+        });
 
         describe('two transactions on one new row inside a column update', () => {
             const rowN = (a: string) => ({ id: 'n', a, v: 9 });
@@ -1849,6 +2166,356 @@ describe('columnDefs and rowData changed in one call', () => {
             });
         });
     });
+
+    test.each([
+        { order: 'rowData first' as const, rowIds: 'without getRowId', getRowId: undefined },
+        { order: 'rowData first' as const, rowIds: 'with getRowId', getRowId: rowId },
+        {
+            order: 'columnDefs first' as const,
+            rowIds: 'with getRowId',
+            getRowId: rowId,
+        },
+    ])(
+        'rowData and columnDefs set together on a grid created without columns load the rows once ($order, $rowIds)',
+        async (testCase) => {
+            const heard: string[] = [];
+            const api = gridsManager.createGrid('myGrid', {
+                getRowId: testCase.getRowId,
+                onRowDataUpdated: () => heard.push('rowDataUpdated'),
+                onModelUpdated: (event) => heard.push(event.newData ? 'modelUpdated:new' : 'modelUpdated'),
+            });
+            await settle();
+            heard.length = 0;
+
+            api.updateGridOptions(
+                inOrder(
+                    testCase.order,
+                    [{ field: 'x' }],
+                    [
+                        { id: 'a', x: 1 },
+                        { id: 'b', x: 2 },
+                    ]
+                )
+            );
+            await settle();
+
+            expect({ heard, x: cellValues(api, 'x') }).toEqual({
+                heard: ['rowDataUpdated', 'modelUpdated:new'],
+                x: [1, 2],
+            });
+        }
+    );
+});
+
+describe('columnDefs given with an option the row grouping reads, in one call', () => {
+    const gridsManager = new TestGridsManager({ modules: [AllEnterpriseModule] });
+
+    afterEach(() => {
+        gridsManager.reset();
+    });
+
+    /** Every row node in grid order, a group by its key and a leaf by its id. */
+    const nodeList = (api: GridApi) => {
+        const nodes: {
+            kind: 'group' | 'leaf';
+            key: string | null;
+            level: number;
+            parentKey: string | null;
+            sum?: number;
+        }[] = [];
+        api.forEachNode((node) => {
+            const parent = node.parent;
+            nodes.push({
+                kind: node.group ? 'group' : 'leaf',
+                key: node.group ? node.key : node.data.id,
+                level: node.level,
+                parentKey: parent && parent.level >= 0 ? parent.key : null,
+                ...(node.group ? { sum: node.aggData?.gold } : {}),
+            });
+        });
+        return nodes;
+    };
+
+    const byKind = (nodes: ReturnType<typeof nodeList>) =>
+        [...nodes].sort((a, b) => `${a.kind} ${a.key}`.localeCompare(`${b.kind} ${b.key}`));
+
+    /** Each displayed row, top to bottom, as its level and its sum of gold. */
+    const displayedSums = (api: GridApi) => {
+        const rows: { level: number; sum: number | undefined }[] = [];
+        for (let i = 0; i < api.getDisplayedRowCount(); ++i) {
+            const node = api.getDisplayedRowAtIndex(i)!;
+            rows.push({ level: node.level, sum: node.aggData?.gold });
+        }
+        return rows;
+    };
+
+    test.each([{ order: 'columnDefs first' as const }, { order: 'groupAllowUnbalanced first' as const }])(
+        'the same columns given again with groupAllowUnbalanced, $order, leave a row with a blank group key at the top level, as a grid created with it',
+        async (testCase) => {
+            const rowData = [
+                { id: '1', sport: 'Golf', gold: 1 },
+                { id: '2', sport: 'Tennis', gold: 2 },
+                { id: '3', sport: 'Golf', gold: 3 },
+                { id: '4', sport: '', gold: 4 },
+            ];
+            const columns = (): ColDef[] => [
+                { field: 'sport', rowGroup: true, hide: true },
+                { field: 'gold', aggFunc: 'sum' },
+            ];
+            const reference = gridsManager.createGrid('reference', {
+                columnDefs: columns(),
+                rowData,
+                groupDefaultExpanded: -1,
+                groupAllowUnbalanced: true,
+            });
+            await settle();
+            const expectedNodes = nodeList(reference);
+            const expectedDisplayed = displayedTree(reference);
+            gridsManager.reset();
+
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: columns(),
+                rowData,
+                groupDefaultExpanded: -1,
+            });
+            await settle();
+
+            api.updateGridOptions(
+                testCase.order === 'columnDefs first'
+                    ? { columnDefs: columns(), groupAllowUnbalanced: true }
+                    : { groupAllowUnbalanced: true, columnDefs: columns() }
+            );
+            await settle();
+
+            expect({ nodes: nodeList(api), displayed: displayedTree(api) }).toEqual({
+                nodes: expectedNodes,
+                displayed: expectedDisplayed,
+            });
+            expect(byKind(nodeList(api))).toEqual([
+                { kind: 'group', key: 'Golf', level: 0, parentKey: null, sum: 4 },
+                { kind: 'group', key: 'Tennis', level: 0, parentKey: null, sum: 2 },
+                { kind: 'leaf', key: '1', level: 1, parentKey: 'Golf' },
+                { kind: 'leaf', key: '2', level: 1, parentKey: 'Tennis' },
+                { kind: 'leaf', key: '3', level: 1, parentKey: 'Golf' },
+                { kind: 'leaf', key: '4', level: 0, parentKey: null },
+            ]);
+        }
+    );
+
+    test('the same columns given again with pivotMode on show one total row, as a grid created in pivot mode', async () => {
+        const rowData = [
+            { id: '1', sport: 'Golf', gold: 1 },
+            { id: '2', sport: 'Tennis', gold: 2 },
+            { id: '3', sport: 'Golf', gold: 3 },
+            { id: '4', sport: '', gold: 4 },
+        ];
+        const columns = (): ColDef[] => [{ field: 'sport' }, { field: 'gold', aggFunc: 'sum' }];
+        const reference = gridsManager.createGrid('reference', { columnDefs: columns(), rowData, pivotMode: true });
+        await settle();
+        const expectedDisplayed = displayedSums(reference);
+        gridsManager.reset();
+
+        const api = gridsManager.createGrid('myGrid', { columnDefs: columns(), rowData });
+        await settle();
+
+        api.updateGridOptions({ columnDefs: columns(), pivotMode: true });
+        await settle();
+
+        expect(displayedSums(api)).toEqual(expectedDisplayed);
+        expect(expectedDisplayed).toEqual([{ level: -1, sum: 10 }]);
+    });
+
+    test('the same columns given again with pivotMode on group a blank key too, as a grid created in pivot mode', async () => {
+        const rowData = [
+            { id: '1', sport: 'Golf', gold: 1 },
+            { id: '2', sport: 'Tennis', gold: 2 },
+            { id: '3', sport: 'Golf', gold: 3 },
+            { id: '4', sport: '', gold: 4 },
+        ];
+        const columns = (): ColDef[] => [
+            { field: 'sport', rowGroup: true, hide: true },
+            { field: 'gold', aggFunc: 'sum' },
+        ];
+        const reference = gridsManager.createGrid('reference', {
+            columnDefs: columns(),
+            rowData,
+            groupDefaultExpanded: -1,
+            groupAllowUnbalanced: true,
+            pivotMode: true,
+        });
+        await settle();
+        const expectedNodes = nodeList(reference);
+        gridsManager.reset();
+
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: columns(),
+            rowData,
+            groupDefaultExpanded: -1,
+            groupAllowUnbalanced: true,
+        });
+        await settle();
+        expect(byKind(nodeList(api))).toEqual([
+            { kind: 'group', key: 'Golf', level: 0, parentKey: null, sum: 4 },
+            { kind: 'group', key: 'Tennis', level: 0, parentKey: null, sum: 2 },
+            { kind: 'leaf', key: '1', level: 1, parentKey: 'Golf' },
+            { kind: 'leaf', key: '2', level: 1, parentKey: 'Tennis' },
+            { kind: 'leaf', key: '3', level: 1, parentKey: 'Golf' },
+            { kind: 'leaf', key: '4', level: 0, parentKey: null },
+        ]);
+
+        api.updateGridOptions({ columnDefs: columns(), pivotMode: true });
+        await settle();
+
+        expect(nodeList(api)).toEqual(expectedNodes);
+        expect(byKind(nodeList(api))).toEqual([
+            { kind: 'group', key: '', level: 0, parentKey: null, sum: 4 },
+            { kind: 'group', key: 'Golf', level: 0, parentKey: null, sum: 4 },
+            { kind: 'group', key: 'Tennis', level: 0, parentKey: null, sum: 2 },
+            { kind: 'leaf', key: '1', level: 1, parentKey: 'Golf' },
+            { kind: 'leaf', key: '2', level: 1, parentKey: 'Tennis' },
+            { kind: 'leaf', key: '3', level: 1, parentKey: 'Golf' },
+            { kind: 'leaf', key: '4', level: 1, parentKey: '' },
+        ]);
+    });
+
+    test('the same columns given again with a grand total row do not regroup the rows, and the grand total shows', async () => {
+        let keyCreatorCalls = 0;
+        const keyCreator = (params: KeyCreatorParams) => {
+            ++keyCreatorCalls;
+            return String(params.value ?? '');
+        };
+        const columns = (): ColDef[] => [
+            { field: 'sport', rowGroup: true, hide: true, keyCreator },
+            { field: 'gold', aggFunc: 'sum' },
+        ];
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: columns(),
+            rowData: [
+                { id: '1', sport: 'Golf', gold: 1 },
+                { id: '2', sport: 'Tennis', gold: 2 },
+                { id: '3', sport: 'Golf', gold: 3 },
+                { id: '4', sport: '', gold: 4 },
+            ],
+            groupDefaultExpanded: -1,
+        });
+        await settle();
+        keyCreatorCalls = 0;
+
+        api.updateGridOptions({ columnDefs: columns(), grandTotalRow: 'bottom' });
+        await settle();
+
+        const grandTotal = api.getRowNode(GRAND_TOTAL_ROW_ID);
+        expect({
+            keyCreatorCalls,
+            grandTotalSum: grandTotal?.aggData?.gold,
+            lastDisplayedIsGrandTotal: api.getDisplayedRowAtIndex(api.getDisplayedRowCount() - 1) === grandTotal,
+        }).toEqual({ keyCreatorCalls: 0, grandTotalSum: 10, lastDisplayedIsGrandTotal: true });
+
+        api.refreshClientSideRowModel('group');
+        await settle();
+
+        expect(keyCreatorCalls).toBe(4);
+    });
+});
+
+describe('the order of the grid events of one API call', () => {
+    const gridsManager = new TestGridsManager({
+        modules: [
+            ClientSideRowModelModule,
+            ColumnApiModule,
+            ColumnAutoSizeModule,
+            TextFilterModule,
+            RowGroupingModule,
+            PivotModule,
+            RowNumbersModule,
+        ],
+    });
+
+    afterEach(() => {
+        gridsManager.reset();
+    });
+
+    describe('a client-side pivot grid', () => {
+        const pivotGrids = new TestGridsManager({
+            modules: [
+                ClientSideRowModelModule,
+                ColumnApiModule,
+                RowGroupingModule,
+                PivotModule,
+                RowNumbersModule,
+                SetFilterModule,
+                TextFilterModule,
+            ],
+        });
+
+        afterEach(() => {
+            pivotGrids.reset();
+        });
+
+        const pivotColumnDefs: ColDef[] = [
+            { colId: 'a', field: 'a', rowGroup: true },
+            { colId: 'b', field: 'b', filter: 'agSetColumnFilter' },
+            { colId: 'c', field: 'c', pivot: true },
+            { colId: 'd', field: 'd', aggFunc: 'sum' },
+        ];
+        const pivotRows = [
+            { id: '1', a: 'x', b: 'b1', c: 'p', d: 1 },
+            { id: '2', a: 'x', b: 'b2', c: 'q', d: 2 },
+            { id: '3', a: 'y', b: 'b3', c: 'p', d: 3 },
+        ];
+
+        test.each<[string, ColDef[], object[] | undefined, string[]]>([
+            [
+                'rowData',
+                pivotColumnDefs,
+                pivotRows,
+                ['gridColumnsChanged', 'newColumnsLoaded', 'rowDataUpdated', 'gridColumnsChanged', 'modelUpdated'],
+            ],
+            ['no rowData', pivotColumnDefs, undefined, ['gridColumnsChanged', 'newColumnsLoaded']],
+            [
+                'no pivot columns',
+                pivotColumnDefs.map((colDef) => ({ ...colDef, pivot: false })),
+                pivotRows,
+                ['gridColumnsChanged', 'newColumnsLoaded', 'rowDataUpdated', 'modelUpdated'],
+            ],
+        ])(
+            "a client-side pivot grid's creation raises gridColumnsChanged before newColumnsLoaded, and again only when its rows build pivot result columns (%s)",
+            async (_name, columnDefs, rowData, expected) => {
+                const heard: string[] = [];
+                pivotGrids.createGrid('myGrid', {
+                    columnDefs,
+                    ...(rowData ? { rowData } : {}),
+                    pivotMode: true,
+                    onGridColumnsChanged: () => heard.push('gridColumnsChanged'),
+                    onNewColumnsLoaded: () => heard.push('newColumnsLoaded'),
+                    onRowDataUpdated: () => heard.push('rowDataUpdated'),
+                    onModelUpdated: () => heard.push('modelUpdated'),
+                });
+                const last = expected[expected.length - 1];
+                await waitFor(() => expect(heard).toContain(last), { timeout: 1000 });
+                await settle();
+
+                expect(heard).toEqual(expected);
+            }
+        );
+
+        test('a grid created in pivot mode without columns, then given columnDefs and no rowData, raises gridColumnsChanged once, before newColumnsLoaded', async () => {
+            const heard: string[] = [];
+            const api = pivotGrids.createGrid('myGrid', {
+                pivotMode: true,
+                onGridColumnsChanged: () => heard.push('gridColumnsChanged'),
+                onNewColumnsLoaded: () => heard.push('newColumnsLoaded'),
+            });
+            await settle();
+            heard.length = 0;
+
+            api.setGridOption('columnDefs', pivotColumnDefs);
+            await waitFor(() => expect(heard).toContain('newColumnsLoaded'), { timeout: 1000 });
+            await settle();
+
+            expect(heard).toEqual(['gridColumnsChanged', 'newColumnsLoaded']);
+        });
+    });
 });
 
 describe('a column update that throws', () => {
@@ -1856,10 +2523,41 @@ describe('a column update that throws', () => {
     const stateGridsManager = new TestGridsManager({
         modules: [ClientSideRowModelModule, ColumnApiModule, GridStateModule],
     });
+    const groupingGridsManager = new TestGridsManager({
+        modules: [ClientSideRowModelModule, ColumnApiModule, RowGroupingModule],
+    });
 
     afterEach(() => {
         gridsManager.reset();
         stateGridsManager.reset();
+        groupingGridsManager.reset();
+    });
+
+    test('a row data update after a listener threw in a regroup finishes the regroup', () => {
+        const api = groupingGridsManager.createGrid('myGrid', {
+            columnDefs: [{ field: 'country' }, { field: 'sport' }, { field: 'a' }],
+            rowData: [
+                { country: 'UK', sport: 's1' },
+                { country: 'UK', sport: 's2' },
+                { country: 'FR', sport: 's1' },
+            ],
+        });
+        api.getColumn('a')!.addEventListener('visibleChanged', () => {
+            api.setRowGroupColumns(['country']);
+            throw new Error('listener failed');
+        });
+        expect(() => api.setColumnsVisible(['a'], false)).toThrow('listener failed');
+
+        api.setGridOption('rowData', [
+            { country: 'UK', sport: 's1' },
+            { country: 'UK', sport: 's2' },
+            { country: 'FR', sport: 's1' },
+        ]);
+
+        expect({
+            displayed: api.getAllDisplayedColumns().map((column) => column.getColId()),
+            rows: api.getDisplayedRowCount(),
+        }).toEqual({ displayed: ['ag-Grid-AutoColumn', 'sport'], rows: 2 });
     });
 
     test('a sort comparator throwing in a call that also hides a column leaves the header and the rows showing the displayed columns', async () => {

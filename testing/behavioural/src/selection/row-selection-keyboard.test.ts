@@ -51,6 +51,24 @@ describe('Row Selection with Keyboard', () => {
         consoleWarnSpy.mockRestore();
     });
 
+    test('Space on an editable boolean cell toggles no row selection', () => {
+        const [api, actions] = createGrid(
+            {
+                columnDefs: [{ field: 'sport' }, { field: 'done', editable: true }],
+                rowData: [{ sport: 'football', done: true }],
+                rowSelection: { mode: 'singleRow' },
+            },
+            [CheckboxEditorModule]
+        );
+
+        pressSpaceKey(actions.getCellByPosition(0, 'done')!);
+        assertSelectedRowsByIndex([], api);
+
+        // Space on the row's other cell selects it
+        pressSpaceKey(actions.getCellByPosition(0, 'sport')!);
+        assertSelectedRowsByIndex([0], api);
+    });
+
     test('select row with keyboard only', async () => {
         const [api, actions] = createGrid({
             columnDefs,

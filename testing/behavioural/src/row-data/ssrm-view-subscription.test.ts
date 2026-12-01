@@ -513,6 +513,92 @@ describe('SSRM viewSubscription', () => {
         }
     });
 
+    test('throttleMs calls the handlers while the view keeps scrolling', async () => {
+        const api = await createFlatGrid();
+        const recorder = createRecorder();
+        subscribe(api, recorder, { debounceMs: 100, throttleMs: 150 });
+        vi.useFakeTimers();
+        try {
+            for (const index of [30, 60, 90]) {
+                api.ensureIndexVisible(index, 'top');
+                await vi.advanceTimersByTimeAsync(50);
+            }
+            expect(recorder.ids()).toEqual(range(90, 95));
+
+            // The view stops moving, but calls are never closer together than `throttleMs`.
+            api.ensureIndexVisible(120, 'top');
+            await vi.advanceTimersByTimeAsync(140);
+            expect(recorder.ids()).toEqual(range(90, 95));
+
+            await vi.advanceTimersByTimeAsync(10);
+            expect(recorder.ids()).toEqual(range(120, 125));
+            expect(recorder.batches('subscribe')).toEqual([range(0, 5), range(90, 95), range(120, 125)]);
+            expect(recorder.violations).toEqual([]);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    test('throttleMs counts the first call when the subscription starts', async () => {
+        const api = await createFlatGrid();
+        const recorder = createRecorder();
+        vi.useFakeTimers();
+        try {
+            subscribe(api, recorder, { debounceMs: 50, throttleMs: 250 });
+            expect(recorder.ids()).toEqual(range(0, 5));
+
+            api.ensureIndexVisible(30, 'top');
+            await vi.advanceTimersByTimeAsync(240);
+            expect(recorder.ids()).toEqual(range(0, 5));
+
+            await vi.advanceTimersByTimeAsync(10);
+            expect(recorder.ids()).toEqual(range(30, 35));
+            expect(recorder.violations).toEqual([]);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    test('throttleMs defaults to 250', async () => {
+        const api = await createFlatGrid();
+        const recorder = createRecorder();
+        subscribe(api, recorder, { debounceMs: 50, throttleMs: undefined });
+        vi.useFakeTimers();
+        try {
+            for (let index = 18; index <= 180; index += 18) {
+                api.ensureIndexVisible(index, 'top');
+                await vi.advanceTimersByTimeAsync(30);
+            }
+            expect(recorder.ids()).toEqual(range(162, 167));
+
+            await vi.advanceTimersByTimeAsync(250);
+            expect(recorder.ids()).toEqual(range(180, 185));
+            expect(recorder.violations).toEqual([]);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    test('throttleMs 0 waits for the view to stop', async () => {
+        const api = await createFlatGrid();
+        const recorder = createRecorder();
+        subscribe(api, recorder, { debounceMs: 50, throttleMs: 0 });
+        vi.useFakeTimers();
+        try {
+            for (let index = 18; index <= 180; index += 18) {
+                api.ensureIndexVisible(index, 'top');
+                await vi.advanceTimersByTimeAsync(30);
+            }
+            expect(recorder.ids()).toEqual(range(0, 5));
+
+            await vi.advanceTimersByTimeAsync(250);
+            expect(recorder.ids()).toEqual(range(180, 185));
+            expect(recorder.violations).toEqual([]);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     test('data updates do not push a pending debounce back', async () => {
         const api = await createFlatGrid();
         const recorder = createRecorder();

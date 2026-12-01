@@ -202,6 +202,10 @@ export abstract class PillDropZonePanel<TPill extends PillDragComp<TItem>, TItem
 
         e.preventDefault();
 
+        if (e.altKey) {
+            return;
+        }
+
         if (e.shiftKey) {
             this.moveFocusedItem(isPrevious);
         } else {

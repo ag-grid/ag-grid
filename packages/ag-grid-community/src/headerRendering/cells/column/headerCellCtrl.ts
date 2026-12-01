@@ -1,5 +1,12 @@
 import type { AriaSortState, _SpaceKeyAction } from 'ag-stack';
-import { KeyCode, _addSpaceKeyAction, _getActiveDomElement, _isKeyboardMode, _setDisplayed } from 'ag-stack';
+import {
+    KeyCode,
+    _addSpaceKeyAction,
+    _getActiveDomElement,
+    _isKeyboardMode,
+    _setDisplayed,
+    _translateTokens,
+} from 'ag-stack';
 
 import type { ResizeFeature } from '../../../columnResize/resizeFeature';
 import { isRowNumberCol } from '../../../columns/columnUtils';
@@ -145,6 +152,8 @@ export class HeaderCellCtrl extends AbstractHeaderCellCtrl<IHeaderCellComp, AgCo
             columnValueChanged: listener,
             columnRowGroupChanged: listener,
             columnPivotChanged: listener,
+            // a headerValueGetter may read pivot mode
+            columnPivotModeChanged: listener,
             columnPinned: ({ columns }) => {
                 if (!columns?.includes(column)) {
                     return;
@@ -263,10 +272,10 @@ export class HeaderCellCtrl extends AbstractHeaderCellCtrl<IHeaderCellComp, AgCo
                 });
             },
             progressSort: (multiSort?: boolean) => {
-                sortSvc?.progressSort(this.column, !!multiSort, 'uiColumnSorted');
+                sortSvc.progressSort(this.column, !!multiSort, 'uiColumnSorted');
             },
             setSort: (sort: SortDirection | SortDef, multiSort?: boolean) => {
-                sortSvc?.setSortForColumn(this.column, getSortDefFromInput(sort), !!multiSort, 'uiColumnSorted');
+                sortSvc.setSortForColumn(this.column, getSortDefFromInput(sort), !!multiSort, 'uiColumnSorted');
             },
             eGridHeader: this.eGui,
             setTooltip: (value: string, shouldDisplayTooltip: () => boolean) => {
@@ -334,7 +343,7 @@ export class HeaderCellCtrl extends AbstractHeaderCellCtrl<IHeaderCellComp, AgCo
             if (!e.altKey && _getEnableColumnSelection(gos)) {
                 beans.rangeSvc?.handleColumnSelection(column, e);
             } else if (sortable) {
-                beans.sortSvc?.progressSort(column, e.shiftKey, 'uiColumnSorted');
+                beans.sortSvc.progressSort(column, e.shiftKey, 'uiColumnSorted');
             }
         }
     }
@@ -666,7 +675,7 @@ export class HeaderCellCtrl extends AbstractHeaderCellCtrl<IHeaderCellComp, AgCo
         const translate = this.getLocaleTextFunc();
         const sortSvc = beans.sortSvc;
         if (sortable) {
-            const sortDef = sortSvc?.getDisplaySort(column) ?? null;
+            const sortDef = sortSvc.getDisplaySort(column);
             comp.setAriaSort(_getAriaSortState(sortDef));
             description = _getEnableColumnSelection(gos)
                 ? translate('ariaSortableColumnWithCellSelection', 'Press ALT ENTER to sort')
@@ -674,18 +683,23 @@ export class HeaderCellCtrl extends AbstractHeaderCellCtrl<IHeaderCellComp, AgCo
         } else {
             comp.setAriaSort();
         }
-        const sortIndex = sortSvc?.getDisplaySortIndex(column);
-        const sortCount = sortSvc?.getDisplaySortCount() ?? 0;
+        const sortIndex = sortSvc.getDisplaySortIndex(column);
+        const sortCount = sortSvc.getDisplaySortCount();
         if (sortIndex != null && sortCount > 1) {
             const priority = String(sortIndex + 1);
             const count = String(sortCount);
-            const sortPriority = translate('ariaSortPriority', 'Sort priority ${priority} of ${count}', [
-                priority,
-                count,
-            ])
-                .replaceAll('${priority}', priority)
-                .replaceAll('${count}', count);
-            description = description ? `${sortPriority}. ${description}` : sortPriority;
+            const sortPriority = _translateTokens(
+                translate,
+                'ariaSortPriority',
+                'Sort priority ${priority} of ${count}',
+                {
+                    priority,
+                    count,
+                }
+            );
+            description = description
+                ? `${sortPriority}${translate('ariaAnnouncementSeparator', '. ')}${description}`
+                : sortPriority;
         }
         this.setAriaDescriptionProperty('sort', description);
     }
@@ -723,7 +737,15 @@ export class HeaderCellCtrl extends AbstractHeaderCellCtrl<IHeaderCellComp, AgCo
         const label = this.beans.showValuesAsSvc?.getActiveModeLabel(this.column);
         this.setAriaDescriptionProperty(
             'showValuesAs',
-            label ? `${translate('ariaColumnShowValuesAs', 'Showing Values As')} ${label}` : null
+            label
+                ? _translateTokens(
+                      translate,
+                      'ariaColumnShowValuesAsMode',
+                      // Built from the existing words so a localeText without this key reads as before.
+                      `${translate('ariaColumnShowValuesAs', 'Showing Values As')} \${label}`,
+                      { label }
+                  )
+                : null
         );
     }
 
@@ -771,7 +793,7 @@ export class HeaderCellCtrl extends AbstractHeaderCellCtrl<IHeaderCellComp, AgCo
             // always announce the filter description first
             .sort((a, b) => (a === 'filter' ? -1 : b.charCodeAt(0) - a.charCodeAt(0)))
             .map((key) => ariaDescriptionProperties.get(key))
-            .join('. ');
+            .join(this.getLocaleTextFunc()('ariaAnnouncementSeparator', '. '));
 
         beans.ariaAnnounce?.announceValue(ariaDescription, 'columnHeader');
     }

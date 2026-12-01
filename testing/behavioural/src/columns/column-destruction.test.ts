@@ -1,13 +1,20 @@
 import { GridColumns, GridRows, TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
 
-import type { Column, GridApi } from 'ag-grid-community';
-import { ClientSideRowModelModule, RowSelectionModule } from 'ag-grid-community';
+import type { Column, ColumnEvent, GridApi } from 'ag-grid-community';
+import { AgColumn, AgProvidedColumnGroup, ClientSideRowModelModule, RowSelectionModule } from 'ag-grid-community';
 import { PivotModule, RowGroupingModule, RowNumbersModule, TreeDataModule } from 'ag-grid-enterprise';
 
 interface DestroyTracker {
     destroyCount: Map<string, number>;
     track: (col: Column) => void;
 }
+
+const asAgColumn = (column: Column | null): AgColumn => {
+    if (!(column instanceof AgColumn)) {
+        throw new Error('expected a grid column');
+    }
+    return column;
+};
 
 /** Patches a column's destroy() to count invocations. Returns a tracker. */
 const createDestroyTracker = (): DestroyTracker => {
@@ -23,6 +30,14 @@ const createDestroyTracker = (): DestroyTracker => {
             };
         },
     };
+};
+
+/** Whether a grid column or provided column group is still alive, read from the grid's own instance. */
+const isAlive = (item: unknown): boolean => {
+    if (item instanceof AgColumn || item instanceof AgProvidedColumnGroup) {
+        return item.isAlive();
+    }
+    throw new Error('not a grid column or provided column group');
 };
 
 /** Collects every AgColumn reachable from the grid: primary, auto, selection, row-numbers, pivot result, hierarchy. */
@@ -76,7 +91,7 @@ describe('Column destruction', () => {
         expect(columnsBeforeDestroy.length).toBeGreaterThan(0);
         for (const col of columnsBeforeDestroy) {
             tracker.track(col);
-            expect((col as any).isAlive()).toBe(true);
+            expect(isAlive(col)).toBe(true);
         }
 
         await new GridColumns(api, 'cols before primary teardown').checkColumns(`
@@ -96,7 +111,7 @@ describe('Column destruction', () => {
         for (const col of columnsBeforeDestroy) {
             const id = col.getColId();
             expect({ id, count: tracker.destroyCount.get(id) ?? 0 }).toEqual({ id, count: 1 });
-            expect((col as any).isAlive()).toBe(false);
+            expect(isAlive(col)).toBe(false);
         }
     });
 
@@ -123,6 +138,18 @@ describe('Column destruction', () => {
         for (const col of columnsBeforeDestroy) {
             tracker.track(col);
         }
+        const groupsBeforeDestroy = api.getColumnGroupState().map((state) => {
+            const group = api.getProvidedColumnGroup(state.groupId);
+            if (!(group instanceof AgProvidedColumnGroup)) {
+                throw new Error(`no provided column group ${state.groupId}`);
+            }
+            return group;
+        });
+        expect(groupsBeforeDestroy.map((group) => group.getColGroupDef()?.headerName)).toEqual([
+            'Athlete Info',
+            'Medals',
+        ]);
+        expect(groupsBeforeDestroy.map(isAlive)).toEqual([true, true]);
 
         await new GridColumns(api, 'cols before group teardown').checkColumns(`
             LEFT
@@ -144,8 +171,9 @@ describe('Column destruction', () => {
         for (const col of columnsBeforeDestroy) {
             const id = col.getColId();
             expect({ id, count: tracker.destroyCount.get(id) ?? 0 }).toEqual({ id, count: 1 });
-            expect((col as any).isAlive()).toBe(false);
+            expect(isAlive(col)).toBe(false);
         }
+        expect(groupsBeforeDestroy.map(isAlive)).toEqual([false, false]);
     });
 
     test('destroys every column exactly once on grid teardown — pivot mode', async () => {
@@ -191,7 +219,7 @@ describe('Column destruction', () => {
         for (const col of columnsBeforeDestroy) {
             const id = col.getColId();
             expect({ id, count: tracker.destroyCount.get(id) ?? 0 }).toEqual({ id, count: 1 });
-            expect((col as any).isAlive()).toBe(false);
+            expect(isAlive(col)).toBe(false);
         }
     });
 
@@ -239,7 +267,7 @@ describe('Column destruction', () => {
         for (const col of columnsBeforeDestroy) {
             const id = col.getColId();
             expect({ id, count: tracker.destroyCount.get(id) ?? 0 }).toEqual({ id, count: 1 });
-            expect((col as any).isAlive()).toBe(false);
+            expect(isAlive(col)).toBe(false);
         }
     });
 
@@ -282,7 +310,7 @@ describe('Column destruction', () => {
         const survivingIds = new Set(collectAllColumns(api).map((c) => c.getColId()));
         for (const col of oldColumns) {
             const id = col.getColId();
-            const expected = survivingIds.has(id) && (col as any).isAlive() ? 0 : 1;
+            const expected = survivingIds.has(id) && isAlive(col) ? 0 : 1;
             expect({ id, count: oldTracker.destroyCount.get(id) ?? 0 }).toEqual({ id, count: expected });
         }
 
@@ -290,7 +318,7 @@ describe('Column destruction', () => {
         const newTracker = createDestroyTracker();
         for (const col of newColumns) {
             newTracker.track(col);
-            expect((col as any).isAlive()).toBe(true);
+            expect(isAlive(col)).toBe(true);
         }
 
         api.destroy();
@@ -298,19 +326,19 @@ describe('Column destruction', () => {
         for (const col of newColumns) {
             const id = col.getColId();
             expect({ id, count: newTracker.destroyCount.get(id) ?? 0 }).toEqual({ id, count: 1 });
-            expect((col as any).isAlive()).toBe(false);
+            expect(isAlive(col)).toBe(false);
         }
     });
 
     // VisibleColsService keeps `lastLeftPinnedCol` / `firstRightPinnedCol` across refreshes for the role swap.
-    // If the leaf at the pinned edge is removed AND destroyed between refreshes, the next refresh must not tell it anything.
-    test('removing the left-pinned edge col between refreshes does not fire events on the destroyed bean', async () => {
+    // A destroyed column drops its listeners, so only a dispatch before its destroy could reach `onRemoved`.
+    test('removing the left-pinned edge col hands its role to the col left at the edge and tells the removed col nothing', async () => {
         const api = gridsManager.createGrid('myGrid', {
             columnDefs: [{ colId: 'a', pinned: 'left' }, { colId: 'b', pinned: 'left' }, { colId: 'c' }],
         });
         await new GridColumns(
             api,
-            `removing the left-pinned edge col between refreshes does not fire events on the  setup`
+            `removing the left-pinned edge col hands its role to the col left at the edge and tells the removed col nothing setup`
         ).checkColumns(`
             LEFT
             ├── a width:200
@@ -320,34 +348,24 @@ describe('Column destruction', () => {
         `);
         await new GridRows(
             api,
-            `removing the left-pinned edge col between refreshes does not fire events on the  setup`
+            `removing the left-pinned edge col hands its role to the col left at the edge and tells the removed col nothing setup`
         ).check(`
             ROOT id:ROOT_NODE_ID
         `);
         await asyncSetTimeout(0);
 
         const oldEdge = api.getColumn('b')!;
-        let eventsOnDead = 0;
-        const tap = (oldEdge as any).dispatchColEvent?.bind(oldEdge);
-        if (tap) {
-            (oldEdge as any).dispatchColEvent = (...args: any[]) => {
-                if (!(oldEdge as any).isAlive()) {
-                    eventsOnDead++;
-                }
-                return tap(...args);
-            };
-        }
-
-        // 'a' takes over the lastLeftPinned role when 'b' is removed → expect the event on 'a'.
-        const aLastLeftEvents: any[] = [];
-        const colA = api.getColumn('a')!;
-        (colA as any).__addEventListener('lastLeftPinnedChanged', (e: any) => aLastLeftEvents.push(e));
+        const onRemoved: string[] = [];
+        oldEdge.addEventListener('lastLeftPinnedChanged', (event) => onRemoved.push(event.type));
+        // 'a' takes over the lastLeftPinned role when 'b' is removed
+        const onA: string[] = [];
+        api.getColumn('a')!.addEventListener('lastLeftPinnedChanged', (event) => onA.push(event.type));
 
         // Remove `b` entirely — should destroy it.
         api.setGridOption('columnDefs', [{ colId: 'a', pinned: 'left' }, { colId: 'c' }]);
         await new GridColumns(
             api,
-            `removing the left-pinned edge col between refreshes does not fire events on the  after setGridOption columnDefs`
+            `removing the left-pinned edge col hands its role to the col left at the edge and tells the removed col nothing after setGridOption columnDefs`
         ).checkColumns(`
             LEFT
             └── a width:200
@@ -356,16 +374,17 @@ describe('Column destruction', () => {
         `);
         await new GridRows(
             api,
-            `removing the left-pinned edge col between refreshes does not fire events on the  after setGridOption columnDefs`
+            `removing the left-pinned edge col hands its role to the col left at the edge and tells the removed col nothing after setGridOption columnDefs`
         ).check(`
             ROOT id:ROOT_NODE_ID
         `);
         await asyncSetTimeout(0);
 
-        expect((oldEdge as any).isAlive()).toBe(false);
-        expect(eventsOnDead).toBe(0);
-        // 'a' was not previously lastLeftPinned (b was) → flipping to true on 'a' fires the event.
-        expect(aLastLeftEvents.length).toBeGreaterThan(0);
+        expect({ alive: isAlive(oldEdge), onRemoved, onA }).toEqual({
+            alive: false,
+            onRemoved: [],
+            onA: ['lastLeftPinnedChanged'],
+        });
     });
 
     // A rebuild destroys the nodes from the previous build that did NOT end up in the new tree
@@ -412,9 +431,9 @@ describe('Column destruction', () => {
         `);
         await asyncSetTimeout(0);
 
-        expect((keep1 as any).isAlive()).toBe(true);
-        expect((keep2 as any).isAlive()).toBe(true);
-        expect((drop1 as any).isAlive()).toBe(false);
+        expect(isAlive(keep1)).toBe(true);
+        expect(isAlive(keep2)).toBe(true);
+        expect(isAlive(drop1)).toBe(false);
         expect(tracker.destroyCount.get('keep1') ?? 0).toBe(0);
         expect(tracker.destroyCount.get('keep2') ?? 0).toBe(0);
         expect(tracker.destroyCount.get('drop1') ?? 0).toBe(1);
@@ -455,7 +474,7 @@ describe('Column destruction', () => {
         for (const col of columnsBeforeDestroy) {
             const id = col.getColId();
             expect({ id, count: tracker.destroyCount.get(id) ?? 0 }).toEqual({ id, count: 1 });
-            expect((col as any).isAlive()).toBe(false);
+            expect(isAlive(col)).toBe(false);
         }
     });
 
@@ -464,19 +483,20 @@ describe('Column destruction', () => {
             columnDefs: [{ groupId: 'g', headerName: 'G-A', children: [{ colId: 'a' }, { colId: 'b' }] }],
             rowData: [{ a: 1, b: 2 }],
         });
-        const providedGroup = () => (api.getColumn('a') as any).getParent().getProvidedColumnGroup();
+        const providedGroup = () => api.getColumn('a')!.getParent()!.getProvidedColumnGroup();
 
         const before = providedGroup();
-        expect(before.isAlive()).toBe(true);
+        expect(isAlive(before)).toBe(true);
 
         api.setGridOption('columnDefs', [
-            { groupId: 'g', headerName: 'G-B', children: [{ colId: 'a' }, { colId: 'b' }] },
+            // a rename alone keeps the group (refreshed in place): `headerClass` changes its definition
+            { groupId: 'g', headerName: 'G-B', headerClass: 'changed', children: [{ colId: 'a' }, { colId: 'b' }] },
         ]);
 
         const after = providedGroup();
         expect(after).not.toBe(before);
-        expect(before.isAlive()).toBe(false);
-        expect(after.isAlive()).toBe(true);
+        expect(isAlive(before)).toBe(false);
+        expect(isAlive(after)).toBe(true);
         await new GridColumns(api, 'rebuilt group G-B with the same leaves').checkColumns(`
             CENTER
             └─┬ "G-B" GROUP
@@ -492,11 +512,121 @@ describe('Column destruction', () => {
         const seen = [before, after];
         for (let i = 0; i < 3; ++i) {
             api.setGridOption('columnDefs', [
-                { groupId: 'g', headerName: `G-${i}`, children: [{ colId: 'a' }, { colId: 'b' }] },
+                {
+                    groupId: 'g',
+                    headerName: `G-${i}`,
+                    headerClass: `c-${i}`,
+                    children: [{ colId: 'a' }, { colId: 'b' }],
+                },
             ]);
             seen.push(providedGroup());
         }
-        expect(seen.filter((g) => g.isAlive()).length).toBe(1);
+        expect(seen.map(isAlive)).toEqual([false, false, false, false, true]);
+    });
+
+    test('a column replaced by new columnDefs takes and drops listeners without throwing, and hears nothing of the column taking its id', () => {
+        const api = gridsManager.createGrid('myGrid', { columnDefs: [{ colId: 'a' }] });
+        const column = api.getColumn('a')!;
+        api.setGridOption('columnDefs', [{ colId: 'b' }]);
+        expect(api.getColumn('a')).toBeNull();
+
+        const heard: string[] = [];
+        const stale = (event: ColumnEvent) => heard.push(`stale ${event.column?.getColId()}`);
+        const live = (event: ColumnEvent) => heard.push(`${event.column?.getColId()}`);
+        column.removeEventListener('visibleChanged', stale);
+        column.addEventListener('visibleChanged', stale);
+        api.setGridOption('columnDefs', [{ colId: 'a' }, { colId: 'b' }]);
+        const liveCols = [api.getColumn('a')!, api.getColumn('b')!];
+        expect(liveCols[0]).not.toBe(column);
+        for (const col of liveCols) {
+            col.addEventListener('visibleChanged', live);
+        }
+        api.setColumnsVisible(['a', 'b'], false);
+        column.removeEventListener('visibleChanged', stale);
+        for (const col of liveCols) {
+            col.removeEventListener('visibleChanged', live);
+        }
+        api.setColumnsVisible(['a', 'b'], true);
+
+        expect(heard).toEqual(['a', 'b']);
+    });
+
+    test('a column replaced by new columnDefs has listeners removed and added without throwing', () => {
+        const api = gridsManager.createGrid('myGrid', { columnDefs: [{ colId: 'a' }] });
+        const column = api.getColumn('a')!;
+        api.setGridOption('columnDefs', [{ colId: 'b' }]);
+        expect(api.getColumn('a')).toBeNull();
+
+        const listener = () => {};
+        expect(() => {
+            column.removeEventListener('visibleChanged', listener);
+            column.addEventListener('visibleChanged', listener);
+            column.removeEventListener('visibleChanged', listener);
+        }).not.toThrow();
+    });
+
+    // VisibleColsService keeps `lastLeftPinnedCol` / `firstRightPinnedCol` across refreshes for the role swap.
+    // If the leaf at the pinned edge is removed AND destroyed between refreshes, the next refresh must not tell it anything.
+    test('removing the left-pinned edge col between refreshes does not fire events on the destroyed bean', async () => {
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: [{ colId: 'a', pinned: 'left' }, { colId: 'b', pinned: 'left' }, { colId: 'c' }],
+        });
+        await new GridColumns(
+            api,
+            `removing the left-pinned edge col between refreshes does not fire events on the  setup`
+        ).checkColumns(`
+            LEFT
+            ├── a width:200
+            └── b width:200
+            CENTER
+            └── c width:200
+        `);
+        await new GridRows(
+            api,
+            `removing the left-pinned edge col between refreshes does not fire events on the  setup`
+        ).check(`
+            ROOT id:ROOT_NODE_ID
+        `);
+        await asyncSetTimeout(0);
+
+        const oldEdge = asAgColumn(api.getColumn('b'));
+        let eventsOnDead = 0;
+        const dispatch = oldEdge.dispatchColEvent.bind(oldEdge);
+        oldEdge.dispatchColEvent = (...args: Parameters<AgColumn['dispatchColEvent']>) => {
+            if (!oldEdge.isAlive()) {
+                eventsOnDead++;
+            }
+            dispatch(...args);
+        };
+
+        // 'a' takes over the lastLeftPinned role when 'b' is removed → expect the event on 'a'.
+        const aLastLeftEvents: string[] = [];
+        const colA = api.getColumn('a')!;
+        colA.addEventListener('lastLeftPinnedChanged', (e) => aLastLeftEvents.push(e.type));
+
+        // Remove `b` entirely — should destroy it.
+        api.setGridOption('columnDefs', [{ colId: 'a', pinned: 'left' }, { colId: 'c' }]);
+        await new GridColumns(
+            api,
+            `removing the left-pinned edge col between refreshes does not fire events on the  after setGridOption columnDefs`
+        ).checkColumns(`
+            LEFT
+            └── a width:200
+            CENTER
+            └── c width:200
+        `);
+        await new GridRows(
+            api,
+            `removing the left-pinned edge col between refreshes does not fire events on the  after setGridOption columnDefs`
+        ).check(`
+            ROOT id:ROOT_NODE_ID
+        `);
+        await asyncSetTimeout(0);
+
+        expect(oldEdge.isAlive()).toBe(false);
+        expect(eventsOnDead).toBe(0);
+        // 'a' was not previously lastLeftPinned (b was) → flipping to true on 'a' fires the event.
+        expect(aLastLeftEvents).toEqual(['lastLeftPinnedChanged']);
     });
 
     test('a removed hierarchy column is destroyed and the remaining one is alive', async () => {
@@ -531,20 +661,6 @@ describe('Column destruction', () => {
 
         expect(api.getColumn('ag-Grid-HierarchyColumn-date-year')).toBeNull();
         expect((yearAfter as any).isAlive()).toBe(false);
-    });
-
-    test('a column replaced by new columnDefs has listeners removed and added without throwing', () => {
-        const api = gridsManager.createGrid('myGrid', { columnDefs: [{ colId: 'a' }] });
-        const column = api.getColumn('a')!;
-        api.setGridOption('columnDefs', [{ colId: 'b' }]);
-        expect(api.getColumn('a')).toBeNull();
-
-        const listener = () => {};
-        expect(() => {
-            column.removeEventListener('visibleChanged', listener);
-            column.addEventListener('visibleChanged', listener);
-            column.removeEventListener('visibleChanged', listener);
-        }).not.toThrow();
     });
 });
 
@@ -620,7 +736,7 @@ describe('ColWrapperCache lifecycle', () => {
         // PR promise: auto col instance survives pivot toggle round-trip.
         const autoColAfter = api.getColumn('ag-Grid-AutoColumn');
         expect(autoColAfter).toBe(autoColBefore);
-        expect((autoColAfter as any).isAlive()).toBe(true);
+        expect(isAlive(autoColAfter)).toBe(true);
     });
 
     test('auto col wrapper chain is preserved across refreshes that keep tree depth stable', async () => {

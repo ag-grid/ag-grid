@@ -1,4 +1,4 @@
-import { _areEqual } from 'ag-stack';
+import { _areEqual, _jsonEquals } from 'ag-stack';
 
 import type {
     AgColumn,
@@ -8,6 +8,8 @@ import type {
     ColumnState,
     IColsService,
     IColumnStateUpdateStrategy,
+    ShowValuesAs,
+    ShowValuesAsStateValue,
     SortDef,
     SortDirection,
 } from 'ag-grid-community';
@@ -151,6 +153,9 @@ export class ColumnStateUpdateExecutionStrategy extends BeanStub implements ICol
     public getColumnAggFunc(deferMode: boolean, column: AgColumn): ColAggFunc {
         return this.getUpdateStrategy(deferMode).getColumnAggFunc(column);
     }
+    public getColumnShowValuesAs(deferMode: boolean, column: AgColumn): ShowValuesAs | null {
+        return this.getUpdateStrategy(deferMode).getColumnShowValuesAs(column);
+    }
     public setPivotColumns(deferMode: boolean, columns: AgColumn[], eventType: ColumnEventType): void {
         this.getUpdateStrategy(deferMode).setPivotColumns(columns, eventType);
     }
@@ -174,6 +179,14 @@ export class ColumnStateUpdateExecutionStrategy extends BeanStub implements ICol
     }
     public getSortDef(deferMode: boolean, column: AgColumn): SortDef | null {
         return this.getUpdateStrategy(deferMode).getSortDef(column);
+    }
+    public setColumnSort(
+        deferMode: boolean,
+        column: AgColumn,
+        direction: SortDirection,
+        eventType: ColumnEventType
+    ): void {
+        this.getUpdateStrategy(deferMode).setColumnSort(column, direction, eventType);
     }
     public progressPivotSortFromEvent(deferMode: boolean, column: AgColumn): void {
         this.getUpdateStrategy(deferMode).progressPivotSortFromEvent(column);
@@ -252,6 +265,10 @@ class SynchronousColumnStateUpdateStrategy implements ColumnStateConcreteUpdateS
         return column.aggFunc;
     }
 
+    public getColumnShowValuesAs(column: AgColumn): ShowValuesAs | null {
+        return getLiveShowValuesAs(this.beans, column);
+    }
+
     public setPivotColumns(columns: AgColumn[], eventType: ColumnEventType): void {
         this.lastPivotColIds = columns.map((column) => column.colId);
         this.beans.pivotColsSvc?.setColumns(columns, eventType); // computes which columns actually changed + dispatchEvent
@@ -300,7 +317,7 @@ class SynchronousColumnStateUpdateStrategy implements ColumnStateConcreteUpdateS
     }
 
     public progressSortFromEvent(column: AgColumn, event: MouseEvent | KeyboardEvent): void {
-        this.beans.sortSvc?.progressSortFromEvent(column, event); // set sort + dispatch event
+        this.beans.sortSvc.progressSortFromEvent(column, event); // set sort + dispatch event
     }
 
     public isColumnVisibleInToolPanel(column: AgColumn): boolean {
@@ -317,6 +334,10 @@ class SynchronousColumnStateUpdateStrategy implements ColumnStateConcreteUpdateS
 
     public getSortDef(column: AgColumn): SortDef | null {
         return column.getSortDef();
+    }
+
+    public setColumnSort(column: AgColumn, direction: SortDirection, eventType: ColumnEventType): void {
+        this.beans.sortSvc?.setSortForColumn(column, { type: 'default', direction }, false, eventType);
     }
 
     public progressPivotSortFromEvent(column: AgColumn): void {
@@ -358,9 +379,13 @@ class DeferredColumnStateUpdateStrategy implements ColumnStateConcreteUpdateStra
                     (patch.hide !== undefined && patch.hide !== !column.visible) ||
                     (patch.rowGroup !== undefined && !!patch.rowGroup !== column.rowGroupActive) ||
                     (patch.pivot !== undefined && !!patch.pivot !== column.pivotActive) ||
+                    (patch.pivotSort !== undefined &&
+                        _resolvePivotSort(beans, patch.pivotSort) !== _resolvePivotSort(beans, column.pivotSort)) ||
                     (patch.aggFunc !== undefined &&
                         ((patch.aggFunc ?? null) !== (column.aggFunc ?? null) ||
-                            (patch.aggFunc != null) !== column.isValueActive()))
+                            (patch.aggFunc != null) !== column.isValueActive())) ||
+                    (patch.showValuesAs !== undefined &&
+                        !_jsonEquals(normaliseShowValuesAs(patch.showValuesAs), getLiveShowValuesAs(beans, column)))
                 ) {
                     return true;
                 }
@@ -389,7 +414,12 @@ class DeferredColumnStateUpdateStrategy implements ColumnStateConcreteUpdateStra
                 if (!column) {
                     continue;
                 }
-                if ((sortDef?.direction ?? null) !== (column.getSortDef()?.direction ?? null)) {
+                const liveSortDef = column.getSortDef();
+                const direction = sortDef?.direction ?? null;
+                if (
+                    direction !== (liveSortDef?.direction ?? null) ||
+                    (direction && sortDef?.type !== liveSortDef?.type)
+                ) {
                     return true;
                 }
             }
@@ -637,6 +667,13 @@ class DeferredColumnStateUpdateStrategy implements ColumnStateConcreteUpdateStra
         clearDeferredFunctionPatches(this.state, 'aggFunc');
         const liveValueColIds = new Set((this.beans.valueColsSvc?.columns ?? []).map((col) => col.colId));
         const aggFuncs = ensureAggFuncsDraft(this.state);
+        const draftColIds = new Set(columns.map((col) => col.colId));
+        for (const colId of aggFuncs.values.keys()) {
+            // Commit replays each entry through `setColumnAggFunc`, which would make the column a value again.
+            if (!draftColIds.has(colId)) {
+                aggFuncs.values.delete(colId);
+            }
+        }
         for (const col of columns) {
             if (!liveValueColIds.has(col.colId) && !aggFuncs.values.has(col.colId)) {
                 const existingAggFunc = col.aggFunc;
@@ -655,6 +692,12 @@ class DeferredColumnStateUpdateStrategy implements ColumnStateConcreteUpdateStra
             eventType,
             seq,
         };
+        // a staged mode with a defaultAggFunc would re-add a removed column when the column-state op replays
+        clearDeferredFunctionPatches(
+            this.state,
+            'showValuesAs',
+            (colId, patch) => patch.showValuesAs != null && !draftColIds.has(colId)
+        );
     }
 
     public setColumnAggFunc(column: AgColumn, aggFunc: ColAggFunc, eventType: ColumnEventType): void {
@@ -675,6 +718,14 @@ class DeferredColumnStateUpdateStrategy implements ColumnStateConcreteUpdateStra
             return this.state.aggFuncs.values.get(colId);
         }
         return column.aggFunc;
+    }
+
+    public getColumnShowValuesAs(column: AgColumn): ShowValuesAs | null {
+        const patch = this.state.columnState?.patches.get(column.colId);
+        if (patch?.showValuesAs !== undefined) {
+            return normaliseShowValuesAs(patch.showValuesAs);
+        }
+        return getLiveShowValuesAs(this.beans, column);
     }
 
     public isColumnVisibleInToolPanel(column: AgColumn): boolean {
@@ -830,12 +881,7 @@ class DeferredColumnStateUpdateStrategy implements ColumnStateConcreteUpdateStra
     }
 
     public progressSortFromEvent(column: AgColumn, event: MouseEvent | KeyboardEvent): void {
-        const currentDraft = this.state.sort ?? {
-            sortDefsByColId: new Map<string, SortDef | null>(),
-            baselineCleared: false,
-            seq: 0,
-            eventType: 'toolPanelUi',
-        };
+        const currentDraft = this.getSortDraft();
         const { sortSvc } = this.beans;
         const colId = column.colId;
         let currentSortDef: SortDef | null | undefined;
@@ -846,25 +892,52 @@ class DeferredColumnStateUpdateStrategy implements ColumnStateConcreteUpdateStra
         } else {
             currentSortDef = column.getSortDef();
         }
-        const nextSortDef = sortSvc?.getNextSortDirection(column, currentSortDef);
+        const nextSortDef = sortSvc.getNextSortDirection(column, currentSortDef);
         if (!nextSortDef) {
             return;
         }
 
-        const { gos } = this.beans;
-        const sortUsingCtrl = gos.get('multiSortKey') === 'ctrl';
+        const sortUsingCtrl = this.beans.gos.get('multiSortKey') === 'ctrl';
         const multiSort = sortUsingCtrl ? event.ctrlKey || event.metaKey : event.shiftKey;
+        this.stageSort(currentDraft, colId, nextSortDef.direction ? nextSortDef : null, multiSort);
+    }
+
+    public setColumnSort(column: AgColumn, direction: SortDirection, eventType: ColumnEventType): void {
+        const draft = this.getSortDraft();
+        draft.eventType = eventType;
+        this.stageSort(draft, column.colId, direction ? { type: 'default', direction } : null, false);
+    }
+
+    private getSortDraft(): NonNullable<DeferredState['sort']> {
+        return (
+            this.state.sort ?? {
+                sortDefsByColId: new Map<string, SortDef | null>(),
+                baselineCleared: false,
+                seq: 0,
+                eventType: 'toolPanelUi',
+            }
+        );
+    }
+
+    /** Mirrors `SortService.setSortForColumn`: other sorts are replaced unless multi-sorting applies. */
+    private stageSort(
+        draft: NonNullable<DeferredState['sort']>,
+        colId: string,
+        sortDef: SortDef | null,
+        multiSort: boolean
+    ): void {
+        const { gos } = this.beans;
         const doingMultiSort = (multiSort || gos.get('alwaysMultiSort')) && !gos.get('suppressMultiSort');
 
         if (!doingMultiSort) {
-            currentDraft.sortDefsByColId.clear();
-            currentDraft.baselineCleared = true;
+            draft.sortDefsByColId.clear();
+            draft.baselineCleared = true;
         }
 
-        currentDraft.sortDefsByColId.set(colId, nextSortDef.direction ? nextSortDef : null);
-        currentDraft.seq = nextSeq(this.sequence);
-        this.sequence = currentDraft.seq;
-        this.state.sort = currentDraft;
+        draft.sortDefsByColId.set(colId, sortDef);
+        draft.seq = nextSeq(this.sequence);
+        this.sequence = draft.seq;
+        this.state.sort = draft;
     }
 }
 
@@ -967,18 +1040,54 @@ function nextSeq(sequence: number): number {
 
 function mergeColumnStatePatch(state: DeferredState, patch: ColumnState): void {
     const columnState = ensureColumnStateDraft(state);
-    const existing = columnState.patches.get(patch.colId);
-    columnState.patches.set(patch.colId, existing ? { ...existing, ...patch } : patch);
+    const colId = patch.colId;
+    const existing = columnState.patches.get(colId);
+    columnState.patches.set(colId, existing ? { ...existing, ...patch } : patch);
+    if (patch.aggFunc === null) {
+        // a staged mode with a defaultAggFunc would re-add the column when the column-state op replays
+        clearDeferredFunctionPatches(
+            state,
+            'showValuesAs',
+            (patchColId, nextPatch) => patchColId === colId && nextPatch.showValuesAs != null
+        );
+    }
 }
 
-function clearDeferredFunctionPatches(state: DeferredState, patchKey: 'rowGroup' | 'pivot' | 'aggFunc'): void {
+function normaliseShowValuesAs(value: ShowValuesAsStateValue): ShowValuesAs | null {
+    if (value == null) {
+        return null;
+    }
+    if (typeof value === 'string') {
+        return { type: value };
+    }
+    const { type, params, precision } = value;
+    const result: ShowValuesAs = { type };
+    if (params !== undefined) {
+        result.params = params;
+    }
+    if (precision !== undefined) {
+        result.precision = precision;
+    }
+    return result;
+}
+
+function getLiveShowValuesAs(beans: StrategyBeans, column: AgColumn): ShowValuesAs | null {
+    const showValuesAsSvc = beans.showValuesAsSvc;
+    return showValuesAsSvc ? normaliseShowValuesAs(showValuesAsSvc.toColState(column)) : null;
+}
+
+function clearDeferredFunctionPatches(
+    state: DeferredState,
+    patchKey: 'rowGroup' | 'pivot' | 'aggFunc' | 'showValuesAs',
+    shouldClear?: (colId: string, patch: ColumnState) => boolean
+): void {
     const patches = state.columnState?.patches;
     if (!patches?.size) {
         return;
     }
 
     for (const [colId, patch] of patches) {
-        if (!(patchKey in patch)) {
+        if (!(patchKey in patch) || (shouldClear && !shouldClear(colId, patch))) {
             continue;
         }
 

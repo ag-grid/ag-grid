@@ -1387,35 +1387,6 @@ describe('ag-grid groupHideColumnsUntilExpanded', () => {
         ]);
     });
 
-    test('after moving a row group column to the top, expanding all rows shows both group columns', async () => {
-        const api = gridsManager.createGrid('myGrid', {
-            columnDefs: [
-                { field: 'country', rowGroup: true, hide: true },
-                { field: 'year', rowGroup: true, hide: true },
-                { field: 'athlete' },
-                { field: 'gold' },
-            ],
-            groupDisplayType: 'multipleColumns',
-            groupHideColumnsUntilExpanded: true,
-            groupDefaultExpanded: 0,
-            rowData: twoLevelRowData,
-            getRowId: (params) => params.data.id,
-        });
-        expect(getVisibleAutoGroupColIds(api)).toEqual(['ag-Grid-AutoColumn-country']);
-
-        api.moveRowGroupColumn(0, 1);
-        expect(api.getRowGroupColumns().map((col) => col.getColId())).toEqual(['year', 'country']);
-
-        api.expandAll();
-        expect(getVisibleAutoGroupColIds(api).sort()).toEqual([
-            'ag-Grid-AutoColumn-country',
-            'ag-Grid-AutoColumn-year',
-        ]);
-
-        api.collapseAll();
-        expect(getDisplayedColIds(api)).toEqual(['ag-Grid-AutoColumn-year', 'athlete', 'gold']);
-    });
-
     test('with groupHideOpenParents - feature works (forces multipleColumns mode)', async () => {
         const api = gridsManager.createGrid('myGrid', {
             columnDefs: [
@@ -1927,6 +1898,35 @@ describe('ag-grid groupHideColumnsUntilExpanded', () => {
             collapsedAgain: COUNTRY,
             final: COUNTRY,
         });
+    });
+
+    test('after moving a row group column to the top, expanding all rows shows both group columns', async () => {
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: [
+                { field: 'country', rowGroup: true, hide: true },
+                { field: 'year', rowGroup: true, hide: true },
+                { field: 'athlete' },
+                { field: 'gold' },
+            ],
+            groupDisplayType: 'multipleColumns',
+            groupHideColumnsUntilExpanded: true,
+            groupDefaultExpanded: 0,
+            rowData: twoLevelRowData,
+            getRowId: (params) => params.data.id,
+        });
+        expect(getVisibleAutoGroupColIds(api)).toEqual(['ag-Grid-AutoColumn-country']);
+
+        api.moveRowGroupColumn(0, 1);
+        expect(api.getRowGroupColumns().map((col) => col.getColId())).toEqual(['year', 'country']);
+
+        api.expandAll();
+        expect(getVisibleAutoGroupColIds(api).sort()).toEqual([
+            'ag-Grid-AutoColumn-country',
+            'ag-Grid-AutoColumn-year',
+        ]);
+
+        api.collapseAll();
+        expect(getDisplayedColIds(api)).toEqual(['ag-Grid-AutoColumn-year', 'athlete', 'gold']);
     });
 });
 

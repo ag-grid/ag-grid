@@ -4,6 +4,7 @@ import type {
     ColumnEventType,
     ColumnState,
     ColumnToolPanelAction,
+    ShowValuesAs,
     SortDef,
     SortDirection,
 } from 'ag-grid-community';
@@ -29,6 +30,7 @@ export interface ColumnStateConcreteUpdateStrategy {
     getValueColumns(): AgColumn[];
     setColumnAggFunc(column: AgColumn, aggFunc: ColAggFunc, eventType: ColumnEventType): void;
     getColumnAggFunc(column: AgColumn): ColAggFunc;
+    getColumnShowValuesAs(column: AgColumn): ShowValuesAs | null;
     setPivotColumns(columns: AgColumn[], eventType: ColumnEventType): void;
     /** Pivot counterpart of {@link removeRowGroupColumns}. */
     removePivotColumns(columns: AgColumn[], eventType: ColumnEventType): void;
@@ -38,6 +40,8 @@ export interface ColumnStateConcreteUpdateStrategy {
     isColumnSelectedInPivotModeToolPanel(column: AgColumn): boolean;
     progressSortFromEvent(column: AgColumn, event: MouseEvent | KeyboardEvent): void;
     getSortDef(column: AgColumn): SortDef | null;
+    /** Sets `column`'s default sort as the column menu does; `null` clears it. */
+    setColumnSort(column: AgColumn, direction: SortDirection, eventType: ColumnEventType): void;
     progressPivotSortFromEvent(column: AgColumn): void;
     getPivotSort(column: AgColumn): SortDirection | undefined;
 }

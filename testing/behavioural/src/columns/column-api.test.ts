@@ -819,20 +819,44 @@ describe('Column API', () => {
             expect([cellFor('a'), cellFor('b'), cellFor('c')]).toEqual(before);
         });
 
-        test('a move after suppressColumnMoveAnimation is turned on and off again while columns slide slides', async () => {
+        test('setting suppressColumnMoveAnimation to false while columns slide lets the slide run on', async () => {
             const api = gridsManager.createGrid('myGrid', {
                 columnDefs: [{ colId: 'a' }, { colId: 'b' }, { colId: 'c' }],
             });
             await asyncSetTimeout(0);
-            api.moveColumns(['a'], 2);
-            expect(document.querySelector('.ag-column-moving')).not.toBeNull();
+            const gridElement = api.getGridElement()!;
 
-            api.setGridOption('suppressColumnMoveAnimation', true);
-            api.moveColumns(['b'], 2);
-
+            api.moveColumns(['c'], 0);
+            const sliding = gridElement.querySelector('.ag-column-moving') !== null;
             api.setGridOption('suppressColumnMoveAnimation', false);
-            api.moveColumns(['c'], 2);
-            expect(document.querySelector('.ag-column-moving')).not.toBeNull();
+
+            expect({ sliding, after: gridElement.querySelector('.ag-column-moving') !== null }).toEqual({
+                sliding: true,
+                after: true,
+            });
+        });
+
+        test('resetColumnState slides the columns it moves back to their defined places', async () => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [{ colId: 'a' }, { colId: 'b' }, { colId: 'c' }],
+                suppressColumnMoveAnimation: true,
+            });
+            await asyncSetTimeout(0);
+            const gridElement = api.getGridElement()!;
+            const order = () => api.getAllDisplayedColumns().map((c: Column) => c.getColId());
+            api.moveColumns(['c'], 0);
+            api.setGridOption('suppressColumnMoveAnimation', false);
+            expect({ order: order(), sliding: gridElement.querySelector('.ag-column-moving') !== null }).toEqual({
+                order: ['c', 'a', 'b'],
+                sliding: false,
+            });
+
+            api.resetColumnState();
+
+            expect({ order: order(), sliding: gridElement.querySelector('.ag-column-moving') !== null }).toEqual({
+                order: ['a', 'b', 'c'],
+                sliding: true,
+            });
         });
 
         describe('moveColumns toIndex bound: the columns left after removal', () => {
@@ -869,6 +893,22 @@ describe('Column API', () => {
                     warnSpy.mockRestore();
                 }
             });
+        });
+
+        test('a move after suppressColumnMoveAnimation is turned on and off again while columns slide slides', async () => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [{ colId: 'a' }, { colId: 'b' }, { colId: 'c' }],
+            });
+            await asyncSetTimeout(0);
+            api.moveColumns(['a'], 2);
+            expect(document.querySelector('.ag-column-moving')).not.toBeNull();
+
+            api.setGridOption('suppressColumnMoveAnimation', true);
+            api.moveColumns(['b'], 2);
+
+            api.setGridOption('suppressColumnMoveAnimation', false);
+            api.moveColumns(['c'], 2);
+            expect(document.querySelector('.ag-column-moving')).not.toBeNull();
         });
     });
 

@@ -1,7 +1,7 @@
 import { GridColumns, GridRows, TestGridsManager, cachedJSONObjects } from 'ag-test-utils';
-import { afterEach, beforeEach, describe, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 
-import type { GridOptions } from 'ag-grid-community';
+import type { GridApi, GridOptions } from 'ag-grid-community';
 import { ClientSideRowModelModule, GROUP_HIERARCHY_COLUMN_ID_PREFIX } from 'ag-grid-community';
 import { ColumnsToolPanelModule, FiltersToolPanelModule, RowGroupingModule, SideBarModule } from 'ag-grid-enterprise';
 
@@ -286,5 +286,54 @@ describe('grouping providing custom cell data types', () => {
             · ├── LEAF id:2 when:null athlete:"Cy"
             · └── LEAF id:3 when:"" athlete:"Dee"
         `);
+    });
+    test('a grouped object column under groupHideOpenParents sorts its groups by the formatter of dataTypeDefinitions set again, as a new grid does', () => {
+        const definitions = (): GridOptions['dataTypeDefinitions'] => ({
+            named: {
+                baseDataType: 'object',
+                extendsDataType: 'object',
+                valueFormatter: (params) =>
+                    typeof params.value === 'string' ? params.value : (params.value?.name ?? ''),
+                dataTypeMatcher: (value) => value != null && typeof value === 'object' && 'name' in value,
+            },
+        });
+        const options = (): GridOptions => ({
+            columnDefs: [{ field: 'obj', cellDataType: 'named', rowGroup: true }, { field: 'n' }],
+            rowData: [
+                { obj: 'b', n: 1 },
+                { obj: 'c', n: 2 },
+                { obj: { name: 'a' }, n: 3 },
+                { obj: { name: 'd' }, n: 4 },
+            ],
+            groupHideOpenParents: true,
+            dataTypeDefinitions: definitions(),
+        });
+        const groupKeys = (api: GridApi) => {
+            const keys: string[] = [];
+            api.forEachNodeAfterFilterAndSort((node) => {
+                if (node.group) {
+                    keys.push(String(node.key));
+                }
+            });
+            return keys.join(',');
+        };
+        const fresh = gridsManager.createGrid('fresh', options());
+        fresh.applyColumnState({ state: [{ colId: 'obj', sort: 'desc' }] });
+        const freshDesc = groupKeys(fresh);
+
+        const api = gridsManager.createGrid('myGrid', options());
+        api.applyColumnState({ state: [{ colId: 'obj', sort: 'asc' }] });
+        const before = groupKeys(api);
+        api.setGridOption('dataTypeDefinitions', definitions());
+        api.applyColumnState({ state: [{ colId: 'obj', sort: 'desc' }] });
+        const desc = groupKeys(api);
+        api.applyColumnState({ state: [{ colId: 'obj', sort: 'asc' }] });
+
+        expect({ freshDesc, before, desc, asc: groupKeys(api) }).toEqual({
+            freshDesc: 'd,c,b,a',
+            before: 'a,b,c,d',
+            desc: 'd,c,b,a',
+            asc: 'a,b,c,d',
+        });
     });
 });
