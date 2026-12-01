@@ -261,6 +261,7 @@
     content: '';
     position: absolute;
     inset: 0;
+    z-index: 1;
     border: var(--ag-range-selection-border-width) var(--ag-range-selection-border-style)
         var(--ag-range-selection-border-color);
     pointer-events: none;

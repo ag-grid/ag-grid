@@ -6,6 +6,7 @@
     position: sticky.
         auto  cells
         1     row-spanned-cell        a cell spanning rows with colDef.rowSpan (inline, cellPositionFeature.ts)
+        1     cell-border-overlay     focus and editing ::before, above renderer/editor content
         1     range-overlay           range selection edges (rangeSelection.css), after the cells in the DOM
         2     editing-cell            .ag-cell-inline-editing (cell-editing.css)
 

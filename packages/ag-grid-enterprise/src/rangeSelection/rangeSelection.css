@@ -81,6 +81,10 @@
     z-index: 1;
     border: 0 var(--ag-range-selection-border-style) var(--ag-range-selection-border-color);
     pointer-events: none;
+
+    @media (forced-colors: active) {
+        --ag-range-selection-border-color: Highlight;
+    }
 }
 
 .ag-range-overlay-top {
@@ -90,6 +94,14 @@
 .ag-range-overlay-bottom {
     bottom: 0;
     border-bottom-width: var(--ag-range-selection-border-width);
+}
+
+:where(.ag-grid-pinned-top-rows-container > .ag-row-last) .ag-range-overlay:where(:not(.ag-range-overlay-bottom)) {
+    bottom: calc(-1 * var(--ag-pinned-row-border-width));
+}
+
+:where(.ag-grid-pinned-bottom-rows-container > .ag-row-first) .ag-range-overlay:where(:not(.ag-range-overlay-top)) {
+    top: calc(-1 * var(--ag-pinned-row-border-width));
 }
 
 .ag-range-overlay-start {

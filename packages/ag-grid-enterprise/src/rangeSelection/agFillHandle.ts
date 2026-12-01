@@ -655,7 +655,10 @@ export class AgFillHandle extends AbstractSelectionHandle {
 
     private clearMarkedPath() {
         this.setFillPreview(null);
+        this.resetPathDirection();
+    }
 
+    private resetPathDirection() {
         this.isUp = false;
         this.isLeft = false;
         this.isReduce = false;
@@ -666,11 +669,12 @@ export class AgFillHandle extends AbstractSelectionHandle {
     }
 
     private markPathFrom(initialPosition: CellPosition, currentPosition: CellPosition) {
-        this.clearMarkedPath();
+        this.resetPathDirection();
         this.clearCellValues();
 
         if (this.dragAxis === 'y') {
             if (_isSameRow(currentPosition, initialPosition)) {
+                this.setFillPreview(null);
                 return;
             }
 
@@ -696,6 +700,7 @@ export class AgFillHandle extends AbstractSelectionHandle {
             const currentColumn = currentPosition.column as AgColumn;
 
             if (initialColumn === currentColumn) {
+                this.setFillPreview(null);
                 return;
             }
             const initialIndex = initialColumn.allColsIndex;
@@ -717,6 +722,7 @@ export class AgFillHandle extends AbstractSelectionHandle {
         const { beans, rangeStartRow, rangeEndRow } = this;
         const nearRow = isMovingUp ? _getRowAbove(beans, rangeStartRow) : _getRowBelow(beans, rangeEndRow);
         if (!nearRow) {
+            this.setFillPreview(null);
             return;
         }
         this.isUp = isMovingUp;

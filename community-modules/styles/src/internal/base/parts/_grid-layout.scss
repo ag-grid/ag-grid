@@ -339,8 +339,6 @@
     }
 
     .ag-cell-inline-editing {
-        // same width as the focused cell's border, so the border keeps its width when editing starts
-        border: var(--ag-range-selection-border-width) solid var(--ag-border-color);
         border-radius: var(--ag-card-radius);
         box-shadow: var(--ag-card-shadow);
         padding: 0;
@@ -463,6 +461,13 @@
         .ag-grid-pinned-bottom-rows .ag-grid-sticky-bottom-rows-container .ag-row-last {
             border-bottom: none;
         }
+    }
+
+    .ag-grid-scrollable-area.ag-has-top-pinned-rows
+        .ag-grid-pinned-top-rows
+        > .ag-grid-pinned-top-rows-container
+        > .ag-row.ag-row-last {
+        border-bottom: none;
     }
 
     .ag-grid-pinned-bottom-rows > .ag-grid-pinned-bottom-rows-container > .ag-row:first-child:not(.ag-row-pinned) {

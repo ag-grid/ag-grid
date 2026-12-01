@@ -406,6 +406,7 @@ export { _PUBLIC_EVENT_HANDLERS_MAP } from './publicEventHandlersMap';
 export type { CellCtrl, ICellComp } from './rendering/cell/cellCtrl';
 export type { CheckboxCellRenderer } from './rendering/cellRenderers/checkboxCellRenderer';
 export { PositionableFeature } from './rendering/features/positionableFeature';
+export { getPrintLayoutOffset as _getPrintLayoutOffset } from './rendering/features/horizontalPositionUtils';
 export {
     _getCellCtrlForEventTarget,
     _getRowCtrlForEventTarget,

@@ -233,6 +233,7 @@ const makeStyleMaterialTreeShakeable = () => {
             color: { ref: 'primaryColor' },
         },
         cellEditingBorder: {
+            width: { ref: 'rangeSelectionBorderWidth' },
             color: { ref: 'primaryColor' },
         },
         menuBackgroundColor: { ref: 'backgroundColor' },

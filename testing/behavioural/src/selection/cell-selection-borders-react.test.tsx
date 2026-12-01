@@ -2,28 +2,26 @@ import { act, cleanup, render, waitFor } from '@testing-library/react';
 import React from 'react';
 
 import type { GridApi } from 'ag-grid-community';
-import { ClientSideRowModelModule, ColumnApiModule, ModuleRegistry, getGridElement } from 'ag-grid-community';
+import {
+    ClientSideRowModelModule,
+    ColumnApiModule,
+    ModuleRegistry,
+    ScrollApiModule,
+    getGridElement,
+} from 'ag-grid-community';
 import { CellSelectionModule } from 'ag-grid-enterprise';
 import { AgGridReact } from 'ag-grid-react';
 
-/** The range outline pieces in the first row, as `colIds covered:side edges`. */
-const rangeOverlays = (api: GridApi): string[] => {
-    const columns = api.getAllDisplayedColumns();
-    const overlays = getGridElement(api)!.querySelectorAll<HTMLElement>('.ag-row[row-index="0"] .ag-range-overlay');
-    return Array.from(overlays, (overlay) => {
-        const start = parseFloat(overlay.style.insetInlineStart);
-        const end = start + parseFloat(overlay.style.width);
-        const covered = columns.filter(
-            (col) => col.getLeft()! >= start && col.getLeft()! + col.getActualWidth() <= end
-        );
-        const edges = ['start', 'end'].filter((edge) => overlay.classList.contains(`ag-range-overlay-${edge}`));
-        return `${covered.map((col) => col.getColId()).join(',')}:${edges.join(',')}`;
-    });
-};
+import { rangeOverlays } from './range-overlay-utils';
 
 describe('cell selection borders (React)', () => {
     beforeAll(() => {
-        ModuleRegistry.registerModules([ClientSideRowModelModule, ColumnApiModule, CellSelectionModule]);
+        ModuleRegistry.registerModules([
+            ClientSideRowModelModule,
+            ColumnApiModule,
+            ScrollApiModule,
+            CellSelectionModule,
+        ]);
     });
 
     afterEach(() => {
@@ -50,7 +48,7 @@ describe('cell selection borders (React)', () => {
             />
         );
         await waitFor(() =>
-            expect(getGridElement(api!)?.querySelector('.ag-row[row-index="0"] .ag-cell[col-id="c"]')).not.toBeNull()
+            expect(getGridElement(api!)?.querySelector('.ag-row[row-index="0"] .ag-cell[col-id="c"]')).toBeTruthy()
         );
 
         act(() => api!.addCellRange({ rowStartIndex: 0, rowEndIndex: 1, columns: ['b', 'c'] }));
@@ -81,7 +79,7 @@ describe('cell selection borders (React)', () => {
         const overlayIn = (rowId: string) =>
             getGridElement(api!)?.querySelector(`.ag-row[row-id="${rowId}"] .ag-range-overlay`) ?? null;
         await waitFor(() =>
-            expect(getGridElement(api!)?.querySelector('.ag-row[row-id="r1"] .ag-cell[col-id="b"]')).not.toBeNull()
+            expect(getGridElement(api!)?.querySelector('.ag-row[row-id="r1"] .ag-cell[col-id="b"]')).toBeTruthy()
         );
 
         act(() => api!.addCellRange({ rowStartIndex: 0, rowEndIndex: 1, columns: ['a', 'b'] }));
@@ -92,5 +90,41 @@ describe('cell selection borders (React)', () => {
 
         expect(getGridElement(api!)!.querySelector('.ag-row[row-id="r0"]')).not.toBeNull();
         expect(overlayIn('r0')).toBeNull();
+    });
+
+    test('clearing an off-screen range removes its outline after a StrictMode remount', async () => {
+        let api: GridApi | undefined;
+        const renderGrid = () =>
+            render(
+                <React.StrictMode>
+                    <AgGridReact
+                        columnDefs={Array.from({ length: 20 }, (_, i) => ({ colId: `c${i}`, width: 200 }))}
+                        rowData={[{}, {}, {}]}
+                        cellSelection
+                        suppressColumnVirtualisation={false}
+                        onGridReady={(e) => {
+                            api = e.api;
+                        }}
+                    />
+                </React.StrictMode>
+            );
+        const first = renderGrid();
+        await waitFor(() => expect(getGridElement(api!)?.querySelector('.ag-cell[col-id="c0"]')).toBeTruthy());
+        first.unmount();
+        api = undefined;
+        renderGrid();
+        await waitFor(() => expect(getGridElement(api!)?.querySelector('.ag-cell[col-id="c0"]')).toBeTruthy());
+        act(() => api!.addCellRange({ rowStartIndex: 0, rowEndIndex: 1, columns: ['c0', 'c1'] }));
+        await waitFor(() => expect(rangeOverlays(api!)).toEqual(['c0,c1:start,end']));
+
+        act(() => api!.ensureColumnVisible('c19'));
+        const root = getGridElement(api!)!;
+        await waitFor(() => expect(root.querySelector('.ag-cell[col-id="c0"]')).toBeNull());
+        act(() => api!.clearCellSelection());
+        await waitFor(() => expect(root.querySelector('.ag-range-overlay')).toBeNull());
+
+        act(() => api!.ensureColumnVisible('c0'));
+        await waitFor(() => expect(root.querySelector('.ag-cell[col-id="c0"]')).not.toBeNull());
+        expect(root.querySelector('.ag-range-overlay')).toBeNull();
     });
 });

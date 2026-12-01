@@ -1,5 +1,5 @@
 import type { AgColumn, RowCtrl, RowOverlay, RowOverlays, RowPosition } from 'ag-grid-community';
-import { BeanStub, _isRowBefore, _isSameRow } from 'ag-grid-community';
+import { BeanStub, _getPrintLayoutOffset, _isRowBefore, _isSameRow } from 'ag-grid-community';
 
 import type { RangeService } from './rangeService';
 
@@ -42,6 +42,8 @@ export class RangeRowOverlays extends BeanStub {
     public postConstruct(): void {
         const redrawDrawn = () => this.drawn.forEach((rowCtrl) => this.markDirty(rowCtrl));
         this.addManagedEventListeners({
+            cellSelectionChanged: redrawDrawn,
+            displayedColumnsChanged: redrawDrawn,
             columnResized: redrawDrawn,
             stylesChanged: (event) => {
                 if (event.columnBorderWidthChanged || event.pinnedColumnBorderWidthChanged) {
@@ -150,16 +152,12 @@ export class RangeRowOverlays extends BeanStub {
             return;
         }
         const { visibleCols, environment, gos } = this.beans;
-        const { allCols, leftCols, rightCols } = visibleCols;
+        const { allCols } = visibleCols;
         const inRect = getDisplayedIndexes(rect.columns);
         // the outline stays inside the cells' column borders; the pinned column border faces the centre
         const columnBorderWidth = environment.getColumnBorderWidth();
         const pinnedBorderWidth = environment.getPinnedColumnBorderWidth();
-        const lastLeft = leftCols[leftCols.length - 1];
-        const firstRight = rightCols[0];
         const isRtl = gos.get('enableRtl');
-        const startPinned = isRtl ? lastLeft : firstRight;
-        const endPinned = isRtl ? firstRight : lastLeft;
 
         for (let i = 0, len = allCols.length; i < len; ++i) {
             if (!inRect[i]) {
@@ -178,9 +176,16 @@ export class RangeRowOverlays extends BeanStub {
                 (isBottomRow && rect.bottom ? ' ag-range-overlay-bottom' : '') +
                 (rect.start && !inRect[first.allColsIndex - 1] ? ' ag-range-overlay-start' : '') +
                 (isEnd ? ' ag-range-overlay-end' : '');
-            const endBorderWidth = last === endPinned ? pinnedBorderWidth : columnBorderWidth;
-            const start = (first.left ?? 0) + (first === startPinned ? pinnedBorderWidth : 0);
-            const width = (last.left ?? 0) + last.actualWidth - start - (isEnd ? endBorderWidth : 0);
+            const startsAtPinnedBorder = isRtl ? first.isLastLeftPinned() : first.isFirstRightPinned();
+            const endsAtPinnedBorder = isRtl ? last.isFirstRightPinned() : last.isLastLeftPinned();
+            const endBorderWidth = endsAtPinnedBorder ? pinnedBorderWidth : columnBorderWidth;
+            const start =
+                this.getColumnStart(first, rowCtrl.printLayout, isRtl) + (startsAtPinnedBorder ? pinnedBorderWidth : 0);
+            const width =
+                this.getColumnStart(last, rowCtrl.printLayout, isRtl) +
+                last.actualWidth -
+                start -
+                (isEnd ? endBorderWidth : 0);
             const overlay: RowOverlay = { className, start, width };
             const laneOverlays = overlays[lane];
             if (laneOverlays) {
@@ -189,6 +194,22 @@ export class RangeRowOverlays extends BeanStub {
                 overlays[lane] = [overlay];
             }
         }
+    }
+
+    private getColumnStart(column: AgColumn, printLayout: boolean, isRtl: boolean): number {
+        if (!printLayout) {
+            return column.left ?? 0;
+        }
+        const { visibleCols } = this.beans;
+        const left = _getPrintLayoutOffset(column.left, column.pinnedLane, column.actualWidth, isRtl, visibleCols) ?? 0;
+        if (!isRtl) {
+            return left;
+        }
+        const totalWidth =
+            visibleCols.getLeftStickyColumnContainerWidth() +
+            visibleCols.bodyWidth +
+            visibleCols.getRightStickyColumnContainerWidth();
+        return totalWidth - left - column.actualWidth;
     }
 }
 
