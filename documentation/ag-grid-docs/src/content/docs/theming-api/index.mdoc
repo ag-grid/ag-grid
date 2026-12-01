@@ -14,4 +14,16 @@ const myTheme = themeQuartz.withParams({
 });
 ```
 
+## Chart Theme
+
+Use `theme.withChartTheme(chartTheme, mode?)` to set the default theme for [Integrated Charts](./integrated-charts-customisation/#default-chart-theme). `chartTheme` is a chart theme name such as `'ag-vivid'`, or an AG Charts theme object. The optional `mode` limits it to one [theme mode](./theming-colors/#theme-modes), as with `withParams`.
+
+```js
+const myTheme = themeQuartz
+    .withParams({ accentColor: 'red' })
+    .withChartTheme('ag-vivid');
+```
+
+The order relative to colour scheme parts does not matter. Without a `mode`, a stock chart theme name automatically uses its dark variant when the grid is in a dark colour scheme or mode. A dark theme made only with `withParams` (no colour scheme part) keeps light charts unless it calls `withChartTheme`. The `chartThemes` grid option takes precedence over the theme's chart theme.
+
 {% apiDocumentation source="theming-api/properties.json" config={"suppressSort":true} /%}

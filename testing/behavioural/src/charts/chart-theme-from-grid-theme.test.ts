@@ -1,0 +1,103 @@
+import { waitFor } from '@testing-library/dom';
+
+import type { ChartType, GridApi, GridOptions } from 'ag-grid-community';
+import { colorSchemeDark, themeQuartz } from 'ag-grid-community';
+
+import { COLUMN_DEFS, ROW_DATA, openSettingsPanel, setupMiniChartsSuite } from './settingsPanelMiniCharts';
+
+describe('integrated charts default theme from the grid theme', () => {
+    const gridsManager = setupMiniChartsSuite();
+
+    afterEach(() => {
+        document.body.removeAttribute('data-ag-theme-mode');
+        document.documentElement.removeAttribute('data-ag-theme-mode');
+        vi.restoreAllMocks();
+    });
+
+    async function createChart(
+        gridOptions: GridOptions,
+        chartThemeName?: string,
+        chartType: ChartType = 'groupedColumn'
+    ): Promise<GridApi> {
+        const api = await gridsManager.createGridAndWait('grid1', {
+            columnDefs: COLUMN_DEFS,
+            rowData: ROW_DATA,
+            cellSelection: true,
+            popupParent: document.body,
+            ...gridOptions,
+        });
+        const chartRef = api.createRangeChart({
+            cellRange: { columns: ['country', 'gold', 'silver', 'bronze'] },
+            chartType,
+            chartThemeName,
+        })!;
+        await chartRef.chart.waitForUpdate();
+        return api;
+    }
+
+    const themeName = (api: GridApi) => api.getChartModels()![0].chartThemeName;
+
+    const accessible = () => themeQuartz.withChartTheme('ag-accessible');
+
+    function navBarDisplayed(): boolean {
+        return !document.querySelector('.ag-chart-settings-nav-bar')!.classList.contains('ag-hidden');
+    }
+
+    test('a light theme defaults to ag-default', async () => {
+        expect(themeName(await createChart({ theme: themeQuartz }))).toBe('ag-default');
+    });
+
+    test('a dark colour scheme defaults to ag-default-dark', async () => {
+        const api = await createChart({ theme: themeQuartz.withPart(colorSchemeDark) });
+        expect(themeName(api)).toBe('ag-default-dark');
+    });
+
+    test('the dark-blue theme mode defaults to ag-default-dark', async () => {
+        document.body.setAttribute('data-ag-theme-mode', 'dark-blue');
+        expect(themeName(await createChart({ theme: themeQuartz }))).toBe('ag-default-dark');
+    });
+
+    test('an accessible chart theme hides the settings panel nav bar and follows the dark mode', async () => {
+        const light = await openSettingsPanel(gridsManager, { gridOptions: { theme: accessible() } });
+        expect(themeName(light)).toBe('ag-accessible');
+        expect(navBarDisplayed()).toBe(false);
+        gridsManager.reset();
+
+        document.body.setAttribute('data-ag-theme-mode', 'dark');
+        expect(themeName(await createChart({ theme: accessible() }))).toBe('ag-accessible-dark');
+    });
+
+    test('chartThemes wins over an accessible chart theme', async () => {
+        const api = await openSettingsPanel(gridsManager, {
+            gridOptions: { theme: accessible(), chartThemes: ['ag-vivid', 'ag-default'] },
+        });
+        expect(themeName(api)).toBe('ag-vivid');
+        expect(navBarDisplayed()).toBe(true);
+    });
+
+    test('a requested stock theme maps to its dark variant on a dark theme', async () => {
+        const api = await createChart({ theme: themeQuartz.withPart(colorSchemeDark) }, 'ag-vivid');
+        expect(themeName(api)).toBe('ag-vivid-dark');
+    });
+
+    test('a chart theme object is recorded under a synthetic name without a warning', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const api = await createChart({
+            theme: themeQuartz.withChartTheme({
+                baseTheme: 'ag-vivid',
+                palette: { fills: ['red'], strokes: ['blue'] },
+            }),
+        });
+        expect(themeName(api)).toBe('ag-grid-theme-chart-theme');
+        expect(warn).not.toHaveBeenCalled();
+    });
+
+    test('changing the grid theme moves a chart on the default theme to the new default', async () => {
+        const api = await createChart({ theme: themeQuartz });
+        expect(themeName(api)).toBe('ag-default');
+
+        api.setGridOption('theme', themeQuartz.withPart(colorSchemeDark));
+
+        await waitFor(() => expect(themeName(api)).toBe('ag-default-dark'));
+    });
+});
