@@ -1,10 +1,11 @@
 import { waitFor } from '@testing-library/dom';
+import { userEvent } from '@testing-library/user-event';
 import { TestGridsManager } from 'ag-test-utils';
 import { expect } from 'vitest';
 
-import { ClientSideRowModelModule, ScrollApiModule, getGridElement } from 'ag-grid-community';
-import type { ColumnGroup, GridApi } from 'ag-grid-community';
-import { PivotModule } from 'ag-grid-enterprise';
+import { ClientSideRowModelModule, ColumnApiModule, ScrollApiModule, getGridElement } from 'ag-grid-community';
+import type { ColDef, ColGroupDef, ColumnGroup, GridApi } from 'ag-grid-community';
+import { PivotModule, RowNumbersModule } from 'ag-grid-enterprise';
 
 const CELL_ROLES = new Set(['columnheader', 'gridcell', 'rowheader']);
 
@@ -46,7 +47,7 @@ const cellAtColumn = (row: Element, column: number, engine: Engine): Element | u
 /** The column header cells a browser gives `colId`'s first body cell, top row first. */
 const headerCellsOf = (api: GridApi, colId: string, engine: Engine = 'chromium'): Element[] => {
     const grid = getGridElement(api)!;
-    const bodyCell = grid.querySelector(`[role="gridcell"][col-id="${colId}"]`)!;
+    const bodyCell = grid.querySelector(`.ag-row [col-id="${colId}"]`)!;
     expect(bodyCell, `no body cell for ${colId}`).not.toBeNull();
     const bodyCells = rowCells(bodyCell.closest('[role="row"]')!);
     const position = bodyCells.indexOf(bodyCell);
@@ -75,7 +76,7 @@ const groupsOf = (api: GridApi, colId: string, engine: Engine = 'chromium') =>
 
 describe('column group headers in the browser table model (AG-19436)', () => {
     const gridsManager = new TestGridsManager({
-        modules: [ClientSideRowModelModule, PivotModule, ScrollApiModule],
+        modules: [ClientSideRowModelModule, ColumnApiModule, PivotModule, RowNumbersModule, ScrollApiModule],
     });
 
     afterEach(() => {
@@ -252,6 +253,111 @@ describe('column group headers in the browser table model (AG-19436)', () => {
         }).toEqual({
             alpine: alpineCols().map((col) => expected(col.getColId())),
             archery: expected(archeryTotal),
+        });
+    });
+    const mixedColumnDefs = (): (ColDef | ColGroupDef)[] => [
+        { groupId: 'g', headerName: 'G', children: [{ field: 'a', pinned: 'left' }, { field: 'b' }, { field: 'c' }] },
+        { field: 'u' },
+        { field: 'v', suppressSpanHeaderHeight: true },
+        {
+            groupId: 'top',
+            headerName: 'Top',
+            children: [{ headerName: 'Mid', children: [{ field: 'x' }, { field: 'y' }] }, { field: 'z1' }, { field: 'z2' }],
+        },
+    ];
+    const mixedGroups = {
+        a: ['G'],
+        b: ['G'],
+        c: ['G'],
+        u: [],
+        v: [],
+        x: ['Top', 'Mid'],
+        y: ['Top', 'Mid'],
+        z1: ['Top'],
+        z2: ['Top'],
+    };
+
+    test('pinned lanes, service and ungrouped columns, rendered padding and shallower leaves each keep their own groups', async () => {
+        const api = gridsManager.createGrid('mixedAria', {
+            columnDefs: mixedColumnDefs(),
+            rowData: [{}],
+            rowNumbers: true,
+            ensureDomOrder: false,
+        });
+        await waitFor(() => expect(getGridElement(api)!.querySelector('[role="gridcell"][col-id="z2"]')).not.toBeNull());
+
+        const cols = ['ag-Grid-RowNumbersColumn', ...Object.keys(mixedGroups)];
+        const expected = { 'ag-Grid-RowNumbersColumn': [], ...mixedGroups };
+        for (const engine of ['chromium', 'webkit'] as const) {
+            expect(
+                Object.fromEntries(cols.map((col) => [col, groupsOf(api, col, engine)])),
+                `announced in ${engine}`
+            ).toEqual(expected);
+        }
+    });
+
+    test('renaming a group renames the hidden cells repeating its name', async () => {
+        const api = gridsManager.createGrid('renameAria', {
+            columnDefs: mixedColumnDefs(),
+            rowData: [{}],
+        });
+        await waitFor(() => expect(groupsOf(api, 'y')).toEqual(['Top', 'Mid']));
+
+        const renamed = mixedColumnDefs();
+        renamed[3].headerName = 'Renamed';
+        api.setGridOption('columnDefs', renamed);
+
+        await waitFor(() =>
+            expect(['x', 'y', 'z1', 'z2'].map((col) => groupsOf(api, col)[0])).toEqual([
+                'Renamed',
+                'Renamed',
+                'Renamed',
+                'Renamed',
+            ])
+        );
+    });
+
+    test('the hidden cells take no focus, and keyboard navigation visits only the visible header cells', async () => {
+        const api = gridsManager.createGrid('focusAria', {
+            columnDefs: mixedColumnDefs(),
+            rowData: [{}],
+        });
+        const grid = getGridElement(api)!;
+        await waitFor(() => expect(grid.querySelector('.ag-header-aria-cell')).not.toBeNull());
+        expect(Array.from(grid.querySelectorAll('.ag-header-aria-cell[tabindex]'))).toEqual([]);
+
+        const centreG = grid.querySelectorAll<HTMLElement>('.ag-header-group-cell[col-id^="g"]')[1];
+        centreG.focus();
+        const user = userEvent.setup();
+        const visited: (string | null)[] = [];
+        for (let i = 0; i < 3; ++i) {
+            await user.keyboard('{ArrowRight}');
+            visited.push(document.activeElement!.getAttribute('col-id'));
+        }
+        // u spans the header height; v's padding cell is drawn as it does not
+        expect(visited).toEqual(['u', '4_0', 'top_0']);
+    });
+
+    test('a pinned column goes into its lane in column order, as in the body', async () => {
+        const api = gridsManager.createGrid('pinOrderAria', {
+            columnDefs: [{ field: 'p' }, { field: 'q' }, { field: 'r' }],
+            rowData: [{}],
+            ensureDomOrder: false,
+        });
+        const grid = getGridElement(api)!;
+        await waitFor(() => expect(grid.querySelector('[role="gridcell"][col-id="r"]')).not.toBeNull());
+
+        api.setColumnsPinned(['r'], 'left');
+        api.setColumnsPinned(['p'], 'left');
+        const leftLane = (selector: string) =>
+            Array.from(grid.querySelectorAll(`${selector} .ag-grid-pinned-left-cells [col-id]`), (cell) =>
+                cell.getAttribute('col-id')
+            );
+        await waitFor(() => expect(leftLane('.ag-row')).toHaveLength(2));
+        const leftCols = api.getDisplayedLeftColumns().map((col) => col.getColId());
+        expect({ header: leftLane('.ag-header-row-column'), body: leftLane('.ag-row') }).toEqual({
+            header: leftCols,
+            body: leftCols,
         });
     });
 });

@@ -87,4 +87,24 @@ describe('React header rows in the browser table model (AG-19436)', () => {
         const domOrder = (row: Element) => accessibleCells(row).map((cell) => cell.getAttribute('col-id'));
         await waitFor(() => expect(domOrder(columnRow())).toEqual(domOrder(bodyRow())));
     });
+    it('renaming a group renames the hidden cells repeating its name', async () => {
+        const apiRef: { current?: GridApi } = {};
+        const columnDefs = (headerName: string) => [{ headerName, children: [{ field: 'a' }, { field: 'b' }] }];
+        render(
+            <AgGridReact
+                rowData={[{ a: 1, b: 2 }]}
+                columnDefs={columnDefs('G')}
+                modules={[AllCommunityModule]}
+                onGridReady={(e: GridReadyEvent) => {
+                    apiRef.current = e.api;
+                }}
+            />
+        );
+        const groupNames = () =>
+            accessibleCells(document.querySelector('.ag-header-row-group')!).map((cell) => cell.textContent!.trim());
+        await waitFor(() => expect(groupNames()).toEqual(['G', 'G']));
+
+        act(() => apiRef.current!.setGridOption('columnDefs', columnDefs('Renamed')));
+        await waitFor(() => expect(groupNames()).toEqual(['Renamed', 'Renamed']));
+    });
 });
