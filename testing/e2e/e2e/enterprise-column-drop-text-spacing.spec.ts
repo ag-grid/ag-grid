@@ -38,6 +38,13 @@ function getClippedHintPixels(grid: Locator): Promise<number[]> {
     });
 }
 
+function readLegacyThemeCss(theme: string): string {
+    const styles = path.join(__dirname, '../../../packages/ag-grid-community/styles');
+    return ['ag-grid.css', `ag-theme-${theme}.css`]
+        .map((file) => fs.readFileSync(path.join(styles, file), 'utf8'))
+        .join('\n');
+}
+
 async function expectNoClippedHints(grid: Locator, hintCount: number) {
     await expect(grid.locator('.ag-column-drop-vertical-empty-message:visible')).toHaveCount(hintCount);
     for (const clipped of await getClippedHintPixels(grid)) {
@@ -95,15 +102,11 @@ test.describe('Columns tool panel drop zone hints with WCAG 1.4.12 text spacing'
 
     for (const theme of ['quartz', 'balham']) {
         test(`are not clipped with the legacy ${theme} theme`, async ({ page }) => {
-            const styles = path.join(__dirname, '../../../packages/ag-grid-community/styles');
-            const legacyCss = ['ag-grid.css', `ag-theme-${theme}.css`]
-                .map((file) => fs.readFileSync(path.join(styles, file), 'utf8'))
-                .join('\n');
             const { grid } = await mountGrid(page, {
                 enterprise: true,
                 height: 350,
                 className: `ag-theme-${theme}`,
-                css: TEXT_SPACING_CSS + legacyCss,
+                css: TEXT_SPACING_CSS + readLegacyThemeCss(theme),
                 options: () => ({
                     theme: 'legacy',
                     columnDefs: [{ field: 'country', enableRowGroup: true, enableValue: true }],
@@ -203,6 +206,41 @@ test.describe('Columns tool panel column list resizing', () => {
 
         expect(await zoneHeight()).toBeLessThan(emptyHeight - 20);
     });
+
+    for (const legacyTheme of [null, 'alpine', 'quartz', 'balham']) {
+        const themeName = legacyTheme ? `the legacy ${legacyTheme} theme` : 'the default theme';
+        test(`grows a drop zone shrunk while populated to fit its hint once emptied, with ${themeName}`, async ({
+            page,
+        }) => {
+            const { grid, withApi } = await mountGrid(page, {
+                enterprise: true,
+                height: 500,
+                className: legacyTheme ? `ag-theme-${legacyTheme}` : '',
+                css: TEXT_SPACING_CSS + (legacyTheme ? readLegacyThemeCss(legacyTheme) : ''),
+                options: () => ({
+                    // a legacy theme class on the container selects the legacy theme
+                    theme: document.getElementById('myGrid')!.className ? 'legacy' : undefined,
+                    columnDefs: [{ field: 'country', rowGroup: true, enableRowGroup: true, enableValue: true }],
+                    rowData: [],
+                    sideBar: 'columns',
+                    localeText: { rowGroupColumnsEmptyMessage: 'Ziehen Sie hierher, um Zeilengruppen festzulegen' },
+                }),
+            });
+            const zone = grid.locator('.ag-column-drop-vertical').first();
+            await expect(zone.locator('.ag-column-drop-cell')).toHaveCount(1);
+            const box = (await zone.locator('.ag-resizer-bottom').boundingBox())!;
+            const x = box.x + box.width / 2;
+            const y = box.y + box.height / 2;
+            await page.mouse.move(x, y);
+            await page.mouse.down();
+            await page.mouse.move(x, y - 300, { steps: 10 });
+            await page.mouse.up();
+
+            await withApi((api) => api.setRowGroupColumns([]));
+
+            await expectNoClippedHints(grid, 2);
+        });
+    }
 
     test('dragging several columns over an empty drop zone does not shrink the column list', async ({ page }) => {
         const { grid } = await mountGrid(page, {

@@ -323,6 +323,23 @@ export class AgPositionableFeature<
         }
     }
 
+    /**
+     * Grows the height a resize left on the element to fit content that has since outgrown it, such as a drop zone's
+     * hint returning. An explicit height caps a flex item's automatic minimum height, so CSS alone cannot fit it.
+     */
+    public growHeightToFitContent(): void {
+        const element = this.element;
+        // nothing to measure while unsized or not rendered
+        if (!element.style.height || !element.offsetParent) {
+            return;
+        }
+        const contentHeight = getContentHeight(element);
+        if (contentHeight > element.offsetHeight) {
+            element.style.height = `${contentHeight}px`;
+            this.lastSize.height = contentHeight;
+        }
+    }
+
     public getHeight(): number | undefined {
         return this.element.offsetHeight;
     }

@@ -526,8 +526,13 @@ export abstract class PillDropZonePanel<TPill extends PillDragComp<TItem>, TItem
         this.destroyGui();
 
         this.addIconAndTitleToGui();
-        this.addEmptyMessageToGui();
+        const emptyMessageShown = this.addEmptyMessageToGui();
         this.addItemsToGui();
+
+        if (emptyMessageShown) {
+            // a zone resized while populated keeps that height, which can be too short for the hint
+            this.positionableFeature.growHeightToFitContent();
+        }
 
         if (scrollTop !== 0) {
             this.ePillDropList.scrollTop = scrollTop;
@@ -689,18 +694,20 @@ export abstract class PillDropZonePanel<TPill extends PillDragComp<TItem>, TItem
         return this.getExistingItems().length === 0;
     }
 
-    private addEmptyMessageToGui(): void {
+    /** Returns whether the message is shown. */
+    private addEmptyMessageToGui(): boolean {
         const { emptyMessage } = this.params;
         const showMessage = !!emptyMessage && this.isExistingItemsEmpty() && !this.isPotentialDndItems();
         this.toggleCss('ag-column-drop-empty-message-shown', showMessage);
         if (!showMessage) {
-            return;
+            return false;
         }
 
         const eMessage = _createElement({ tag: 'span' });
         eMessage.textContent = emptyMessage;
         this.addElementClasses(eMessage, 'empty-message');
         this.ePillDropList.appendChild(eMessage);
+        return true;
     }
 
     private addArrow(eParent: HTMLElement): void {
