@@ -258,7 +258,8 @@ review_shard() {
         record_status "$name" invalid-output "$paths_json"
     else
         jq '.structured_output' "$result_file" > "$output_file"
-        echo "Shard [$name] completed in ${duration}m"
+        # Turns and cost are numbers, safe to print, and show how much reviewing the shard did
+        echo "Shard [$name] completed in ${duration}m: $(jq -r '"\(.num_turns // "?") turns, $\(.total_cost_usd // 0 | . * 100 | round / 100)"' "$result_file")"
         record_status "$name" ok "$paths_json"
     fi
 }
