@@ -1,6 +1,6 @@
-name: Codex Security Review
+name: Security Review
 
-# Weekly Codex review of the source tree for security vulnerabilities. Shards are defined in
+# Weekly Claude review of the source tree for security vulnerabilities. Shards are defined in
 # .github/codex-security-review.json. Findings go to Slack only: this repo is public, so the
 # action keeps them out of the workflow log, job summary, artifacts and caches.
 #
@@ -36,10 +36,9 @@ env:
 
 jobs:
     review:
-        # Forks have no secrets and shouldn't spend Codex credits
+        # Forks have no secrets and shouldn't spend API credits
         if: github.repository == 'ag-grid/ag-grid'
-        # Pinned to ubuntu-24.04: the Codex sandbox setup is only verified there (see pr-review.yml)
-        runs-on: ubuntu-24.04
+        runs-on: ubuntu-latest
         timeout-minutes: 360
         steps:
             - name: Checkout
@@ -53,15 +52,13 @@ jobs:
               with:
                   node-version-file: '.nvmrc'
 
-            - name: Codex security review
-              uses: ./external/ag-shared/github/actions/codex-security-review
+            - name: Claude security review
+              uses: ./external/ag-shared/github/actions/claude-security-review
               with:
-                  codex-api-key: ${{ secrets.CODEX_API_KEY }}
+                  anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
                   shards-file: .github/codex-security-review.json
                   shard: ${{ inputs.shard }}
                   min-severity: ${{ inputs.min_severity || 'medium' }}
                   slack-bot-oauth-token: ${{ secrets.SLACK_BOT_OAUTH_TOKEN }}
                   slack-channel: ${{ env.SLACK_CHANNEL }}
-                  # Fewer concurrent Codex sessions than the default 3, to stay inside the API rate limit
-                  parallel-shards: 2
                   product-name: AG Grid
