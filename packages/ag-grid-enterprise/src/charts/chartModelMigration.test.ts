@@ -108,7 +108,8 @@ describe('chartModelMigration', () => {
     });
 
     describe('shadow colour', () => {
-        function upgradeShadow(shadow: AgDropShadowOptions) {
+        /** A shadow as saved before AG Charts removed the deprecated `color` in favour of `fill`. */
+        function upgradeShadow(shadow: AgDropShadowOptions & { color?: string }) {
             const chartModel: ChartModel = {
                 version: '36.3.0',
                 modelType: 'range',
