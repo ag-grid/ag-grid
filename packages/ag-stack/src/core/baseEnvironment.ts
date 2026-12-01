@@ -199,7 +199,7 @@ export abstract class BaseEnvironment<
     private getThemeMode(): string {
         let element: HTMLElement | null = this.eRootDiv;
         while (element) {
-            const mode = element.getAttribute('data-ag-theme-mode');
+            const mode = element.dataset.agThemeMode;
             if (mode != null && element.matches('html, body, .ag-theme-mode')) {
                 return mode;
             }
