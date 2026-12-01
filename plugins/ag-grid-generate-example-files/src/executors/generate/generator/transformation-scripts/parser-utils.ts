@@ -700,7 +700,7 @@ export function getIntegratedDarkModeInitialChartThemesCode(
         : "import { provideGlobalGridOptions } from 'ag-grid-community';\n";
     return `${DARK_INTEGRATED_START}
 ${importStatement}provideGlobalGridOptions({
-    chartThemes: ['ag-default', 'ag-material', 'ag-sheets', 'ag-polychroma', 'ag-vivid'].map(
+    chartThemes: ['ag-default', 'ag-material', 'ag-sheets', 'ag-polychroma', 'ag-vivid', 'ag-accessible'].map(
         (theme) => theme + (document.documentElement.dataset.agThemeMode?.includes('dark') ? '-dark' : '')
     ),
 });
@@ -715,7 +715,7 @@ const darkModeTs = `
             // the retry timer and colour scheme listener can outlive the grid (e.g. when the example is torn down)
             if (params.api.isDestroyed()) return;
 
-            const themes: string[] = ['ag-default', 'ag-material', 'ag-sheets', 'ag-polychroma', 'ag-vivid'];            
+            const themes: string[] = ['ag-default', 'ag-material', 'ag-sheets', 'ag-polychroma', 'ag-vivid', 'ag-accessible'];            
             const currentThemes = params.api.getGridOption('chartThemes');    
             const customTheme = currentThemes && currentThemes.some(theme => theme.startsWith('my-custom-theme'));
             
@@ -766,7 +766,7 @@ const darkModeJS = `
             // the retry timer and colour scheme listener can outlive the grid (e.g. when the example is torn down)
             if (params.api.isDestroyed()) return;
 
-            const themes = ['ag-default', 'ag-material', 'ag-sheets', 'ag-polychroma', 'ag-vivid'];            
+            const themes = ['ag-default', 'ag-material', 'ag-sheets', 'ag-polychroma', 'ag-vivid', 'ag-accessible'];            
             const currentThemes = params.api.getGridOption('chartThemes');                    
             const customTheme = currentThemes && currentThemes.some(theme => theme.startsWith('my-custom-theme'));
             

@@ -76,7 +76,9 @@ describe('getIntegratedDarkModeInitialChartThemesCode', () => {
         const code = getIntegratedDarkModeInitialChartThemesCode(exampleName, [])!;
 
         expect(code).toContain('provideGlobalGridOptions({');
-        expect(code).toContain("chartThemes: ['ag-default', 'ag-material', 'ag-sheets', 'ag-polychroma', 'ag-vivid']");
+        expect(code).toContain(
+            "chartThemes: ['ag-default', 'ag-material', 'ag-sheets', 'ag-polychroma', 'ag-vivid', 'ag-accessible']"
+        );
         expect(code).toContain("document.documentElement.dataset.agThemeMode?.includes('dark') ? '-dark' : ''");
     });
 

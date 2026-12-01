@@ -1,6 +1,6 @@
 import type { AgChartThemeOverrides } from 'ag-charts-community';
 
-const defaultChartThemes = ['ag-default', 'ag-material', 'ag-sheets', 'ag-polychroma', 'ag-vivid'];
+const defaultChartThemes = ['ag-default', 'ag-material', 'ag-sheets', 'ag-polychroma', 'ag-vivid', 'ag-accessible'];
 const defaultChartThemesDark = defaultChartThemes.map((theme) => theme + '-dark');
 
 export function getDefaultChartThemes(isDarkMode: boolean): string[] {
