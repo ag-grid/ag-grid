@@ -262,7 +262,11 @@ describe('column group headers in the browser table model (AG-19436)', () => {
         {
             groupId: 'top',
             headerName: 'Top',
-            children: [{ headerName: 'Mid', children: [{ field: 'x' }, { field: 'y' }] }, { field: 'z1' }, { field: 'z2' }],
+            children: [
+                { headerName: 'Mid', children: [{ field: 'x' }, { field: 'y' }] },
+                { field: 'z1' },
+                { field: 'z2' },
+            ],
         },
     ];
     const mixedGroups = {
@@ -284,7 +288,9 @@ describe('column group headers in the browser table model (AG-19436)', () => {
             rowNumbers: true,
             ensureDomOrder: false,
         });
-        await waitFor(() => expect(getGridElement(api)!.querySelector('[role="gridcell"][col-id="z2"]')).not.toBeNull());
+        await waitFor(() =>
+            expect(getGridElement(api)!.querySelector('[role="gridcell"][col-id="z2"]')).not.toBeNull()
+        );
 
         const cols = ['ag-Grid-RowNumbersColumn', ...Object.keys(mixedGroups)];
         const expected = { 'ag-Grid-RowNumbersColumn': [], ...mixedGroups };

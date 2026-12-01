@@ -10,7 +10,12 @@ import type {
     IHeaderRowComp,
     PinnedSectionWidthsCache,
 } from 'ag-grid-community';
-import { HeaderAriaCellCtrl, _EmptyBean, _isHeaderFocusSuppressed, _updatePinnedSectionWidths } from 'ag-grid-community';
+import {
+    HeaderAriaCellCtrl,
+    _EmptyBean,
+    _isHeaderFocusSuppressed,
+    _updatePinnedSectionWidths,
+} from 'ag-grid-community';
 
 import { BeansContext } from '../beansContext';
 import { agFlushSync, getNextValueIfDifferent } from '../utils';

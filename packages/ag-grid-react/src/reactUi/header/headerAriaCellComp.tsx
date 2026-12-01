@@ -9,9 +9,7 @@ const HeaderAriaCellComp = ({ ctrl }: { ctrl: HeaderAriaCellCtrl }) => {
     const setRef = useCallback(
         (eGui: HTMLDivElement | null) => {
             ctrl.setComp(
-                eGui
-                    ? { setText, setColIndex: (ariaColIndex: number) => _setAriaColIndex(eGui, ariaColIndex) }
-                    : null
+                eGui ? { setText, setColIndex: (ariaColIndex: number) => _setAriaColIndex(eGui, ariaColIndex) } : null
             );
         },
         [ctrl]

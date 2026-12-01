@@ -46,4 +46,3 @@ export class HeaderAriaCellCtrl {
         this.comp?.setColIndex(this.column.ariaColIndex);
     }
 }
-

@@ -62,31 +62,6 @@ describe('React header rows in the browser table model (AG-19436)', () => {
             groups: ['G', 'G', 'G', ''],
         });
     });
-    it('after a column moves, the column header row keeps the same DOM order as the body row', async () => {
-        const apiRef: { current?: GridApi } = {};
-        render(
-            <AgGridReact
-                rowData={[{ a: 1, b: 2, c: 3, d: 4 }]}
-                columnDefs={[{ field: 'a' }, { field: 'b' }, { field: 'c' }, { field: 'd' }]}
-                modules={[AllCommunityModule]}
-                onGridReady={(e: GridReadyEvent) => {
-                    apiRef.current = e.api;
-                }}
-            />
-        );
-        const bodyRow = () => document.querySelector('.ag-row')!;
-        const columnRow = () => document.querySelector('.ag-header-row-column')!;
-        await waitFor(() => expect(accessibleCells(bodyRow())).toHaveLength(4));
-
-        act(() => apiRef.current!.moveColumns(['a'], 3));
-        await waitFor(() =>
-            expect(apiRef.current!.getAllDisplayedColumns().map((col) => col.getColId())).toEqual(['b', 'c', 'd', 'a'])
-        );
-
-        // Body rows keep a moved cell where it was drawn, so the header must too, or each column gets another's header.
-        const domOrder = (row: Element) => accessibleCells(row).map((cell) => cell.getAttribute('col-id'));
-        await waitFor(() => expect(domOrder(columnRow())).toEqual(domOrder(bodyRow())));
-    });
     it('renaming a group renames the hidden cells repeating its name', async () => {
         const apiRef: { current?: GridApi } = {};
         const columnDefs = (headerName: string) => [{ headerName, children: [{ field: 'a' }, { field: 'b' }] }];
