@@ -132,18 +132,8 @@ The following deprecated APIs have now been removed.
 
 {% expandingSection headerText="Removed Deprecated APIs" %}
 
-### Grid API
-
-- `getInfiniteRowCount()` - removed, use `getDisplayedRowCount()` instead.
-
 ### Grid Options
 
-- `groupRemoveSingleChildren` - removed, use `groupHideParentOfSingleChild: true` instead.
-- `groupRemoveLowestSingleChildren` - removed, use `groupHideParentOfSingleChild: 'leafGroupsOnly'` instead.
-- `suppressRowGroupHidesColumns` - removed, use `suppressGroupChangesColumnVisibility: 'suppressHideOnGroup'` instead.
-- `suppressMakeColumnVisibleAfterUnGroup` - removed, use `suppressGroupChangesColumnVisibility: 'suppressShowOnUngroup'` instead.
-- `sortingOrder` - removed, use `defaultColDef.sortingOrder` instead.
-- `unSortIcon` - removed, use `defaultColDef.unSortIcon` instead.
 - `suppressPropertyNamesCheck` - removed, put custom data in `context` instead.
 - `suppressBrowserResizeObserver` - removed, it had no effect as the grid always uses the browser's `ResizeObserver`.
 
@@ -212,33 +202,6 @@ In the Server-Side Row Model only `firstChild` was ever set, and it has no direc
 ### Events
 
 - Row node events `firstChildChanged`, `lastChildChanged` and `childIndexChanged` - removed. With the Client-Side Row Model, listen to the grid's `modelUpdated` event and read `rowNode.parent.childrenAfterSort` instead. The Server-Side Row Model only ever dispatched `firstChildChanged`; listen to the `modelUpdated` event instead.
-
-### Modules
-
-- `GridChartsModule` - removed, please use `IntegratedChartsModule` instead.
-- `ModuleRegistry.register(module)` - removed, use `ModuleRegistry.registerModules([module])` instead.
-
-### Icons
-
-The following icon keys have been removed. Setting them in the `icons` grid option or `colDef.icons` now has no effect.
-
-- `smallDown` - removed, use:
-    - `advancedFilterBuilderSelectOpen` for Advanced Filter Builder dropdown.
-    - `selectOpen` for Select cell editor and dropdowns (e.g., Integrated Charts menu).
-    - `richSelectOpen` for Rich Select cell editor.
-- `smallLeft` - removed, use:
-    - `panelDelimiterRtl` for Row Group Panel / Pivot Panel.
-    - `subMenuOpenRtl` for sub-menus.
-- `smallRight` - removed, use:
-    - `panelDelimiter` for Row Group Panel / Pivot Panel.
-    - `subMenuOpen` for sub-menus.
-- `smallUp` - removed, please use the icon CSS name `small-up` instead.
-- `colorPicker` - removed, please use the icon CSS name `color-picker` instead.
-- `checkboxChecked` - removed, please use the icon CSS name `checkbox-checked` instead.
-- `checkboxIndeterminate` - removed, please use the icon CSS name `checkbox-indeterminate` instead.
-- `checkboxUnchecked` - removed, please use the icon CSS name `checkbox-unchecked` instead.
-- `radioButtonOn` - removed, please use the icon CSS name `radio-button-on` instead.
-- `radioButtonOff` - removed, please use the icon CSS name `radio-button-off` instead.
 
 {% if isFramework("react") %}
 
