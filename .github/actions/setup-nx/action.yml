@@ -120,6 +120,9 @@ runs:
               # range that picks the Node major and so the native-addon ABI), .yarnrc.yml, and the
               # runner architecture (native binaries). The paths cover every workspace's
               # node_modules too, so nothing Yarn places there is lost.
-              skip_install_on_exact_hit: 'true'
+              # Off for yarn_postinstall: 'false': under cache_mode rw the core still runs a
+              # script-free `yarn install` for it, which would refetch every package without the
+              # yarn cache restore this skips.
+              skip_install_on_exact_hit: ${{ inputs.yarn_postinstall == 'false' && 'false' || 'true' }}
               node_modules_hash: ${{ runner.arch }}-${{ hashFiles('yarn.lock', '.yarnrc.yml', 'patches/*.patch', 'package.json', '.nvmrc', 'packages/*/package.json', 'plugins/*/package.json', 'community-modules/*/package.json', 'documentation/*/package.json', 'testing/*/package.json', 'testing/public-recipes/*/package.json', 'external/*/package.json') }}
               nx_cache_hash: ${{ hashFiles('yarn.lock','patches/*.patch', 'package.json', '.nvmrc', 'packages/*/package.json', 'plugins/*/package.json', 'documentation/*/package.json', 'testing/*/package.json', 'community-modules/*/package.json') }}
