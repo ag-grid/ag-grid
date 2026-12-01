@@ -2,6 +2,7 @@
   "name": "ag-grid-angular",
   "version": "36.3.0-beta.20261201.1142",
   "description": "AG Grid Angular Component",
+  "author": "AG Grid <info@ag-grid.com>",
   "scripts": {
     "clean": "rimraf dist",
     "ng": "ng",

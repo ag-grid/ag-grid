@@ -2,7 +2,7 @@
   "name": "ag-grid-vue3",
   "description": "AG Grid Vue 3 Component",
   "version": "36.3.0-beta.20261201.1142",
-  "author": "Sean Landsman <sean@thelandsmans.com>",
+  "author": "AG Grid <info@ag-grid.com>",
   "license": "MIT",
   "files": [
     "dist"
