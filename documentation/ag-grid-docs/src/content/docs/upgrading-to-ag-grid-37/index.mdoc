@@ -103,13 +103,6 @@ This does not reproduce the exact previous appearance. Focus and built-in contro
 - The row border is now drawn on `.ag-row`, not on the `.ag-grid-pinned-left-cells`, `.ag-grid-scrolling-cells` and `.ag-grid-pinned-right-cells` elements inside it. Move any CSS that changes or removes row borders on those elements to `.ag-row`. A `border-bottom` set on `.ag-row`, for example through `rowStyle`, now replaces the theme's row border instead of adding a second border.
 - `.ag-grid-scrolling-cells` now grows to fill the width between the pinned columns, so it can be wider than its columns.
 
-### Column Drop Zones
-
-- Clicking a Values pill, or pressing {% kbd "↵ Enter" /%} on it, now sorts the column. To change the aggregation function, use the **Value Aggregation** item of the pill's menu. The `'aggFuncSelect'` `postProcessPopup` type and the `.ag-select-agg-func-*` CSS classes are removed.
-- Pills show a menu button in place of the remove (X) button. To remove a column, use the menu's **Remove Field** item or press {% kbd "Delete" /%} on the focused pill. Drop zone pills no longer use `.ag-column-drop-cell-button`.
-- The `defaultItems` passed to `getColumnDropZoneMenuItems` now include sort, Move to and Remove Field items. To keep the previous menu, filter `defaultItems` to the `moveUp`, `moveDown`, `moveLeft`, `moveRight` and `separator` tokens. See [Drop Zone Menus](./tool-panel-columns-customising/#drop-zone-menus).
-- Drop zone pills no longer use the `ariaDropZoneColumnValueItemDescription`, `ariaDropZoneColumnGroupItemDescription` and `ariaDropZoneColumnComponentDescription` locale keys.
-
 ### Server-Side Row Model
 
 - When rows are grouped, the provided full width loading row is now indented to the level of the rows being loaded, so its spinner lines up with the expand and collapse icons of the rows around it. To display loading rows without indentation, add `.ag-row-loading .ag-loading { padding-inline-start: var(--ag-cell-horizontal-padding); }` to your CSS. See [Full Width Loading Row](./server-side-model-loading-rows/#full-width-loading-row).
