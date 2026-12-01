@@ -487,8 +487,7 @@
     .ag-floating-filter-button-button,
     .ag-filter-toolpanel-expand,
     .ag-panel-title-bar-button-icon,
-    .ag-chart-menu-icon,
-    .ag-column-drop-cell-menu-button {
+    .ag-chart-menu-icon {
         --ag-quartz-icon-hover-color: color-mix(in srgb, transparent, var(--ag-foreground-color) 10%);
 
         &:hover,
@@ -496,6 +495,20 @@
             border-radius: 1px;
             background-color: var(--ag-quartz-icon-hover-color);
             box-shadow: 0 0 0 4px var(--ag-quartz-icon-hover-color);
+        }
+    }
+
+    // The pill menu button fills the pill's end, so its hover keeps the pill's rounded edge and doesn't spread past it
+    .ag-column-drop-cell-menu-button {
+        @include ag.theme-rtl(
+            (
+                margin-right: calc(var(--ag-grid-size) * -1),
+            )
+        );
+
+        &:hover,
+        &.ag-has-menu-open {
+            background-color: color-mix(in srgb, transparent, var(--ag-foreground-color) 10%);
         }
     }
 

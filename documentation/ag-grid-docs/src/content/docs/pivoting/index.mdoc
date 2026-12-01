@@ -46,7 +46,7 @@ Pivoting is often controlled by end users rather than configured by developers. 
 The [Side Bar](./side-bar) is the most common control for pivoting as it allows users to toggle pivot mode (equivalent to setting the grid option `pivotMode`), as well as
 setting the [Row Grouped](./grouping), [Aggregated](./aggregation) and pivoted columns via right click context menus or drag and drop.
 
-In pivot mode, right-click a pill in the **Values** section to change its aggregation function from the **Value Aggregation** item. See [Drop Zone Menus](./tool-panel-columns-customising/#drop-zone-menus) for details.
+In pivot mode, click the menu button of a pill in the **Values** section, or right-click the pill, to change its aggregation function from the **Value Aggregation** item. See [Drop Zone Menus](./tool-panel-columns-customising/#drop-zone-menus) for details.
 
 {% gridExampleRunner title="Side Bar" name="side-bar" exampleHeight=600 /%}
 
@@ -103,7 +103,7 @@ const gridOptions = {
 
 ### Reordering Pivot Columns
 
-Right-click a pill and choose **Move Left** or **Move Right** to change the pivot order. Vertical panels use **Move Up** and **Move Down**. With a pill focused, {% kbd "⇧ Shift" /%}+{% kbd "F10" /%} or the context-menu key opens the same menu.
+Open a pill's menu from its menu button, or right-click the pill, and choose **Move Left** or **Move Right** to change the pivot order. Vertical panels use **Move Up** and **Move Down**. With a pill focused, {% kbd "⌥ Alt" /%}+{% kbd "↓" /%}, {% kbd "⇧ Shift" /%}+{% kbd "F10" /%} or the context-menu key opens the same menu.
 
 The menu also offers sort, **Move to** and **Remove Field** items. See [Drop Zone Menus](./tool-panel-columns-customising/#drop-zone-menus) for availability and customisation. This panel uses `source: 'pivot'` in `getColumnDropZoneMenuItems`.
 
