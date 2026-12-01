@@ -260,7 +260,6 @@ export class ViewSubscriptionService extends BeanStub implements NamedBean {
         if (sub.stopped || !this.isAlive()) {
             return;
         }
-        sub.lastFlushTime = Date.now();
         this.flush(sub);
     }
 
@@ -282,6 +281,10 @@ export class ViewSubscriptionService extends BeanStub implements NamedBean {
                 added.push(node);
             }
         });
+
+        if (removed.length || added.length) {
+            sub.lastFlushTime = Date.now();
+        }
 
         // The rows now in view are subscribed even when unsubscribeRows throws, then both errors are thrown.
         const errors: unknown[] = [];
