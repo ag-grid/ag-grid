@@ -47,6 +47,7 @@ export class PivotStage extends BeanStub implements NamedBean, _IRowNodePivotSta
     private uniqueValues: Map<string, any> = new Map();
 
     private aggregationColumnsHashLastTime: string | null;
+    private aggregationColumnsLastTime: AgColumn[] | null = null;
     private aggregationFuncsHashLastTime: string;
     private pivotOrderLastTime: string[] = [];
 
@@ -67,6 +68,7 @@ export class PivotStage extends BeanStub implements NamedBean, _IRowNodePivotSta
 
     private executePivotOff(): boolean {
         this.aggregationColumnsHashLastTime = null;
+        this.aggregationColumnsLastTime = null;
         this.pivotOrderLastTime = [];
         this.uniqueValues = new Map();
         if (this.pivotResultCols.pivotCols) {
@@ -113,9 +115,13 @@ export class PivotStage extends BeanStub implements NamedBean, _IRowNodePivotSta
             .join('#');
         const aggregationFuncsHash = aggregationColumns.map((column) => column.aggFunc?.toString()).join('#');
 
-        const aggregationColumnsChanged = this.aggregationColumnsHashLastTime !== aggregationColumnsHash;
+        // A new `columns` array: the value cols or their order changed (one replaced by a new col with its id too).
+        const aggregationColumnsChanged =
+            this.aggregationColumnsHashLastTime !== aggregationColumnsHash ||
+            this.aggregationColumnsLastTime !== aggregationColumns;
         const aggregationFuncsChanged = this.aggregationFuncsHashLastTime !== aggregationFuncsHash;
         this.aggregationColumnsHashLastTime = aggregationColumnsHash;
+        this.aggregationColumnsLastTime = aggregationColumns;
         this.aggregationFuncsHashLastTime = aggregationFuncsHash;
 
         const groupColumnsHash = (rowGroupColsSvc?.columns ?? []).map((column) => column.getId()).join('#');

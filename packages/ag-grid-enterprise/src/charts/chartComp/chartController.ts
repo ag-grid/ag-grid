@@ -23,6 +23,7 @@ import type { ChartProxy, FieldDefinition, UpdateParams } from './chartProxies/c
 import { isStockTheme } from './chartProxies/chartTheme';
 import type { ChartDataModel, ChartModelParams, ColState } from './model/chartDataModel';
 import { DEFAULT_CHART_CATEGORY } from './model/chartDataModel';
+import { getGroupCol } from './services/chartColumnService';
 import { validateUpdateParams } from './utils/chartParamsValidator';
 import type { ChartSeriesType } from './utils/seriesTypeMapper';
 import {
@@ -211,6 +212,7 @@ export class ChartController extends BeanStub<ChartControllerEvent> {
             data,
             groupData: model.groupChartData,
             grouping: this.isGrouping(),
+            autoGroupColId: getGroupCol(this.beans)?.colId,
             categories: selectedDimensions.map(({ colId, displayName }) => {
                 const chartDataType = model.categoryAxisType ?? model.getChartDataType(colId);
                 return {

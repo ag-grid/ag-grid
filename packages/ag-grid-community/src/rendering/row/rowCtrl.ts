@@ -225,7 +225,6 @@ export class RowCtrl extends BeanStub<RowCtrlEvent> implements CompBeanOwner {
         const feature = this.isFullWidth() ? new FullWidthRowFeature(this) : new NormalRowFeature(this);
 
         this.createBean(feature, context);
-        this.addDestroyFunc(() => this.destroyBean(feature, context));
         return feature;
     }
 
@@ -1300,6 +1299,7 @@ export class RowCtrl extends BeanStub<RowCtrlEvent> implements CompBeanOwner {
         this.beans.eventSvc.dispatchEvent(event);
         this.destroyRowDragComp();
         destroyCompBean(this);
+        this.rowModeFeature.destroy();
         super.destroy();
     }
 

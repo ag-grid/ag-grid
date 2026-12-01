@@ -44,8 +44,10 @@ export class ColumnHeaderEditService extends BeanStub implements NamedBean, ICol
         return !this.isHighlightSuppressed() && this.editingTarget === column;
     }
 
+    // by id: the columns tool panel edits its own copy of the group
     public isHighlightedGroup(columnGroup: AgProvidedColumnGroup): boolean {
-        return !this.isHighlightSuppressed() && this.editingTarget === columnGroup;
+        const target = this.editingTarget;
+        return isProvidedColumnGroup(target) && target.groupId === columnGroup.groupId && !this.isHighlightSuppressed();
     }
 
     // Toggle the edited header's highlight without recreating the header component.
@@ -162,7 +164,8 @@ export class ColumnHeaderEditService extends BeanStub implements NamedBean, ICol
         this.removePopupColListener = this.addManagedEventListeners({
             columnHeaderNameChanged: (event) => {
                 const eventId = isGroup ? event.columnGroup?.getGroupId() : event.column?.getColId();
-                if (!eventId || eventId === targetId) {
+                // a group column shows the name of the column it groups by
+                if (!eventId || eventId === targetId || (!isGroup && eventId === target.derivedFromCol?.getColId())) {
                     onNameChanged();
                 }
             },

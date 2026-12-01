@@ -405,29 +405,23 @@ export class AgColumnHeader extends Component implements IHeaderComp {
     }
 
     private setupColumnRefIndicator(): void {
-        const {
-            eColRef,
-            beans: { editModelSvc },
-            params,
-        } = this;
+        const eColRef = this.eColRef;
         if (!eColRef) {
             return;
         }
-        this.currentRef = (params.column as AgColumn).formulaRef;
+        this.currentRef = (this.params.column as AgColumn).formulaRef;
         eColRef.textContent = this.currentRef;
-        _setDisplayed(eColRef, false);
-        this.addManagedEventListeners({
-            cellEditingStarted: () => {
-                const editPositions = editModelSvc?.getEditPositions();
-                const shouldDisplay =
-                    !!this.currentRef &&
-                    !!editPositions?.some((position) => (position.column as AgColumn).allowFormula);
-                _setDisplayed(eColRef, shouldDisplay);
-            },
-            cellEditingStopped: () => {
-                _setDisplayed(eColRef, false);
-            },
-        });
+        // a cell drawn while a formula cell is edited shows it at once
+        const shown = !!this.beans.ctrlsSvc.getHeaderRowContainerCtrl()?.formulaRefsShown;
+        _setDisplayed(eColRef, shown && !!this.currentRef);
+    }
+
+    /** The column's formula reference shows while a cell taking formulas is edited. */
+    public setFormulaRefShown(shown: boolean): void {
+        const eColRef = this.eColRef;
+        if (eColRef) {
+            _setDisplayed(eColRef, shown && !!this.currentRef);
+        }
     }
 
     private setupCalculatedColumnIcon(): void {
