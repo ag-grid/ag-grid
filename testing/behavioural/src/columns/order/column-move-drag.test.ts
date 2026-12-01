@@ -578,6 +578,59 @@ describe('column header drag reorder', () => {
 
         const groupHeader = '.ag-header-group-cell[col-id^="g_"]';
 
+        test('the header highlights beside the last displayed leaf it now has while a group is dragged, as a fresh one does', async () => {
+            const highlights = (api: GridApi) =>
+                Array.from(el(api, '.ag-header').querySelectorAll('.ag-header-cell, .ag-header-group-cell')).flatMap(
+                    (header) =>
+                        ['before', 'after']
+                            .filter((side) => header.classList.contains(`ag-header-highlight-${side}`))
+                            .map((side) => `${header.getAttribute('col-id')!.replace(/^([gh])_.*/, '$1')}:${side}`)
+                );
+            const other: ColGroupDef = { groupId: 'h', children: [leaf('a')] };
+
+            const { kept, fresh } = await onKeptAndFresh(
+                { suppressMoveWhenColumnDragging: true },
+                [other, group(leaf('c'), leaf('d'))],
+                [other, group(leaf('c'), leaf('e'))],
+                (api) => readWhileDragging(api, '.ag-header-group-cell[col-id^="h_"]', 50, 305, () => highlights(api))
+            );
+
+            expect(kept).toEqual(fresh);
+            expect(fresh).toContain('g:after');
+        });
+
+        test('the header is moving while dragged when every leaf was replaced, as a fresh one is', async () => {
+            const { kept, fresh } = await onKeptAndFresh(
+                { suppressMoveWhenColumnDragging: true },
+                [group(leaf('a'), leaf('b')), leaf('z')],
+                [group(leaf('e'), leaf('f')), leaf('z')],
+                (api) =>
+                    readWhileDragging(api, groupHeader, 100, 350, () =>
+                        el(api, groupHeader).classList.contains('ag-header-cell-moving')
+                    )
+            );
+
+            expect({ kept, fresh }).toEqual({ kept: true, fresh: true });
+        });
+
+        test('hovering the header highlights the body cells of the leaves it now has, as a fresh one does', async () => {
+            const { kept, fresh } = await onKeptAndFresh(
+                { columnHoverHighlight: true },
+                [leaf('a'), group(leaf('c'), leaf('d')), leaf('z')],
+                [leaf('a'), group(leaf('c'), leaf('e')), leaf('z')],
+                async (api) => {
+                    el(api, groupHeader).dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+                    return Array.from(
+                        el(api, '.ag-root-wrapper').querySelectorAll('.ag-cell.ag-column-hover'),
+                        (cell) => cell.getAttribute('col-id')
+                    ).sort();
+                }
+            );
+
+            expect(kept).toEqual(['c', 'e']);
+            expect(fresh).toEqual(['c', 'e']);
+        });
+
         // Runs `act` on a grid whose definitions changed in place (same groupId), then on a fresh grid made with them.
         async function onKeptAndFresh<T>(
             options: GridOptions,
@@ -602,6 +655,27 @@ describe('column header drag reorder', () => {
             const freshApi = await gridsManager.createGridAndWait('myGrid', { ...options, columnDefs: after, rowData });
             const fresh = await act(freshApi);
             return { kept, fresh };
+        }
+
+        async function readWhileDragging<T>(
+            api: GridApi,
+            sourceSelector: string,
+            fromClientX: number,
+            toClientX: number,
+            read: () => T
+        ): Promise<T> {
+            const viewport = el(api, '.ag-grid-viewport');
+            const dispatcher = new DragEventDispatcher('mouse', null, false);
+            try {
+                await dispatcher.startDrag(el(api, sourceSelector), fromClientX, 100);
+                await dispatcher.movePointer(viewport, fromClientX, 100);
+                await dispatcher.movePointer(viewport, toClientX, 100);
+                const seen = read();
+                await dispatcher.finishDrag(viewport);
+                return seen;
+            } finally {
+                dispatcher.reset();
+            }
         }
 
         const dragGroup = (fromClientX: number, toClientX: number) => async (api: GridApi) => {
@@ -637,35 +711,35 @@ describe('column header drag reorder', () => {
             expect(kept.before).toEqual(['e', 'c', 'a', 'z']);
             expect(fresh.before).toEqual(['e', 'c', 'a', 'z']);
             expect({ kept: kept.after, fresh: fresh.after }).toEqual({ kept: kept.before, fresh: fresh.before });
-            expect(fresh.dragStarted).toBe(false);
+            expect({ kept: kept.dragStarted, fresh: fresh.dragStarted }).toEqual({ kept: false, fresh: false });
         });
 
-        // TODO: disabled due to AG-19353 - re-enable once fixed
-        test.skip('hovering the header highlights the body cells of the leaves it now has, as a fresh one does', async () => {
+        test('the header cannot be moved once a leaf it keeps becomes position-locked, as a fresh one cannot', async () => {
             const { kept, fresh } = await onKeptAndFresh(
-                { columnHoverHighlight: true },
-                [leaf('a'), group(leaf('c'), leaf('d')), leaf('z')],
-                [leaf('a'), group(leaf('c'), leaf('e')), leaf('z')],
-                async (api) => {
-                    el(api, groupHeader).dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
-                    return Array.from(
-                        el(api, '.ag-root-wrapper').querySelectorAll('.ag-cell.ag-column-hover'),
-                        (cell) => cell.getAttribute('col-id')
-                    ).sort();
-                }
+                {},
+                [group(leaf('c'), leaf('d')), leaf('a'), leaf('z')],
+                [group(leaf('c'), leaf('d', { lockPosition: true })), leaf('a'), leaf('z')],
+                async (api) => ({
+                    pickedUp: await readWhileDragging(api, groupHeader, 100, 350, () =>
+                        el(api, groupHeader).classList.contains('ag-header-cell-moving')
+                    ),
+                    ...(await dragGroup(100, 350)(api)),
+                })
             );
 
-            expect(kept).toEqual(['c', 'e']);
-            expect(fresh).toEqual(['c', 'e']);
+            expect(kept).toEqual(fresh);
+            expect(fresh.pickedUp).toBe(false);
         });
 
-        test('a fresh header with no position-locked leaf moves when dragged to the start', async () => {
-            const { fresh } = await onKeptAndFresh(
+        test('the header moves once no leaf it now has is position-locked, as a fresh one does', async () => {
+            const { kept, fresh } = await onKeptAndFresh(
                 {},
                 [leaf('a'), group(leaf('c'), leaf('d', { lockPosition: true })), leaf('z')],
                 [leaf('a'), group(leaf('c'), leaf('e')), leaf('z')],
                 dragGroup(200, 5)
             );
+
+            expect(kept).toEqual(fresh);
             expect(fresh.after).toEqual(['c', 'e', 'a', 'z']);
         });
     });
@@ -719,6 +793,58 @@ describe('column header drag reorder', () => {
             lockVisible: { ghostIcon: notAllowed, whileOut: { a: true }, released: { a: true } },
             plain: { ghostIcon: hides, whileOut: { b: false }, released: { b: false } },
             group: { ghostIcon: hides, whileOut: { c: true, d: false }, released: { c: true, d: false } },
+        });
+    });
+
+    test("dragging a group header out after columnDefs changed the group's children judges the columns it holds now: hide icon only when one can be hidden", async () => {
+        const hides = { hideIcon: true, notAllowed: false };
+        const notAllowed = { hideIcon: false, notAllowed: true };
+        const rowData = [{ c: 3, d: 4, e: 5 }];
+        const group = (children: { field: string; lockVisible?: boolean }[]) => ({
+            headerName: 'G',
+            groupId: 'G',
+            children: children.map((child) => ({ ...child, width: 100 })),
+        });
+        const groupHeader = '.ag-header-group-cell-with-group';
+
+        const unlockedGainedApi = await gridsManager.createGridAndWait('unlockedGained', {
+            columnDefs: [
+                group([
+                    { field: 'c', lockVisible: true },
+                    { field: 'd', lockVisible: true },
+                ]),
+            ],
+            rowData,
+        });
+        unlockedGainedApi.setGridOption('columnDefs', [group([{ field: 'c', lockVisible: true }, { field: 'e' }])]);
+        await waitFor(() => expect(unlockedGainedApi.getAllGridColumns().map((c) => c.getColId())).toEqual(['c', 'e']));
+        const unlockedGained = await dragOutOfGrid(unlockedGainedApi, groupHeader, ['c', 'e']);
+        gridsManager.reset();
+
+        const lockedGainedApi = await gridsManager.createGridAndWait('lockedGained', {
+            columnDefs: [group([{ field: 'c', lockVisible: true }, { field: 'd' }])],
+            rowData,
+        });
+        lockedGainedApi.setGridOption('columnDefs', [
+            group([
+                { field: 'c', lockVisible: true },
+                { field: 'e', lockVisible: true },
+            ]),
+        ]);
+        await waitFor(() => expect(lockedGainedApi.getAllGridColumns().map((c) => c.getColId())).toEqual(['c', 'e']));
+        const lockedGained = await dragOutOfGrid(lockedGainedApi, groupHeader, ['c', 'e']);
+
+        expect({ unlockedGained, lockedGained }).toEqual({
+            unlockedGained: {
+                ghostIcon: hides,
+                whileOut: { c: true, e: false },
+                released: { c: true, e: false },
+            },
+            lockedGained: {
+                ghostIcon: notAllowed,
+                whileOut: { c: true, e: true },
+                released: { c: true, e: true },
+            },
         });
     });
 });
