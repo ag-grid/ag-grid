@@ -35,6 +35,11 @@ describe('ThemeImpl chart theme', () => {
         expect(modal._getChartTheme('light')).toMatchObject({ explicit: 'ag-vivid', explicitAllModes: true });
     });
 
+    it('treats a mode-less withChartTheme value as all-modes when no theme mode is active', () => {
+        const resolution = theme.withChartTheme('ag-vivid').withPart(variableScheme)._getChartTheme('$default');
+        expect(resolution).toMatchObject({ explicit: 'ag-vivid', explicitAllModes: true });
+    });
+
     it('clears mode-specific values when a later withChartTheme call has no mode', () => {
         const resolution = theme
             .withChartTheme('ag-material', 'dark')

@@ -84,6 +84,11 @@ describe('integrated charts default theme from the grid theme', () => {
         expect(themeName(api)).toBe('ag-vivid-dark');
     });
 
+    test('a withChartTheme stock theme follows a dark colour scheme when no theme mode is set', async () => {
+        const api = await createChart({ theme: themeQuartz.withPart(colorSchemeDark).withChartTheme('ag-vivid') });
+        expect(themeName(api)).toBe('ag-vivid-dark');
+    });
+
     test('a chart theme object is recorded under a synthetic name without a warning', async () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
         const api = await createChart({
@@ -104,6 +109,19 @@ describe('integrated charts default theme from the grid theme', () => {
 
         await waitFor(() => expect(renderedBaseTheme(api)).toBe('ag-default-dark'));
         expect(themeName(api)).toBe('ag-default-dark');
+    });
+
+    test('replacing the grid theme chart theme object re-renders the chart with the new palette', async () => {
+        const withPalette = (fill: string) =>
+            themeQuartz.withChartTheme({ baseTheme: 'ag-vivid', palette: { fills: [fill], strokes: ['blue'] } });
+        const api = await createChart({ theme: withPalette('red') });
+        const renderedFills = () =>
+            (api.getChartRef(api.getChartModels()![0].chartId)!.chart.getOptions().theme as any).palette?.fills;
+        expect(renderedFills()).toEqual(['red']);
+
+        api.setGridOption('theme', withPalette('green'));
+
+        await waitFor(() => expect(renderedFills()).toEqual(['green']));
     });
 
     test('a picked stock theme maps to its dark variant when the grid theme turns dark', async () => {

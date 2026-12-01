@@ -96,7 +96,8 @@ export class ThemeImpl implements _ThemeHooks {
         const explicitForMode = explicit[mode];
         return {
             explicit: explicitForMode ?? explicit[defaultModeName],
-            explicitAllModes: explicitForMode === undefined,
+            // With no active mode the lookup hits the mode-less value itself
+            explicitAllModes: explicitForMode === undefined || mode === defaultModeName,
             scheme: scheme[mode] ?? scheme[defaultModeName],
         };
     }

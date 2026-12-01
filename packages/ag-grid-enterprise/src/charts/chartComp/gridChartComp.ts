@@ -116,6 +116,8 @@ export class GridChartComp extends Component {
 
     private readonly params: GridChartParams;
     private availableChartThemes: string[];
+    /** The chart theme set by `withChartTheme` on the grid theme when `availableChartThemes` was read. */
+    private explicitGridChartTheme: unknown;
 
     // function to clean up the 'color-scheme-change' event listener
     private readonly onDestroyColorSchemeChangeListener: () => void;
@@ -558,6 +560,7 @@ export class GridChartComp extends Component {
         }
 
         this.availableChartThemes = availableChartThemes;
+        this.explicitGridChartTheme = this.getExplicitGridChartTheme();
         return resolveChartThemeName(this.params.chartThemeName, availableChartThemes);
     }
 
@@ -588,7 +591,12 @@ export class GridChartComp extends Component {
     private onGridThemeChanged(): void {
         const { chartController, availableChartThemes: previousChartThemes } = this;
         const availableChartThemes = this.getChartThemes();
-        if (_areEqual(availableChartThemes, previousChartThemes)) {
+        const explicitGridChartTheme = this.getExplicitGridChartTheme();
+        // Chart theme objects with the same base theme share a name, so compare the carried value too
+        if (
+            _areEqual(availableChartThemes, previousChartThemes) &&
+            explicitGridChartTheme === this.explicitGridChartTheme
+        ) {
             return;
         }
         const previousThemeName = resolveChartThemeName(chartController.getChartThemeName(), previousChartThemes);
@@ -597,8 +605,13 @@ export class GridChartComp extends Component {
                 ? availableChartThemes[0]
                 : resolveChartThemeName(previousThemeName, availableChartThemes);
         this.availableChartThemes = availableChartThemes;
+        this.explicitGridChartTheme = explicitGridChartTheme;
         chartController.setChartThemeName(themeName);
         chartController.raiseChartApiUpdateEvent();
+    }
+
+    private getExplicitGridChartTheme(): unknown {
+        return this.beans.environment.getThemeChartTheme()?.explicit;
     }
 
     private reactivePropertyUpdate(): void {
