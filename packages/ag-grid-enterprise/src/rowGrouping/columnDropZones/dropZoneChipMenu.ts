@@ -248,7 +248,7 @@ function isZoneDisplayed(beans: BeanCollection, target: TDropZone): boolean {
     const isInColumnsToolPanel =
         !!sideBar?.isDisplayed() &&
         !!sideBar.getDef()?.toolPanels?.some((def) => {
-            if (typeof def === 'string' || def.toolPanel !== 'agColumnsToolPanel') {
+            if (typeof def === 'string' || def.toolPanel !== 'agColumnsToolPanel' || !sideBar.hasToolPanel(def.id)) {
                 return false;
             }
             // Before the panel first opens, its sections are those its params don't suppress.

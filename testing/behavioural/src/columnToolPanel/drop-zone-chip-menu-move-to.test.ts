@@ -1,9 +1,9 @@
 import { findByRole, fireEvent, getByRole, waitFor } from '@testing-library/dom';
 import userEvent from '@testing-library/user-event';
-import { TestGridsManager } from 'ag-test-utils';
+import { ALL_SEVERITIES, TestGridsManager } from 'ag-test-utils';
 
-import type { GridApi, GridOptions } from 'ag-grid-community';
-import { getGridElement } from 'ag-grid-community';
+import type { GridApi, GridOptions, ToolPanelDef } from 'ag-grid-community';
+import { enableDevValidations, getGridElement } from 'ag-grid-community';
 import {
     ColumnsToolPanelModule,
     PivotModule,
@@ -207,6 +207,33 @@ describe('toolbar Row Groups chip menu', () => {
 
 describe('drop zone chip menu Move to only targets a shown section', () => {
     const { create } = setupDropZoneMoveMenuSuite([ToolbarModule]);
+    test('a Columns Tool Panel the side bar could not create shows no section and logs no warning on open', async () => {
+        // The skipped definition's own warning #212 is expected; any warning on open would throw.
+        enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [212] });
+        const consoleWarn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        try {
+            // A definition without an id is skipped, as is one whose module is missing.
+            const toolPanelWithoutId = { toolPanel: 'agColumnsToolPanel', labelDefault: 'Columns' } as ToolPanelDef;
+            // A created panel keeps the side bar displayed.
+            const otherToolPanel: ToolPanelDef = {
+                id: 'other',
+                labelDefault: 'Other',
+                labelKey: 'other',
+                iconKey: 'filtersToolPanel',
+                toolPanel: class {
+                    public getGui = () => document.createElement('div');
+                    public refresh = () => true;
+                },
+            };
+            const api = await create('rowGroup', { sideBar: { toolPanels: [toolPanelWithoutId, otherToolPanel] } });
+            consoleWarn.mockClear();
+            expect(menuEntries(await open(api, 'rowGroup', true))).not.toContain('Move to Values');
+            expect(consoleWarn).not.toHaveBeenCalled();
+        } finally {
+            vi.restoreAllMocks();
+            enableDevValidations({ throwOn: ALL_SEVERITIES });
+        }
+    });
 
     const columnsToolPanel = (toolPanelParams: Record<string, boolean>): GridOptions['sideBar'] => ({
         toolPanels: [
