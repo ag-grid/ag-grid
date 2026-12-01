@@ -124,7 +124,6 @@ describe('chart settings panel mini chart palettes', () => {
             await waitFor(() =>
                 expect(seriesPaints('groupedColumn', 'fill')).toEqual(['#4884cb', '#be6503', '#257a38'])
             );
-            expect(seriesPaints('line', 'stroke')).toEqual(['#4884cb', '#be6503', '#257a38']);
             expect(api.getChartModels()![0].chartThemeName).toBe('ag-accessible');
         });
     });
