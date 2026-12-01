@@ -20,7 +20,7 @@ import { BeanStub } from 'ag-grid-community';
 
 import type { AgChartsExports } from '../agChartsExports';
 import type { ChartProxy, FieldDefinition, UpdateParams } from './chartProxies/chartProxy';
-import { isStockTheme } from './chartProxies/chartTheme';
+import { getAvailableChartThemes, isStockTheme } from './chartProxies/chartTheme';
 import type { ChartDataModel, ChartModelParams, ColState } from './model/chartDataModel';
 import { DEFAULT_CHART_CATEGORY } from './model/chartDataModel';
 import { getGroupCol } from './services/chartColumnService';
@@ -32,8 +32,6 @@ import {
     getSeriesType,
     supportsInvertedCategorySeries,
 } from './utils/seriesTypeMapper';
-
-export const DEFAULT_THEMES = ['ag-default', 'ag-material', 'ag-sheets', 'ag-polychroma', 'ag-vivid'];
 
 type ChartControllerEvent =
     | 'chartUpdated'
@@ -422,7 +420,7 @@ export class ChartController extends BeanStub<ChartControllerEvent> {
     }
 
     public getThemeNames(): string[] {
-        return this.gos.get('chartThemes') ?? DEFAULT_THEMES;
+        return getAvailableChartThemes(this.beans);
     }
 
     public getPalettes(): AgChartThemePalette[] {

@@ -99,7 +99,7 @@ export {
 export { _isStaticCssTheme } from './theming/staticCssThemeTypes';
 export type { StaticCssThemePart } from './theming/staticCssThemeTypes';
 export { _setStyleInjectionEnabledForTesting } from './theming/inject';
-export { PartImpl } from './theming/partImpl';
+export { _withPartChartThemes, PartImpl } from './theming/partImpl';
 export { defaultFontFamily, defaultLightColorSchemeParams, sharedDefaults } from './theming/shared/shared-css';
 export type { SharedThemeParams } from './theming/shared/shared-css';
 export {
@@ -110,6 +110,7 @@ export {
 } from './theming/styledRoot';
 export type { _ThemeHooks } from './theming/themeHooks';
 export { _asThemeImpl, createSharedTheme, ThemeImpl } from './theming/themeImpl';
+export type { _ThemeChartThemeResolution } from './theming/themeImpl';
 export type { ThemeLogger } from './theming/themeLogger';
 export {
     colorValueToCss,

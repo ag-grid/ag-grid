@@ -33,12 +33,13 @@ import { Component, _addGridCommonParams, _focusGridInnerElement, _mergeDeep } f
 import { Dialog } from '../../widgets/dialog';
 import type { AgChartsExports } from '../agChartsExports';
 import type { CrossFilteringContext } from '../chartService';
-import { ChartController, DEFAULT_THEMES } from './chartController';
+import { ChartController } from './chartController';
 import { AreaChartProxy } from './chartProxies/cartesian/areaChartProxy';
 import { BarChartProxy } from './chartProxies/cartesian/barChartProxy';
 import { LineChartProxy } from './chartProxies/cartesian/lineChartProxy';
 import { ScatterChartProxy } from './chartProxies/cartesian/scatterChartProxy';
 import type { ChartProxy, ChartProxyParams } from './chartProxies/chartProxy';
+import { getAvailableChartThemes, getGridThemeChartTheme, resolveChartThemeName } from './chartProxies/chartTheme';
 import { ComboChartProxy } from './chartProxies/combo/comboChartProxy';
 import type { EnterpriseChartProxyFactory } from './chartProxies/enterpriseChartProxyFactory';
 import { PieChartProxy } from './chartProxies/pie/pieChartProxy';
@@ -113,6 +114,7 @@ export class GridChartComp extends Component {
     private chartEmpty: boolean;
 
     private readonly params: GridChartParams;
+    private defaultChartThemeName: string;
 
     // function to clean up the 'color-scheme-change' event listener
     private readonly onDestroyColorSchemeChangeListener: () => void;
@@ -161,6 +163,7 @@ export class GridChartComp extends Component {
             ['chartThemeOverrides', 'chartThemes'],
             this.reactivePropertyUpdate.bind(this)
         );
+        this.addDestroyFunc(this.beans.environment.onThemeChanged(this.onGridThemeChanged.bind(this)));
 
         this.update();
         this.raiseChartCreatedEvent();
@@ -191,6 +194,10 @@ export class GridChartComp extends Component {
             chartInstance,
             getChartThemeName: this.getChartThemeName.bind(this),
             getChartThemes: this.getChartThemes.bind(this),
+            getGridThemeChartTheme: () => {
+                const gridThemeChartTheme = getGridThemeChartTheme(beans);
+                return typeof gridThemeChartTheme === 'object' ? gridThemeChartTheme : undefined;
+            },
             customChartThemes: gos.get('customChartThemes'),
             styleNonce: gos.get('styleNonce'),
             getGridOptionsChartThemeOverrides: () => this.getGridOptionsChartThemeOverrides(),
@@ -543,14 +550,14 @@ export class GridChartComp extends Component {
     }
 
     private getThemeName(): string {
-        const availableChartThemes = this.gos.get('chartThemes') ?? DEFAULT_THEMES;
+        const availableChartThemes = getAvailableChartThemes(this.beans);
 
         if (availableChartThemes.length === 0) {
             throw this.beans.log.errorToThrow(254);
         }
 
-        const { chartThemeName } = this.params;
-        return availableChartThemes.includes(chartThemeName!) ? chartThemeName! : availableChartThemes[0];
+        this.defaultChartThemeName = availableChartThemes[0];
+        return resolveChartThemeName(this.params.chartThemeName, availableChartThemes);
     }
 
     private getAllKeysInObjects(objects: any[]): string[] {
@@ -577,9 +584,25 @@ export class GridChartComp extends Component {
         }
     }
 
+    private onGridThemeChanged(): void {
+        const availableChartThemes = this.getChartThemes();
+        const currentThemeName = this.chartController.getChartThemeName();
+        const defaultThemeName = availableChartThemes[0];
+        const themeName =
+            currentThemeName === this.defaultChartThemeName
+                ? defaultThemeName
+                : resolveChartThemeName(currentThemeName, availableChartThemes);
+        this.defaultChartThemeName = defaultThemeName;
+        this.updateChartTheme(themeName);
+    }
+
     private reactivePropertyUpdate(): void {
         // switch to the first theme if the current theme is unavailable
-        this.chartController.setChartThemeName(this.getThemeName(), true);
+        this.updateChartTheme(this.getThemeName());
+    }
+
+    private updateChartTheme(themeName: string): void {
+        this.chartController.setChartThemeName(themeName, true);
 
         const chartId = this.getChartId();
         const modelType = this.chartController.isCrossFilterChart() ? 'crossFilter' : this.getChartModel().modelType;

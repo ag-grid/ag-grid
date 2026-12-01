@@ -7,6 +7,7 @@ import type {
     AgMultiSeriesHighlightOptions,
 } from 'ag-charts-types';
 
+import type { BeanCollection } from 'ag-grid-community';
 import { _warnForGrid } from 'ag-grid-community';
 
 import { ALL_AXIS_TYPES } from '../utils/axisTypeMapper';
@@ -276,19 +277,13 @@ function pieAndDonutOverrides() {
 }
 
 function getSelectedTheme(chartProxyParams: ChartProxyParams): string {
-    let chartThemeName = chartProxyParams.getChartThemeName();
-    const availableThemes = chartProxyParams.getChartThemes();
-
-    if (!availableThemes.includes(chartThemeName)) {
-        chartThemeName = availableThemes[0];
-    }
-
-    return chartThemeName;
+    return resolveChartThemeName(chartProxyParams.getChartThemeName(), chartProxyParams.getChartThemes());
 }
 
 export function lookupCustomChartTheme(chartProxyParams: ChartProxyParams, name: string): AgChartTheme {
     const { customChartThemes } = chartProxyParams;
-    const customChartTheme = customChartThemes?.[name];
+    const customChartTheme =
+        name === GRID_THEME_CHART_THEME_NAME ? chartProxyParams.getGridThemeChartTheme() : customChartThemes?.[name];
 
     if (!customChartTheme) {
         _warnForGrid(chartProxyParams.gridId, 140, { name });
@@ -317,4 +312,105 @@ export function getSeriesHighlight(
         };
     }
     return highlight;
+}
+
+export const DEFAULT_THEMES = ['ag-default', 'ag-material', 'ag-sheets', 'ag-polychroma', 'ag-vivid'];
+
+/** The name the chart model records for a chart theme object set as the grid theme's default. */
+export const GRID_THEME_CHART_THEME_NAME = 'ag-grid-theme-chart-theme';
+
+const ACCESSIBLE_THEMES = new Set(['ag-accessible', 'ag-accessible-dark']);
+const DARK_SUFFIX = '-dark';
+
+type GridThemeChartTheme = string | AgChartTheme;
+
+/** The default chart theme set by the grid theme for its active mode, or undefined when it sets none. */
+export function getGridThemeChartTheme(beans: BeanCollection): GridThemeChartTheme | undefined {
+    const resolution = beans.environment.getThemeChartTheme();
+    if (!resolution) {
+        return undefined;
+    }
+    const { explicit, explicitAllModes, scheme } = resolution;
+    if (explicit === undefined) {
+        return scheme;
+    }
+    // A chart theme set for every mode follows the colour scheme into dark mode
+    return explicitAllModes && typeof scheme === 'string' && isDarkThemeName(scheme) ? toDarkTheme(explicit) : explicit;
+}
+
+/** The chart themes the user can pick from, the first being the default. */
+export function getAvailableChartThemes(beans: BeanCollection): string[] {
+    const chartThemes = beans.gos.get('chartThemes');
+    if (chartThemes) {
+        return chartThemes;
+    }
+    const gridThemeChartTheme = getGridThemeChartTheme(beans);
+    if (gridThemeChartTheme === undefined) {
+        return DEFAULT_THEMES;
+    }
+    const name = getChartThemeName(gridThemeChartTheme);
+    if (isAccessibleTheme(gridThemeChartTheme)) {
+        return [name];
+    }
+    const defaultThemes = isDarkTheme(gridThemeChartTheme)
+        ? DEFAULT_THEMES.map((themeName) => toDarkThemeName(themeName))
+        : DEFAULT_THEMES;
+    return [name, ...defaultThemes.filter((themeName) => themeName !== name)];
+}
+
+/** The available theme to use for a requested one, matching a stock theme to its light or dark variant. */
+export function resolveChartThemeName(requested: string | undefined, available: string[]): string {
+    if (requested === undefined) {
+        return available[0];
+    }
+    if (available.includes(requested)) {
+        return requested;
+    }
+    const otherVariant = requested.endsWith(DARK_SUFFIX)
+        ? requested.slice(0, -DARK_SUFFIX.length)
+        : toDarkThemeName(requested);
+    return isStockTheme(otherVariant) && available.includes(otherVariant) ? otherVariant : available[0];
+}
+
+function getChartThemeName(chartTheme: GridThemeChartTheme): string {
+    if (typeof chartTheme === 'string') {
+        return chartTheme;
+    }
+    const { baseTheme } = chartTheme;
+    const isBaseThemeOnly = typeof baseTheme === 'string' && Object.keys(chartTheme).length === 1;
+    return isBaseThemeOnly ? baseTheme : GRID_THEME_CHART_THEME_NAME;
+}
+
+function getInnermostThemeName(chartTheme: GridThemeChartTheme | undefined): string | undefined {
+    return typeof chartTheme === 'object' ? getInnermostThemeName(chartTheme.baseTheme) : chartTheme;
+}
+
+function isAccessibleTheme(chartTheme: GridThemeChartTheme): boolean {
+    const themeName = getInnermostThemeName(chartTheme);
+    return themeName != null && ACCESSIBLE_THEMES.has(themeName);
+}
+
+function isDarkTheme(chartTheme: GridThemeChartTheme): boolean {
+    return isDarkThemeName(getInnermostThemeName(chartTheme));
+}
+
+function isDarkThemeName(themeName: string | undefined): boolean {
+    return !!themeName?.endsWith(DARK_SUFFIX);
+}
+
+function toDarkThemeName(themeName: string): string {
+    const darkThemeName = themeName + DARK_SUFFIX;
+    return !isDarkThemeName(themeName) && isStockTheme(darkThemeName) ? darkThemeName : themeName;
+}
+
+function toDarkTheme(chartTheme: GridThemeChartTheme): GridThemeChartTheme {
+    if (typeof chartTheme === 'string') {
+        return toDarkThemeName(chartTheme);
+    }
+    const { baseTheme } = chartTheme;
+    if (typeof baseTheme !== 'string') {
+        return chartTheme;
+    }
+    const darkBaseTheme = toDarkThemeName(baseTheme);
+    return isStockTheme(darkBaseTheme) ? { ...chartTheme, baseTheme: darkBaseTheme } : chartTheme;
 }

@@ -1,4 +1,5 @@
 import {
+    _withPartChartThemes,
     accentMix,
     backgroundColor,
     createPart,
@@ -7,36 +8,48 @@ import {
     foregroundColor,
 } from 'ag-stack';
 
+const lightChartThemes = { $default: 'ag-default' };
+const darkChartThemes = { $default: 'ag-default-dark' };
+
 const makeColorSchemeLightTreeShakeable = () =>
-    createPart({
-        feature: 'colorScheme',
-        params: defaultLightColorSchemeParams,
-    });
+    _withPartChartThemes(
+        createPart({
+            feature: 'colorScheme',
+            params: defaultLightColorSchemeParams,
+        }),
+        lightChartThemes
+    );
 
 export const colorSchemeLight = /*#__PURE__*/ makeColorSchemeLightTreeShakeable();
 
 const makeColorSchemeLightWarmTreeShakeable = () =>
-    createPart({
-        feature: 'colorScheme',
-        params: {
-            ...defaultLightColorSchemeParams,
-            foregroundColor: '#000000de',
-            borderColor: '#60300026',
-            chromeBackgroundColor: '#60300005',
-        },
-    });
+    _withPartChartThemes(
+        createPart({
+            feature: 'colorScheme',
+            params: {
+                ...defaultLightColorSchemeParams,
+                foregroundColor: '#000000de',
+                borderColor: '#60300026',
+                chromeBackgroundColor: '#60300005',
+            },
+        }),
+        lightChartThemes
+    );
 
 export const colorSchemeLightWarm = /*#__PURE__*/ makeColorSchemeLightWarmTreeShakeable();
 
 const makeColorSchemeLightColdTreeShakeable = () =>
-    createPart({
-        feature: 'colorScheme',
-        params: {
-            ...defaultLightColorSchemeParams,
-            foregroundColor: '#000',
-            chromeBackgroundColor: '#f3f8f8',
-        },
-    });
+    _withPartChartThemes(
+        createPart({
+            feature: 'colorScheme',
+            params: {
+                ...defaultLightColorSchemeParams,
+                foregroundColor: '#000',
+                chromeBackgroundColor: '#f3f8f8',
+            },
+        }),
+        lightChartThemes
+    );
 
 export const colorSchemeLightCold = /*#__PURE__*/ makeColorSchemeLightColdTreeShakeable();
 
@@ -76,22 +89,28 @@ const darkParams = () =>
     }) as const;
 
 const makeColorSchemeDarkTreeShakeable = () =>
-    createPart({
-        feature: 'colorScheme',
-        params: darkParams(),
-    });
+    _withPartChartThemes(
+        createPart({
+            feature: 'colorScheme',
+            params: darkParams(),
+        }),
+        darkChartThemes
+    );
 
 export const colorSchemeDark = /*#__PURE__*/ makeColorSchemeDarkTreeShakeable();
 
 const makeColorSchemeDarkWarmTreeShakeable = () =>
-    createPart({
-        feature: 'colorScheme',
-        params: {
-            backgroundColor: 'hsl(29, 10%, 17%)',
-            foregroundColor: '#FFF',
-            browserColorScheme: 'dark',
-        },
-    });
+    _withPartChartThemes(
+        createPart({
+            feature: 'colorScheme',
+            params: {
+                backgroundColor: 'hsl(29, 10%, 17%)',
+                foregroundColor: '#FFF',
+                browserColorScheme: 'dark',
+            },
+        }),
+        darkChartThemes
+    );
 
 const darkBlueParams = () =>
     ({
@@ -102,22 +121,28 @@ const darkBlueParams = () =>
 export const colorSchemeDarkWarm = /*#__PURE__*/ makeColorSchemeDarkWarmTreeShakeable();
 
 const makeColorSchemeDarkBlueTreeShakeable = () =>
-    createPart({
-        feature: 'colorScheme',
-        params: darkBlueParams(),
-    });
+    _withPartChartThemes(
+        createPart({
+            feature: 'colorScheme',
+            params: darkBlueParams(),
+        }),
+        darkChartThemes
+    );
 
 export const colorSchemeDarkBlue = /*#__PURE__*/ makeColorSchemeDarkBlueTreeShakeable();
 
 const makeColorSchemeVariableTreeShakeable = () =>
-    createPart({
-        feature: 'colorScheme',
-        params: defaultLightColorSchemeParams,
-        modeParams: {
-            light: defaultLightColorSchemeParams,
-            dark: darkParams(),
-            'dark-blue': darkBlueParams(),
-        },
-    });
+    _withPartChartThemes(
+        createPart({
+            feature: 'colorScheme',
+            params: defaultLightColorSchemeParams,
+            modeParams: {
+                light: defaultLightColorSchemeParams,
+                dark: darkParams(),
+                'dark-blue': darkBlueParams(),
+            },
+        }),
+        { $default: 'ag-default', light: 'ag-default', dark: 'ag-default-dark', 'dark-blue': 'ag-default-dark' }
+    );
 
 export const colorSchemeVariable = /*#__PURE__*/ makeColorSchemeVariableTreeShakeable();

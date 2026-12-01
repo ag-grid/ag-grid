@@ -9,12 +9,14 @@ import {
     _isStyleInjectionDisabled,
     _unregisterInstanceUsingThemingAPI,
 } from '../theming/inject';
+import { defaultModeName } from '../theming/partImpl';
 import type { StaticCssTheme } from '../theming/staticCssThemeTypes';
 import { _isStaticCssTheme } from '../theming/staticCssThemeTypes';
 import { _initStyledRootFromInnerOfThreeElements } from '../theming/styledRoot';
 import type { Theme } from '../theming/theme';
 import type { _ThemeHooks } from '../theming/themeHooks';
 import { ThemeImpl, uninstallLegacyCSS } from '../theming/themeImpl';
+import type { _ThemeChartThemeResolution } from '../theming/themeImpl';
 import type { ParamType } from '../theming/themeTypeUtils';
 import { paramToVariableName } from '../theming/themeUtils';
 import { _createAgElement, _observeResize } from '../utils/dom';
@@ -185,6 +187,25 @@ export abstract class BaseEnvironment<
         };
         this.eventSvc.addListener('stylesChanged', listener);
         return () => this.eventSvc.removeListener('stylesChanged', listener);
+    }
+
+    /** The chart themes the grid theme carries for the active theme mode, or undefined for legacy and static CSS themes. */
+    public getThemeChartTheme(): _ThemeChartThemeResolution | undefined {
+        const { theme } = this;
+        return theme instanceof ThemeImpl ? theme._getChartTheme(this.getThemeMode()) : undefined;
+    }
+
+    // Matches the elements the theme mode CSS selectors read `data-ag-theme-mode` from
+    private getThemeMode(): string {
+        let element: HTMLElement | null = this.eRootDiv;
+        while (element) {
+            const mode = element.getAttribute('data-ag-theme-mode');
+            if (mode != null && element.matches('html, body, .ag-theme-mode')) {
+                return mode;
+            }
+            element = element.parentElement;
+        }
+        return defaultModeName;
     }
 
     public addGlobalCSS(css: string, debugId: string): void {
