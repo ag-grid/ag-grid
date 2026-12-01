@@ -7,6 +7,7 @@ import type {
 import {
     RefPlaceholder,
     _addManagedElementListeners,
+    _areEqual,
     _clearElement,
     _focusInto,
     _getAbsoluteHeight,
@@ -114,7 +115,7 @@ export class GridChartComp extends Component {
     private chartEmpty: boolean;
 
     private readonly params: GridChartParams;
-    private defaultChartThemeName: string;
+    private availableChartThemes: string[];
 
     // function to clean up the 'color-scheme-change' event listener
     private readonly onDestroyColorSchemeChangeListener: () => void;
@@ -556,7 +557,7 @@ export class GridChartComp extends Component {
             throw this.beans.log.errorToThrow(254);
         }
 
-        this.defaultChartThemeName = availableChartThemes[0];
+        this.availableChartThemes = availableChartThemes;
         return resolveChartThemeName(this.params.chartThemeName, availableChartThemes);
     }
 
@@ -585,15 +586,19 @@ export class GridChartComp extends Component {
     }
 
     private onGridThemeChanged(): void {
+        const { chartController, availableChartThemes: previousChartThemes } = this;
         const availableChartThemes = this.getChartThemes();
-        const currentThemeName = this.chartController.getChartThemeName();
-        const defaultThemeName = availableChartThemes[0];
+        if (_areEqual(availableChartThemes, previousChartThemes)) {
+            return;
+        }
+        const previousThemeName = resolveChartThemeName(chartController.getChartThemeName(), previousChartThemes);
         const themeName =
-            currentThemeName === this.defaultChartThemeName
-                ? defaultThemeName
-                : resolveChartThemeName(currentThemeName, availableChartThemes);
-        this.defaultChartThemeName = defaultThemeName;
-        this.updateChartTheme(themeName);
+            previousThemeName === previousChartThemes[0]
+                ? availableChartThemes[0]
+                : resolveChartThemeName(previousThemeName, availableChartThemes);
+        this.availableChartThemes = availableChartThemes;
+        chartController.setChartThemeName(themeName);
+        chartController.raiseChartApiUpdateEvent();
     }
 
     private reactivePropertyUpdate(): void {

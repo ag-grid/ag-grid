@@ -24,7 +24,7 @@ export function createAgChartTheme(
     updatedOverrides?: AgChartThemeOverrides
 ): AgChartTheme {
     const { chartOptionsToRestore, chartPaletteToRestore, chartThemeToRestore } = chartProxyParams;
-    const themeName = getSelectedTheme(chartProxyParams);
+    const themeName = chartProxyParams.getChartThemeName();
     const stockTheme = isStockTheme(themeName);
 
     const rootTheme = stockTheme
@@ -274,10 +274,6 @@ function pieAndDonutOverrides() {
             } as any,
         },
     };
-}
-
-function getSelectedTheme(chartProxyParams: ChartProxyParams): string {
-    return resolveChartThemeName(chartProxyParams.getChartThemeName(), chartProxyParams.getChartThemes());
 }
 
 export function lookupCustomChartTheme(chartProxyParams: ChartProxyParams, name: string): AgChartTheme {

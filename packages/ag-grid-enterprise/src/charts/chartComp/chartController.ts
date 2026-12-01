@@ -20,7 +20,7 @@ import { BeanStub } from 'ag-grid-community';
 
 import type { AgChartsExports } from '../agChartsExports';
 import type { ChartProxy, FieldDefinition, UpdateParams } from './chartProxies/chartProxy';
-import { getAvailableChartThemes, isStockTheme } from './chartProxies/chartTheme';
+import { getAvailableChartThemes, isStockTheme, resolveChartThemeName } from './chartProxies/chartTheme';
 import type { ChartDataModel, ChartModelParams, ColState } from './model/chartDataModel';
 import { DEFAULT_CHART_CATEGORY } from './model/chartDataModel';
 import { getGroupCol } from './services/chartColumnService';
@@ -400,7 +400,7 @@ export class ChartController extends BeanStub<ChartControllerEvent> {
     }
 
     public getChartThemeName(): string {
-        return this.model.chartThemeName;
+        return resolveChartThemeName(this.model.chartThemeName, this.getThemeNames());
     }
 
     public isPivotChart(): boolean {

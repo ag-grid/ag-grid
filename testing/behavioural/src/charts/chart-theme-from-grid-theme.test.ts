@@ -37,6 +37,14 @@ describe('integrated charts default theme from the grid theme', () => {
 
     const themeName = (api: GridApi) => api.getChartModels()![0].chartThemeName;
 
+    function renderedBaseTheme(api: GridApi): unknown {
+        let theme: unknown = api.getChartRef(api.getChartModels()![0].chartId)!.chart.getOptions().theme;
+        while (typeof theme === 'object' && theme !== null) {
+            theme = (theme as { baseTheme?: unknown }).baseTheme;
+        }
+        return theme;
+    }
+
     const accessible = () => themeQuartz.withChartTheme('ag-accessible');
 
     function navBarDisplayed(): boolean {
@@ -95,5 +103,27 @@ describe('integrated charts default theme from the grid theme', () => {
         api.setGridOption('theme', themeQuartz.withPart(colorSchemeDark));
 
         await waitFor(() => expect(themeName(api)).toBe('ag-default-dark'));
+    });
+
+    test('a picked stock theme maps to its dark variant when the grid theme turns dark', async () => {
+        const api = await createChart({ theme: themeQuartz }, 'ag-vivid');
+
+        api.setGridOption('theme', themeQuartz.withPart(colorSchemeDark));
+
+        await waitFor(() => expect(renderedBaseTheme(api)).toBe('ag-vivid-dark'));
+        expect(themeName(api)).toBe('ag-vivid-dark');
+    });
+
+    test('a light theme name passed to updateChart on a dark theme opens in the settings panel as its dark variant', async () => {
+        const api = await openSettingsPanel(gridsManager, {
+            gridOptions: { theme: themeQuartz.withPart(colorSchemeDark) },
+        });
+        const { chartId } = api.getChartModels()![0];
+
+        api.updateChart({ type: 'rangeChartUpdate', chartId, chartThemeName: 'ag-vivid' });
+        api.openChartToolPanel({ chartId, panel: 'settings' });
+
+        await waitFor(() => expect(themeName(api)).toBe('ag-vivid-dark'));
+        expect(document.querySelectorAll('.ag-chart-settings-card-item.ag-selected')).toHaveLength(1);
     });
 });
