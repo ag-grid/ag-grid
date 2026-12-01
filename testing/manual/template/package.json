@@ -1,5 +1,6 @@
 {
   "name": "ag-grid-manual-test",
+  "author": "AG Grid <info@ag-grid.com>",
   "private": true,
   "type": "module",
   "scripts": {

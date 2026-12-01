@@ -2,6 +2,7 @@
   "name": "ag-grid-module-size",
   "private": true,
   "version": "36.3.0-beta.20261201.1142",
+  "author": "AG Grid <info@ag-grid.com>",
   "scripts": {
     "dev": "vite",
     "cp-app": "cp ./src/App_Src.tsx ./src/App_AUTO.tsx",

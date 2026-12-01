@@ -2,6 +2,7 @@
   "name": "ag-grid-community",
   "version": "31.0.0",
   "description": "Advanced Data Grid / Data Table supporting Javascript / Typescript / React / Angular / Vue",
+  "author": "AG Grid <info@ag-grid.com>",
   "main": "./main.js",
   "typings": "./main.d.ts",
   "repository": {

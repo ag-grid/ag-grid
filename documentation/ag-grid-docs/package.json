@@ -1,6 +1,7 @@
 {
   "name": "ag-grid-docs",
   "description": "Documentation for AG Grid",
+  "author": "AG Grid <info@ag-grid.com>",
   "type": "module",
   "version": "36.3.0-beta.20261201.1142",
   "repository": {
