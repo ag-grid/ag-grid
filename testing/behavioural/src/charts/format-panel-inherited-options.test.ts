@@ -1,3 +1,5 @@
+import type { AgChartThemeOverrides } from 'ag-charts-types';
+
 import { setupFormatPanelSuite } from './formatPanelOptions';
 
 /**
@@ -29,6 +31,41 @@ describe('chart tool panel options - inherited values', () => {
             expect(asSliderText(value)).not.toBe('0');
             expect(shown.get(series(`whisker.${key}`))).toBe(asSliderText(value));
         }
+    });
+
+    // Each axis binds the angle select, then the auto-rotate checkbox, to the one `rotation` option.
+    const axisRotation = (axis: string) => `getCartesianAxisThemeOverridesProxy(${axis}) -> label.rotation`;
+    const AUTO_ROTATE_CHECKBOX = 1;
+    const fixedNumberAxisRotation: AgChartThemeOverrides = { bar: { axes: { number: { label: { rotation: 30 } } } } };
+
+    test('axis label rotation shows auto-rotation on a category axis and the fixed angle on a number axis', async () => {
+        const { shownEach, options } = await openFormatPanel('groupedColumn', {
+            chartThemeOverrides: fixedNumberAxisRotation,
+        });
+
+        expect(options.get(axisRotation('xAxis'))).toEqual([0, 335]);
+        expect(shownEach.get(axisRotation('xAxis'))).toEqual([0, true]);
+        expect(options.get(axisRotation('yAxis'))).toBe(30);
+        expect(shownEach.get(axisRotation('yAxis'))).toEqual([30, false]);
+    });
+
+    test('auto-rotate switches a fixed angle to a rotation list and back', async () => {
+        const yRotation = axisRotation('yAxis');
+        const written: unknown[] = [];
+        const { rejected } = await openFormatPanel('groupedColumn', {
+            chartThemeOverrides: fixedNumberAxisRotation,
+            interact: async ({ change, read, refreshChart }) => {
+                await change(yRotation, AUTO_ROTATE_CHECKBOX, true);
+                // Refreshing the panels from the chart must not write the hidden angle back over the list.
+                await refreshChart();
+                written.push(read(yRotation));
+                await change(yRotation, AUTO_ROTATE_CHECKBOX, false);
+                written.push(read(yRotation));
+            },
+        });
+
+        expect(written).toEqual([[0, 335], 30]);
+        expect(rejected).toEqual([]);
     });
 
     test.each(['funnel', 'coneFunnel'] as const)(

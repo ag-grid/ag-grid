@@ -14,7 +14,7 @@ import type {
 } from 'ag-grid-community';
 import { AgAbstractLabel, AgInputNumberFieldSelector } from 'ag-grid-community';
 
-interface AgAngleSelectParams extends AgLabelParams {
+export interface AgAngleSelectParams extends AgLabelParams {
     value?: number;
     onValueChange?: (value: number) => void;
 }

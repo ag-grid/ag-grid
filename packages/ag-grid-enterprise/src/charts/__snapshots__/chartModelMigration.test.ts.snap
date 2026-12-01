@@ -1279,7 +1279,6 @@ exports[`chartModelMigration > upgradeChartModel > should upgrade 24.0.0 success
             },
           ],
           "label": {
-            "autoRotate": true,
             "color": "rgb(87, 87, 87)",
             "fontFamily": "Verdana, sans-serif",
             "fontSize": 12,
@@ -1507,7 +1506,6 @@ exports[`chartModelMigration > upgradeChartModel > should upgrade 25.0.0 success
             },
           ],
           "label": {
-            "autoRotate": true,
             "color": "rgb(87, 87, 87)",
             "fontFamily": "Verdana, sans-serif",
             "fontSize": 12,
@@ -1759,7 +1757,6 @@ exports[`chartModelMigration > upgradeChartModel > should upgrade 25.0.0-line su
             },
           ],
           "label": {
-            "autoRotate": true,
             "color": "rgb(87, 87, 87)",
             "fontFamily": "Verdana, sans-serif",
             "fontSize": 12,
@@ -2003,7 +2000,6 @@ exports[`chartModelMigration > upgradeChartModel > should upgrade 26.0.0 success
             },
           ],
           "label": {
-            "autoRotate": true,
             "color": "rgb(87, 87, 87)",
             "fontFamily": "Verdana, sans-serif",
             "fontSize": 12,
@@ -2468,7 +2464,6 @@ exports[`chartModelMigration > upgradeChartModel > should upgrade 26.1.0 success
             },
           ],
           "label": {
-            "autoRotate": true,
             "color": "rgb(87, 87, 87)",
             "fontFamily": "Verdana, sans-serif",
             "fontSize": 12,
@@ -2720,7 +2715,6 @@ exports[`chartModelMigration > upgradeChartModel > should upgrade 26.2.0 success
             },
           ],
           "label": {
-            "autoRotate": true,
             "color": "rgb(87, 87, 87)",
             "fontFamily": "Verdana, sans-serif",
             "fontSize": 12,
@@ -3088,7 +3082,6 @@ exports[`chartModelMigration > upgradeChartModel > should upgrade 27.0.0 success
             },
           ],
           "label": {
-            "autoRotate": true,
             "color": "rgb(87, 87, 87)",
             "fontFamily": "Verdana, sans-serif",
             "fontSize": 12,
@@ -3453,10 +3446,13 @@ exports[`chartModelMigration > upgradeChartModel > should upgrade 28.0.0 success
             },
           ],
           "label": {
-            "autoRotate": true,
             "color": "rgb(87, 87, 87)",
             "fontFamily": "Verdana, sans-serif",
             "fontSize": 12,
+            "rotation": [
+              0,
+              335,
+            ],
             "spacing": 5,
           },
           "left": {},
@@ -3493,10 +3489,10 @@ exports[`chartModelMigration > upgradeChartModel > should upgrade 28.0.0 success
             },
           ],
           "label": {
-            "autoRotate": false,
             "color": "rgb(87, 87, 87)",
             "fontFamily": "Verdana, sans-serif",
             "fontSize": 12,
+            "rotation": 0,
             "spacing": 5,
           },
           "left": {},
@@ -3534,10 +3530,10 @@ exports[`chartModelMigration > upgradeChartModel > should upgrade 28.0.0 success
             },
           ],
           "label": {
-            "autoRotate": false,
             "color": "rgb(87, 87, 87)",
             "fontFamily": "Verdana, sans-serif",
             "fontSize": 12,
+            "rotation": 0,
             "spacing": 5,
           },
           "left": {},
@@ -3574,10 +3570,10 @@ exports[`chartModelMigration > upgradeChartModel > should upgrade 28.0.0 success
             },
           ],
           "label": {
-            "autoRotate": false,
             "color": "rgb(87, 87, 87)",
             "fontFamily": "Verdana, sans-serif",
             "fontSize": 12,
+            "rotation": 0,
             "spacing": 5,
           },
           "left": {},
@@ -3614,10 +3610,10 @@ exports[`chartModelMigration > upgradeChartModel > should upgrade 28.0.0 success
             },
           ],
           "label": {
-            "autoRotate": false,
             "color": "rgb(87, 87, 87)",
             "fontFamily": "Verdana, sans-serif",
             "fontSize": 12,
+            "rotation": 0,
             "spacing": 5,
           },
           "left": {},
