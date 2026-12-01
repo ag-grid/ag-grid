@@ -1,6 +1,6 @@
 import { waitFor } from '@testing-library/dom';
 
-import type { GridApi } from 'ag-grid-community';
+import type { GridApi, GridOptions } from 'ag-grid-community';
 
 import { openSettingsPanel, setupMiniChartsSuite } from './settingsPanelMiniCharts';
 
@@ -10,7 +10,7 @@ import { openSettingsPanel, setupMiniChartsSuite } from './settingsPanelMiniChar
  */
 describe('chart format panel after a theme change', () => {
     const gridsManager = setupMiniChartsSuite();
-    const toolPanels = { chartToolPanelsDef: { panels: ['settings', 'format'] } } as const;
+    const toolPanels: GridOptions = { chartToolPanelsDef: { panels: ['settings', 'format'] } };
 
     /** The value every font size control in the format panel shows, in panel order. */
     function formatPanelFontSizes(): string[] {
