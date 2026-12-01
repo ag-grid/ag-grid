@@ -277,11 +277,11 @@ export class HeaderGroupCellCtrl extends AbstractHeaderCellCtrl<
         this.refreshLeafFeatures();
     }
 
-    /** Hides the cell from assistive technology while the row draws it above no column. */
     public getDisplayName(): string | null {
         return this.displayName;
     }
 
+    /** Hides the cell from assistive technology while the row draws it above no column. */
     public setHiddenFromAt(hidden: boolean): void {
         if (hidden !== this.hiddenFromAt) {
             this.hiddenFromAt = hidden;

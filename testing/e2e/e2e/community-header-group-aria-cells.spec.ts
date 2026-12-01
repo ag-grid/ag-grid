@@ -32,7 +32,6 @@ test.beforeEach(async ({ page }) => {
 const measureAlignment = (page: Page) =>
     page.evaluate(() => {
         const viewport = document.querySelector('.ag-grid-viewport')!;
-        const left = (selector: string) => document.querySelector(selector)!.getBoundingClientRect().left;
         const offsets = Array.from(document.querySelectorAll('.ag-header-row-column .ag-header-cell[col-id]'))
             .map((header) => {
                 const colId = header.getAttribute('col-id');

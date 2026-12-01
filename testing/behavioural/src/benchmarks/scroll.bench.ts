@@ -24,11 +24,11 @@ const buildGroupedCols = (blocks: number): (ColDef | ColGroupDef)[] => {
     const cols: (ColDef | ColGroupDef)[] = [];
     let next = 0;
     const leaves = (count: number): ColDef[] => {
-        const leaves: ColDef[] = [];
+        const result: ColDef[] = [];
         for (let i = 0; i < count; ++i, ++next) {
-            leaves.push({ colId: `c${next}`, field: `c${next}`, width: 120 });
+            result.push({ colId: `c${next}`, field: `c${next}`, width: 120 });
         }
-        return leaves;
+        return result;
     };
     for (let b = 0; b < blocks; ++b) {
         cols.push(...leaves(1));
