@@ -50,7 +50,7 @@ Grid tooltips now default to target anchoring, `top-start` placement, and an arr
 const gridOptions = {
     tooltipAnchor: 'pointer',
     tooltipPosition: 'bottom-start',
-    tooltipOffset: 6,
+    tooltipOffset: { vertical: 6, horizontal: 0 },
     theme: themeQuartz.withParams({ tooltipArrowSize: 0 }),
 };
 ```
@@ -61,12 +61,6 @@ This does not reproduce the exact previous appearance. Focus and built-in contro
 
 ### Tooltips
 
-- `tooltipShowMode` now defaults to `'auto'`: grid-rendered cells, headers, Set Filter items, tool panel labels and drop-zone pills show automatic tooltips when truncated. Configured content appears when truncated or different from the default tooltip value (`valueFormatted` when available, otherwise `value` for cells). This also applies to native browser titles.
-- Explicit `'standard'` and `'whenTruncated'` still require configured tooltip content: `'standard'` shows it without truncation checks, and `'whenTruncated'` requires truncation. The new `'whenDifferent'` mode also requires configured content, showing it only when it differs from the default tooltip value. Callbacks returning no content suppress the tooltip in every mode.
-- Set Filter `showTooltips` now defaults to unset, following `tooltipShowMode`. Set it to `false` to disable item previews, or `true` to configure them explicitly.
-- Custom renderers receive no automatic text tooltip. In `'auto'` mode, configured content matching the default tooltip value needs a truncation check through `setTooltip(value, shouldDisplay)`. The callback overrides the mode's display check. Explicit `'whenTruncated'` preserves the custom-renderer fallback when truncation cannot be measured. Remove `headerTooltip` if your custom header already manages its own tooltip.
-- Automatic text tooltips use the same component selection as configured tooltips at each location, including column/group custom components where supported. `builtInTooltipComponent` and `suppressBuiltInTooltips` only apply to control hints; `IBuiltInTooltipParams.control` is required. Ordinary `ITooltipParams` no longer includes `control`.
-- Built-in control tooltips are enabled by default with `TooltipModule`, replacing managed controls' native `title` hints. They always support hover and immediate keyboard focus, regardless of `tooltipTrigger` or `tooltipShowDelay`, and remain target-anchored. Set `suppressBuiltInTooltips: true` to hide them or use `builtInTooltipComponent` for custom rendering. See [Built-in Control Tooltips](./tooltips-built-in/).
 - `tooltipTrigger: 'focus'` now uses the same show-delay rules as hover for ordinary tooltips. Set `tooltipShowDelay: 0` for immediate display, except for filter Apply-button validation and Advanced Filter validation tooltips, which override it with 1 second. Pointer switching uses `tooltipSwitchShowDelay` instead (200 ms by default). Screen-reader descriptions remain available immediately on focus.
 - Tooltips no longer hide after 10 seconds by default. Set `tooltipHideDelay: 10000` to restore the timeout.
 - All tooltips now accept the pointer and remain open while hovered. `tooltipInteraction` is only needed for focusable custom content; use `true` or a callback to select individual sources.
@@ -78,12 +72,21 @@ This does not reproduce the exact previous appearance. Focus and built-in contro
 
 - Restoring column filters, the Advanced Filter or a toolbar-managed Quick Filter from `initialState` now fires `filterChanged` with `source: 'gridInitializing'`, instead of `'columnFilter'`, `'advancedFilter'` or `'quickFilter'`. Restoring with `api.setState()` still reports `'api'`. See [Grid State](./grid-state/).
 - With `caseSensitive: true`, the Set Filter Mini Filter search now ignores case. Values that differ only by case are still filtered separately, and listed separately except in a Tree List. Set `miniFilterCaseSensitive: true` to restore the case-sensitive search. See [Enabling Case-Sensitive Searches](./filter-set-mini-filter/#enabling-case-sensitive-searches).
+- Typing in the Advanced Filter Builder dropdowns now moves to the first value that starts with the typed text, instead of the closest fuzzy match.
 
 ### Column Headers
 
 - `headerClass` classes are now also added to the column's floating filter cell, and the `headerClass` callback receives `params.floatingFilter` (`true` for floating filter cells, `false` for column and column group header cells). To keep header-only styling, return classes only when `params.floatingFilter` is `false`, or narrow selectors with `.ag-header-cell:not(.ag-floating-filter)`.
 - A `headerClass` callback is now also called for every floating filter cell (every column has one when any column has a floating filter), including on pin and column definition changes, so callbacks with side effects run more often. See [Column Headers Styling](./column-headers-styling/#header-class).
 - In a multi-column sort, the sort index now shows on the far side of the sort icon from the header text, for example `Athlete ↑ 1`, where v36 showed `Athlete 1 ↑`. Right-aligned headers are unchanged. Set its colour with the `headerSortIndexTextColor` [theme parameter](./theming-parameters/). Custom header templates copied from the previous [Default Template](./column-headers-components/#default-template) keep the old order; move `eSortOrder` after the sort icons to match.
+
+### Cell Editing
+
+- When `allowTyping` is not enabled and no `searchType` is set, typing in the [Rich Select Cell Editor](./provided-cell-editors-rich-select-customisation/#search-values) now moves to the first value that starts with the typed text, instead of the closest fuzzy match. To keep the previous behaviour, set `searchType: 'fuzzy'` in `cellEditorParams`.
+
+### Keyboard Interaction
+
+- {% kbd "␣ Space" /%} now selects, toggles and expands when released rather than when pressed, as native checkboxes and buttons do, so holding it no longer repeats the action. Tests that simulate {% kbd "␣ Space" /%} with only a `keydown` event must also dispatch `keyup`.
 
 ### Validation
 
@@ -94,11 +97,21 @@ This does not reproduce the exact previous appearance. Focus and built-in contro
 
 - The Aggregation Panel (`agAggregationComponent`) no longer converts string values to numbers. String values are still included in `count`, but numeric-looking strings such as `'1001'` no longer contribute to `sum`, `min`, `max` or `avg`. To aggregate numbers supplied as strings, convert them to numbers in the row data or with a [Value Getter](./value-getters/). See [Status Bar Configuration](./status-bar/#configuration).
 
+### Row Styling
+
+- Row elements now always fill the full width of the grid, even if columns don't fill the full width. This covers row borders, odd-row backgrounds, hover and selection highlights, and styles from `rowStyle`, `getRowStyle`, `rowClass` and `rowClassRules`. Cell styles and column borders still stop at the last column.
+- The row border is now drawn on `.ag-row`, not on the `.ag-grid-pinned-left-cells`, `.ag-grid-scrolling-cells` and `.ag-grid-pinned-right-cells` elements inside it. Move any CSS that changes or removes row borders on those elements to `.ag-row`. A `border-bottom` set on `.ag-row`, for example through `rowStyle`, now replaces the theme's row border instead of adding a second border.
+- `.ag-grid-scrolling-cells` now grows to fill the width between the pinned columns, so it can be wider than its columns.
+
 ### Column Drop Zones
 
 - The `defaultItems` passed to `getColumnDropZoneMenuItems` now include sort, Move to and Remove Field items as well as the move items, so apps that return `defaultItems` as they are get the new items. To restore the previous menu, filter `defaultItems` to the `moveUp`, `moveDown`, `moveLeft`, `moveRight` and `separator` tokens. See [Drop Zone Menus](./tool-panel-columns-customising/#drop-zone-menus).
 - Move Up and Move Down (Move Left and Move Right in horizontal panels) are now always shown, and are disabled when the pill cannot move, where previously they were left out for pills that could not move. To hide them, filter them out of `defaultItems`.
 - Pills under `functionsReadOnly`, and pills of locked group columns (`groupLockGroupColumns`), now open a menu with sort items, and disabled Move and Remove Field items, where previously no menu opened. To restore this, return `[]` from `getColumnDropZoneMenuItems` for those pills.
+- Clicking a Values pill, or pressing {% kbd "↵ Enter" /%} on it, now toggles the column's sort, as it does for Row Groups and Column Labels pills, instead of opening the aggregation function picker. Values pills in pivot mode do not sort. To change the aggregation function, use the **Value Aggregation** item of the pill's menu, which also respects the Apply button of the Columns Tool Panel. The `'aggFuncSelect'` `postProcessPopup` type is no longer emitted, and the `.ag-select-agg-func-*` CSS classes are removed.
+- The remove (X) button is removed from drop zone pills. To remove a column, use the pill menu's **Remove Field** item or press {% kbd "Delete" /%} on the focused pill. `.ag-column-drop-cell-button` no longer appears in drop zones, but is still used by integrated chart pills, as is `agTestIdFor.columnDropCellCancelButton`.
+- Each drop zone pill now shows a menu button, using the same icon as the column header menu button (`menuAlt`, or `menu` when `columnMenu: 'legacy'`), with the tooltip "Open column menu". Clicking it opens the pill menu, as does {% kbd "⌥ Alt" /%}+{% kbd "↓" /%} on a focused pill. It never sorts. The button is shown even when `getColumnDropZoneMenuItems` returns `[]`, in which case it opens nothing. Use `agTestIdFor.columnDropCellMenuButton(source, area, label)` to find it, and `.ag-column-drop-cell-menu-button` to style it. See [Drop Zone Menus](./tool-panel-columns-customising/#drop-zone-menus).
+- Screen readers now announce what a pill supports, such as "Press ENTER to sort, press ALT+DOWN to open menu, press DELETE to remove", using the new locale keys `ariaDropZoneColumnSortInstruction`, `ariaDropZoneColumnMenuInstruction`, `ariaDropZoneColumnRemoveInstruction` and `ariaDropZoneColumnInstructionSeparator`. Custom `ariaDropZoneColumnValueItemDescription`, `ariaDropZoneColumnGroupItemDescription` and `ariaDropZoneColumnComponentDescription` text is no longer used by drop zone pills (integrated chart pills still use `ariaDropZoneColumnComponentDescription`). Column Labels pills now announce their sort direction.
 
 ### Server-Side Row Model
 
@@ -119,18 +132,8 @@ The following deprecated APIs have now been removed.
 
 {% expandingSection headerText="Removed Deprecated APIs" %}
 
-### Grid API
-
-- `getInfiniteRowCount()` - removed, use `getDisplayedRowCount()` instead.
-
 ### Grid Options
 
-- `groupRemoveSingleChildren` - removed, use `groupHideParentOfSingleChild: true` instead.
-- `groupRemoveLowestSingleChildren` - removed, use `groupHideParentOfSingleChild: 'leafGroupsOnly'` instead.
-- `suppressRowGroupHidesColumns` - removed, use `suppressGroupChangesColumnVisibility: 'suppressHideOnGroup'` instead.
-- `suppressMakeColumnVisibleAfterUnGroup` - removed, use `suppressGroupChangesColumnVisibility: 'suppressShowOnUngroup'` instead.
-- `sortingOrder` - removed, use `defaultColDef.sortingOrder` instead.
-- `unSortIcon` - removed, use `defaultColDef.unSortIcon` instead.
 - `suppressPropertyNamesCheck` - removed, put custom data in `context` instead.
 - `suppressBrowserResizeObserver` - removed, it had no effect as the grid always uses the browser's `ResizeObserver`.
 
@@ -200,33 +203,6 @@ In the Server-Side Row Model only `firstChild` was ever set, and it has no direc
 
 - Row node events `firstChildChanged`, `lastChildChanged` and `childIndexChanged` - removed. With the Client-Side Row Model, listen to the grid's `modelUpdated` event and read `rowNode.parent.childrenAfterSort` instead. The Server-Side Row Model only ever dispatched `firstChildChanged`; listen to the `modelUpdated` event instead.
 
-### Modules
-
-- `GridChartsModule` - removed, please use `IntegratedChartsModule` instead.
-- `ModuleRegistry.register(module)` - removed, use `ModuleRegistry.registerModules([module])` instead.
-
-### Icons
-
-The following icon keys have been removed. Setting them in the `icons` grid option or `colDef.icons` now has no effect.
-
-- `smallDown` - removed, use:
-    - `advancedFilterBuilderSelectOpen` for Advanced Filter Builder dropdown.
-    - `selectOpen` for Select cell editor and dropdowns (e.g., Integrated Charts menu).
-    - `richSelectOpen` for Rich Select cell editor.
-- `smallLeft` - removed, use:
-    - `panelDelimiterRtl` for Row Group Panel / Pivot Panel.
-    - `subMenuOpenRtl` for sub-menus.
-- `smallRight` - removed, use:
-    - `panelDelimiter` for Row Group Panel / Pivot Panel.
-    - `subMenuOpen` for sub-menus.
-- `smallUp` - removed, please use the icon CSS name `small-up` instead.
-- `colorPicker` - removed, please use the icon CSS name `color-picker` instead.
-- `checkboxChecked` - removed, please use the icon CSS name `checkbox-checked` instead.
-- `checkboxIndeterminate` - removed, please use the icon CSS name `checkbox-indeterminate` instead.
-- `checkboxUnchecked` - removed, please use the icon CSS name `checkbox-unchecked` instead.
-- `radioButtonOn` - removed, please use the icon CSS name `radio-button-on` instead.
-- `radioButtonOff` - removed, please use the icon CSS name `radio-button-off` instead.
-
 {% if isFramework("react") %}
 
 ### Framework
@@ -239,6 +215,17 @@ The following icon keys have been removed. Setting them in the `icons` grid opti
 {% /expandingSection %}
 
 ## Deprecations
+
+### Themes
+
+Legacy themes, which use `theme: 'legacy'` and the CSS files in `ag-grid-community/styles`, have been deprecated since v33 and will be removed in a future major version. With [Development Validation](./dev-validation/) enabled, setting `theme: 'legacy'` now logs a deprecation warning.
+
+To upgrade, use one of:
+
+- A Theming API theme such as `themeQuartz`. See [Migrating to the Theming API](./theming-migration/).
+- `staticCssTheme`, with the grid's CSS loaded from the static files in `ag-grid-community/css`, for example to meet a strict Content Security Policy. See [Static CSS Files](./theming-static-css/).
+
+### Filtering
 
 Legacy filter mode, which applies when the grid option `enableFilterHandlers` is not set or is `false`, is deprecated. The APIs below remain supported and continue to work in AG Grid 37, but the replacements are recommended. In AG Grid 38 `enableFilterHandlers` defaults to `true`, and legacy filter mode will be removed in a major version after AG Grid 38. See [Migrating to Filter Handlers](./enable-filter-handlers-migration/), and [Filter Component](./component-filter/#migrating-to-filter-handlers) for the features filter handlers enable.
 

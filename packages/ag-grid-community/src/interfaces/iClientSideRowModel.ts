@@ -31,6 +31,9 @@ export interface IClientSideRowModel<TData = any> extends IRowModel {
      */
     reMapRows(): void;
 
+    /** Maps the rows again after groups were opened or closed one by one, keeping the rendered rows. */
+    refreshAfterExpansion(): void;
+
     forEachLeafNode(callback: ForEachNodeCallback<TData>): void;
     forEachNodeAfterFilter(callback: ForEachNodeCallback<TData>, includeFooterNodes?: boolean): void;
     forEachNodeAfterFilterAndSort(callback: ForEachNodeCallback<TData>, includeFooterNodes?: boolean): void;

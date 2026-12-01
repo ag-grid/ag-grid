@@ -621,6 +621,28 @@ describe('Sorting', () => {
         });
     });
 
+    test('a sorted column showing a row group in a grid without row grouping marks its header with its own sort, never mixed', async () => {
+        const api = await gridMgr.createGridAndWait('myGrid', {
+            columnDefs: [{ field: 'a', showRowGroup: true }, { field: 'b' }],
+            rowData: [{ a: 1, b: 2 }],
+        });
+
+        api.applyColumnState({ state: [{ colId: 'a', sort: 'asc' }] });
+
+        const sortClasses = (colId: string) =>
+            Array.from(
+                getGridElement(api)!.querySelector(`.ag-header-cell[col-id="${colId}"] .ag-cell-label-container`)!
+                    .classList
+            )
+                .filter((cls) => cls.startsWith('ag-header-cell-sorted'))
+                .sort();
+        await waitFor(() => expect(sortClasses('a')).toContain('ag-header-cell-sorted-asc'));
+        expect({ a: sortClasses('a'), b: sortClasses('b') }).toEqual({
+            a: ['ag-header-cell-sorted-asc'],
+            b: ['ag-header-cell-sorted-none'],
+        });
+    });
+
     describe('coupled group sort via row group panel chip', () => {
         const groupGridMgr = new TestGridsManager({
             modules: [ClientSideRowModelModule, RowGroupingModule, RowGroupingPanelModule],

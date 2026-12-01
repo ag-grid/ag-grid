@@ -5,6 +5,7 @@ import type {
     GridApi,
     IRowNode,
     ShowValuesAsColumnLists,
+    ShowValuesAsMenuOverrides,
     ShowValuesAsMenuParams,
     ShowValuesAsType,
 } from 'ag-grid-community';
@@ -140,27 +141,24 @@ const rowDimensionItems = (beans: BeanCollection, fieldId: string): string[] => 
 };
 
 /** Per-mode {@link ShowValuesAsMenuParams}: a class with prototype methods. The column lists are created lazily
- *  on first access; `apply` delegates to the service bean, which owns the selection state. */
+ *  on first access; the selection is read and written through the menu overrides. */
 export class ShowValuesAsMenuParamsImpl implements ShowValuesAsMenuParams {
     constructor(
         public readonly api: GridApi,
         public readonly context: any,
-        private readonly _beans: BeanCollection,
         public readonly column: AgColumn,
         public readonly type: ShowValuesAsType,
         public readonly active: boolean,
-        public readonly columnLists: ShowValuesAsColumnListsImpl
+        public readonly columnLists: ShowValuesAsColumnListsImpl,
+        private readonly _overrides: ShowValuesAsMenuOverrides
     ) {}
 
     public get currentParams(): any {
-        return this.active ? this.column.showValuesAs?.params : undefined;
+        return this.active ? this._overrides.getSelection()?.params : undefined;
     }
 
     public apply(params?: any): void {
-        this._beans.showValuesAsSvc?.setColumnShowValuesAs(
-            this.column,
-            params != null ? { type: this.type, params } : this.type
-        );
+        this._overrides.apply(params != null ? { type: this.type, params } : this.type);
     }
 }
 

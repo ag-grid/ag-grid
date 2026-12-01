@@ -19,7 +19,7 @@ import { provideValidationServiceLogger } from './logging';
 import { COL_DEF_VALIDATORS } from './rules/colDefValidations';
 import { DYNAMIC_BEAN_MODULES } from './rules/dynamicBeanValidations';
 import { GRID_OPTIONS_VALIDATORS } from './rules/gridOptionsValidations';
-import { ICON_VALUES } from './rules/iconValidations';
+import { DEPRECATED_ICONS_V33, ICON_VALUES } from './rules/iconValidations';
 import {
     _findInvalidStaticCssThemeValues,
     _findLegacyOnlyVariables,
@@ -226,6 +226,9 @@ export class ValidationService extends BeanStub implements NamedBean {
     }
 
     private checkIcon(iconName: IconName): void {
+        if (DEPRECATED_ICONS_V33.has(iconName)) {
+            this.warn(43, { iconName });
+        }
         if (ICON_VALUES[iconName as IconValue]) {
             // directly referencing icon
             return;
@@ -406,7 +409,7 @@ function suggestIconNames(iconName: string): string[] {
     }).values;
     const gridSuggestions = _fuzzySuggestions({
         inputValue: iconName,
-        allSuggestions: Object.keys(ICON_NAME_TO_VALUE),
+        allSuggestions: Object.keys(ICON_NAME_TO_VALUE).filter((name) => !DEPRECATED_ICONS_V33.has(name as IconName)),
         hideIrrelevant: true,
         maxSuggestions: 3,
     }).values;

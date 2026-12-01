@@ -730,6 +730,7 @@ jobs:
           SSH_PRIVATE_KEY: |
             ${{ secrets.STAGING_SSH_KEY }}
           SSH_HOST: ${{ secrets.STAGING_HOST }}
+          SSH_KNOWN_HOSTS: ${{ secrets.STAGING_SSH_KNOWN_HOSTS }}
           SSH_USER: ubuntu
           SSH_KEY_LOCATION: ${{ github.workspace }}/staging.pem
           WWW_ROOT_DIR: ${{ vars.WWW_ROOT_DIR }}

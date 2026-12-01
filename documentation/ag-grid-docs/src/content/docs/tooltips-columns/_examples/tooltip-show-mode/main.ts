@@ -37,6 +37,7 @@ let gridApi: GridApi<IOlympicData>;
 
 const gridOptions: GridOptions<IOlympicData> = {
     columnDefs,
+    tooltipShowMode: 'auto',
     tooltipShowDelay: 500,
 };
 

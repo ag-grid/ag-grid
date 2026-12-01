@@ -57,4 +57,39 @@ describe('React inner header group component across a header name change', () =>
         expect(renderedWith).toEqual(Array.from({ length: renderedWith.length }, () => 'Name!'));
         expect({ kept: inner() === before, text: inner()?.textContent }).toEqual({ kept: true, text: 'Name' });
     });
+
+    test('a column definition update renaming a group renders its React inner header group component again in place', async () => {
+        renderedWith = [];
+        const groupDefs = (headerName: string): ColGroupDef[] => [
+            {
+                groupId: 'g',
+                headerName,
+                headerGroupComponentParams: { innerHeaderGroupComponent: ReactInnerHeaderGroup },
+                children: [{ field: 'a' }],
+            },
+        ];
+        const grid = (headerName: string) => (
+            <React.StrictMode>
+                <AgGridReact
+                    rowData={[{ a: 1 }]}
+                    columnDefs={groupDefs(headerName)}
+                    modules={[ClientSideRowModelModule, ColumnApiModule]}
+                />
+            </React.StrictMode>
+        );
+        const view = render(grid('Name'));
+        const groupCell = () => view.container.querySelector('.ag-header-group-cell');
+        await waitFor(() => expect(groupCell()?.textContent).toContain('Name'));
+        const before = groupCell();
+        const innerBefore = before?.querySelector('.test-react-inner');
+
+        view.rerender(grid('Renamed'));
+
+        await waitFor(() => expect(renderedWith.at(-1)).toBe('Renamed'));
+        expect({
+            cellKept: groupCell() === before,
+            innerKept: groupCell()?.querySelector('.test-react-inner') === innerBefore,
+            text: groupCell()?.querySelector('.test-react-inner')?.textContent,
+        }).toEqual({ cellKept: true, innerKept: true, text: 'Renamed' });
+    });
 });

@@ -6,6 +6,7 @@ import { TouchListener } from '../../widgets/touchListener';
 
 type PopupToggleListenerOwner = Pick<BeanStub, 'addManagedListeners' | 'addDestroyFunc'>;
 
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export function _addPopupToggleButtonListeners(
     owner: PopupToggleListenerOwner,
     button: HTMLElement,

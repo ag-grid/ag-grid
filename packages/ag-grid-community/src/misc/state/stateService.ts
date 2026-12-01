@@ -3,6 +3,7 @@ import { _debounce, _hasOwn, _jsonEquals } from 'ag-stack';
 import { _getColGroupState, _setColGroupState } from '../../columns/columnGroups/columnGroupState';
 import type { ColumnState, ColumnStateParams } from '../../columns/columnStateUtils';
 import { _applyColumnState, _getColumnState } from '../../columns/columnStateUtils';
+import { _toColumnId } from '../../columns/columnUtils';
 import type { NamedBean } from '../../context/bean';
 import { BeanStub } from '../../context/beanStub';
 import type { AgColumn } from '../../entities/agColumn';
@@ -226,17 +227,9 @@ export class StateService extends BeanStub implements NamedBean {
             return;
         }
         const { userColumnSvc, calculatedColsSvc, colModel } = this.beans;
-        const changed = userColumnSvc!.setState(state.userColumns);
-        // Owning services adopt the restored entries so their existing edit/remove paths keep working, and
-        // discard columns they were holding that the state does not list.
-        const adopted = calculatedColsSvc?.adoptUserColumns() ?? false;
-        if (!changed && !adopted) {
-            return;
-        }
         if (calculatedColsSvc) {
-            // This calls colModel.rebuildCols as part of refreshDynamicColumns
-            calculatedColsSvc.refreshDynamicColumns(source);
-        } else {
+            calculatedColsSvc.setUserColumnsState(state.userColumns, source);
+        } else if (userColumnSvc!.setState(state.userColumns)) {
             colModel.rebuildCols(source);
         }
     }
@@ -296,11 +289,19 @@ export class StateService extends BeanStub implements NamedBean {
         if (shouldSetState('quickFilter', quickFilterState)) {
             this.setQuickFilterState(quickFilterState, source);
         }
+        const expansionKey = this.gos.get('ssrmExpandAllAffectsAllRows')
+            ? 'ssrmRowGroupExpansion'
+            : 'rowGroupExpansion';
         if (
-            shouldSetState('rowGroupExpansion', rowGroupExpansionState) ||
-            shouldSetState('ssrmRowGroupExpansion', ssrmRowGroupExpansion)
+            !ignoreSet?.has(expansionKey) &&
+            (shouldSetState('rowGroupExpansion', rowGroupExpansionState) ||
+                shouldSetState('ssrmRowGroupExpansion', ssrmRowGroupExpansion))
         ) {
-            this.setRowGroupExpansionState(ssrmRowGroupExpansion, rowGroupExpansionState, source);
+            this.setRowGroupExpansionState(
+                ignoreSet?.has('ssrmRowGroupExpansion') ? undefined : ssrmRowGroupExpansion,
+                ignoreSet?.has('rowGroupExpansion') ? undefined : rowGroupExpansionState,
+                source
+            );
         }
         if (shouldSetState('rowSelection', rowSelectionState)) {
             this.setRowSelectionState(rowSelectionState, source);
@@ -511,7 +512,8 @@ export class StateService extends BeanStub implements NamedBean {
             pivotIndex: reset(shouldSetPivotState),
             pinned: reset(shouldSetColumnPinningState),
             hide: reset(shouldSetColumnVisibilityState),
-            flex: reset(shouldSetColumnSizingState),
+            // an omitted columnSizing keeps the layout, colDef flex included
+            flex: columnSizingState ? reset(shouldSetColumnSizingState) : undefined,
             headerName: reset(shouldSetHeaderNameState),
             // `null` pivotSort would clear the colDef default ('asc') on every pivoted column; width/sortType are no-ops.
             // Including to enable type checking to guard against missing properties in the future
@@ -569,8 +571,10 @@ export class StateService extends BeanStub implements NamedBean {
             for (const { colId, sort } of pivotState.pivotSortModel ?? []) {
                 getColumnState(colId).pivotSort = sort;
             }
+        }
+        if (shouldSetPivotState && (pivotState || this.gos.get('pivotMode'))) {
             this.gos.updateGridOptions({
-                options: { pivotMode: !!pivotState.pivotMode },
+                options: { pivotMode: !!pivotState?.pivotMode },
                 source: source as any,
             });
         }
@@ -617,7 +621,9 @@ export class StateService extends BeanStub implements NamedBean {
                     applyOrder,
                     defaultState,
                 },
-                source
+                source,
+                false,
+                shouldSetPivotState
             );
         }
     }
@@ -672,9 +678,9 @@ export class StateService extends BeanStub implements NamedBean {
             return;
         }
 
-        const openColumnGroups = new Set(state.columnGroup?.openColumnGroupIds);
+        const openColumnGroups = new Set(state.columnGroup?.openColumnGroupIds?.map(_toColumnId));
         const headerNamesById = new Map(
-            (state.columnGroup?.headerNames ?? []).map(({ groupId, headerName }) => [groupId, headerName])
+            (state.columnGroup?.headerNames ?? []).map(({ groupId, headerName }) => [_toColumnId(groupId), headerName])
         );
         const existingColumnGroupState = _getColGroupState(this.beans);
         const stateItems = existingColumnGroupState.map(({ groupId }) => {
@@ -690,6 +696,9 @@ export class StateService extends BeanStub implements NamedBean {
         });
         // probably pivot cols
         for (const groupId of openColumnGroups) {
+            if (groupId === null) {
+                continue;
+            }
             stateItems.push({
                 groupId,
                 open: true,

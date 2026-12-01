@@ -10,15 +10,9 @@ import {
 } from 'ag-test-utils';
 import { vi } from 'vitest';
 
-import {
-    ClientSideRowModelModule,
-    CustomFilterModule,
-    QuickFilterModule,
-    enableDevValidations,
-    getGridElement,
-} from 'ag-grid-community';
 import type {
     ColDef,
+    ColGroupDef,
     Column,
     GridApi,
     IAggFuncParams,
@@ -29,9 +23,25 @@ import type {
     IHeaderComp,
     IHeaderParams,
 } from 'ag-grid-community';
+import {
+    ClientSideRowModelModule,
+    CustomFilterModule,
+    QuickFilterModule,
+    enableDevValidations,
+    getGridElement,
+} from 'ag-grid-community';
 import { PivotModule, RowGroupingModule } from 'ag-grid-enterprise';
 
 import { pivotGroups } from './pivotGroups';
+
+const LEGACY_FILTER_COMPONENT = 'A custom filter component is used without `enableFilterHandlers` set';
+
+/** Keeps the test's console warnings off the output; the returned function lists the texts of those numbered `id`. */
+function captureWarnings(): (id: number) => string[] {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    onTestFinished(() => warnSpy.mockRestore());
+    return (id) => warnSpy.mock.calls.map((args) => args.join(' ')).filter((text) => text.includes(`warning #${id} `));
+}
 
 describe('pivot column identity across columnDefs updates', () => {
     const gridsManager = new TestGridsManager({
@@ -422,6 +432,29 @@ describe('pivot column identity across columnDefs updates', () => {
         await checkDefaultCols(api, 'cols after context update');
     });
 
+    test('a pivot result column given the colId of a primary column keeps its column when a row adds a pivot key', () => {
+        enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [273] });
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {}); // warning 273: expected colId collision
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: baseColumnDefs,
+            pivotMode: true,
+            processPivotResultColDef: (colDef: ColDef) => {
+                if (colDef.colId === 'pivot_sport-year_Swimming_gold') {
+                    colDef.colId = 'gold';
+                }
+            },
+        });
+        applyTransactionChecked(api, { add: olympicLikeRows });
+        const column = api.getColumn('gold_1');
+
+        applyTransactionChecked(api, { add: [{ id: 6, country: 'USA', sport: 'Diving', year: 2012, gold: 1 }] });
+
+        expect(api.getColumn('pivot_sport-year_Diving_gold')?.getColDef().pivotKeys).toEqual(['Diving']);
+        expect(column?.getColDef().pivotKeys).toEqual(['Swimming']);
+        expect(api.getColumn('gold_1')).toBe(column);
+        expect(warn.mock.calls.flat().join(' ')).toContain('warning #273');
+    });
+
     test('processPivotResultColDef can attach pivot-col-specific context on every recreate', async () => {
         // The supported way to attach context per pivot result col is via
         // `processPivotResultColDef`, which runs on initial creation and every
@@ -733,6 +766,75 @@ describe('pivot column identity across columnDefs updates', () => {
         expect(hidden()).toBe(0);
     });
 
+    test('pivot result columns keep a width and visibility the user gave them over new data, and take the value column width its definition sets again', async () => {
+        const defs = (width: number): ColDef[] => [
+            { field: 'country', rowGroup: true },
+            { field: 'sport', pivot: true },
+            { field: 'gold', aggFunc: 'sum', width },
+        ];
+        const api = gridsManager.createGrid('myGrid', { columnDefs: defs(100), pivotMode: true });
+        applyTransactionChecked(api, { add: olympicLikeRows });
+        await asyncSetTimeout(0);
+        const widths = () =>
+            (api.getPivotResultColumns() ?? [])
+                .map((col) => `${col.getColId()} ${col.getActualWidth()}${col.isVisible() ? '' : ' hidden'}`)
+                .sort();
+        api.applyColumnState({
+            state: [
+                { colId: 'pivot_sport_Swimming_gold', width: 333 },
+                { colId: 'pivot_sport_Gymnastics_gold', hide: true },
+            ],
+        });
+
+        applyTransactionChecked(api, { add: [{ id: 6, country: 'USA', sport: 'Diving', year: 2012, gold: 1 }] });
+        await asyncSetTimeout(0);
+        expect(widths()).toEqual([
+            'pivot_sport_Diving_gold 100',
+            'pivot_sport_Gymnastics_gold 100 hidden',
+            'pivot_sport_Swimming_gold 333',
+        ]);
+
+        const shown: string[] = [];
+        api.addEventListener('columnVisible', (event) => shown.push(String(event.visible)));
+        api.setGridOption('columnDefs', defs(250));
+        await asyncSetTimeout(0);
+        expect({ widths: widths(), shown }).toEqual({
+            widths: [
+                'pivot_sport_Diving_gold 250',
+                'pivot_sport_Gymnastics_gold 250 hidden',
+                'pivot_sport_Swimming_gold 250',
+            ],
+            shown: [],
+        });
+    });
+
+    test('a pivot result column keeps the width the user gave it over a default column width when another value column is removed, then pivot mode is turned off and on', async () => {
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: [
+                { field: 'country', rowGroup: true },
+                { field: 'sport', pivot: true },
+                { field: 'gold', aggFunc: 'sum' },
+                { field: 'silver', aggFunc: 'sum' },
+            ],
+            defaultColDef: { width: 200 },
+            pivotMode: true,
+        });
+        applyTransactionChecked(api, { add: olympicLikeRows });
+        await asyncSetTimeout(0);
+        api.setColumnWidths([{ key: 'pivot_sport_Swimming_gold', newWidth: 333 }]);
+        const width = () => api.getColumn('pivot_sport_Swimming_gold')?.getActualWidth();
+
+        api.removeValueColumns(['silver']);
+        await asyncSetTimeout(0);
+        expect(width()).toBe(333);
+
+        api.setGridOption('pivotMode', false);
+        await asyncSetTimeout(0);
+        api.setGridOption('pivotMode', true);
+        await asyncSetTimeout(0);
+        expect(width()).toBe(333);
+    });
+
     test('a columnDefs update made while pivot mode is off applies width, sort and pinned but not hide to the pivot result columns shown when pivot mode is turned back on', async () => {
         const defs = (gold: ColDef): ColDef[] => [
             { field: 'country', rowGroup: true },
@@ -842,6 +944,72 @@ describe('pivot column identity across columnDefs updates', () => {
             called: called.splice(0).sort(),
             usa: resultIds.map((colKey) => api.getCellValue({ rowNode: usa, colKey, useFormatter: true })),
         }).toEqual({ called: resultIds, usa: ['B2:1', 'B2:2'] });
+    });
+
+    test('a columnDefs update while pivot mode is off reaches the pivot result columns when pivot mode returns', async () => {
+        const resultState = (api: GridApi) =>
+            api
+                .getColumnState()
+                .filter((state) => state.colId.startsWith('pivot_'))
+                .map((state) => [state.colId, state.width, state.sort ?? null, state.pinned ?? null])
+                .sort((a, b) => String(a[0]).localeCompare(String(b[0])));
+        const createCell = async (id: string, gold: ColDef, resizeFirstTo?: number) => {
+            const api = gridsManager.createGrid(id, {
+                columnDefs: medalDefs(gold),
+                rowData: medalRows,
+                pivotMode: true,
+            });
+            await asyncSetTimeout(0);
+            if (resizeFirstTo !== undefined) {
+                api.setColumnWidths([{ key: 'pivot_year_2020_gold', newWidth: resizeFirstTo }]);
+            }
+            api.setGridOption('pivotMode', false);
+            await asyncSetTimeout(0);
+            return api;
+        };
+        const pivotOn = async (api: GridApi) => {
+            api.setGridOption('pivotMode', true);
+            await asyncSetTimeout(0);
+            return resultState(api);
+        };
+
+        const b2 = await createCell('b2', { width: 180 }, 250);
+        b2.setGridOption('columnDefs', medalDefs({ width: 180 }));
+        await asyncSetTimeout(0);
+
+        const b3 = await createCell('b3', { width: 180 }, 250);
+
+        const b4 = await createCell('b4', {}, 250);
+        b4.setGridOption('columnDefs', medalDefs({ valueFormatter: (params) => `${params.value}` }));
+        await asyncSetTimeout(0);
+
+        expect({
+            b2: await pivotOn(b2),
+            b3: await pivotOn(b3),
+            b4: await pivotOn(b4),
+        }).toEqual({
+            b2: [
+                ['pivot_year_2020_gold', 180, null, null],
+                ['pivot_year_2021_gold', 180, null, null],
+            ],
+            b3: [
+                ['pivot_year_2020_gold', 250, null, null],
+                ['pivot_year_2021_gold', 180, null, null],
+            ],
+            b4: [
+                ['pivot_year_2020_gold', 250, null, null],
+                ['pivot_year_2021_gold', 200, null, null],
+            ],
+        });
+
+        // the update's width is applied once: a later toggle with no update keeps the user's
+        b2.setColumnWidths([{ key: 'pivot_year_2020_gold', newWidth: 260 }]);
+        b2.setGridOption('pivotMode', false);
+        await asyncSetTimeout(0);
+        expect(await pivotOn(b2)).toEqual([
+            ['pivot_year_2020_gold', 260, null, null],
+            ['pivot_year_2021_gold', 180, null, null],
+        ]);
     });
 
     test('a value column removed while pivot mode is off leaves the other value column’s width update to reach its pivot result columns when pivot mode returns', async () => {
@@ -1223,6 +1391,35 @@ describe('pivot column identity across columnDefs updates', () => {
         await asyncSetTimeout(0);
 
         expect((api.getPivotResultColumns() ?? []).length).toBeGreaterThan(0);
+    });
+
+    const allOpen = [
+        { id: 'pivotGroup_sport-year_Gymnastics', path: 'Gymnastics', open: true, expandable: true },
+        { id: 'pivotGroup_sport-year_Gymnastics-2008', path: 'Gymnastics > 2008', open: true, expandable: false },
+        { id: 'pivotGroup_sport-year_Gymnastics-2012', path: 'Gymnastics > 2012', open: true, expandable: false },
+        { id: 'pivotGroup_sport-year_Swimming', path: 'Swimming', open: true, expandable: true },
+        { id: 'pivotGroup_sport-year_Swimming-2008', path: 'Swimming > 2008', open: true, expandable: false },
+        { id: 'pivotGroup_sport-year_Swimming-2012', path: 'Swimming > 2012', open: true, expandable: false },
+    ];
+
+    test('one update setting pivotDefaultExpanded to -1, then turning pivot mode on, opens every pivot result column group', async () => {
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: [
+                { field: 'country', rowGroup: true, hide: true },
+                { field: 'sport', pivot: true, hide: true },
+                { field: 'year', pivot: true, hide: true },
+                { field: 'gold', aggFunc: 'sum' },
+            ],
+            pivotDefaultExpanded: 0,
+            rowData: olympicLikeRows,
+        });
+
+        api.updateGridOptions({ pivotDefaultExpanded: -1, pivotMode: true });
+
+        expect(api.isPivotMode()).toBe(true);
+        expect(pivotGroups(api)).toEqual(allOpen);
+        await asyncSetTimeout(0);
+        expect(pivotGroups(api)).toEqual(allOpen);
     });
 
     test('an update giving columnDefs undefined beside pivotMode true or an autoGroupColumnDef acts as the update without columnDefs', () => {
@@ -1707,98 +1904,145 @@ describe('pivot column identity across columnDefs updates', () => {
         }).toEqual({ valueColumnName: 'Medals', same: [true, true], after: before });
     });
 
-    // TODO: disabled due to AG-6642 - re-enable once fixed
-    test.skip('a pivot result column keeps the width the user gave it over a default column width when another value column is removed, then pivot mode is turned off and on', async () => {
-        const api = gridsManager.createGrid('myGrid', {
+    test('application-supplied pivot result columns of one field keep their columns when cleared and supplied again as copies', async () => {
+        const api = await gridsManager.createGridAndWait('myGrid', {
             columnDefs: [
-                { field: 'country', rowGroup: true },
-                { field: 'sport', pivot: true },
+                { field: 'country', pivot: true },
+                { field: 'sport', rowGroup: true },
                 { field: 'gold', aggFunc: 'sum' },
-                { field: 'silver', aggFunc: 'sum' },
             ],
-            defaultColDef: { width: 200 },
             pivotMode: true,
+            rowData: olympicLikeRows,
         });
-        applyTransactionChecked(api, { add: olympicLikeRows });
-        await asyncSetTimeout(0);
-        api.setColumnWidths([{ key: 'pivot_sport_Swimming_gold', newWidth: 333 }]);
-        const width = () => api.getColumn('pivot_sport_Swimming_gold')?.getActualWidth();
-
-        api.removeValueColumns(['silver']);
-        await asyncSetTimeout(0);
-        expect(width()).toBe(333);
-
-        api.setGridOption('pivotMode', false);
-        await asyncSetTimeout(0);
-        api.setGridOption('pivotMode', true);
-        await asyncSetTimeout(0);
-        expect(width()).toBe(333);
-    });
-
-    test.each([
-        ['an aggFunc', { aggFunc: 'sum' }, {}],
-        ['an initialAggFunc', { initialAggFunc: 'sum' }, {}],
-        ['an aggFunc and pivot column group totals', { aggFunc: 'sum' }, { pivotColumnGroupTotals: 'after' as const }],
-    ])('a value column with %s given a new hide keeps the pivot result columns', async (_, aggDef: ColDef, options) => {
-        const defs = (hide: boolean): ColDef[] => [
-            { field: 'country', rowGroup: true },
-            { field: 'sport', pivot: true },
-            { field: 'year', pivot: true },
-            { field: 'gold', hide, ...aggDef },
+        const supplied = (): ColDef[] => [
+            { field: 'a', headerName: 'one' },
+            { field: 'a', headerName: 'two' },
         ];
-        const api = gridsManager.createGrid('myGrid', {
-            columnDefs: defs(false),
-            pivotMode: true,
-            rowData: [
-                { country: 'A', sport: 'S1', year: 2000, gold: 1 },
-                { country: 'B', sport: 'S1', year: 2004, gold: 3 },
-            ],
-            ...options,
-        });
-        await asyncSetTimeout(0);
-        const pivotCols = [...api.getPivotResultColumns()!];
+        api.setPivotResultColumns(supplied());
+        const colsBefore = [...(api.getPivotResultColumns() ?? [])];
+        api.setColumnWidths([{ key: 'a_1', newWidth: 321 }]);
 
-        api.setGridOption('columnDefs', defs(true));
-        await asyncSetTimeout(0);
+        api.setPivotResultColumns(null);
+        api.setPivotResultColumns(supplied());
 
-        expect(
-            api.getPivotResultColumns()!.map((col, i) => ({
-                kept: col === pivotCols[i],
-                total: col.getColDef().pivotTotalColumnIds != null,
-            }))
-        ).toEqual([
-            { kept: true, total: false },
-            { kept: true, total: false },
-            { kept: true, total: true },
-        ]);
+        expect({
+            ids: api.getPivotResultColumns()!.map((col) => col.getColId()),
+            same: sameInstances(api.getPivotResultColumns(), colsBefore),
+            width: api.getColumn('a_1')!.getActualWidth(),
+        }).toEqual({ ids: ['a', 'a_1'], same: [true, true], width: 321 });
     });
 
-    test('a row adding a pivot key adds its pivot result column and keeps the others', async () => {
-        const api = gridsManager.createGrid('myGrid', {
-            columnDefs: [
-                { field: 'country', rowGroup: true },
-                { field: 'sport', pivot: true },
-                { field: 'gold', aggFunc: 'sum' },
-            ],
+    test('an application-supplied pivot result group without groupId whose id a primary column now has is supplied again as a new group with its open state', async () => {
+        const primaryDefs: ColDef[] = [
+            { field: 'country', pivot: true },
+            { field: 'sport', rowGroup: true },
+            { field: 'gold', aggFunc: 'sum' },
+        ];
+        const api = await gridsManager.createGridAndWait('myGrid', {
+            columnDefs: primaryDefs,
             pivotMode: true,
-            rowData: [{ id: '1', country: 'A', sport: 'S1', gold: 1 }],
-            getRowId: (params) => params.data.id,
+            rowData: olympicLikeRows,
         });
+        const supplied = (): ColGroupDef[] => [
+            {
+                headerName: 'G',
+                children: [
+                    { colId: 'x', field: 'gold' },
+                    { colId: 'y', field: 'gold', columnGroupShow: 'open' },
+                ],
+            },
+        ];
+        api.setPivotResultColumns(supplied());
+        const before = api.getColumn('x')!.getOriginalParent()!;
+        api.setColumnGroupOpened(before.getGroupId(), true);
+        // primary columns without colId or field take ids by position, the first the group's
+        api.setGridOption('columnDefs', [{ headerName: 'K' }, ...primaryDefs]);
         await asyncSetTimeout(0);
-        const [s1] = api.getPivotResultColumns()!;
+        expect(api.getColumns()![0].getColId()).toBe(before.getGroupId());
 
-        applyTransactionChecked(api, { add: [{ id: '2', country: 'B', sport: 'S2', gold: 3 }] });
+        api.setPivotResultColumns(supplied());
+
+        const after = api.getColumn('x')!.getOriginalParent()!;
+        expect({
+            same: after === before,
+            sameId: after.getGroupId() === before.getGroupId(),
+            open: after.isExpanded(),
+        }).toEqual({ same: false, sameId: false, open: true });
+    });
+
+    test('renaming a value column keeps the pivot result columns, totals included, and does not call a custom aggFunc', async () => {
+        const calls = { n: 0 };
+        const countingSum = (params: IAggFuncParams) => {
+            ++calls.n;
+            let total = 0;
+            for (const value of params.values) {
+                total += value ?? 0;
+            }
+            return total;
+        };
+        const defs = (gold: ColDef): ColDef[] => [
+            { field: 'country', pivot: true },
+            { field: 'year', pivot: true },
+            { field: 'sport', rowGroup: true },
+            gold,
+        ];
+        const api = await gridsManager.createGridAndWait('myGrid', {
+            columnDefs: defs({ field: 'gold', aggFunc: countingSum }),
+            pivotMode: true,
+            pivotColumnGroupTotals: 'before',
+            rowData: olympicLikeRows,
+        });
+        const colsBefore = [...(api.getPivotResultColumns() ?? [])];
+        expect(colsBefore.some((col) => col.getColDef().pivotTotalColumnIds !== undefined)).toBe(true);
+        expect(calls.n).toBeGreaterThan(0);
+        calls.n = 0;
+
+        api.applyColumnState({ state: [{ colId: 'gold', headerName: 'Medals' }] });
+
+        const same = sameInstances(api.getPivotResultColumns(), colsBefore);
+        const callsInTheCall = calls.n;
         await asyncSetTimeout(0);
+        const callsAfterATurn = calls.n;
+        expect({ same, callsInTheCall, callsAfterATurn }).toEqual({
+            same: colsBefore.map(() => true),
+            callsInTheCall: 0,
+            callsAfterATurn: 0,
+        });
+    });
 
-        expect(api.getPivotResultColumns()!.map((col) => col.getColId())).toEqual([
-            'pivot_sport_S1_gold',
-            'pivot_sport_S2_gold',
-        ]);
-        expect(api.getPivotResultColumns()![0]).toBe(s1);
+    test('renaming a value column with applyColumnState keeps the pivot result columns and a width the user set', async () => {
+        const defs = (gold: ColDef): ColDef[] => [
+            { field: 'country', pivot: true },
+            { field: 'sport', rowGroup: true },
+            gold,
+        ];
+        const api = await gridsManager.createGridAndWait('myGrid', {
+            columnDefs: defs({ field: 'gold', aggFunc: 'sum' }),
+            pivotMode: true,
+            rowData: olympicLikeRows,
+        });
+        api.setColumnWidths([{ key: 'pivot_country_USA_gold', newWidth: 333 }]);
+        const widths = () =>
+            (api.getPivotResultColumns() ?? []).map((col) => `${col.getColId()} ${col.getActualWidth()}`);
+
+        const before = headerSnapshot(api);
+        const colsBefore = [...(api.getPivotResultColumns() ?? [])];
+        const widthsBefore = widths();
+        expect(before.names).toEqual(['pivot_country_Russia_gold: Gold', 'pivot_country_USA_gold: Gold']);
+        expect(widthsBefore).toEqual(['pivot_country_Russia_gold 200', 'pivot_country_USA_gold 333']);
+
+        api.applyColumnState({ state: [{ colId: 'gold', headerName: 'Medals' }] });
+
+        const afterState = {
+            same: sameInstances(api.getPivotResultColumns(), colsBefore),
+            widths: widths(),
+        };
+        expect(afterState).toEqual({ same: [true, true], widths: widthsBefore });
     });
 
     test('a value column given a new headerName keeps its pivot result columns', async () => {
         enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: LEGACY_FILTER_WARNING_IDS });
+        const warned = captureWarnings();
         const refreshes: { instance: IFilterComp; headerName: unknown }[] = [];
         class RecordingFilter implements IFilterComp {
             public readonly eGui = document.createElement('div');
@@ -1856,75 +2100,68 @@ describe('pivot column identity across columnDefs updates', () => {
             sameFilter: refreshes.map((r) => r.instance === instance),
             kept: api.getPivotResultColumns()!.map((col, i) => col === pivotCols[i]),
         }).toEqual({ sameFilter: refreshes.map(() => true), kept: [true, true, true] });
+        expect(warned(343)).toEqual([expect.stringContaining(LEGACY_FILTER_COMPONENT)]);
     });
 
-    test('renaming a value column with applyColumnState keeps the pivot result columns and a width the user set', async () => {
-        const defs = (gold: ColDef): ColDef[] => [
-            { field: 'country', pivot: true },
-            { field: 'sport', rowGroup: true },
-            gold,
-        ];
-        const api = await gridsManager.createGridAndWait('myGrid', {
-            columnDefs: defs({ field: 'gold', aggFunc: 'sum' }),
+    test('a row adding a pivot key adds its pivot result column and keeps the others', async () => {
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: [
+                { field: 'country', rowGroup: true },
+                { field: 'sport', pivot: true },
+                { field: 'gold', aggFunc: 'sum' },
+            ],
             pivotMode: true,
-            rowData: olympicLikeRows,
+            rowData: [{ id: '1', country: 'A', sport: 'S1', gold: 1 }],
+            getRowId: (params) => params.data.id,
         });
-        api.setColumnWidths([{ key: 'pivot_country_USA_gold', newWidth: 333 }]);
-        const widths = () =>
-            (api.getPivotResultColumns() ?? []).map((col) => `${col.getColId()} ${col.getActualWidth()}`);
-
-        const before = headerSnapshot(api);
-        const colsBefore = [...(api.getPivotResultColumns() ?? [])];
-        const widthsBefore = widths();
-        expect(before.names).toEqual(['pivot_country_Russia_gold: Gold', 'pivot_country_USA_gold: Gold']);
-        expect(widthsBefore).toEqual(['pivot_country_Russia_gold 200', 'pivot_country_USA_gold 333']);
-
-        api.applyColumnState({ state: [{ colId: 'gold', headerName: 'Medals' }] });
-
-        const afterState = {
-            same: sameInstances(api.getPivotResultColumns(), colsBefore),
-            widths: widths(),
-        };
-        expect(afterState).toEqual({ same: [true, true], widths: widthsBefore });
-    });
-
-    test('renaming a value column keeps the pivot result columns, totals included, and does not call a custom aggFunc', async () => {
-        const calls = { n: 0 };
-        const countingSum = (params: IAggFuncParams) => {
-            ++calls.n;
-            let total = 0;
-            for (const value of params.values) {
-                total += value ?? 0;
-            }
-            return total;
-        };
-        const defs = (gold: ColDef): ColDef[] => [
-            { field: 'country', pivot: true },
-            { field: 'year', pivot: true },
-            { field: 'sport', rowGroup: true },
-            gold,
-        ];
-        const api = await gridsManager.createGridAndWait('myGrid', {
-            columnDefs: defs({ field: 'gold', aggFunc: countingSum }),
-            pivotMode: true,
-            pivotColumnGroupTotals: 'before',
-            rowData: olympicLikeRows,
-        });
-        const colsBefore = [...(api.getPivotResultColumns() ?? [])];
-        expect(colsBefore.some((col) => col.getColDef().pivotTotalColumnIds !== undefined)).toBe(true);
-        expect(calls.n).toBeGreaterThan(0);
-        calls.n = 0;
-
-        api.applyColumnState({ state: [{ colId: 'gold', headerName: 'Medals' }] });
-
-        const same = sameInstances(api.getPivotResultColumns(), colsBefore);
-        const callsInTheCall = calls.n;
         await asyncSetTimeout(0);
-        const callsAfterATurn = calls.n;
-        expect({ same, callsInTheCall, callsAfterATurn }).toEqual({
-            same: colsBefore.map(() => true),
-            callsInTheCall: 0,
-            callsAfterATurn: 0,
+        const [s1] = api.getPivotResultColumns()!;
+
+        applyTransactionChecked(api, { add: [{ id: '2', country: 'B', sport: 'S2', gold: 3 }] });
+        await asyncSetTimeout(0);
+
+        expect(api.getPivotResultColumns()!.map((col) => col.getColId())).toEqual([
+            'pivot_sport_S1_gold',
+            'pivot_sport_S2_gold',
+        ]);
+        expect(api.getPivotResultColumns()![0]).toBe(s1);
+    });
+
+    test.each([
+        ['an aggFunc', { aggFunc: 'sum' }, {}],
+        ['an initialAggFunc', { initialAggFunc: 'sum' }, {}],
+        ['an aggFunc and pivot column group totals', { aggFunc: 'sum' }, { pivotColumnGroupTotals: 'after' as const }],
+    ])('a value column with %s given a new hide keeps the pivot result columns', async (_, aggDef: ColDef, options) => {
+        const defs = (hide: boolean): ColDef[] => [
+            { field: 'country', rowGroup: true },
+            { field: 'sport', pivot: true },
+            { field: 'year', pivot: true },
+            { field: 'gold', hide, ...aggDef },
+        ];
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: defs(false),
+            pivotMode: true,
+            rowData: [
+                { country: 'A', sport: 'S1', year: 2000, gold: 1 },
+                { country: 'B', sport: 'S1', year: 2004, gold: 3 },
+            ],
+            ...options,
         });
+        await asyncSetTimeout(0);
+        const pivotCols = [...api.getPivotResultColumns()!];
+
+        api.setGridOption('columnDefs', defs(true));
+        await asyncSetTimeout(0);
+
+        expect(
+            api.getPivotResultColumns()!.map((col, i) => ({
+                kept: col === pivotCols[i],
+                total: col.getColDef().pivotTotalColumnIds != null,
+            }))
+        ).toEqual([
+            { kept: true, total: false },
+            { kept: true, total: false },
+            { kept: true, total: true },
+        ]);
     });
 });

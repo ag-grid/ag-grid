@@ -386,7 +386,7 @@ function migrateV37(model: ChartModel): ChartModel {
         model = { ...model, chartType: 'donut' };
     }
 
-    // AG Charts deprecated the shadow `color` for `fill`, which wins when both are set.
+    // AG Charts replaced the shadow `color` with `fill`, which wins when both are set.
     model = jsonMutateProperty('chartOptions.*.series.shadow.color', true, model, (parent, targetProp) => {
         parent.fill ??= parent[targetProp];
         delete parent[targetProp];

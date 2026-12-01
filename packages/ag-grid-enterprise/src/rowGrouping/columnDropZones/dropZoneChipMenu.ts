@@ -1,13 +1,19 @@
+import type { LocaleTextFunc } from 'ag-stack';
+
 import type {
     AgColumn,
     BeanCollection,
     DefaultColumnDropZoneMenuItem,
     IconName,
     MenuItemDef,
+    ShowValuesAs,
+    ShowValuesAsType,
     SortDirection,
 } from 'ag-grid-community';
 import { _createIconNoSpan, _isSortTypeAvailable } from 'ag-grid-community';
 
+import type { ColumnToolPanel } from '../../columnToolPanel/columnToolPanel';
+import { createAggregationSubMenu } from '../../menu/aggregationSubMenu';
 import { MENU_ITEM_SEPARATOR, _normaliseSeparators } from '../../menu/menuSeparators';
 import type { TDropZone } from './baseDropZonePanel';
 
@@ -32,6 +38,8 @@ export interface ChipMenuActions {
     canMove(isPrevious: boolean): boolean;
     move(isPrevious: boolean): void;
     remove(): void;
+    setAggFunc(func: string): void;
+    setShowValuesAs(selection: ShowValuesAsType | ShowValuesAs | null): void;
 }
 
 const SORT_ITEMS = new Map<DefaultColumnDropZoneMenuItem, { label: string; icon: IconName; direction: SortDirection }>([
@@ -46,10 +54,18 @@ const MOVE_TO_ITEMS = new Map<DefaultColumnDropZoneMenuItem, { label: string; ic
     ['moveToColumnLabels', { label: 'Move to Column Labels', icon: 'pivotPanel', target: 'pivot' }],
 ]);
 
+const TOOL_PANEL_SUPPRESS_PARAMS: Record<TDropZone, 'suppressRowGroups' | 'suppressValues' | 'suppressPivots'> = {
+    rowGroup: 'suppressRowGroups',
+    aggregation: 'suppressValues',
+    pivot: 'suppressPivots',
+};
+
 /** The built-in items that apply to the chip, in default order. */
 function getDefaultChipMenuItems(params: ChipMenuParams): DefaultColumnDropZoneMenuItem[] {
     const items: DefaultColumnDropZoneMenuItem[] = [
         ...getSortItems(params),
+        MENU_ITEM_SEPARATOR,
+        ...getValueItems(params),
         MENU_ITEM_SEPARATOR,
         ...getMoveToItems(params),
         MENU_ITEM_SEPARATOR,
@@ -79,9 +95,10 @@ export function createChipMenuItemDefs(
     items: ChipMenuItem[],
     params: ChipMenuParams,
     actions: ChipMenuActions,
-    translate: (key: string, defaultValue: string) => string
+    translate: LocaleTextFunc
 ): (MenuItemDef | 'separator')[] {
-    const { beans, column, isEditable } = params;
+    const { beans, column, deferMode, isEditable } = params;
+    const strategy = beans.columnStateUpdateStrategy;
     const moveItems = getChipMoveItems(params);
     const icon = (name: IconName) => _createIconNoSpan(name, beans, column);
 
@@ -113,6 +130,29 @@ export function createChipMenuItemDefs(
                 action: () => actions.moveTo(moveToItem.target),
             };
         }
+        if (item === 'valueAggSubMenu') {
+            return {
+                name: translate('valueAggregation', 'Value Aggregation'),
+                icon: icon('menuValue'),
+                disabled: !!beans.gos.get('functionsReadOnly'),
+                subMenu: createAggregationSubMenu(column, beans.aggFuncSvc!, translate, {
+                    isActive: () => strategy.getValueColumns(deferMode).includes(column),
+                    getAggFunc: () => strategy.getColumnAggFunc(deferMode, column),
+                    setAggFunc: actions.setAggFunc,
+                    remove: actions.remove,
+                }),
+            };
+        }
+        if (item === 'showValuesAsSubMenu') {
+            return {
+                name: translate('showValuesAs', 'Show Values As'),
+                icon: icon('showValuesAs'),
+                subMenu: beans.showValuesAsSvc!.getMenuItems(column, translate, {
+                    getSelection: () => strategy.getColumnShowValuesAs(deferMode, column),
+                    apply: actions.setShowValuesAs,
+                }),
+            };
+        }
         // Only applicable tokens reach here, so what remains is a move item.
         const { direction, isPrevious } = moveItems.get(item)!;
         return {
@@ -131,8 +171,26 @@ function getSortItems(params: ChipMenuParams): DefaultColumnDropZoneMenuItem[] {
     }
     // A pivot sort has no sort type, and clearing a sort works whatever its type.
     const directionItems: DefaultColumnDropZoneMenuItem[] =
-        zone === 'pivot' || _isSortTypeAvailable(column, 'default') ? ['sortAscending', 'sortDescending'] : [];
+        zone === 'pivot' || _isSortTypeAvailable(beans.gos, column, 'default')
+            ? ['sortAscending', 'sortDescending']
+            : [];
     return sortDirection ? [...directionItems, 'sortUnSort'] : directionItems;
+}
+
+function getValueItems({ beans, column, zone, deferMode }: ChipMenuParams): DefaultColumnDropZoneMenuItem[] {
+    if (zone !== 'aggregation') {
+        return [];
+    }
+    const items: DefaultColumnDropZoneMenuItem[] = [];
+    if (beans.aggFuncSvc && beans.valueColsSvc) {
+        items.push('valueAggSubMenu');
+    }
+    // A mode set on the primary column does not reach the pivot result columns, live or after Apply.
+    const pivotMode = beans.colModel.pivotMode || beans.columnStateUpdateStrategy.getPivotMode(deferMode);
+    if (!pivotMode && beans.showValuesAsSvc?.isMenuEligible(column)) {
+        items.push('showValuesAsSubMenu');
+    }
+    return items;
 }
 
 function getMoveToItems(params: ChipMenuParams): DefaultColumnDropZoneMenuItem[] {
@@ -160,7 +218,7 @@ function isMoveToApplicable(
     { beans, column, zone, deferMode, isEditable }: ChipMenuParams,
     target: TDropZone
 ): boolean {
-    if (target === zone || !isEditable || !column.primary) {
+    if (target === zone || !isEditable || !column.primary || !isZoneDisplayed(beans, target)) {
         return false;
     }
     const strategy = beans.columnStateUpdateStrategy;
@@ -180,6 +238,40 @@ function isMoveToApplicable(
                 !strategy.getPivotColumns(deferMode).includes(column)
             );
     }
+}
+
+/**
+ * Whether some panel shows the `target` section, as drag can only drop on a shown section. A collapsed side bar
+ * counts as shown; a hidden one doesn't. Row Groups and Column Labels panels above the grid count unless set to 'never'.
+ */
+function isZoneDisplayed(beans: BeanCollection, target: TDropZone): boolean {
+    const { gos, toolbar } = beans;
+    const sideBar = beans.sideBar?.comp;
+    const isInColumnsToolPanel =
+        !!sideBar?.isDisplayed() &&
+        !!sideBar.getDef()?.toolPanels?.some((def) => {
+            if (typeof def === 'string' || def.toolPanel !== 'agColumnsToolPanel' || !sideBar.hasToolPanel(def.id)) {
+                return false;
+            }
+            // Before the panel first opens, its sections are those its params don't suppress.
+            const toolPanel = sideBar.getToolPanelInstance(def.id) as Partial<ColumnToolPanel> | undefined;
+            return (
+                toolPanel?.isDropZoneSectionShown?.(target) ??
+                !def.toolPanelParams?.[TOOL_PANEL_SUPPRESS_PARAMS[target]]
+            );
+        });
+    if (isInColumnsToolPanel || target === 'aggregation') {
+        return isInColumnsToolPanel;
+    }
+    const [panelShowOption, toolbarItem] =
+        target === 'rowGroup'
+            ? (['rowGroupPanelShow', 'agRowGroupPanelToolbarItem'] as const)
+            : (['pivotPanelShow', 'agPivotPanelToolbarItem'] as const);
+    // Both the panels above the grid and the toolbar panels need this module.
+    return (
+        gos.isModuleRegistered('RowGroupingPanel') &&
+        (gos.get(panelShowOption) !== 'never' || !!toolbar?.hasItem(toolbarItem))
+    );
 }
 
 function getChipMoveItems({ beans, horizontal }: ChipMenuParams) {

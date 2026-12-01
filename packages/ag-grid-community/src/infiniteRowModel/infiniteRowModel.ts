@@ -51,8 +51,6 @@ export class InfiniteRowModel extends BeanStub implements NamedBean, IRowModel {
         this.rowHeight = _getRowHeightAsNumber(beans);
 
         this.addEventListeners();
-
-        this.addDestroyFunc(() => this.destroyCache());
     }
 
     public start(): void {
@@ -61,6 +59,7 @@ export class InfiniteRowModel extends BeanStub implements NamedBean, IRowModel {
 
     public override destroy(): void {
         this.destroyDatasource();
+        this.destroyCache();
         super.destroy();
         this.rootNode = null;
     }

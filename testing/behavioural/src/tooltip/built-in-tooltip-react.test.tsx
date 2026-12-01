@@ -27,6 +27,12 @@ describe('Built-in tooltip components (React)', () => {
             ColumnMenuModule,
         ])
     );
+    beforeEach(() => {
+        const matches = HTMLElement.prototype.matches;
+        vi.spyOn(HTMLElement.prototype, 'matches').mockImplementation(function (this: HTMLElement, selector) {
+            return selector === ':focus-visible' ? document.activeElement === this : matches.call(this, selector);
+        });
+    });
     afterEach(() => {
         cleanup();
         vi.restoreAllMocks();
@@ -37,6 +43,10 @@ describe('Built-in tooltip components (React)', () => {
             const rendered = render(
                 <StrictMode>
                     <AgGridReact
+                        enableControlTooltips
+                        tooltipShowMode="auto"
+                        tooltipTrigger="hoverOrFocus"
+                        tooltipShowDelay={0}
                         columnDefs={[
                             {
                                 field: 'value',
@@ -78,6 +88,10 @@ describe('Built-in tooltip components (React)', () => {
             const rendered = render(
                 <StrictMode>
                     <AgGridReact
+                        enableControlTooltips
+                        tooltipShowMode="auto"
+                        tooltipTrigger="hoverOrFocus"
+                        tooltipShowDelay={0}
                         columnDefs={[{ field: 'value', filter: 'agTextColumnFilter', floatingFilter: true }]}
                         rowData={[{ value: 'One' }]}
                     />
@@ -124,14 +138,14 @@ describe('Built-in tooltip components (React)', () => {
                     tooltipShowDelay={10000}
                     builtInTooltipComponent={Tooltip}
                     builtInTooltipComponentParams={{ suffix: '!' }}
-                    suppressBuiltInTooltips={suppressed}
+                    enableControlTooltips={!suppressed}
                 />
             </StrictMode>
         );
 
         for (let mount = 0; mount < 2; mount++) {
             const rendered = render(<Grid />);
-            const next = await waitFor(() => getByRole(rendered.container, 'button', { name: 'Next Page' }));
+            const next = await waitFor(() => getByRole(rendered.container, 'button', { name: 'Go to next page' }));
             act(() => next.focus());
             await waitFor(() => expect(getVisibleTooltips()[0]).toHaveTextContent('React: Go to next page!'));
             expect(current).toMatchObject({

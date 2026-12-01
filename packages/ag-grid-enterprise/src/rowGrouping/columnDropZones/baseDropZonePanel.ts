@@ -1,3 +1,5 @@
+import { _addManagedElementListeners } from 'ag-stack';
+
 import type {
     AgColumn,
     ColumnEventType,
@@ -6,7 +8,13 @@ import type {
     GridDraggingEvent,
     SortDirection,
 } from 'ag-grid-community';
-import { DragSourceType, _resolvePivotSort, _shouldUpdateColVisibilityAfterGroup } from 'ag-grid-community';
+import {
+    DragSourceType,
+    KeyCode,
+    _addPopupToggleButtonListeners,
+    _resolvePivotSort,
+    _shouldUpdateColVisibilityAfterGroup,
+} from 'ag-grid-community';
 
 import type { ColumnToolPanelChildParams } from '../../columnToolPanel/columnToolPanel';
 import { isDeferredMode, refreshDeferredToolPanelUi } from '../../columnToolPanel/toolPanelDeferredUiUtils';
@@ -22,6 +30,7 @@ export type TDropZone = 'rowGroup' | 'pivot' | 'aggregation';
 export abstract class BaseDropZonePanel extends PillDropZonePanel<DropZoneColumnComp, AgColumn> {
     protected readonly embedded: boolean;
     private hideMoveMenu?: () => void;
+    private chipMenuColumn?: AgColumn;
     private readonly chipComps = new Map<AgColumn, DropZoneColumnComp>();
 
     constructor(
@@ -97,21 +106,41 @@ export abstract class BaseDropZonePanel extends PillDropZonePanel<DropZoneColumn
         const comp = super.createItemComponent(column, ghost);
         if (!ghost) {
             this.chipComps.set(column, comp);
-            if (resolveChipMenuItems(this.getChipMenuParams(comp)).length) {
-                comp.getGui().setAttribute('aria-haspopup', 'menu');
-            }
+            comp.getGui().setAttribute('aria-haspopup', 'menu');
             comp.addGuiEventListener('contextmenu', (event: MouseEvent) => this.openChipMenu(column, event));
             comp.addGuiEventListener('keydown', (event: KeyboardEvent) => {
                 if (_isContextMenuKey(event)) {
                     this.openChipMenu(column, event);
+                } else if (event.altKey && event.key === KeyCode.DOWN) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    this.openChipMenu(column, comp.getMenuButton());
                 }
             });
+            this.setupChipMenuButton(comp, column);
         }
         return comp;
     }
 
-    /** Opens the menu of `column`'s chip, at the mouse event or under the chip. Returns whether a menu opened. */
-    public openChipMenu(column: AgColumn, event?: MouseEvent | KeyboardEvent): boolean {
+    private setupChipMenuButton(comp: DropZoneColumnComp, column: AgColumn): void {
+        const menuButton = comp.getMenuButton();
+        if (!menuButton) {
+            return;
+        }
+        _addPopupToggleButtonListeners(comp, menuButton, () => {
+            if (this.chipMenuColumn === column) {
+                this.hideMoveMenu?.();
+                return 'closed';
+            }
+            return this.openChipMenu(column, menuButton) ? 'opened' : 'declined';
+        });
+        _addManagedElementListeners(comp, menuButton, {
+            click: (event: MouseEvent) => event.stopPropagation(),
+        });
+    }
+
+    /** Opens `column`'s chip menu at the mouse event, else under `anchor` or the chip. Returns whether it opened. */
+    public openChipMenu(column: AgColumn, anchor?: MouseEvent | KeyboardEvent | HTMLElement): boolean {
         this.hideMoveMenu?.();
         const comp = this.getChipComp(column);
         if (!comp) {
@@ -122,18 +151,27 @@ export abstract class BaseDropZonePanel extends PillDropZonePanel<DropZoneColumn
         if (!menuItems.length) {
             return false;
         }
+        const event = anchor instanceof HTMLElement ? undefined : anchor;
         event?.preventDefault();
         event?.stopPropagation();
+        const menuButton = comp.getMenuButton();
+        // Right-click and the context menu keys place the menu as the menu button does, kept within the grid.
+        const positionBy = anchor instanceof HTMLElement ? anchor : (menuButton ?? comp.getGui());
         const translate = this.getLocaleTextFunc();
         this.hideMoveMenu = _showMenuListPopup(this, this.beans, {
             menuItems: createChipMenuItemDefs(menuItems, params, this.createChipMenuActions(params), translate),
             menuContext: { column, columnGroup: null, node: null, value: null },
-            positionBy: event instanceof MouseEvent ? event : comp.getGui(),
+            positionBy,
+            eventSourceToIgnore: menuButton,
             restoreFocus: () => this.focusChip(column),
             onClosed: () => {
                 this.hideMoveMenu = undefined;
+                this.chipMenuColumn = undefined;
+                comp.setMenuOpen(false);
             },
         });
+        this.chipMenuColumn = this.hideMoveMenu ? column : undefined;
+        comp.setMenuOpen(!!this.hideMoveMenu);
         return !!this.hideMoveMenu;
     }
 
@@ -187,6 +225,27 @@ export abstract class BaseDropZonePanel extends PillDropZonePanel<DropZoneColumn
             remove: () => {
                 closeMenuOntoChip();
                 this.getChipComp(column)?.dispatchLocalEvent({ type: 'columnRemove' });
+            },
+            setAggFunc: (func) => {
+                closeMenuOntoChip();
+                const { beans, updateParams } = this;
+                beans.columnStateUpdateStrategy.setColumnAggFunc(
+                    isDeferredMode(updateParams),
+                    column,
+                    func,
+                    'toolPanelUi'
+                );
+                refreshDeferredToolPanelUi(beans, updateParams);
+            },
+            setShowValuesAs: (selection) => {
+                closeMenuOntoChip();
+                const { beans, updateParams } = this;
+                beans.columnStateUpdateStrategy.applyColumnState(
+                    isDeferredMode(updateParams),
+                    [{ colId: column.getColId(), showValuesAs: selection }],
+                    'toolPanelUi'
+                );
+                refreshDeferredToolPanelUi(beans, updateParams);
             },
         };
     }

@@ -104,7 +104,7 @@ describe('drop zone chip menu sort items', () => {
 
         api.setGridOption(option, true);
         for (const horizontal of [false, true]) {
-            expect(pill(api, zone, horizontal).getAttribute('aria-label')).not.toContain('Press ENTER to sort');
+            expect(pill(api, zone, horizontal).getAttribute('aria-label')).not.toContain('ENTER to sort');
             const menu = await open(api, zone, horizontal);
             expect(sortEntries(menu)).toEqual([]);
             expect(getByRole(menu, 'menuitem', { name: 'Remove Field' })).toBeTruthy();
@@ -207,21 +207,29 @@ describe('drop zone chip menu sort items', () => {
         await waitFor(() => expect(columnSorts(api, 'pivotSort')).toEqual({ a: 'asc', b: 'desc', c: 'asc' }));
     });
 
-    test('Values chips show and announce the sort outside pivot mode, and clicking opens the aggregation popup', async () => {
+    test('Values chips show and announce the sort outside pivot mode, and click and ENTER sort them', async () => {
         const api = await create('aggregation');
         api.applyColumnState({ state: [{ colId: 'b', sort: 'desc' }] });
         let chip = pill(api, 'aggregation');
         expect(visibleSortIcon(chip)).toBe('descending');
-        expect(chip.getAttribute('aria-label')).toContain('B, descending');
+        expect(chip.getAttribute('aria-label')).toContain('sum of B, descending. Press ENTER to sort');
 
         await userEvent.click(chip);
-        expect(document.querySelector('.ag-select-agg-func-popup')).not.toBeNull();
-        expect(columnSorts(api, 'sort')).toEqual({ a: null, b: 'desc', c: null });
-        await userEvent.keyboard('{Escape}');
+        expect(document.querySelector('.ag-popup-child')).toBeNull();
+        expect(columnSorts(api, 'sort')).toEqual({ a: null, b: null, c: null });
+        expect(visibleSortIcon(chip)).toBeNull();
+
+        chip.focus();
+        await userEvent.keyboard('{Enter}');
+        expect(columnSorts(api, 'sort')).toEqual({ a: null, b: 'asc', c: null });
+        expect(chip.getAttribute('aria-label')).toContain('sum of B, ascending');
 
         api.setGridOption('pivotMode', true);
         chip = pill(api, 'aggregation');
         expect(visibleSortIcon(chip)).toBeNull();
-        expect(chip.getAttribute('aria-label')).not.toContain('descending');
+        expect(chip.getAttribute('aria-label')).not.toContain('ascending');
+        expect(chip.getAttribute('aria-label')).not.toContain('ENTER to sort');
+        await userEvent.click(chip);
+        expect(columnSorts(api, 'sort')).toEqual({ a: null, b: 'asc', c: null });
     });
 });
