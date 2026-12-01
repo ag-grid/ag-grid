@@ -265,8 +265,11 @@ function isZoneDisplayed(beans: BeanCollection, target: TDropZone): boolean {
         target === 'rowGroup'
             ? (['rowGroupPanelShow', 'agRowGroupPanelToolbarItem'] as const)
             : (['pivotPanelShow', 'agPivotPanelToolbarItem'] as const);
-    const isAboveGrid = gos.isModuleRegistered('RowGroupingPanel') && gos.get(panelShowOption) !== 'never';
-    return isAboveGrid || !!toolbar?.hasItem(toolbarItem);
+    // Both the panels above the grid and the toolbar panels need this module.
+    return (
+        gos.isModuleRegistered('RowGroupingPanel') &&
+        (gos.get(panelShowOption) !== 'never' || !!toolbar?.hasItem(toolbarItem))
+    );
 }
 
 function getChipMoveItems({ beans, horizontal }: ChipMenuParams) {

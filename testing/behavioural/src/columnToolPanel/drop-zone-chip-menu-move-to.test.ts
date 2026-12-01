@@ -207,6 +207,32 @@ describe('toolbar Row Groups chip menu', () => {
 
 describe('drop zone chip menu Move to only targets a shown section', () => {
     const { create } = setupDropZoneMoveMenuSuite([ToolbarModule]);
+    const noPanelModuleGrids = new TestGridsManager({
+        modules: [ColumnsToolPanelModule, PivotModule, RowGroupingModule, ToolbarModule],
+    });
+    afterEach(() => noPanelModuleGrids.reset());
+    test('a toolbar Row Groups panel without RowGroupingPanelModule is not a shown section', async () => {
+        // The toolbar item reports the missing module itself, with error #302.
+        enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [302] });
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        try {
+            const api = await create(
+                'aggregation',
+                {
+                    sideBar: columnsToolPanel({ suppressRowGroups: true }),
+                    toolbar: { items: ['agRowGroupPanelToolbarItem'] },
+                    rowGroupPanelShow: undefined,
+                    pivotPanelShow: undefined,
+                },
+                noPanelModuleGrids
+            );
+            expect(menuEntries(await open(api, 'aggregation'))).not.toContain('Move to Row Groups');
+        } finally {
+            vi.restoreAllMocks();
+            enableDevValidations({ throwOn: ALL_SEVERITIES });
+        }
+    });
+
     test('Move to Values follows a sideBar update that suppresses Values', async () => {
         const api = await create('rowGroup');
         expect(menuEntries(await open(api, 'rowGroup', true))).toContain('Move to Values');
