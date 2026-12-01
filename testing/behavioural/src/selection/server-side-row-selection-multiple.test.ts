@@ -3,7 +3,7 @@ import { GridColumns, GridRows, assertSelectedRowsByIndex, clipboardUtils, waitF
 import { waitForNoLoadingRows } from 'ag-test-utils/ssrm-test-utils';
 
 import type { GridApi, IRowNode, RowSelectedEvent } from 'ag-grid-community';
-import { TextEditorModule, _createInternalFeatureFlagsModule } from 'ag-grid-community';
+import { TextEditorModule } from 'ag-grid-community';
 import { CellSelectionModule, ClipboardModule } from 'ag-grid-enterprise';
 
 import {
@@ -12,8 +12,6 @@ import {
     rowData,
     setupServerSideRowSelectionSuite,
 } from './serverSideRowSelectionHarness';
-
-const clickToggleSelection = { modules: [_createInternalFeatureFlagsModule({ clickToggleSelection: true })] };
 
 describe('Row Selection Grid Options', () => {
     describe('User Interactions', () => {
@@ -557,23 +555,20 @@ describe('Row Selection Grid Options', () => {
                 `);
             });
 
-            test('with click toggle, clicking the only selected row deselects it', async () => {
-                const [api, actions] = await createGridAndWait(
-                    {
-                        columnDefs,
-                        rowModelType: 'serverSide',
-                        serverSideDatasource: {
-                            getRows(params) {
-                                return params.success({ rowData, rowCount: rowData.length });
-                            },
-                        },
-                        rowSelection: {
-                            mode: 'multiRow',
-                            enableClickSelection: true,
+            test('clicking the only selected row deselects it', async () => {
+                const [api, actions] = await createGridAndWait({
+                    columnDefs,
+                    rowModelType: 'serverSide',
+                    serverSideDatasource: {
+                        getRows(params) {
+                            return params.success({ rowData, rowCount: rowData.length });
                         },
                     },
-                    clickToggleSelection
-                );
+                    rowSelection: {
+                        mode: 'multiRow',
+                        enableClickSelection: true,
+                    },
+                });
 
                 actions.clickRowByIndex(3);
                 assertSelectedRowsByIndex([3], api);
@@ -582,32 +577,27 @@ describe('Row Selection Grid Options', () => {
                 assertSelectedRowsByIndex([], api);
             });
 
-            test('with click toggle, clicking a selected row still reduces a wider selection to it', async () => {
-                const [api, actions] = await createGridAndWait(
-                    {
-                        columnDefs,
-                        rowModelType: 'serverSide',
-                        serverSideDatasource: {
-                            getRows(params) {
-                                return params.success({ rowData, rowCount: rowData.length });
-                            },
-                        },
-                        rowSelection: {
-                            mode: 'multiRow',
-                            enableClickSelection: true,
+            test('clicking a selected row still reduces a wider selection to it', async () => {
+                const [api, actions] = await createGridAndWait({
+                    columnDefs,
+                    rowModelType: 'serverSide',
+                    serverSideDatasource: {
+                        getRows(params) {
+                            return params.success({ rowData, rowCount: rowData.length });
                         },
                     },
-                    clickToggleSelection
-                );
+                    rowSelection: {
+                        mode: 'multiRow',
+                        enableClickSelection: true,
+                    },
+                });
 
                 actions.selectRowsByIndex([1, 3, 5], false);
 
                 actions.clickRowByIndex(3);
                 assertSelectedRowsByIndex([3], api);
-                await new GridRows(
-                    api,
-                    `with click toggle, clicking a selected row still reduces a wider selection to it after reducing`
-                ).check(`
+                await new GridRows(api, `clicking a selected row still reduces a wider selection to it after reducing`)
+                    .check(`
                     ROOT id:<no-id>
                     ├── LEAF id:0 sport:"football"
                     ├── LEAF id:1 sport:"rugby"
@@ -636,9 +626,6 @@ describe('Row Selection Grid Options', () => {
                         enableClickSelection: true,
                     },
                 });
-
-                actions.clickRowByIndex(3);
-                assertSelectedRowsByIndex([3], api);
 
                 actions.clickRowByIndex(3);
                 assertSelectedRowsByIndex([3], api);

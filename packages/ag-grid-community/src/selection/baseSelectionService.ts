@@ -21,7 +21,6 @@ import {
 } from '../gridOptionsUtils';
 import type { IRowNode } from '../interfaces/iRowNode';
 import type { ISetNodesSelectedParams } from '../interfaces/iSelectionService';
-import { _isInternalFeatureFlagEnabled } from '../internalFeatureFlags/internalFeatureFlags';
 import { _isManualPinnedRow } from '../pinnedRowModel/pinnedRowUtils';
 import type { RowCtrl } from '../rendering/row/rowCtrl';
 import type { ChangedPath } from '../utils/changedPath';
@@ -82,9 +81,6 @@ export abstract class BaseSelectionService extends BeanStub {
     }
 
     public registerCheckbox(rowNode: RowNode, checkbox: CheckboxSelectionComponent): void {
-        if (!_isInternalFeatureFlagEnabled(this.beans, 'spaceKeyFollowsClickSelection')) {
-            return;
-        }
         const checkboxes = this.checkboxes;
         let rowCheckboxes = checkboxes.get(rowNode);
         if (!rowCheckboxes) {
@@ -357,7 +353,6 @@ export abstract class BaseSelectionService extends BeanStub {
         const groupSelectsDescendants = _getGroupSelectsDescendants(gos);
         const enableClickSelection = _getEnableSelection(gos);
         const enableDeselection = _getEnableDeselection(gos);
-        const enableClickToggle = _isInternalFeatureFlagEnabled(this.beans, 'clickToggleSelection');
         const isMultiSelect = this.isMultiSelect();
         const isRowClicked = source === 'rowClicked';
         const isClickGated = isRowClicked || this.isSpaceKeyClickGated(source, node, column);
@@ -430,7 +425,7 @@ export abstract class BaseSelectionService extends BeanStub {
             selectionCtx.setRoot(node);
             const enableSelectionWithoutKeys = _getEnableSelectionWithoutKeys(gos);
             const groupSelectsFiltered = _getGroupSelection(gos) === 'filteredDescendants';
-            const shouldClear = isRowClicked && (!enableSelectionWithoutKeys || !enableClickSelection);
+            const shouldClear = isClickGated && (!enableSelectionWithoutKeys || !enableClickSelection);
 
             // Indeterminate states need to be handled differently if `groupSelects: 'filteredDescendants'` in CSRM...
             if (groupSelectsFiltered && currentSelection === undefined && _isClientSideRowModel(gos)) {
@@ -447,10 +442,10 @@ export abstract class BaseSelectionService extends BeanStub {
                 };
             }
 
-            if (isRowClicked) {
+            if (isClickGated) {
                 // isSoleSelection matches by identity, so a pinned clone must resolve to its source row
                 const newValue = currentSelection
-                    ? !(enableSelectionWithoutKeys || (enableClickToggle && this.isSoleSelection(node.primaryRow)))
+                    ? !(enableSelectionWithoutKeys || this.isSoleSelection(node.primaryRow))
                     : enableClickSelection;
 
                 // only transistion to same state if we also want to clear other selected nodes
@@ -468,15 +463,10 @@ export abstract class BaseSelectionService extends BeanStub {
                 };
             }
 
-            const newValue = !currentSelection;
-            if (isBlockedByClickSelection(newValue)) {
-                return null;
-            }
-
             return {
                 node,
-                newValue,
-                clearSelection: !isMultiSelect || shouldClear,
+                newValue: !currentSelection,
+                clearSelection: !isMultiSelect,
             };
         }
     }
@@ -495,11 +485,7 @@ export abstract class BaseSelectionService extends BeanStub {
         rowNode: RowNode,
         column: AgColumn | undefined
     ): boolean {
-        return (
-            source === 'spaceKey' &&
-            _isInternalFeatureFlagEnabled(this.beans, 'spaceKeyFollowsClickSelection') &&
-            !this.isSelectionCheckboxShown(rowNode, column)
-        );
+        return source === 'spaceKey' && !this.isSelectionCheckboxShown(rowNode, column);
     }
 
     /** Whether `rowNode` shows an enabled selection checkbox in `column`, or in its full-width row when there is no `column`. */

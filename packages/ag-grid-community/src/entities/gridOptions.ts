@@ -3422,11 +3422,11 @@ export type RowSelectionOptions<TData = any, TValue = any, TContext = any> =
 
 interface CommonRowSelectionOptions<TData = any, TValue = any, TContext = any> {
     /**
-     * Modifies the selection behaviour when clicking a row.
+     * Modifies the selection behaviour when clicking a row, or pressing Space on a cell without a selection checkbox.
      *
      * Choosing `'enableSelection'` allows selection of a row by clicking the row itself.
-     * Choosing `'enableDeselection'` allows deselection of a row by CTRL-clicking the row itself.
-     * Choosing `true` allows both selection of a row by clicking and deselection of a row by CTRL-clicking.
+     * Choosing `'enableDeselection'` allows deselection of a row by CTRL-clicking it, or by clicking it when it is the only selected row.
+     * Choosing `true` allows both selection and deselection of a row by clicking.
      * Choosing `false` prevents rows from being selected or deselected by clicking.
      *
      * @default false
