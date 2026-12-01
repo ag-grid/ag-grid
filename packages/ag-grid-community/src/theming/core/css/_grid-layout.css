@@ -76,10 +76,9 @@
             content won't fit
           - subtract the row border width to ensure that text is still centrally aligned
             when there is a thick row border
-          - subtract 2px to account for the 1px border around the cell
             */
     --ag-internal-content-line-height: calc(
-        min(var(--ag-row-height), var(--ag-line-height, 1000px)) - var(--ag-internal-row-border-width, 1px) - 2px
+        min(var(--ag-row-height), var(--ag-line-height, 1000px)) - var(--ag-internal-row-border-width, 1px)
     );
 }
 
@@ -171,16 +170,10 @@
 
 .ag-cell,
 .ag-full-width-row .ag-cell-wrapper.ag-row-group {
-    /* There is always a 1px border around cells, defaulting to transparent to
-           avoid layout shift when we add a selection border. */
-    border: 1px solid transparent;
     line-height: var(--ag-internal-content-line-height);
     -webkit-font-smoothing: subpixel-antialiased;
 
-    /* forced colors paints transparent borders, doubling the column and row borders */
     @media (forced-colors: active) {
-        border-color: Canvas;
-
         /* no need for a corresponding color:MarkText, the browser draws a backplate behind the text to keep it readable */
         --ag-value-change-value-highlight-background-color: Mark;
         --ag-range-selection-highlight-color: Mark;
@@ -251,18 +244,26 @@
 .ag-context-menu-open .ag-cell-focus:not(.ag-cell-range-selected),
 .ag-full-width-row.ag-row-focus:focus .ag-cell-wrapper.ag-row-group,
 .ag-context-menu-open .ag-full-width-row.ag-row-focus .ag-cell-wrapper.ag-row-group,
-.ag-cell-range-single-cell,
-.ag-cell-range-single-cell.ag-cell-range-handle {
-    border: 1px solid;
-    border-color: var(--ag-range-selection-border-color);
-    border-style: var(--ag-range-selection-border-style);
-    outline: initial;
-
-    /* every border collapses to CanvasText, so only an outline can mark the focused cell */
+.ag-cell-range-single-cell {
+    /* every border collapses to CanvasText, so only an outline can mark the focused cell, including one being edited */
     @media (forced-colors: active) {
         outline: 2px solid var(--ag-internal-forced-colors-cell-focus-outline-color, Highlight);
         outline-offset: -2px;
     }
+}
+
+.ag-cell-focus:not(.ag-cell-range-selected, .ag-cell-inline-editing):focus-within::before,
+.ag-context-menu-open .ag-cell-focus:not(.ag-cell-range-selected, .ag-cell-inline-editing)::before,
+.ag-full-width-row.ag-row-focus:focus .ag-cell-wrapper.ag-row-group::before,
+.ag-context-menu-open .ag-full-width-row.ag-row-focus .ag-cell-wrapper.ag-row-group::before,
+.ag-cell-range-single-cell:not(.ag-cell-inline-editing)::before {
+    /* drawn on an overlay so that the border never moves the cell content */
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: var(--ag-range-selection-border-width) var(--ag-range-selection-border-style)
+        var(--ag-range-selection-border-color);
+    pointer-events: none;
 }
 
 /* remove the box shadow added by default to all focussed divs because rows
@@ -451,17 +452,17 @@
 /* stylelint-disable-next-line no-descending-specificity -- Justification comment missing as this disable comment was added before we required justifications - if you know why this was added, document it here. */
 .ag-full-width-row .ag-cell-wrapper.ag-row-group {
     padding-left: calc(
-        var(--ag-cell-horizontal-padding) - 1px + var(--ag-row-group-indent-size) * var(--ag-indentation-level)
+        var(--ag-cell-horizontal-padding) + var(--ag-row-group-indent-size) * var(--ag-indentation-level)
     );
-    padding-right: calc(var(--ag-cell-horizontal-padding) - 1px);
+    padding-right: var(--ag-cell-horizontal-padding);
 }
 
 /* in full width rows, a cell renderer is rendered directly into a row with no
       cell in between, in which case we need to apply the padding to the cell
       renderer's wrapper. */
 .ag-row > .ag-cell-wrapper {
-    padding-left: calc(var(--ag-cell-horizontal-padding) - 1px);
-    padding-right: calc(var(--ag-cell-horizontal-padding) - 1px);
+    padding-left: var(--ag-cell-horizontal-padding);
+    padding-right: var(--ag-cell-horizontal-padding);
 }
 
 .ag-row-dragging {

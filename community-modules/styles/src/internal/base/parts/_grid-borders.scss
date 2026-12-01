@@ -14,11 +14,11 @@
         );
     }
 
-    .ag-cell.ag-cell-first-right-pinned:not(.ag-cell-range-left):not(.ag-cell-range-single-cell) {
+    .ag-cell.ag-cell-first-right-pinned {
         border-left: var(--ag-borders-critical) var(--ag-border-color);
     }
 
-    .ag-cell.ag-cell-last-left-pinned:not(.ag-cell-range-right):not(.ag-cell-range-single-cell) {
+    .ag-cell.ag-cell-last-left-pinned {
         border-right: var(--ag-borders-critical) var(--ag-border-color);
     }
 
@@ -78,79 +78,63 @@
         background-color: var(--ag-range-selection-background-color-4);
     }
 
-    .ag-cell.ag-cell-range-selected:not(.ag-cell-range-single-cell) {
-        &.ag-cell-range-top {
-            border-top-color: var(--ag-range-selection-border-color);
-            border-top-style: var(--ag-range-selection-border-style);
-        }
-        &.ag-cell-range-right {
-            border-right-color: var(--ag-range-selection-border-color);
-            border-right-style: var(--ag-range-selection-border-style);
-        }
-        &.ag-cell-range-bottom {
-            border-bottom-color: var(--ag-range-selection-border-color);
-            border-bottom-style: var(--ag-range-selection-border-style);
-        }
-        &.ag-cell-range-left {
-            border-left-color: var(--ag-range-selection-border-color);
-            border-left-style: var(--ag-range-selection-border-style);
-        }
+    // drawn on an overlay so that the border never moves the cell content
+    .ag-cell-focus:not(.ag-cell-range-selected, .ag-cell-inline-editing):focus-within::before,
+    .ag-context-menu-open .ag-cell-focus:not(.ag-cell-range-selected, .ag-cell-inline-editing)::before,
+    .ag-full-width-row.ag-row-focus:focus .ag-cell-wrapper.ag-row-group::before,
+    .ag-context-menu-open .ag-full-width-row.ag-row-focus .ag-cell-wrapper.ag-row-group::before,
+    .ag-cell-range-single-cell:not(.ag-cell-inline-editing)::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border: var(--ag-range-selection-border-width) var(--ag-range-selection-border-style)
+            var(--ag-range-selection-border-color);
+        pointer-events: none;
     }
 
-    // ltr/rtl needed so that this overrides the rtl/ltr styles of pinned column borders
-    .ag-ltr,
-    .ag-rtl {
-        .ag-cell-focus:not(.ag-cell-range-selected):focus-within,
-        .ag-context-menu-open .ag-cell-focus:not(.ag-cell-range-selected),
-        .ag-full-width-row.ag-row-focus:focus .ag-cell-wrapper.ag-row-group,
-        .ag-cell-range-single-cell,
-        .ag-cell-range-single-cell.ag-cell-range-handle {
-            border: 1px solid;
-            border-color: var(--ag-range-selection-border-color);
-            border-style: var(--ag-range-selection-border-style);
-            outline: initial;
-        }
+    // one per range, row and lane; it extends over the row border so vertical edges run unbroken between rows,
+    // except on the range's bottom row so that its outline matches a focused cell's
+    .ag-range-overlay {
+        position: absolute;
+        top: 0;
+        bottom: calc(-1 * var(--ag-internal-row-border-width, 0px));
+        // above the cells in its lane, below a cell being edited
+        z-index: 1;
+        border: 0 var(--ag-range-selection-border-style) var(--ag-range-selection-border-color);
+        pointer-events: none;
     }
 
-    .ag-cell.ag-selection-fill-top,
-    .ag-cell.ag-selection-fill-top.ag-cell-range-selected {
-        border-top: 1px dashed;
-        border-top-color: var(--ag-range-selection-border-color);
+    .ag-range-overlay-top {
+        border-top-width: var(--ag-range-selection-border-width);
     }
 
-    .ag-cell.ag-selection-fill-right,
-    .ag-cell.ag-selection-fill-right.ag-cell-range-selected {
-        @include ag.unthemed-rtl(
-            (
-                border-right: 1px dashed var(--ag-range-selection-border-color) !important,
-            )
-        );
+    .ag-range-overlay-bottom {
+        bottom: 0;
+        border-bottom-width: var(--ag-range-selection-border-width);
     }
 
-    .ag-cell.ag-selection-fill-bottom,
-    .ag-cell.ag-selection-fill-bottom.ag-cell-range-selected {
-        border-bottom: 1px dashed;
-        border-bottom-color: var(--ag-range-selection-border-color);
+    .ag-range-overlay-start {
+        border-inline-start-width: var(--ag-range-selection-border-width);
     }
 
-    .ag-cell.ag-selection-fill-left,
-    .ag-cell.ag-selection-fill-left.ag-cell-range-selected {
-        @include ag.unthemed-rtl(
-            (
-                border-left: 1px dashed var(--ag-range-selection-border-color) !important,
-            )
-        );
+    .ag-range-overlay-end {
+        border-inline-end-width: var(--ag-range-selection-border-width);
+    }
+
+    .ag-range-overlay-fill {
+        border-style: dashed;
     }
 
     .ag-fill-handle,
     .ag-range-handle {
         position: absolute;
-        width: 6px;
-        height: 6px;
-        bottom: -1px;
+        // the range border paints over the handle's edges, so it grows with the border to keep 5px showing
+        width: calc(5px + var(--ag-range-selection-border-width));
+        height: calc(5px + var(--ag-range-selection-border-width));
+        bottom: 0;
         @include ag.unthemed-rtl(
             (
-                right: -1px,
+                right: 0,
             )
         );
         background-color: var(--ag-range-selection-border-color);

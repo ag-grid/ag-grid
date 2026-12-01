@@ -5,8 +5,8 @@
 }
 
 .ag-cell-inline-editing {
-    /* inline cell editors should layer above non-editing cell content. */
-    z-index: 1;
+    /* "editing-cell" level of the body stacking order, see the table at the top of theming/core/css/_general.css */
+    z-index: 2;
     border-radius: var(--ag-border-radius);
     padding: 0;
 

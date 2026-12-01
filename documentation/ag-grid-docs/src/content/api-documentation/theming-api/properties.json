@@ -448,6 +448,7 @@
         "rangeSelectionBackgroundColor": {},
         "rangeSelectionBorderColor": {},
         "rangeSelectionBorderStyle": {},
+        "rangeSelectionBorderWidth": {},
         "rangeSelectionHighlightColor": {},
         "rangeHeaderHighlightColor": {},
         "calculatedColumnHighlightColor": {},

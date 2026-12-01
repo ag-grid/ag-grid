@@ -1,3 +1,4 @@
+import { waitFor } from '@testing-library/dom';
 import { TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
 import { afterEach, describe, expect, test } from 'vitest';
 
@@ -5,13 +6,20 @@ import type { ColDef, ColGroupDef, GridApi } from 'ag-grid-community';
 import { ClientSideRowModelModule, ColumnApiModule, getGridElement } from 'ag-grid-community';
 import { CellSelectionModule } from 'ag-grid-enterprise';
 
-/** The range border sides of each cell in the first row, as `colId:sides`. */
-const rangeBorders = (api: GridApi, colIds: string[]): string[] =>
-    colIds.map((colId) => {
-        const cell = getGridElement(api)!.querySelector(`.ag-row[row-index="0"] .ag-cell[col-id="${colId}"]`);
-        const sides = ['left', 'right'].filter((side) => cell?.classList.contains(`ag-cell-range-${side}`));
-        return `${colId}:${sides.join(',')}`;
+/** The range outline pieces in the first row, as `colIds covered:side edges`. */
+const rangeOverlays = (api: GridApi): string[] => {
+    const columns = api.getAllDisplayedColumns();
+    const overlays = getGridElement(api)!.querySelectorAll<HTMLElement>('.ag-row[row-index="0"] .ag-range-overlay');
+    return Array.from(overlays, (overlay) => {
+        const start = parseFloat(overlay.style.insetInlineStart);
+        const end = start + parseFloat(overlay.style.width);
+        const covered = columns.filter(
+            (col) => col.getLeft()! >= start && col.getLeft()! + col.getActualWidth() <= end
+        );
+        const edges = ['start', 'end'].filter((edge) => overlay.classList.contains(`ag-range-overlay-${edge}`));
+        return `${covered.map((col) => col.getColId()).join(',')}:${edges.join(',')}`;
     });
+};
 
 describe('cell selection borders', () => {
     const gridsManager = new TestGridsManager({
@@ -29,18 +37,18 @@ describe('cell selection borders', () => {
         return api;
     };
 
-    test('a range keeps its side borders on its edge cells as columns move and hide', async () => {
+    test('a range keeps its side borders at its edges as columns move and hide', async () => {
         const api = await createGrid([{ colId: 'a' }, { colId: 'b' }, { colId: 'c' }, { colId: 'd' }]);
-        expect(rangeBorders(api, ['b', 'c'])).toEqual(['b:left', 'c:right']);
+        await waitFor(() => expect(rangeOverlays(api)).toEqual(['b,c:start,end']));
 
         api.moveColumns(['d'], 2);
-        expect(rangeBorders(api, ['b', 'c'])).toEqual(['b:left,right', 'c:left,right']);
+        await waitFor(() => expect(rangeOverlays(api)).toEqual(['b:start,end', 'c:start,end']));
 
         api.moveColumns(['d'], 3);
-        expect(rangeBorders(api, ['b', 'c'])).toEqual(['b:left', 'c:right']);
+        await waitFor(() => expect(rangeOverlays(api)).toEqual(['b,c:start,end']));
 
         api.setColumnsVisible(['c'], false);
-        expect(rangeBorders(api, ['b'])).toEqual(['b:left,right']);
+        await waitFor(() => expect(rangeOverlays(api)).toEqual(['b:start,end']));
     });
 
     test('opening a group that shows a column inside a range splits its borders', async () => {
@@ -52,16 +60,16 @@ describe('cell selection borders', () => {
             },
             { colId: 'd' },
         ]);
-        expect(rangeBorders(api, ['b', 'c'])).toEqual(['b:left', 'c:right']);
+        await waitFor(() => expect(rangeOverlays(api)).toEqual(['b,c:start,end']));
 
         api.setColumnGroupOpened('g', true);
-        expect(rangeBorders(api, ['b', 'c'])).toEqual(['b:left,right', 'c:left,right']);
+        await waitFor(() => expect(rangeOverlays(api)).toEqual(['b:start,end', 'c:start,end']));
 
         api.setColumnGroupOpened('g', false);
-        expect(rangeBorders(api, ['b', 'c'])).toEqual(['b:left', 'c:right']);
+        await waitFor(() => expect(rangeOverlays(api)).toEqual(['b,c:start,end']));
     });
 
-    test('in RTL, a range keeps its side borders on its edge cells as columns move', async () => {
+    test('in RTL, a range keeps its side borders at its edges as columns move', async () => {
         const api = gridsManager.createGrid('myGrid', {
             columnDefs: [{ colId: 'a' }, { colId: 'b' }, { colId: 'c' }, { colId: 'd' }],
             rowData: [{}, {}],
@@ -70,12 +78,35 @@ describe('cell selection borders', () => {
         });
         await asyncSetTimeout(0);
         api.addCellRange({ rowStartIndex: 0, rowEndIndex: 1, columns: ['b', 'c'] });
-        expect(rangeBorders(api, ['b', 'c'])).toEqual(['b:right', 'c:left']);
+        await waitFor(() => expect(rangeOverlays(api)).toEqual(['b,c:start,end']));
 
         api.moveColumns(['d'], 2);
-        expect(rangeBorders(api, ['b', 'c'])).toEqual(['b:left,right', 'c:left,right']);
+        await waitFor(() => expect(rangeOverlays(api)).toEqual(['b:start,end', 'c:start,end']));
 
         api.moveColumns(['d'], 3);
-        expect(rangeBorders(api, ['b', 'c'])).toEqual(['b:right', 'c:left']);
+        await waitFor(() => expect(rangeOverlays(api)).toEqual(['b,c:start,end']));
+    });
+
+    test('a row animating out of the grid drops its range outline', async () => {
+        const rowData = [{ id: 'r0' }, { id: 'r1' }, { id: 'r2' }, { id: 'r3' }];
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: [{ colId: 'a' }, { colId: 'b' }],
+            rowData,
+            getRowId: (params) => params.data.id,
+            cellSelection: true,
+            animateRows: true,
+            // rows only animate when the DOM order is free to differ from the row order
+            ensureDomOrder: false,
+        });
+        await asyncSetTimeout(0);
+        api.addCellRange({ rowStartIndex: 0, rowEndIndex: 1, columns: ['a', 'b'] });
+        const overlayIn = (rowId: string) =>
+            getGridElement(api)!.querySelector(`.ag-row[row-id="${rowId}"] .ag-range-overlay`);
+        await waitFor(() => expect(overlayIn('r0')).not.toBeNull());
+
+        api.setGridOption('rowData', rowData.slice(2));
+
+        expect(getGridElement(api)!.querySelector('.ag-row[row-id="r0"]')).not.toBeNull();
+        expect(overlayIn('r0')).toBeNull();
     });
 });

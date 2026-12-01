@@ -316,24 +316,21 @@
             --ag-line-height,
             calc(var(--ag-row-height) - var(--ag-row-border-width))
         );
-        --ag-internal-padded-row-height: calc(var(--ag-row-height) - var(--ag-row-border-width) - 2px);
-        // draw a transparent border so that the cell size doesn't change when we add a range border
-        border: 1px solid transparent;
-        // adjust for transparent border
+        --ag-internal-padded-row-height: calc(var(--ag-row-height) - var(--ag-row-border-width));
         // Needed to capitalize min, because it clashes with old versions of Sass
         line-height: Min(var(--ag-internal-calculated-line-height), var(--ag-internal-padded-row-height));
         padding-left: calc(
-            var(--ag-cell-horizontal-padding) - 1px + var(--ag-row-group-indent-size) * var(--ag-indentation-level)
+            var(--ag-cell-horizontal-padding) + var(--ag-row-group-indent-size) * var(--ag-indentation-level)
         );
-        padding-right: calc(var(--ag-cell-horizontal-padding) - 1px);
+        padding-right: var(--ag-cell-horizontal-padding);
         -webkit-font-smoothing: subpixel-antialiased;
     }
 
     // in full width rows, a cell renderer is rendered directly into a row with no cell in between,
     // in which case we need to apply the padding to the cell renderer's wrapper.
     .ag-row > .ag-cell-wrapper {
-        padding-left: calc(var(--ag-cell-horizontal-padding) - 1px);
-        padding-right: calc(var(--ag-cell-horizontal-padding) - 1px);
+        padding-left: var(--ag-cell-horizontal-padding);
+        padding-right: var(--ag-cell-horizontal-padding);
     }
 
     .ag-row-dragging {
@@ -342,7 +339,8 @@
     }
 
     .ag-cell-inline-editing {
-        border: 1px solid var(--ag-border-color);
+        // same width as the focused cell's border, so the border keeps its width when editing starts
+        border: var(--ag-range-selection-border-width) solid var(--ag-border-color);
         border-radius: var(--ag-card-radius);
         box-shadow: var(--ag-card-shadow);
         padding: 0;
@@ -397,7 +395,7 @@
         // a wrapped cell value has no definite height to resolve height: 100% against.
         // Mirrors the core theme: a getRowHeight line height still has the row border to fit inside.
         min-height: calc(
-            Min(var(--ag-row-height), var(--ag-line-height, var(--ag-row-height))) - var(--ag-row-border-width) - 2px
+            Min(var(--ag-row-height), var(--ag-line-height, var(--ag-row-height))) - var(--ag-row-border-width)
         );
         align-content: center;
     }

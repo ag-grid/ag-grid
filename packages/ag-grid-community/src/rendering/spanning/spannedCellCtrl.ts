@@ -27,6 +27,11 @@ export class SpannedCellCtrl extends CellCtrl {
             paginationChanged: refreshSpan,
             recalculateRowBounds: refreshSpan,
             pinnedHeightChanged: refreshSpan,
+            stylesChanged: (event) => {
+                if (event.rowBorderWidthChanged) {
+                    refreshSpan();
+                }
+            },
         });
     }
 
@@ -65,7 +70,9 @@ export class SpannedCellCtrl extends CellCtrl {
             return;
         }
         const cellSpan = this.cellSpan;
-        eGui.style.height = `${cellSpan.getCellHeight()}px`;
+        // stop short of the last row's border, as the cells of that row do
+        const height = cellSpan.getRowsHeight() - this.beans.environment.getRowBorderWidth();
+        eGui.style.height = `${height}px`;
         _setAriaRowSpan(eGui, cellSpan.spannedNodes.size);
     }
 
