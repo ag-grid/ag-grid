@@ -47,9 +47,8 @@ function readLegacyThemeCss(theme: string): string {
 
 async function expectNoClippedHints(grid: Locator, hintCount: number) {
     await expect(grid.locator('.ag-column-drop-vertical-empty-message:visible')).toHaveCount(hintCount);
-    for (const clipped of await getClippedHintPixels(grid)) {
-        expect(clipped).toBeLessThan(0.5);
-    }
+    // drop zones grow to fit their hint from a resize observer, a frame after the change
+    await expect.poll(async () => Math.max(...(await getClippedHintPixels(grid)))).toBeLessThan(0.5);
 }
 
 async function expectHintsUnclipped(page: Page, params: Omit<MountGridParams, 'options'>, pivotMode = false) {
@@ -241,6 +240,54 @@ test.describe('Columns tool panel column list resizing', () => {
             await expectNoClippedHints(grid, 2);
         });
     }
+
+    async function mountShrunkPopulatedZone(page: Page) {
+        const mounted = await mountGrid(page, {
+            enterprise: true,
+            height: 500,
+            css: TEXT_SPACING_CSS,
+            options: () => ({
+                columnDefs: [{ field: 'country', rowGroup: true, enableRowGroup: true, enableValue: true }],
+                rowData: [],
+                sideBar: 'columns',
+                localeText: { rowGroupColumnsEmptyMessage: 'Ziehen Sie hierher, um Zeilengruppen festzulegen' },
+            }),
+        });
+        const zone = mounted.grid.locator('.ag-column-drop-vertical').first();
+        await expect(zone.locator('.ag-column-drop-cell')).toHaveCount(1);
+        await dragBy(page, zone.locator('.ag-resizer-bottom'), 0, -300);
+        return mounted;
+    }
+
+    async function dragBy(page: Page, handle: Locator, dx: number, dy: number) {
+        const box = (await handle.boundingBox())!;
+        const x = box.x + box.width / 2;
+        const y = box.y + box.height / 2;
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(x + dx, y + dy, { steps: 10 });
+        await page.mouse.up();
+    }
+
+    test('grows a drop zone emptied while the panel was closed to fit its hint once reopened', async ({ page }) => {
+        const { grid, withApi } = await mountShrunkPopulatedZone(page);
+
+        await withApi((api) => api.closeToolPanel());
+        await withApi((api) => api.setRowGroupColumns([]));
+        await withApi((api) => api.openToolPanel('columns'));
+
+        await expectNoClippedHints(grid, 2);
+    });
+
+    test('grows a drop zone to fit its hint when a narrower side bar wraps it onto more lines', async ({ page }) => {
+        const { grid, withApi } = await mountShrunkPopulatedZone(page);
+        await withApi((api) => api.setRowGroupColumns([]));
+        await expectNoClippedHints(grid, 2);
+
+        await dragBy(page, grid.locator('.ag-tool-panel-horizontal-resize'), 80, 0);
+
+        await expectNoClippedHints(grid, 2);
+    });
 
     test('dragging several columns over an empty drop zone does not shrink the column list', async ({ page }) => {
         const { grid } = await mountGrid(page, {

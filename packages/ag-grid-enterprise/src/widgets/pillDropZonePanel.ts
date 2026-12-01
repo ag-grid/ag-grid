@@ -7,6 +7,7 @@ import {
     _getActiveDomElement,
     _isKeyboardMode,
     _last,
+    _observeResize,
     _scrollHorizontallyToShow,
     _setAriaHidden,
     _setAriaLabel,
@@ -526,13 +527,8 @@ export abstract class PillDropZonePanel<TPill extends PillDragComp<TItem>, TItem
         this.destroyGui();
 
         this.addIconAndTitleToGui();
-        const emptyMessageShown = this.addEmptyMessageToGui();
+        this.addEmptyMessageToGui();
         this.addItemsToGui();
-
-        if (emptyMessageShown) {
-            // a zone resized while populated keeps that height, which can be too short for the hint
-            this.positionableFeature.growHeightToFitContent();
-        }
 
         if (scrollTop !== 0) {
             this.ePillDropList.scrollTop = scrollTop;
@@ -694,20 +690,23 @@ export abstract class PillDropZonePanel<TPill extends PillDragComp<TItem>, TItem
         return this.getExistingItems().length === 0;
     }
 
-    /** Returns whether the message is shown. */
-    private addEmptyMessageToGui(): boolean {
+    private addEmptyMessageToGui(): void {
         const { emptyMessage } = this.params;
         const showMessage = !!emptyMessage && this.isExistingItemsEmpty() && !this.isPotentialDndItems();
         this.toggleCss('ag-column-drop-empty-message-shown', showMessage);
         if (!showMessage) {
-            return false;
+            return;
         }
 
         const eMessage = _createElement({ tag: 'span' });
         eMessage.textContent = emptyMessage;
         this.addElementClasses(eMessage, 'empty-message');
         this.ePillDropList.appendChild(eMessage);
-        return true;
+        // A height left by a resize caps the zone's automatic minimum, so the hint can outgrow it whenever it
+        // rewraps or the panel is shown again.
+        this.guiDestroyFunctions.push(
+            _observeResize(this.beans, eMessage, () => this.positionableFeature.growHeightToFitContent())
+        );
     }
 
     private addArrow(eParent: HTMLElement): void {
