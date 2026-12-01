@@ -23,22 +23,14 @@
         color: var(--ag-secondary-foreground-color);
     }
 
-    // The menu button fills the pill's end, inside its border, so its hover background follows the pill's rounded edge
     .ag-column-drop-cell-menu-button {
         display: flex;
         align-items: center;
-        align-self: stretch;
         color: var(--ag-secondary-foreground-color);
         @include ag.unthemed-rtl(
             (
                 margin-left: var(--ag-grid-size),
-                margin-right: calc(var(--ag-grid-size) * -0.5),
-                padding-left: calc(var(--ag-grid-size) * 0.25),
-                padding-right: calc(var(--ag-grid-size) * 0.5),
-                border-top-left-radius: 0,
-                border-bottom-left-radius: 0,
-                border-top-right-radius: inherit,
-                border-bottom-right-radius: inherit,
+                margin-right: calc(var(--ag-grid-size) * 0.5),
             )
         );
     }
