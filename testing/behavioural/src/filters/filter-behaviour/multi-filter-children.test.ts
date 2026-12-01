@@ -27,6 +27,16 @@ import {
 } from './multiFilterHarness';
 import { FILTERS_SIDEBAR, openFiltersPanel } from './toolPanelHarness';
 
+const LEGACY_MODE_DEPRECATED = '`enableFilterHandlers: false` is deprecated';
+const LEGACY_FILTER_COMPONENT = 'A custom filter component is used without `enableFilterHandlers` set';
+
+/** Keeps the test's console warnings off the output; the returned function lists the texts of those numbered `id`. */
+function captureWarnings(): (id: number) => string[] {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    onTestFinished(() => warnSpy.mockRestore());
+    return (id) => warnSpy.mock.calls.map((args) => args.join(' ')).filter((text) => text.includes(`warning #${id} `));
+}
+
 /** Multi Filter children: custom `filters[]`, floating filters, display styles, child value getters and components. */
 describe('Multi Filter — sub-filter combos & combined model (coverage)', () => {
     const gridsManager = setupMultiFilterSuite();
@@ -226,8 +236,13 @@ describe('Multi Filter — sub-filter combos & combined model (coverage)', () =>
     });
 
     describe.each([false, true])('display styles, with enableFilterHandlers %s', (enableFilterHandlers) => {
+        let warned: (id: number) => string[];
         beforeEach(() => {
             enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [348] });
+            warned = captureWarnings();
+        });
+        afterEach(() => {
+            expect(warned(348)).toEqual(enableFilterHandlers ? [] : [expect.stringContaining(LEGACY_MODE_DEPRECATED)]);
         });
 
         const displayStyleCols: ColDef[] = [
@@ -502,6 +517,7 @@ describe('Multi Filter — sub-filter combos & combined model (coverage)', () =>
 
     test("a child with an empty filter value getter reads through the Multi Filter's, with and without filter handlers or an object data type", async () => {
         enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [348] });
+        const warned = captureWarnings();
         for (const enableFilterHandlers of [true, false]) {
             for (const cellDataType of ['text', 'object']) {
                 const api: GridApi = await gridsManager.createGridAndWait(
@@ -540,6 +556,7 @@ describe('Multi Filter — sub-filter combos & combined model (coverage)', () =>
                 await filterBy([null, { filterType: 'set', values: ['bob!'] }]);
             }
         }
+        expect(warned(348)).toEqual([expect.stringContaining(LEGACY_MODE_DEPRECATED)]);
     });
 
     test("a child with its own filter value getter reads another column as that column's value", async () => {
@@ -615,8 +632,11 @@ describe('Multi Filter — sub-filter combos & combined model (coverage)', () =>
         api.onFilterChanged();
         await asyncSetTimeout(0);
 
-        // the recorder does see a column definition the set child accepts
-        api.setGridOption('columnDefs', cols(false));
+        // the recorder does see a column definition the set child accepts; an equal one redefines nothing
+        api.setGridOption(
+            'columnDefs',
+            cols(false).map((colDef) => ({ ...colDef, headerName: 'Name' }))
+        );
         await asyncSetTimeout(0);
         expect(refreshSources).toContain('colDef');
         refreshSources.length = 0;
@@ -630,6 +650,7 @@ describe('Multi Filter — sub-filter combos & combined model (coverage)', () =>
 
     test("a values callback, a Multi Filter child's or a Set Filter's own, is not called again when unchanged column definitions are set back, with or without filter handlers", async () => {
         enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [348] });
+        const warned = captureWarnings();
         for (const enableFilterHandlers of [false, true]) {
             const calls = { multi: 0, set: 0 };
             const values = (colId: keyof typeof calls) => (params: { success: (values: string[]) => void }) => {
@@ -673,10 +694,12 @@ describe('Multi Filter — sub-filter combos & combined model (coverage)', () =>
 
             expect({ enableFilterHandlers, calls }).toEqual({ enableFilterHandlers, calls: loaded });
         }
+        expect(warned(348)).toEqual([expect.stringContaining(LEGACY_MODE_DEPRECATED)]);
     });
 
     test("a child filter component with its own filter value getter reads another column as that column's value", async () => {
         enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: LEGACY_FILTER_WARNING_IDS });
+        const warned = captureWarnings();
         let childParams: IFilterParams | undefined;
         class ProbeFilter implements IFilterComp {
             public init(params: IFilterParams): void {
@@ -716,6 +739,7 @@ describe('Multi Filter — sub-filter combos & combined model (coverage)', () =>
             'the child reads this',
             'red',
         ]);
+        expect(warned(343)).toEqual([expect.stringContaining(LEGACY_FILTER_COMPONENT)]);
     });
 
     test.each([false, true])(
@@ -780,6 +804,7 @@ describe('Multi Filter — sub-filter combos & combined model (coverage)', () =>
 
     test('without filter handlers, an active child filter component filters the rows and reports its model', async () => {
         enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: LEGACY_FILTER_WARNING_IDS });
+        const warned = captureWarnings();
         class NameFilter implements IFilterComp {
             private model: string | null = null;
             public init(): void {}
@@ -824,5 +849,6 @@ describe('Multi Filter — sub-filter combos & combined model (coverage)', () =>
             displayed: api.getDisplayedRowCount(),
             summary: multiFilter?.getModelAsString?.(model),
         }).toEqual({ model, displayed: 1, summary: `named ${ROWS[1].name}` });
+        expect(warned(343)).toEqual([expect.stringContaining(LEGACY_FILTER_COMPONENT)]);
     });
 });

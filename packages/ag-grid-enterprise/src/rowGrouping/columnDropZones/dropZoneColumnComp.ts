@@ -28,6 +28,8 @@ import { PillDragComp } from '../../widgets/pillDragComp';
 import { isRowGroupColLocked } from '../rowGroupingUtils';
 import type { TDropZone } from './baseDropZonePanel';
 
+const OPEN_MENU_CLASS = 'ag-has-menu-open';
+
 export class DropZoneColumnComp extends PillDragComp<AgColumn> {
     private readonly eSortIndicator: SortIndicatorComp = RefPlaceholder;
     private readonly eMenuButton?: HTMLElement = RefPlaceholder;
@@ -119,6 +121,11 @@ export class DropZoneColumnComp extends PillDragComp<AgColumn> {
     /** The button that opens the chip's menu; ghost chips have none. */
     public getMenuButton(): HTMLElement | undefined {
         return this.eMenuButton;
+    }
+
+    /** Marks the menu button as having its menu open. */
+    public setMenuOpen(open: boolean): void {
+        this.eMenuButton?.classList.toggle(OPEN_MENU_CLASS, open);
     }
 
     private setupMenuButton(): void {

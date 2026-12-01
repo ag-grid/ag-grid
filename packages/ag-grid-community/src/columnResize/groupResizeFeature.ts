@@ -22,8 +22,9 @@ export class GroupResizeFeature extends BeanStub implements IHeaderResizeFeature
     }
 
     public postConstruct(): void {
-        if (!this.columnGroup.isResizable()) {
-            this.comp.setResizableDisplayed(false);
+        const resizable = this.columnGroup.isResizable();
+        this.comp.setResizableDisplayed(resizable); // shown again for a kept header's resizable leaves
+        if (!resizable) {
             return;
         }
 

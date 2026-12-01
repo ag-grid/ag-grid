@@ -11,7 +11,12 @@ import {
     setupCalculatedColumnsSuite,
     showColumnMenu,
 } from './calculatedColumnsHarness';
-import { addViaDialog } from './calculatedColumnsStateHarness';
+import {
+    addViaDialog,
+    clickDialogButton,
+    getCalculatedColumnDialog,
+    removeViaMenu,
+} from './calculatedColumnsStateHarness';
 
 describe('ag-grid calculated columns', () => {
     setupCalculatedColumnsSuite();
@@ -266,6 +271,74 @@ describe('ag-grid calculated columns', () => {
             before: [year],
             after: [year],
         });
+    });
+
+    test("a hierarchy column's padding holds only that column again once a calculated column added from it goes", async () => {
+        const year = 'ag-Grid-HierarchyColumn-date-year';
+        const api = createGrid('calc-hierarchy-padding-shared', {
+            rowData: [{ id: 'r1', a: 10, date: new Date(2020, 5, 15) }],
+            columnDefs: [
+                { field: 'date', enableRowGroup: true, groupHierarchy: ['year'] },
+                { groupId: 'g', headerName: 'G', children: [{ field: 'a' }] },
+            ],
+        });
+        api.setRowGroupColumns([year]);
+        // its header menu has no Add Calculated Column item: the API opens the dialog from it
+        api.openAddCalculatedColumnDialog(year);
+        await waitFor(() => getCalculatedColumnDialog());
+        setExpression('[a] * 2');
+        clickDialogButton('Apply');
+        const added = await waitFor(() => {
+            const calculated = api.getColumns()!.filter((col) => col.getColDef().calculatedExpression === '[a] * 2');
+            expect(calculated).toHaveLength(1);
+            return calculated[0].getColId();
+        });
+        const padding = api.getColumn(year)!.getOriginalParent()!;
+        expect(padding.getChildren()!.map((child) => ('getColId' in child ? child.getColId() : ''))).toEqual([
+            year,
+            added,
+        ]);
+
+        await removeViaMenu(api, added);
+        await waitFor(() => expect(api.getColumn(added)).toBeNull());
+        const leaves = api.getColumn(year)!.getOriginalParent()!.getChildren()!;
+        expect(leaves.map((child) => ('getColId' in child ? child.getColId() : ''))).toEqual([year]);
+    });
+
+    test('a calculated column added from a hierarchy column and moved away from it gets padding of its own, outside the definitions’ padding, the hierarchy column keeping its own', async () => {
+        const year = 'ag-Grid-HierarchyColumn-date-year';
+        const api = createGrid('calc-hierarchy-padding-moved', {
+            rowData: [{ id: 'r1', a: 10, date: new Date(2020, 5, 15) }],
+            defaultColGroupDef: { headerClass: 'padded' },
+            columnDefs: [
+                { field: 'date', enableRowGroup: true, groupHierarchy: ['year'] },
+                { groupId: 'g', headerName: 'G', children: [{ field: 'a' }] },
+            ],
+        });
+        api.setRowGroupColumns([year]);
+        api.openAddCalculatedColumnDialog(year);
+        await waitFor(() => getCalculatedColumnDialog());
+        setExpression('[a] * 2');
+        clickDialogButton('Apply');
+        const added = await waitFor(() => {
+            const calculated = api.getColumns()!.filter((col) => col.getColDef().calculatedExpression === '[a] * 2');
+            expect(calculated).toHaveLength(1);
+            return calculated[0].getColId();
+        });
+
+        // a group the grid does not declare: the column goes to the end of the top level
+        const entries = api.getState().userColumns!;
+        api.setState({
+            userColumns: entries.map((entry) =>
+                entry.colId === added ? { ...entry, parentGroupId: 'unknown' } : entry
+            ),
+        });
+        await waitFor(() => expect(api.getColumns()!.at(-1)!.getColId()).toBe(added));
+        const padding = api.getColumn(added)!.getOriginalParent()!;
+        expect([padding.isPadding(), padding.getColGroupDef()?.headerClass]).toEqual([true, undefined]);
+        expect(padding.getChildren()!.map((child) => ('getColId' in child ? child.getColId() : ''))).toEqual([added]);
+        const leaves = api.getColumn(year)!.getOriginalParent()!.getChildren()!;
+        expect(leaves.map((child) => ('getColId' in child ? child.getColId() : ''))).toEqual([year]);
     });
 
     // Bracket references in calculated expressions can name a column by its `field` even when the

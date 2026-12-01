@@ -112,7 +112,7 @@ To use other date formats, provide a custom [Cell Data Type Definition](./cell-d
 
 When using `groupHierarchy` as demonstrated in [Grouping by Dates and Times](./grouping-data/#grouping-by-dates-and-times), the grid provides built-in support for several components of a date/time value.
 
-Users may instead provide definitions of their own components via the `groupHierarchyConfig` grid option. These definitions may then be used in the `groupHierarchy` property of a column definition.
+Users may instead provide definitions of their own components via the `groupHierarchyConfig` grid option. These definitions may then be used in the `groupHierarchy` property of a column definition. Each column a definition generates gets an id made from its source column's id and the definition's name, the id [Column State](./column-state/) uses; a `colId` in the definition is not used, as one definition can generate columns for several source columns.
 
 {% apiDocumentation source="grid-options/properties.json" section="rowGrouping" names=["groupHierarchyConfig"] /%}
 

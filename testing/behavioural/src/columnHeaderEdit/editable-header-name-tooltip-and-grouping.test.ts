@@ -11,10 +11,23 @@ import {
     getVisibleTooltips as getTooltips,
     waitForTooltips,
 } from 'ag-test-utils';
+import { onTestFinished } from 'vitest';
 
 import type { AgColumn, ColDef, ColGroupDef, GridApi, HeaderValueGetterParams } from 'ag-grid-community';
 import { enableDevValidations, getGridElement } from 'ag-grid-community';
 import { AllEnterpriseModule } from 'ag-grid-enterprise';
+
+/** Silences `console.warn` for the running test, restored after it; reads each warning printed, as one line. */
+function captureWarnings(): () => string[] {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    onTestFinished(() => warnSpy.mockRestore());
+    return () => warnSpy.mock.calls.map((args) => args.join(' '));
+}
+
+/** Warning #343: a custom filter component without `enableFilterHandlers` set runs in legacy filter mode. */
+const CUSTOM_FILTER_IN_LEGACY_MODE = expect.stringMatching(
+    /warning #343 A custom filter component is used without `enableFilterHandlers` set/
+);
 
 /**
  * A renamed header name is stored as an override on the column entity (and the group-id-keyed group
@@ -823,9 +836,11 @@ describe('Editable header name — labels follow a rename made in the UI', () =>
             ['multi', { field: 'athlete', filter: 'agMultiColumnFilter' }],
             ['read-only (custom filter)', { field: 'athlete', filter: ReadOnlyCustomFilter }],
         ])('%s floating filter', async (_name, colDef) => {
-            if (colDef.filter === ReadOnlyCustomFilter) {
+            const legacyFilter = colDef.filter === ReadOnlyCustomFilter;
+            if (legacyFilter) {
                 enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: LEGACY_FILTER_WARNING_IDS });
             }
+            const warnings = captureWarnings();
             const api = await gridMgr.createGridAndWait('myGrid', {
                 columnDefs: [{ ...colDef, floatingFilter: true, headerNameEditable: true }],
                 rowData,
@@ -837,6 +852,7 @@ describe('Editable header name — labels follow a rename made in the UI', () =>
             await renameFromHeaderMenu(api, colId, 'Renamed');
             await waitFor(() => expect(floatingFilterAriaLabels()).toContain('Renamed Filter Input'));
             expect(floatingFilterAriaLabels()).not.toContain(originalName);
+            expect(warnings()).toEqual(legacyFilter ? [CUSTOM_FILTER_IN_LEGACY_MODE] : []);
         });
 
         test('group floating filter on a multipleColumns group column', async () => {
@@ -854,5 +870,22 @@ describe('Editable header name — labels follow a rename made in the UI', () =>
             await renameFromHeaderMenu(api, 'athlete', 'Renamed');
             await waitFor(() => expect(floatingFilterAriaLabels()).toContain('Renamed Filter Input'));
         });
+    });
+
+    test('auto group column: each multipleColumns group column follows its own row-group column when autoGroupColumnDef sets showRowGroup', async () => {
+        const api = await gridMgr.createGridAndWait('myGrid', {
+            columnDefs: [
+                { field: 'athlete', rowGroup: true, headerNameEditable: true },
+                { field: 'country', rowGroup: true },
+            ],
+            rowData,
+            groupDisplayType: 'multipleColumns',
+            autoGroupColumnDef: { showRowGroup: 'athlete' },
+        });
+        const autoHeaders = () => texts('.ag-header-cell[col-id^="ag-Grid-AutoColumn"] .ag-header-cell-text');
+        await waitFor(() => expect(autoHeaders()).toBe('Athlete | Country'));
+
+        await renameFromHeaderMenu(api, 'athlete', 'Competitor');
+        await waitFor(() => expect(autoHeaders()).toBe('Competitor | Country'));
     });
 });

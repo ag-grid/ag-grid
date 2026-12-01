@@ -1,5 +1,5 @@
 import { _addOrRemoveAttribute, _setAriaRowIndex } from 'ag-stack';
-import React, { memo, useCallback, useContext, useMemo, useRef, useState } from 'react';
+import React, { memo, useCallback, useContext, useRef, useState } from 'react';
 
 import type {
     AbstractHeaderCellCtrl,
@@ -18,48 +18,31 @@ import HeaderCellComp from './headerCellComp';
 import HeaderFilterCellComp from './headerFilterCellComp';
 import HeaderGroupCellComp from './headerGroupCellComp';
 
-/** The lane each header cell renders in, keyed by position, so a section change is told without building a key. */
-interface CellSections {
-    isPrint: boolean;
-    ctrls: AbstractHeaderCellCtrl[];
-    lanes: number[];
-}
-
-/** Records `ctrls` and their lanes, returning whether they differ from the last recorded ones. */
-const updateCellSections = (sections: CellSections, ctrls: AbstractHeaderCellCtrl[], isPrint: boolean): boolean => {
-    const lanes = sections.lanes;
-    const len = ctrls.length;
-    let changed = isPrint !== sections.isPrint || (!isPrint && len !== sections.ctrls.length);
-    for (let i = 0; i < len && !isPrint; ++i) {
-        const cellCtrl = ctrls[i];
-        const lane = cellCtrl.column?.pinnedLane ?? 1;
-        if (cellCtrl !== sections.ctrls[i] || lane !== lanes[i]) {
-            changed = true;
-        }
-        lanes[i] = lane;
+/** The cells `ctrls` holds from `start` to `end`; `prev` itself while they are its cells, in its order. */
+const nextLane = (
+    prev: AbstractHeaderCellCtrl[],
+    ctrls: AbstractHeaderCellCtrl[],
+    start: number,
+    end: number,
+    forceOrder: boolean
+): AbstractHeaderCellCtrl[] => {
+    const len = end - start;
+    let i = 0;
+    while (i < len && prev[i] === ctrls[start + i]) {
+        ++i;
     }
-    lanes.length = isPrint ? 0 : len;
-    sections.isPrint = isPrint;
-    sections.ctrls = ctrls;
-    return changed;
-};
-
-/** A header cell with no column renders in the centre. */
-const partitionByLane = (cellCtrls: AbstractHeaderCellCtrl[]) => {
-    const byLane: AbstractHeaderCellCtrl[][] = [[], [], []];
-    for (let i = 0, len = cellCtrls.length; i < len; ++i) {
-        const cellCtrl = cellCtrls[i];
-        byLane[cellCtrl.column?.pinnedLane ?? 1].push(cellCtrl);
-    }
-    return { left: byLane[0], center: byLane[1], right: byLane[2] };
+    // rendered cells keep their DOM place, as moving one cancels its slide transition
+    return i === len && len === prev.length
+        ? prev
+        : getNextValueIfDifferent(prev, ctrls.slice(start, end), forceOrder, true);
 };
 
 const HeaderRowComp = ({
     ctrl,
-    setGuiRef,
+    setRowGui,
 }: {
     ctrl: HeaderRowCtrl;
-    setGuiRef?: (eGui: HTMLDivElement | null) => void;
+    setRowGui: (instanceId: number, eGui: HTMLDivElement | null) => void;
 }) => {
     const beans = useContext(BeansContext);
     const { context, visibleCols, gos } = beans;
@@ -70,12 +53,9 @@ const HeaderRowComp = ({
     const ePinnedRight = useRef<HTMLDivElement | null>(null);
     const compBean = useRef<_EmptyBean>();
 
-    // Cell ctrls partitioned into 3 sections
-    const cellCtrlsRef = useRef<AbstractHeaderCellCtrl[]>([]);
-    const prevCellCtrlsRef = useRef<AbstractHeaderCellCtrl[]>([]);
-    const sectionsRef = useRef<CellSections>({ isPrint: false, ctrls: [], lanes: [] });
-    const domOrderRef = useRef<boolean>(false);
-    const [cellCtrls, setCellCtrls] = useState<AbstractHeaderCellCtrl[]>([]);
+    // the cell ctrls rendered in each lane: left, centre, right
+    const lanesRef = useRef<AbstractHeaderCellCtrl[][]>([[], [], []]);
+    const [lanes, setLanes] = useState(lanesRef.current);
     const [tabIndex, setTabIndex] = useState<number | undefined>(() =>
         _isHeaderFocusSuppressed(beans) ? undefined : gos.get('tabIndex')
     );
@@ -102,26 +82,13 @@ const HeaderRowComp = ({
     const setRef = useCallback(
         (eRef: HTMLDivElement | null) => {
             eGui.current = eRef;
-            setGuiRef?.(eRef);
+            setRowGui(ctrl.instanceId, eRef);
             if (!eRef || !ctrl.isAlive() || context.isDestroyed()) {
                 compBean.current = context.destroyBean(compBean.current);
                 return;
             }
 
             compBean.current = context.createBean(new _EmptyBean());
-
-            const updateCellCtrls = (useFlushSync: boolean) => {
-                const isPrint = gos.get('domLayout') === 'print';
-                const cellCtrls = cellCtrlsRef.current;
-                const next = updateCellSections(sectionsRef.current, cellCtrls, isPrint)
-                    ? cellCtrls
-                    : getNextValueIfDifferent(prevCellCtrlsRef.current, cellCtrls, domOrderRef.current);
-
-                if (next !== prevCellCtrlsRef.current) {
-                    prevCellCtrlsRef.current = next;
-                    agFlushSync(useFlushSync, () => setCellCtrls(next));
-                }
-            };
 
             const compProxy: IHeaderRowComp = {
                 setTop: (value) => {
@@ -134,10 +101,16 @@ const HeaderRowComp = ({
                         eGui.current.style.height = value;
                     }
                 },
-                setHeaderCtrls: (ctrls, forceOrder, afterScroll) => {
-                    domOrderRef.current = forceOrder;
-                    cellCtrlsRef.current = ctrls;
-                    updateCellCtrls(afterScroll);
+                setHeaderCtrls: (ctrls, centreStart, rightStart, forceOrder, afterScroll) => {
+                    const [prevLeft, prevCentre, prevRight] = lanesRef.current;
+                    const left = nextLane(prevLeft, ctrls, 0, centreStart, forceOrder);
+                    const centre = nextLane(prevCentre, ctrls, centreStart, rightStart, forceOrder);
+                    const right = nextLane(prevRight, ctrls, rightStart, ctrls.length, forceOrder);
+                    if (left !== prevLeft || centre !== prevCentre || right !== prevRight) {
+                        const next = [left, centre, right];
+                        lanesRef.current = next;
+                        agFlushSync(afterScroll, () => setLanes(next));
+                    }
                 },
                 refreshPinnedCellGroupWidths: () => refreshPinnedWidths(),
                 setWidth: (value) => {
@@ -161,20 +134,8 @@ const HeaderRowComp = ({
 
             ctrl.setComp(compProxy, compBean.current);
         },
-        [context, ctrl, refreshPinnedWidths, setGuiRef]
+        [context, ctrl, refreshPinnedWidths, setRowGui]
     );
-
-    const isPrint = gos.get('domLayout') === 'print';
-    const {
-        left: leftCells,
-        center: centerCells,
-        right: rightCells,
-    } = useMemo(() => {
-        if (isPrint) {
-            return { left: [] as AbstractHeaderCellCtrl[], center: cellCtrls, right: [] as AbstractHeaderCellCtrl[] };
-        }
-        return partitionByLane(cellCtrls);
-    }, [cellCtrls, isPrint]);
 
     const createCellJsx = useCallback(
         (cellCtrl: AbstractHeaderCellCtrl) => {
@@ -194,15 +155,15 @@ const HeaderRowComp = ({
         <div ref={setRef} className={ctrl.headerRowClass} role="row" tabIndex={tabIndex}>
             <div ref={ePinnedLeft} className="ag-grid-pinned-left-cells" role="presentation">
                 <div className="ag-grid-container-wrapper" role="presentation">
-                    {leftCells.map(createCellJsx)}
+                    {lanes[0].map(createCellJsx)}
                 </div>
             </div>
             <div ref={eScrolling} className="ag-grid-scrolling-cells" role="presentation">
-                {centerCells.map(createCellJsx)}
+                {lanes[1].map(createCellJsx)}
             </div>
             <div ref={ePinnedRight} className="ag-grid-pinned-right-cells" role="presentation">
                 <div className="ag-grid-container-wrapper" role="presentation">
-                    {rightCells.map(createCellJsx)}
+                    {lanes[2].map(createCellJsx)}
                 </div>
             </div>
         </div>

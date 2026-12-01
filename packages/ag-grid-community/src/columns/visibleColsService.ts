@@ -168,11 +168,14 @@ export class VisibleColsService extends BeanStub implements NamedBean {
 
     /** Ends a resize, a fit or a flex pass; `widths` reuses totals already summed, else they are re-summed. */
     public updateBodyWidths(source: ColumnEventType, widths?: SectionWidths): void {
-        this.layoutBodyWidths(widths);
+        if (this.layoutBodyWidths(widths)) {
+            this.colViewport.checkViewportColumns(false);
+        }
         this.dispatchLayoutEvents(source);
     }
 
-    private layoutBodyWidths(widths: SectionWidths | undefined): void {
+    /** Whether lefts moved at unchanged totals, which no width event re-extracts the viewport columns for. */
+    private layoutBodyWidths(widths: SectionWidths | undefined): boolean {
         // Above the comparison below: a move restamps the lefts and leaves all three totals unchanged.
         ++this.layoutVersion;
 
@@ -185,8 +188,9 @@ export class VisibleColsService extends BeanStub implements NamedBean {
             if (this.cellsMoved) {
                 this.cellsMoved = false;
                 this.refreshCellPositions();
+                return true;
             }
-            return;
+            return false;
         }
         this.bodyWidth = newBodyWidth;
         this.leftWidth = newLeftWidth;
@@ -195,11 +199,8 @@ export class VisibleColsService extends BeanStub implements NamedBean {
         this.cellsMoved = false;
         this.refreshCellPositions();
 
-        // `columnContainerWidthChanged` BEFORE `displayedColumnsWidthChanged`: the viewport must resize
-        // before the scrollbar updates its visibility.
-        const eventSvc = this.eventSvc;
-        eventSvc.dispatchEvent({ type: 'columnContainerWidthChanged' });
-        eventSvc.dispatchEvent({ type: 'displayedColumnsWidthChanged' });
+        this.eventSvc.dispatchEvent({ type: 'displayedColumnsWidthChanged' });
+        return false;
     }
 
     /** Body cells and header cells are sized and placed here, once every left and width is set, never by column events. */

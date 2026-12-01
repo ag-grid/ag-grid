@@ -18,6 +18,7 @@ export class ViewportSizeFeature extends BeanStub {
     private gridBodyCtrl: GridBodyCtrl | undefined;
 
     private bodyHeight: number;
+    private stopContainerResize: (() => void) | null = null;
 
     private readonly scheduleCenterViewportResize = _throttleToFrame(
         this,
@@ -68,12 +69,17 @@ export class ViewportSizeFeature extends BeanStub {
         // In the flattened layout this viewport is the shared horizontal+vertical scroll container.
         centerContainerCtrl.registerViewportResizeListener(this.scheduleCenterViewportResize);
 
-        const unsubscribeFromContainerResize = _observeResize(
+        this.stopContainerResize = _observeResize(
             beans,
             centerContainerCtrl.eContainer,
             this.scheduleScrollVisibilityRefresh
         );
-        this.addDestroyFunc(() => unsubscribeFromContainerResize());
+    }
+
+    public override destroy(): void {
+        this.stopContainerResize?.();
+        this.stopContainerResize = null;
+        super.destroy();
     }
 
     private onScrollbarWidthChanged() {

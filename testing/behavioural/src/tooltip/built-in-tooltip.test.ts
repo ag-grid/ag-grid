@@ -21,6 +21,8 @@ import {
     ColumnsToolPanelModule,
     FiltersToolPanelModule,
     FindModule,
+    RowGroupingModule,
+    RowGroupingPanelModule,
     ToolbarModule,
 } from 'ag-grid-enterprise';
 
@@ -574,6 +576,36 @@ describe('Built-in control tooltips', () => {
         await vi.advanceTimersByTimeAsync(2000);
         expect(tooltipTexts()).toEqual([]);
     });
+
+    test.each([0, 1000])(
+        'the drop zone chip menu button has no control hint before or after opening its menu, tooltipShowDelay=%i',
+        async (tooltipShowDelay) => {
+            const api = await grids.createGridAndWait(
+                'chipMenuButton',
+                {
+                    enableControlTooltips: true,
+                    columnDefs: [{ field: 'a', rowGroup: true, enableRowGroup: true }],
+                    rowData: [{ a: 1 }],
+                    rowGroupPanelShow: 'always',
+                    tooltipShowDelay,
+                },
+                { modules: [RowGroupingModule, RowGroupingPanelModule] }
+            );
+            const grid = getGridElement(api)! as HTMLElement;
+            const button = grid.querySelector<HTMLElement>('.ag-column-drop-cell-menu-button')!;
+            vi.useFakeTimers();
+            const user = userEvent.setup({ delay: null });
+            await user.hover(button.closest<HTMLElement>('.ag-column-drop-cell')!);
+            await user.hover(button);
+            await vi.advanceTimersByTimeAsync(0);
+            expect(tooltipTexts()).toEqual([]);
+
+            await user.click(button);
+            await vi.advanceTimersByTimeAsync(2000);
+            expect(getByRole(grid, 'menu')).toBeVisible();
+            expect(tooltipTexts()).toEqual([]);
+        }
+    );
 
     test('group expansion dismisses the old action tooltip and exposes the new action', async () => {
         const api = await grids.createGridAndWait('group-expansion', {

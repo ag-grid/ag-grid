@@ -32,7 +32,10 @@ describe('Filter input clear button', () => {
         installFilterLayoutMock();
     });
     afterAll(() => uninstallFilterLayoutMock());
-    afterEach(() => gridsManager.reset());
+    afterEach(() => {
+        gridsManager.reset();
+        vi.restoreAllMocks();
+    });
 
     test('with an apply button, clearing updates the UI but does not apply the model', async () => {
         const api: GridApi = await gridsManager.createGridAndWait('grid1', {
@@ -81,7 +84,13 @@ describe('Filter input clear button', () => {
 
         let filterModifiedCount = 0;
         let filterChangedCount = 0;
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
         api.addEventListener('filterModified', () => ++filterModifiedCount);
+        expect(warnSpy).toHaveBeenCalledWith(
+            'AG Grid: warning #345',
+            expect.stringContaining('The `filterModified` event is listened to without `enableFilterHandlers` set'),
+            expect.any(String)
+        );
         api.addEventListener('filterChanged', () => ++filterChangedCount);
         const input = harness.input('text');
         const clearButton = input.parentElement!.querySelector<HTMLButtonElement>('.ag-input-field-clear-button')!;

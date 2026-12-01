@@ -469,7 +469,8 @@ export interface Props<TData> {
     /** A default column definition. Items defined in the actual column definitions get precedence.
          */
     defaultColDef?: ColDef,
-    /** A default column group definition. All column group definitions will use these properties. Items defined in the actual column group definition get precedence.
+    /** A default column group definition. All column group definitions will use these properties, apart from `groupId`,
+         * which is no group's id. Items defined in the actual column group definition get precedence.
          * @initial
          */
     defaultColGroupDef?: Partial<ColGroupDef<TData>>,
@@ -1467,7 +1468,9 @@ export interface Props<TData> {
          * @agModule `RowGroupingModule` / `TreeDataModule` / `ServerSideRowModelModule`
          */
     stickyRowsMaxViewportRatio?: number,
-    /** Custom group hierarchy components can be defined here for later use in `colDef.groupHierarchy`
+    /** Custom group hierarchy components can be defined here for later use in `colDef.groupHierarchy`.
+         * Each column an entry generates gets an id from its source column's id and the entry's name; an entry's `colId` is
+         * not used.
          * @agModule `RowGroupingModule`
          */
     groupHierarchyConfig?: GroupHierarchyConfig,
