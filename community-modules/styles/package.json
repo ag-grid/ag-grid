@@ -31,7 +31,7 @@
     "theme"
   ],
   "private": true,
-  "author": "Niall Crosby <niall.crosby@gmail.com>",
+  "author": "AG Grid <info@ag-grid.com>",
   "license": "MIT",
   "bugs": {
     "url": "https://github.com/ag-grid/ag-grid/issues"

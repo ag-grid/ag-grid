@@ -2,6 +2,7 @@
   "name": "ag-grid-public-e2e-testing-recipes",
   "version": "36.3.0-beta.20261201.1142",
   "description": "Public E2E testing recipes for AG Grid",
+  "author": "AG Grid <info@ag-grid.com>",
   "main": "index.js",
   "license": "MIT",
   "devDependencies": {
