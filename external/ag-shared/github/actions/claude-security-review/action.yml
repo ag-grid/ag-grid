@@ -45,6 +45,10 @@ inputs:
         description: 'Claude model'
         required: false
         default: 'claude-opus-5-5'
+    effort:
+        description: 'Claude effort level (low | medium | high | xhigh | max). Lower levels skim the code instead of reviewing it.'
+        required: false
+        default: 'xhigh'
     shard-budget-usd:
         description: 'Most one shard review may spend on the Anthropic API, in US dollars. A shard that reaches it fails.'
         required: false
@@ -124,6 +128,7 @@ runs:
               PROMPT_FILE: ${{ inputs.prompt-file || format('{0}/prompt.md', github.action_path) }}
               SCHEMA_FILE: ${{ github.action_path }}/findings.schema.json
               MODEL: ${{ inputs.model }}
+              EFFORT: ${{ inputs.effort }}
               SHARD_BUDGET_USD: ${{ inputs.shard-budget-usd }}
               SHARD_TIMEOUT_MINUTES: ${{ inputs.shard-timeout-minutes }}
               REVIEW_BUDGET_MINUTES: ${{ inputs.review-budget-minutes }}

@@ -72,8 +72,11 @@ CLAUDE_ARGS=(
     --permission-mode dontAsk
     --strict-mcp-config
     --no-session-persistence
+    --effort "${EFFORT:-xhigh}"
     --max-budget-usd "$SHARD_BUDGET_USD"
-    --output-format json
+    # stream-json, so the runner can count the files Claude actually read (see review_shard)
+    --output-format stream-json
+    --verbose
     --json-schema "$(jq -c . "$SCHEMA_FILE")"
 )
 
@@ -114,8 +117,8 @@ api_error_status() { jq -r '.api_error_status // empty | tostring' "$1" 2> /dev/
 
 # Reviews one shard. Runs in the background, so it reports only through its status file.
 review_shard() {
-    local name=$1 shard focus p paths paths_json prompt_file output_file result_file log_file remaining shard_minutes start exit_code duration api_status subtype
-    local attempt=0 delay
+    local name=$1 shard focus p paths paths_json prompt_file output_file result_file stream_file log_file remaining shard_minutes start exit_code duration api_status subtype
+    local attempt=0 delay files_read
 
     shard=$(jq -c --arg name "$name" '.shards[] | select(.name == $name)' "$SHARDS_FILE")
     focus=$(jq -r '.focus // ""' <<< "$shard")
@@ -143,6 +146,7 @@ review_shard() {
     prompt_file="$OUT_DIR/$name.prompt.md"
     output_file="$OUT_DIR/$name.json"
     result_file="$OUT_DIR/$name.result.json"
+    stream_file="$OUT_DIR/$name.stream.jsonl"
     log_file="$OUT_DIR/$name.log"
 
     {
@@ -187,8 +191,10 @@ review_shard() {
         rm -f "$result_file"
         CLAUDE_CONFIG_DIR="$CLAUDE_HOME/$name" timeout --kill-after=30 "$(( shard_minutes * 60 ))" \
             claude "${CLAUDE_ARGS[@]}" \
-            < "$prompt_file" > "$result_file" 2> "$log_file"
+            < "$prompt_file" > "$stream_file" 2> "$log_file"
         exit_code=$?
+        # The last line of the stream is the result, the same object --output-format json gives
+        jq -c 'select(.type == "result")' "$stream_file" 2> /dev/null | tail -n 1 > "$result_file" || true
         set -e
 
         api_status=$(api_error_status "$result_file")
@@ -258,8 +264,9 @@ review_shard() {
         record_status "$name" invalid-output "$paths_json"
     else
         jq '.structured_output' "$result_file" > "$output_file"
-        # Turns and cost are numbers, safe to print, and show how much reviewing the shard did
-        echo "Shard [$name] completed in ${duration}m: $(jq -r '"\(.num_turns // "?") turns, $\(.total_cost_usd // 0 | . * 100 | round / 100)"' "$result_file")"
+        # Counts and cost are numbers, safe to print, and show how much reviewing the shard did
+        files_read=$(jq -r 'select(.type == "assistant") | .message.content[]? | select(.type == "tool_use" and .name == "Read") | .input.file_path' "$stream_file" 2> /dev/null | sort -u | wc -l | tr -d ' ')
+        echo "Shard [$name] completed in ${duration}m: ${files_read} files read, $(jq -r '"\(.num_turns // "?") turns, $\(.total_cost_usd // 0 | . * 100 | round / 100)"' "$result_file")"
         record_status "$name" ok "$paths_json"
     fi
 }
