@@ -314,10 +314,10 @@ export function getSeriesHighlight(
     return highlight;
 }
 
-export const DEFAULT_THEMES = ['ag-default', 'ag-material', 'ag-sheets', 'ag-polychroma', 'ag-vivid'];
+const DEFAULT_THEMES = ['ag-default', 'ag-material', 'ag-sheets', 'ag-polychroma', 'ag-vivid'];
 
 /** The name the chart model records for a chart theme object set as the grid theme's default. */
-export const GRID_THEME_CHART_THEME_NAME = 'ag-grid-theme-chart-theme';
+const GRID_THEME_CHART_THEME_NAME = 'ag-grid-theme-chart-theme';
 
 const ACCESSIBLE_THEMES = new Set(['ag-accessible', 'ag-accessible-dark']);
 const DARK_SUFFIX = '-dark';
