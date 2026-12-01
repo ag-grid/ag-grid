@@ -712,7 +712,9 @@ export abstract class SimpleFilter<
     }
 
     protected setElementDisabled(element: E, disabled: boolean): void {
-        if (_isComponent(element)) {
+        if (element instanceof AgAbstractInputField) {
+            element.setDisabled(disabled);
+        } else if (_isComponent(element)) {
             _setDisabled(element.getGui(), disabled);
         }
     }
