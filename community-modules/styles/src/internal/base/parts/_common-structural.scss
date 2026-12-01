@@ -647,6 +647,13 @@
         white-space: nowrap;
     }
 
+    :where(.ag-column-drop-cell) .ag-column-indicator-label {
+        display: flex;
+        flex: 1 1 auto;
+        align-items: center;
+        min-width: 0;
+    }
+
     :where(.ag-column-drop-cell) .ag-column-indicator-icon {
         --ag-icon-size: calc(var(--ag-grid-size) * 2.25);
 
@@ -2003,6 +2010,13 @@
         white-space: nowrap;
     }
 
+    :where(.ag-column-select-column) .ag-column-indicator-label {
+        display: flex;
+        flex: 1 1 auto;
+        align-items: center;
+        min-width: 0;
+    }
+
     .ag-column-indicator-name {
         flex-grow: 0;
     }
@@ -2012,7 +2026,6 @@
     }
 
     :where(.ag-column-select-column) .ag-show-values-as-icon {
-        flex-grow: 1;
         margin-inline-start: calc(var(--ag-grid-size) / 2 - var(--ag-widget-horizontal-spacing));
     }
 

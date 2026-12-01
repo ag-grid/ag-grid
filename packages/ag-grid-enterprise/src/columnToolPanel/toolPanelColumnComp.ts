@@ -127,7 +127,7 @@ export class ToolPanelColumnComp extends Component {
         } else {
             eLabel.textContent = this.displayName;
         }
-        this.createManagedBean(new ColumnIndicatorIconsFeature(column, eLabel));
+        const { eWrapper } = this.createManagedBean(new ColumnIndicatorIconsFeature(column, eLabel));
 
         // if grouping, we add an extra level of indent, to cater for expand/contract icons we need to indent for
         if (groupsExist) {
@@ -208,7 +208,7 @@ export class ToolPanelColumnComp extends Component {
         this.addManagedPropertyListener('functionsReadOnly', this.onColumnStateChanged.bind(this));
 
         this.addManagedListeners(cbSelect, { fieldValueChanged: this.onCheckboxChanged.bind(this) });
-        _addManagedElementListeners(this, this.getGui(), { click: this.onNameAreaClicked.bind(this) });
+        _addManagedElementListeners(this, eWrapper, { click: this.onLabelClicked.bind(this) });
         _addManagedElementListeners(this, checkboxInput, { mousedown: this.onCheckboxMouseDown.bind(this) });
 
         this.onColumnStateChanged();
@@ -267,12 +267,6 @@ export class ToolPanelColumnComp extends Component {
             if (this.isSelectable()) {
                 this.onSelectAllChanged(!this.isSelected());
             }
-        }
-    }
-
-    private onNameAreaClicked(e: MouseEvent): void {
-        if ((e.target as Element).closest('.ag-column-select-column-label, .ag-column-indicator-icon')) {
-            this.onLabelClicked();
         }
     }
 

@@ -281,7 +281,7 @@ describe('showValuesAs header indicator', () => {
                 units: { shown: false, dormant: false },
             })
         );
-        expect(indicator('amount').firstElementChild?.getAttribute('title')).toContain('Grand Total');
+        expect(indicator('amount').title).toContain('Grand Total');
 
         api.setGridOption('columnDefs', defs(null));
         await waitFor(() =>

@@ -106,7 +106,13 @@
     white-space: nowrap;
 }
 
-/* The trailing icon sits next to the name and takes the rest of the row, so the whole row stays clickable. */
+:where(.ag-column-select-column) .ag-column-indicator-label {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    min-width: 0;
+}
+
 :where(.ag-column-select-column) .ag-column-indicator-name {
     flex-grow: 0;
 }
@@ -116,12 +122,11 @@
 }
 
 :where(.ag-column-select-column) .ag-calculated-column-icon {
-    margin-inline-end: calc(var(--ag-spacing) / 4 - var(--ag-widget-horizontal-spacing));
+    margin-inline-end: calc(var(--ag-spacing) / 4);
 }
 
 :where(.ag-column-select-column) .ag-show-values-as-icon {
-    flex-grow: 1;
-    margin-inline-start: calc(var(--ag-spacing) / 2 - var(--ag-widget-horizontal-spacing));
+    margin-inline-start: calc(var(--ag-spacing) / 2);
 }
 
 .ag-column-select-checkbox {

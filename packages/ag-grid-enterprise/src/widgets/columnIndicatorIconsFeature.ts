@@ -3,8 +3,10 @@ import { _setDisplayed } from 'ag-stack';
 import type { AgColumn, ColumnIndicatorIcon } from 'ag-grid-community';
 import { BeanStub, _createElement, _createIconNoSpan } from 'ag-grid-community';
 
-/** Shows the indicator icons that modules supply for a column, before and after its name, outside the header. */
+/** Wraps a column's name, outside the header, with the indicator icons that modules supply for it. */
 export class ColumnIndicatorIconsFeature extends BeanStub {
+    public readonly eWrapper: HTMLElement = _createElement({ tag: 'span', cls: 'ag-column-indicator-label' });
+
     constructor(
         private readonly column: AgColumn,
         private readonly eName: HTMLElement
@@ -13,6 +15,11 @@ export class ColumnIndicatorIconsFeature extends BeanStub {
     }
 
     public postConstruct(): void {
+        const { eWrapper, eName } = this;
+        eName.replaceWith(eWrapper);
+        eName.classList.add('ag-column-indicator-name');
+        eWrapper.appendChild(eName);
+
         const { calculatedColsSvc, showValuesAsSvc } = this.beans;
         for (const icon of [calculatedColsSvc?.indicatorIcon, showValuesAsSvc?.indicatorIcon]) {
             if (icon) {
@@ -24,20 +31,13 @@ export class ColumnIndicatorIconsFeature extends BeanStub {
     private addIcon(icon: ColumnIndicatorIcon): void {
         const { column, eName } = this;
         const eIcon = this.createIcon(icon);
-        const isAfter = icon.position === 'after';
-        if (isAfter) {
+        if (icon.position === 'after') {
             eName.after(eIcon);
         } else {
             eName.before(eIcon);
         }
 
-        const refresh = () => {
-            const show = icon.refresh(column, eIcon);
-            _setDisplayed(eIcon, show, { skipAriaHidden: true });
-            if (isAfter) {
-                eName.classList.toggle('ag-column-indicator-name', show);
-            }
-        };
+        const refresh = () => _setDisplayed(eIcon, icon.refresh(column, eIcon), { skipAriaHidden: true });
         icon.addRefreshListeners(this, column, refresh);
         refresh();
     }

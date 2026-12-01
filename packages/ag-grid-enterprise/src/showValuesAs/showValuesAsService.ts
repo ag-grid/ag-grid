@@ -307,8 +307,7 @@ export class ShowValuesAsService extends BeanStub implements NamedBean, IShowVal
             const show = column.showValuesAs != null && !column.showValuesAsDef?.suppressHeaderIndicator;
             if (show) {
                 eIcon.classList.toggle('ag-show-values-as-dormant', !this.isApplying(column));
-                // The icon can fill the rest of a list row, so the tooltip goes on the glyph alone.
-                (eIcon.firstElementChild ?? eIcon).setAttribute('title', this.getActiveModeTooltip(column) ?? '');
+                eIcon.title = this.getActiveModeTooltip(column) ?? '';
             }
             return show;
         },
