@@ -405,7 +405,7 @@ Filter Handlers simplify custom filter components by splitting the filter logic 
 In legacy filter mode, a filter in the initial state applies only once its React filter component has rendered, so the grid first renders the rows unfiltered.
 {% /if %}
 
-Legacy filter mode, which applies when `enableFilterHandlers` is not set or is `false`, is deprecated in AG Grid 37. In AG Grid 38 `enableFilterHandlers` defaults to `true`, which changes the behaviour of legacy custom filters, custom floating filters, `filterModified` listeners, and Multi Filters that use buttons or the legacy Multi Filter methods. From AG Grid 37 the grid logs a warning for each of these cases when `enableFilterHandlers` is not set.
+Filter handlers were introduced in AG Grid 34 and have been the recommended approach since. Legacy filter mode, which applies when `enableFilterHandlers` is not set or is `false`, is deprecated in AG Grid 37. In AG Grid 38 `enableFilterHandlers` defaults to `true`, which changes the behaviour of legacy custom filters, custom floating filters, `filterModified` listeners, and Multi Filters that use buttons or the legacy Multi Filter methods. From AG Grid 37 the grid logs a warning for each of these cases when `enableFilterHandlers` is not set.
 
 The main change to a custom filter component is moving its `doesFilterPass` logic into the column definition:
 
