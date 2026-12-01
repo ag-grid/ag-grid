@@ -54,8 +54,6 @@
 }
 
 :where(.ag-column-drop-cell) .ag-column-indicator-icon {
-    --ag-icon-size: calc(var(--ag-spacing) * 2.25);
-
     display: flex;
 }
 

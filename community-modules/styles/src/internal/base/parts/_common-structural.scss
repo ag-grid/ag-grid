@@ -651,8 +651,6 @@
     }
 
     :where(.ag-column-drop-cell) .ag-column-indicator-icon {
-        --ag-icon-size: calc(var(--ag-grid-size) * 2.25);
-
         display: flex;
     }
 
@@ -1971,10 +1969,6 @@
 
     .ag-column-indicator-name {
         flex-grow: 0;
-    }
-
-    :where(.ag-column-select-column) .ag-column-indicator-icon {
-        --ag-icon-size: calc(var(--ag-grid-size) * 2.25);
     }
 
     :where(.ag-column-select-column) .ag-show-values-as-icon {
