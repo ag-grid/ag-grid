@@ -51,8 +51,6 @@ export interface IShowValuesAsService {
     ): void;
     /** The active mode's localised label while it is applying (for the header indicator / screen-reader aria); `null` when none or dormant. */
     getActiveModeLabel(column: AgColumn): string | null;
-    /** Tooltip (`"<label>: <description>"`) for the active mode — shared by the column menu and header indicator; `null` when none. */
-    getActiveModeTooltip(column: AgColumn): string | null;
     /** Whether to offer the "Show Values As" column-menu submenu. Off by default; `enableShowValuesAs: true` enables
      *  it (on `defaultColDef` it still requires the column to be a value or numeric column; set directly on a column it
      *  forces any type). `false` hides it. The transform / header indicator are independent of this gate. */

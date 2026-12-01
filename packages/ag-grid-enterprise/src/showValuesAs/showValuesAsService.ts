@@ -298,7 +298,15 @@ export class ShowValuesAsService extends BeanStub implements NamedBean, IShowVal
         cls: 'ag-show-values-as-icon',
         // Dormant (selected but not applying in this view) flips on grouping/pivot change without a column-state event.
         addRefreshListeners: (bean, column, refresh) => {
-            bean.addManagedListeners(column, { columnStateUpdated: refresh, colDefChanged: refresh });
+            bean.addManagedListeners(column, {
+                columnStateUpdated: ({ key }) => {
+                    if (key !== 'showValuesAs') {
+                        return;
+                    }
+                    refresh();
+                },
+                colDefChanged: refresh,
+            });
             bean.addManagedEventListeners({
                 columnRowGroupChanged: refresh,
                 columnPivotChanged: refresh,
@@ -615,7 +623,7 @@ export class ShowValuesAsService extends BeanStub implements NamedBean, IShowVal
             : label;
     }
 
-    public getActiveModeTooltip(column: AgColumn): string | null {
+    private getActiveModeTooltip(column: AgColumn): string | null {
         const resolved = column.showValuesAs;
         return resolved ? this.modeTooltip(resolved.type, resolved) : null;
     }

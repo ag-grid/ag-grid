@@ -1971,12 +1971,12 @@
         max-width: 100%;
     }
 
-    :where(.ag-column-select-column) .ag-column-indicator-name {
-        max-width: calc(100% - var(--ag-widget-horizontal-spacing));
+    :where(.ag-column-indicator-label) .ag-calculated-column-icon {
+        margin-inline-end: calc(var(--ag-grid-size) / 4);
     }
 
-    :where(.ag-column-select-column) .ag-show-values-as-icon {
-        margin-inline-start: calc(var(--ag-grid-size) / 2 - var(--ag-widget-horizontal-spacing));
+    :where(.ag-column-indicator-label) .ag-show-values-as-icon {
+        margin-inline-start: calc(var(--ag-grid-size) / 2);
     }
 
     .ag-column-select-checkbox {

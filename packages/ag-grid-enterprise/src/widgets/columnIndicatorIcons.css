@@ -1,0 +1,29 @@
+.ag-column-indicator-label {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    min-width: 0;
+}
+
+/* One line tall, so a trailing icon that does not fit wraps out of view before the name truncates. */
+.ag-column-indicator-text {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    min-width: 0;
+    height: max(1lh, var(--ag-icon-size));
+    overflow: hidden;
+}
+
+.ag-column-indicator-name {
+    flex-grow: 0;
+    max-width: 100%;
+}
+
+:where(.ag-column-indicator-label) .ag-calculated-column-icon {
+    margin-inline-end: calc(var(--ag-spacing) / 4);
+}
+
+:where(.ag-column-indicator-label) .ag-show-values-as-icon {
+    margin-inline-start: calc(var(--ag-spacing) / 2);
+}

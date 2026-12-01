@@ -24,14 +24,6 @@
         margin: 0;
     }
 
-    :where(.ag-column-drop-cell) .ag-calculated-column-icon {
-        margin-inline-end: calc(var(--ag-grid-size) / 4);
-    }
-
-    :where(.ag-column-drop-cell) .ag-show-values-as-icon {
-        margin-inline-start: calc(var(--ag-grid-size) / 2);
-    }
-
     .ag-column-drop-cell-button {
         min-width: calc(var(--ag-grid-size) * 4);
 

@@ -43,7 +43,7 @@ export class ColumnIndicatorIconsFeature extends BeanStub {
     private createIcon({ iconName, cls }: ColumnIndicatorIcon): HTMLElement {
         const eIcon = _createElement({
             tag: 'span',
-            cls: `ag-column-indicator-icon ${cls}`,
+            cls,
             attrs: { 'aria-hidden': 'true' },
         });
         const eIconContent = _createIconNoSpan(iconName, this.beans, this.column);

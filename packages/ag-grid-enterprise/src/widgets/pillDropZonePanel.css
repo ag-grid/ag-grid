@@ -41,35 +41,11 @@
 }
 
 :where(.ag-column-drop-cell) .ag-column-indicator-label {
-    display: flex;
-    flex: 1 1 auto;
-    align-items: center;
-    min-width: 0;
     margin: 0 var(--ag-spacing);
 }
 
-/* One line tall, so a trailing icon that does not fit wraps out of view before the name truncates. */
-:where(.ag-column-drop-cell) .ag-column-indicator-text {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    min-width: 0;
-    height: max(1lh, var(--ag-icon-size));
-    overflow: hidden;
-}
-
 :where(.ag-column-drop-cell) .ag-column-indicator-name {
-    flex-grow: 0;
-    max-width: 100%;
     margin: 0;
-}
-
-:where(.ag-column-drop-cell) .ag-calculated-column-icon {
-    margin-inline-end: calc(var(--ag-spacing) / 4);
-}
-
-:where(.ag-column-drop-cell) .ag-show-values-as-icon {
-    margin-inline-start: calc(var(--ag-spacing) / 2);
 }
 
 .ag-column-drop-vertical {
