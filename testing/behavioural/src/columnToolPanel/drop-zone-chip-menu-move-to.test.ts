@@ -4,7 +4,13 @@ import { TestGridsManager } from 'ag-test-utils';
 
 import type { GridApi, GridOptions } from 'ag-grid-community';
 import { getGridElement } from 'ag-grid-community';
-import { PivotModule, RowGroupingModule, RowGroupingPanelModule, ToolbarModule } from 'ag-grid-enterprise';
+import {
+    ColumnsToolPanelModule,
+    PivotModule,
+    RowGroupingModule,
+    RowGroupingPanelModule,
+    ToolbarModule,
+} from 'ag-grid-enterprise';
 
 import type { Zone } from './dropZoneMoveMenuHarness';
 import {
@@ -30,6 +36,8 @@ async function activateByKeyboard(menu: HTMLElement, name: string) {
 }
 
 const SORT = ['Sort Ascending', 'Sort Descending', 'separator'];
+/** The side bar with the Columns Tool Panel closed, which still counts as showing its sections. */
+const COLLAPSED_SIDE_BAR: GridOptions['sideBar'] = { toolPanels: ['columns'] };
 const MOVE_REMOVE = ['Move Up', 'Move Down', 'separator', 'Remove Field'];
 
 describe('drop zone chip menu move to and remove', () => {
@@ -135,7 +143,7 @@ describe('drop zone chip menu move to and remove', () => {
     ])(
         'horizontal=$horizontal: $key.key opens the menu and $item by keyboard keeps focus in the zone',
         async ({ horizontal, key, item, values }) => {
-            const api = await create('rowGroup', horizontal ? { sideBar: false } : {});
+            const api = await create('rowGroup', horizontal ? { sideBar: COLLAPSED_SIDE_BAR } : {});
             const chip = pill(api, 'rowGroup', horizontal);
             chip.focus();
             fireEvent.keyDown(chip, key);
@@ -149,7 +157,7 @@ describe('drop zone chip menu move to and remove', () => {
     );
 
     test('RTL horizontal chips offer Move Left and Right, flipped', async () => {
-        const api = await create('rowGroup', { enableRtl: true, sideBar: false });
+        const api = await create('rowGroup', { enableRtl: true, sideBar: COLLAPSED_SIDE_BAR });
         const menu = await open(api, 'rowGroup', true, 'A');
         expect(menuEntries(menu)).toEqual([
             ...SORT,
@@ -168,7 +176,7 @@ describe('drop zone chip menu move to and remove', () => {
 
 describe('toolbar Row Groups chip menu', () => {
     const grids = new TestGridsManager({
-        modules: [PivotModule, RowGroupingModule, RowGroupingPanelModule, ToolbarModule],
+        modules: [ColumnsToolPanelModule, PivotModule, RowGroupingModule, RowGroupingPanelModule, ToolbarModule],
     });
     afterEach(() => grids.reset());
 
@@ -177,6 +185,7 @@ describe('toolbar Row Groups chip menu', () => {
             columnDefs: ['a', 'b'].map((field) => ({ field, enableRowGroup: true, enableValue: true, rowGroup: true })),
             rowData: [{ a: 1, b: 2 }],
             toolbar: { items: ['agRowGroupPanelToolbarItem'] },
+            sideBar: COLLAPSED_SIDE_BAR,
         });
         const toolbar = getGridElement(api)!.querySelector<HTMLElement>('.ag-toolbar')!;
         const chip = await waitFor(() => {
@@ -193,5 +202,96 @@ describe('toolbar Row Groups chip menu', () => {
         expect(order(api, 'rowGroup')).toEqual(['a']);
         expect(order(api, 'aggregation')).toEqual(['b']);
         expect(chips(toolbar)).toEqual(['A']);
+    });
+});
+
+describe('drop zone chip menu Move to only targets a shown section', () => {
+    const { create } = setupDropZoneMoveMenuSuite([ToolbarModule]);
+
+    const columnsToolPanel = (toolPanelParams: Record<string, boolean>): GridOptions['sideBar'] => ({
+        toolPanels: [
+            {
+                id: 'columns',
+                labelDefault: 'Columns',
+                labelKey: 'columns',
+                iconKey: 'columnsToolPanel',
+                toolPanel: 'agColumnsToolPanel',
+                toolPanelParams,
+            },
+        ],
+        defaultToolPanel: 'columns',
+    });
+
+    test.each<{ name: string; source: Zone; item: string; options: GridOptions; shown: boolean }>([
+        { name: 'no side bar', source: 'rowGroup', item: 'Move to Values', options: { sideBar: false }, shown: false },
+        {
+            name: 'a collapsed side bar',
+            source: 'rowGroup',
+            item: 'Move to Values',
+            options: { sideBar: COLLAPSED_SIDE_BAR },
+            shown: true,
+        },
+        {
+            name: 'a hidden side bar',
+            source: 'rowGroup',
+            item: 'Move to Values',
+            options: { sideBar: { toolPanels: ['columns'], hiddenByDefault: true } },
+            shown: false,
+        },
+        {
+            name: 'suppressValues',
+            source: 'rowGroup',
+            item: 'Move to Values',
+            options: { sideBar: columnsToolPanel({ suppressValues: true }) },
+            shown: false,
+        },
+        {
+            name: 'suppressRowGroups and no Row Groups panel above the grid',
+            source: 'aggregation',
+            item: 'Move to Row Groups',
+            options: { sideBar: columnsToolPanel({ suppressRowGroups: true }), rowGroupPanelShow: 'never' },
+            shown: false,
+        },
+        {
+            name: "suppressRowGroups and rowGroupPanelShow 'onlyWhenGrouping'",
+            source: 'aggregation',
+            item: 'Move to Row Groups',
+            options: { sideBar: columnsToolPanel({ suppressRowGroups: true }), rowGroupPanelShow: 'onlyWhenGrouping' },
+            shown: true,
+        },
+        {
+            name: 'suppressRowGroups and a toolbar Row Groups panel',
+            source: 'aggregation',
+            item: 'Move to Row Groups',
+            options: {
+                sideBar: columnsToolPanel({ suppressRowGroups: true }),
+                rowGroupPanelShow: 'never',
+                toolbar: { items: ['agRowGroupPanelToolbarItem'] },
+            },
+            shown: true,
+        },
+        {
+            name: 'suppressPivots and no pivot panel above the grid',
+            source: 'rowGroup',
+            item: 'Move to Column Labels',
+            options: { pivotMode: true, sideBar: columnsToolPanel({ suppressPivots: true }), pivotPanelShow: 'never' },
+            shown: false,
+        },
+        {
+            name: 'suppressPivots and a toolbar pivot panel',
+            source: 'rowGroup',
+            item: 'Move to Column Labels',
+            options: {
+                pivotMode: true,
+                sideBar: columnsToolPanel({ suppressPivots: true }),
+                pivotPanelShow: 'never',
+                toolbar: { items: ['agPivotPanelToolbarItem'] },
+            },
+            shown: true,
+        },
+    ])('$item shows=$shown with $name', async ({ source, item, options, shown }) => {
+        const api = await create(source, options);
+        const horizontal = source === 'rowGroup';
+        expect(menuEntries(await open(api, source, horizontal)).includes(item)).toBe(shown);
     });
 });
