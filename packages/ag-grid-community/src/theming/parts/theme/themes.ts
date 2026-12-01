@@ -111,6 +111,7 @@ const themeOpalParams = () => ({
     dragAndDropImageNotAllowedBorder: { width: opalBorderWidth, color: { ref: 'invalidColor' } },
     rangeSelectionBorderWidth: opalBorderWidth,
     rowBorder: { color: opalSeparatorColor.tertiary },
+    selectedRowBorder: { color: accentColor },
     menuBorder: { color: { ref: 'borderColor' } },
     dialogBorder: { color: { ref: 'borderColor' } },
     headerRowBorder: { color: { ref: 'borderColor' } },

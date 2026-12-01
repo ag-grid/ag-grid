@@ -434,6 +434,7 @@
         },
         "selectedRowBackgroundColor": {},
         "selectedRowTextColor": {},
+        "selectedRowBorder": {},
         "selectedRowCheckboxCheckedBackgroundColor": {},
         "selectedRowCheckboxCheckedBorderColor": {},
         "selectedRowCheckboxCheckedShapeColor": {},

@@ -569,6 +569,11 @@ export interface CoreParams extends SharedThemeParams {
     selectedRowTextColor: ColorValue;
 
     /**
+     * Borders above and below selected rows, drawn over the row borders so that adjacent selected rows share a line. Use the same width as `rowBorder`, as wider lines overlap the row content.
+     */
+    selectedRowBorder: BorderValue;
+
+    /**
      * Color used for borders around range selections and the focused cell within selected rows. Change this if `selectedRowBackgroundColor` is too close to `rangeSelectionBorderColor` for the border to be visible.
      */
     selectedRowRangeSelectionBorderColor: ColorValue;
@@ -1003,6 +1008,7 @@ export const coreDefaults: Readonly<Omit<CoreParams, keyof SharedThemeParams>> =
     columnHeaderHoverColor: { ref: 'columnHoverColor' },
     selectedRowBackgroundColor: accentMix(0.12),
     selectedRowTextColor: 'initial',
+    selectedRowBorder: false,
     selectedRowRangeSelectionBorderColor: { ref: 'rangeSelectionBorderColor' },
     selectedRowDragIndicatorColor: { ref: 'rowDragIndicatorColor' },
     selectedRowDragHandleColor: { ref: 'dragHandleColor' },

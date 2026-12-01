@@ -400,6 +400,18 @@
     --ag-value-change-delta-down-color: var(--ag-selected-row-value-change-delta-down-color);
 }
 
+.ag-row-selected:where(.ag-row)::after {
+    content: '';
+    position: absolute;
+    inset: calc(-1 * var(--ag-internal-row-border-width)) 0;
+
+    /* "selected-row-line" level of the body stacking order, see the table at the top of theming/core/css/_general.css */
+    z-index: 1;
+    pointer-events: none;
+    border-top: var(--ag-selected-row-border);
+    border-bottom: var(--ag-selected-row-border);
+}
+
 .ag-row-hover:not(.ag-full-width-row),
 .ag-row-hover.ag-full-width-row.ag-row-group {
     --ag-internal-row-overlay-color: var(--ag-row-hover-color);
