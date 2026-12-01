@@ -1,8 +1,9 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, render } from '@testing-library/react';
+import { ALL_SEVERITIES } from 'ag-test-utils';
 import React from 'react';
 
-import { ClientSideRowModelModule, ModuleRegistry, themeQuartz } from 'ag-grid-community';
+import { ClientSideRowModelModule, ModuleRegistry, enableDevValidations, themeQuartz } from 'ag-grid-community';
 import { AgGridReact } from 'ag-grid-react';
 
 describe('styled root themes (React)', () => {
@@ -12,9 +13,13 @@ describe('styled root themes (React)', () => {
 
     afterEach(() => {
         cleanup();
+        vi.restoreAllMocks();
     });
 
     test('does not re-apply a legacy theme class to the internal styled root', async () => {
+        // suppress the deprecation warning that theme: 'legacy' logs
+        enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [306] });
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
         const rendered = render(
             <AgGridReact
                 className="ag-theme-sas"
@@ -29,6 +34,11 @@ describe('styled root themes (React)', () => {
         expect(rendered.container.querySelectorAll('.ag-theme-sas')).toHaveLength(1);
         expect(rendered.container.firstElementChild).toHaveClass('ag-theme-sas');
         expect(rendered.container.querySelector('.ag-styled-root.ag-theme-sas')).toBeNull();
+        expect(warnSpy).toHaveBeenCalledWith(
+            'AG Grid: warning #306',
+            expect.stringContaining("`theme: 'legacy'` is deprecated"),
+            expect.any(String)
+        );
     });
 
     test('continues to apply Theming API classes to the internal styled root', async () => {

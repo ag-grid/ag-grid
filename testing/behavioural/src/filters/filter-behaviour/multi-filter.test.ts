@@ -7,16 +7,20 @@ import {
     asyncSetTimeout,
 } from 'ag-test-utils';
 
-import type { DoesFilterPassParams, GridApi, IFilterComp, IMultiFilter } from 'ag-grid-community';
-import { CustomFilterModule, enableDevValidations } from 'ag-grid-community';
+import type { GridApi, IFilterComp } from 'ag-grid-community';
+import { enableDevValidations } from 'ag-grid-community';
 
-import {
-    ROWS,
-    TEXT_MICH,
-    setupMultiFilterSuite,
-    visibleFloatingChild,
-    visibleFloatingKind,
-} from './multiFilterHarness';
+import { ROWS, setupMultiFilterSuite, visibleFloatingChild, visibleFloatingKind } from './multiFilterHarness';
+
+const LEGACY_MODE_DEPRECATED = '`enableFilterHandlers: false` is deprecated';
+const LEGACY_MULTI_FILTER_METHOD = 'A legacy Multi Filter method';
+
+/** Keeps the test's console warnings off the output; the returned function lists the texts of those numbered `id`. */
+function captureWarnings(): (id: number) => string[] {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    onTestFinished(() => warnSpy.mockRestore());
+    return (id) => warnSpy.mock.calls.map((args) => args.join(' ')).filter((text) => text.includes(`warning #${id} `));
+}
 
 /**
  * agMultiColumnFilter's text+set default, combined model and AND across children; siblings multi-filter-children
@@ -221,6 +225,7 @@ describe('Multi Filter — sub-filter combos & combined model (coverage)', () =>
 
     test('a model set before the rows arrive and cleared after is not what the rebuilt filter starts with', async () => {
         enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: LEGACY_FILTER_WARNING_IDS });
+        const warned = captureWarnings();
         const api: GridApi = gridsManager.createGrid('grid1', {
             columnDefs: [
                 {
@@ -243,10 +248,12 @@ describe('Multi Filter — sub-filter combos & combined model (coverage)', () =>
         api.destroyFilter('name');
         await asyncSetTimeout(0);
         expect((await api.getColumnFilterInstance('name'))!.getModel()).toBeNull();
+        expect(warned(347)).toEqual([expect.stringContaining(LEGACY_MULTI_FILTER_METHOD)]);
     });
 
     test("without filter handlers, a Multi Filter instance's own model methods set, read and test its column's model", async () => {
         enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: LEGACY_FILTER_WARNING_IDS });
+        const warned = captureWarnings();
         const api: GridApi = await gridsManager.createGridAndWait('grid1', {
             columnDefs: [
                 {
@@ -279,106 +286,14 @@ describe('Multi Filter — sub-filter combos & combined model (coverage)', () =>
             active: true,
             passes: [true, false],
         });
+        expect(warned(347)).toEqual([expect.stringContaining(LEGACY_MULTI_FILTER_METHOD)]);
     });
-
-    test.each([
-        [
-            "paired with the application's doesFilterPass",
-            {
-                filter: {
-                    component: 'agTextColumnFilter',
-                    doesFilterPass: ({ node, handlerParams }: DoesFilterPassParams) =>
-                        handlerParams.getValue(node) === 'bob',
-                },
-            },
-            [false, true],
-        ],
-        // the child's own value getter, not the column's: every row reads as 'michael'
-        [
-            'with its own filterValueGetter',
-            { filter: 'agTextColumnFilter', filterValueGetter: () => 'michael' },
-            [true, true],
-        ],
-    ])(
-        'with filter handlers, a deprecated doesFilterPass on a Multi Filter child %s tests rows as the grid does',
-        async (_, child, expectedPasses) => {
-            enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [283] });
-            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-            try {
-                const api: GridApi = await gridsManager.createGridAndWait(
-                    'grid1',
-                    {
-                        enableFilterHandlers: true,
-                        columnDefs: [
-                            { field: 'name', filter: 'agMultiColumnFilter', filterParams: { filters: [child] } },
-                        ],
-                        rowData: ROWS,
-                    },
-                    { modules: [CustomFilterModule] }
-                );
-                await api.setColumnFilterModel('name', { filterType: 'multi', filterModels: [TEXT_MICH] });
-                api.onFilterChanged();
-                await asyncSetTimeout(0);
-                const instance = (await api.getColumnFilterInstance<IMultiFilter>('name'))!.getChildFilterInstance(0)!;
-                const nodes = [api.getRowNode('0')!, api.getRowNode('2')!];
-                expect({
-                    displayed: api.getDisplayedRowCount(),
-                    passes: nodes.map((node) => instance.doesFilterPass({ node, data: node.data })),
-                }).toEqual({
-                    displayed: expectedPasses[0] ? ROWS.length : 1,
-                    passes: expectedPasses,
-                });
-            } finally {
-                warn.mockRestore();
-            }
-        }
-    );
-
-    test.each([false, true])(
-        "with enableFilterHandlers %s, a Multi Filter child's deprecated doesFilterPass tests rows by the child's model, also once the filter is destroyed",
-        async (enableFilterHandlers) => {
-            enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [283, 348] });
-            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-            try {
-                const api: GridApi = await gridsManager.createGridAndWait('grid1', {
-                    enableFilterHandlers,
-                    columnDefs: [
-                        {
-                            field: 'name',
-                            filter: 'agMultiColumnFilter',
-                            filterParams: {
-                                filters: [{ filter: 'agTextColumnFilter' }, { filter: 'agSetColumnFilter' }],
-                            },
-                        },
-                    ],
-                    rowData: ROWS,
-                });
-                await api.setColumnFilterModel('name', {
-                    filterType: 'multi',
-                    filterModels: [{ filterType: 'text', type: 'equals', filter: 'bob' }, null],
-                });
-                api.onFilterChanged();
-                await asyncSetTimeout(0);
-                const child = (await api.getColumnFilterInstance<IMultiFilter>('name'))!.getChildFilterInstance(0)!;
-                const nodes = [api.getRowNode('0')!, api.getRowNode('2')!];
-                const passes = () => nodes.map((node) => child.doesFilterPass({ node, data: node.data }));
-                const beforeDestroy = passes();
-                api.destroyFilter('name');
-                await asyncSetTimeout(0);
-                expect({ beforeDestroy, afterDestroy: passes() }).toEqual({
-                    beforeDestroy: [false, true],
-                    afterDestroy: [false, true],
-                });
-            } finally {
-                warn.mockRestore();
-            }
-        }
-    );
 
     test.each([false, true])(
         'with enableFilterHandlers %s, an open Multi Filter whose Number child is given an option it lacks shows no model, as it applies none',
         async (enableFilterHandlers) => {
             enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [348] });
+            const warned = captureWarnings();
             const api: GridApi = await gridsManager.createGridAndWait('grid1', {
                 enableFilterHandlers,
                 columnDefs: [
@@ -406,6 +321,7 @@ describe('Multi Filter — sub-filter combos & combined model (coverage)', () =>
                 displayed: api.getDisplayedRowCount(),
                 input: filter.input('number').value,
             }).toEqual({ model: null, displayed: 4, input: '' });
+            expect(warned(348)).toEqual(enableFilterHandlers ? [] : [expect.stringContaining(LEGACY_MODE_DEPRECATED)]);
         }
     );
 
@@ -446,6 +362,7 @@ describe('Multi Filter — sub-filter combos & combined model (coverage)', () =>
             'given $shape through $entry, with enableFilterHandlers $enableFilterHandlers, keeps only what its children apply',
             async ({ entry, enableFilterHandlers, model, kept, displayed }) => {
                 const fromState = entry === 'the initial state';
+                const warned = captureWarnings();
                 const api: GridApi = await gridsManager.createGridAndWait('grid1', {
                     enableFilterHandlers,
                     columnDefs: [{ field: 'name', filter: 'agMultiColumnFilter', floatingFilter: true }],
@@ -469,6 +386,9 @@ describe('Multi Filter — sub-filter combos & combined model (coverage)', () =>
                     floating: 'text',
                     floatingValue: kept ? 'bob' : '',
                 });
+                expect(warned(348)).toEqual(
+                    enableFilterHandlers ? [] : [expect.stringContaining(LEGACY_MODE_DEPRECATED)]
+                );
             }
         );
 
@@ -499,6 +419,7 @@ describe('Multi Filter — sub-filter combos & combined model (coverage)', () =>
             async ({ entry, enableFilterHandlers, filterParams, filterModels, keptModels }) => {
                 const model = { filterType: 'multi', filterModels };
                 const fromState = entry === 'the initial state';
+                const warned = captureWarnings();
                 const api: GridApi = await gridsManager.createGridAndWait('grid1', {
                     enableFilterHandlers,
                     columnDefs: [{ field: 'name', filter: 'agMultiColumnFilter', floatingFilter: true, filterParams }],
@@ -522,6 +443,9 @@ describe('Multi Filter — sub-filter combos & combined model (coverage)', () =>
                     floating: 'text',
                     floatingValue: 'bob',
                 });
+                expect(warned(348)).toEqual(
+                    enableFilterHandlers ? [] : [expect.stringContaining(LEGACY_MODE_DEPRECATED)]
+                );
             }
         );
     });

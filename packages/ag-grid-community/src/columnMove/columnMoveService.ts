@@ -37,11 +37,29 @@ export class ColumnMoveService extends BeanStub implements NamedBean {
         source: ColumnEventType,
         finished: boolean = true
     ): void {
-        const { colModel, visibleCols } = this.beans;
+        const { colModel, visibleCols, calculatedColsSvc } = this.beans;
         const colAnimation = this.beans.colAnimation;
         const gridColumns = colModel.colsList;
 
-        if (toIndex > gridColumns.length - columnsToMoveKeys.length) {
+        // we want to pull all the columns out first and put them into an ordered list
+        const movedColumns: AgColumn[] = [];
+        const keysLen = columnsToMoveKeys.length;
+        const seen = keysLen > 1 ? new Set<AgColumn>() : null;
+        for (let i = 0; i < keysLen; ++i) {
+            const col = colModel.getCol(columnsToMoveKeys[i]);
+            // a primary column pivoting hides is no grid column, so it has no place to move from
+            if (col?.inColsList && !seen?.has(col)) {
+                seen?.add(col);
+                movedColumns.push(col);
+            }
+        }
+        if (!movedColumns.length) {
+            return;
+        }
+        const len = movedColumns.length;
+        // the whole index the splice uses, checked against the last slot; `at` below is where a negative one lands
+        const index = Math.trunc(toIndex) || 0;
+        if (index > gridColumns.length - len) {
             // Trying to insert in invalid position
             this.warn(30, { toIndex });
             return;
@@ -53,18 +71,20 @@ export class ColumnMoveService extends BeanStub implements NamedBean {
         }
         colAnimation?.start();
         try {
-            // we want to pull all the columns out first and put them into an ordered list
-            const movedColumns: AgColumn[] = [];
-            for (let i = 0, len = columnsToMoveKeys.length; i < len; ++i) {
-                const col = colModel.getCol(columnsToMoveKeys[i]);
-                if (col) {
-                    movedColumns.push(col);
+            const proposed = this.getProposedColumnOrder(movedColumns, toIndex);
+            if (this.doesOrderPassRules(proposed)) {
+                const at = index < 0 ? Math.max(0, gridColumns.length - len + index) : index;
+                let changesOrder = false;
+                for (let i = 0, n = calculatedColsSvc ? len : 0; i < n && !changesOrder; ++i) {
+                    changesOrder = gridColumns[at + i] !== movedColumns[i];
                 }
-            }
-
-            if (this.doesMovePassRules(movedColumns, toIndex)) {
-                _moveInArray(colModel.colsList, movedColumns, toIndex);
+                for (let i = 0, count = proposed.length; i < count; ++i) {
+                    gridColumns[i] = proposed[i];
+                }
                 colModel.markColsListIndexDirty();
+                if (changesOrder) {
+                    calculatedColsSvc?.markPlacedByOrder(gridColumns, at, at + len);
+                }
                 visibleCols.refresh(source, false);
                 this.eventSvc.dispatchEvent({
                     type: 'columnMoved',
@@ -78,12 +98,6 @@ export class ColumnMoveService extends BeanStub implements NamedBean {
         } finally {
             colAnimation?.finish();
         }
-    }
-
-    private doesMovePassRules(columnsToMove: AgColumn[], toIndex: number): boolean {
-        // make a copy of what the grid columns would look like after the move
-        const proposedColumnOrder = this.getProposedColumnOrder(columnsToMove, toIndex);
-        return this.doesOrderPassRules(proposedColumnOrder);
     }
 
     public doesOrderPassRules(gridOrder: AgColumn[]) {
@@ -253,9 +267,11 @@ export class ColumnMoveService extends BeanStub implements NamedBean {
     ): GridDragSource {
         const beans = this.beans;
         const { gos, dragAndDrop, visibleCols } = beans;
-        let hideColumnOnExit = !gos.get('suppressDragLeaveHidesColumns');
+        // set by onDragStarted, which the drag service calls before anything here reads it
+        let hideColumnOnExit = false;
         const isGroup = isColumnGroup(column);
-        const columns = isGroup ? column.getProvidedColumnGroup().getLeafColumns() : [column];
+        // a kept group header's children change with columnDefs: read them as each drag starts
+        let columns: AgColumn[] = [];
         const getDragItem = isGroup
             ? () => createDragItemForGroup(column, visibleCols.allCols)
             : () => createDragItem(column);
@@ -266,7 +282,11 @@ export class ColumnMoveService extends BeanStub implements NamedBean {
             getDragItem,
             dragItemName: displayName,
             onDragStarted: () => {
-                hideColumnOnExit = !gos.get('suppressDragLeaveHidesColumns');
+                columns = isGroup ? column.getProvidedColumnGroup().getLeafColumns() : [column];
+                // leaving the grid hides only visible columns a UI hide reaches
+                hideColumnOnExit =
+                    !gos.get('suppressDragLeaveHidesColumns') &&
+                    columns.some((col) => col.isVisible() && !col.colDef.lockVisible);
                 setColumnsMoving(columns, true);
             },
             onDragStopped: () => setColumnsMoving(columns, false),

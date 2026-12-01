@@ -367,9 +367,9 @@ describe('Column API — extended coverage', () => {
                 · └── LEAF hidden id:1 country:"UK" gold:2
             `);
 
-            const everythingChanged = vitest.fn();
+            const displayedChanged = vitest.fn();
             const valueChanged = vitest.fn();
-            api.addEventListener('columnEverythingChanged', everythingChanged);
+            api.addEventListener('displayedColumnsChanged', displayedChanged);
             api.addEventListener('columnValueChanged', valueChanged);
 
             api.setColumnAggFunc('gold', 'avg');
@@ -377,7 +377,7 @@ describe('Column API — extended coverage', () => {
 
             // Func-only change: dispatches columnValueChanged (drives re-aggregation) but no column rebuild.
             expect(valueChanged).toHaveBeenCalled();
-            expect(everythingChanged).not.toHaveBeenCalled();
+            expect(displayedChanged).not.toHaveBeenCalled();
             await new GridRows(api, `avg after func-only change`).check(`
                 ROOT id:ROOT_NODE_ID
                 └─┬ LEAF_GROUP collapsed id:row-group-country-UK ag-Grid-AutoColumn:"UK" gold:{"count":2,"value":3}
@@ -1413,6 +1413,27 @@ describe('Column API — extended coverage', () => {
             ]);
 
             expect(api.getPivotResultColumns()!.map((col) => col.getColId())).toEqual(['1', '2']);
+        });
+
+        test('pivot result columns matched by field keep their widths when restored after being cleared', () => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [{ field: 'year', pivot: true, hide: true }],
+                pivotMode: true,
+            });
+            api.setPivotResultColumns([{ field: 'result' }, { field: 'result' }]);
+            const [first, second] = api.getPivotResultColumns()!;
+            api.setColumnWidths([
+                { key: first, newWidth: 333 },
+                { key: second, newWidth: 444 },
+            ]);
+            api.setPivotResultColumns(null);
+
+            api.setPivotResultColumns([{ field: 'result' }, { field: 'result' }]);
+
+            expect(api.getPivotResultColumns()!.map((col) => `${col.getColId()}:${col.getActualWidth()}`)).toEqual([
+                'result:333',
+                'result_1:444',
+            ]);
         });
     });
 

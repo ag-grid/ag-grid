@@ -2,7 +2,7 @@
  * If you change the GridOptions interface, you must also update PropertyKeys to be consistent. *
  ************************************************************************************************/
 import type { AgChartTheme, AgChartThemeOverrides } from 'ag-charts-types';
-import type { Theme } from 'ag-stack';
+import type { StaticCssTheme, Theme } from 'ag-stack';
 
 import type { IsRowValidDropPositionCallback } from '../dragAndDrop/rowDragTypes';
 import type { AgPublicEventType } from '../eventTypes';
@@ -200,7 +200,7 @@ import type { RowModelType } from '../interfaces/iRowModel';
 import type { IRowNode, RowPinnedType } from '../interfaces/iRowNode';
 import type { IServerSideDatasource } from '../interfaces/iServerSideDatasource';
 import type { SideBarDef } from '../interfaces/iSideBar';
-import type { AccentedSortOptions } from '../interfaces/iSort';
+import type { AccentedSortOptions, SortDirection } from '../interfaces/iSort';
 import type { StatusBar } from '../interfaces/iStatusPanel';
 import type { Toolbar } from '../interfaces/iToolbar';
 import type { ViewSubscriptionOptions } from '../interfaces/iViewSubscription';
@@ -292,12 +292,12 @@ export interface GridOptions<TData = any> {
      */
     enableBrowserTooltips?: boolean;
     /**
-     * Hide built-in control hints only.
-     * Automatic text tooltips, explicitly configured tooltips and validation tooltips are unaffected.
+     * Set to `true` to show hints on supported built-in controls.
+     * Automatic and configured text tooltips and validation tooltips are unaffected.
      * @default false
      * @agModule `TooltipModule`
      */
-    suppressBuiltInTooltips?: boolean;
+    enableControlTooltips?: boolean;
     /**
      * Custom component for built-in control hints only, separate from a column's `tooltipComponent`.
      * Receives `IBuiltInTooltipParams`.
@@ -313,7 +313,7 @@ export interface GridOptions<TData = any> {
      *  - `focus` - The tooltip shows on keyboard focus after `tooltipShowDelay`.
      *  - `hoverOrFocus` - The tooltip shows on hover or keyboard focus after `tooltipShowDelay`.
      * Source-specific show delays take precedence in all modes.
-     * Built-in control tooltips always show on hover and immediately on focus.
+     * Enabled control tooltips show on hover and immediately on visible keyboard focus, and close on click.
      * @default 'hover'
      * @initial
      * @agModule `TooltipModule`
@@ -321,7 +321,7 @@ export interface GridOptions<TData = any> {
     tooltipTrigger?: 'hover' | 'focus' | 'hoverOrFocus';
     /**
      * Preferred tooltip placement. Flips or shifts to stay within the available space.
-     * Return `undefined` from the callback to use the default placement: towards the grid for Side Bar tabs, `top` for other built-in controls, otherwise `top-start`.
+     * Return `undefined` for the default: towards the grid for Side Bar tabs, beside column-group and header select-all controls, `top` for other controls, otherwise `top-start`.
      * Does not apply to browser tooltips.
      * @agModule `TooltipModule`
      */
@@ -334,12 +334,13 @@ export interface GridOptions<TData = any> {
      */
     tooltipAnchor?: 'target' | 'pointer';
     /**
-     * Distance in pixels between the tooltip and its anchor, along the placement axis.
+     * Distance in pixels from the anchor, with an inward inset on aligned edges.
+     * A number applies to both axes; an object sets each axis separately. Centred alignment has no inset.
      * Does not apply to browser tooltips.
      * @default 6
      * @agModule `TooltipModule`
      */
-    tooltipOffset?: number;
+    tooltipOffset?: number | { vertical: number; horizontal: number };
     /**
      * Provides a plain-text accessible description, available on focus before the visual tooltip appears.
      * Use this for custom tooltips whose resolved `params.value` is structured data.
@@ -349,7 +350,7 @@ export interface GridOptions<TData = any> {
     getTooltipAriaDescription?: (params: TooltipContentParams<TData>) => string | null | undefined;
     /**
      * The delay in milliseconds before a tooltip shows on hover or focus.
-     * Built-in control tooltips use this delay on hover but show immediately on focus.
+     * Enabled control tooltips use this delay on hover but show immediately on visible keyboard focus.
      * Filter Apply-button validation and Advanced Filter validation tooltips override this delay with 1000ms.
      * Pointer switching uses `tooltipSwitchShowDelay` instead.
      * **Note:** This property does not work if `enableBrowserTooltips` is `true`.
@@ -388,7 +389,7 @@ export interface GridOptions<TData = any> {
      * - `whenDifferent` - Shows only configured tooltips that differ from the default tooltip value:
      *   the formatted value when available, otherwise the raw value.
      * Applies to browser tooltips too. Custom components can supply their own display predicate.
-     * @default 'auto'
+     * @default 'standard'
      * @agModule `TooltipModule`
      */
     tooltipShowMode?: 'auto' | 'standard' | 'whenTruncated' | 'whenDifferent';
@@ -475,7 +476,8 @@ export interface GridOptions<TData = any> {
      */
     defaultColDef?: ColDef<TData>;
     /**
-     * A default column group definition. All column group definitions will use these properties. Items defined in the actual column group definition get precedence.
+     * A default column group definition. All column group definitions will use these properties, apart from `groupId`,
+     * which is no group's id. Items defined in the actual column group definition get precedence.
      * @initial
      */
     defaultColGroupDef?: Partial<ColGroupDef<TData>>;
@@ -580,6 +582,20 @@ export interface GridOptions<TData = any> {
      * @default false
      */
     suppressGroupChangesColumnVisibility?: boolean | 'suppressHideOnGroup' | 'suppressShowOnUngroup';
+
+    /**
+     * By default, when a column is un-grouped, i.e. using the Row Group Panel, it is made visible in the grid. This property stops the column becoming visible again when un-grouping.
+     * @default false
+     * @deprecated v33.0.0 - Use `suppressGroupChangesColumnVisibility: 'suppressShowOnUngroup'` instead.
+     */
+    suppressMakeColumnVisibleAfterUnGroup?: boolean;
+
+    /**
+     * If `true`, when you drag a column into a row group panel the column is not hidden.
+     * @default false
+     * @deprecated v33.0.0 - Use `suppressGroupChangesColumnVisibility: 'suppressHideOnGroup'` instead.
+     */
+    suppressRowGroupHidesColumns?: boolean;
 
     // *** Column Sizing *** //
     /**
@@ -841,12 +857,6 @@ export interface GridOptions<TData = any> {
      * @agModule `AdvancedFilterModule`
      */
     advancedFilterParams?: IAdvancedFilterParams;
-    /**
-     * @deprecated As of v34, advanced filter no longer uses function evaluation, so this option has no effect.
-     * @default true
-     * @agModule `AdvancedFilterModule`
-     */
-    suppressAdvancedFilterEval?: boolean;
     /**
      * When using AG Grid Enterprise, the Set Filter is used by default when `filter: true` is set on column definitions.
      * Set to `true` to prevent this and instead use the Text Filter, Number Filter or Date Filter based on the cell data type,
@@ -1669,6 +1679,18 @@ export interface GridOptions<TData = any> {
      */
     groupHideParentOfSingleChild?: boolean | 'leafGroupsOnly';
     /**
+     * Set to `true` to collapse groups that only have one child.
+     * @default false
+     * @deprecated v33.0.0 - use `groupHideParentOfSingleChild` instead.
+     */
+    groupRemoveSingleChildren?: boolean;
+    /**
+     * Set to `true` to collapse lowest level groups that only have one child.
+     * @default false
+     * @deprecated v33.0.0 - use `groupHideParentOfSingleChild: 'leafGroupsOnly'` instead.
+     */
+    groupRemoveLowestSingleChildren?: boolean;
+    /**
      * Set to `true` to hide parents that are open. When used with multiple columns for showing groups, it can give a more pleasing user experience.
      * @default false
      * @agModule `RowGroupingModule`
@@ -1762,7 +1784,9 @@ export interface GridOptions<TData = any> {
     stickyRowsMaxViewportRatio?: number;
 
     /**
-     * Custom group hierarchy components can be defined here for later use in `colDef.groupHierarchy`
+     * Custom group hierarchy components can be defined here for later use in `colDef.groupHierarchy`.
+     * Each column an entry generates gets an id from its source column's id and the entry's name; an entry's `colId` is
+     * not used.
      * @agModule `RowGroupingModule`
      */
     groupHierarchyConfig?: GroupHierarchyConfig;
@@ -2134,15 +2158,27 @@ export interface GridOptions<TData = any> {
 
     // *** Sorting *** //
     /**
+     * Array defining the order in which sorting occurs (if sorting is enabled). Values can be `'asc'`, `'desc'` or `null`. For example: `sortingOrder: ['asc', 'desc']`.
+     * @default ['asc', 'desc', null]
+     * @deprecated v33 Use `defaultColDef.sortingOrder` instead
+     */
+    sortingOrder?: SortDirection[];
+    /**
      * Set to `true` to sort strings using locale-specific rules, so accented characters are taken into account. If this feature is turned on the sort will be slower.
      *
      * Provide an object to sort using a specific locale and collator options, such as `{ locales: 'de', options: { sensitivity: 'accent' } }`.
      * Only applies when both values are strings. Also orders the values in the Set Filter list.
      *
-     * Can be overridden per column with `colDef.accentedSort`.
+     * Equivalent to setting `accentedSort` on the `defaultColDef`, which is the recommended approach. Can be overridden per column with `colDef.accentedSort`.
      * @default false
      */
     accentedSort?: boolean | AccentedSortOptions;
+    /**
+     * Set to `true` to show the 'no sort' icon.
+     * @default false
+     * @deprecated v33 Use `defaultColDef.unSortIcon` instead
+     */
+    unSortIcon?: boolean;
     /**
      * Set to `true` to suppress multi-sort when the user shift-clicks a column header.
      * @default false
@@ -2275,13 +2311,16 @@ export interface GridOptions<TData = any> {
     renderingMode?: 'default' | 'legacy';
 
     /**
-     * Theme to apply to the grid, or the string "legacy" to opt back into the
-     * v32 style of theming where themes were imported as CSS files and applied
-     * by setting a class name on the parent element.
+     * Theme to apply to the grid. Use a theme created with `staticCssTheme` to style the grid with static CSS
+     * files from `ag-grid-community/css` that your application loads itself, for applications whose Content
+     * Security Policy does not allow styles to be injected.
+     *
+     * The string "legacy" is deprecated, and opts back into the v32 style of theming
+     * using the CSS files in `ag-grid-community/styles`.
      *
      * @default themeQuartz
      */
-    theme?: Theme | 'legacy';
+    theme?: Theme | StaticCssTheme | 'legacy';
 
     /**
      * If your theme uses a font that is available on Google Fonts, pass true to load it from Google's CDN.
@@ -2351,8 +2390,10 @@ export interface GridOptions<TData = any> {
     getColumnMenuItems?: GetColumnMenuItems<TData>;
     /**
      * Customise the context menu for pills in Row Group, Pivot and Values drop zones. Return `[]` to hide it.
-     * Called when pills are created to determine menu availability for accessibility, and when opening a menu.
-     * Independent of `columnMenuItems` and `getColumnMenuItems`.
+     * By default the menu holds the applicable sort, Value Aggregation, Show Values As, Move to, move and Remove Field items,
+     * which are passed as `defaultItems`.
+     * Called for every pill when it is created to determine menu availability for accessibility, and when opening a menu.
+     * Independent of `columnMenuItems`, `getColumnMenuItems`, `mainMenuItems` and `getMainMenuItems`.
      * @agModule `RowGroupingPanelModule` / `ColumnsToolPanelModule`
      */
     getColumnDropZoneMenuItems?: GetColumnDropZoneMenuItems<TData>;

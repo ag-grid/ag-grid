@@ -8,6 +8,7 @@ import type { GridOptions } from './entities/gridOptions';
 import type { RowNode } from './entities/rowNode';
 import type { AgEventType, AgInternalEventType, AgPublicEventType, BuildEventTypeMap } from './eventTypes';
 import type { FilterRequestSource } from './filter/iColumnFilter';
+import type { IProvidedFilter } from './filter/provided/iProvidedFilter';
 import type { CellRange, CellRangeParams } from './interfaces/IRangeService';
 import type { GridState } from './interfaces/gridState';
 import type { CalculatedColumnProperty } from './interfaces/iCalculatedColumns';
@@ -151,8 +152,6 @@ export type AgEventTypeParams<TData = any, TContext = any> = BuildEventTypeMap<
         columnPanelItemDragStart: ColumnPanelItemDragStartEvent<TData, TContext>;
         columnPanelItemDragEnd: ColumnPanelItemDragEndEvent<TData, TContext>;
         bodyHeightChanged: BodyHeightChangedEvent<TData, TContext>;
-        gridViewportWidthChanged: GridViewportWidthChangedEvent<TData, TContext>;
-        columnContainerWidthChanged: ColumnContainerWidthChangedEvent<TData, TContext>;
         displayedColumnsWidthChanged: DisplayedColumnsWidthChangedEvent<TData, TContext>;
         scrollVisibilityChanged: ScrollVisibilityChangedEvent<TData, TContext>;
         scrollGapChanged: ScrollOverflowChangedEvent<TData, TContext>;
@@ -448,7 +447,7 @@ export interface FilterModifiedEvent<TData = any, TContext = any> extends AgGlob
     TData,
     TContext
 > {
-    filterInstance: IFilterComp;
+    filterInstance: IFilterComp | IProvidedFilter;
     column: Column;
 }
 
@@ -520,11 +519,6 @@ export interface IssueRaisedEvent<TData = any, TContext = any> extends AgGlobalE
     attributedToThisGrid: boolean;
 }
 
-export interface ColumnContainerWidthChanged<TData = any, TContext = any> extends AgGlobalEvent<
-    'columnContainerWidthChanged',
-    TData,
-    TContext
-> {} // not documented
 export interface DisplayedColumnsWidthChangedEvent<TData = any, TContext = any> extends AgGlobalEvent<
     'displayedColumnsWidthChanged',
     TData,
@@ -537,11 +531,6 @@ export interface ColumnHoverChangedEvent<TData = any, TContext = any> extends Ag
 > {} // not documented
 export interface BodyHeightChangedEvent<TData = any, TContext = any> extends AgGlobalEvent<
     'bodyHeightChanged',
-    TData,
-    TContext
-> {} // not documented
-export interface GridViewportWidthChangedEvent<TData = any, TContext = any> extends AgGlobalEvent<
-    'gridViewportWidthChanged',
     TData,
     TContext
 > {} // not documented
@@ -1026,7 +1015,7 @@ export interface ColumnHeaderNameChangedEvent<TData = any, TContext = any> exten
 export interface StringComparatorsChangedEvent extends AgEvent<'stringComparatorsChanged'> {
     /** Whether the `accentedSort` grid option changed, so every column without its own `accentedSort` is affected. */
     gridOption: boolean;
-    /** The columns whose colDef `accentedSort` changed. */
+    /** The columns whose colDef `accentedSort` or `caseInsensitiveSort` changed. */
     columns: Column[];
 }
 
@@ -1767,11 +1756,6 @@ export interface SuppressMenuHideEvent<TData = any, TContext = any> extends AgGl
 > {}
 export interface SuppressFieldDotNotationEvent<TData = any, TContext = any> extends AgGlobalEvent<
     'suppressFieldDotNotation',
-    TData,
-    TContext
-> {}
-export interface ColumnContainerWidthChangedEvent<TData = any, TContext = any> extends AgGlobalEvent<
-    'columnContainerWidthChanged',
     TData,
     TContext
 > {}

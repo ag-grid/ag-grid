@@ -1,4 +1,3 @@
-import type { ITooltipFeature } from 'ag-stack';
 import {
     RefPlaceholder,
     _addManagedElementListeners,
@@ -8,6 +7,7 @@ import {
     _setAriaExpanded,
     _setAriaLabel,
     _setDisplayed,
+    _translateTokens,
 } from 'ag-stack';
 
 import type { ElementParams, FilterOpenedEvent, FilterPanelFilterState, TooltipFeature } from 'ag-grid-community';
@@ -69,7 +69,6 @@ export class FilterCardComp extends Component {
     private summaryComp?: FilterSummaryComp;
     private detailComp?: FilterDetailComp;
     private tooltipFeature?: TooltipFeature;
-    private expandTooltip?: ITooltipFeature;
 
     constructor(private readonly id: string) {
         super(FilterCardElement);
@@ -107,26 +106,6 @@ export class FilterCardComp extends Component {
                     ),
             })
         );
-        this.expandTooltip = this.addTooltip({
-            control: 'filterExpand',
-            getGui: () => this.eExpandIcon,
-            getLocation: () => 'filterToolPanelColumnGroup',
-            getTooltip: () => ({
-                value: this.state?.expanded
-                    ? this.getLocaleTextFunc()('tooltipCollapseFilter', 'Collapse filter')
-                    : this.getLocaleTextFunc()('tooltipExpandFilter', 'Expand filter'),
-                params: { column: this.state?.column },
-            }),
-        });
-        this.addTooltip({
-            control: 'filterRemove',
-            getGui: () => eDelete,
-            getLocation: () => 'filterToolPanelColumnGroup',
-            getTooltip: () => ({
-                value: this.getLocaleTextFunc()('tooltipRemoveFilter', 'Remove filter'),
-                params: { column: this.state?.column },
-            }),
-        });
     }
 
     public refresh(newState: FilterPanelFilterState): void {
@@ -136,7 +115,6 @@ export class FilterCardComp extends Component {
 
         this.eTitle.textContent = name;
         this.tooltipFeature?.refreshTooltip();
-        this.expandTooltip?.refreshTooltip();
 
         _setDisplayed(eEditing, isEditing);
 
@@ -144,9 +122,15 @@ export class FilterCardComp extends Component {
             this.toggleExpand(newState);
         }
 
-        let ariaLabel = expanded ? null : `${name} ${newState.summary}`;
+        const translate = this.getLocaleTextFunc();
+        let ariaLabel = expanded
+            ? null
+            : _translateTokens(translate, 'ariaLabelFilterCardSummary', '${name} ${summary}', {
+                  name,
+                  summary: String(newState.summary),
+              });
         if (isEditing) {
-            ariaLabel = `${ariaLabel ?? name}. ${translateForFilterPanel(this, 'ariaLabelFilterCardHasEdits')}`;
+            ariaLabel = `${ariaLabel ?? name}${translate('ariaAnnouncementSeparator', '. ')}${translateForFilterPanel(this, 'ariaLabelFilterCardHasEdits')}`;
         }
         _setAriaLabel(eExpand, ariaLabel);
 

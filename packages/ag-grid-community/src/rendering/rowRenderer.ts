@@ -351,38 +351,30 @@ export class RowRenderer extends BeanStub implements NamedBean {
         this.addDestroyFunc(this.removeGridColumnListeners.bind(this));
     }
 
-    private readonly setupRangeSelectionListeners = () => {
-        const onCellSelectionChanged = () => {
-            const rowCtrls = this.getAllRowCtrls();
-            for (let i = 0, len = rowCtrls.length; i < len; ++i) {
-                const cellCtrls = rowCtrls[i].getAllCellCtrls();
-                for (let j = 0, cellsLen = cellCtrls.length; j < cellsLen; ++j) {
-                    cellCtrls[j].onCellSelectionChanged();
-                }
+    private readonly onCellSelectionChanged = (): void => {
+        const rowCtrls = this.getAllRowCtrls();
+        for (let i = 0, len = rowCtrls.length; i < len; ++i) {
+            const cellCtrls = rowCtrls[i].getAllCellCtrls();
+            for (let j = 0, cellsLen = cellCtrls.length; j < cellsLen; ++j) {
+                cellCtrls[j].onCellSelectionChanged();
             }
-        };
-
-        const addCellSelectionListeners = () => {
-            this.eventSvc.addListener('cellSelectionChanged', onCellSelectionChanged);
-        };
-
-        const removeCellSelectionListeners = () => {
-            this.eventSvc.removeListener('cellSelectionChanged', onCellSelectionChanged);
-        };
-        this.addDestroyFunc(() => removeCellSelectionListeners());
-        this.addManagedPropertyListeners(['enableRangeSelection', 'cellSelection'], () => {
-            const isEnabled = _isCellSelectionEnabled(this.gos);
-            if (isEnabled) {
-                addCellSelectionListeners();
-            } else {
-                removeCellSelectionListeners();
-            }
-        });
-        const cellSelectionEnabled = _isCellSelectionEnabled(this.gos);
-        if (cellSelectionEnabled) {
-            addCellSelectionListeners();
         }
     };
+
+    private setupRangeSelectionListeners(): void {
+        const eventSvc = this.eventSvc;
+        const listener = this.onCellSelectionChanged;
+        this.addManagedPropertyListeners(['enableRangeSelection', 'cellSelection'], () => {
+            if (_isCellSelectionEnabled(this.gos)) {
+                eventSvc.addListener('cellSelectionChanged', listener);
+            } else {
+                eventSvc.removeListener('cellSelectionChanged', listener);
+            }
+        });
+        if (_isCellSelectionEnabled(this.gos)) {
+            eventSvc.addListener('cellSelectionChanged', listener);
+        }
+    }
 
     private removeGridColumnListeners(): void {
         const cols = this.listenedCols;
@@ -1013,7 +1005,13 @@ export class RowRenderer extends BeanStub implements NamedBean {
     }
 
     public override destroy(): void {
+        this.eventSvc.removeListener('cellSelectionChanged', this.onCellSelectionChanged);
         this.removeAllRowComps(true);
+        // the pinned rows are no rendered rows, so removing those spares them
+        destroyRowCtrlsNow(this.topRowCtrls);
+        destroyRowCtrlsNow(this.bottomRowCtrls);
+        this.topRowCtrls = [];
+        this.bottomRowCtrls = [];
         super.destroy();
     }
 
@@ -1676,6 +1674,14 @@ export class RowRenderer extends BeanStub implements NamedBean {
         const blockInsideViewport = !blockBeforeViewport && !blockAfterViewport;
 
         return blockInsideViewport;
+    }
+}
+
+function destroyRowCtrlsNow(rowCtrls: RowCtrl[]): void {
+    for (let i = 0, len = rowCtrls.length; i < len; ++i) {
+        const rowCtrl = rowCtrls[i];
+        rowCtrl.destroyFirstPass(true);
+        rowCtrl.destroySecondPass();
     }
 }
 

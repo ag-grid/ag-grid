@@ -282,8 +282,8 @@ describe('Column Interactions', () => {
 
             await new GridColumns(api, 'with sort indicators').checkColumns(`
                 CENTER
-                ├── a width:200 sort:asc
-                ├── b width:200 sort:desc
+                ├── a width:200 sort:asc sortIndex:0
+                ├── b width:200 sort:desc sortIndex:1
                 └── c width:200
             `);
         });

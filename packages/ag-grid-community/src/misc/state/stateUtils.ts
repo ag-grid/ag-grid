@@ -33,11 +33,11 @@ export function convertColumnState(
     | 'columnHeaderName'
     | 'showValuesAs'
 > {
-    const sortColumns: SortModelItem[] = [];
-    const groupColIds: string[] = [];
-    const aggregationColumns: IndexedAggregationColumnState[] = [];
+    const sortColumns: [number | null | undefined, SortModelItem][] = [];
+    const groupColIds: [number | null | undefined, string][] = [];
+    const aggregationColumns: [number | null | undefined, AggregationColumnState][] = [];
     const showValuesAsColumns: ShowValuesAsColumnState[] = [];
-    const pivotColIds: string[] = [];
+    const pivotColIds: [number | null | undefined, string][] = [];
     const pivotSortModel: PivotSortModelItem[] = [];
     const leftColIds: string[] = [];
     const rightColIds: string[] = [];
@@ -46,7 +46,6 @@ export function convertColumnState(
     const columnHeaderNames: { colId: string; headerName: string }[] = [];
     const columns: string[] = [];
 
-    let defaultSortIndex = 0;
     for (let i = 0; i < columnState.length; i++) {
         const {
             colId,
@@ -72,19 +71,19 @@ export function convertColumnState(
             columnHeaderNames.push({ colId, headerName });
         }
         if (sort) {
-            sortColumns[sortIndex ?? defaultSortIndex++] = { colId, sort, type: sortType ?? undefined };
+            sortColumns.push([sortIndex, { colId, sort, type: sortType ?? undefined }]);
         }
         if (rowGroup) {
-            groupColIds[rowGroupIndex ?? 0] = colId;
+            groupColIds.push([rowGroupIndex, colId]);
         }
         if (typeof aggFunc === 'string') {
-            aggregationColumns.push({ colId, aggFunc, valueIndex });
+            aggregationColumns.push([valueIndex, { colId, aggFunc }]);
         }
         if (showValuesAs != null) {
             showValuesAsColumns.push({ colId, showValuesAs: _cloneDeep(showValuesAs) });
         }
         if (pivot) {
-            pivotColIds[pivotIndex ?? 0] = colId;
+            pivotColIds.push([pivotIndex, colId]);
             if (pivotSort !== undefined) {
                 pivotSortModel.push({ colId, sort: pivotSort });
             }
@@ -95,23 +94,22 @@ export function convertColumnState(
         if (hide) {
             hiddenColIds.push(colId);
         }
-        if (flex != null || width) {
+        // a zero width is a width, which restoring the state must keep
+        if (flex != null || width != null) {
             columnSizes.push({ colId, flex: flex ?? undefined, width: width === null ? undefined : width });
         }
     }
 
     return {
-        sort: sortColumns.length ? { sortModel: _removeEmptyValues(sortColumns) } : undefined,
-        rowGroup: groupColIds.length ? { groupColIds: _removeEmptyValues(groupColIds) } : undefined,
-        aggregation: aggregationColumns.length
-            ? { aggregationModel: orderAggregationModel(aggregationColumns) }
-            : undefined,
+        sort: sortColumns.length ? { sortModel: orderByIndex(sortColumns) } : undefined,
+        rowGroup: groupColIds.length ? { groupColIds: orderByIndex(groupColIds) } : undefined,
+        aggregation: aggregationColumns.length ? { aggregationModel: orderByIndex(aggregationColumns) } : undefined,
         showValuesAs: showValuesAsColumns.length ? { showValuesAsModel: showValuesAsColumns } : undefined,
         pivot:
             pivotColIds.length || enablePivotMode
                 ? {
                       pivotMode: enablePivotMode,
-                      pivotColIds: _removeEmptyValues(pivotColIds),
+                      pivotColIds: orderByIndex(pivotColIds),
                       pivotSortModel: pivotSortModel.length ? pivotSortModel : undefined,
                   }
                 : undefined,
@@ -123,21 +121,10 @@ export function convertColumnState(
     };
 }
 
-// Removes null or undefined values from an array to catch the case where sortIndex, rowGroupIndex or pivotIndex
-// have invalid values resulting in sparse arrays which will break state persistence/restoration.
-// e.g. [ 'colId1', undefined, 'colId3' ] => [ 'colId1', 'colId3' ]
-function _removeEmptyValues<T>(array: T[]): T[] {
-    return array.filter((a) => a != undefined);
-}
-
-type IndexedAggregationColumnState = AggregationColumnState & { valueIndex: number | null | undefined };
-
-// Order the aggregation model by `valueIndex` without dropping columns: a stable sort keeps the relative
-// order of entries that share (or lack) an index, so duplicate/invalid indexes can't overwrite each other.
-function orderAggregationModel(columns: IndexedAggregationColumnState[]): AggregationColumnState[] {
-    return columns
-        .sort((a, b) => (a.valueIndex ?? Infinity) - (b.valueIndex ?? Infinity))
-        .map((column) => ({ colId: column.colId, aggFunc: column.aggFunc }));
+/** By index, those without one last in column order, as the sort service orders; none overwrites another. */
+function orderByIndex<T>(entries: [index: number | null | undefined, value: T][]): T[] {
+    entries.sort((a, b) => (a[0] ?? 0x7fffffff) - (b[0] ?? 0x7fffffff));
+    return entries.map((entry) => entry[1]);
 }
 
 export function _convertColumnGroupState(

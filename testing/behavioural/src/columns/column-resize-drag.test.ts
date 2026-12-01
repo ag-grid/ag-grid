@@ -1,8 +1,9 @@
 import { waitFor } from '@testing-library/dom';
-import { DragEventDispatcher, TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
+import { userEvent } from '@testing-library/user-event';
+import { DragEventDispatcher, TestGridsManager, asyncSetTimeout, getVisibleTooltips } from 'ag-test-utils';
 
 import type { ColDef, ColGroupDef, ColumnPinnedType, GridApi, GridOptions } from 'ag-grid-community';
-import { ClientSideRowModelModule, ColumnApiModule, ColumnAutoSizeModule } from 'ag-grid-community';
+import { ClientSideRowModelModule, ColumnApiModule, ColumnAutoSizeModule, TooltipModule } from 'ag-grid-community';
 
 /**
  * Which way a resize drag moves a header depends on the pinned section and on RTL, and the group and
@@ -1695,12 +1696,32 @@ describe('header auto-size', () => {
 });
 
 describe('group header resize handle', () => {
+    const handle = (api: GridApi): HTMLElement | null =>
+        TestGridsManager.getHTMLElement(api)!.querySelector<HTMLElement>(
+            '.ag-header-group-cell .ag-header-cell-resize'
+        );
+
+    const handleShown = (api: GridApi): boolean => {
+        const bar = handle(api);
+        return bar !== null && !bar.classList.contains('ag-hidden');
+    };
+
+    const dragHandle = async (api: GridApi): Promise<void> => {
+        const bar = handle(api)!;
+        const dispatcher = new DragEventDispatcher('mouse');
+        await dispatcher.startDrag(bar, 600, 10);
+        await dispatcher.movePointer(bar, 640, 10);
+        await dispatcher.finishDrag();
+        await asyncSetTimeout(0);
+    };
+
     const gridsManager = new TestGridsManager({
         modules: [ClientSideRowModelModule, ColumnApiModule],
     });
 
     afterEach(() => {
         gridsManager.reset();
+        vi.useRealTimers();
     });
 
     const groupDefs = (resizable: boolean[]): ColGroupDef[] => [
@@ -1714,27 +1735,8 @@ describe('group header resize handle', () => {
     const createGrid = (resizable: boolean[], id = 'groupHandle'): GridApi =>
         gridsManager.createGrid(id, { columnDefs: groupDefs(resizable), rowData: [{}] });
 
-    const handle = (api: GridApi): HTMLElement | null =>
-        TestGridsManager.getHTMLElement(api)!.querySelector<HTMLElement>(
-            '.ag-header-group-cell .ag-header-cell-resize'
-        );
-
-    const handleShown = (api: GridApi): boolean => {
-        const bar = handle(api);
-        return bar !== null && !bar.classList.contains('ag-hidden');
-    };
-
     const leafWidths = (api: GridApi, count: number): number[] =>
         Array.from({ length: count }, (_, i) => api.getColumn(`c${i}`)!.getActualWidth());
-
-    const dragHandle = async (api: GridApi): Promise<void> => {
-        const bar = handle(api)!;
-        const dispatcher = new DragEventDispatcher('mouse');
-        await dispatcher.startDrag(bar, 600, 10);
-        await dispatcher.movePointer(bar, 640, 10);
-        await dispatcher.finishDrag();
-        await asyncSetTimeout(0);
-    };
 
     const altArrowRightOnGroup = async (api: GridApi): Promise<void> => {
         api.setFocusedHeader('g');
@@ -1744,8 +1746,28 @@ describe('group header resize handle', () => {
         await asyncSetTimeout(0);
     };
 
-    // TODO: disabled due to AG-19353 - re-enable once fixed
-    test.skip('a group shows its resize handle exactly while a columnDefs update leaves a leaf resizable, as in a new grid', async () => {
+    test('Alt+ArrowRight on a group made resizable by a columnDefs update resizes its leaves', async () => {
+        const api = createGrid([false, false]);
+        api.setGridOption('columnDefs', groupDefs([true, true]));
+        await asyncSetTimeout(0);
+
+        await altArrowRightOnGroup(api);
+
+        const [a, b] = leafWidths(api, 2);
+        expect({ grew: a > 100 && b > 100 }).toEqual({ grew: true });
+    });
+
+    test('Alt+ArrowRight on a group whose leaves became not resizable by a columnDefs update resizes nothing', async () => {
+        const api = createGrid([true, true]);
+        api.setGridOption('columnDefs', groupDefs([false, false]));
+        await asyncSetTimeout(0);
+
+        await altArrowRightOnGroup(api);
+
+        expect(leafWidths(api, 2)).toEqual([100, 100]);
+    });
+
+    test('a group shows its resize handle exactly while a columnDefs update leaves a leaf resizable, as in a new grid', async () => {
         const api = createGrid([false, false]);
         const notResizable = createGrid([false, false], 'notResizable');
         const resizable = createGrid([true, true], 'resizable');
@@ -1769,8 +1791,7 @@ describe('group header resize handle', () => {
         });
     });
 
-    // TODO: disabled due to AG-19353 - re-enable once fixed
-    test.skip('dragging the handle of a group made resizable by a columnDefs update resizes its leaves', async () => {
+    test('dragging the handle of a group made resizable by a columnDefs update resizes its leaves', async () => {
         const api = createGrid([false, false]);
         api.setGridOption('columnDefs', groupDefs([true, true]));
         await asyncSetTimeout(0);
@@ -1781,24 +1802,49 @@ describe('group header resize handle', () => {
         expect({ grew: a > 100 && b > 100 }).toEqual({ grew: true });
     });
 
-    test('Alt+ArrowRight on a group made resizable by a columnDefs update resizes its leaves', async () => {
-        const api = createGrid([false, false]);
-        api.setGridOption('columnDefs', groupDefs([true, true]));
+    test('hiding the only resizable leaf of a group hides its resize handle, and showing it again shows it', async () => {
+        const api = createGrid([true, false]);
+        expect(handleShown(api)).toBe(true);
+
+        api.setColumnsVisible(['c0'], false);
         await asyncSetTimeout(0);
+        const afterHide = handleShown(api);
 
-        await altArrowRightOnGroup(api);
+        api.setColumnsVisible(['c0'], true);
+        await asyncSetTimeout(0);
+        const afterShow = handleShown(api);
 
-        const [a, b] = leafWidths(api, 2);
-        expect({ grew: a > 100 && b > 100 }).toEqual({ grew: true });
+        expect({ afterHide, afterShow }).toEqual({ afterHide: false, afterShow: true });
     });
 
-    test('Alt+ArrowRight on a group whose leaves became not resizable by a columnDefs update resizes nothing', async () => {
-        const api = createGrid([true, true]);
-        api.setGridOption('columnDefs', groupDefs([false, false]));
-        await asyncSetTimeout(0);
+    test('a group resize handle has no control hint before or after it hides', async () => {
+        const api = gridsManager.createGrid(
+            'groupHandleTooltipHides',
+            {
+                columnDefs: groupDefs([false, true]),
+                rowData: [{}],
+                enableControlTooltips: true,
+                tooltipShowDelay: 0,
+                tooltipSwitchShowDelay: 0,
+            },
+            { modules: [ClientSideRowModelModule, ColumnApiModule, TooltipModule] }
+        );
+        expect(handleShown(api)).toBe(true);
+        const bar = handle(api)!;
+        vi.useFakeTimers();
+        const user = userEvent.setup({ delay: null });
+        await user.hover(bar.closest<HTMLElement>('.ag-header-group-cell')!);
+        await user.hover(bar);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(getVisibleTooltips()).toEqual([]);
 
-        await altArrowRightOnGroup(api);
+        api.setColumnsVisible(['c1'], false);
+        await vi.advanceTimersByTimeAsync(0);
+        await vi.advanceTimersByTimeAsync(100);
 
-        expect(leafWidths(api, 2)).toEqual([100, 100]);
+        expect({
+            handleShown: handleShown(api),
+            tooltips: getVisibleTooltips().map((tooltip) => tooltip.textContent),
+        }).toEqual({ handleShown: false, tooltips: [] });
     });
 });
