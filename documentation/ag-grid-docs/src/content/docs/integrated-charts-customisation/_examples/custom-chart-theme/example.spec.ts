@@ -21,4 +21,23 @@ test.agExample(import.meta, () => {
 
         await expect(page.locator('.ag-chart-canvas-wrapper canvas').first()).toBeVisible();
     });
+
+    test.describe('dark', () => {
+        test.use({ loadPageOptions: { agThemeMode: 'dark-blue' } });
+
+        test.eachFramework('uses the dark custom theme and follows a switch to light', async ({ page }) => {
+            await ensureGridReady(page);
+            await waitForGridContent(page);
+
+            const models = await waitForChartModels(page);
+            expect(models[0].chartThemeName).toBe('my-custom-theme-dark');
+
+            await page.evaluate(() => {
+                document.documentElement.dataset.agThemeMode = 'light';
+            });
+            await expect
+                .poll(async () => (await waitForChartModels(page))[0].chartThemeName)
+                .toBe('my-custom-theme-light');
+        });
+    });
 });

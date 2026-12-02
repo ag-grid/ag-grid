@@ -1,5 +1,6 @@
 import { _injectGlobalCSS } from './inject';
 import type { Part } from './part';
+import type { ThemeChartTheme } from './theme';
 import type { Feature, WithParamTypes } from './themeTypes';
 
 // string & {} used to preserve auto-complete from string union but allow any string
@@ -66,6 +67,9 @@ export class PartImpl implements Part {
     modeParams: Record<string, Record<string, unknown>>;
     css?: string | (() => string);
     cssImports?: string[];
+    chartThemes?: Record<string, ThemeChartTheme>;
+    /** True for parts added by `withChartTheme`, whose chart theme beats those of other parts. */
+    explicitChartTheme?: boolean;
 
     _inject?: { css: string; class: string } | false;
 
@@ -112,3 +116,14 @@ export class PartImpl implements Part {
         return inject ? inject.class : false;
     }
 }
+
+/**
+ * Set the chart themes a part carries, keyed by theme mode.
+ * @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time.
+ */
+export const _withPartChartThemes = <T>(part: Part<T>, chartThemes: Record<string, ThemeChartTheme>): Part<T> => {
+    if (part instanceof PartImpl) {
+        part.chartThemes = chartThemes;
+    }
+    return part;
+};

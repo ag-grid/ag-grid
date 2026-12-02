@@ -7,6 +7,7 @@ import type {
 import {
     RefPlaceholder,
     _addManagedElementListeners,
+    _areEqual,
     _clearElement,
     _focusInto,
     _getAbsoluteHeight,
@@ -33,13 +34,19 @@ import { Component, _addGridCommonParams, _focusGridInnerElement, _mergeDeep } f
 import { Dialog } from '../../widgets/dialog';
 import type { AgChartsExports } from '../agChartsExports';
 import type { CrossFilteringContext } from '../chartService';
-import { ChartController, getChartThemeNames } from './chartController';
+import { ChartController } from './chartController';
 import { AreaChartProxy } from './chartProxies/cartesian/areaChartProxy';
 import { BarChartProxy } from './chartProxies/cartesian/barChartProxy';
 import { LineChartProxy } from './chartProxies/cartesian/lineChartProxy';
 import { ScatterChartProxy } from './chartProxies/cartesian/scatterChartProxy';
 import type { ChartProxy, ChartProxyParams } from './chartProxies/chartProxy';
-import { migrateThemeName } from './chartProxies/chartTheme';
+import {
+    getAvailableChartThemes,
+    getGridThemeChartTheme,
+    getGridThemeChartThemeBase,
+    migrateThemeName,
+    resolveChartThemeName,
+} from './chartProxies/chartTheme';
 import { ComboChartProxy } from './chartProxies/combo/comboChartProxy';
 import type { EnterpriseChartProxyFactory } from './chartProxies/enterpriseChartProxyFactory';
 import { PieChartProxy } from './chartProxies/pie/pieChartProxy';
@@ -114,9 +121,11 @@ export class GridChartComp extends Component {
     private chartEmpty: boolean;
 
     private readonly params: GridChartParams;
-
-    // function to clean up the 'color-scheme-change' event listener
-    private readonly onDestroyColorSchemeChangeListener: () => void;
+    private availableChartThemes: string[];
+    /** The chart theme set by `withChartTheme` on the grid theme when `availableChartThemes` was read. */
+    private explicitGridChartTheme: unknown;
+    /** The base theme of the grid theme's chart theme when `availableChartThemes` was read. */
+    private gridChartThemeBase: string | undefined;
 
     constructor(params: GridChartParams) {
         super(/* html */ `
@@ -162,6 +171,7 @@ export class GridChartComp extends Component {
             ['chartThemeOverrides', 'chartThemes'],
             this.reactivePropertyUpdate.bind(this)
         );
+        this.addDestroyFunc(this.beans.environment.onThemeChanged(this.onGridThemeChanged.bind(this)));
 
         this.update();
         this.raiseChartCreatedEvent();
@@ -192,6 +202,10 @@ export class GridChartComp extends Component {
             chartInstance,
             getChartThemeName: this.getChartThemeName.bind(this),
             getChartThemes: this.getChartThemes.bind(this),
+            getGridThemeChartTheme: () => {
+                const gridThemeChartTheme = getGridThemeChartTheme(beans);
+                return typeof gridThemeChartTheme === 'object' ? gridThemeChartTheme : undefined;
+            },
             customChartThemes: gos.get('customChartThemes'),
             styleNonce: gos.get('styleNonce'),
             getGridOptionsChartThemeOverrides: () => this.getGridOptionsChartThemeOverrides(),
@@ -544,15 +558,18 @@ export class GridChartComp extends Component {
     }
 
     private getThemeName(): string {
-        const availableChartThemes = getChartThemeNames(this.gos);
+        const availableChartThemes = getAvailableChartThemes(this.beans);
 
         if (availableChartThemes.length === 0) {
             throw this.beans.log.errorToThrow(254);
         }
 
+        this.availableChartThemes = availableChartThemes;
+        this.explicitGridChartTheme = this.getExplicitGridChartTheme();
+        this.gridChartThemeBase = getGridThemeChartThemeBase(this.beans);
         const { chartThemeName } = this.params;
         const themeName = chartThemeName && migrateThemeName(chartThemeName, this.gos.get('customChartThemes'));
-        return themeName && availableChartThemes.includes(themeName) ? themeName : availableChartThemes[0];
+        return resolveChartThemeName(themeName, availableChartThemes);
     }
 
     private getAllKeysInObjects(objects: any[]): string[] {
@@ -579,9 +596,42 @@ export class GridChartComp extends Component {
         }
     }
 
+    private onGridThemeChanged(): void {
+        const { chartController, availableChartThemes: previousChartThemes } = this;
+        const availableChartThemes = this.getChartThemes();
+        const explicitGridChartTheme = this.getExplicitGridChartTheme();
+        const gridChartThemeBase = getGridThemeChartThemeBase(this.beans);
+        // Chart theme objects share a name, so compare the carried value and its light or dark base too
+        if (
+            _areEqual(availableChartThemes, previousChartThemes) &&
+            explicitGridChartTheme === this.explicitGridChartTheme &&
+            gridChartThemeBase === this.gridChartThemeBase
+        ) {
+            return;
+        }
+        const previousThemeName = resolveChartThemeName(chartController.getChartThemeName(), previousChartThemes);
+        const themeName =
+            previousThemeName === previousChartThemes[0]
+                ? availableChartThemes[0]
+                : resolveChartThemeName(previousThemeName, availableChartThemes);
+        this.availableChartThemes = availableChartThemes;
+        this.explicitGridChartTheme = explicitGridChartTheme;
+        this.gridChartThemeBase = gridChartThemeBase;
+        chartController.setChartThemeName(themeName);
+        chartController.raiseChartApiUpdateEvent();
+    }
+
+    private getExplicitGridChartTheme(): unknown {
+        return this.beans.environment.getThemeChartTheme()?.explicit;
+    }
+
     private reactivePropertyUpdate(): void {
         // switch to the first theme if the current theme is unavailable
-        this.chartController.setChartThemeName(this.getThemeName(), true);
+        this.updateChartTheme(this.getThemeName());
+    }
+
+    private updateChartTheme(themeName: string): void {
+        this.chartController.setChartThemeName(themeName, true);
 
         const chartId = this.getChartId();
         const modelType = this.chartController.isCrossFilterChart() ? 'crossFilter' : this.getChartModel().modelType;
@@ -628,8 +678,6 @@ export class GridChartComp extends Component {
         if (this.chartDialog?.isAlive()) {
             this.destroyBean(this.chartDialog);
         }
-
-        this.onDestroyColorSchemeChangeListener?.();
 
         // if the user is providing containers for the charts, we need to clean up, otherwise the old chart
         // data will still be visible although the chart is no longer bound to the grid

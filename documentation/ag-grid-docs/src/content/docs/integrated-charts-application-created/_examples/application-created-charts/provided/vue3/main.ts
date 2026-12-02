@@ -144,7 +144,6 @@ const VueExample = defineComponent({
                 worker.addEventListener('message', handleWorkerMessage);
                 worker.postMessage('start');
             }
-            /** PROVIDED EXAMPLE DARK INTEGRATED **/
         };
 
         const onFirstDataRendered = (params: FirstDataRenderedEvent) => {

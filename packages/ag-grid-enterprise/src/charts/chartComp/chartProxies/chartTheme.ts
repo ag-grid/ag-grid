@@ -7,6 +7,7 @@ import type {
     AgMultiSeriesHighlightOptions,
 } from 'ag-charts-types';
 
+import type { BeanCollection } from 'ag-grid-community';
 import { _warnForGrid } from 'ag-grid-community';
 
 import { ALL_AXIS_TYPES } from '../utils/axisTypeMapper';
@@ -23,7 +24,7 @@ export function createAgChartTheme(
     updatedOverrides?: AgChartThemeOverrides
 ): AgChartTheme {
     const { chartOptionsToRestore, chartPaletteToRestore, chartThemeToRestore } = chartProxyParams;
-    const themeName = getSelectedTheme(chartProxyParams);
+    const themeName = chartProxyParams.getChartThemeName();
     const stockTheme = isStockTheme(themeName);
 
     const rootTheme = stockTheme
@@ -297,20 +298,10 @@ function pieAndDonutOverrides() {
     };
 }
 
-function getSelectedTheme(chartProxyParams: ChartProxyParams): string {
-    let chartThemeName = chartProxyParams.getChartThemeName();
-    const availableThemes = chartProxyParams.getChartThemes();
-
-    if (!availableThemes.includes(chartThemeName)) {
-        chartThemeName = availableThemes[0];
-    }
-
-    return chartThemeName;
-}
-
 export function lookupCustomChartTheme(chartProxyParams: ChartProxyParams, name: string): AgChartTheme {
     const { customChartThemes } = chartProxyParams;
-    const customChartTheme = customChartThemes?.[name];
+    const customChartTheme =
+        name === GRID_THEME_CHART_THEME_NAME ? chartProxyParams.getGridThemeChartTheme() : customChartThemes?.[name];
 
     if (!customChartTheme) {
         _warnForGrid(chartProxyParams.gridId, 140, { name });
@@ -339,4 +330,117 @@ export function getSeriesHighlight(
         };
     }
     return highlight;
+}
+
+const DEFAULT_THEMES = ['ag-default', 'ag-material', 'ag-sheets', 'ag-polychroma', 'ag-vivid'];
+
+/** The name the chart model records for a chart theme object set as the grid theme's default. */
+const GRID_THEME_CHART_THEME_NAME = 'ag-grid-theme-chart-theme';
+
+const ACCESSIBLE_THEMES = new Set(['ag-opal', 'ag-opal-dark']);
+const DARK_SUFFIX = '-dark';
+const IMPLICIT_BASE_THEME: AgChartThemeName = 'ag-default';
+
+type GridThemeChartTheme = string | AgChartTheme;
+
+/** The default chart theme set by the grid theme for its active mode, or undefined when it sets none. */
+export function getGridThemeChartTheme(beans: BeanCollection): GridThemeChartTheme | undefined {
+    const resolution = beans.environment.getThemeChartTheme();
+    if (!resolution) {
+        return undefined;
+    }
+    const { explicit, explicitAllModes, scheme } = resolution;
+    if (explicit === undefined) {
+        return scheme;
+    }
+    // A chart theme set for every mode follows the colour scheme into dark mode
+    return explicitAllModes && typeof scheme === 'string' && isDarkThemeName(scheme) ? toDarkTheme(explicit) : explicit;
+}
+
+/** The base theme of the grid theme's chart theme for its active modes, which tells its light and dark variants apart. */
+export function getGridThemeChartThemeBase(beans: BeanCollection): string | undefined {
+    return getBaseThemeName(getGridThemeChartTheme(beans));
+}
+
+/** The chart themes the user can pick from, the first being the default. */
+export function getAvailableChartThemes(beans: BeanCollection): string[] {
+    const { gos } = beans;
+    const chartThemes = gos.get('chartThemes');
+    if (chartThemes) {
+        const customChartThemes = gos.get('customChartThemes');
+        return chartThemes.map((themeName) => migrateThemeName(themeName, customChartThemes));
+    }
+    const gridThemeChartTheme = getGridThemeChartTheme(beans);
+    if (gridThemeChartTheme === undefined) {
+        return DEFAULT_THEMES;
+    }
+    const name = getChartThemeName(gridThemeChartTheme);
+    if (isAccessibleTheme(gridThemeChartTheme)) {
+        return [name];
+    }
+    const defaultThemes = isDarkTheme(gridThemeChartTheme)
+        ? DEFAULT_THEMES.map((themeName) => toDarkThemeName(themeName))
+        : DEFAULT_THEMES;
+    return [name, ...defaultThemes.filter((themeName) => themeName !== name)];
+}
+
+/** The available theme to use for a requested one, matching a stock theme to its light or dark variant. */
+export function resolveChartThemeName(requested: string | undefined, available: string[]): string {
+    if (requested === undefined) {
+        return available[0];
+    }
+    if (available.includes(requested)) {
+        return requested;
+    }
+    const otherVariant = requested.endsWith(DARK_SUFFIX)
+        ? requested.slice(0, -DARK_SUFFIX.length)
+        : toDarkThemeName(requested);
+    return isStockTheme(otherVariant) && available.includes(otherVariant) ? otherVariant : available[0];
+}
+
+function getChartThemeName(chartTheme: GridThemeChartTheme): string {
+    if (typeof chartTheme === 'string') {
+        return chartTheme;
+    }
+    const { baseTheme } = chartTheme;
+    const isBaseThemeOnly = typeof baseTheme === 'string' && Object.keys(chartTheme).length === 1;
+    return isBaseThemeOnly ? baseTheme : GRID_THEME_CHART_THEME_NAME;
+}
+
+function getBaseThemeName(chartTheme: GridThemeChartTheme | undefined): string | undefined {
+    return typeof chartTheme === 'object' ? getBaseTheme(chartTheme) : chartTheme;
+}
+
+// AG Charts builds a theme object that omits its base on the light default theme
+function getBaseTheme(chartTheme: AgChartTheme): AgChartThemeName {
+    return chartTheme.baseTheme ?? IMPLICIT_BASE_THEME;
+}
+
+function isAccessibleTheme(chartTheme: GridThemeChartTheme): boolean {
+    const themeName = getBaseThemeName(chartTheme);
+    return themeName != null && ACCESSIBLE_THEMES.has(themeName);
+}
+
+function isDarkTheme(chartTheme: GridThemeChartTheme): boolean {
+    return isDarkThemeName(getBaseThemeName(chartTheme));
+}
+
+function isDarkThemeName(themeName: string | undefined): boolean {
+    return !!themeName?.endsWith(DARK_SUFFIX);
+}
+
+function toDarkThemeName(themeName: string): string {
+    const darkThemeName = themeName + DARK_SUFFIX;
+    return !isDarkThemeName(themeName) && isStockTheme(darkThemeName) ? darkThemeName : themeName;
+}
+
+function toDarkTheme(chartTheme: GridThemeChartTheme): GridThemeChartTheme {
+    if (typeof chartTheme === 'string') {
+        return toDarkThemeName(chartTheme);
+    }
+    const baseTheme = getBaseTheme(chartTheme);
+    const darkBaseTheme = toDarkThemeName(baseTheme);
+    return isStockTheme(darkBaseTheme) && darkBaseTheme !== baseTheme
+        ? { ...chartTheme, baseTheme: darkBaseTheme }
+        : chartTheme;
 }

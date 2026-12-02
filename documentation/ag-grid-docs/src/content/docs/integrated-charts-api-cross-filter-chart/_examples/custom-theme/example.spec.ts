@@ -41,4 +41,24 @@ test.agExample(import.meta, () => {
 
         expect(await api.evaluate((api) => api.getFilterModel())).toEqual({});
     });
+
+    test.describe('dark', () => {
+        test.use({ loadPageOptions: { agThemeMode: 'dark-blue' } });
+
+        test.eachFramework('uses the dark custom theme and follows a switch to light', async ({ page }) => {
+            await ensureGridReady(page);
+            await waitForGridContent(page);
+
+            const api = await gridApiHandle(page);
+            const chartThemeNames = () =>
+                api.evaluate((api) => (api.getChartModels() ?? []).map((model) => model.chartThemeName));
+
+            await expect.poll(chartThemeNames).toEqual(Array(4).fill('my-custom-theme-dark'));
+
+            await page.evaluate(() => {
+                document.documentElement.dataset.agThemeMode = 'light';
+            });
+            await expect.poll(chartThemeNames).toEqual(Array(4).fill('my-custom-theme-light'));
+        });
+    });
 });

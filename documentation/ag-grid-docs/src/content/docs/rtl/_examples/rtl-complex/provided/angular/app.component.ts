@@ -33,8 +33,6 @@ if (process.env.NODE_ENV !== 'production') {
 
 ModuleRegistry.registerModules([AllEnterpriseModule.with(AgChartsEnterpriseModule), LocaleModule]);
 
-/** PROVIDED EXAMPLE DARK INTEGRATED **/
-
 const dataSize: string = '.1x22';
 
 // The active language configuration. Mutated on every language switch so the framework-agnostic

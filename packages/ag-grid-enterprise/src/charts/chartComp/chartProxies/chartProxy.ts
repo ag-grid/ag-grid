@@ -29,6 +29,7 @@ export interface ChartProxyParams {
     styleNonce?: string;
     getChartThemeName: () => string;
     getChartThemes: () => string[];
+    getGridThemeChartTheme: () => AgChartTheme | undefined;
     getGridOptionsChartThemeOverrides: () => AgChartThemeOverrides | undefined;
     getExtraPaddingDirections: () => ExtraPaddingDirection[];
     apiChartThemeOverrides?: AgChartThemeOverrides;

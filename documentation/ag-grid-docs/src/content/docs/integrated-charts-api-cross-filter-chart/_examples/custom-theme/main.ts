@@ -164,6 +164,25 @@ const gridOptions: GridOptions = {
         },
     },
     onGridReady: (params: GridReadyEvent) => {
+        /** DARK INTEGRATED START **/
+        const applyThemeMode = () => {
+            if (params.api.isDestroyed()) {
+                return;
+            }
+            const isDark = !!document.documentElement.dataset.agThemeMode?.includes('dark');
+            params.api.setGridOption(
+                'chartThemes',
+                isDark
+                    ? ['my-custom-theme-dark', 'my-custom-theme-light']
+                    : ['my-custom-theme-light', 'my-custom-theme-dark']
+            );
+        };
+        applyThemeMode();
+        new MutationObserver(applyThemeMode).observe(document.documentElement, {
+            attributes: true,
+            attributeFilter: ['data-ag-theme-mode'],
+        });
+        /** DARK INTEGRATED END **/
         getData().then((rowData) => params.api.setGridOption('rowData', rowData));
     },
     onFirstDataRendered,

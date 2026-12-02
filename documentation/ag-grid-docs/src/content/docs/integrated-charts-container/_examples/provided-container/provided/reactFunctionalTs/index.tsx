@@ -49,7 +49,6 @@ const GridExample = () => {
             .then((data: any[]) => {
                 setRowData(data);
             });
-        /** PROVIDED EXAMPLE DARK INTEGRATED **/
     }, []);
 
     const updateChartParams = (chartRef: ChartRef | undefined) => {

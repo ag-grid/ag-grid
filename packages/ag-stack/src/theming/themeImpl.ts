@@ -9,7 +9,7 @@ import type { Part } from './part';
 import { PartImpl, createPart, defaultModeName } from './partImpl';
 import { sharedDefaults } from './shared/shared-css';
 import type { SharedThemeParams } from './shared/shared-css';
-import type { Theme } from './theme';
+import type { Theme, ThemeChartTheme } from './theme';
 import type { _ThemeHooks, _ThemeUseContext } from './themeHooks';
 import type { ThemeLogger } from './themeLogger';
 import { paramValueToCss } from './themeTypeUtils';
@@ -23,6 +23,18 @@ export const _asThemeImpl = <TParams>(theme: Theme<TParams>): ThemeImpl => {
     }
     return theme;
 };
+
+/**
+ * The chart themes a grid theme carries for one theme mode: `explicit` from `withChartTheme`,
+ * `scheme` from its colour scheme part.
+ * @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time.
+ */
+export interface _ThemeChartThemeResolution {
+    explicit: ThemeChartTheme | undefined;
+    /** True when `explicit` was set without a mode. */
+    explicitAllModes: boolean;
+    scheme: ThemeChartTheme | undefined;
+}
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export const createSharedTheme = <TParams extends SharedThemeParams>(
@@ -68,6 +80,46 @@ export class ThemeImpl implements _ThemeHooks {
                 modeParams: { [mode]: params },
             })
         );
+    }
+
+    withChartTheme(chartTheme: ThemeChartTheme, mode = defaultModeName): ThemeImpl {
+        const part = new PartImpl({});
+        part.chartThemes = { [mode]: chartTheme };
+        part.explicitChartTheme = true;
+        return this.withPart(part);
+    }
+
+    /** The chart themes for a grid whose ancestors set `ancestorModes`, nearest first. */
+    _getChartTheme(ancestorModes: readonly string[]): _ThemeChartThemeResolution {
+        const { parts } = this;
+        const explicit = mergeChartThemes(parts.filter((part) => part.explicitChartTheme));
+        const scheme = mergeChartThemes(deduplicatePartsByFeature(parts).filter((part) => !part.explicitChartTheme));
+        const explicitMode = this.getApplicableMode(ancestorModes, explicit);
+        return {
+            explicit: explicit[explicitMode] ?? explicit[defaultModeName],
+            explicitAllModes: explicitMode === defaultModeName,
+            scheme: scheme[this.getApplicableMode(ancestorModes, scheme)] ?? scheme[defaultModeName],
+        };
+    }
+
+    /**
+     * Of the ancestor modes that `values` has an entry for, the one whose entry applies: the one generated last in
+     * the theme CSS, as its equally specific mode rules let the last one win, or else the nearest.
+     */
+    private getApplicableMode(ancestorModes: readonly string[], values: Record<string, unknown>): string {
+        const cssModes = Object.keys(this._getModeParams());
+        let applicableMode = defaultModeName;
+        let applicableIndex = -2;
+        for (let i = 0, len = ancestorModes.length; i < len; ++i) {
+            const mode = ancestorModes[i];
+            const index = cssModes.indexOf(mode);
+            if (!Object.prototype.hasOwnProperty.call(values, mode) || index <= applicableIndex) {
+                continue;
+            }
+            applicableMode = mode;
+            applicableIndex = index;
+        }
+        return applicableMode;
     }
 
     _startUse({ environment, styleContainer, cssLayer, nonce, loadThemeGoogleFonts }: _ThemeUseContext): void {
@@ -240,6 +292,16 @@ const deduplicatePartsByFeature = (parts: readonly PartImpl[]): PartImpl[] => {
         }
     }
     return result;
+};
+// A part with a default-mode chart theme replaces every mode's value, as `withParams` does for params
+const mergeChartThemes = (parts: readonly PartImpl[]): Record<string, ThemeChartTheme> => {
+    let merged: Record<string, ThemeChartTheme> = {};
+    for (const { chartThemes } of parts) {
+        if (chartThemes) {
+            merged = defaultModeName in chartThemes ? { ...chartThemes } : { ...merged, ...chartThemes };
+        }
+    }
+    return merged;
 };
 const getGoogleFontsUsed = (theme: ThemeImpl): string[] => {
     const googleFontsUsed = new Set<string>();

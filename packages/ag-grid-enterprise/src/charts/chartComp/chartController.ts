@@ -7,7 +7,6 @@ import type {
     ChartModel,
     ChartModelType,
     ChartType,
-    GridOptionsService,
     IAggFunc,
     IRangeService,
     PartialCellRange,
@@ -21,7 +20,7 @@ import { BeanStub } from 'ag-grid-community';
 
 import type { AgChartsExports } from '../agChartsExports';
 import type { ChartProxy, FieldDefinition, UpdateParams } from './chartProxies/chartProxy';
-import { isStockTheme, migrateThemeName } from './chartProxies/chartTheme';
+import { getAvailableChartThemes, isStockTheme, resolveChartThemeName } from './chartProxies/chartTheme';
 import type { ChartDataModel, ChartModelParams, ColState } from './model/chartDataModel';
 import { DEFAULT_CHART_CATEGORY } from './model/chartDataModel';
 import { getGroupCol } from './services/chartColumnService';
@@ -33,14 +32,6 @@ import {
     getSeriesType,
     supportsInvertedCategorySeries,
 } from './utils/seriesTypeMapper';
-
-const DEFAULT_THEMES = ['ag-default', 'ag-material', 'ag-sheets', 'ag-polychroma', 'ag-vivid'];
-
-/** The `chartThemes` grid option, with renamed stock themes mapped to their current names. */
-export function getChartThemeNames(gos: GridOptionsService): string[] {
-    const customChartThemes = gos.get('customChartThemes');
-    return (gos.get('chartThemes') ?? DEFAULT_THEMES).map((name) => migrateThemeName(name, customChartThemes));
-}
 
 type ChartControllerEvent =
     | 'chartUpdated'
@@ -409,7 +400,7 @@ export class ChartController extends BeanStub<ChartControllerEvent> {
     }
 
     public getChartThemeName(): string {
-        return this.model.chartThemeName;
+        return resolveChartThemeName(this.model.chartThemeName, this.getThemeNames());
     }
 
     public isPivotChart(): boolean {
@@ -429,7 +420,7 @@ export class ChartController extends BeanStub<ChartControllerEvent> {
     }
 
     public getThemeNames(): string[] {
-        return getChartThemeNames(this.gos);
+        return getAvailableChartThemes(this.beans);
     }
 
     public getPalettes(): AgChartThemePalette[] {

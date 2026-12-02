@@ -1246,6 +1246,7 @@ export type {
     StaticCssThemeName,
     StaticCssThemeOptions,
     Theme,
+    ThemeChartTheme,
     WithParamTypes,
 } from 'ag-stack';
 

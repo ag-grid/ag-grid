@@ -15,8 +15,11 @@ import { _initStyledRootFromInnerOfThreeElements } from '../theming/styledRoot';
 import type { Theme } from '../theming/theme';
 import type { _ThemeHooks } from '../theming/themeHooks';
 import { ThemeImpl, uninstallLegacyCSS } from '../theming/themeImpl';
+import type { _ThemeChartThemeResolution } from '../theming/themeImpl';
 import type { ParamType } from '../theming/themeTypeUtils';
 import { paramToVariableName } from '../theming/themeUtils';
+import { _areEqual } from '../utils/array';
+import { _getDocument } from '../utils/document';
 import { _createAgElement, _observeResize } from '../utils/dom';
 import { AgAbstractBean } from './agAbstractBean';
 
@@ -52,6 +55,7 @@ export abstract class BaseEnvironment<
     public cssLayer: string | undefined;
     public styleNonce: string | undefined;
     private mutationObserver: MutationObserver;
+    private ancestorThemeModes: string[];
     private readonly sizeEls = new Map<CssVariable<TChangeKeys>, HTMLElement>();
     private readonly lastKnownValues = new Map<CssVariable<TChangeKeys>, number>();
     private eMeasurementContainer: HTMLElement | undefined;
@@ -119,6 +123,11 @@ export abstract class BaseEnvironment<
         });
         this.addDestroyFunc(() => this.mutationObserver.disconnect());
 
+        // Theme mode selectors cannot reach across a shadow boundary, so only the grid's own tree can set its mode
+        this.ancestorThemeModes = this.getAncestorThemeModes();
+        const themeModeRoot = isShadowRoot ? eRootDiv.getRootNode() : _getDocument(this.beans).documentElement;
+        this.addDestroyFunc(observeThemeModeAttributes(themeModeRoot, this.onThemeModeAttributeChanged.bind(this)));
+
         this.initStyledRoot();
         this.getSizeEl(LIST_ITEM_HEIGHT);
         this.initVariables();
@@ -185,6 +194,35 @@ export abstract class BaseEnvironment<
         };
         this.eventSvc.addListener('stylesChanged', listener);
         return () => this.eventSvc.removeListener('stylesChanged', listener);
+    }
+
+    /** The chart themes the grid theme carries for the active theme modes, or undefined for legacy and static CSS themes. */
+    public getThemeChartTheme(): _ThemeChartThemeResolution | undefined {
+        const { theme } = this;
+        return theme instanceof ThemeImpl ? theme._getChartTheme(this.getAncestorThemeModes()) : undefined;
+    }
+
+    // Matches the elements the theme mode CSS selectors read `data-ag-theme-mode` from, nearest first
+    private getAncestorThemeModes(): string[] {
+        const ancestorModes: string[] = [];
+        let element: HTMLElement | null = this.eRootDiv;
+        while (element) {
+            const mode = element.dataset.agThemeMode;
+            if (mode != null && element.matches('html, body, .ag-theme-mode')) {
+                ancestorModes.push(mode);
+            }
+            element = element.parentElement;
+        }
+        return ancestorModes;
+    }
+
+    private onThemeModeAttributeChanged(): void {
+        const previousThemeModes = this.ancestorThemeModes;
+        this.ancestorThemeModes = this.getAncestorThemeModes();
+        if (!this.theme || _areEqual(this.ancestorThemeModes, previousThemeModes)) {
+            return;
+        }
+        this.fireStylesChangedEvent('theme');
     }
 
     public addGlobalCSS(css: string, debugId: string): void {
@@ -389,6 +427,42 @@ export interface BaseCssChangeKeys {
 }
 
 const NO_VALUE_SENTINEL = 15538;
+
+interface ThemeModeObservation {
+    observer: MutationObserver;
+    listeners: Set<() => void>;
+}
+
+const themeModeObservations = new Map<Node, ThemeModeObservation>();
+
+// OPTIMIZATION: one observer per document or shadow root, so each attribute mutation checks a single registration
+function observeThemeModeAttributes(root: Node, listener: () => void): () => void {
+    let observation = themeModeObservations.get(root);
+    if (!observation) {
+        const listeners = new Set<() => void>();
+        const observer = new MutationObserver(function notifyThemeModeListeners() {
+            for (const themeModeListener of listeners) {
+                themeModeListener();
+            }
+        });
+        observer.observe(root, {
+            attributes: true,
+            attributeFilter: ['data-ag-theme-mode'],
+            subtree: true,
+        });
+        observation = { observer, listeners };
+        themeModeObservations.set(root, observation);
+    }
+    const { observer, listeners } = observation;
+    listeners.add(listener);
+    return () => {
+        listeners.delete(listener);
+        if (listeners.size === 0) {
+            observer.disconnect();
+            themeModeObservations.delete(root);
+        }
+    };
+}
 
 const warnOnAttachToShadowRoot = (
     el: HTMLElement,

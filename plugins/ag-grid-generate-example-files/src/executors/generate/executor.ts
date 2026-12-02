@@ -6,12 +6,7 @@ import path from 'path';
 import { readGridOptionsType } from '../../../gridOptionsTypes/gridOptionsTypesFile';
 import { EXAMPLE_STYLE_FILE_NAME, SOURCE_ENTRY_FILE_NAME } from './generator/constants';
 import gridVanillaSrcParser from './generator/transformation-scripts/grid-vanilla-src-parser';
-import {
-    DARK_INTEGRATED_START,
-    getEnableAGTestIdLogic,
-    getIntegratedDarkModeCode,
-    removeModuleRegistration,
-} from './generator/transformation-scripts/parser-utils';
+import { getEnableAGTestIdLogic, removeModuleRegistration } from './generator/transformation-scripts/parser-utils';
 import type { ExampleConfig, GeneratedContents, GridOptionsType, InternalFramework } from './generator/types';
 import { FRAMEWORKS, TYPESCRIPT_INTERNAL_FRAMEWORKS } from './generator/types';
 import { formatFile } from './generator/utils/fileFormatUtils';
@@ -258,9 +253,7 @@ export async function generateFiles(options: ExecutorOptions, gridOptionsTypes: 
                 provideFrameworkFiles,
                 mergedStyleFiles,
                 transformEntryFile,
-                isIntegratedCharts,
                 mainFileName,
-                folderPath,
                 isDev
             );
         }
@@ -357,9 +350,7 @@ async function processProvidedFiles(
     provideFrameworkFiles: any,
     mergedStyleFiles: { [x: string]: string },
     transformEntryFile: TransformEntryFile,
-    isIntegratedCharts: boolean,
     mainFileName: string,
-    folderPath: string,
     isDev: boolean
 ) {
     if (internalFramework === 'vanilla') {
@@ -423,26 +414,6 @@ async function processProvidedFiles(
                 }
                 provideFrameworkFiles[writeToFileName] = fileContent;
             }
-        }
-
-        // Add Dark Mode code to the provided files if they are an integrated example
-        if (isIntegratedCharts && writeToFileName === mainFileName) {
-            const code =
-                getIntegratedDarkModeCode(folderPath, TYPESCRIPT_INTERNAL_FRAMEWORKS.includes(internalFramework)) ?? '';
-            const fileContent = provideFrameworkFiles[writeToFileName];
-            const providedPlaceholder = '/** PROVIDED EXAMPLE DARK INTEGRATED **/';
-            if (
-                !fileContent.includes(providedPlaceholder) &&
-                !fileContent.includes(DARK_INTEGRATED_START) // might have already been replaced
-            ) {
-                throw new Error(
-                    `Provided example ${folderPath}/provided/${internalFramework}/${writeToFileName} does not contain the expected comment: ${providedPlaceholder} in gridReady code for an example that includes integrated charts`
-                );
-            }
-            provideFrameworkFiles[writeToFileName] = provideFrameworkFiles[writeToFileName].replace(
-                providedPlaceholder,
-                code
-            );
         }
 
         if (writeToFileName === mainFileName) {

@@ -9,7 +9,6 @@ import {
     getEnableAGTestIdLogic,
     getFetchedDataType,
     getFunctionName,
-    getIntegratedDarkModeCode,
     getPropertyInterfaces,
     getTypeImports,
     handleRowGenericInterface,
@@ -58,7 +57,6 @@ function getOnGridReadyCode(bindings: ParsedBindings, rowDataType: string): stri
         additionalLines.length > 0 ? `\n\n        ${additionalLines.join('\n        ')}` : ''
     );
     return `const onGridReady = (params: GridReadyEvent) => {
-        ${getIntegratedDarkModeCode(bindings.exampleName) ?? ''}
         gridApi.value = params.api;
         ${additional}
     }`;

@@ -26,8 +26,6 @@ import CountryCellRenderer from './countryCellRenderer';
 import { COUNTRY_CODES, LANGUAGES, createRowData } from './data';
 import type { LanguageConfig } from './data';
 
-/** PROVIDED EXAMPLE DARK INTEGRATED **/
-
 const modules = [AllEnterpriseModule.with(AgChartsEnterpriseModule), LocaleModule];
 
 const dataSize: string = '.1x22';

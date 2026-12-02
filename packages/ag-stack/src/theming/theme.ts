@@ -1,5 +1,8 @@
 import type { Part } from './part';
 
+/** A chart theme name, e.g. `'ag-default'`, or an AG Charts theme object. */
+export type ThemeChartTheme = (string & {}) | object;
+
 export type Theme<TParams = unknown> = {
     /**
      * Return a new theme that uses an theme part. The part will replace any
@@ -23,4 +26,13 @@ export type Theme<TParams = unknown> = {
      * @param defaults an object containing params e.g. {spacing: 10}
      */
     withParams(defaults: Partial<TParams>, mode?: string): Theme<TParams>;
+
+    /**
+     * Return a new theme that sets the default theme of Integrated Charts. A chart
+     * theme set through the `chartThemes` grid option takes precedence.
+     *
+     * @param chartTheme a chart theme name, e.g. 'ag-opal', or an AG Charts theme object
+     * @param mode the theme mode the chart theme applies to, e.g. 'dark'. If omitted, it applies to every mode
+     */
+    withChartTheme(chartTheme: ThemeChartTheme, mode?: string): Theme<TParams>;
 };

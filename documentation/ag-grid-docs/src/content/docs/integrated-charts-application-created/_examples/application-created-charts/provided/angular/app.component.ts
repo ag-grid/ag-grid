@@ -132,7 +132,6 @@ export class AppComponent implements OnDestroy {
             this.worker.addEventListener('message', this.handleWorkerMessage);
             this.worker.postMessage('start');
         }
-        /** PROVIDED EXAMPLE DARK INTEGRATED **/
     }
 
     onFirstDataRendered(params: FirstDataRenderedEvent) {
