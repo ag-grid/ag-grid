@@ -59,21 +59,23 @@ describe('Multi filter sub-menu keyboard navigation', () => {
         await user.click(menuItem);
         const subMenu = await waitFor(() => {
             const popup = document.querySelector<HTMLElement>('.ag-menu[role="dialog"]:not(.ag-filter-menu)');
-            expect(popup?.querySelector('.ag-filter-body input')).toHaveFocus();
+            expect(popup?.querySelector('.ag-filter-select [role="combobox"]')).toHaveFocus();
             return popup!;
         });
+        const operator = subMenu.querySelector<HTMLElement>('.ag-filter-select [role="combobox"]')!;
         const input = subMenu.querySelector<HTMLInputElement>('.ag-filter-body input')!;
-        return { menuItem, subMenu, input, user };
+        return { menuItem, subMenu, operator, input, user };
     }
 
     test('Shift+Tab from the first input moves to the operator dropdown and keeps the sub-menu open', async () => {
-        const { subMenu, input, user } = await openTextSubMenu();
+        const { subMenu, operator, input, user } = await openTextSubMenu();
+        await user.tab();
+        expect(input).toHaveFocus();
 
         await user.tab({ shift: true });
 
         expect(subMenu).toBeInTheDocument();
-        expect(subMenu.querySelector('.ag-filter-select [role="combobox"]')).toHaveFocus();
-        expect(input).not.toHaveFocus();
+        expect(operator).toHaveFocus();
     });
 
     test('Tab from a typed input reaches the clear button, the AND/OR group and the second condition', async () => {
@@ -99,7 +101,6 @@ describe('Multi filter sub-menu keyboard navigation', () => {
     test('Shift+Tab from the first control still closes the sub-menu and returns focus to its menu item', async () => {
         const { menuItem, subMenu, user } = await openTextSubMenu();
 
-        await user.tab({ shift: true });
         await user.tab({ shift: true });
 
         expect(subMenu).not.toBeInTheDocument();
