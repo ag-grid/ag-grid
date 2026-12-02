@@ -19,7 +19,7 @@
     color: var(--ag-column-drop-cell-text-color);
     font-weight: normal;
     border-radius: 500px;
-    padding: calc(var(--ag-spacing) * 0.25);
+    padding: var(--ag-column-drop-cell-vertical-padding) calc(var(--ag-spacing) * 0.25);
     padding-left: calc(var(--ag-spacing) * 0.75);
     border: var(--ag-column-drop-cell-border);
 

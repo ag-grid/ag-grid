@@ -120,9 +120,9 @@
 .ag-range-handle {
     position: absolute;
 
-    /* the range border paints over the handle's edges, so it grows with the border to keep 5px showing */
-    width: calc(5px + var(--ag-range-selection-border-width));
-    height: calc(5px + var(--ag-range-selection-border-width));
+    /* the range border paints over the handle's edges, so it grows with the border to keep the handle size showing */
+    width: calc(var(--ag-range-selection-handle-size) + var(--ag-range-selection-border-width));
+    height: calc(var(--ag-range-selection-handle-size) + var(--ag-range-selection-border-width));
     bottom: 0;
     right: 0;
     background-color: var(--ag-range-selection-border-color);

@@ -190,7 +190,7 @@
 .ag-pill {
     display: flex;
     white-space: nowrap;
-    padding: 0 0.25rem;
+    padding: calc(var(--ag-spacing) * 0.25) 0.25rem;
     align-items: center;
     border-radius: var(--ag-border-radius);
     background: var(--ag-select-cell-background-color);

@@ -160,6 +160,11 @@ export interface CoreParams extends SharedThemeParams {
     columnDropCellBorder: BorderValue;
 
     /**
+     * Padding above and below the content of the pill shape representing columns in the column drop component
+     */
+    columnDropCellVerticalPadding: LengthValue;
+
+    /**
      * Text color of the message shown in an empty horizontal column drop component, e.g. "Drag here to set row groups" in the Row Group Panel
      */
     columnDropHorizontalEmptyMessageTextColor: ColorValue;
@@ -513,6 +518,11 @@ export interface CoreParams extends SharedThemeParams {
     rangeSelectionBorderWidth: LengthValue;
 
     /**
+     * Size of the fill handle and range handle squares at the bottom right corner of a range selection, not counting the part covered by the range selection border
+     */
+    rangeSelectionHandleSize: LengthValue;
+
+    /**
      * Background color for cells that provide data to the current range chart
      */
     rangeSelectionChartBackgroundColor: ColorValue;
@@ -583,6 +593,16 @@ export interface CoreParams extends SharedThemeParams {
      * Width of the indicator line used to show where a row will be inserted when dragging to reorder columns
      */
     columnDragIndicatorWidth: LengthValue;
+
+    /**
+     * Width of the indicator line used to show where an item will be inserted when dragging to reorder items in a list, e.g. columns in the Columns Tool Panel
+     */
+    listDragIndicatorWidth: LengthValue;
+
+    /**
+     * Padding above and below the items in menus, e.g. the column menu and context menu
+     */
+    menuItemVerticalPadding: LengthValue;
 
     /**
      * Background color of the Row Numbers cells when the range selects all cells for that row.
@@ -1076,6 +1096,7 @@ export const coreDefaults: Readonly<Omit<CoreParams, keyof SharedThemeParams>> =
     },
     rangeSelectionBorderStyle: 'solid',
     rangeSelectionBorderWidth: 1,
+    rangeSelectionHandleSize: 5,
     rangeSelectionBorderColor: accentColor,
     rangeSelectionBackgroundColor: accentMix(0.2),
     rangeSelectionChartBackgroundColor: '#0058FF1A',
@@ -1209,6 +1230,7 @@ export const coreDefaults: Readonly<Omit<CoreParams, keyof SharedThemeParams>> =
     columnDropCellBorder: {
         color: foregroundMix(0.13),
     },
+    columnDropCellVerticalPadding: { calc: 'spacing * 0.25' },
     columnDropHorizontalEmptyMessageTextColor: { ref: 'textColor' },
     columnDropVerticalEmptyMessageTextColor: { ref: 'textColor' },
     selectCellBackgroundColor: foregroundMix(0.07),
@@ -1267,6 +1289,8 @@ export const coreDefaults: Readonly<Omit<CoreParams, keyof SharedThemeParams>> =
     rowDragIndicatorWidth: 2,
     columnDragIndicatorColor: { ref: 'accentColor' },
     columnDragIndicatorWidth: 2,
+    listDragIndicatorWidth: 1,
+    menuItemVerticalPadding: { calc: 'spacing + 2px' },
     formulaToken1Color: '#3269c6',
     formulaToken1BackgroundColor: { ref: 'formulaToken1Color', mix: 0.08 },
     formulaToken1Border: { color: { ref: 'formulaToken1Color' } },

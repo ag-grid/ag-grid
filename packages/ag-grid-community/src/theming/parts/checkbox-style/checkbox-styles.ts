@@ -15,6 +15,11 @@ export type CheckboxStyleParams = {
     checkboxBorderWidth: LengthValue;
 
     /**
+     * Width and height of checkboxes and radio buttons
+     */
+    checkboxSize: LengthValue;
+
+    /**
      * Background color of a checked checkbox
      */
     checkboxCheckedBackgroundColor: ColorValue;
@@ -115,6 +120,7 @@ const makeCheckboxStyleDefaultTreeShakeable = () =>
         feature: 'checkboxStyle',
         params: {
             checkboxBorderWidth: 1,
+            checkboxSize: { ref: 'iconSize' },
             checkboxBorderRadius: {
                 ref: 'borderRadius',
             },
