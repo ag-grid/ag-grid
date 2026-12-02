@@ -200,6 +200,22 @@ describe('chartModelMigration', () => {
             });
         });
 
+        it('carries the axis-wide auto-rotate angle into position overrides', () => {
+            expect(
+                upgradeAxes({
+                    category: {
+                        label: { autoRotate: true, autoRotateAngle: 45 },
+                        bottom: { label: { autoRotate: true } },
+                    },
+                })
+            ).toEqual({
+                category: {
+                    label: { rotation: [0, 45] },
+                    bottom: { label: { rotation: [0, 45] } },
+                },
+            });
+        });
+
         it('leaves labels without auto-rotate options alone', () => {
             const axes = { category: { label: { rotation: [0, 90] } }, number: { title: { enabled: true } } };
             expect(upgradeAxes(axes)).toEqual(axes);

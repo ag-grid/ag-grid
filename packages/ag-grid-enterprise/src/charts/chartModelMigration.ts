@@ -422,14 +422,17 @@ function migrateAxesAutoRotate(axes: Record<string, any>): Record<string, any> {
     return migrated;
 }
 
-/** Position overrides inherit `autoRotate` and `rotation` from the axis-wide label, so they migrate against its original values. */
+const DEFAULT_AUTO_ROTATE_ANGLE = 335;
+
+/** Position overrides inherit the auto-rotate options and `rotation` from the axis-wide label, so they migrate against its original values. */
 function migrateAxisAutoRotate(axis: Record<string, any>, autoRotateByDefault: boolean): Record<string, any> {
     const label = axis.label;
     const migrated = { ...axis };
     if (label != null) {
-        migrated.label = migrateLabelAutoRotate(label, undefined, autoRotateByDefault);
+        migrated.label = migrateLabelAutoRotate(label, undefined, autoRotateByDefault, DEFAULT_AUTO_ROTATE_ANGLE);
     }
     const inheritedAutoRotate = label?.autoRotate ?? autoRotateByDefault;
+    const inheritedAngle = label?.autoRotateAngle ?? DEFAULT_AUTO_ROTATE_ANGLE;
     for (const position of AXIS_POSITIONS) {
         const positionLabel = axis[position]?.label;
         if (positionLabel == null) {
@@ -437,17 +440,22 @@ function migrateAxisAutoRotate(axis: Record<string, any>, autoRotateByDefault: b
         }
         migrated[position] = {
             ...axis[position],
-            label: migrateLabelAutoRotate(positionLabel, label?.rotation, inheritedAutoRotate),
+            label: migrateLabelAutoRotate(positionLabel, label?.rotation, inheritedAutoRotate, inheritedAngle),
         };
     }
     return migrated;
 }
 
-function migrateLabelAutoRotate(label: any, inheritedRotation: unknown, inheritedAutoRotate: boolean): any {
+function migrateLabelAutoRotate(
+    label: any,
+    inheritedRotation: unknown,
+    inheritedAutoRotate: boolean,
+    inheritedAngle: number
+): any {
     if (!('autoRotate' in label) && !('autoRotateAngle' in label)) {
         return label;
     }
-    const { autoRotate = inheritedAutoRotate, autoRotateAngle = 335, ...migrated } = label;
+    const { autoRotate = inheritedAutoRotate, autoRotateAngle = inheritedAngle, ...migrated } = label;
     // A fixed rotation always took precedence over auto-rotation.
     if (migrated.rotation != null || inheritedRotation != null) {
         return migrated;

@@ -1,5 +1,6 @@
 import type { AgChartThemeOverrides } from 'ag-charts-types';
 
+import { AgAngleSelect } from '../../../../packages/ag-grid-enterprise/src/charts/widgets/agAngleSelect';
 import { setupFormatPanelSuite } from './formatPanelOptions';
 
 /**
@@ -66,6 +67,30 @@ describe('chart tool panel options - inherited values', () => {
 
         expect(written).toEqual([[0, 335], 30]);
         expect(rejected).toEqual([]);
+    });
+
+    test('angle input number follows a silent refresh of its dial', async () => {
+        const angleSelects: AgAngleSelect[] = [];
+        const { postConstruct } = AgAngleSelect.prototype;
+        AgAngleSelect.prototype.postConstruct = function (this: AgAngleSelect) {
+            postConstruct.call(this);
+            angleSelects.push(this);
+        };
+        let dialAndInput: [number, string] | undefined;
+        try {
+            await openFormatPanel('groupedColumn', {
+                interact: async () => {
+                    const select = angleSelects.find((angleSelect) => angleSelect.isAlive())!;
+                    // Silent, as the panel refreshes it from the chart without writing back.
+                    select.setValue(45, false, true);
+                    dialAndInput = [select.getValue(), select.getGui().querySelector('input')!.value];
+                },
+            });
+        } finally {
+            AgAngleSelect.prototype.postConstruct = postConstruct;
+        }
+
+        expect(dialAndInput).toEqual([45, '45']);
     });
 
     test.each(['funnel', 'coneFunnel'] as const)(
