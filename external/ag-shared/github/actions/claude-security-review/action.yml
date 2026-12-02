@@ -69,13 +69,13 @@ inputs:
         required: false
         default: '45'
     review-mode:
-        description: 'full (every file), changed (files changed since the last complete review, see resolve-base.sh) or auto (changed for scheduled runs, full otherwise)'
+        description: 'full (every file), changed (files changed since the last complete review on this branch, see resolve-base.sh) or auto (changed for scheduled runs, full otherwise)'
         required: false
         default: 'auto'
-    full-run-name:
-        description: 'Run name of a manual full review of every shard. The consumer workflow must set run-name to this for such runs, so they count as a complete review for review-mode changed.'
+    run-name:
+        description: "The workflow's run-name for scheduled runs. Manual runs must be named \"<run-name> (<mode>)\", or \"<run-name> (<mode> <shard>)\" for one shard, so review-mode changed can tell which earlier runs were complete (see resolve-base.sh)."
         required: false
-        default: 'Security Review (full)'
+        default: 'Security Review'
     github-token:
         description: 'Token with actions: read on this repo, to find the last complete review'
         required: false
@@ -166,9 +166,9 @@ runs:
           shell: bash
           env:
               REVIEW_MODE: ${{ inputs.review-mode }}
-              FULL_RUN_NAME: ${{ inputs.full-run-name }}
+              RUN_NAME: ${{ inputs.run-name }}
+              SHARD_FILTER: ${{ inputs.shard }}
               GH_TOKEN: ${{ inputs.github-token }}
-              DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           run: '"$GITHUB_ACTION_PATH/resolve-base.sh"'
 
         - name: Load Known Issues

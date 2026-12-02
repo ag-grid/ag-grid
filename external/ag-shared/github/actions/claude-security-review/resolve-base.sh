@@ -9,11 +9,19 @@
 ##   changed  review files changed since the last complete review, or every file if there is none
 ##   auto     changed for scheduled runs, full otherwise
 ##
-## The last complete review is the newest successful run of this workflow on DEFAULT_BRANCH that
-## either was scheduled or has the run name "$FULL_RUN_NAME" (a manual full review of every shard;
-## the consumer workflow sets run-name so a one-shard or changed-files dispatch doesn't count).
-## Its head commit is the base. A successful run means every review finished and the findings repo
-## was updated, so nothing before the base is left unreviewed.
+## The last complete review is the newest successful run of this workflow on the same branch
+## (GITHUB_REF_NAME) that covered every shard this run reviews. The consumer workflow's run-name
+## says what a run covered:
+##
+##   "$RUN_NAME"                     scheduled run, every shard
+##   "$RUN_NAME (full)"              manual run, every shard
+##   "$RUN_NAME (changed)"           manual run, every shard
+##   "$RUN_NAME (full <shard>)"      manual run of one shard: counts only for a run of that shard
+##   "$RUN_NAME (changed <shard>)"
+##
+## A successful run means every review finished and the findings repo was updated, so nothing
+## before its commit is left unreviewed. A successful changed-files run is complete too: it
+## reviewed everything changed since its own base.
 ##
 ## Falls back to a full review when there is no such run, or its commit is not an ancestor of HEAD
 ## (e.g. after a force push). Needs the history back to the base: check out with fetch-depth: 0.
@@ -21,7 +29,7 @@
 
 set -euo pipefail
 
-: "${REVIEW_MODE:?}" "${GH_TOKEN:?}" "${GITHUB_REPOSITORY:?}" "${GITHUB_WORKFLOW_REF:?}" "${GITHUB_EVENT_NAME:?}" "${DEFAULT_BRANCH:?}" "${FULL_RUN_NAME:?}"
+: "${REVIEW_MODE:?}" "${GH_TOKEN:?}" "${GITHUB_REPOSITORY:?}" "${GITHUB_WORKFLOW_REF:?}" "${GITHUB_EVENT_NAME:?}" "${GITHUB_REF_NAME:?}" "${RUN_NAME:?}"
 
 full() {
     echo "$1"
@@ -39,15 +47,20 @@ case "$REVIEW_MODE" in
         ;;
 esac
 
+# The run names that count as a complete review for this run
+titles=$(jq -cn --arg name "$RUN_NAME" --arg shard "${SHARD_FILTER:-}" \
+    '[$name, "\($name) (full)", "\($name) (changed)"] + (if $shard == "" then [] else ["\($name) (full \($shard))", "\($name) (changed \($shard))"] end)')
+
 # owner/repo/.github/workflows/name.yml@refs/heads/branch -> name.yml
 workflow_file=$(basename "${GITHUB_WORKFLOW_REF%%@*}")
 
-base_sha=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/${workflow_file}/runs?branch=${DEFAULT_BRANCH}&status=success&per_page=100" \
-    --jq "[.workflow_runs[] | select(.event == \"schedule\" or .display_title == \"${FULL_RUN_NAME}\")][0].head_sha // empty")
+base_sha=$(gh api -X GET "repos/${GITHUB_REPOSITORY}/actions/workflows/${workflow_file}/runs" \
+    -f branch="$GITHUB_REF_NAME" -f status=success -F per_page=100 \
+    --jq "[.workflow_runs[] | select(.display_title as \$t | ${titles} | index(\$t))][0].head_sha // empty")
 
 if [ -z "$base_sha" ]
 then
-    full "Full review: no earlier complete review on ${DEFAULT_BRANCH}"
+    full "Full review: no earlier complete review on ${GITHUB_REF_NAME}${SHARD_FILTER:+ covering shard ${SHARD_FILTER}}"
 fi
 if ! [[ "$base_sha" =~ ^[0-9a-f]{40}$ ]] || ! git merge-base --is-ancestor "$base_sha" HEAD 2> /dev/null
 then
