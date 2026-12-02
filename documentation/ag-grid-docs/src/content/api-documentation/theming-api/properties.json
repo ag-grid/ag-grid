@@ -264,6 +264,7 @@
         "checkboxCheckedBorderColor": {},
         "checkboxCheckedShapeColor": {},
         "checkboxCheckedShapeImage": {},
+        "checkboxCheckedFocusShadow": {},
         "checkboxIndeterminateBackgroundColor": {},
         "checkboxIndeterminateBorderColor": {},
         "checkboxIndeterminateShapeColor": {},
@@ -434,7 +435,8 @@
         "colorPickerTrackBorderRadius": {},
         "colorPickerThumbSize": {},
         "colorPickerThumbBorderWidth": {},
-        "colorPickerColorBorderRadius": {}
+        "colorPickerColorBorderRadius": {},
+        "colorPickerDialogBorderRadius": {}
     },
     "slider": {
         "meta": {
@@ -535,7 +537,8 @@
         "chartMenuThumbnailBackgroundColor": {},
         "chartMenuThumbnailSelectedBackgroundColor": {},
         "chartMenuThumbnailBorderColor": {},
-        "chartMenuThumbnailSelectedBorderColor": {}
+        "chartMenuThumbnailSelectedBorderColor": {},
+        "chartMenuThumbnailBorderRadius": {}
     },
     "columnPanel": {
         "meta": {

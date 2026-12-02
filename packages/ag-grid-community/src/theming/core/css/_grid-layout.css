@@ -531,7 +531,7 @@
     border: var(--ag-row-loading-skeleton-effect-border);
     width: 100%;
     height: 1em;
-    border-radius: 0.25rem;
+    border-radius: var(--ag-border-radius);
 
     @media (prefers-reduced-motion: no-preference) {
         animation: ag-skeleton-loading 1.5s ease-in-out 0.5s infinite;

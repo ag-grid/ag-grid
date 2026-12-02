@@ -103,6 +103,11 @@ const themeOpalParams = () => ({
     rangeSelectionHandleSize: 8,
     checkboxSize: { calc: 'iconSize + checkboxBorderWidth' },
     checkboxBorderWidth: 2,
+    checkboxCheckedFocusShadow: [
+        // a gap in the background colour keeps the ring distinct from the accent fill
+        { spread: 1, color: { ref: 'backgroundColor' } },
+        { spread: 4, color: { ref: 'accentColor', mix: 0.75 } },
+    ],
     tabSelectedUnderlineWidth: 3,
     tabSelectedFocusUnderlineInset: { ref: 'tabSelectedUnderlineWidth' },
     sideButtonSelectedUnderlineWidth: 3,
@@ -137,6 +142,7 @@ const themeOpalParams = () => ({
     sideBarPanelWidth: 270,
     chartMenuPanelWidth: 285,
     chartMenuPaletteDotBorder: { width: 2, color: opalSeparatorColorPrimary },
+    chartMenuThumbnailBorderRadius: 2,
     sliderTrackBorderRadius: 0,
     sliderThumbBorder: { width: 2, color: opalSeparatorColorPrimary },
     sliderThumbFocusBorder: { width: 2, color: accentColor },
@@ -145,6 +151,7 @@ const themeOpalParams = () => ({
     iconButtonBorderRadius: 0,
     colorPickerTrackBorderRadius: 0,
     colorPickerColorBorderRadius: 0,
+    colorPickerDialogBorderRadius: 2,
 });
 
 const makeThemeOpalTreeShakeable = () =>

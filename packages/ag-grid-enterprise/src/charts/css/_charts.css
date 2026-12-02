@@ -217,7 +217,7 @@
 .ag-chart-mini-thumbnail {
     cursor: pointer;
     border: solid var(--ag-border-width) var(--ag-chart-menu-thumbnail-border-color);
-    border-radius: 5px;
+    border-radius: var(--ag-chart-menu-thumbnail-border-radius);
     padding: 1px;
     background-color: var(--ag-chart-menu-thumbnail-background-color);
 

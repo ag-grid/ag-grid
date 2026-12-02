@@ -135,6 +135,11 @@ export interface CoreParams extends SharedThemeParams {
     chartMenuThumbnailSelectedBorderColor: ColorValue;
 
     /**
+     * Border radius of the chart type thumbnails in the chart editing panel for integrated charts
+     */
+    chartMenuThumbnailBorderRadius: LengthValue;
+
+    /**
      * Vertical borders between columns within the grid only, excluding headers.
      */
     columnBorder: BorderValue;
@@ -1195,6 +1200,7 @@ export const coreDefaults: Readonly<Omit<CoreParams, keyof SharedThemeParams>> =
     chartMenuThumbnailSelectedBackgroundColor: { ref: 'chartMenuThumbnailBackgroundColor' },
     chartMenuThumbnailBorderColor: { ref: 'borderColor' },
     chartMenuThumbnailSelectedBorderColor: { ref: 'accentColor' },
+    chartMenuThumbnailBorderRadius: 5,
     cellEditingBorder: {
         width: { ref: 'rangeSelectionBorderWidth' },
         color: accentColor,

@@ -66,6 +66,10 @@
         box-shadow: var(--ag-focus-shadow);
     }
 
+    .ag-checkbox-input-wrapper:where(.ag-checked):where(:focus-within, :active) {
+        box-shadow: var(--ag-checkbox-checked-focus-shadow);
+    }
+
     .ag-checkbox-input-wrapper {
         border-radius: var(--ag-checkbox-border-radius);
 

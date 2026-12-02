@@ -172,6 +172,11 @@ export type InputStyleParams = {
     colorPickerColorBorderRadius: LengthValue;
 
     /**
+     * Border radius of the color picker popup
+     */
+    colorPickerDialogBorderRadius: LengthValue;
+
+    /**
      * Height of the track of slider inputs, such as those in the integrated charts settings panel
      */
     sliderTrackSize: LengthValue;
@@ -285,6 +290,7 @@ const baseParams: InputStyleParams = {
     colorPickerThumbBorderWidth: 3,
     colorPickerTrackBorderRadius: 12,
     colorPickerColorBorderRadius: 4,
+    colorPickerDialogBorderRadius: 5,
     sliderTrackSize: 3,
     sliderTrackBorderRadius: 10,
     sliderTrackColor: { ref: 'borderColor' },
