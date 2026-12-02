@@ -19,13 +19,25 @@ These themes correspond to [AG Charts Base Themes](https://www.ag-grid.com/chart
 
 By default, Integrated Charts use the chart theme carried by the grid theme. The built-in grid themes use `'ag-default'` in light colour schemes and modes, and `'ag-default-dark'` in dark ones (`colorSchemeDark`, `colorSchemeDarkWarm`, `colorSchemeDarkBlue`, and the `dark` and `dark-blue` [theme modes](./theming-colors/#theme-modes)). In a dark grid with no `chartThemes` set, the theme picker in the [Chart Tool Panel](./integrated-charts-chart-tool-panels/) lists the dark variant of each provided theme.
 
-Use `theme.withChartTheme()` to choose a different default chart theme for a grid theme. See [Chart Theme](./theming-api/#chart-theme) in the theming API reference. A chart theme object passed to `withChartTheme()` is recorded in chart models as `'ag-grid-theme-chart-theme'`.
+Open charts switch between light and dark chart themes when the grid's colour scheme changes, whether through the `theme` grid option or the `data-ag-theme-mode` attribute.
 
-With [Legacy Themes](./theming-v32/) and [Static CSS Themes](./theming-static-css/), Integrated Charts use `'ag-default'` and the provided themes listed above.
+Use `theme.withChartTheme()` to choose a different default chart theme for a grid theme. See [Chart Theme](./theming-api/#chart-theme) in the theming API reference. A chart theme object passed to `withChartTheme()` is recorded in chart models as `'ag-grid-theme-chart-theme'`.
 
 When the default chart theme is the accessible chart theme (`'ag-accessible'` or `'ag-accessible-dark'`), the theme picker is not shown, unless the application sets `chartThemes`.
 
-The `chartThemes` grid option always takes precedence over the default chart theme carried by the grid theme. If you set it, provide the dark equivalents yourself when using a dark grid. For a default AG Charts theme, the dark themes are named with a `-dark` suffix, e.g. `'ag-vivid-dark'`.
+### Legacy Themes and the `chartThemes` Option
+
+Charts do not follow the grid's colour scheme when:
+
+- The grid uses [Legacy Themes](./theming-v32/) or [Static CSS Themes](./theming-static-css/). Integrated Charts then use `'ag-default'` and the provided themes listed above.
+- The application sets the `chartThemes` grid option, which always takes precedence over the chart theme carried by the grid theme.
+
+In these cases, the application must set `chartThemes` to dark chart themes when the grid is dark, and set it again each time it switches between light and dark. For a default AG Charts theme, the dark theme is named with a `-dark` suffix, e.g. `'ag-vivid-dark'`.
+
+```js
+// when the application switches to dark mode
+gridApi.setGridOption('chartThemes', ['ag-default-dark', 'ag-vivid-dark']);
+```
 
 The selected theme can be changed by the user via the [Chart Tool Panel](./integrated-charts-chart-tool-panels/) or
 by changing the order of the provided themes using the `chartThemes` grid option as shown below:

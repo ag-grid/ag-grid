@@ -12,7 +12,6 @@ import {
     getFetchedDataType,
     getFetchedRowType,
     getFunctionName,
-    getIntegratedDarkModeInitialChartThemesCode,
     getPropertyInterfaces,
     getTypeImports,
     handleRowGenericInterface,
@@ -23,7 +22,6 @@ import {
 } from './parser-utils';
 import {
     EventAndCallbackNames,
-    addChartsDarkModeIfRequired,
     convertFunctionToConstCallbackTs,
     convertFunctionalTemplate,
     getCallbackTypeArgument,
@@ -239,9 +237,6 @@ export function vanillaToReactFunctionalTs(
             useFetchHook !== undefined
         );
 
-        const darkModeWithGridRef = addChartsDarkModeIfRequired(bindings, imports, true);
-        const darkModeInitialChartThemes = getIntegratedDarkModeInitialChartThemesCode(bindings.exampleName, imports);
-
         const components: { [componentName: string]: string } = extractComponentInformation(
             properties,
             componentFilenames
@@ -371,7 +366,6 @@ export function vanillaToReactFunctionalTs(
 
 ${imports.join('\n')}
 ${exampleConfig.licenseKey ? "// enter your license key here to suppress license message in the console and watermark\nLicenseManager.setLicenseKey('');\n" : ''}
-${darkModeInitialChartThemes ?? ''}
 ${typeDeclares?.length > 0 ? '\n' + typeDeclares.join('\n') : ''}${interfaces?.length > 0 ? '\n' + interfaces.join('\n') : ''}
 
 ${bindings.utils.map(convertFunctionToConstPropertyTs).join('\n\n')}
@@ -382,7 +376,7 @@ const GridExample = () => {
     ${gridRefHook}
     ${stateProperties.join('\n    ')}
 
-${gridReady}${useFetchHook ?? ''}${darkModeWithGridRef ? '\n' + darkModeWithGridRef : ''}
+${gridReady}${useFetchHook ?? ''}
 
 ${[].concat(eventHandlers, externalEventHandlers, instanceMethods).join('\n\n   ')}
 

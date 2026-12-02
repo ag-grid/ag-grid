@@ -3,7 +3,6 @@ import {
     addBindingImports,
     findLocaleImport,
     getEnableAGTestIdLogic,
-    getIntegratedDarkModeCode,
     getPropertyInterfaces,
     getTypeImports,
     wrapTearDownExample,
@@ -88,7 +87,7 @@ export function vanillaToTypescript(bindings: ParsedBindings, mainFilePath: stri
         // Remove the original import statements
         unWrapped = unWrapped.replace(/import ((.|\n)*?)from.*\n/g, '');
 
-        let result = `${formattedImports}${unWrapped} ${toAttach || ''} ${getIntegratedDarkModeCode(bindings.exampleName, true, 'gridApi') ?? ''}`;
+        let result = `${formattedImports}${unWrapped} ${toAttach || ''}`;
 
         // Add test tearDown method
         if (!result.includes('tearDownExample')) {

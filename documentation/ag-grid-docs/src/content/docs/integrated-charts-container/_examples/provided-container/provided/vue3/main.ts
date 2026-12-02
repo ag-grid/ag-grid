@@ -97,7 +97,6 @@ const VueExample = defineComponent({
             fetch('https://www.ag-grid.com/example-assets/wide-spread-of-sports.json')
                 .then((resp) => resp.json())
                 .then((data) => updateData(data));
-            /** PROVIDED EXAMPLE DARK INTEGRATED **/
         };
         // Function for creating the chart container
         const createChartContainer = (chartRef: ChartRef) => {

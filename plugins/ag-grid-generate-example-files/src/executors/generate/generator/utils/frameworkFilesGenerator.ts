@@ -8,7 +8,6 @@ import { vanillaToVue3 } from '../transformation-scripts/grid-vanilla-to-vue3';
 import {
     extractDevValidationsArgs,
     getEnableAGTestIdLogic,
-    getIntegratedDarkModeCode,
     getVanillaDevValidationsPreamble,
     readAsJsFile,
     removeModuleRegistration,
@@ -100,9 +99,6 @@ export const frameworkFilesGenerator: Partial<Record<InternalFramework, ConfigGe
         // Javascript is packages only
         const devValidationsArgs = extractDevValidationsArgs(mainJs);
         mainJs = removeModuleRegistration(mainJs);
-
-        const integratedDarkModeCode = getIntegratedDarkModeCode(bindings.exampleName, false, 'gridApi') ?? '';
-        mainJs = mainJs.replace(/agGrid\.createGrid(.*);/g, `agGrid.createGrid$1; ${integratedDarkModeCode}`);
 
         if (transformEntryFile) {
             mainJs = transformEntryFile({ entryFile: mainJs });

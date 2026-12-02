@@ -2,16 +2,12 @@ import type { DataCallback, ExampleConfig, ParsedBindings } from '../types';
 import { convertTemplate, getImport, toConst, toInput, toMemberWithValue, toOutput } from './angular-utils';
 import { templatePlaceholder } from './grid-vanilla-src-parser';
 import {
-    DARK_INTEGRATED_END,
-    DARK_INTEGRATED_START,
     addBindingImports,
     addLicenseManager,
     convertFunctionToProperty,
     findLocaleImport,
     getEnableAGTestIdLogic,
     getFetchedDataType,
-    getIntegratedDarkModeCode,
-    getIntegratedDarkModeInitialChartThemesCode,
     getPropertyInterfaces,
     getTypeImports,
     handleRowGenericInterface,
@@ -235,24 +231,6 @@ export function vanillaToAngular(
             additional.push(gridReadyCode);
         }
 
-        let darkModeWithGridRef = getIntegratedDarkModeCode(bindings.exampleName, true, 'grid?.api');
-        const darkModeInitialChartThemes = getIntegratedDarkModeInitialChartThemesCode(bindings.exampleName, imports);
-        const angularImportIdx = imports.findIndex((i) => i.includes('Component'));
-        if (darkModeWithGridRef) {
-            darkModeWithGridRef = darkModeWithGridRef.replace(
-                DARK_INTEGRATED_START,
-                `${DARK_INTEGRATED_START} 
-                        @ViewChild(AgGridAngular)
-                        set agGrid(grid){
-                            `
-            );
-            darkModeWithGridRef = darkModeWithGridRef.replace(DARK_INTEGRATED_END, `} ${DARK_INTEGRATED_END}`);
-
-            if (!imports[angularImportIdx].includes('ViewChild')) {
-                imports[angularImportIdx] = imports[angularImportIdx].replace('Component', 'Component, ViewChild');
-            }
-        }
-
         const eventAttributes = bindings.eventHandlers
             .filter((event) => event.name !== 'onGridReady')
             .map(toOutput)
@@ -280,7 +258,7 @@ export function vanillaToAngular(
 
         let generatedOutput = `
 ${imports.join('\n')}
-${exampleConfig.licenseKey ? "// enter your license key here to suppress console message and watermark\nLicenseManager.setLicenseKey('');\n" : ''}${darkModeInitialChartThemes ? darkModeInitialChartThemes + '\n' : ''}
+${exampleConfig.licenseKey ? "// enter your license key here to suppress console message and watermark\nLicenseManager.setLicenseKey('');\n" : ''}
 ${typeDeclares?.length > 0 ? '\n' + typeDeclares.join('\n') : ''}${interfaces?.length > 0 ? '\n' + interfaces.join('\n') : ''}
 
 @Component({
@@ -303,7 +281,6 @@ ${
         : ''
 }
     ${componentBody}
-    ${darkModeWithGridRef ?? ''}
 }
 
 ${bindings.classes.join('\n')}

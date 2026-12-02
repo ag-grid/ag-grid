@@ -1,4 +1,3 @@
-/** PROVIDED EXAMPLE DARK INTEGRATED **/
 import { AgChartsEnterpriseModule } from 'ag-charts-enterprise';
 import { createApp, defineComponent, ref, watch } from 'vue';
 

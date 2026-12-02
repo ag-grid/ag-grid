@@ -114,7 +114,6 @@ const GridExample = () => {
                 worker.postMessage('start');
                 workerRef.current = worker;
             }
-            /** PROVIDED EXAMPLE DARK INTEGRATED **/
         },
         [handleWorkerMessage]
     );

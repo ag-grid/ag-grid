@@ -32,11 +32,11 @@ test.agExample(import.meta, () => {
         await expect(page.locator('.ag-chart-settings-mini-charts-container')).toBeVisible();
     });
 
-    test.describe('chart themes follow the colour scheme the example was loaded with', () => {
+    test.describe('the chart theme follows the colour scheme the example was loaded with', () => {
         test.describe('dark', () => {
             test.use({ loadPageOptions: { agThemeMode: 'dark-blue' } });
 
-            test.eachFramework('chart themes are dark, matching the grid', async ({ page }) => {
+            test.eachFramework('chart theme is dark, matching the grid', async ({ page }) => {
                 await ensureGridReady(page);
                 await waitForGridContent(page);
                 await expect(page.locator('.ag-chart-tabbed-menu')).toBeVisible();
@@ -45,18 +45,16 @@ test.agExample(import.meta, () => {
                 expect(await page.evaluate(() => document.documentElement.dataset.colorScheme)).toBe('dark');
 
                 const api = await gridApiHandle(page);
-                const themes = await api.evaluate((api) => api.getGridOption('chartThemes'));
+                const models = await api.evaluate((api) => api.getChartModels());
 
-                expect(themes).toBeTruthy();
-                expect(themes).not.toHaveLength(0);
-                expect(themes!.filter((theme) => !theme.endsWith('-dark'))).toEqual([]);
+                expect(models?.[0].chartThemeName).toBe('ag-default-dark');
             });
         });
 
         test.describe('light', () => {
             test.use({ loadPageOptions: { agThemeMode: 'light' } });
 
-            test.eachFramework('chart themes stay light', async ({ page }) => {
+            test.eachFramework('chart theme stays light', async ({ page }) => {
                 await ensureGridReady(page);
                 await waitForGridContent(page);
                 await expect(page.locator('.ag-chart-tabbed-menu')).toBeVisible();
@@ -64,10 +62,9 @@ test.agExample(import.meta, () => {
                 expect(await page.evaluate(() => document.documentElement.dataset.agThemeMode)).toBe('light');
 
                 const api = await gridApiHandle(page);
-                const themes = await api.evaluate((api) => api.getGridOption('chartThemes'));
+                const models = await api.evaluate((api) => api.getChartModels());
 
-                expect(themes).toBeTruthy();
-                expect(themes!.filter((theme) => theme.endsWith('-dark'))).toEqual([]);
+                expect(models?.[0].chartThemeName).toBe('ag-default');
             });
         });
     });

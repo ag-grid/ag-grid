@@ -75,7 +75,6 @@ export class AppComponent {
             .subscribe((data: any[]) => {
                 this.rowData.set(data);
             });
-        /** PROVIDED EXAMPLE DARK INTEGRATED **/
     }
 
     updateChart(chartRef: ChartRef | undefined) {

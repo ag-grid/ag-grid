@@ -135,9 +135,6 @@ const applyExampleStyleChanges = (document: Document, darkMode: boolean | undefi
         root.dataset.agThemeMode = exampleDarkMode ? 'dark-blue' : 'light';
     }
     injectStylesheet(document);
-
-    // dispatch 'color-scheme-change' event for Integrated Charts to update dark mode theme
-    document.dispatchEvent(new CustomEvent('color-scheme-change', { detail: { darkMode: exampleDarkMode } }));
 };
 
 const injectStylesheet = (document: Document) => {
