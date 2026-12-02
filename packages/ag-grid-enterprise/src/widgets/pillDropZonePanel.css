@@ -48,6 +48,7 @@
 }
 
 :where(.ag-column-drop-cell) .ag-column-indicator-name {
+    flex-grow: 0;
     margin: 0;
 }
 

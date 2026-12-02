@@ -115,6 +115,11 @@
     white-space: nowrap;
 }
 
+/* Sized to its text so the trailing icon follows it, and truncates so the icons always show. */
+:where(.ag-column-select-column) .ag-column-indicator-name {
+    flex-grow: 0;
+}
+
 .ag-column-select-checkbox {
     display: flex;
 }

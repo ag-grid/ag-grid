@@ -5,12 +5,6 @@
     min-width: 0;
 }
 
-/* The name truncates so the indicator icons always show. */
-.ag-column-indicator-name {
-    flex: 0 1 auto;
-    min-width: 0;
-}
-
 :where(.ag-column-indicator-label) .ag-calculated-column-icon {
     margin-inline-end: calc(var(--ag-spacing) / 4);
 }
