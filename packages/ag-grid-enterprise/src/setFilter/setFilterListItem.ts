@@ -219,6 +219,8 @@ export class SetFilterListItem<V> extends Component<SetFilterListItemEvent> {
 
         this.eCheckbox
             .setLabelEllipsis(true)
+            // A flat option carries the name, so the label is not read again; the checkbox stays named by it.
+            .setLabelAriaHidden(!this.isTree)
             .setValue(this.isSelected, true)
             .setDisabled(!!this.params.readOnly)
             .getInputElement()
@@ -388,8 +390,15 @@ export class SetFilterListItem<V> extends Component<SetFilterListItemEvent> {
             _setAriaLabel(ariaEl, null);
             _setAriaDescribedBy(ariaEl);
         } else {
-            _setAriaLabel(ariaEl, isMissing ? this.getMissingAriaLabel() : null);
+            this.refreshFlatAriaLabel();
         }
+    }
+
+    /** Named explicitly, as browsers differ on naming an option from content through its labelled checkbox. */
+    private refreshFlatAriaLabel(): void {
+        const content = this.labelContent;
+        const textLabel = typeof content === 'string' && content !== '' ? content : null;
+        _setAriaLabel(this.getAriaElement(), this.isMissing ? this.getMissingAriaLabel() : textLabel);
     }
 
     /** The configured label replaces `ariaNotInCurrentData`, so the name holds the text shown. */
@@ -625,6 +634,9 @@ export class SetFilterListItem<V> extends Component<SetFilterListItemEvent> {
     private setCheckboxLabel(content: HTMLElement | string): void {
         this.labelContent = content;
         this.refreshCheckboxLabel();
+        if (!this.isTree) {
+            this.refreshFlatAriaLabel();
+        }
     }
 
     private refreshCheckboxLabel(): void {
