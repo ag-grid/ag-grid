@@ -7,6 +7,7 @@
     justify-content: center;
     border: dashed var(--ag-border-width);
     border-color: var(--ag-border-color);
+    color: var(--ag-column-drop-vertical-empty-message-text-color);
     margin: calc(var(--ag-spacing) * 1.5) calc(var(--ag-spacing) * 2);
-    padding: calc(var(--ag-spacing) * 2);
+    padding: calc(var(--ag-spacing) * 2) var(--ag-spacing);
 }

@@ -15,6 +15,9 @@ export const columnDropStyleBordered = /*#__PURE__*/ makeColumnDropStyleBordered
 const makeColumnDropStylePlainTreeShakeable = () => {
     return createPart({
         feature: 'columnDropStyle',
+        params: {
+            columnDropVerticalEmptyMessageTextColor: { ref: 'subtleTextColor' },
+        },
         css: columnDropStylePlainCSS,
     });
 };

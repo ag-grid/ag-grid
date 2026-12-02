@@ -159,6 +159,16 @@ export interface CoreParams extends SharedThemeParams {
     columnDropCellBorder: BorderValue;
 
     /**
+     * Text color of the message shown in an empty horizontal column drop component, e.g. "Drag here to set row groups" in the Row Group Panel
+     */
+    columnDropHorizontalEmptyMessageTextColor: ColorValue;
+
+    /**
+     * Text color of the message shown in an empty vertical column drop component, e.g. "Drag here to set row groups" in the Columns Tool Panel
+     */
+    columnDropVerticalEmptyMessageTextColor: ColorValue;
+
+    /**
      * Background color of the cells in a column when hovering over that column in the grid. This is not visible unless enabled with the `columnHoverHighlight` grid option. Inside a cell selection it is overlaid on top of `rangeSelectionBackgroundColor`, so use a semi-transparent colour to keep the selection visible. See also `columnHeaderHoverColor`.
      */
     columnHoverColor: ColorValue;
@@ -1163,6 +1173,8 @@ export const coreDefaults: Readonly<Omit<CoreParams, keyof SharedThemeParams>> =
     columnDropCellBorder: {
         color: foregroundMix(0.13),
     },
+    columnDropHorizontalEmptyMessageTextColor: { ref: 'textColor' },
+    columnDropVerticalEmptyMessageTextColor: { ref: 'textColor' },
     selectCellBackgroundColor: foregroundMix(0.07),
     selectCellBorder: {
         color: foregroundMix(0.13),

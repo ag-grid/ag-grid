@@ -133,6 +133,8 @@ const opalColorParams = () =>
     ({
         borderColor: opalSeparatorColorSecondary,
         columnDropCellBackgroundColor: backgroundColor,
+        columnDropHorizontalEmptyMessageTextColor: { ref: 'subtleTextColor' },
+        columnDropVerticalEmptyMessageTextColor: { ref: 'subtleTextColor' },
         tabBarBackgroundColor: foregroundMix(0.025),
         menuBackgroundColor: { ref: 'chromeBackgroundColor' },
         chromeBackgroundColor: foregroundBackgroundMix(0.025),

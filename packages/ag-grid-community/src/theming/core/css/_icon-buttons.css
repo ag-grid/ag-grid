@@ -14,7 +14,8 @@
 .ag-filter-toolpanel-expand,
 .ag-panel-title-bar-button-icon,
 .ag-chart-menu-icon,
-.ag-column-drop-cell-menu-button {
+.ag-column-drop-cell-menu-button,
+.ag-column-drop-cell-button {
     color: var(--ag-icon-button-color);
     border-radius: var(--ag-icon-button-border-radius);
     background-color: var(--ag-icon-button-background-color);
@@ -38,6 +39,7 @@
 .ag-panel-title-bar-button-icon:hover,
 .ag-chart-menu-icon:hover,
 .ag-column-drop-cell-menu-button:hover,
+.ag-column-drop-cell-button:hover,
 .ag-has-menu-open {
     background-color: var(--ag-icon-button-hover-background-color);
     box-shadow: 0 0 0 var(--ag-icon-button-background-spread) var(--ag-icon-button-hover-background-color);

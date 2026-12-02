@@ -492,7 +492,9 @@
         "columnDropCellBackgroundColor": {},
         "columnDropCellTextColor": {},
         "columnDropCellBorder": {},
-        "columnDropCellDragHandleColor": {}
+        "columnDropCellDragHandleColor": {},
+        "columnDropHorizontalEmptyMessageTextColor": {},
+        "columnDropVerticalEmptyMessageTextColor": {}
     },
     "statusBar": {
         "meta": {
