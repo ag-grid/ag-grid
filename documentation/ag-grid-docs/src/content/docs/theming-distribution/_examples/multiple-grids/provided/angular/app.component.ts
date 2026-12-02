@@ -6,8 +6,8 @@ import {
     AllCommunityModule,
     ModuleRegistry,
     enableDevValidations,
-    themeAlpine,
-    themeBalham,
+    themeMaterial,
+    themeOpal,
     themeQuartz,
 } from 'ag-grid-community';
 
@@ -28,7 +28,7 @@ ModuleRegistry.registerModules([AllCommunityModule]);
         <div style="height: 100%; display: flex; flex-direction: column">
             <div style="display: flex; gap: 16px">
                 <p style="flex: 1 1 0%">Quartz theme:</p>
-                <p style="flex: 1 1 0%">Alpine theme:</p>
+                <p style="flex: 1 1 0%">Material theme:</p>
             </div>
             <div style="flex: 1 1 0%; display: flex; gap: 16px">
                 <div style="flex: 1 1 0%">
@@ -51,8 +51,8 @@ ModuleRegistry.registerModules([AllCommunityModule]);
                 </div>
             </div>
             <div style="display: flex; gap: 16px">
-                <p style="flex: 1 1 0%">Balham theme (green header):</p>
-                <p style="flex: 1 1 0%">Balham theme (red header):</p>
+                <p style="flex: 1 1 0%">Opal theme (green header):</p>
+                <p style="flex: 1 1 0%">Opal theme (red header):</p>
             </div>
             <div style="flex: 1 1 0%; display: flex; gap: 16px">
                 <div style="flex: 1 1 0%" class="green-header">
@@ -79,8 +79,8 @@ ModuleRegistry.registerModules([AllCommunityModule]);
 })
 export class AppComponent {
     theme1 = themeQuartz;
-    theme2 = themeAlpine;
-    theme3 = themeBalham;
+    theme2 = themeMaterial;
+    theme3 = themeOpal;
 
     columnDefs: ColDef[] = [{ field: 'make' }, { field: 'model' }, { field: 'price' }];
 

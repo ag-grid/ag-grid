@@ -93,6 +93,7 @@ This does not reproduce the exact previous appearance. Focus and built-in contro
 
 - Dropdowns distinguish the selected value, keyboard-focused option and hovered option. Moving the pointer no longer moves keyboard focus; arrow keys continue from the keyboard-focused option. Only committed selections are marked with `aria-selected`. The selected background stays visible while focus moves.
 - The focus ring in select and rich select dropdowns, Set Filter lists and Columns Tool Panel lists uses the new `listItemFocusShadow` theme parameter (`--ag-list-item-focus-shadow` for legacy themes). Quartz and Material use a 2px ring; Alpine and Balham inherit `focusShadow`. See [Styling Widgets](./theming-widgets/).
+- Select dropdowns and the Rich Select Cell Editor show a tick on selected items. To change it, set the `selectSelected` and `richSelectSelected` [icons](./custom-icons/), or its colour with the `listItemSelectedIconColor` theme parameter. In the Rich Select, the tick is added after the content of a custom cell renderer.
 - {% kbd "␣ Space" /%} now selects, toggles and expands when released rather than when pressed, as native checkboxes and buttons do, so holding it no longer repeats the action. Tests that simulate {% kbd "␣ Space" /%} with only a `keydown` event must also dispatch `keyup`.
 
 ### Validation

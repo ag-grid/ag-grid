@@ -18,8 +18,8 @@ ModuleRegistry.registerModules([AllEnterpriseModule]);
 
 const themes: Record<string, Theme> = {
     quartz: themeQuartz,
-    material: themeMaterial,
     opal: themeOpal,
+    material: themeMaterial,
 };
 const theme = themeQuartz;
 

@@ -1,6 +1,6 @@
-export type IconTheme = 'quartz' | 'balham' | 'material' | 'alpine' | 'opal';
+export type IconTheme = 'quartz' | 'opal' | 'material' | 'alpine' | 'balham';
 
-export const ICON_THEMES: IconTheme[] = ['quartz', 'balham', 'material', 'alpine', 'opal'];
+export const ICON_THEMES: IconTheme[] = ['quartz', 'opal', 'material', 'alpine', 'balham'];
 
 export const ICON_NAMES = [
     'aggregation',
