@@ -121,6 +121,33 @@ describe('Excel export header layout', () => {
         expect(tableXml.querySelector('table')?.getAttribute('ref')).toBe(`A${headerRow}:B${headerRow + 1}`);
     });
 
+    test('columnGroup.getDisplayName() resolves the group name inside processGroupHeaderCallback', async () => {
+        const api = gridsManager.createGrid('excel-grouped-header-display-name', {
+            columnDefs: [
+                {
+                    headerName: 'Athlete Details',
+                    children: [{ field: 'athlete' }, { field: 'country' }],
+                },
+                {
+                    groupId: 'scores',
+                    headerValueGetter: () => 'Scores Group',
+                    children: [{ field: 'age' }],
+                },
+            ],
+            rowData: [],
+        });
+
+        api.exportDataAsExcel({
+            processGroupHeaderCallback: ({ columnGroup }) => `[${columnGroup.getDisplayName('header')}]`,
+        });
+        const workbook = XLSX.read(new Uint8Array(await (await objectUrls.pullBlob()).arrayBuffer()), {
+            type: 'array',
+        });
+        const rows = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { header: 1 });
+
+        expect(rows[0]).toEqual(['[Athlete Details]', undefined, '[Scores Group]']);
+    });
+
     test('merges default spanning headers vertically and retains suppressed padding', async () => {
         const exportHeaderMerges = async (id: string, suppressSpanHeaderHeight: boolean): Promise<string[]> => {
             const api = gridsManager.createGrid(id, {

@@ -34,7 +34,7 @@ export class ColumnGroupService extends BeanStub implements NamedBean {
 
     /** Build one pinned section's displayed group tree from already-sorted `columns`.
      *  @param buildToken Stamp reused/created groups for `prune` to drop stale tail entries.
-     *  @param isStandaloneStructure Build detached output (e.g. exports) without reuse, bean registration, or parent wiring. */
+     *  @param isStandaloneStructure Build detached output (e.g. exports) without reuse, bean registration, or parent wiring; beans are still wired. */
     public createGroups(
         columns: AgColumn[],
         idCreator: GroupInstanceIdCreator,
@@ -110,6 +110,9 @@ export class ColumnGroupService extends BeanStub implements NamedBean {
                                 runParent.displayInstances = instances;
                             }
                             instances[instanceId] = newGroup;
+                        } else {
+                            // Detached export groups reach user callbacks, so wire beans without registering them.
+                            newGroup.preWireBeans(this.beans);
                         }
                     }
                     let groupChildren = newGroup.children;
