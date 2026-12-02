@@ -15,6 +15,7 @@ export const AG_GRID_LOCALE_FA_IR = {
     tooltipNextPage: 'رفتن به صفحه بعدی',
     tooltipLastPage: 'رفتن به صفحه آخر',
     tooltipColumnMenu: 'باز کردن منوی ستون',
+    tooltipOpenMenu: 'باز کردن منو',
     tooltipFindPreviousMatch: 'رفتن به تطابق قبلی',
     tooltipFindNextMatch: 'رفتن به تطابق بعدی',
     tooltipFilter: 'باز کردن فیلتر',

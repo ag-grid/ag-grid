@@ -15,6 +15,7 @@ export const AG_GRID_LOCALE_UR_PK = {
     tooltipNextPage: 'اگلے صفحے پر جائیں',
     tooltipLastPage: 'آخری صفحے پر جائیں',
     tooltipColumnMenu: 'کالم کا مینو کھولیں',
+    tooltipOpenMenu: 'مینو کھولیں',
     tooltipFindPreviousMatch: 'پچھلی مطابقت پر جائیں',
     tooltipFindNextMatch: 'اگلی مطابقت پر جائیں',
     tooltipFilter: 'فلٹر کھولیں',

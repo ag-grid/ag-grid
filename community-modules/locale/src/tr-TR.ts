@@ -15,6 +15,7 @@ export const AG_GRID_LOCALE_TR_TR = {
     tooltipNextPage: 'Sonraki sayfaya git',
     tooltipLastPage: 'Son sayfaya git',
     tooltipColumnMenu: 'Sütun menüsünü aç',
+    tooltipOpenMenu: 'Menüyü aç',
     tooltipFindPreviousMatch: 'Önceki eşleşmeye git',
     tooltipFindNextMatch: 'Sonraki eşleşmeye git',
     tooltipFilter: 'Filtreyi aç',

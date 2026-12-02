@@ -15,6 +15,7 @@ export const AG_GRID_LOCALE_ZH_TW = {
     tooltipNextPage: '前往下一頁',
     tooltipLastPage: '前往最後一頁',
     tooltipColumnMenu: '開啟欄選單',
+    tooltipOpenMenu: '開啟選單',
     tooltipFindPreviousMatch: '前往上一個相符項目',
     tooltipFindNextMatch: '前往下一個相符項目',
     tooltipFilter: '開啟篩選器',

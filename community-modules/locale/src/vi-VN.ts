@@ -15,6 +15,7 @@ export const AG_GRID_LOCALE_VI_VN = {
     tooltipNextPage: 'Đi đến trang tiếp theo',
     tooltipLastPage: 'Đi đến trang cuối',
     tooltipColumnMenu: 'Mở menu cột',
+    tooltipOpenMenu: 'Mở menu',
     tooltipFindPreviousMatch: 'Đi đến kết quả khớp trước',
     tooltipFindNextMatch: 'Đi đến kết quả khớp tiếp theo',
     tooltipFilter: 'Mở bộ lọc',

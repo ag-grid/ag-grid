@@ -15,6 +15,7 @@ export const AG_GRID_LOCALE_BG_BG = {
     tooltipNextPage: 'Отидете на следващата страница',
     tooltipLastPage: 'Отидете на последната страница',
     tooltipColumnMenu: 'Отворете менюто на колоната',
+    tooltipOpenMenu: 'Отворете менюто',
     tooltipFindPreviousMatch: 'Отидете на предишното съвпадение',
     tooltipFindNextMatch: 'Отидете на следващото съвпадение',
     tooltipFilter: 'Отворете филтъра',

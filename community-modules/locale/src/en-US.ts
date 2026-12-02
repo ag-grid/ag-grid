@@ -5,6 +5,7 @@ export const AG_GRID_LOCALE_EN_US = {
     tooltipNextPage: 'Go to next page',
     tooltipLastPage: 'Go to last page',
     tooltipColumnMenu: 'Open column menu',
+    tooltipOpenMenu: 'Open menu',
     tooltipFindPreviousMatch: 'Go to previous match',
     tooltipFindNextMatch: 'Go to next match',
     tooltipFilter: 'Open filter',

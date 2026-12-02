@@ -15,6 +15,7 @@ export const AG_GRID_LOCALE_JA_JP = {
     tooltipNextPage: '次のページへ移動',
     tooltipLastPage: '最後のページへ移動',
     tooltipColumnMenu: '列メニューを開く',
+    tooltipOpenMenu: 'メニューを開く',
     tooltipFindPreviousMatch: '前の一致へ移動',
     tooltipFindNextMatch: '次の一致へ移動',
     tooltipFilter: 'フィルターを開く',

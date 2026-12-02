@@ -15,6 +15,7 @@ export const AG_GRID_LOCALE_NB_NO = {
     tooltipNextPage: 'Gå til neste side',
     tooltipLastPage: 'Gå til siste side',
     tooltipColumnMenu: 'Åpne kolonnemeny',
+    tooltipOpenMenu: 'Åpne meny',
     tooltipFindPreviousMatch: 'Gå til forrige treff',
     tooltipFindNextMatch: 'Gå til neste treff',
     tooltipFilter: 'Åpne filter',

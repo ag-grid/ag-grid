@@ -15,6 +15,7 @@ export const AG_GRID_LOCALE_RO_RO = {
     tooltipNextPage: 'Mergi la pagina următoare',
     tooltipLastPage: 'Mergi la ultima pagină',
     tooltipColumnMenu: 'Deschide meniul coloanei',
+    tooltipOpenMenu: 'Deschide meniul',
     tooltipFindPreviousMatch: 'Mergi la potrivirea anterioară',
     tooltipFindNextMatch: 'Mergi la potrivirea următoare',
     tooltipFilter: 'Deschide filtrul',

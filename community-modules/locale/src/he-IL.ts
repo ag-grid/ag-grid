@@ -15,6 +15,7 @@ export const AG_GRID_LOCALE_HE_IL = {
     tooltipNextPage: 'עבור לעמוד הבא',
     tooltipLastPage: 'עבור לעמוד האחרון',
     tooltipColumnMenu: 'פתח את תפריט העמודה',
+    tooltipOpenMenu: 'פתח תפריט',
     tooltipFindPreviousMatch: 'עבור להתאמה הקודמת',
     tooltipFindNextMatch: 'עבור להתאמה הבאה',
     tooltipFilter: 'פתח מסנן',

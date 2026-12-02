@@ -15,6 +15,7 @@ export const AG_GRID_LOCALE_KO_KR = {
     tooltipNextPage: '다음 페이지로 이동',
     tooltipLastPage: '마지막 페이지로 이동',
     tooltipColumnMenu: '열 메뉴 열기',
+    tooltipOpenMenu: '메뉴 열기',
     tooltipFindPreviousMatch: '이전 일치 항목으로 이동',
     tooltipFindNextMatch: '다음 일치 항목으로 이동',
     tooltipFilter: '필터 열기',

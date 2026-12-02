@@ -15,6 +15,7 @@ export const AG_GRID_LOCALE_AR_EG = {
     tooltipNextPage: 'الانتقال إلى الصفحة التالية',
     tooltipLastPage: 'الانتقال إلى الصفحة الأخيرة',
     tooltipColumnMenu: 'فتح قائمة العمود',
+    tooltipOpenMenu: 'فتح القائمة',
     tooltipFindPreviousMatch: 'الانتقال إلى المطابقة السابقة',
     tooltipFindNextMatch: 'الانتقال إلى المطابقة التالية',
     tooltipFilter: 'فتح الفلتر',

@@ -15,6 +15,7 @@ export const AG_GRID_LOCALE_SV_SE = {
     tooltipNextPage: 'Gå till nästa sida',
     tooltipLastPage: 'Gå till sista sidan',
     tooltipColumnMenu: 'Öppna kolumnmenyn',
+    tooltipOpenMenu: 'Öppna menyn',
     tooltipFindPreviousMatch: 'Gå till föregående träff',
     tooltipFindNextMatch: 'Gå till nästa träff',
     tooltipFilter: 'Öppna filter',

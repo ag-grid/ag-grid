@@ -15,6 +15,7 @@ export const AG_GRID_LOCALE_SR_RS = {
     tooltipNextPage: 'Иди на следећу страну',
     tooltipLastPage: 'Иди на последњу страну',
     tooltipColumnMenu: 'Отвори мени колоне',
+    tooltipOpenMenu: 'Отвори мени',
     tooltipFindPreviousMatch: 'Иди на претходно подударање',
     tooltipFindNextMatch: 'Иди на следеће подударање',
     tooltipFilter: 'Отвори филтер',

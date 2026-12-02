@@ -114,7 +114,7 @@ export class AgTooltipFeature<
         const hidden =
             (this.ctrl.control || this.ctrl.getTextElement) && this.ctrl.shouldDisplayTooltip?.(tooltip) === false;
         // An empty title also prevents a nested source from inheriting an ancestor's tooltip.
-        this.setBrowserTooltip(hidden ? '' : tooltip.value, !!this.ctrl.getTextElement);
+        this.setBrowserTooltip(hidden ? '' : tooltip.value, hidden || !!this.ctrl.getTextElement);
     }
 
     /**

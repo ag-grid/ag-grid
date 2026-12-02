@@ -15,6 +15,7 @@ export const AG_GRID_LOCALE_ET_EE = {
     tooltipNextPage: 'Mine järgmisele lehele',
     tooltipLastPage: 'Mine viimasele lehele',
     tooltipColumnMenu: 'Ava veeru menüü',
+    tooltipOpenMenu: 'Ava menüü',
     tooltipFindPreviousMatch: 'Mine eelmise vaste juurde',
     tooltipFindNextMatch: 'Mine järgmise vaste juurde',
     tooltipFilter: 'Ava filter',
