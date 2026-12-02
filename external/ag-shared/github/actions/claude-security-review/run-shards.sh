@@ -104,12 +104,35 @@ fi
 CONTEXT=$(jq -r '.context // ""' "$SHARDS_FILE")
 
 READ_ONLY_TOOLS=Read,Grep,Glob
+# The read tools can open any path, not only the checkout. Deny the places that hold secrets or other
+# reviews' data, in case reviewed code carries a prompt injection: process environments (the API key),
+# home directory dotfiles, system directories, and this run's prompts, findings and known issues.
+# Read rules apply to Grep and Glob too. Paths are absolute, written with a leading // as the rules need.
+DENIED_READS=(
+    'Read(//proc/**)'
+    'Read(//sys/**)'
+    'Read(//etc/**)'
+    'Read(//root/**)'
+    'Read(//var/**)'
+    'Read(//run/**)'
+    'Read(//tmp/**)'
+    'Read(~/.*)'
+    'Read(~/.*/**)'
+    "Read(/${OUT_DIR}/**)"
+    "Read(/${CLAUDE_HOME}/**)"
+)
+if [ -n "${RUNNER_TEMP:-}" ]
+then
+    DENIED_READS+=("Read(/${RUNNER_TEMP}/**)")
+fi
+DENIED_READS_LIST=$(IFS=,; echo "${DENIED_READS[*]}")
 CLAUDE_ARGS=(
     -p
     --bare
     --model "$MODEL"
     --tools "$READ_ONLY_TOOLS"
     --allowedTools "$READ_ONLY_TOOLS"
+    --disallowedTools "$DENIED_READS_LIST"
     --permission-mode dontAsk
     --strict-mcp-config
     --no-session-persistence

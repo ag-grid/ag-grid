@@ -15,7 +15,8 @@ import { createHash } from 'node:crypto';
 
 export const WONT_DO_LABEL = 'wont do';
 export const SEVERITIES = ['critical', 'high', 'medium', 'low'];
-const METADATA_PATTERN = /<!-- security-finding (\{.*?\}) -->/s;
+const METADATA_PATTERN = /<!-- security-finding (\{.*?\}) -->/gs;
+const METADATA_FIELDS = ['fingerprint', 'repo', 'file', 'category', 'symbol'];
 
 export const normaliseFile = (file) => String(file ?? '').replace(/^\.?\//, '');
 
@@ -33,13 +34,18 @@ export function fingerprintOf(repo, { file, category, symbol }) {
 
 export const metadataComment = (metadata) => `<!-- security-finding ${JSON.stringify(metadata)} -->`;
 
+// The marker this action writes is always last in the body, so a marker quoted earlier in the
+// finding text (or added in an edit) is ignored. Only the known string fields are taken.
 export function parseMetadata(body) {
-    const match = METADATA_PATTERN.exec(body ?? '');
+    const match = [...String(body ?? '').matchAll(METADATA_PATTERN)].pop();
     if (!match) {
         return undefined;
     }
     try {
-        return JSON.parse(match[1]);
+        const parsed = JSON.parse(match[1]);
+        return Object.fromEntries(
+            METADATA_FIELDS.filter((key) => typeof parsed[key] === 'string').map((key) => [key, parsed[key]])
+        );
     } catch {
         return undefined;
     }
@@ -123,7 +129,9 @@ export function toKnownIssue(issue) {
         return undefined;
     }
     const labels = issue.labels.map((label) => (typeof label === 'string' ? label : label.name));
+    // The issue's own fields come last, so metadata can never override them
     return {
+        ...metadata,
         number: issue.number,
         url: issue.html_url,
         title: issue.title,
@@ -132,6 +140,5 @@ export function toKnownIssue(issue) {
         wontDo: labels.includes(WONT_DO_LABEL),
         labels,
         severity: SEVERITIES.find((s) => labels.includes(`severity:${s}`)) ?? null,
-        ...metadata,
     };
 }

@@ -48,13 +48,26 @@ const readJson = (file, fallback) =>
     existsSync(join(OUT_DIR, file)) ? JSON.parse(readFileSync(join(OUT_DIR, file), 'utf8')) : fallback;
 const asList = (value) =>
     (Array.isArray(value) ? value : [value]).map((item) => String(item ?? '').trim()).filter(Boolean);
-// Findings text goes into issues, where an @name would notify that person
-// Code spans don't notify, so they are left as written (e.g. `actions/foo@main`)
-const quiet = (text) =>
+// Claude's text goes into issue bodies as Markdown, and reviewed code may carry a prompt injection.
+// Outside code spans: @names would notify people, and images or raw HTML (an <img>, a comment
+// forging the tracking marker) would render, so a crafted URL could carry data out when someone
+// opens the issue. Code spans render literally, so they are left as written (e.g. `actions/foo@main`).
+const safe = (text) =>
     String(text ?? '')
-        .split(/(`[^`]*`)/)
-        .map((part) => (part.startsWith('`') ? part : part.replace(/@(?=[A-Za-z0-9])/g, '@\u200b')))
+        .split(/(`[^`\n]*`)/)
+        .map((part) =>
+            part.startsWith('`') && part.endsWith('`') && part.length > 1
+                ? part
+                : part
+                      .replace(/@(?=[A-Za-z0-9])/g, '@\u200b')
+                      .replace(/!\[/g, '!\\[')
+                      .replace(/</g, '&lt;')
+                      .replace(/>/g, '&gt;')
+                      .replace(/`/g, "'")
+        )
         .join('');
+// A repository path: no Markdown, HTML or backticks, and no way out of the checkout
+const isSafePath = (file) => /^[A-Za-z0-9_@+.\/-]+$/.test(file) && !file.split('/').includes('..');
 
 const plan = readJson('plan.json', { reviews: [] });
 const known = readJson('known-issues.json', undefined);
@@ -84,7 +97,16 @@ for (const issue of [...known].sort((a, b) => a.number - b.number)) {
 }
 const issueByNumber = new Map(known.map((k) => [k.number, k]));
 
-const changes = { created: [], reopened: [], closed: [], updated: 0, suppressed: 0, stillOpen: 0, skippedClosing: 0 };
+const changes = {
+    created: [],
+    reopened: [],
+    closed: [],
+    updated: 0,
+    suppressed: 0,
+    stillOpen: 0,
+    skippedClosing: 0,
+    invalid: 0,
+};
 let errors = 0;
 
 async function attempt(description, action) {
@@ -117,17 +139,17 @@ function issueBody(f) {
     const fileUrl = `https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_SHA}/${encodeURI(file)}#L${f.line}`;
     return [
         `**Severity:** ${f.severity} · **Confidence:** ${f.confidence} · **Category:** ${f.category}`,
-        `**Location:** [${file}:${f.line}](${fileUrl}) in \`${quiet(f.symbol).replace(/`/g, '')}\``,
+        `**Location:** [${file}:${f.line}](${fileUrl}) in \`${String(f.symbol ?? '').replace(/[`\r\n]/g, '')}\``,
         `**Found by:** [security review run](${RUN_URL}) at ${commitLink}, shard \`${f.shard}\``,
         '',
         '### What',
-        quiet(f.description),
+        safe(f.description),
         '',
         '### Exploit',
-        ...asList(f.exploit_scenario).map((step, i) => `${i + 1}. ${quiet(step)}`),
+        ...asList(f.exploit_scenario).map((step, i) => `${i + 1}. ${safe(step)}`),
         '',
         '### Fix',
-        ...asList(f.recommendation).map((change) => `- ${quiet(change)}`),
+        ...asList(f.recommendation).map((change) => `- ${safe(change)}`),
         '',
         '---',
         `Close this issue when it is fixed; later reviews also close it once the code no longer has the vulnerability. To accept the risk instead, add the \`${WONT_DO_LABEL}\` label: reviews will then never report this finding again for this file and \`symbol\`.`,
@@ -159,6 +181,10 @@ for (const name of completed) {
             continue;
         }
         const f = { ...raw, file: normaliseFile(raw.file), shard: review?.shard ?? name };
+        if (!isSafePath(f.file) || !existsSync(f.file)) {
+            changes.invalid++;
+            continue;
+        }
         f.fingerprint = fingerprintOf(repoName, f);
         if (seen.has(f.fingerprint)) {
             continue;
@@ -201,7 +227,11 @@ for (const name of completed) {
         }
         await attempt('open an issue for a new finding', async () => {
             const issue = await client.createIssue({
-                title: `[${repoName}] ${quiet(String(f.title ?? '').trim()).slice(0, 200)}`,
+                // Titles render only code spans, so only mentions need neutralising
+                title: `[${repoName}] ${String(f.title ?? '')
+                    .trim()
+                    .replace(/@(?=[A-Za-z0-9])/g, '@\u200b')
+                    .slice(0, 200)}`,
                 body: issueBody(f),
                 labels: issueLabels(f),
             });
@@ -251,14 +281,20 @@ for (const name of completed) {
         await close(
             issue,
             'fixed',
-            `The [security review](${RUN_URL}) at ${commitLink} found this fixed, so it has been closed: ${quiet(verdict.reason)}`
+            `The [security review](${RUN_URL}) at ${commitLink} found this fixed, so it has been closed: ${safe(verdict.reason)}`
         );
     }
 }
 
 // 6: open issues on files that no longer exist
 for (const issue of known) {
-    if (issue.state === 'open' && !issue.wontDo && !closedNumbers.has(issue.number) && !existsSync(issue.file)) {
+    if (
+        issue.state === 'open' &&
+        !issue.wontDo &&
+        !closedNumbers.has(issue.number) &&
+        isSafePath(issue.file) &&
+        !existsSync(issue.file)
+    ) {
         closedNumbers.add(issue.number);
         await close(issue, 'deleted', `\`${issue.file}\` no longer exists at ${commitLink}, so this has been closed.`);
     }
@@ -268,7 +304,8 @@ writeFileSync(join(OUT_DIR, 'changes.json'), JSON.stringify(changes));
 console.log(
     `Findings repo: ${changes.created.length} opened, ${changes.reopened.length} reopened, ${changes.closed.length} closed, ` +
         `${changes.stillOpen} still open, ${changes.suppressed} suppressed by "${WONT_DO_LABEL}"` +
-        (changes.skippedClosing ? `, ${changes.skippedClosing} closes/reopens skipped off ${DEFAULT_BRANCH}` : '')
+        (changes.skippedClosing ? `, ${changes.skippedClosing} closes/reopens skipped off ${DEFAULT_BRANCH}` : '') +
+        (changes.invalid ? `, ${changes.invalid} findings dropped for a file path that is not a file in the repo` : '')
 );
 if (errors > 0) {
     console.log(`::error::${errors} findings repo updates failed`);
