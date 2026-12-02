@@ -108,6 +108,7 @@ const issueByNumber = new Map(known.map((k) => [k.number, k]));
 
 const changes = {
     created: [],
+    added: [],
     reopened: [],
     closed: [],
     updated: 0,
@@ -180,6 +181,38 @@ const issueLabels = (f, existing = []) => [
     `shard:${f.shard}`,
 ];
 
+// A second vulnerability of the same category in the same function shares the fingerprint, and so
+// the issue: one issue per function and category, which is also what "wont do" accepts. Its details
+// are added to that issue as a comment rather than dropped.
+const issueThisRun = new Map();
+async function addInstance(f) {
+    const issue = issueThisRun.get(f.fingerprint);
+    if (!issue) {
+        return;
+    }
+    if (issue.wontDo) {
+        changes.suppressed++;
+        return;
+    }
+    await attempt(`add a finding to #${issue.number}`, async () => {
+        await client.comment(
+            issue.number,
+            [
+                `Another ${f.category} finding in the same function, from the [security review](${RUN_URL}) at ${commitLink}: \`${f.file}:${f.line}\`, ${f.severity} severity.`,
+                '',
+                `**${safe(f.title)}**`,
+                '',
+                safe(f.description),
+                '',
+                ...asList(f.exploit_scenario).map((step, i) => `${i + 1}. ${safe(step)}`),
+                '',
+                ...asList(f.recommendation).map((change) => `- ${safe(change)}`),
+            ].join('\n')
+        );
+        changes.added.push({ ...f, number: issue.number, url: issue.url });
+    });
+}
+
 // 1-4: findings
 const seen = new Set();
 for (const name of withFindings) {
@@ -199,11 +232,15 @@ for (const name of withFindings) {
         }
         f.fingerprint = fingerprintOf(repoName, f);
         if (seen.has(f.fingerprint)) {
+            await addInstance(f);
             continue;
         }
         seen.add(f.fingerprint);
 
         const existing = issueFor.get(f.fingerprint);
+        if (existing) {
+            issueThisRun.set(f.fingerprint, existing);
+        }
         if (existing?.wontDo) {
             changes.suppressed++;
             continue;
@@ -248,6 +285,7 @@ for (const name of withFindings) {
                 labels: issueLabels(f),
             });
             changes.created.push({ ...f, number: issue.number, url: issue.html_url });
+            issueThisRun.set(f.fingerprint, { number: issue.number, url: issue.html_url, wontDo: false });
         });
     }
 }

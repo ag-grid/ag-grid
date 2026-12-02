@@ -140,6 +140,7 @@ const reportable = changes
     ? [
           ...changes.created.map((f) => ({ ...f, change: 'new' })),
           ...changes.reopened.map((f) => ({ ...f, change: 'reopened' })),
+          ...(changes.added ?? []).map((f) => ({ ...f, change: 'added' })),
           ...findings.filter(untracked).map((f) => ({ ...f, change: 'untracked' })),
       ]
           .filter(atOrAbove)
@@ -223,7 +224,7 @@ const section = (text) => ({ type: 'section', text: { type: 'mrkdwn', text } });
 // Each finding is a header, a context line and one section per part, so it reads at a glance
 function findingBlocks(f, file, fileUrl) {
     // Headers are plain text, so backticks would show literally
-    const marker = { reopened: 'Reopened: ', untracked: 'Not tracked: ' }[f.change] ?? '';
+    const marker = { reopened: 'Reopened: ', untracked: 'Not tracked: ', added: 'Added to an issue: ' }[f.change] ?? '';
     const title = `${SEVERITY_EMOJI[f.severity]} ${marker}${String(f.title ?? '').replace(/`/g, '')}`;
     return [
         {
