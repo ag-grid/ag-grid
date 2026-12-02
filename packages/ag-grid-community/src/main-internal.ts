@@ -172,11 +172,7 @@ export type { FilterValueService, FilterValueSource } from './filter/filterValue
 export { _getFilterValueSource } from './filter/filterValueService';
 export { FilterWrapperComp } from './filter/filterWrapperComp';
 export { _getDefaultFloatingFilterType } from './filter/floating/floatingFilterMapper';
-export {
-    _clearFloatingFilterModel,
-    _getFloatingFilterAriaLabel,
-    _openFilterOnReadOnlyInputClick,
-} from './filter/floating/floatingFilterUtils';
+export { _getFloatingFilterAriaLabel } from './filter/floating/floatingFilterUtils';
 export { _addFloatingFilterValueTooltip } from './filter/floating/provided/floatingFilterValueTooltip';
 export { _isUseApplyButton } from './filter/provided/providedFilterUtils';
 export {
@@ -381,7 +377,7 @@ export type { IShowValuesAsService, ShowValuesAsMenuOverrides } from './interfac
 export type { ISideBar, ISideBarService } from './interfaces/iSideBar';
 export type { SortOption } from './interfaces/iSortOption';
 export { _getColumnStringComparator } from './sort/accentedSort';
-export { _resolveSortComparator, _resolveSortOptions } from './sort/sortOptionUtils';
+export { _isUserSortComparator, _resolveSortComparator, _resolveSortOptions } from './sort/sortOptionUtils';
 export type { IAutoCompleteComponentParams } from './interfaces/iAutoComplete';
 export type { IToolbarComp, IToolbarService } from './interfaces/iToolbar';
 export type { IStickyRowFeature, IStickyRowService } from './interfaces/iStickyRows';

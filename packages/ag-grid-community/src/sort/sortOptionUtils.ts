@@ -11,18 +11,21 @@ import { _getColumnStringComparator } from './accentedSort';
 /** The grid's own data type comparators (`bigint`, `object`), which, unlike a user `comparator`, keep `sortMissingValues`. */
 const builtInComparators = new WeakSet<SortComparatorFn>();
 
-/**
- * Marks a comparator the grid sets from a cell data type, so `sortMissingValues` still applies with it.
- * @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time.
- */
+/** Marks a comparator the grid sets from a cell data type, so `sortMissingValues` still applies with it. */
 export const _markBuiltInSortComparator = (comparator: SortComparatorFn): SortComparatorFn => {
     builtInComparators.add(comparator);
     return comparator;
 };
 
-/** `sortMissingValues` has no effect when a user `comparator` orders the rows. */
+/**
+ * Whether the comparator is the user's own, so `sortMissingValues` has no effect with it.
+ * @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time.
+ */
+export const _isUserSortComparator = (comparator: SortComparatorFn | undefined): boolean =>
+    !!comparator && !builtInComparators.has(comparator);
+
 const missingValuesFor = (missingValues: number, comparator: SortComparatorFn | undefined): number =>
-    comparator && !builtInComparators.has(comparator) ? 0 : missingValues;
+    _isUserSortComparator(comparator) ? 0 : missingValues;
 
 /**
  * Pick the comparator for the sort type: a bare function applies to all types; a dict selects by type.
