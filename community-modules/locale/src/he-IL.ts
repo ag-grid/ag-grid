@@ -818,6 +818,7 @@ export const AG_GRID_LOCALE_HE_IL = {
     ariaRowSelectAll: 'לחץ על Space כדי להחליף את בחירת כל השורות',
     ariaRowToggleSelection: 'לחץ על Space כדי להחליף את בחירת השורה',
     ariaRowSelect: 'לחץ על SPACE כדי לבחור שורה זו',
+    ariaRowSelectOnly: 'לחץ על SPACE כדי לבחור רק שורה זו',
     ariaRowSelectionDisabled: 'בחירת שורות מושבתת עבור שורה זו',
     ariaSearch: 'חיפוש',
     ariaFindActiveMatch: 'התאמה ${match} מתוך ${total}, ${column}, שורה ${row}',

@@ -837,6 +837,7 @@ export const AG_GRID_LOCALE_RU_RU = {
     ariaRowSelectAll: 'Нажмите Пробел, чтобы переключить выбор всех строк',
     ariaRowToggleSelection: 'Нажмите Пробел, чтобы переключить выбор строки',
     ariaRowSelect: 'Нажмите ПРОБЕЛ, чтобы выбрать эту строку',
+    ariaRowSelectOnly: 'Нажмите ПРОБЕЛ, чтобы выбрать только эту строку',
     ariaRowSelectionDisabled: 'Выбор строки отключён для этой строки',
     ariaSearch: 'Поиск',
     ariaFindActiveMatch: 'Совпадение ${match} из ${total}, ${column}, строка ${row}',

@@ -85,6 +85,7 @@ export class ServerSideSelectionService extends BaseSelectionService implements 
             rowNode,
             event.shiftKey,
             event.metaKey || event.ctrlKey,
+            event.detail > 1,
             source,
             column
         );

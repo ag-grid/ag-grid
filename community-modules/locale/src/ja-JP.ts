@@ -819,6 +819,7 @@ export const AG_GRID_LOCALE_JA_JP = {
     ariaRowSelectAll: 'すべての行の選択を切り替えるにはSPACEを押してください',
     ariaRowToggleSelection: '行の選択を切り替えるにはSPACEを押してください',
     ariaRowSelect: 'この行を選択するにはSPACEを押してください',
+    ariaRowSelectOnly: 'この行のみを選択するにはSPACEを押してください',
     ariaRowSelectionDisabled: 'この行の選択は無効です',
     ariaSearch: '検索',
     ariaFindActiveMatch: '全${total}件中${match}件目、${column}、${row}行目',

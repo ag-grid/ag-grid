@@ -826,6 +826,7 @@ export const AG_GRID_LOCALE_IT_IT = {
     ariaRowSelectAll: 'Premi SPAZIO per attivare/disattivare la selezione di tutte le righe',
     ariaRowToggleSelection: 'Premi SPAZIO per attivare/disattivare la selezione della riga',
     ariaRowSelect: 'Premi SPAZIO per selezionare questa riga',
+    ariaRowSelectOnly: 'Premi SPAZIO per selezionare solo questa riga',
     ariaRowSelectionDisabled: 'La selezione della riga è disabilitata per questa riga',
     ariaSearch: 'Cerca',
     ariaFindActiveMatch: 'Corrispondenza ${match} di ${total}, ${column}, riga ${row}',

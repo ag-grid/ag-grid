@@ -818,6 +818,7 @@ export const AG_GRID_LOCALE_AR_EG = {
     ariaRowSelectAll: 'اضغط Space لتبديل تحديد كل الصفوف',
     ariaRowToggleSelection: 'اضغط Space لتبديل تحديد الصف',
     ariaRowSelect: 'اضغط SPACE لتحديد هذا الصف',
+    ariaRowSelectOnly: 'اضغط SPACE لتحديد هذا الصف فقط',
     ariaRowSelectionDisabled: 'تحديد الصف معطل لهذا الصف',
     ariaSearch: 'بحث',
     ariaFindActiveMatch: 'التطابق ${match} من ${total}، ${column}، الصف ${row}',

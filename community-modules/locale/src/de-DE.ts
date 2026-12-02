@@ -826,6 +826,7 @@ export const AG_GRID_LOCALE_DE_DE = {
     ariaRowSelectAll: 'Drücken Sie LEERTASTE, um die Auswahl aller Zeilen umzuschalten',
     ariaRowToggleSelection: 'Drücken Sie LEERTASTE, um die Zeilenauswahl umzuschalten',
     ariaRowSelect: 'Drücken Sie LEERTASTE, um diese Zeile auszuwählen',
+    ariaRowSelectOnly: 'Drücken Sie LEERTASTE, um nur diese Zeile auszuwählen',
     ariaRowSelectionDisabled: 'Zeilenauswahl ist für diese Zeile deaktiviert',
     ariaSearch: 'Suche',
     ariaFindActiveMatch: 'Treffer ${match} von ${total}, ${column}, Zeile ${row}',
