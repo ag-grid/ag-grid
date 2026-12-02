@@ -6,6 +6,7 @@ import {
     FilterDom,
     FloatingFilterHarness,
     GridRows,
+    LEGACY_FILTER_WARNING_IDS,
     TestGridsManager,
     asyncSetTimeout,
     installFilterLayoutMock,
@@ -14,10 +15,17 @@ import {
 } from 'ag-test-utils';
 import type { MockInstance } from 'vitest';
 
-import type { ColDef, GridApi, SuppressHeaderKeyboardEventParams } from 'ag-grid-community';
+import type {
+    ColDef,
+    GridApi,
+    IDoesFilterPassParams,
+    IFilterComp,
+    SuppressHeaderKeyboardEventParams,
+} from 'ag-grid-community';
 import {
     BigIntFilterModule,
     ClientSideRowModelModule,
+    CustomFilterModule,
     DateFilterModule,
     LocaleModule,
     NumberFilterModule,
@@ -868,7 +876,7 @@ describe.each([false, true])('Read-only floating filter inputs (enableFilterHand
         expect(api.getColumnFilterModel('country')).toEqual(model);
     });
 
-    test('inside a multi filter, the clear button removes only that child filter', async () => {
+    test('inside a multi filter, clearing the shown child from the keyboard shows the other child, focused', async () => {
         const api = await gridsManager.createGridAndWait('grid1', {
             enableFilterHandlers,
             columnDefs: [
@@ -892,6 +900,126 @@ describe.each([false, true])('Read-only floating filter inputs (enableFilterHand
         await asyncSetTimeout(0);
         const floating = FloatingFilterHarness.get(api, 'country');
         expect(floating.input().value).toBe('(1) Italy');
+        const user = userEvent.setup();
+
+        floating.input().focus();
+        await user.tab();
+        await user.keyboard('{Enter}');
+
+        await waitFor(() =>
+            expect(api.getColumnFilterModel('country')).toEqual({
+                filterType: 'multi',
+                filterModels: [{ filterType: 'text', type: 'contains', filter: 'a' }, null],
+            })
+        );
+        await waitFor(() => expect(floating.inputs().map((input) => input.value)).toEqual(['a']));
+        expect(api.getDisplayedRowCount()).toBe(2);
+        expect(document.activeElement).toBe(floating.input());
+    });
+
+    test('inside a multi filter, a child emptied by typing stays shown while another child is active', async () => {
+        const api = await gridsManager.createGridAndWait('grid1', {
+            enableFilterHandlers,
+            columnDefs: [
+                {
+                    field: 'country',
+                    floatingFilter: true,
+                    filter: 'agMultiColumnFilter',
+                    filterParams: {
+                        filters: [
+                            { filter: 'agSetColumnFilter' },
+                            { filter: 'agTextColumnFilter', filterParams: { debounceMs: 0 } },
+                        ],
+                    },
+                },
+            ],
+            rowData: readOnlyRowData,
+        });
+        await api.setColumnFilterModel('country', {
+            filterType: 'multi',
+            filterModels: [
+                { filterType: 'set', values: ['Italy'] },
+                { filterType: 'text', type: 'contains', filter: 'a' },
+            ],
+        });
+        api.onFilterChanged();
+        await asyncSetTimeout(0);
+        const floating = FloatingFilterHarness.get(api, 'country');
+        const input = floating.input();
+        expect(input.value).toBe('a');
+        input.focus();
+
+        typeInto(input, '');
+
+        await waitFor(() =>
+            expect(api.getColumnFilterModel('country')).toEqual({
+                filterType: 'multi',
+                filterModels: [{ filterType: 'set', values: ['Italy'] }, null],
+            })
+        );
+        expect(floating.inputs()).toEqual([input]);
+        expect(document.activeElement).toBe(input);
+    });
+});
+
+describe('Read-only floating filter of a legacy custom child in a multi filter', () => {
+    const gridsManager = new TestGridsManager({
+        modules: [ClientSideRowModelModule, CustomFilterModule, TextFilterModule, MultiFilterModule],
+    });
+
+    beforeAll(() => {
+        setupAgTestIds();
+        installFilterLayoutMock();
+    });
+    afterAll(() => uninstallFilterLayoutMock());
+    beforeEach(() => {
+        enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: LEGACY_FILTER_WARNING_IDS });
+    });
+    afterEach(() => gridsManager.reset());
+
+    class CountryFilter implements IFilterComp {
+        private model: string | null = null;
+        public init(): void {}
+        public getGui(): HTMLElement {
+            return document.createElement('div');
+        }
+        public isFilterActive(): boolean {
+            return this.model != null;
+        }
+        public doesFilterPass(params: IDoesFilterPassParams): boolean {
+            return params.data.country === this.model;
+        }
+        public getModel(): string | null {
+            return this.model;
+        }
+        public setModel(model: string | null): void {
+            this.model = model;
+        }
+        public getModelAsString(model: string | null): string {
+            return `is ${model}`;
+        }
+    }
+
+    test('clearing the shown child shows the other child', async () => {
+        const api = await gridsManager.createGridAndWait('grid1', {
+            columnDefs: [
+                {
+                    field: 'country',
+                    floatingFilter: true,
+                    filter: 'agMultiColumnFilter',
+                    filterParams: { filters: [{ filter: 'agTextColumnFilter' }, { filter: CountryFilter }] },
+                },
+            ],
+            rowData: readOnlyRowData,
+        });
+        await api.setColumnFilterModel('country', {
+            filterType: 'multi',
+            filterModels: [{ filterType: 'text', type: 'contains', filter: 'a' }, 'Italy'],
+        });
+        api.onFilterChanged();
+        await asyncSetTimeout(0);
+        const floating = FloatingFilterHarness.get(api, 'country');
+        expect(floating.input().value).toBe('is Italy');
 
         floating.clearButton()!.click();
 
@@ -901,6 +1029,7 @@ describe.each([false, true])('Read-only floating filter inputs (enableFilterHand
                 filterModels: [{ filterType: 'text', type: 'contains', filter: 'a' }, null],
             })
         );
+        await waitFor(() => expect(floating.inputs().map((input) => input.value)).toEqual(['a']));
         expect(api.getDisplayedRowCount()).toBe(2);
     });
 });
