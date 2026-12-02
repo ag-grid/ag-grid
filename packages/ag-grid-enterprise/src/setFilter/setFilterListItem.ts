@@ -5,7 +5,6 @@ import {
     _setAriaChecked,
     _setAriaDescribedBy,
     _setAriaExpanded,
-    _setAriaHidden,
     _setAriaLabel,
     _setAriaLabelledBy,
     _setAriaLevel,
@@ -220,6 +219,8 @@ export class SetFilterListItem<V> extends Component<SetFilterListItemEvent> {
 
         this.eCheckbox
             .setLabelEllipsis(true)
+            // A flat option carries the name, so the label is not read again; the checkbox stays named by it.
+            .setLabelAriaHidden(!this.isTree)
             .setValue(this.isSelected, true)
             .setDisabled(!!this.params.readOnly)
             .getInputElement()
@@ -633,6 +634,9 @@ export class SetFilterListItem<V> extends Component<SetFilterListItemEvent> {
     private setCheckboxLabel(content: HTMLElement | string): void {
         this.labelContent = content;
         this.refreshCheckboxLabel();
+        if (!this.isTree) {
+            this.refreshFlatAriaLabel();
+        }
     }
 
     private refreshCheckboxLabel(): void {
@@ -642,7 +646,7 @@ export class SetFilterListItem<V> extends Component<SetFilterListItemEvent> {
         }
         const missingLabel = this.getMissingLabel();
         if (!missingLabel) {
-            this.applyCheckboxLabel(content);
+            this.eCheckbox.setLabel(content);
             return;
         }
         // Only the value is truncated, so a long one never hides the label.
@@ -654,16 +658,7 @@ export class SetFilterListItem<V> extends Component<SetFilterListItemEvent> {
             ' ',
             _createElement({ tag: 'span', cls: 'ag-set-filter-item-missing-label', children: missingLabel })
         );
-        this.applyCheckboxLabel(eLabel);
-    }
-
-    private applyCheckboxLabel(label: HTMLElement | string): void {
-        this.eCheckbox.setLabel(label);
-        if (!this.isTree) {
-            // The checkbox stays named by the label through aria-labelledby; setLabel resets aria-hidden.
-            _setAriaHidden(this.eCheckbox.getGui().querySelector('.ag-label')!, true);
-            this.refreshFlatAriaLabel();
-        }
+        this.eCheckbox.setLabel(eLabel);
     }
 
     public override destroy(): void {
