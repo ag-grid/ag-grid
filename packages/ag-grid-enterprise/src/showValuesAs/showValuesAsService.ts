@@ -293,7 +293,6 @@ export class ShowValuesAsService extends BeanStub implements NamedBean, IShowVal
     }
 
     public readonly indicatorIcon: ColumnIndicatorIcon = {
-        position: 'after',
         iconName: 'showValuesAs',
         cls: 'ag-show-values-as-icon',
         tooltipLocation: 'showValuesAsIndicator',

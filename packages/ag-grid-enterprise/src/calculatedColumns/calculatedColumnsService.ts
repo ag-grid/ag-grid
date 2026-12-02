@@ -183,7 +183,6 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
     public readonly beanName = 'calculatedColsSvc' as const;
 
     public readonly indicatorIcon: ColumnIndicatorIcon = {
-        position: 'before',
         iconName: 'calculatedColumnsHeader',
         cls: 'ag-calculated-column-icon',
         tooltipLocation: 'calculatedColumnIndicator',

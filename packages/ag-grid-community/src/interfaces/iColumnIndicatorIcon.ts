@@ -5,8 +5,6 @@ import type { IconName } from '../utils/icon';
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export interface ColumnIndicatorIcon {
-    /** Whether the icon sits before or after the column name. */
-    position: 'before' | 'after';
     iconName: IconName;
     cls: string;
     tooltipLocation: TooltipLocation;

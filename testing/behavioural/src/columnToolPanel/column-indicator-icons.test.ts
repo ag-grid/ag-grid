@@ -202,7 +202,7 @@ describe('column indicator icons in the Columns Tool Panel and chips', () => {
         expect(api.getColumn('country')!.isVisible()).toBe(true);
     });
 
-    test('ƒx follows a colDef change on the same list item', async () => {
+    test('ƒx follows a colDef change on the same column', async () => {
         const api = createGrid([{ field: 'country' }, { colId: 'profit', headerName: 'Profit', field: 'gold' }]);
 
         let item!: HTMLElement;

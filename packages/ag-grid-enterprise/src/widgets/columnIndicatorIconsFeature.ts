@@ -1,10 +1,9 @@
 import type { AgColumn, ColumnIndicatorIcon } from 'ag-grid-community';
 import { BeanStub, _createElement, _createIconNoSpan, _setupColumnIndicatorIcon } from 'ag-grid-community';
 
-/** Wraps a column's name, outside the header, with the indicator icons that modules supply for it. */
+/** Wraps a column's name, outside the header, with the ƒx icon before it and the Show Values As icon after it. */
 export class ColumnIndicatorIconsFeature extends BeanStub {
     public readonly eWrapper: HTMLElement = _createElement({ tag: 'span', cls: 'ag-column-indicator-label' });
-    private readonly eText: HTMLElement = _createElement({ tag: 'span', cls: 'ag-column-indicator-text' });
 
     constructor(
         private readonly column: AgColumn,
@@ -14,41 +13,32 @@ export class ColumnIndicatorIconsFeature extends BeanStub {
     }
 
     public postConstruct(): void {
-        const { eWrapper, eText, eName } = this;
+        const { eWrapper, eName } = this;
         eName.replaceWith(eWrapper);
         eName.classList.add('ag-column-indicator-name');
-        eText.appendChild(eName);
-        eWrapper.appendChild(eText);
+        eWrapper.appendChild(eName);
 
         const { calculatedColsSvc, showValuesAsSvc } = this.beans;
-        for (const icon of [calculatedColsSvc?.indicatorIcon, showValuesAsSvc?.indicatorIcon]) {
-            if (icon) {
-                this.addIcon(icon);
-            }
+        if (calculatedColsSvc && this.column.isCalculatedCol) {
+            eName.before(this.createIcon(calculatedColsSvc.indicatorIcon));
+        }
+        if (showValuesAsSvc) {
+            eName.after(this.createIcon(showValuesAsSvc.indicatorIcon));
         }
     }
 
-    private addIcon(icon: ColumnIndicatorIcon): void {
-        const eText = this.eText;
-        const eIcon = this.createIcon(icon);
-        if (icon.position === 'after') {
-            eText.appendChild(eIcon);
-        } else {
-            eText.before(eIcon);
-        }
-        _setupColumnIndicatorIcon(this, this.beans, this.column, icon, eIcon);
-    }
-
-    private createIcon({ iconName, cls }: ColumnIndicatorIcon): HTMLElement {
+    private createIcon(icon: ColumnIndicatorIcon): HTMLElement {
+        const { beans, column } = this;
         const eIcon = _createElement({
             tag: 'span',
-            cls,
+            cls: icon.cls,
             attrs: { 'aria-hidden': 'true' },
         });
-        const eIconContent = _createIconNoSpan(iconName, this.beans, this.column);
+        const eIconContent = _createIconNoSpan(icon.iconName, beans, column);
         if (eIconContent) {
             eIcon.appendChild(eIconContent);
         }
+        _setupColumnIndicatorIcon(this, beans, column, icon, eIcon);
         return eIcon;
     }
 }

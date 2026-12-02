@@ -5,19 +5,10 @@
     min-width: 0;
 }
 
-/* One line tall, so a trailing icon that does not fit wraps out of view before the name truncates. */
-.ag-column-indicator-text {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    min-width: 0;
-    height: max(1lh, var(--ag-icon-size));
-    overflow: hidden;
-}
-
+/* The name truncates so the indicator icons always show. */
 .ag-column-indicator-name {
-    flex-grow: 0;
-    max-width: 100%;
+    flex: 0 1 auto;
+    min-width: 0;
 }
 
 :where(.ag-column-indicator-label) .ag-calculated-column-icon {
