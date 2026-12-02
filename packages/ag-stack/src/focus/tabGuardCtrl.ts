@@ -376,13 +376,13 @@ export class AgTabGuardCtrl<
     }
 
     public forceFocusOutOfContainer(up: boolean = false): void {
-        // avoid multiple calls to `forceFocusOutOfContainer`
-        if (this.forcingFocusOut) {
+        if (this.forcingFocusOut && this.isTabGuard(_getActiveDomElement(this.beans) as HTMLElement)) {
             return;
         }
 
         const tabGuardToFocus = up ? this.eTopGuard : this.eBottomGuard;
 
+        this.forcingFocusOut = false;
         this.activateTabGuards();
         this.skipTabGuardFocus = true;
         this.forcingFocusOut = true;
@@ -391,6 +391,9 @@ export class AgTabGuardCtrl<
         tabGuardToFocus.focus();
 
         window.setTimeout(() => {
+            if (this.destroyed) {
+                return;
+            }
             this.forcingFocusOut = false;
             this.activateTabGuards();
         });
