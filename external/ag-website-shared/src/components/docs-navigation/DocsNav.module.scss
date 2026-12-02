@@ -280,6 +280,7 @@
 // inlining it put well over 100KB of identical markup into every docs page.
 .enterpriseIcon {
     display: inline-block;
+    vertical-align: middle;
     background-color: var(--color-enterprise-icon);
     mask: url('../../images/inline-svgs/enterprise.svg') center / contain no-repeat;
 }
