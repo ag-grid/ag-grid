@@ -109,6 +109,12 @@ The pills in the Row Groups, Values and Column Labels sections of the [Columns T
 - Press {% kbd "⇧ Shift" /%} + the same arrow keys to move the pill within its section.
 - When the menu is open, press {% kbd "⎋ Esc" /%} to close it and the focus will return to the pill.
 
+## Tool Panel Resizing
+
+Use {% kbd "⇥ Tab" /%} or {% kbd "⇧ Shift" /%}+{% kbd "⇥ Tab" /%} to focus the border of an open [Tool Panel](./side-bar/#resizing-tool-panels). Press {% kbd "←" /%} or {% kbd "→" /%} to move the border in that direction by 10 pixels, stopping at the panel's width limits. The arrow directions are the same in right-to-left layouts.
+
+The border highlights when focused. Tab order follows its position on screen: before the panel when the Side Bar is on the right, and after the panel, before the grid, when it is on the left.
+
 ## Example
 
 The example below has grouped headers, headers and floating filters to demonstrate the features mentioned above:
@@ -151,7 +157,7 @@ Note the following:
 
 ## Tabbing into the Grid
 
-In applications where the grid is embedded into a larger page, by default, when tabbing into the grid, the first column header will be focused.
+In applications where the grid is embedded into a larger page, by default, when tabbing into the grid, the first column header will be focused. A Side Bar displayed to the left of the grid is reached before the grid headers.
 
 You could override this behaviour to focus the first grid cell, if that is a preferred scenario using a combination of DOM event listeners and Grid API calls shown in the following code snippet:
 

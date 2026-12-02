@@ -2032,12 +2032,15 @@
     // */
     .ag-side-bar {
         display: flex;
-        flex-direction: row-reverse;
+        flex-direction: row;
     }
 
     .ag-side-bar-left {
         order: -1;
-        flex-direction: row;
+    }
+
+    .ag-rtl .ag-side-bar {
+        flex-direction: row-reverse;
     }
 
     .ag-side-button-button {

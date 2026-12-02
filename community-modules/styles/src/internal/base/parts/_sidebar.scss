@@ -5,6 +5,41 @@
         position: relative;
     }
 
+    .ag-tool-panel-horizontal-resize {
+        outline: none;
+
+        &:is(:hover, :focus-visible)::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 7px;
+            pointer-events: none;
+            background-color: var(--ag-foreground-color);
+
+            @media (forced-colors: active) {
+                background-color: Highlight;
+                forced-color-adjust: none;
+            }
+        }
+    }
+
+    .ag-side-bar-left .ag-tool-panel-horizontal-resize::after {
+        @include ag.unthemed-rtl(
+            (
+                right: 3px,
+            )
+        );
+    }
+
+    .ag-side-bar-right .ag-tool-panel-horizontal-resize::after {
+        @include ag.unthemed-rtl(
+            (
+                left: 3px,
+            )
+        );
+    }
+
     .ag-tool-panel-wrapper {
         width: var(--ag-horizontal-size, var(--ag-side-bar-panel-width));
         background-color: var(--ag-control-panel-background-color);
@@ -36,6 +71,24 @@
 
     :where(.ag-tool-panel-external) .ag-tool-panel-wrapper {
         flex-grow: 1;
+        max-width: var(--ag-horizontal-size, none);
+        position: relative;
+    }
+
+    :where(.ag-tool-panel-external) .ag-tool-panel-horizontal-resize-left {
+        left: 0;
+    }
+
+    :where(.ag-tool-panel-external) .ag-tool-panel-horizontal-resize-right {
+        right: 0;
+    }
+
+    :where(.ag-tool-panel-external) .ag-tool-panel-horizontal-resize-left::after {
+        left: 0;
+    }
+
+    :where(.ag-tool-panel-external) .ag-tool-panel-horizontal-resize-right::after {
+        right: 0;
     }
 
     .ag-side-buttons {
