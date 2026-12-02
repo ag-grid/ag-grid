@@ -1008,6 +1008,7 @@ export const AG_GRID_LOCALE_UR_PK = {
     calculatedColumnTitle: 'عنوان',
     calculatedColumnType: 'قسم',
     calculatedColumnExpression: 'اظہار',
+    calculatedColumnExpressionTooltip: '${label}: ${expression}',
     calculatedColumnExpressionPlaceholder: 'یہاں لکھیں',
     calculatedColumnExpressionToolsLabel: 'داخل کریں',
     calculatedColumnColumns: 'کالمز',

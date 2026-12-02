@@ -1008,6 +1008,7 @@ export const AG_GRID_LOCALE_KO_KR = {
     calculatedColumnTitle: '제목',
     calculatedColumnType: '유형',
     calculatedColumnExpression: '식',
+    calculatedColumnExpressionTooltip: '${label}: ${expression}',
     calculatedColumnExpressionPlaceholder: '여기에 입력',
     calculatedColumnExpressionToolsLabel: '삽입',
     calculatedColumnColumns: '열',

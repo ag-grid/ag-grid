@@ -25,6 +25,7 @@ import {
 import { _getAggFuncColumnName } from '../../aggregation/aggColumnNameService';
 import type { ColumnToolPanelChildParams } from '../../columnToolPanel/columnToolPanel';
 import { isDeferredMode, refreshDeferredToolPanelUi } from '../../columnToolPanel/toolPanelDeferredUiUtils';
+import { ColumnIndicatorIconsFeature } from '../../widgets/columnIndicatorIconsFeature';
 import { PillDragComp } from '../../widgets/pillDragComp';
 import { isRowGroupColLocked } from '../rowGroupingUtils';
 import type { TDropZone } from './baseDropZonePanel';
@@ -82,6 +83,8 @@ export class DropZoneColumnComp extends PillDragComp<AgColumn> {
         this.displayName = colNames.getDisplayNameForColumn(this.column, 'columnDrop');
 
         super.postConstruct();
+
+        this.createManagedBean(new ColumnIndicatorIconsFeature(this.column, this.eText));
 
         if (this.deferApply) {
             this.eDragHandle.dataset.columnToolPanelDeferred = '';

@@ -1010,6 +1010,7 @@ export const AG_GRID_LOCALE_DA_DK = {
     calculatedColumnTitle: 'Titel',
     calculatedColumnType: 'Type',
     calculatedColumnExpression: 'Udtryk',
+    calculatedColumnExpressionTooltip: '${label}: ${expression}',
     calculatedColumnExpressionPlaceholder: 'Skriv her',
     calculatedColumnExpressionToolsLabel: 'Indsæt',
     calculatedColumnColumns: 'Kolonner',

@@ -1009,6 +1009,7 @@ export const AG_GRID_LOCALE_NB_NO = {
     calculatedColumnTitle: 'Tittel',
     calculatedColumnType: 'Type',
     calculatedColumnExpression: 'Uttrykk',
+    calculatedColumnExpressionTooltip: '${label}: ${expression}',
     calculatedColumnExpressionPlaceholder: 'Skriv her',
     calculatedColumnExpressionToolsLabel: 'Sett inn',
     calculatedColumnColumns: 'Kolonner',

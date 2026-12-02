@@ -1036,6 +1036,7 @@ export const AG_GRID_LOCALE_LT_LT = {
     calculatedColumnTitle: 'Pavadinimas',
     calculatedColumnType: 'Tipas',
     calculatedColumnExpression: 'Išraiška',
+    calculatedColumnExpressionTooltip: '${label}: ${expression}',
     calculatedColumnExpressionPlaceholder: 'Rašykite čia',
     calculatedColumnExpressionToolsLabel: 'Įterpti',
     calculatedColumnColumns: 'Stulpeliai',

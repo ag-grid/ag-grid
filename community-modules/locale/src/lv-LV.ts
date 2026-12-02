@@ -1033,6 +1033,7 @@ export const AG_GRID_LOCALE_LV_LV = {
     calculatedColumnTitle: 'Nosaukums',
     calculatedColumnType: 'Tips',
     calculatedColumnExpression: 'Izteiksme',
+    calculatedColumnExpressionTooltip: '${label}: ${expression}',
     calculatedColumnExpressionPlaceholder: 'Rakstiet šeit',
     calculatedColumnExpressionToolsLabel: 'Ievietot',
     calculatedColumnColumns: 'Kolonnas',

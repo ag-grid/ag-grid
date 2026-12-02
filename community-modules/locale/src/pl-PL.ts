@@ -1012,6 +1012,7 @@ export const AG_GRID_LOCALE_PL_PL = {
     calculatedColumnTitle: 'Tytuł',
     calculatedColumnType: 'Typ',
     calculatedColumnExpression: 'Wyrażenie',
+    calculatedColumnExpressionTooltip: '${label}: ${expression}',
     calculatedColumnExpressionPlaceholder: 'Wpisz tutaj',
     calculatedColumnExpressionToolsLabel: 'Wstaw',
     calculatedColumnColumns: 'Kolumny',

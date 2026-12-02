@@ -8,6 +8,7 @@ import type {
     ColDef,
     ColsStatePass,
     ColumnEventType,
+    ColumnIndicatorIcon,
     ColumnModel,
     ColumnState,
     ColumnStateParams,
@@ -290,6 +291,37 @@ export class ShowValuesAsService extends BeanStub implements NamedBean, IShowVal
         }
         return state;
     }
+
+    public readonly indicatorIcon: ColumnIndicatorIcon = {
+        iconName: 'showValuesAs',
+        cls: 'ag-show-values-as-icon',
+        tooltipLocation: 'showValuesAsIndicator',
+        // Dormant (selected but not applying in this view) flips on grouping/pivot change without a column-state event.
+        addRefreshListeners: (bean, column, refresh) => {
+            bean.addManagedListeners(column, {
+                columnStateUpdated: ({ key }) => {
+                    if (key !== 'showValuesAs') {
+                        return;
+                    }
+                    refresh();
+                },
+                colDefChanged: refresh,
+            });
+            bean.addManagedEventListeners({
+                columnRowGroupChanged: refresh,
+                columnPivotChanged: refresh,
+                columnPivotModeChanged: refresh,
+            });
+        },
+        refresh: (column, eIcon) => {
+            const show = column.showValuesAs != null && !column.showValuesAsDef?.suppressHeaderIndicator;
+            if (show) {
+                eIcon.classList.toggle('ag-show-values-as-dormant', !this.isApplying(column));
+            }
+            return show;
+        },
+        getTooltip: (column) => this.getActiveModeTooltip(column),
+    };
 
     public isApplying(column: AgColumn): boolean {
         const resolved = column.showValuesAs;
@@ -591,7 +623,7 @@ export class ShowValuesAsService extends BeanStub implements NamedBean, IShowVal
             : label;
     }
 
-    public getActiveModeTooltip(column: AgColumn): string | null {
+    private getActiveModeTooltip(column: AgColumn): string | null {
         const resolved = column.showValuesAs;
         return resolved ? this.modeTooltip(resolved.type, resolved) : null;
     }

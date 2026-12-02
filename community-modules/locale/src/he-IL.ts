@@ -1007,6 +1007,7 @@ export const AG_GRID_LOCALE_HE_IL = {
     calculatedColumnTitle: 'כותרת',
     calculatedColumnType: 'סוג',
     calculatedColumnExpression: 'ביטוי',
+    calculatedColumnExpressionTooltip: '${label}: ${expression}',
     calculatedColumnExpressionPlaceholder: 'הקלד כאן',
     calculatedColumnExpressionToolsLabel: 'הוספה',
     calculatedColumnColumns: 'עמודות',

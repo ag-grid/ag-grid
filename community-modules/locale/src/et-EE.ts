@@ -1032,6 +1032,7 @@ export const AG_GRID_LOCALE_ET_EE = {
     calculatedColumnTitle: 'Pealkiri',
     calculatedColumnType: 'Tüüp',
     calculatedColumnExpression: 'Avaldis',
+    calculatedColumnExpressionTooltip: '${label}: ${expression}',
     calculatedColumnExpressionPlaceholder: 'Sisesta siia',
     calculatedColumnExpressionToolsLabel: 'Sisesta',
     calculatedColumnColumns: 'Veerud',

@@ -1032,6 +1032,7 @@ export const AG_GRID_LOCALE_SL_SI = {
     calculatedColumnTitle: 'Naslov',
     calculatedColumnType: 'Tip',
     calculatedColumnExpression: 'Izraz',
+    calculatedColumnExpressionTooltip: '${label}: ${expression}',
     calculatedColumnExpressionPlaceholder: 'Vnesite tukaj',
     calculatedColumnExpressionToolsLabel: 'Vstavi',
     calculatedColumnColumns: 'Stolpci',

@@ -1013,6 +1013,7 @@ export const AG_GRID_LOCALE_FI_FI = {
     calculatedColumnTitle: 'Otsikko',
     calculatedColumnType: 'Tyyppi',
     calculatedColumnExpression: 'Lauseke',
+    calculatedColumnExpressionTooltip: '${label}: ${expression}',
     calculatedColumnExpressionPlaceholder: 'Kirjoita tähän',
     calculatedColumnExpressionToolsLabel: 'Lisää',
     calculatedColumnColumns: 'Sarakkeet',

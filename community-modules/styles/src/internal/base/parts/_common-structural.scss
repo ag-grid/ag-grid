@@ -1943,6 +1943,29 @@
         white-space: nowrap;
     }
 
+    // Clipped sideways only: overflowing icons stay off the chip's menu button and tall custom labels keep their height.
+    .ag-column-indicator-label {
+        display: flex;
+        flex: 1 1 auto;
+        align-items: center;
+        min-width: 0;
+        overflow-x: clip;
+    }
+
+    // The name truncates so the indicator icons always show.
+    .ag-column-indicator-name {
+        flex: 0 1 auto;
+        min-width: 0;
+    }
+
+    :where(.ag-column-indicator-label) .ag-calculated-column-icon {
+        margin-inline-end: calc(var(--ag-grid-size) / 4);
+    }
+
+    :where(.ag-column-indicator-label) .ag-show-values-as-icon {
+        margin-inline-start: calc(var(--ag-grid-size) / 2);
+    }
+
     .ag-column-select-checkbox {
         display: flex;
     }

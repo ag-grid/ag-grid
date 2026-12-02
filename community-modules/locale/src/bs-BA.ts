@@ -1035,6 +1035,7 @@ export const AG_GRID_LOCALE_BS_BA = {
     calculatedColumnTitle: 'Naslov',
     calculatedColumnType: 'Tip',
     calculatedColumnExpression: 'Izraz',
+    calculatedColumnExpressionTooltip: '${label}: ${expression}',
     calculatedColumnExpressionPlaceholder: 'Ukucajte ovdje',
     calculatedColumnExpressionToolsLabel: 'Umetni',
     calculatedColumnColumns: 'Kolone',

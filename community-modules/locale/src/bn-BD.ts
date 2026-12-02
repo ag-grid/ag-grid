@@ -1030,6 +1030,7 @@ export const AG_GRID_LOCALE_BN_BD = {
     calculatedColumnTitle: 'শিরোনাম',
     calculatedColumnType: 'ধরন',
     calculatedColumnExpression: 'এক্সপ্রেশন',
+    calculatedColumnExpressionTooltip: '${label}: ${expression}',
     calculatedColumnExpressionPlaceholder: 'এখানে টাইপ করুন',
     calculatedColumnExpressionToolsLabel: 'সন্নিবেশ করুন',
     calculatedColumnColumns: 'কলাম',

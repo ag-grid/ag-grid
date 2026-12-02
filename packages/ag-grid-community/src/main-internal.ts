@@ -284,6 +284,7 @@ export type {
     HeaderGroupCellCtrl,
     IHeaderGroupCellComp,
 } from './headerRendering/cells/columnGroup/headerGroupCellCtrl';
+export { _setupColumnIndicatorIcon } from './headerRendering/cells/column/columnIndicatorIcon';
 export { _getHeaderClassesFromColDef, _getToolPanelClassesFromColDef } from './headerRendering/cells/cssClassApplier';
 export type { HeaderFilterCellCtrl } from './headerRendering/cells/floatingFilter/headerFilterCellCtrl';
 export type { IHeaderFilterCellComp } from './headerRendering/cells/floatingFilter/iHeaderFilterCellComp';
@@ -322,6 +323,7 @@ export type {
     IRowGroupColsService,
     IValueColsService,
 } from './interfaces/iColsService';
+export type { ColumnIndicatorIcon } from './interfaces/iColumnIndicatorIcon';
 export type { IColumnStateUpdateStrategy } from './interfaces/iColumnStateUpdateStrategy';
 export type { IEventService } from './interfaces/iEventService';
 export type { IExpansionService } from './interfaces/iExpansionService';

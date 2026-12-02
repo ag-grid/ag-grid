@@ -1009,6 +1009,7 @@ export const AG_GRID_LOCALE_FA_IR = {
     calculatedColumnTitle: 'عنوان',
     calculatedColumnType: 'نوع',
     calculatedColumnExpression: 'عبارت',
+    calculatedColumnExpressionTooltip: '${label}: ${expression}',
     calculatedColumnExpressionPlaceholder: 'اینجا بنویسید',
     calculatedColumnExpressionToolsLabel: 'درج',
     calculatedColumnColumns: 'ستون‌ها',

@@ -11,6 +11,7 @@ import type {
 } from '../entities/colDef-showValuesAs';
 import type { ColumnEventType } from '../events';
 import type { ColsStatePass } from './iColsService';
+import type { ColumnIndicatorIcon } from './iColumnIndicatorIcon';
 import type { IRowNode } from './iRowNode';
 import type { MenuItemDef } from './menuItem';
 
@@ -26,6 +27,8 @@ export interface IShowValuesAsService {
     toColState(column: AgColumn): ShowValuesAsStateValue;
     /** Whether the column's mode is currently applying (not dormant in the current view). */
     isApplying(column: AgColumn): boolean;
+    /** The indicator icon shown after the column name. */
+    readonly indicatorIcon: ColumnIndicatorIcon;
     /** Transforms a column's raw value at a node into the value to display, or `null` for a blank cell. Call only when {@link isApplying} is true. */
     transform(column: AgColumn, rowNode: IRowNode, rawValue: any): ShowValuesAsResult | null;
     /** Formats a transformed value with the mode's formatter. `notApplicable` (the mode is selected but dormant in
@@ -48,8 +51,6 @@ export interface IShowValuesAsService {
     ): void;
     /** The active mode's localised label while it is applying (for the header indicator / screen-reader aria); `null` when none or dormant. */
     getActiveModeLabel(column: AgColumn): string | null;
-    /** Tooltip (`"<label>: <description>"`) for the active mode — shared by the column menu and header indicator; `null` when none. */
-    getActiveModeTooltip(column: AgColumn): string | null;
     /** Whether to offer the "Show Values As" column-menu submenu. Off by default; `enableShowValuesAs: true` enables
      *  it (on `defaultColDef` it still requires the column to be a value or numeric column; set directly on a column it
      *  forces any type). `false` hides it. The transform / header indicator are independent of this gate. */

@@ -14,6 +14,7 @@ import { _mergedEqual } from '../../../utils/mergeDeep';
 import { Component } from '../../../widgets/component';
 import { getColumnHeaderMenuAnchor } from '../../headerUtils';
 import { _addPopupToggleButtonListeners } from '../popupToggleButton';
+import { _setupColumnIndicatorIcon } from './columnIndicatorIcon';
 import { HeaderCellMouseListenerFeature } from './headerCellMouseListenerFeature';
 
 /** The default template's indicators as bits, so two headers needing the same template compare equal. */
@@ -121,7 +122,6 @@ export class AgColumnHeader extends Component implements IHeaderComp {
     private isLoadingInnerComponent: boolean = false;
 
     private mouseListener?: HeaderCellMouseListenerFeature;
-    private refreshShowValuesAs?: () => void;
     private innerHeaderComponentClass: unknown;
 
     public getTooltipTextElement(): HTMLElement | undefined {
@@ -161,8 +161,6 @@ export class AgColumnHeader extends Component implements IHeaderComp {
             return false;
         }
         this.setDisplayName(params);
-        // the indicator's own listeners miss a definition changing its Show Values As config
-        this.refreshShowValuesAs?.();
 
         return true;
     }
@@ -426,12 +424,13 @@ export class AgColumnHeader extends Component implements IHeaderComp {
 
     private setupCalculatedColumnIcon(): void {
         const { eCalculatedColumn, params } = this;
-
-        if (!eCalculatedColumn) {
+        const { calculatedColsSvc } = this.beans;
+        if (!eCalculatedColumn || !calculatedColsSvc) {
             return;
         }
-
-        this.addInIcon('calculatedColumnsHeader', eCalculatedColumn, params.column as AgColumn);
+        const column = params.column as AgColumn;
+        this.addInIcon('calculatedColumnsHeader', eCalculatedColumn, column);
+        _setupColumnIndicatorIcon(this, this.beans, column, calculatedColsSvc.indicatorIcon, eCalculatedColumn);
     }
 
     private setupFilterIcon(): void {
@@ -454,26 +453,7 @@ export class AgColumnHeader extends Component implements IHeaderComp {
         }
         const column = params.column as AgColumn;
         this.addInIcon('showValuesAs', eShowValuesAs, column);
-        // Three states: hidden (no active mode), active (applying), dormant (active but not meaningful in the
-        // current view — see ShowValuesAsService.isApplying). Dormancy flips on grouping/pivot change without a
-        // column-state event, so listen for those too.
-        const refresh = () => {
-            const resolved = column.showValuesAs;
-            const show = resolved != null && !column.showValuesAsDef?.suppressHeaderIndicator;
-            _setDisplayed(eShowValuesAs, show, { skipAriaHidden: true });
-            if (show) {
-                eShowValuesAs.classList.toggle('ag-show-values-as-dormant', !showValuesAsSvc.isApplying(column));
-                eShowValuesAs.title = showValuesAsSvc.getActiveModeTooltip(column) ?? '';
-            }
-        };
-        this.refreshShowValuesAs = refresh;
-        this.addManagedListeners(column, { columnStateUpdated: refresh });
-        this.addManagedEventListeners({
-            columnRowGroupChanged: refresh,
-            columnPivotChanged: refresh,
-            columnPivotModeChanged: refresh,
-        });
-        refresh();
+        _setupColumnIndicatorIcon(this, this.beans, column, showValuesAsSvc.indicatorIcon, eShowValuesAs);
     }
 
     private setupFilterButton(): void {

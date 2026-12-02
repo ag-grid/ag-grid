@@ -16,6 +16,14 @@
         margin: 0 var(--ag-grid-size);
     }
 
+    :where(.ag-column-drop-cell) .ag-column-indicator-label {
+        margin: 0 var(--ag-grid-size);
+    }
+
+    :where(.ag-column-drop-cell) .ag-column-indicator-name {
+        margin: 0;
+    }
+
     .ag-column-drop-cell-button {
         min-width: calc(var(--ag-grid-size) * 4);
 
