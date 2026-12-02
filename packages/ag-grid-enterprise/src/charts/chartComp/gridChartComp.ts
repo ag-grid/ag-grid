@@ -126,9 +126,6 @@ export class GridChartComp extends Component {
     /** The base theme of the grid theme's chart theme when `availableChartThemes` was read. */
     private gridChartThemeBase: string | undefined;
 
-    // function to clean up the 'color-scheme-change' event listener
-    private readonly onDestroyColorSchemeChangeListener: () => void;
-
     constructor(params: GridChartParams) {
         super(/* html */ `
             <div style="height: 100%; width: 100%;">
@@ -678,8 +675,6 @@ export class GridChartComp extends Component {
         if (this.chartDialog?.isAlive()) {
             this.destroyBean(this.chartDialog);
         }
-
-        this.onDestroyColorSchemeChangeListener?.();
 
         // if the user is providing containers for the charts, we need to clean up, otherwise the old chart
         // data will still be visible although the chart is no longer bound to the grid
