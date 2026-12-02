@@ -15,6 +15,7 @@ export class PinnedRowSections {
     private element: HTMLElement | undefined;
     private centre: HTMLElement | undefined;
     private initialised = false;
+    private pendingRows: HTMLElement[] | undefined;
 
     constructor(private readonly setupRow: (element: HTMLElement) => void) {}
 
@@ -24,6 +25,7 @@ export class PinnedRowSections {
             row = this.rows[side] = _createElement({ tag: 'div', role: 'presentation' });
             row.id = `${this.id}-${side}`;
             this.copyRowState(row);
+            (this.pendingRows ??= []).push(row);
             if (this.initialised) {
                 this.setupRow(row);
             }
@@ -42,11 +44,19 @@ export class PinnedRowSections {
 
     public setRowElement(element: HTMLElement, centre: HTMLElement): void {
         if (this.element === element && this.centre === centre) {
+            // React can create a side while the source row still reflects the previous commit.
+            if (this.pendingRows) {
+                for (const row of this.pendingRows) {
+                    this.copyRowState(row);
+                }
+                this.pendingRows = undefined;
+            }
             return;
         }
         this.element = element;
         this.centre = centre;
         this.forEachRow((row) => this.copyRowState(row));
+        this.pendingRows = undefined;
     }
 
     private copyRowState(row: HTMLElement): void {

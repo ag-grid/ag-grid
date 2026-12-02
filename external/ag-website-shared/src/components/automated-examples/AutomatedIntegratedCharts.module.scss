@@ -11,6 +11,7 @@ $z-index-splash-contents: 10;
 
 .automatedExampleWrapper {
     position: relative;
+    // Keep the grid's internal layers inside the example and below the scripted mouse.
     z-index: $z-index-grid;
     aspect-ratio: 16 / 9;
     overflow: hidden;
@@ -23,6 +24,7 @@ $z-index-splash-contents: 10;
         top: 51%;
         left: 50%;
         transform: translate(-60px, -48px) scale(1.5);
+        // Paint the loading logo above the grid surface.
         z-index: 1;
     }
 }
@@ -89,6 +91,7 @@ $z-index-splash-contents: 10;
     top: 0;
     left: 0;
     overflow: hidden;
+    // Show the scripted mouse above the grid, including its chart and context menu.
     z-index: $z-index-mouse-mask;
     pointer-events: none;
 

@@ -61,6 +61,8 @@
     position: absolute;
     top: 0;
     width: 5px;
+
+    /* Keep the resize handle above tool panel content so it can receive pointer input. */
     z-index: 1;
     outline: var(--ag-internal-accessible-no-outline, revert);
 }

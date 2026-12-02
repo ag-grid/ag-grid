@@ -31,6 +31,7 @@
         bottom: -1px;
         left: -1px;
         border: 1px solid transparent;
+        // Paint the hover border over neighbouring cards whose borders overlap this one.
         z-index: 1;
         pointer-events: none;
         transition: border-color $transition-default-timing;

@@ -21,7 +21,8 @@
         position: sticky;
         top: 0;
         width: 100%;
-        z-index: 10002; // needed in order to prevent grid z-indexes overlapping on small height
+        // Keep embedded grids below the sticky site header when they scroll underneath it.
+        z-index: 10002;
 
         // In the scrollbar-width sliver where $sticky-at has landed but the hamburger is still
         // shown, a sticky open menu — roughly as tall as the page — could never scroll out of

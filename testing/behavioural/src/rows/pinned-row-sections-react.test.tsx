@@ -1,5 +1,6 @@
 import { act, cleanup, render, waitFor } from '@testing-library/react';
 import React, { StrictMode } from 'react';
+import { flushSync } from 'react-dom';
 
 import type { ColDef, GridApi } from 'ag-grid-community';
 import { AllCommunityModule, getGridElement } from 'ag-grid-community';
@@ -7,6 +8,71 @@ import { AgGridReact } from 'ag-grid-react';
 
 describe('shared pinned row sections (React)', () => {
     afterEach(cleanup);
+
+    test.each([false, true])(
+        'initialises newly pinned sides from the committed row in a batch (suppressRowTransform=%s)',
+        async (suppressRowTransform) => {
+            let api: GridApi | undefined;
+            const rowData = ['a', 'b', 'c'].map((id) => ({ id, left: id, centre: id, right: id }));
+            render(
+                <StrictMode>
+                    <AgGridReact
+                        modules={[AllCommunityModule]}
+                        columnDefs={[{ field: 'left' }, { field: 'centre' }, { field: 'right' }]}
+                        rowData={rowData}
+                        getRowId={({ data }) => data.id}
+                        animateRows={false}
+                        suppressRowTransform={suppressRowTransform}
+                        rowStyle={{ backgroundColor: 'red' }}
+                        onGridReady={(event) => (api = event.api)}
+                    />
+                </StrictMode>
+            );
+            await waitFor(() => expect(api?.getDisplayedRowCount()).toBe(3));
+            const root = getGridElement(api!)!;
+            expect(root.querySelector('.ag-row-pinned-section')).toBeNull();
+            const firstRow = root.querySelector<HTMLElement>('.ag-row[role="row"][row-id="a"]')!;
+            const initialPosition = suppressRowTransform ? firstRow.style.top : firstRow.style.transform;
+
+            act(() => {
+                flushSync(() => {
+                    api!.updateGridOptions({
+                        rowData: [...rowData].reverse(),
+                        rowStyle: { backgroundColor: 'blue' },
+                    });
+                    api!.applyColumnState({
+                        state: [
+                            { colId: 'left', pinned: 'left' },
+                            { colId: 'right', pinned: 'right' },
+                        ],
+                    });
+                });
+            });
+
+            await waitFor(() => {
+                expect(firstRow.getAttribute('row-index')).toBe('2');
+                expect(suppressRowTransform ? firstRow.style.top : firstRow.style.transform).not.toBe(initialPosition);
+                expect(firstRow.style.backgroundColor).toBe('blue');
+                for (const id of ['a', 'b', 'c']) {
+                    const centre = root.querySelector<HTMLElement>(`.ag-row[role="row"][row-id="${id}"]`)!;
+                    const fragments = root.querySelectorAll<HTMLElement>(`.ag-row-pinned-section[row-id="${id}"]`);
+                    expect(fragments).toHaveLength(2);
+                    for (const fragment of fragments) {
+                        expect(fragment.getAttribute('row-index')).toBe(centre.getAttribute('row-index'));
+                        expect(fragment.style.top).toBe(centre.style.top);
+                        expect(fragment.style.transform).toBe(centre.style.transform);
+                        expect(fragment.style.backgroundColor).toBe(centre.style.backgroundColor);
+                        expect(fragment.classList.contains('ag-row-first')).toBe(
+                            centre.classList.contains('ag-row-first')
+                        );
+                        expect(fragment.classList.contains('ag-row-last')).toBe(
+                            centre.classList.contains('ag-row-last')
+                        );
+                    }
+                }
+            });
+        }
+    );
 
     test('keeps ownership and live cells through pinning, row replacement and StrictMode remounts', async () => {
         let api: GridApi | undefined;

@@ -27,6 +27,7 @@
         transform: translateX(-50%);
         width: 120%;
         height: 100%;
+        // Keep the decorative glow at the default level for positioned content.
         z-index: 0;
         pointer-events: none;
         background: radial-gradient(circle at 50% 100%, #0e44917d 0%, var(--color-bg-primary) 50%);

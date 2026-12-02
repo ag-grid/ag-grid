@@ -42,6 +42,7 @@
         min-height: 200px;
     }
     position: fixed;
+    /* Keep the external tool-panel drawer above the grid while it slides into view. */
     z-index: 2;
     top: 54px;
     bottom: 0;

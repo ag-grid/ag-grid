@@ -106,6 +106,7 @@ $popup-width: 800px;
     background: var(--color-bg-primary);
     border: 1px solid var(--color-border-primary);
     box-shadow: var(--shadow-sm);
+    // Layer the open product menu over the header controls in the wrapped layout.
     z-index: 2;
     // Closed (resting) state. Opening flips these via the parent `.open`
     // class — opacity, translate and scale animate. The same transitions

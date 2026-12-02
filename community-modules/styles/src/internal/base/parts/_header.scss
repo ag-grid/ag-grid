@@ -147,7 +147,7 @@
     .ag-header-group-cell::before {
         content: '';
         position: absolute;
-        // render separators above header backgrounds and below interactive controls.
+        // Draw column separators above header backgrounds.
         z-index: 1;
         display: var(--ag-header-column-separator-display);
         width: var(--ag-header-column-separator-width);

@@ -1,6 +1,7 @@
 @use 'design-system' as *;
 
 .communityMenu {
+    // Raise the menu above default-order content when it is a flex item in the community header.
     z-index: 1;
     display: flex;
     padding: $spacing-size-4 0px;

@@ -97,6 +97,7 @@
     position: absolute;
     top: 100%;
     left: -14px;
+    // Let the expanded module list cover neighbouring property rows and controls.
     z-index: 1000;
     margin-top: $spacing-size-2;
     background-color: var(--color-bg-primary);

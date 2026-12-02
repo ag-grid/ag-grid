@@ -231,6 +231,7 @@ a:hover { text-decoration: underline; }
     min-width: 280px;
     max-height: 320px;
     overflow-y: auto;
+    /* Show the projects popover above the report and sticky section headings. */
     z-index: 100;
     box-shadow: 0 4px 16px rgba(0,0,0,0.5);
     font-weight: normal;
@@ -260,6 +261,7 @@ a:hover { text-decoration: underline; }
     min-width: 460px;
     max-height: 360px;
     overflow-y: auto;
+    /* Show the vulnerabilities popover above the report and sticky section headings. */
     z-index: 100;
     box-shadow: 0 4px 16px rgba(0,0,0,0.5);
     font-weight: normal;
@@ -733,6 +735,7 @@ a:hover { text-decoration: underline; }
     align-items: center;
     justify-content: center;
     gap: 20px;
+    /* Cover the report shell while the initial data loads. */
     z-index: 999;
 }
 #loading .spinner {
@@ -766,6 +769,7 @@ a:hover { text-decoration: underline; }
     flex-wrap: wrap;
     position: sticky;
     top: 0;
+    /* Raise queue progress above ordinary content; sticky section and card headings use higher levels. */
     z-index: 10;
     background: var(--c-bg);
     padding: 10px 0;
@@ -801,6 +805,7 @@ a:hover { text-decoration: underline; }
     display: flex;
     align-items: center;
     justify-content: center;
+    /* Keep the refresh overlay above the review queue and report controls. */
     z-index: 1000;
 }
 .rq-refresh-spinner {
@@ -1290,6 +1295,7 @@ summary.tool-section-header {
     cursor: pointer;
     position: sticky;
     top: 0;
+    /* Keep the tool section heading above its sticky vulnerability-card headings at level 19. */
     z-index: 20;
 }
 summary.tool-section-header::-webkit-details-marker { display: none; }
@@ -1469,6 +1475,7 @@ summary.rq-card-header {
     cursor: pointer;
     position: sticky;
     top: 43px;
+    /* Keep the card heading above its details but below the tool section heading at level 20. */
     z-index: 19;
 }
 summary.rq-card-header::-webkit-details-marker { display: none; }

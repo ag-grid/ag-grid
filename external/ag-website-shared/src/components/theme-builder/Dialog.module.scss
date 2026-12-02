@@ -45,6 +45,7 @@ $content-animation-time: 200ms;
 
 .overlay {
     background-color: color-mix(in srgb, var(--color-black), var(--color-black) 45%);
+    // Dim the theme builder preview behind the reset dialog.
     z-index: 1000;
     position: fixed;
     inset: 0;
@@ -75,6 +76,7 @@ $content-animation-time: 200ms;
     width: 90vw;
     max-width: 464px;
     max-height: 85vh;
+    // Match the backdrop's level so the dialog paints above it in portal order.
     z-index: 1000;
     overflow: hidden;
 

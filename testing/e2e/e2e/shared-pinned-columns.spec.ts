@@ -2,9 +2,133 @@ import { expect, test } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 
+import type { ICellRendererParams } from 'ag-grid-community';
+
 import { mountGrid } from '../src/mountGrid';
 
 test.describe('shared sticky pinned columns', () => {
+    for (const legacy of [false, true]) {
+        test(`keeps pinned cells above a dragged centre row (${legacy ? 'legacy' : 'modern'})`, async ({ page }) => {
+            const styles = path.join(__dirname, '../../../packages/ag-grid-community/styles');
+            const css = legacy
+                ? ['ag-grid.css', 'ag-theme-quartz.css']
+                      .map((file) => fs.readFileSync(path.join(styles, file), 'utf8'))
+                      .join('\n')
+                : undefined;
+            const { grid, cell } = await mountGrid(page, {
+                css,
+                className: legacy ? 'ag-theme-quartz' : '',
+                options: () => ({
+                    theme: document.querySelector('#myGrid')!.classList.contains('ag-theme-quartz')
+                        ? 'legacy'
+                        : undefined,
+                    rowDragEntireRow: true,
+                    animateRows: false,
+                    columnDefs: [
+                        { field: 'left', pinned: 'left', width: 120 },
+                        { field: 'centre', width: 1600 },
+                        { field: 'right', pinned: 'right', width: 120 },
+                    ],
+                    rowData: Array.from({ length: 3 }, (_, i) => ({ left: `L${i}`, centre: `C${i}`, right: `R${i}` })),
+                }),
+            });
+            await grid.locator('.ag-grid-viewport').evaluate((el) => (el.scrollLeft = 300));
+            const expectPinnedCellsOnTop = async () => {
+                for (const side of ['left', 'right']) {
+                    await expect
+                        .poll(() =>
+                            cell(0, side).evaluate((el) => {
+                                const box = el.getBoundingClientRect();
+                                return el.contains(
+                                    document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+                                );
+                            })
+                        )
+                        .toBe(true);
+                }
+            };
+            await expectPinnedCellsOnTop();
+            const box = (await grid.locator('.ag-grid-viewport').boundingBox())!;
+            const rowBox = (await cell(0, 'centre').boundingBox())!;
+            await page.mouse.move(box.x + box.width / 2, rowBox.y + rowBox.height / 2);
+            await page.mouse.down();
+            try {
+                await page.mouse.move(box.x + box.width / 2 + 20, rowBox.y + rowBox.height / 2 + 5, { steps: 5 });
+                await expect(grid.locator('.ag-row[role="row"][row-index="0"]')).toHaveClass(/ag-row-dragging/);
+                await expectPinnedCellsOnTop();
+            } finally {
+                await page.mouse.up();
+            }
+            await expect(grid.locator('.ag-row[role="row"][row-index="0"]')).not.toHaveClass(/ag-row-dragging/);
+            await expectPinnedCellsOnTop();
+        });
+
+        test(`keeps a dragged full-width row above pinned cells (${legacy ? 'legacy' : 'modern'})`, async ({
+            page,
+        }) => {
+            const styles = path.join(__dirname, '../../../packages/ag-grid-community/styles');
+            const { grid, cell } = await mountGrid(page, {
+                css: legacy
+                    ? ['ag-grid.css', 'ag-theme-quartz.css']
+                          .map((file) => fs.readFileSync(path.join(styles, file), 'utf8'))
+                          .join('\n')
+                    : undefined,
+                className: legacy ? 'ag-theme-quartz' : '',
+                options: () => ({
+                    theme: document.querySelector('#myGrid')!.classList.contains('ag-theme-quartz')
+                        ? 'legacy'
+                        : undefined,
+                    rowHeight: 42,
+                    animateRows: false,
+                    columnDefs: [
+                        { field: 'left', pinned: 'left', width: 120 },
+                        { field: 'centre', width: 1600 },
+                        { field: 'right', pinned: 'right', width: 120 },
+                    ],
+                    rowData: [{ fullWidth: true }, { left: 'Left', centre: 'Centre', right: 'Right' }],
+                    isFullWidthRow: ({ rowNode }) => !!rowNode.data.fullWidth,
+                    // Keep two rows overlapping so hit-testing exercises drag stacking without timing an animation.
+                    getRowStyle: ({ data }) => (data.fullWidth ? { transform: 'translateY(21px)' } : undefined),
+                    fullWidthCellRenderer: (params: ICellRendererParams) => {
+                        const element = document.createElement('div');
+                        element.textContent = 'Drag full-width row';
+                        element.style.height = '100%';
+                        params.registerRowDragger(element);
+                        return element;
+                    },
+                }),
+            });
+            const row = grid.locator('.ag-full-width-row');
+            const box = (await row.boundingBox())!;
+            const expectFullWidthOnTop = async (onTop: boolean) => {
+                for (const side of ['left', 'right']) {
+                    const pinnedBox = (await cell(1, side).boundingBox())!;
+                    expect(box.y + box.height).toBeGreaterThan(pinnedBox.y);
+                    await expect
+                        .poll(() =>
+                            row.evaluate((el, point) => el.contains(document.elementFromPoint(point.x, point.y)), {
+                                x: pinnedBox.x + pinnedBox.width / 2,
+                                y: (pinnedBox.y + box.y + box.height) / 2,
+                            })
+                        )
+                        .toBe(onTop);
+                }
+            };
+            await expectFullWidthOnTop(false);
+            await page.mouse.move(400, box.y + 5);
+            await page.mouse.down();
+            try {
+                await page.mouse.move(420, box.y + 10, { steps: 5 });
+                await expect(row).toHaveClass(/ag-row-dragging/);
+                await expectFullWidthOnTop(true);
+            } finally {
+                await page.mouse.up();
+            }
+            await expect(row).not.toHaveClass(/ag-row-dragging/);
+            await expectFullWidthOnTop(false);
+        });
+    }
+
     test('keeps legacy-theme pinned cells aligned with their headers in RTL', async ({ page }) => {
         const styles = path.join(__dirname, '../../../packages/ag-grid-community/styles');
         const css = ['ag-grid.css', 'ag-theme-quartz.css']

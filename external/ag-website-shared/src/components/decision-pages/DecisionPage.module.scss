@@ -302,6 +302,7 @@ $product-bar-width: 3px;
     @media (min-width: $table-scroll-breakpoint) {
         position: sticky;
         top: $sticky-offset;
+        // Keep column headings above scrolling table rows and below the site header.
         z-index: 2;
         border-bottom: none;
         box-shadow: inset 0 -1px 0 var(--color-border-primary);

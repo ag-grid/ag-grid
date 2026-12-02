@@ -13,6 +13,7 @@
     }
 
     border-bottom: 1px solid var(--color-border-secondary);
+    // Place the decorative gradient behind the hero content.
     z-index: -1;
     pointer-events: none;
     overflow: hidden;
@@ -45,9 +46,9 @@
         opacity: 0.8;
     }
 
-    // Ensure content is above the gradient
     > * {
         position: relative;
+        // Keep the hero content above the decorative gradient.
         z-index: 1;
     }
 
@@ -96,6 +97,7 @@
     @media screen and (min-width: 900px) {
         max-width: 800px;
         position: absolute;
+        // Keep the desktop artwork behind the countdown-ended layout's text and renewal button.
         z-index: -2;
         left: 400px;
     }

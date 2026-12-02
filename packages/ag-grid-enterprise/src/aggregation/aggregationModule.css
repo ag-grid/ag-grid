@@ -4,7 +4,7 @@
  */
 .ag-row-grand-total-border-top,
 .ag-row-grand-total-border-bottom {
-    /* "grand-total-row" level of the body stacking order, see the table at the top of theming/core/css/_general.css */
+    /* The "grand-total-row" level lets the border extend over the neighbouring row. */
     z-index: 2;
 }
 
@@ -15,7 +15,7 @@
     left: 0;
     right: 0;
 
-    /* "grand-total-border" level of the body stacking order, see the table at the top of theming/core/css/_general.css */
+    /* The "grand-total-border" level draws the border above the row's inline cell lanes. */
     z-index: 3;
     pointer-events: none;
 }

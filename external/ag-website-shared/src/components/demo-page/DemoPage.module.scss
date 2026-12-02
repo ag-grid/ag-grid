@@ -301,6 +301,7 @@ $breakpoint-demo-phone-fits: 360px;
     position: absolute;
     top: calc(100% + #{$spacing-size-1});
     left: 0;
+    // Keep the fallback menu above the hero content below its trigger.
     z-index: 10;
     min-width: 100%;
     margin: 0;
@@ -318,10 +319,10 @@ $breakpoint-demo-phone-fits: 360px;
         border: 1px solid color-mix(in srgb, var(--color-bg-primary), var(--color-fg-white) 22%);
     }
 
-    // Fixed, so the hero's scrolling and clipping cannot hide it; above the sticky site header and
-    // announcement banner, which a list flipped above its button would otherwise sit under.
     @supports (position-area: bottom) and (anchor-scope: all) {
+        // Fixed positioning avoids the hero's scrolling and clipping.
         position: fixed;
+        // Keep the list above the site header and announcement banner when it flips above its button.
         z-index: 10010;
         inset: auto;
         position-anchor: --open-in;
@@ -499,6 +500,7 @@ $breakpoint-demo-phone-fits: 360px;
 .stageOverlay {
     position: absolute;
     inset: 0;
+    // Keep the launch button above the embedded preview so it receives the click.
     z-index: 2;
     display: none;
     align-items: center;
@@ -567,6 +569,7 @@ $breakpoint-demo-phone-fits: 360px;
     top: $spacing-size-3;
     // Matches the stage's side padding so it lines up with the demo's left edge.
     left: $spacing-size-6;
+    // Keep Minimise above the live demo so it remains clickable.
     z-index: 4;
     // Colour, border, padding and states come from the global `button-secondary`
     // class in the markup; this only owns placement and icon + label layout.
