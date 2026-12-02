@@ -126,9 +126,44 @@ describe('integrated charts default theme from the grid theme', () => {
         await waitFor(() => expect(renderedBaseTheme(api)).toBe('ag-default-dark'));
         expect(themeName(api)).toBe('ag-default-dark');
 
-        document.body.setAttribute('data-ag-theme-mode', 'light');
+        document.documentElement.setAttribute('data-ag-theme-mode', 'light');
         await waitFor(() => expect(renderedBaseTheme(api)).toBe('ag-default'));
         expect(themeName(api)).toBe('ag-default');
+    });
+
+    test('with conflicting theme modes on its ancestors, the chart follows the mode whose grid CSS applies', async () => {
+        document.documentElement.setAttribute('data-ag-theme-mode', 'dark-blue');
+        document.body.setAttribute('data-ag-theme-mode', 'light');
+        expect(themeName(await createChart({ theme: themeQuartz }))).toBe('ag-default-dark');
+    });
+
+    test('an open chart in a shadow root follows its ag-theme-mode ancestor', async () => {
+        const host = document.createElement('div');
+        document.body.appendChild(host);
+        const modeElement = document.createElement('div');
+        modeElement.className = 'ag-theme-mode';
+        modeElement.setAttribute('data-ag-theme-mode', 'light');
+        const gridDiv = document.createElement('div');
+        modeElement.appendChild(gridDiv);
+        host.attachShadow({ mode: 'open' }).appendChild(modeElement);
+
+        const api = await gridsManager.createGridAndWait(gridDiv, {
+            columnDefs: COLUMN_DEFS,
+            rowData: ROW_DATA,
+            cellSelection: true,
+            popupParent: document.body,
+            theme: themeQuartz,
+        });
+        const chartRef = api.createRangeChart({
+            cellRange: { columns: ['country', 'gold', 'silver', 'bronze'] },
+            chartType: 'groupedColumn',
+        })!;
+        await chartRef.chart.waitForUpdate();
+        expect(themeName(api)).toBe('ag-default');
+
+        modeElement.setAttribute('data-ag-theme-mode', 'dark-blue');
+        await waitFor(() => expect(renderedBaseTheme(api)).toBe('ag-default-dark'));
+        host.remove();
     });
 
     test('replacing the grid theme chart theme object re-renders the chart with the new palette', async () => {

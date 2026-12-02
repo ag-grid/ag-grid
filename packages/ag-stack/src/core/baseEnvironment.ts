@@ -123,10 +123,9 @@ export abstract class BaseEnvironment<
         });
         this.addDestroyFunc(() => this.mutationObserver.disconnect());
 
-        this.themeMode = this.getThemeMode();
-        this.addDestroyFunc(
-            observeThemeModeAttributes(_getDocument(this.beans), this.onThemeModeAttributeChanged.bind(this))
-        );
+        // Theme mode selectors cannot reach across a shadow boundary, so only the grid's own tree can set its mode
+        const themeModeRoot = isShadowRoot ? eRootDiv.getRootNode() : _getDocument(this.beans).documentElement;
+        this.addDestroyFunc(observeThemeModeAttributes(themeModeRoot, this.onThemeModeAttributeChanged.bind(this)));
 
         this.initStyledRoot();
         this.getSizeEl(LIST_ITEM_HEIGHT);
@@ -204,15 +203,19 @@ export abstract class BaseEnvironment<
 
     // Matches the elements the theme mode CSS selectors read `data-ag-theme-mode` from
     private getThemeMode(): string {
+        const ancestorModes: string[] = [];
         let element: HTMLElement | null = this.eRootDiv;
         while (element) {
             const mode = element.dataset.agThemeMode;
             if (mode != null && element.matches('html, body, .ag-theme-mode')) {
-                return mode;
+                ancestorModes.push(mode);
             }
             element = element.parentElement;
         }
-        return defaultModeName;
+        const { theme } = this;
+        return theme instanceof ThemeImpl
+            ? theme._getEffectiveMode(ancestorModes)
+            : (ancestorModes[0] ?? defaultModeName);
     }
 
     private onThemeModeAttributeChanged(): void {
@@ -345,6 +348,7 @@ export abstract class BaseEnvironment<
         if (newTheme !== this.theme) {
             this.handleNewTheme(newTheme);
         }
+        this.themeMode = this.getThemeMode();
         this.postProcessThemeChange(newTheme, this.gos.get('theme'));
     }
 
@@ -432,11 +436,11 @@ interface ThemeModeObservation {
     listeners: Set<() => void>;
 }
 
-const themeModeObservations = new Map<Document, ThemeModeObservation>();
+const themeModeObservations = new Map<Node, ThemeModeObservation>();
 
-// OPTIMIZATION: one observer per document, so each attribute mutation checks a single registration
-function observeThemeModeAttributes(eDocument: Document, listener: () => void): () => void {
-    let observation = themeModeObservations.get(eDocument);
+// OPTIMIZATION: one observer per document or shadow root, so each attribute mutation checks a single registration
+function observeThemeModeAttributes(root: Node, listener: () => void): () => void {
+    let observation = themeModeObservations.get(root);
     if (!observation) {
         const listeners = new Set<() => void>();
         const observer = new MutationObserver(function notifyThemeModeListeners() {
@@ -444,13 +448,13 @@ function observeThemeModeAttributes(eDocument: Document, listener: () => void): 
                 themeModeListener();
             }
         });
-        observer.observe(eDocument.documentElement, {
+        observer.observe(root, {
             attributes: true,
             attributeFilter: ['data-ag-theme-mode'],
             subtree: true,
         });
         observation = { observer, listeners };
-        themeModeObservations.set(eDocument, observation);
+        themeModeObservations.set(root, observation);
     }
     const { observer, listeners } = observation;
     listeners.add(listener);
@@ -458,7 +462,7 @@ function observeThemeModeAttributes(eDocument: Document, listener: () => void): 
         listeners.delete(listener);
         if (listeners.size === 0) {
             observer.disconnect();
-            themeModeObservations.delete(eDocument);
+            themeModeObservations.delete(root);
         }
     };
 }

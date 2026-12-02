@@ -102,6 +102,26 @@ export class ThemeImpl implements _ThemeHooks {
         };
     }
 
+    /**
+     * The theme mode whose CSS applies when every mode in `ancestorModes` (nearest first) is set on the grid's
+     * ancestors: the mode CSS rules are equally specific, so the last one generated wins.
+     */
+    _getEffectiveMode(ancestorModes: readonly string[]): string {
+        const cssModes = Object.keys(this._getModeParams());
+        let effectiveMode = ancestorModes[0] ?? defaultModeName;
+        let effectiveIndex = -1;
+        for (let i = 0, len = ancestorModes.length; i < len; ++i) {
+            const mode = ancestorModes[i];
+            const index = cssModes.indexOf(mode);
+            if (index <= effectiveIndex) {
+                continue;
+            }
+            effectiveMode = mode;
+            effectiveIndex = index;
+        }
+        return effectiveMode;
+    }
+
     _startUse({ environment, styleContainer, cssLayer, nonce, loadThemeGoogleFonts }: _ThemeUseContext): void {
         if (_isStyleInjectionDisabled()) {
             return;
