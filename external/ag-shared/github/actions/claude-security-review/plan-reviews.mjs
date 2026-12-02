@@ -75,9 +75,15 @@ for (const shard of shards) {
     }
 }
 
-// Added, modified and renamed files only: a deleted file has nothing left to review
+// Added and modified files only: a deleted file has nothing left to review. --no-renames, because rename
+// detection compares old file contents, which a blob:none checkout would have to fetch, and in a private
+// repo it has no credentials to do so. A renamed file shows up as added at its new path.
 const changed = BASE_SHA
-    ? new Set(git('diff', '--name-only', '-z', '--diff-filter=AMR', `${BASE_SHA}..HEAD`).split('\0').filter(Boolean))
+    ? new Set(
+          git('diff', '--name-only', '--no-renames', '-z', '--diff-filter=AM', `${BASE_SHA}..HEAD`)
+              .split('\0')
+              .filter(Boolean)
+      )
     : undefined;
 
 const lineCount = (file) => {

@@ -69,7 +69,17 @@ fi
 
 # A changed shards file or planner can bring unchanged files into scope, which a changed-files review
 # would never see
-if ! git diff --quiet "$base_sha" HEAD -- "$SHARDS_FILE" "$PLAN_SCRIPT"
+# Compared by object ID, which needs only trees: a blob:none checkout has no old file contents to diff
+changed_config=
+for f in "$SHARDS_FILE" "$PLAN_SCRIPT"
+do
+    path=$(git ls-files --full-name -- "$f")
+    if [ "$(git rev-parse -q --verify "$base_sha:$path" || true)" != "$(git rev-parse -q --verify "HEAD:$path" || true)" ]
+    then
+        changed_config=1
+    fi
+done
+if [ -n "$changed_config" ]
 then
     full "Full review: the shards file or the review planner changed since the last complete review"
 fi
