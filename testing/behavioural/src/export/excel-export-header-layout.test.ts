@@ -137,7 +137,7 @@ describe('Excel export header layout', () => {
             rowData: [],
         });
 
-        api.exportDataAsExcel({
+        void api.exportDataAsExcel({
             processGroupHeaderCallback: ({ columnGroup }) => `[${columnGroup.getDisplayName('header')}]`,
         });
         const workbook = XLSX.read(new Uint8Array(await (await objectUrls.pullBlob()).arrayBuffer()), {
