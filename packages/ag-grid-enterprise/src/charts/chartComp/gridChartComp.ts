@@ -44,6 +44,7 @@ import {
     getAvailableChartThemes,
     getGridThemeChartTheme,
     getGridThemeChartThemeBase,
+    migrateThemeName,
     resolveChartThemeName,
 } from './chartProxies/chartTheme';
 import { ComboChartProxy } from './chartProxies/combo/comboChartProxy';
@@ -566,7 +567,9 @@ export class GridChartComp extends Component {
         this.availableChartThemes = availableChartThemes;
         this.explicitGridChartTheme = this.getExplicitGridChartTheme();
         this.gridChartThemeBase = getGridThemeChartThemeBase(this.beans);
-        return resolveChartThemeName(this.params.chartThemeName, availableChartThemes);
+        const { chartThemeName } = this.params;
+        const themeName = chartThemeName && migrateThemeName(chartThemeName, this.gos.get('customChartThemes'));
+        return resolveChartThemeName(themeName, availableChartThemes);
     }
 
     private getAllKeysInObjects(objects: any[]): string[] {

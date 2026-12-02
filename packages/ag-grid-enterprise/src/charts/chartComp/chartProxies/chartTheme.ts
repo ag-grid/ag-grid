@@ -116,14 +116,34 @@ const STOCK_THEMES: Record<AgChartThemeName, true> & Record<string, true> = {
     'ag-material-dark': true,
     'ag-financial': true,
     'ag-financial-dark': true,
-    'ag-accessible': true,
-    'ag-accessible-dark': true,
-    'ag-accessible-financial': true,
-    'ag-accessible-financial-dark': true,
+    'ag-opal': true,
+    'ag-opal-dark': true,
+    'ag-opal-financial': true,
+    'ag-opal-financial-dark': true,
 };
 
 export function isStockTheme(themeName: string): themeName is AgChartThemeName {
     return Object.prototype.hasOwnProperty.call(STOCK_THEMES, themeName);
+}
+
+/** Stock themes AG Charts renamed without keeping the old name as an alias. */
+const RENAMED_STOCK_THEMES: Record<string, AgChartThemeName> = {
+    'ag-accessible': 'ag-opal',
+    'ag-accessible-dark': 'ag-opal-dark',
+    'ag-accessible-financial': 'ag-opal-financial',
+    'ag-accessible-financial-dark': 'ag-opal-financial-dark',
+};
+
+/**
+ * Returns the current name of a stock theme AG Charts has renamed, or `themeName` unchanged otherwise.
+ * A custom theme registered under an old stock theme name keeps that name.
+ */
+export function migrateThemeName(themeName: string, customChartThemes?: Record<string, unknown>): string {
+    const hasOwn = (obj: object | undefined) => obj != null && Object.prototype.hasOwnProperty.call(obj, themeName);
+    if (!hasOwn(RENAMED_STOCK_THEMES) || hasOwn(customChartThemes)) {
+        return themeName;
+    }
+    return RENAMED_STOCK_THEMES[themeName];
 }
 
 function createCrossFilterThemeOverrides(
@@ -317,7 +337,7 @@ const DEFAULT_THEMES = ['ag-default', 'ag-material', 'ag-sheets', 'ag-polychroma
 /** The name the chart model records for a chart theme object set as the grid theme's default. */
 const GRID_THEME_CHART_THEME_NAME = 'ag-grid-theme-chart-theme';
 
-const ACCESSIBLE_THEMES = new Set(['ag-accessible', 'ag-accessible-dark']);
+const ACCESSIBLE_THEMES = new Set(['ag-opal', 'ag-opal-dark']);
 const DARK_SUFFIX = '-dark';
 const IMPLICIT_BASE_THEME: AgChartThemeName = 'ag-default';
 
@@ -344,9 +364,11 @@ export function getGridThemeChartThemeBase(beans: BeanCollection): string | unde
 
 /** The chart themes the user can pick from, the first being the default. */
 export function getAvailableChartThemes(beans: BeanCollection): string[] {
-    const chartThemes = beans.gos.get('chartThemes');
+    const { gos } = beans;
+    const chartThemes = gos.get('chartThemes');
     if (chartThemes) {
-        return chartThemes;
+        const customChartThemes = gos.get('customChartThemes');
+        return chartThemes.map((themeName) => migrateThemeName(themeName, customChartThemes));
     }
     const gridThemeChartTheme = getGridThemeChartTheme(beans);
     if (gridThemeChartTheme === undefined) {

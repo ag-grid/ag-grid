@@ -52,7 +52,7 @@ describe('integrated charts default theme from the grid theme', () => {
     const renderedBaseTheme = (api: GridApi) => renderedThemes(api).at(-1)?.baseTheme;
     const renderedFills = (api: GridApi) => renderedThemes(api).find((theme) => theme.palette)?.palette?.fills;
 
-    const accessible = () => themeQuartz.withChartTheme('ag-accessible');
+    const accessible = () => themeQuartz.withChartTheme('ag-opal');
 
     function navBarDisplayed(): boolean {
         return !document.querySelector('.ag-chart-settings-nav-bar')!.classList.contains('ag-hidden');
@@ -70,12 +70,12 @@ describe('integrated charts default theme from the grid theme', () => {
 
     test('an accessible chart theme hides the settings panel nav bar and follows the dark mode', async () => {
         const light = await openSettingsPanel(gridsManager, { gridOptions: { theme: accessible() } });
-        expect(themeName(light)).toBe('ag-accessible');
+        expect(themeName(light)).toBe('ag-opal');
         expect(navBarDisplayed()).toBe(false);
         gridsManager.reset();
 
         document.body.setAttribute('data-ag-theme-mode', 'dark');
-        expect(themeName(await createChart({ theme: accessible() }))).toBe('ag-accessible-dark');
+        expect(themeName(await createChart({ theme: accessible() }))).toBe('ag-opal-dark');
     });
 
     test('chartThemes wins over an accessible chart theme', async () => {
@@ -146,14 +146,14 @@ describe('integrated charts default theme from the grid theme', () => {
 
     test('an open chart on an accessible chart theme object follows a switch to dark mode', async () => {
         const theme = themeQuartz.withChartTheme({
-            baseTheme: 'ag-accessible',
+            baseTheme: 'ag-opal',
             palette: { fills: ['red'], strokes: ['blue'] },
         });
         const api = await createChart({ theme });
-        expect(renderedBaseTheme(api)).toBe('ag-accessible');
+        expect(renderedBaseTheme(api)).toBe('ag-opal');
 
         document.documentElement.setAttribute('data-ag-theme-mode', 'dark-blue');
-        await waitFor(() => expect(renderedBaseTheme(api)).toBe('ag-accessible-dark'));
+        await waitFor(() => expect(renderedBaseTheme(api)).toBe('ag-opal-dark'));
         expect(renderedFills(api)).toEqual(['red']);
     });
 

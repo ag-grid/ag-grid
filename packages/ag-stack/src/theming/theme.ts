@@ -31,7 +31,7 @@ export type Theme<TParams = unknown> = {
      * Return a new theme that sets the default theme of Integrated Charts. A chart
      * theme set through the `chartThemes` grid option takes precedence.
      *
-     * @param chartTheme a chart theme name, e.g. 'ag-accessible', or an AG Charts theme object
+     * @param chartTheme a chart theme name, e.g. 'ag-opal', or an AG Charts theme object
      * @param mode the theme mode the chart theme applies to, e.g. 'dark'. If omitted, it applies to every mode
      */
     withChartTheme(chartTheme: ThemeChartTheme, mode?: string): Theme<TParams>;

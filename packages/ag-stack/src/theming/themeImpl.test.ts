@@ -25,8 +25,8 @@ describe('ThemeImpl chart theme', () => {
     });
 
     it('keeps withChartTheme separate from the colour scheme, whatever the part order', () => {
-        const resolution = theme.withChartTheme('ag-accessible').withPart(variableScheme)._getChartTheme(['dark']);
-        expect(resolution).toEqual({ explicit: 'ag-accessible', explicitAllModes: true, scheme: 'ag-default-dark' });
+        const resolution = theme.withChartTheme('ag-opal').withPart(variableScheme)._getChartTheme(['dark']);
+        expect(resolution).toEqual({ explicit: 'ag-opal', explicitAllModes: true, scheme: 'ag-default-dark' });
     });
 
     it('uses a mode-specific withChartTheme value for its mode only', () => {
