@@ -210,7 +210,7 @@
                 "product": {
                     "status": "yes",
                     "plan": "Free",
-                    "api": "`singleClickEdit: true`"
+                    "api": "`singleClickEdit: true` opens the editor on click; to open it on keyboard focus too, call `api.startEditingCell()` from `onCellFocused`"
                 }
             },
             {

@@ -31,7 +31,7 @@
         },
         {
             "title": "Convert the columns array",
-            "body": "For each entry in `columns`, rename `data` to `field` and `title` to `headerName`. Move `orderable`, `visible` and `width` to `sortable`, `hide` and `width`. Put shared settings in `defaultColDef`."
+            "body": "For each entry in `columns`, rename `data` to `field` and `title` to `headerName`. Rename `orderable` to `sortable` and keep `width`. `visible` becomes `hide` with the opposite value, so `visible: false` becomes `hide: true`. Put shared settings in `defaultColDef`."
         },
         {
             "title": "Split render functions",
@@ -266,12 +266,12 @@
                 }
             },
             {
-                "concept": "CSV and copy export",
+                "concept": "CSV export",
                 "docsUrl": "./csv-export/",
                 "competitor": {
                     "status": "yes",
                     "plan": "Free",
-                    "api": "Buttons extension: `'copy'`, `'csv'` buttons placed with `layout`",
+                    "api": "Buttons extension: `'csv'` button placed with `layout`",
                     "sourceUrl": "https://datatables.net/ref/core/option/buttons",
                     "checkedOn": "2026-11-30"
                 },
@@ -279,6 +279,22 @@
                     "status": "yes",
                     "plan": "Free",
                     "api": "`api.exportDataAsCsv()` called from your own button"
+                }
+            },
+            {
+                "concept": "Copy to clipboard",
+                "docsUrl": "./clipboard/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "Buttons extension: `'copy'` button placed with `layout`",
+                    "sourceUrl": "https://datatables.net/ref/core/option/buttons",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Enterprise",
+                    "api": "Clipboard (`ClipboardModule`): Ctrl+C, or `api.copySelectedRowsToClipboard()` from your own button"
                 }
             },
             {

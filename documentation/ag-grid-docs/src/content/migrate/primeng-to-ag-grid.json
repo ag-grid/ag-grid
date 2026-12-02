@@ -439,7 +439,7 @@
                 "product": {
                     "status": "yes",
                     "plan": "Free",
-                    "api": "`[loading]`; `overlayNoRowsTemplate` or `noRowsOverlayComponent`"
+                    "api": "`[loading]`; `[overlayComponentParams]` for the no-rows text, or `overlayComponent` for your own"
                 }
             },
             {
