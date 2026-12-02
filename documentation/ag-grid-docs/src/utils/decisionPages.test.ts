@@ -270,6 +270,26 @@ describe('migration page content', () => {
                 }
             }
         });
+
+        test('agrees with the comparison page on each feature a mapping row restates', () => {
+            const comparison = COMPARE_PAGES.find((page) => page.json.competitor.slug === json.competitor.slug)
+                ?.json as ComparisonPageContent | undefined;
+            const features = new Map(
+                comparison?.features.groups.flatMap((group) => group.rows).map((row) => [row.feature, row])
+            );
+            const statusAndPlan = ({ status, plan }: { status: string; plan?: string }) => ({ status, plan });
+
+            for (const { concept, compareFeature, competitor, product } of content.mapping.rows) {
+                if (compareFeature) {
+                    const feature = features.get(compareFeature);
+                    expect(feature, `${concept}: no comparison page row named "${compareFeature}"`).toBeDefined();
+                    expect(statusAndPlan(competitor), `${concept}: ${content.competitor.name}`).toEqual(
+                        statusAndPlan(feature!.competitor)
+                    );
+                    expect(statusAndPlan(product), `${concept}: AG Grid`).toEqual(statusAndPlan(feature!.product));
+                }
+            }
+        });
     });
 });
 

@@ -302,6 +302,11 @@ export interface MigrationMappingRow {
     concept: string;
     /** The product's own docs page for this concept, framework relative (e.g. `./row-sorting/`). */
     docsUrl?: string;
+    /**
+     * The feature on the comparison page for the same competitor that this row restates, so a test can
+     * check the two pages agree on status and plan. Not rendered.
+     */
+    compareFeature?: string;
     competitor: MigrationMappingCell & ClaimSource;
     product: MigrationMappingCell;
 }

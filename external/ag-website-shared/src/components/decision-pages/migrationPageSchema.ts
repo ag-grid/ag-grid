@@ -35,6 +35,7 @@ export function createMigrationPageSchema(options: DecisionPageSchemaOptions) {
                         z.object({
                             concept: z.string(),
                             docsUrl: z.string().optional(),
+                            compareFeature: z.string().optional(),
                             competitor: mappingCell.extend(claimSource),
                             product: mappingCell,
                         })

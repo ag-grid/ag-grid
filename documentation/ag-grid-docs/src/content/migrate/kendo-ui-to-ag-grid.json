@@ -167,6 +167,7 @@
             {
                 "concept": "Sorting",
                 "docsUrl": "./row-sorting/",
+                "compareFeature": "Sorting",
                 "competitor": {
                     "status": "yes",
                     "plan": "Free",
@@ -247,6 +248,7 @@
             {
                 "concept": "Grouping",
                 "docsUrl": "./grouping-group-panel/",
+                "compareFeature": "Row grouping",
                 "competitor": {
                     "status": "yes",
                     "plan": "Premium",
@@ -279,6 +281,7 @@
             {
                 "concept": "In-cell editing",
                 "docsUrl": "./cell-editing/",
+                "compareFeature": "Cell editing",
                 "competitor": {
                     "status": "yes",
                     "plan": "Free",
@@ -342,6 +345,7 @@
             {
                 "concept": "Locked columns",
                 "docsUrl": "./column-pinning/",
+                "compareFeature": "Column pinning",
                 "competitor": {
                     "status": "yes",
                     "plan": "Premium",
@@ -358,6 +362,7 @@
             {
                 "concept": "Master/detail",
                 "docsUrl": "./master-detail/",
+                "compareFeature": "Master / detail",
                 "competitor": {
                     "status": "yes",
                     "plan": "Premium",
@@ -374,6 +379,7 @@
             {
                 "concept": "Excel export",
                 "docsUrl": "./excel-export/",
+                "compareFeature": "Excel (.xlsx) export",
                 "competitor": {
                     "status": "yes",
                     "plan": "Premium",
@@ -390,6 +396,7 @@
             {
                 "concept": "CSV export",
                 "docsUrl": "./csv-export/",
+                "compareFeature": "CSV export",
                 "competitor": {
                     "status": "yes",
                     "plan": "Free",
@@ -406,6 +413,7 @@
             {
                 "concept": "Clipboard",
                 "docsUrl": "./clipboard/",
+                "compareFeature": "Clipboard",
                 "competitor": {
                     "status": "yes",
                     "plan": "Premium",
@@ -422,6 +430,7 @@
             {
                 "concept": "Themes",
                 "docsUrl": "./themes/",
+                "compareFeature": "Theming",
                 "competitor": {
                     "status": "yes",
                     "plan": "Free",

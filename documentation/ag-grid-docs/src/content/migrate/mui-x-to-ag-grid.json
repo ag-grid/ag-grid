@@ -200,6 +200,7 @@
             {
                 "concept": "Cell editing and persistence",
                 "docsUrl": "./cell-editing/",
+                "compareFeature": "Cell editing",
                 "competitor": {
                     "status": "yes",
                     "plan": "Free",
@@ -232,6 +233,7 @@
             {
                 "concept": "Row selection",
                 "docsUrl": "./row-selection/",
+                "compareFeature": "Row selection",
                 "competitor": {
                     "status": "yes",
                     "plan": "Free",
@@ -248,6 +250,7 @@
             {
                 "concept": "Sorting",
                 "docsUrl": "./row-sorting/",
+                "compareFeature": "Sorting",
                 "competitor": {
                     "status": "yes",
                     "plan": "Free",
@@ -264,6 +267,7 @@
             {
                 "concept": "Filtering",
                 "docsUrl": "./filtering/",
+                "compareFeature": "Filtering",
                 "competitor": {
                     "status": "yes",
                     "plan": "Free",
@@ -296,6 +300,7 @@
             {
                 "concept": "Column pinning",
                 "docsUrl": "./column-pinning/",
+                "compareFeature": "Column pinning",
                 "competitor": {
                     "status": "yes",
                     "plan": "Pro",
@@ -376,6 +381,7 @@
             {
                 "concept": "Theming",
                 "docsUrl": "./theming/",
+                "compareFeature": "Theming",
                 "competitor": {
                     "status": "yes",
                     "plan": "Free",
@@ -392,6 +398,7 @@
             {
                 "concept": "Row grouping",
                 "docsUrl": "./grouping/",
+                "compareFeature": "Row grouping",
                 "competitor": {
                     "status": "yes",
                     "plan": "Premium",
@@ -408,6 +415,7 @@
             {
                 "concept": "Aggregation",
                 "docsUrl": "./aggregation/",
+                "compareFeature": "Aggregation",
                 "competitor": {
                     "status": "yes",
                     "plan": "Premium",
@@ -424,6 +432,7 @@
             {
                 "concept": "Tree data",
                 "docsUrl": "./tree-data/",
+                "compareFeature": "Tree data",
                 "competitor": {
                     "status": "yes",
                     "plan": "Pro",
@@ -440,6 +449,7 @@
             {
                 "concept": "Master-detail",
                 "docsUrl": "./master-detail/",
+                "compareFeature": "Master / detail",
                 "competitor": {
                     "status": "yes",
                     "plan": "Pro",
