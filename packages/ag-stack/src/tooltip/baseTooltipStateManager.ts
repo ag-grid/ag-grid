@@ -14,6 +14,7 @@ import { _getActiveDomElement, _getDocument } from '../utils/document';
 import { _observeResize, _throttleToFrame } from '../utils/dom';
 import { _addManagedElementListeners } from '../utils/event';
 import { _findFocusableElements } from '../utils/focus';
+import { isPointInTooltipGap } from './tooltipHoverGap';
 
 enum TooltipStates {
     NOTHING,
@@ -23,13 +24,14 @@ enum TooltipStates {
 
 interface TooltipOwner {
     canShowTooltip(): boolean;
+    containsSource(element: HTMLElement): boolean;
     hideTooltip(forceHide?: boolean): void;
     isTooltipFocused(): boolean;
     hasFocusedSourceWithin(element: HTMLElement): boolean;
-    containsSource(element: HTMLElement): boolean;
     hasHoveredSourceWithin(element: HTMLElement): boolean;
     isTooltipTriggeredByFocus(): boolean;
     isTooltipHoveredOrLeaving(): boolean;
+    isPointerInGap(event: MouseEvent | Touch): boolean;
 }
 
 interface SharedTooltipState {
@@ -75,6 +77,9 @@ export abstract class BaseTooltipStateManager<
     private sourceHovered = false;
     private sourceFocused = false;
     private tooltipHovered = false;
+    private dismissedByClick = false;
+    private gapDeparture: { x: number; y: number; fromTooltip: boolean } | undefined;
+    private pointerInGap = false;
     private lastMouseEvent: MouseEvent | Touch | null = null;
     private hoverGraceTimeout: number | undefined;
     private showTimeout: number | undefined;
@@ -189,8 +194,9 @@ export abstract class BaseTooltipStateManager<
                         this.onMouseEnter(event);
                     }
                 },
-                mouseleave: () => {
+                mouseleave: (event: MouseEvent) => {
                     this.sourceHovered = false;
+                    this.startGapCrossing(event, false);
                     window.clearTimeout(this.hoverGraceTimeout);
                     this.hoverGraceTimeout = undefined;
                     this.hideWhenInactive(true);
@@ -201,7 +207,7 @@ export abstract class BaseTooltipStateManager<
                         this.updateMousePosition(event) &&
                         this.hoverGraceTimeout == null &&
                         owner !== this &&
-                        owner?.isTooltipTriggeredByFocus()
+                        (owner?.isTooltipTriggeredByFocus() || owner?.isTooltipHoveredOrLeaving())
                     ) {
                         this.prepareToShowTooltip(event);
                     }
@@ -220,8 +226,13 @@ export abstract class BaseTooltipStateManager<
             const focusElement = this.getFocusElement();
             this.addManagedListeners(focusElement, {
                 focusin: (event: FocusEvent) => {
+                    const eligible = this.isFocusEligible();
+                    if (eligible) {
+                        this.dismissedByClick = false;
+                    }
                     this.setFocused(
-                        !this.hasNestedSource(event.target as Node | null) &&
+                        eligible &&
+                            !this.hasNestedSource(event.target as Node | null) &&
                             this.tooltipCtrl.shouldDisplayTooltipOnFocus?.() !== false
                     );
                 },
@@ -250,11 +261,25 @@ export abstract class BaseTooltipStateManager<
                 }
             },
             keydown: (event: KeyboardEvent) => {
+                if (this.tooltipCtrl.control && (event.key === 'Enter' || event.key === ' ')) {
+                    this.dismissControlTooltip();
+                }
                 if (this.tooltipTrigger === 'hover' && event.key !== 'Tab' && event.key !== 'Escape') {
                     this.hideTooltip();
                 }
             },
         });
+        if (this.tooltipCtrl.control) {
+            const dismiss = () => this.dismissControlTooltip();
+            el.addEventListener('click', dismiss, true);
+            this.addDestroyFunc(() => el.removeEventListener('click', dismiss, true));
+        }
+    }
+
+    private dismissControlTooltip(): void {
+        this.dismissedByClick = true;
+        this.hideTooltip(true, true);
+        this.setFocused(this.sourceFocused && this.isFocusEligible());
     }
 
     public isShowing(): boolean {
@@ -263,6 +288,10 @@ export abstract class BaseTooltipStateManager<
 
     private getFocusElement(): HTMLElement {
         return this.tooltipCtrl.getFocusElement?.() ?? this.tooltipCtrl.getGui();
+    }
+
+    private isFocusEligible(): boolean {
+        return !this.tooltipCtrl.control || !!_getActiveDomElement(this.beans)?.matches(':focus-visible');
     }
 
     private hasNestedSource(target: Node | null): boolean {
@@ -299,6 +328,9 @@ export abstract class BaseTooltipStateManager<
             return;
         }
         this.clearLeaveTimeout();
+        this.dismissedByClick = false;
+        this.gapDeparture = undefined;
+        this.pointerInGap = false;
         this.sourceHovered = true;
         const owner = this.sharedState.owner;
         // Removing a tooltip beneath a stationary pointer can synthesise mouseenter on the old source.
@@ -315,6 +347,7 @@ export abstract class BaseTooltipStateManager<
     }
 
     public setFocused(focused: boolean): void {
+        focused = focused && this.isFocusEligible();
         if (this.tooltipTrigger === 'hover' || this.sourceFocused === focused) {
             return;
         }
@@ -340,42 +373,64 @@ export abstract class BaseTooltipStateManager<
     }
 
     public showTooltipOnFocus(): void {
-        if (this.tooltipTrigger === 'hover' || !this.getFocusElement().contains(_getActiveDomElement(this.beans))) {
+        if (
+            this.tooltipTrigger === 'hover' ||
+            !this.isFocusEligible() ||
+            !this.getFocusElement().contains(_getActiveDomElement(this.beans))
+        ) {
             return;
         }
         this.setFocused(true);
         this.prepareToShowTooltip();
     }
 
-    public refreshTooltip(): void {
+    public refreshTooltip(keepVisible = false): void {
+        const resume =
+            keepVisible &&
+            this.isShowing() &&
+            (this.sourceHovered || this.sourceFocused || this.tooltipHovered || this.pointerInGap);
+        const mouseEvent = this.lastMouseEvent;
+        const departure = this.gapDeparture;
+        const pointerInGap = this.pointerInGap;
+        const tooltipHovered = this.tooltipHovered;
         if (this.isShowing()) {
-            this.hideTooltip(true);
+            this.hideTooltip(true, keepVisible);
         }
         this.disconnectAriaDescription();
         if (this.sourceFocused) {
             this.refreshAriaDescription();
         }
+        if (resume) {
+            this.gapDeparture = departure;
+            this.pointerInGap = pointerInGap;
+            this.tooltipHovered = tooltipHovered;
+            this.prepareToShowTooltip(mouseEvent ?? undefined, 0);
+        }
     }
 
     public prepareToShowTooltip(mouseEvent?: MouseEvent | Touch, showDelayOverride?: number): void {
         this.clearLeaveTimeout();
-        if (this.state !== TooltipStates.NOTHING || !this.isAlive() || !this.isTooltipAllowed()) {
+        if (
+            this.dismissedByClick ||
+            this.state !== TooltipStates.NOTHING ||
+            !this.isAlive() ||
+            !this.isTooltipAllowed()
+        ) {
             return;
         }
         window.clearTimeout(this.hoverGraceTimeout);
         this.hoverGraceTimeout = undefined;
         const owner = this.sharedState.owner;
         const source = this.tooltipCtrl.getGui();
-        // Empty built-in hints must not displace their parent's tooltip; ordinary sources may still be mounting.
-        // A nested source that has declined to show, such as an editor with no validation errors, must not either.
+        // Empty nested hints must not displace their parent's tooltip; unrelated sources may still be mounting.
         if (
             owner &&
             owner !== this &&
-            (owner.isTooltipFocused() ||
+            ((mouseEvent && owner.isPointerInGap(mouseEvent)) ||
+                owner.isTooltipFocused() ||
                 owner.hasFocusedSourceWithin(source) ||
                 owner.hasHoveredSourceWithin(source) ||
-                (this.tooltipCtrl.control && !this.canShowTooltip()) ||
-                (owner.containsSource(source) && this.tooltipCtrl.shouldDisplayTooltip?.(this.getTooltip()) === false))
+                ((this.tooltipCtrl.control || owner.containsSource(source)) && !this.canShowTooltip()))
         ) {
             return;
         }
@@ -439,6 +494,10 @@ export abstract class BaseTooltipStateManager<
 
     public canShowTooltip(): boolean {
         return this.isTooltipAllowed() && this.getTooltipDetails() != null;
+    }
+
+    public containsSource(element: HTMLElement): boolean {
+        return this.tooltipCtrl.getGui().contains(element);
     }
 
     /** Hides any visible tooltip for the scroll's duration; bodyScrollEnd re-attempts and revalidates the pointer. */
@@ -587,10 +646,13 @@ export abstract class BaseTooltipStateManager<
             ..._addManagedElementListeners(this, eGui, {
                 mouseenter: () => {
                     this.tooltipHovered = true;
+                    this.gapDeparture = undefined;
+                    this.pointerInGap = false;
                     this.clearLeaveTimeout();
                 },
-                mouseleave: () => {
+                mouseleave: (event: MouseEvent) => {
                     this.tooltipHovered = false;
+                    this.startGapCrossing(event, true);
                     this.hideWhenInactive(true);
                 },
                 focusin: () => this.clearLeaveTimeout(),
@@ -601,6 +663,24 @@ export abstract class BaseTooltipStateManager<
                         this.leaveTimeout = window.setTimeout(() => this.hideWhenInactive(), TOOLTIP_LEAVE_DELAY);
                     }
                     this.startHideTimeout();
+                },
+            }),
+            ..._addManagedElementListeners(this, _getDocument(this.beans), {
+                mousemove: (event: MouseEvent) => {
+                    // Refreshed content can shrink out from under a stationary pointer.
+                    if (this.tooltipHovered && !event.composedPath().includes(eGui)) {
+                        this.tooltipHovered = false;
+                        this.startGapCrossing(event, true);
+                        this.hideWhenInactive(true);
+                    }
+                    if (!this.gapDeparture) {
+                        return;
+                    }
+                    this.pointerInGap = this.isPointerInGap(event);
+                    if (!this.pointerInGap) {
+                        this.gapDeparture = undefined;
+                        this.hideWhenInactive(true);
+                    }
                 },
             })
         );
@@ -647,13 +727,33 @@ export abstract class BaseTooltipStateManager<
         return this.sourceHovered && source !== element && element.contains(source) && this.canShowTooltip();
     }
 
-    public containsSource(element: HTMLElement): boolean {
-        const source = this.tooltipCtrl.getGui();
-        return source !== element && source.contains(element);
+    public isTooltipHoveredOrLeaving(): boolean {
+        return !!this.tooltipComp && (this.tooltipHovered || this.pointerInGap || this.leaveTimeout != null);
     }
 
-    public isTooltipHoveredOrLeaving(): boolean {
-        return !!this.tooltipComp && (this.tooltipHovered || this.leaveTimeout != null);
+    private startGapCrossing(event: MouseEvent, fromTooltip: boolean): void {
+        this.gapDeparture = { x: event.clientX, y: event.clientY, fromTooltip };
+        this.pointerInGap = this.isPointerInGap(event);
+        if (!this.pointerInGap) {
+            this.gapDeparture = undefined;
+        }
+    }
+
+    public isPointerInGap(event: MouseEvent | Touch): boolean {
+        const departure = this.gapDeparture;
+        const popup = this.tooltipComp?.getGui();
+        return (
+            !!departure &&
+            !!popup &&
+            isPointInTooltipGap(
+                event.clientX,
+                event.clientY,
+                departure,
+                this.getTooltipSourceRect(this.tooltipCtrl.getGui()),
+                popup.getBoundingClientRect(),
+                this.tooltipPosition.startsWith('top') || this.tooltipPosition.startsWith('bottom')
+            )
+        );
     }
 
     private hideWhenInactive(delayed = false): void {
@@ -663,7 +763,13 @@ export abstract class BaseTooltipStateManager<
                 this.leaveTimeout = undefined;
                 this.hideWhenInactive();
             }, TOOLTIP_LEAVE_DELAY);
-        } else if (!this.sourceHovered && !this.sourceFocused && !this.tooltipHovered && !this.isTooltipFocused()) {
+        } else if (
+            !this.sourceHovered &&
+            !this.sourceFocused &&
+            !this.tooltipHovered &&
+            !this.pointerInGap &&
+            !this.isTooltipFocused()
+        ) {
             this.hideTooltip();
         }
     }
@@ -685,6 +791,8 @@ export abstract class BaseTooltipStateManager<
         this.lastMouseEvent = null;
         this.scrollResumeDelay = undefined;
         this.tooltipHovered = false;
+        this.gapDeparture = undefined;
+        this.pointerInGap = false;
         window.clearTimeout(this.hoverGraceTimeout);
         window.clearTimeout(this.showTimeout);
         window.clearTimeout(this.hideTimeout);
@@ -809,9 +917,9 @@ export abstract class BaseTooltipStateManager<
             ePopup,
             pointer: lastMouseEvent && this.isTooltipPointerAnchored() ? lastMouseEvent : undefined,
             position: this.tooltipPosition,
-            gap: typeof offset === 'number' && Number.isFinite(offset) && offset >= 0 ? offset : 6,
+            offset,
             enableRtl: !!gos.get('enableRtl'),
-            getSourceRect: () => this.getTooltipSourceRect(eventSource),
+            getSourceRect: () => this.getTooltipSourceRect(this.tooltipCtrl.getPositionElement?.() ?? eventSource),
             postProcessCallback: (position) =>
                 popupSvc.callPostProcessPopup(
                     this.getPopupPositionParams(position, params),

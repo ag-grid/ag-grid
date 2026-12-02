@@ -47,10 +47,10 @@ All the default filters provided by the grid provide their own implementation of
 
 | Filter | Editable  | Description                                                                                                                                                                  |
 | ------ | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Text   | Sometimes | Provides a text input field to display the filter value, or a read-only label if read-only.                                                                                  |
-| Number | Sometimes | Provides a number input field to display the filter value (unless using [Custom Number Support](./filter-number/#custom-number-support)), or a read-only label if read-only. |
-| Date   | Sometimes | Provides a date input field to display the filter value, or a read-only label if read-only.                                                                                  |
-| Set    | No        | Provides a read-only label by concatenating all selected values.                                                                                                             |
+| Text   | Sometimes | Provides a text input field to display the filter value, or a read-only input if read-only.                                                                                  |
+| Number | Sometimes | Provides a number input field to display the filter value (unless using [Custom Number Support](./filter-number/#custom-number-support)), or a read-only input if read-only. |
+| Date   | Sometimes | Provides a date input field to display the filter value, or a read-only input if read-only.                                                                                  |
+| Set    | No        | Provides a read-only input showing all selected values.                                                                                                                      |
 
 The floating filters for Text, Number and Date (the simple filters) are editable when the filter has one condition and one value. If the floating filter has a) two or more conditions or b) zero (custom option) or two ('inRange') values, the floating filter is read-only.
 
@@ -67,6 +67,14 @@ The screen shots below show example scenarios where the provided Number floating
 - **Two Values and One Condition - Read-Only**
 
     {% imageCaption imagePath="resources/twoValuesOneCondition.png" alt="Two Values One Condition" width="24rem" /%}
+
+### Read-Only Floating Filters
+
+A read-only floating filter shows the applied filter in an input that can't be typed into. This applies to the Set Filter, to simple filters in the read-only cases above, to filters with [`readOnly: true`](./filter-api/#read-only-filter-ui) and to [custom filters](./component-floating-filter/#example-custom-filter-and-read-only-floating-filter) that implement `getModelAsString()`.
+
+- Clicking the input opens the filter popup.
+- The input can be focused with the keyboard, so that keyboard and screen reader users can read the applied filter. Focusing it doesn't open the popup, and {% kbd "←" /%} {% kbd "→" /%} move through text that is too long to show.
+- When a filter is applied, a clear button in the input removes it. Filters with `readOnly: true` have no clear button.
 
 ### Controlling Autocomplete on Floating Filters
 

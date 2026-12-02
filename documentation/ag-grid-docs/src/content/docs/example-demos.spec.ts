@@ -138,7 +138,7 @@ test.describe(`Demo Examples`, async () => {
             .first()
             .click();
         await page.getByText('Group by Instrument').click();
-        await page.locator('.ag-icon.ag-icon-menu-alt').first().click();
+        await page.locator('.ag-header-cell .ag-icon.ag-icon-menu-alt').first().click();
         await page.getByText('Collapse All Row Groups').click();
     });
 

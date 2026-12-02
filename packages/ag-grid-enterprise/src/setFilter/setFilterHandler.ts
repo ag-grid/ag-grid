@@ -129,7 +129,8 @@ export class SetFilterHandler<TValue = string>
                 (keyedFromRows &&
                     (newValueSource.source !== valueSource.source ||
                         newValueSource.kind !== valueSource.kind ||
-                        newValueSource.readsFormula !== valueSource.readsFormula)));
+                        newValueSource.readsFormula !== valueSource.readsFormula ||
+                        newValueSource.readsPath !== valueSource.readsPath)));
         // a type inferred from the first rows is the one the model was written for
         const inferring = keysChanged && !!this.beans.dataTypeSvc?.isInferring();
         const model = params.model;
@@ -227,7 +228,7 @@ export class SetFilterHandler<TValue = string>
         const gridKeyCreator = !!resolvedKeyCreator && resolvedKeyCreator === getDataTypeKeyCreator(this.beans, colDef);
         // a data type's key creator keys by the column's formatter; the type's own is rebuilt with the definitions
         this.keysFormedBy = gridKeyCreator ? colDef.valueFormatter : resolvedKeyCreator;
-        this.valueSource = _getFilterValueSource(colDef, filterValueGetter);
+        this.valueSource = _getFilterValueSource(params.column as AgColumn, filterValueGetter);
         this.createKey = this.generateCreateKey(resolvedKeyCreator, this.isTreeDataOrGrouping());
         this.setValueFormatter(valueFormatter, resolvedKeyCreator, !!treeList, !!colDef.refData);
         return {
@@ -361,7 +362,10 @@ export class SetFilterHandler<TValue = string>
         if (forToolPanel) {
             const valueList = formattedValues.join(translateForSetFilter(this, 'filterSummaryListSeparator'));
             if (numValues > 3) {
-                return translateForSetFilter(this, 'filterSummaryListLong', [valueList, String(numValues - 3)]);
+                return translateForSetFilter(this, 'filterSummaryListLong', {
+                    values: valueList,
+                    count: String(numValues - 3),
+                });
             } else {
                 return translateForSetFilter(this, 'filterSummaryListShort', [valueList]);
             }

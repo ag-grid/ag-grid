@@ -14,6 +14,7 @@ export interface ISideBar {
     refresh(): void;
     setDisplayed(show: boolean): void;
     setSideBarPosition(position?: 'left' | 'right'): void;
+    getSideBarPosition(): 'left' | 'right';
     isToolPanelShowing(): boolean;
     openToolPanel(
         key: string,
@@ -21,6 +22,8 @@ export interface ISideBar {
         parent?: HTMLElement | null
     ): void;
     getToolPanelInstance(key: string): IToolPanel | undefined;
+    /** Whether the tool panel was created, which a missing module or an invalid definition prevents. */
+    hasToolPanel(key: string): boolean;
     close(source?: 'sideBarButtonClicked' | 'sideBarInitializing' | 'api'): void;
     openedItem(): string | null;
     isDisplayed(): boolean;

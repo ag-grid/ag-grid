@@ -139,7 +139,7 @@ export interface CoreParams extends SharedThemeParams {
     columnSelectIndentSize: LengthValue;
 
     /**
-     * Border around cells being edited
+     * Border around cells being edited. Its width defaults to `rangeSelectionBorderWidth`, so that the focused cell's border keeps its width when editing starts.
      */
     cellEditingBorder: BorderValue;
 
@@ -284,6 +284,11 @@ export interface CoreParams extends SharedThemeParams {
     headerColumnResizeHandleWidth: LengthValue;
 
     /**
+     * Colour of the sort index number shown beside the sort icon when more than one column is sorted.
+     */
+    headerSortIndexTextColor: ColorValue;
+
+    /**
      * Font family of text in grid cells
      */
     cellFontFamily: FontFamilyValue;
@@ -420,6 +425,11 @@ export interface CoreParams extends SharedThemeParams {
      * Border style around range selections.
      */
     rangeSelectionBorderStyle: BorderStyleValue;
+
+    /**
+     * Width of the border around range selections and the focused cell. Borders wider than 1px grow into the cells so that cell content does not move.
+     */
+    rangeSelectionBorderWidth: LengthValue;
 
     /**
      * Background color for cells that provide data to the current range chart
@@ -916,11 +926,7 @@ export const coreDefaults: Readonly<Omit<CoreParams, keyof SharedThemeParams>> =
         ref: 'rowBorder',
     },
     grandTotalRowBorder: false,
-    columnBorder: {
-        style: 'solid',
-        width: 1,
-        color: 'transparent',
-    },
+    columnBorder: false,
     headerColumnBorder: false,
     headerColumnBorderHeight: '100%',
     pinnedColumnBorder: true,
@@ -965,6 +971,7 @@ export const coreDefaults: Readonly<Omit<CoreParams, keyof SharedThemeParams>> =
         ref: 'textColor',
     },
     rangeSelectionBorderStyle: 'solid',
+    rangeSelectionBorderWidth: 1,
     rangeSelectionBorderColor: accentColor,
     rangeSelectionBackgroundColor: accentMix(0.2),
     rangeSelectionChartBackgroundColor: '#0058FF1A',
@@ -1027,6 +1034,11 @@ export const coreDefaults: Readonly<Omit<CoreParams, keyof SharedThemeParams>> =
     headerColumnResizeHandleColor: {
         ref: 'borderColor',
     },
+    headerSortIndexTextColor: {
+        ref: 'headerTextColor',
+        mix: 0.7,
+        onto: 'headerBackgroundColor',
+    },
     iconButtonColor: { ref: 'iconColor' },
     iconButtonBackgroundColor: 'transparent',
     iconButtonBackgroundSpread: 4,
@@ -1042,6 +1054,7 @@ export const coreDefaults: Readonly<Omit<CoreParams, keyof SharedThemeParams>> =
     chartMenuPanelWidth: 260,
     chartMenuLabelColor: foregroundMix(0.8),
     cellEditingBorder: {
+        width: { ref: 'rangeSelectionBorderWidth' },
         color: accentColor,
     },
     cellEditingShadow: { ref: 'cardShadow' },

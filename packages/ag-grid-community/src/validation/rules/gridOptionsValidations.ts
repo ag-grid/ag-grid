@@ -1,10 +1,12 @@
-import { _TOOLTIP_POSITIONS, _isTooltipPosition } from 'ag-stack';
+import { _TOOLTIP_POSITIONS, _isStaticCssTheme, _isTooltipPosition } from 'ag-stack';
 
+import { _isSortDefValid, isSortDirectionValid } from '../../entities/agColumn';
 import type { DomLayoutType, GridOptions } from '../../entities/gridOptions';
 import type { CalculatedColumnsOptions } from '../../interfaces/iCalculatedColumns';
 import { _BOOLEAN_GRID_OPTIONS, _GET_ALL_GRID_OPTIONS, _NUMBER_GRID_OPTIONS } from '../../propertyKeys';
 import { _PUBLIC_EVENT_HANDLERS_MAP } from '../../publicEventHandlersMap';
 import { _mergeDeep } from '../../utils/mergeDeep';
+import { _errMsg } from '../logging';
 import type {
     Deprecations,
     OptionsValidator,
@@ -14,6 +16,13 @@ import type {
 } from '../validationTypes';
 import { _createDeprecationWarning, _createValidationWarning, buildAllValidNames } from '../validationTypes';
 import { validateAccentedSort } from './accentedSortValidation';
+
+const STATIC_CSS_THEME_IGNORED_OPTIONS = [
+    'loadThemeGoogleFonts',
+    'styleNonce',
+    'themeCssLayer',
+    'themeStyleContainer',
+] as const satisfies (keyof GridOptions)[];
 
 /**
  * Deprecations have been kept separately for ease of removing them in the future.
@@ -69,10 +78,26 @@ const GRID_OPTION_DEPRECATIONS = (): Deprecations<GridOptions> => ({
             'Either use `onDisplayedColumnsChanged` which is fired at the same time, or use one of the more specific column events.',
     },
 
-    suppressAdvancedFilterEval: {
-        version: '34',
-        message: 'Advanced filter no longer uses function evaluation, so this option has no effect.',
+    groupRemoveSingleChildren: {
+        version: '33',
+        message: 'Use `groupHideParentOfSingleChild` instead.',
     },
+    groupRemoveLowestSingleChildren: {
+        version: '33',
+        message: 'Use `groupHideParentOfSingleChild: "leafGroupsOnly"` instead.',
+    },
+
+    suppressRowGroupHidesColumns: {
+        version: '33',
+        message: 'Use `suppressGroupChangesColumnVisibility: "suppressHideOnGroup"` instead.',
+    },
+    suppressMakeColumnVisibleAfterUnGroup: {
+        version: '33',
+        message: 'Use `suppressGroupChangesColumnVisibility: "suppressShowOnUngroup"` instead.',
+    },
+
+    unSortIcon: { version: '33', message: 'Use `defaultColDef.unSortIcon` instead.' },
+    sortingOrder: { version: '33', message: 'Use `defaultColDef.sortingOrder` instead.' },
 
     suppressContentVisibilityAuto: { version: '36.1', message: 'Use `enableContentVisibilityAuto` instead.' },
     debug: { version: '36.3', message: 'Use `enableDevValidations({ debug: true })` instead.' },
@@ -399,6 +424,18 @@ const GRID_OPTION_VALIDATIONS: () => Validations<GridOptions> = () => {
                 groupHideOpenParents: { required: [undefined, false] },
             },
         },
+        groupRemoveLowestSingleChildren: {
+            dependencies: {
+                groupHideOpenParents: { required: [undefined, false] },
+                groupRemoveSingleChildren: { required: [undefined, false] },
+            },
+        },
+        groupRemoveSingleChildren: {
+            dependencies: {
+                groupHideOpenParents: { required: [undefined, false] },
+                groupRemoveLowestSingleChildren: { required: [undefined, false] },
+            },
+        },
         groupSelectsChildren: {
             dependencies: {
                 rowSelection: { required: ['multiple'] },
@@ -408,6 +445,22 @@ const GRID_OPTION_VALIDATIONS: () => Validations<GridOptions> = () => {
             validate({ groupHierarchyConfig = {} }, gridOptions, beans) {
                 for (const k of Object.keys(groupHierarchyConfig)) {
                     beans.validation?.validateColDef(groupHierarchyConfig[k]);
+                }
+                return null;
+            },
+        },
+        icons: {
+            validate: ({ icons }) => {
+                if (icons) {
+                    if (icons['smallDown']) {
+                        return _errMsg(262);
+                    }
+                    if (icons['smallLeft']) {
+                        return _errMsg(263);
+                    }
+                    if (icons['smallRight']) {
+                        return _errMsg(264);
+                    }
                 }
                 return null;
             },
@@ -609,6 +662,21 @@ const GRID_OPTION_VALIDATIONS: () => Validations<GridOptions> = () => {
         serverSideSortAllLevels: {
             supportedRowModels: ['serverSide'],
         },
+        sortingOrder: {
+            validate: (_options) => {
+                const sortingOrder = _options.sortingOrder;
+
+                if (Array.isArray(sortingOrder) && sortingOrder.length > 0) {
+                    const invalidItems = sortingOrder.filter((a) => !(_isSortDefValid(a) || isSortDirectionValid(a)));
+                    if (invalidItems.length > 0) {
+                        return _createValidationWarning(324, { property: 'sortingOrder', invalidItems });
+                    }
+                } else if (!Array.isArray(sortingOrder) || !sortingOrder.length) {
+                    return _createValidationWarning(325, { property: 'sortingOrder', value: sortingOrder });
+                }
+                return null;
+            },
+        },
         accentedSort: {
             validate: ({ accentedSort }) => validateAccentedSort('accentedSort', accentedSort),
         },
@@ -667,7 +735,22 @@ const GRID_OPTION_VALIDATIONS: () => Validations<GridOptions> = () => {
         },
         tooltipOffset: {
             validate: ({ tooltipOffset }) => {
-                if (tooltipOffset != null && !Number.isFinite(tooltipOffset)) {
+                if (tooltipOffset == null) {
+                    return null;
+                }
+                if (typeof tooltipOffset === 'object') {
+                    for (const axis of ['vertical', 'horizontal'] as const) {
+                        const value = tooltipOffset[axis];
+                        if (!Number.isFinite(value)) {
+                            return `tooltipOffset.${axis}: value should be a finite number`;
+                        }
+                        if (value < 0) {
+                            return _createValidationWarning(317, { property: `tooltipOffset.${axis}`, min: 0 });
+                        }
+                    }
+                    return null;
+                }
+                if (!Number.isFinite(tooltipOffset)) {
                     return 'tooltipOffset: value should be a finite number';
                 }
                 return toConstrainedNum('tooltipOffset', tooltipOffset, 0);
@@ -791,6 +874,24 @@ const GRID_OPTION_VALIDATIONS: () => Validations<GridOptions> = () => {
                           value: scrollGestureMode,
                       })
                     : null;
+            },
+        },
+        theme: {
+            validate: (options) => {
+                const { theme } = options;
+                if (theme === 'legacy') {
+                    return _createDeprecationWarning(306, {
+                        version: '37.0',
+                        name: "theme: 'legacy'",
+                        message:
+                            'Use a Theming API theme like `themeQuartz`, or `staticCssTheme` to load its CSS from static files, e.g. for a strict Content Security Policy.',
+                    });
+                }
+                if (_isStaticCssTheme(theme)) {
+                    const ignored = STATIC_CSS_THEME_IGNORED_OPTIONS.filter((key) => options[key] != null);
+                    return ignored.length > 0 ? _createValidationWarning(352, { options: ignored }) : null;
+                }
+                return null;
             },
         },
         renderingMode: {

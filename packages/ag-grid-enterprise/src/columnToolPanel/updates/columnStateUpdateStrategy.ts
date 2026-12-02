@@ -4,6 +4,7 @@ import type {
     ColumnEventType,
     ColumnState,
     IColumnStateUpdateStrategy,
+    ShowValuesAs,
     SortDef,
     SortDirection,
 } from 'ag-grid-community';
@@ -89,6 +90,10 @@ export class ColumnStateUpdateStrategy extends BeanStub implements IColumnStateU
         return this.delegate('getColumnAggFunc', deferMode, column);
     }
 
+    public getColumnShowValuesAs(deferMode: boolean, column: AgColumn): ShowValuesAs | null {
+        return this.delegate('getColumnShowValuesAs', deferMode, column);
+    }
+
     public setPivotColumns(deferMode: boolean, columns: AgColumn[], eventType: ColumnEventType): void {
         this.delegate('setPivotColumns', deferMode, columns, eventType);
     }
@@ -119,6 +124,15 @@ export class ColumnStateUpdateStrategy extends BeanStub implements IColumnStateU
 
     public getSortDef(deferMode: boolean, column: AgColumn): SortDef | null {
         return this.delegate('getSortDef', deferMode, column);
+    }
+
+    public setColumnSort(
+        deferMode: boolean,
+        column: AgColumn,
+        direction: SortDirection,
+        eventType: ColumnEventType
+    ): void {
+        this.delegate('setColumnSort', deferMode, column, direction, eventType);
     }
 
     public progressPivotSortFromEvent(deferMode: boolean, column: AgColumn): void {

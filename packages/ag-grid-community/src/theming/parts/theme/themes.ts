@@ -30,7 +30,6 @@ import { inputStyleBordered, inputStyleUnderlined } from '../input-style/input-s
 import type { TabStyleParams } from '../tab-style/tab-styles';
 import { tabStyleAlpine, tabStyleMaterial, tabStyleQuartz, tabStyleRolodex } from '../tab-style/tab-styles';
 import materialAdjustmentsCSS from './material-adjustments.css';
-import quartzAdjustmentsCSS from './quartz-adjustments.css';
 
 export type ThemeDefaultParams = CoreParams &
     ButtonStyleParams &
@@ -49,15 +48,8 @@ export type AllThemeParamsForAPIDocumentation = ThemeDefaultParams;
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export const themeQuartzParams = () => ({
     fontFamily: [{ googleFont: 'IBM Plex Sans' }, ...defaultFontFamily()],
+    listItemFocusShadow: { spread: 2, color: accentMix(0.5) },
 });
-
-const makeStyleQuartzTreeShakeable = () =>
-    createPart({
-        feature: 'styleQuartz',
-        css: quartzAdjustmentsCSS,
-    });
-
-const styleQuartz = /*#__PURE__*/ makeStyleQuartzTreeShakeable();
 
 const makeThemeQuartzTreeShakeable = () =>
     createTheme()
@@ -68,7 +60,6 @@ const makeThemeQuartzTreeShakeable = () =>
         .withPart(tabStyleQuartz)
         .withPart(inputStyleBordered)
         .withPart(columnDropStyleBordered)
-        .withPart(styleQuartz)
         .withParams(themeQuartzParams());
 
 export const themeQuartz: Theme<ThemeDefaultParams> =
@@ -160,6 +151,7 @@ export const themeBalhamParams = () => ({
     checkboxIndeterminateShapeColor: foregroundBackgroundMix(0.5),
     focusShadow: { radius: 2, spread: 1, color: accentColor },
     headerTextColor: foregroundMix(0.6),
+    headerSortIndexTextColor: { ref: 'headerTextColor' },
     iconButtonHoverBackgroundColor: 'transparent',
     iconButtonActiveBackgroundColor: 'transparent',
     fontSize: 12,
@@ -242,6 +234,7 @@ const makeStyleMaterialTreeShakeable = () => {
             color: { ref: 'primaryColor' },
         },
         cellEditingBorder: {
+            width: { ref: 'rangeSelectionBorderWidth' },
             color: { ref: 'primaryColor' },
         },
         menuBackgroundColor: { ref: 'backgroundColor' },
@@ -256,6 +249,7 @@ const makeStyleMaterialTreeShakeable = () => {
         columnHoverColor: foregroundMix(0.08),
         headerCellHoverBackgroundColor: foregroundMix(0.05),
         headerTextColor: foregroundMix(0.615),
+        headerSortIndexTextColor: { ref: 'headerTextColor' },
         statusBarLabelColor: foregroundMix(0.63),
         statusBarLabelFontWeight: 600,
         statusBarValueFontWeight: 600,
@@ -348,6 +342,7 @@ export const themeMaterialParams = () => ({
         spread: 4,
         color: foregroundMix(0.16),
     },
+    listItemFocusShadow: { spread: 2, color: foregroundMix(0.16) },
     fontFamily: [{ googleFont: 'Roboto' }, ...defaultFontFamily()],
     inputHeight: {
         calc: 'max(iconSize, fontSize) + spacing * 3',

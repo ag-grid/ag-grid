@@ -270,7 +270,7 @@ test.agExample(import.meta, () => {
         // Move to the second page (pagination state). Page size is 100, so the second page starts at
         // row-index 100 — a recreated grid renders page one first and moves to the restored page a
         // moment later, so this is the anchor for both captures being of the same page.
-        await page.locator('[aria-label="Next Page"]').click();
+        await page.locator('[aria-label="Go to next page"]').click();
         const firstRowOfSecondPage = page.locator('.ag-grid-scrolling-container .ag-row[row-index="100"]');
         await expect(firstRowOfSecondPage).toBeVisible();
 

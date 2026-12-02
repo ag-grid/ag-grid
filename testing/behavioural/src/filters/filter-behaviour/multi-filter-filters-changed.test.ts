@@ -1,15 +1,39 @@
-import { ColumnFilterHarness, GridRows, asyncSetTimeout } from 'ag-test-utils';
+import { ALL_SEVERITIES, ColumnFilterHarness, GridRows, asyncSetTimeout } from 'ag-test-utils';
+import type { MockInstance } from 'vitest';
 
 import type { ColDef, GridApi } from 'ag-grid-community';
+import { enableDevValidations } from 'ag-grid-community';
 
 import { ROWS, floatingChildren, setupMultiFilterSuite } from './multiFilterHarness';
 import { FILTERS_SIDEBAR, openFiltersPanel } from './toolPanelHarness';
+
+/** Asserts AG Grid logged warning `#id`, its message containing `phrase`, to the silenced `console.warn`. */
+const expectWarned = (warnSpy: MockInstance, id: number, phrase: string): void =>
+    expect(warnSpy).toHaveBeenCalledWith(
+        `AG Grid: warning #${id}`,
+        expect.stringContaining(phrase),
+        expect.any(String)
+    );
 
 /** Multi Filter children following changes to `filterParams.filters` and the column definition. */
 describe('Multi Filter — sub-filter combos & combined model (coverage)', () => {
     const gridsManager = setupMultiFilterSuite();
 
     describe.each([false, true])('filterParams.filters changed (enableFilterHandlers: %s)', (enableFilterHandlers) => {
+        let warnSpy: MockInstance | undefined;
+
+        beforeEach(() => {
+            enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [348] });
+            // `enableFilterHandlers: false` is deprecated: every test here builds a grid with it, so each warns #348.
+            warnSpy = enableFilterHandlers ? undefined : vi.spyOn(console, 'warn').mockImplementation(() => {});
+        });
+
+        afterEach(() => {
+            if (warnSpy) {
+                expectWarned(warnSpy, 348, '`enableFilterHandlers: false` is deprecated');
+            }
+        });
+
         const TEXT_CHILD = { filter: 'agTextColumnFilter', filterParams: { debounceMs: 0, maxNumConditions: 1 } };
 
         const colDefsWith = (filters: object[], extra?: object) => [

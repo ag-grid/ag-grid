@@ -43,10 +43,10 @@ type RowCtrlByRowIndex = Record<number, RowCtrl>;
 type RowCtrlByRowNodeIdMap = Record<string, RowCtrl>;
 type RowDrawState = typeof ROWS_DRAWN | typeof ROWS_DRAWING | typeof ROWS_DRAW_INTERRUPTED;
 
-interface RowIdsByPinned {
-    top: Set<string | undefined>;
-    bottom: Set<string | undefined>;
-    normal: Set<string | undefined>;
+interface RowKeysByPinned {
+    top: Set<string | IRowNode>;
+    bottom: Set<string | IRowNode>;
+    normal: Set<string | IRowNode>;
 }
 
 const ROW_ANIMATION_TIMEOUT = 400;
@@ -351,38 +351,30 @@ export class RowRenderer extends BeanStub implements NamedBean {
         this.addDestroyFunc(this.removeGridColumnListeners.bind(this));
     }
 
-    private readonly setupRangeSelectionListeners = () => {
-        const onCellSelectionChanged = () => {
-            const rowCtrls = this.getAllRowCtrls();
-            for (let i = 0, len = rowCtrls.length; i < len; ++i) {
-                const cellCtrls = rowCtrls[i].getAllCellCtrls();
-                for (let j = 0, cellsLen = cellCtrls.length; j < cellsLen; ++j) {
-                    cellCtrls[j].onCellSelectionChanged();
-                }
+    private readonly onCellSelectionChanged = (): void => {
+        const rowCtrls = this.getAllRowCtrls();
+        for (let i = 0, len = rowCtrls.length; i < len; ++i) {
+            const cellCtrls = rowCtrls[i].getAllCellCtrls();
+            for (let j = 0, cellsLen = cellCtrls.length; j < cellsLen; ++j) {
+                cellCtrls[j].onCellSelectionChanged();
             }
-        };
-
-        const addCellSelectionListeners = () => {
-            this.eventSvc.addListener('cellSelectionChanged', onCellSelectionChanged);
-        };
-
-        const removeCellSelectionListeners = () => {
-            this.eventSvc.removeListener('cellSelectionChanged', onCellSelectionChanged);
-        };
-        this.addDestroyFunc(() => removeCellSelectionListeners());
-        this.addManagedPropertyListeners(['enableRangeSelection', 'cellSelection'], () => {
-            const isEnabled = _isCellSelectionEnabled(this.gos);
-            if (isEnabled) {
-                addCellSelectionListeners();
-            } else {
-                removeCellSelectionListeners();
-            }
-        });
-        const cellSelectionEnabled = _isCellSelectionEnabled(this.gos);
-        if (cellSelectionEnabled) {
-            addCellSelectionListeners();
         }
     };
+
+    private setupRangeSelectionListeners(): void {
+        const eventSvc = this.eventSvc;
+        const listener = this.onCellSelectionChanged;
+        this.addManagedPropertyListeners(['enableRangeSelection', 'cellSelection'], () => {
+            if (_isCellSelectionEnabled(this.gos)) {
+                eventSvc.addListener('cellSelectionChanged', listener);
+            } else {
+                eventSvc.removeListener('cellSelectionChanged', listener);
+            }
+        });
+        if (_isCellSelectionEnabled(this.gos)) {
+            eventSvc.addListener('cellSelectionChanged', listener);
+        }
+    }
 
     private removeGridColumnListeners(): void {
         const cols = this.listenedCols;
@@ -1013,7 +1005,13 @@ export class RowRenderer extends BeanStub implements NamedBean {
     }
 
     public override destroy(): void {
+        this.eventSvc.removeListener('cellSelectionChanged', this.onCellSelectionChanged);
         this.removeAllRowComps(true);
+        // the pinned rows are no rendered rows, so removing those spares them
+        destroyRowCtrlsNow(this.topRowCtrls);
+        destroyRowCtrlsNow(this.bottomRowCtrls);
+        this.topRowCtrls = [];
+        this.bottomRowCtrls = [];
         super.destroy();
     }
 
@@ -1679,6 +1677,14 @@ export class RowRenderer extends BeanStub implements NamedBean {
     }
 }
 
+function destroyRowCtrlsNow(rowCtrls: RowCtrl[]): void {
+    for (let i = 0, len = rowCtrls.length; i < len; ++i) {
+        const rowCtrl = rowCtrls[i];
+        rowCtrl.destroyFirstPass(true);
+        rowCtrl.destroySecondPass();
+    }
+}
+
 class RowCtrlCache {
     // keyed by node, as a reloaded row can reuse the id of the node a cached ctrl belongs to
     private readonly entriesMap = new Map<RowNode, RowCtrl>();
@@ -1750,28 +1756,28 @@ interface RefreshViewParams {
     domLayoutChanged?: boolean;
 }
 
-export function mapRowNodes(rowNodes?: IRowNode[] | null): RowIdsByPinned | undefined {
+export function mapRowNodes(rowNodes?: IRowNode[] | null): RowKeysByPinned | undefined {
     if (!rowNodes) {
         return;
     }
 
-    const res: RowIdsByPinned = {
+    const res: RowKeysByPinned = {
         top: new Set(),
         bottom: new Set(),
         normal: new Set(),
     };
 
     for (const rowNode of rowNodes) {
-        const id = rowNode.id;
+        const key = rowKey(rowNode);
         switch (rowNode.rowPinned) {
             case 'top':
-                res.top.add(id);
+                res.top.add(key);
                 break;
             case 'bottom':
-                res.bottom.add(id);
+                res.bottom.add(key);
                 break;
             default:
-                res.normal.add(id);
+                res.normal.add(key);
                 break;
         }
     }
@@ -1779,20 +1785,20 @@ export function mapRowNodes(rowNodes?: IRowNode[] | null): RowIdsByPinned | unde
     return res;
 }
 
-export function isRowInMap(rowNode: RowNode, rowIdsMap: RowIdsByPinned): boolean {
-    // skip this row if it is missing from the provided list
-    const id = rowNode.id;
-    const pinned = rowNode.rowPinned;
-
-    switch (pinned) {
+export function isRowInMap(rowNode: RowNode, rowKeysMap: RowKeysByPinned): boolean {
+    const key = rowKey(rowNode);
+    switch (rowNode.rowPinned) {
         case 'top':
-            return rowIdsMap.top.has(id);
+            return rowKeysMap.top.has(key);
         case 'bottom':
-            return rowIdsMap.bottom.has(id);
+            return rowKeysMap.bottom.has(key);
         default:
-            return rowIdsMap.normal.has(id);
+            return rowKeysMap.normal.has(key);
     }
 }
+
+/** A row with no id yet, such as one still loading, is known only by its node. */
+const rowKey = (rowNode: IRowNode): string | IRowNode => rowNode.id ?? rowNode;
 
 const refreshPinnedEdges = (rowCtrl: RowCtrl, col: AgColumn | null): void => {
     if (col !== null) {

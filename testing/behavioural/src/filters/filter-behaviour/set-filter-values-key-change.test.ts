@@ -8,6 +8,7 @@ import {
     installFilterLayoutMock,
     uninstallFilterLayoutMock,
 } from 'ag-test-utils';
+import { onTestFinished } from 'vitest';
 
 import type {
     ColDef,
@@ -38,6 +39,16 @@ import {
     RowGroupingModule,
     SetFilterModule,
 } from 'ag-grid-enterprise';
+
+/** Silences `console.warn` for the running test, restored after it; reads each warning printed, as one line. */
+function captureWarnings(): () => string[] {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    onTestFinished(() => warnSpy.mockRestore());
+    return () => warnSpy.mock.calls.map((args) => args.join(' '));
+}
+
+/** Deprecation #348: legacy filter mode, chosen with `enableFilterHandlers: false`. */
+const LEGACY_FILTER_MODE_DEPRECATED = expect.stringMatching(/warning #348 `enableFilterHandlers: false` is deprecated/);
 
 describe('Set Filter — a column definition change that changes the keys (AG-18657)', () => {
     const gridsManager = new TestGridsManager({
@@ -646,6 +657,8 @@ describe('Set Filter — a column definition change that changes the keys (AG-18
     });
 
     test("a selectable filter's multi filter hands the grid's text getter to a child using the default filter, a text filter, with and without filter handlers", async () => {
+        enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [348] });
+        const warnings = captureWarnings();
         for (const enableFilterHandlers of [true, false]) {
             const api: GridApi = await gridsManager.createGridAndWait(`grid-${enableFilterHandlers}`, {
                 enableFilterHandlers,
@@ -666,6 +679,7 @@ describe('Set Filter — a column definition change that changes the keys (AG-18
             expect(api.getDisplayedRowAtIndex(0)!.data.winner.name).toBe('bob');
             expect(api.getDisplayedRowCount()).toBe(1);
         }
+        expect(warnings()).toEqual([LEGACY_FILTER_MODE_DEPRECATED]);
     });
 
     test("a selectable filter's multi filter keeps its set child reading the multi filter's getter across updates", async () => {
@@ -695,6 +709,8 @@ describe('Set Filter — a column definition change that changes the keys (AG-18
     });
 
     test("a selectable filter's multi filter chosen in the state hands its getter to a set child without filter handlers", async () => {
+        enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [348] });
+        const warnings = captureWarnings();
         type Person = { data: (typeof PEOPLE_ROWS)[number] };
         const byWinner = ({ data }: Person) => data.winner.name;
         const byLoser = ({ data }: Person) => data.loser.name;
@@ -742,6 +758,7 @@ describe('Set Filter — a column definition change that changes the keys (AG-18
         await asyncSetTimeout(0);
         expect(api.getDisplayedRowAtIndex(0)!.data.winner.name).toBe('bob');
         expect(api.getDisplayedRowCount()).toBe(1);
+        expect(warnings()).toEqual([LEGACY_FILTER_MODE_DEPRECATED]);
     });
 
     test("a selectable filter's multi filter hands its getter to a custom child filtering the initial state", async () => {
@@ -947,6 +964,8 @@ describe('Set Filter — a column definition change that changes the keys (AG-18
     });
 
     test("an object column's multi filter with a child using the default filter, a text filter, filters by formatted text, as built and read back, with and without filter handlers", async () => {
+        enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [348] });
+        const warnings = captureWarnings();
         const filterBob = async (api: GridApi) => {
             await api.setColumnFilterModel('person', {
                 filterType: 'multi',
@@ -981,6 +1000,7 @@ describe('Set Filter — a column definition change that changes the keys (AG-18
             await asyncSetTimeout(0);
             await filterBob(api);
         }
+        expect(warnings()).toEqual([LEGACY_FILTER_MODE_DEPRECATED]);
     });
 
     test("a selectable filter's chosen definition survives an update its column or definition is missing from", async () => {
@@ -2140,5 +2160,67 @@ describe('Set Filter — a column definition change that changes the keys (AG-18
             'Blue',
             'Green',
         ]);
+    });
+
+    describe('switching suppressFieldDotNotation', () => {
+        // `a.b` names a nested value and a flat key holding other values
+        const DOTTED_ROWS = [
+            { id: '1', a: { b: 'N1' }, 'a.b': 'F1' },
+            { id: '2', a: { b: 'N1' }, 'a.b': 'F2' },
+            { id: '3', a: { b: 'N2' }, 'a.b': 'F2' },
+        ];
+        const filterDotted = async (api: GridApi, values: string[] | null) => {
+            await api.setColumnFilterModel('a.b', values && { filterType: 'set', values });
+            api.onFilterChanged();
+            await asyncSetTimeout(0);
+        };
+
+        test.each([
+            { from: false, held: ['N1'], before: ['N1', 'N2'], after: ['F1', 'F2'], kept: ['2', '3'] },
+            { from: false, held: null, before: ['N1', 'N2'], after: ['F1', 'F2'], kept: ['2', '3'] },
+            { from: true, held: ['F1'], before: ['F1', 'F2'], after: ['N1', 'N2'], kept: ['3'] },
+            { from: true, held: null, before: ['F1', 'F2'], after: ['N1', 'N2'], kept: ['3'] },
+        ])(
+            'from $from to the other resets the filter of a dotted field (model held: $held) and lists the values read the new way',
+            async ({ from, held, before, after, kept }) => {
+                const api: GridApi = await gridsManager.createGridAndWait('grid1', {
+                    columnDefs: [{ field: 'a.b', filter: 'agSetColumnFilter' }],
+                    rowData: DOTTED_ROWS,
+                    suppressFieldDotNotation: from,
+                });
+                const handler = () => api.getColumnFilterHandler<SetFilterHandler>('a.b')!;
+                expect(handler().getFilterKeys()).toEqual(before);
+                await filterDotted(api, held);
+
+                api.setGridOption('suppressFieldDotNotation', !from);
+                await asyncSetTimeout(0);
+
+                expect(api.getColumnFilterModel('a.b')).toBeNull();
+                expect(displayed(api, 'id')).toEqual(['1', '2', '3']);
+                expect(handler().getFilterKeys()).toEqual(after);
+                await filterDotted(api, [after[1]]);
+                expect(displayed(api, 'id')).toEqual(kept);
+            }
+        );
+
+        test('a dotted field read through a valueGetter keeps its filter, as the filter does not read the field', async () => {
+            const api: GridApi = await gridsManager.createGridAndWait('grid1', {
+                columnDefs: [
+                    {
+                        field: 'a.b',
+                        filter: 'agSetColumnFilter',
+                        valueGetter: (params: ValueGetterParams) => params.data['a.b'],
+                    },
+                ],
+                rowData: DOTTED_ROWS,
+            });
+            await filterDotted(api, ['F2']);
+
+            api.setGridOption('suppressFieldDotNotation', true);
+            await asyncSetTimeout(0);
+
+            expect(api.getColumnFilterModel('a.b')).toEqual({ filterType: 'set', values: ['F2'] });
+            expect(displayed(api, 'id')).toEqual(['2', '3']);
+        });
     });
 });

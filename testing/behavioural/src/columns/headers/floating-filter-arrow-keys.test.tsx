@@ -1,14 +1,29 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, render, waitFor } from '@testing-library/react';
-import { TestGridsManager } from 'ag-test-utils';
+import { ALL_SEVERITIES, LEGACY_FILTER_WARNING_IDS, TestGridsManager } from 'ag-test-utils';
 import React from 'react';
-import { afterEach, describe, expect, test } from 'vitest';
+import type { MockInstance } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import type { ColDef, GridApi, IFloatingFilterComp } from 'ag-grid-community';
-import { ClientSideRowModelModule, CustomFilterModule, NumberFilterModule, TextFilterModule } from 'ag-grid-community';
+import {
+    ClientSideRowModelModule,
+    CustomFilterModule,
+    NumberFilterModule,
+    TextFilterModule,
+    enableDevValidations,
+} from 'ag-grid-community';
 import { AgGridReact } from 'ag-grid-react';
 
 import { dispatchKeyDown } from '../../navigation/navigation-test-utils';
+
+/** Asserts AG Grid logged warning `#id`, its message containing `phrase`, to the silenced `console.warn`. */
+const expectWarned = (warnSpy: MockInstance, id: number, phrase: string): void =>
+    expect(warnSpy).toHaveBeenCalledWith(
+        `AG Grid: warning #${id}`,
+        expect.stringContaining(phrase),
+        expect.any(String)
+    );
 
 const ARROW_KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 const BUTTON_SELECTOR = '.ag-floating-filter-button-button';
@@ -55,6 +70,7 @@ describe('floating filter arrow keys do not scroll the grid viewport', () => {
 
     afterEach(() => {
         gridsManager.reset();
+        vi.restoreAllMocks();
     });
 
     async function createGrid(gridColumnDefs: ColDef[] = columnDefs): Promise<HTMLElement> {
@@ -80,17 +96,23 @@ describe('floating filter arrow keys do not scroll the grid viewport', () => {
     });
 
     test.each(ARROW_KEYS)('%s on a custom floating filter checkbox prevents the default scroll', async (key) => {
+        enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: LEGACY_FILTER_WARNING_IDS });
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
         const eGridDiv = await createGrid(formInputsColumnDefs);
 
         focusElement(eGridDiv, 'input[type="checkbox"]');
         expect(dispatchKeyDown(key).defaultPrevented).toBe(true);
+        expectWarned(warnSpy, 344, 'A custom floating filter component is used without `enableFilterHandlers` set');
     });
 
     test.each(ARROW_KEYS)('%s on a custom floating filter radio keeps its default behaviour', async (key) => {
+        enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: LEGACY_FILTER_WARNING_IDS });
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
         const eGridDiv = await createGrid(formInputsColumnDefs);
 
         focusElement(eGridDiv, 'input[type="radio"]');
         expect(dispatchKeyDown(key).defaultPrevented).toBe(false);
+        expectWarned(warnSpy, 344, 'A custom floating filter component is used without `enableFilterHandlers` set');
     });
 
     test.each(['ArrowUp', 'ArrowDown'])('%s in the number floating filter input keeps value stepping', async (key) => {

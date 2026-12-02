@@ -1,9 +1,11 @@
-import type { ColumnTreeBuild } from '../columns/buildColumnTree';
 import type { ColumnState } from '../columns/columnStateUtils';
+import type { ColumnTreeBuild, ColumnTreePadder } from '../columns/columnTree/columnTreeBuilder';
+import type { ColumnIdAllocator } from '../columns/columnTree/matching/columnIdAllocator';
 import type { Bean } from '../context/bean';
 import type { AgColumn } from '../entities/agColumn';
 import type { ColDef, ColKey } from '../entities/colDef';
 import type { CalculatedColumnExpressionValidation, ColumnEventType } from '../events';
+import type { UserColumnState } from './gridState';
 import type { Column } from './iColumn';
 import type { AgGridCommon } from './iCommon';
 import type { HeaderPosition } from './iHeaderPosition';
@@ -23,8 +25,9 @@ export interface CalculatedColumnProcessColDefParams<TData = any, TContext = any
     colDef: ColDef<TData>;
     /**
      * The column the calculated column was added from, i.e. the one its menu was opened on. `null` when it was added
-     * from no column, or when that column is gone. A column restored from Grid State is not tied to the column it was
-     * added from: it gets the last column of its group, or `null` if it is not in a group.
+     * from no column, when that column is gone, or, for a generated column such as a group column, in the build
+     * that creates it. A column restored from Grid State is not tied to the column it was added from: it gets the
+     * last column of its group, or `null` if it is not in a group.
      */
     sourceColumn: Column | null;
     /**
@@ -206,16 +209,33 @@ export interface ICalculatedColumnsService extends Bean {
         }
     ): void;
     /** Build-time dynamic calc-col hook: keep owned AgColumns alive and splice them at anchors (the user-column
-     *  layer handles overrides/removals of `columnDefs`-declared cols). */
-    contributeTo(build: ColumnTreeBuild): void;
-    /** Clear dynamic calc-col state; with `preserveCreatedColumns`, park added cols for `restoreDynamicColumnDefs`, and return whether caller must rebuild. */
+     *  layer handles overrides/removals of `columnDefs`-declared cols); a grid column at one's id gives way. */
+    contributeTo(build: ColumnTreeBuild, padder: ColumnTreePadder): void;
+    /** As a build starts: reserves in `ids` the colIds `contributeTo` builds. */
+    beginBuild(ids: ColumnIdAllocator): void;
+    /** Records where a move or ordered state left `order[start..end)`: one away from its source stays there. */
+    markPlacedByOrder(order: readonly AgColumn[], start: number, end: number): void;
+    /** `colsList` with each dynamic col right after its source, the newest nearest. Without `keptCols` (an order
+     *  from the definitions) the user's moves of them are forgotten; with it, only cols the user did not place move,
+     *  and only when the rebuild did not keep them, or a source up their chain, in place. */
+    seatCalculatedCols(
+        colsList: AgColumn[],
+        colsById: Record<string, AgColumn>,
+        keptCols: ReadonlyMap<AgColumn, number> | null
+    ): AgColumn[];
+    /** Clear dynamic calc-col state; with `preserveCreatedColumns` (a column state reset, which raises no calc event),
+     *  park added cols for `restoreDynamicColumnDefs`. Returns whether the caller must rebuild. */
     resetDynamicColumnDefs(preserveCreatedColumns?: boolean): boolean;
-    /** Adopt restored user-column layer entries describing calc cols; returns whether the caller must rebuild. */
-    adoptUserColumns(): boolean;
+    /** Sets the user-column layer from grid state, adopting the calc cols it describes, and rebuilds when that changed
+     *  them, raising no calc event for what the layer sets. */
+    setUserColumnsState(states: UserColumnState[] | undefined, source: ColumnEventType): void;
     /** Re-add parked dynamic cols referenced by `state` and return whether any were restored (caller rebuilds). */
     restoreDynamicColumnDefs(state: ColumnState[]): boolean;
-    /** Run a suppressed rebuild after calc-col mutation so column-state ops avoid spurious calc lifecycle events. */
+    /** Rebuilds after a column state op changed the user-column layer, raising no calc event for what the layer sets on
+     *  the columns it names. */
     refreshDynamicColumns(source: ColumnEventType): void;
+    /** The outermost column update ended: the columns its operations changed are no longer theirs. */
+    endColUpdate(): void;
     isEnabled(): boolean;
     isHighlightedColumn(column: AgColumn | null): boolean;
     getExpressionError(column: AgColumn): CalculatedExpressionError | undefined;

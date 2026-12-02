@@ -1,5 +1,5 @@
 import { fireEvent, getByText, waitFor } from '@testing-library/dom';
-import { TestGridsManager } from 'ag-test-utils';
+import { TestGridsManager, setNativeInputValue } from 'ag-test-utils';
 
 import type { ColDef, ColGroupDef, GridApi, GridOptions } from 'ag-grid-community';
 import { getGridElement } from 'ag-grid-community';
@@ -21,7 +21,7 @@ const COLUMN_DEFS: (ColDef | ColGroupDef)[] = [
     { field: 'total', lockVisible: true },
 ];
 
-describe('column select items expose their checked state', () => {
+describe('column select item ARIA', () => {
     const gridsManager = new TestGridsManager({ modules: [AllEnterpriseModule] });
 
     afterEach(() => {
@@ -82,6 +82,209 @@ describe('column select items expose their checked state', () => {
         });
     }
 
+    function expectPositions(viewport: HTMLElement, expected: [string, number, number, number][]): Promise<void> {
+        return waitFor(() => {
+            const actual = Array.from(viewport.querySelectorAll('[role="treeitem"]'), (row) => [
+                row.textContent?.trim(),
+                Number(row.getAttribute('aria-level')),
+                Number(row.getAttribute('aria-posinset')),
+                Number(row.getAttribute('aria-setsize')),
+            ]);
+            expect(actual).toEqual(expected);
+        });
+    }
+
+    test.each(['tool panel', 'column chooser'])('%s counts items within their parent group', async (surface) => {
+        const { api, viewport: panelViewport } = await createGrid({
+            columnDefs: [
+                { headerName: 'Athlete', children: [{ field: 'athlete' }, { field: 'age' }, { field: 'country' }] },
+                { headerName: 'Competition', children: [{ field: 'year' }, { field: 'date' }] },
+                { field: 'sport' },
+                {
+                    headerName: 'Medals',
+                    children: [{ field: 'gold' }, { field: 'silver' }, { field: 'bronze' }, { field: 'total' }],
+                },
+            ],
+        });
+        let viewport = panelViewport;
+        if (surface === 'column chooser') {
+            api.showColumnChooser();
+            viewport = await renderRows(document.querySelector('.ag-dialog .ag-column-select')!);
+        }
+
+        await expectPositions(viewport, [
+            ['Athlete', 1, 1, 4],
+            ['Athlete', 2, 1, 3],
+            ['Age', 2, 2, 3],
+            ['Country', 2, 3, 3],
+            ['Competition', 1, 2, 4],
+            ['Year', 2, 1, 2],
+            ['Date', 2, 2, 2],
+            ['Sport', 1, 3, 4],
+            ['Medals', 1, 4, 4],
+            ['Gold', 2, 1, 4],
+            ['Silver', 2, 2, 4],
+            ['Bronze', 2, 3, 4],
+            ['Total', 2, 4, 4],
+        ]);
+    });
+
+    test('nested groups keep their sibling counts through collapse and expansion', async () => {
+        const { api, viewport } = await createGrid({
+            columnDefs: [
+                {
+                    headerName: 'Results',
+                    groupId: 'results',
+                    children: [
+                        { field: 'athlete' },
+                        { headerName: 'Medals', groupId: 'medals', children: [{ field: 'gold' }, { field: 'silver' }] },
+                    ],
+                },
+                { headerName: 'Location', children: [{ field: 'country' }] },
+                { field: 'total' },
+            ],
+        });
+        const expanded: [string, number, number, number][] = [
+            ['Results', 1, 1, 3],
+            ['Athlete', 2, 1, 2],
+            ['Medals', 2, 2, 2],
+            ['Gold', 3, 1, 2],
+            ['Silver', 3, 2, 2],
+            ['Location', 1, 2, 3],
+            ['Country', 2, 1, 1],
+            ['Total', 1, 3, 3],
+        ];
+        await expectPositions(viewport, expanded);
+
+        const panel = api.getToolPanelInstance('columns')!;
+        panel.collapseColumnGroups(['medals']);
+        await expectPositions(
+            viewport,
+            expanded.filter(([name]) => name !== 'Gold' && name !== 'Silver')
+        );
+        panel.collapseColumnGroups(['results']);
+        await expectPositions(viewport, [
+            ['Results', 1, 1, 3],
+            ['Location', 1, 2, 3],
+            ['Country', 2, 1, 1],
+            ['Total', 1, 3, 3],
+        ]);
+        panel.expandColumnGroups();
+        await expectPositions(viewport, expanded);
+    });
+
+    test('search counts matching siblings and restores counts when cleared', async () => {
+        const { api, viewport } = await createGrid();
+        const input = getGridElement(api)!.querySelector<HTMLInputElement>(
+            '.ag-column-select-header-filter-wrapper input'
+        )!;
+        setNativeInputValue(input, 'gold');
+        await expectPositions(viewport, [
+            ['Medals', 1, 1, 1],
+            ['Gold', 2, 1, 1],
+        ]);
+        setNativeInputValue(input, 'medals');
+        await expectPositions(viewport, [
+            ['Medals', 1, 1, 1],
+            ['Gold', 2, 1, 2],
+            ['Silver', 2, 2, 2],
+        ]);
+        setNativeInputValue(input, 'no match');
+        await expectPositions(viewport, []);
+        setNativeInputValue(input, '');
+        await expectPositions(viewport, [
+            ['Athlete Details', 1, 1, 4],
+            ['Athlete', 2, 1, 2],
+            ['Country', 2, 2, 2],
+            ['Medals', 1, 2, 4],
+            ['Gold', 2, 1, 2],
+            ['Silver', 2, 2, 2],
+            ['Hidden Group', 1, 3, 4],
+            ['Year', 2, 1, 1],
+            ['Total', 1, 4, 4],
+        ]);
+    });
+
+    test('keyboard navigation follows flat row order while ARIA positions follow siblings', async () => {
+        const { viewport } = await createGrid();
+        getRow(viewport, 'Gold').focus();
+
+        for (const [key, label] of [
+            ['ArrowDown', 'Silver'],
+            ['ArrowDown', 'Hidden Group'],
+            ['ArrowUp', 'Silver'],
+            ['Home', 'Athlete Details'],
+            ['End', 'Total'],
+            ['ArrowUp', 'Year'],
+        ]) {
+            fireEvent.keyDown(document.activeElement!, { key });
+            await waitFor(() => expect(document.activeElement).toBe(getRow(viewport, label)));
+        }
+    });
+
+    test('suppressed items are excluded but hidden columns still count', async () => {
+        const { viewport } = await createGrid({
+            columnDefs: [
+                {
+                    headerName: 'Details',
+                    children: [
+                        { field: 'athlete', hide: true },
+                        { field: 'country', suppressColumnsToolPanel: true },
+                        { field: 'age' },
+                    ],
+                },
+                { headerName: 'Suppressed', suppressColumnsToolPanel: true, children: [{ field: 'gold' }] },
+                { field: 'sport', suppressColumnsToolPanel: true },
+                { field: 'total' },
+            ],
+        });
+        await expectPositions(viewport, [
+            ['Details', 1, 1, 2],
+            ['Athlete', 2, 1, 2],
+            ['Age', 2, 2, 2],
+            ['Total', 1, 2, 2],
+        ]);
+    });
+
+    test('positions follow reordering, new column definitions and custom layouts', async () => {
+        const { api, viewport } = await createGrid({
+            columnDefs: [{ field: 'athlete' }, { field: 'country' }, { field: 'total' }],
+        });
+        await expectPositions(viewport, [
+            ['Athlete', 1, 1, 3],
+            ['Country', 1, 2, 3],
+            ['Total', 1, 3, 3],
+        ]);
+        api.moveColumns(['total'], 0);
+        await expectPositions(viewport, [
+            ['Total', 1, 1, 3],
+            ['Athlete', 1, 2, 3],
+            ['Country', 1, 3, 3],
+        ]);
+        api.setGridOption('columnDefs', [
+            { field: 'athlete' },
+            { field: 'country' },
+            { field: 'total' },
+            { field: 'gold' },
+        ]);
+        await expectPositions(viewport, [
+            ['Athlete', 1, 1, 4],
+            ['Country', 1, 2, 4],
+            ['Total', 1, 3, 4],
+            ['Gold', 1, 4, 4],
+        ]);
+        api.getToolPanelInstance('columns')!.setColumnLayout([
+            { headerName: 'Custom', children: [{ colId: 'gold' }, { colId: 'athlete' }] },
+            { colId: 'country' },
+        ]);
+        await expectPositions(viewport, [
+            ['Custom', 1, 1, 2],
+            ['Gold', 2, 1, 2],
+            ['Athlete', 2, 2, 2],
+            ['Country', 1, 2, 2],
+        ]);
+    });
+
     test('columns and groups expose checked, unchecked and mixed states', async () => {
         const { viewport } = await createGrid();
 
@@ -101,12 +304,14 @@ describe('column select items expose their checked state', () => {
         const athlete = getRow(viewport, 'Athlete');
         athlete.focus();
         fireEvent.keyDown(athlete, { key: ' ' });
+        fireEvent.keyUp(athlete, { key: ' ' });
         await expectChecked(viewport, { Athlete: 'false', 'Athlete Details': 'false' });
         expect(api.getColumn('athlete')!.isVisible()).toBe(false);
 
         const group = getRow(viewport, 'Athlete Details');
         group.focus();
         fireEvent.keyDown(group, { key: ' ' });
+        fireEvent.keyUp(group, { key: ' ' });
         await expectChecked(viewport, { Athlete: 'true', Country: 'true', 'Athlete Details': 'true' });
     });
 
@@ -153,6 +358,7 @@ describe('column select items expose their checked state', () => {
         const athlete = getRow(viewport, 'Athlete');
         athlete.focus();
         fireEvent.keyDown(athlete, { key: ' ' });
+        fireEvent.keyUp(athlete, { key: ' ' });
 
         await expectChecked(viewport, { Athlete: 'false' });
         expect(api.getColumn('athlete')!.isVisible()).toBe(true);

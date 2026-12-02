@@ -1,11 +1,25 @@
 import { waitFor } from '@testing-library/dom';
 import '@testing-library/jest-dom/vitest';
 import { userEvent } from '@testing-library/user-event';
-import { TestGridsManager } from 'ag-test-utils';
+import { ALL_SEVERITIES, LEGACY_FILTER_WARNING_IDS, TestGridsManager } from 'ag-test-utils';
+import type { MockInstance } from 'vitest';
 
 import type { IFilterComp } from 'ag-grid-community';
-import { ClientSideRowModelModule, CustomFilterModule, TextFilterModule } from 'ag-grid-community';
+import {
+    ClientSideRowModelModule,
+    CustomFilterModule,
+    TextFilterModule,
+    enableDevValidations,
+} from 'ag-grid-community';
 import { MultiFilterModule } from 'ag-grid-enterprise';
+
+/** Asserts AG Grid logged warning `#id`, its message containing `phrase`, to the silenced `console.warn`. */
+const expectWarned = (warnSpy: MockInstance, id: number, phrase: string): void =>
+    expect(warnSpy).toHaveBeenCalledWith(
+        `AG Grid: warning #${id}`,
+        expect.stringContaining(phrase),
+        expect.any(String)
+    );
 
 function createInput(className: string): HTMLInputElement {
     const input = document.createElement('input');
@@ -102,9 +116,21 @@ describe('Filter menu focus trap', () => {
     const gridsManager = new TestGridsManager({
         modules: [ClientSideRowModelModule, CustomFilterModule],
     });
+    let warnSpy: MockInstance;
+
+    beforeEach(() => {
+        enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: LEGACY_FILTER_WARNING_IDS });
+        // Every test here opens a legacy custom filter, so each warns #343.
+        warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    });
 
     afterEach(() => {
-        gridsManager.reset();
+        try {
+            expectWarned(warnSpy, 343, 'A custom filter component is used without `enableFilterHandlers` set');
+        } finally {
+            gridsManager.reset();
+            warnSpy.mockRestore();
+        }
     });
 
     test.each([0, 3, -1])('custom filter traps native controls with grid tabIndex %s', async (tabIndex) => {
@@ -413,9 +439,21 @@ describe('Multi filter radio group entry', () => {
     const gridsManager = new TestGridsManager({
         modules: [ClientSideRowModelModule, CustomFilterModule, TextFilterModule, MultiFilterModule],
     });
+    let warnSpy: MockInstance;
+
+    beforeEach(() => {
+        enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: LEGACY_FILTER_WARNING_IDS });
+        // The Multi Filter's child is a legacy custom filter, so the test warns #343.
+        warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    });
 
     afterEach(() => {
-        gridsManager.reset();
+        try {
+            expectWarned(warnSpy, 343, 'A custom filter component is used without `enableFilterHandlers` set');
+        } finally {
+            gridsManager.reset();
+            warnSpy.mockRestore();
+        }
     });
 
     test('entering through the top tab guard lands on the checked radio of a leading group', async () => {

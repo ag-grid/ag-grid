@@ -126,6 +126,7 @@ const OBJECT_GRID_OPTIONS: KeysLike<object | HTMLElement>[] = [
 
 // only used internally
 const ARRAY_GRID_OPTIONS: KeysWithType<any[]>[] = [
+    'sortingOrder',
     'alignedGrids',
     'rowData',
     'columnDefs',
@@ -162,7 +163,6 @@ export const _NUMBER_GRID_OPTIONS: KeysWithType<number>[] = [
     'tooltipShowDelay',
     'tooltipSwitchShowDelay',
     'tooltipHideDelay',
-    'tooltipOffset',
     'noteShowDelay',
     'noteHideDelay',
     'cacheOverflowSize',
@@ -185,7 +185,7 @@ export const _NUMBER_GRID_OPTIONS: KeysWithType<number>[] = [
 
 // If property does not fit above, i.e union that should not be coerced.
 // used internally
-const OTHER_GRID_OPTIONS: GridOptionKey[] = ['theme', 'rowSelection'];
+const OTHER_GRID_OPTIONS: GridOptionKey[] = ['theme', 'rowSelection', 'tooltipOffset'];
 
 // Used by Angular to support the user setting these
 // as plain HTML attributes and us correctly mapping that to true
@@ -211,6 +211,7 @@ export const _BOOLEAN_GRID_OPTIONS: KeysWithType<boolean>[] = [
     'loadThemeGoogleFonts',
     'suppressInputClearButton',
     'enableInputAutoComplete',
+    'suppressMakeColumnVisibleAfterUnGroup',
     'suppressRowClickSelection',
     'suppressCellFocus',
     'suppressHeaderFocus',
@@ -220,11 +221,12 @@ export const _BOOLEAN_GRID_OPTIONS: KeysWithType<boolean>[] = [
     'alwaysShowVerticalScroll',
     'debug',
     'enableBrowserTooltips',
-    'suppressBuiltInTooltips',
+    'enableControlTooltips',
     'enableCellExpressions',
     'groupSuppressBlankHeader',
     'suppressMenuHide',
     'suppressRowDeselection',
+    'unSortIcon',
     'suppressMultiSort',
     'alwaysMultiSort',
     'singleClickEdit',
@@ -245,6 +247,7 @@ export const _BOOLEAN_GRID_OPTIONS: KeysWithType<boolean>[] = [
     'allowContextMenuWithControlKey',
     'suppressContextMenu',
     'suppressDragLeaveHidesColumns',
+    'suppressRowGroupHidesColumns',
     'suppressMiddleClickScrolls',
     'suppressPreventDefaultOnMouseWheel',
     'suppressCopyRowsToClipboard',
@@ -259,6 +262,8 @@ export const _BOOLEAN_GRID_OPTIONS: KeysWithType<boolean>[] = [
     'functionsReadOnly',
     'animateRows',
     'groupSelectsFiltered',
+    'groupRemoveSingleChildren',
+    'groupRemoveLowestSingleChildren',
     'enableRtl',
     'enableCellSpan',
     'suppressClickEdit',
@@ -344,7 +349,6 @@ export const _BOOLEAN_GRID_OPTIONS: KeysWithType<boolean>[] = [
     'treeData',
     'applyQuickFilterBeforePivotOrAgg',
     'suppressServerSideFullWidthLoadingRow',
-    'suppressAdvancedFilterEval',
     'maintainColumnOrder',
     'enableStrictPivotColumnOrder',
     'suppressSetFilterByDefault',

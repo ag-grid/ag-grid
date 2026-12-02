@@ -114,7 +114,7 @@ export class ServerSideExpansionService
     }
 
     public isNodeExpanded(node: RowNode): boolean {
-        return this.strategy.isRowExpanded(node) && node.isExpandable();
+        return node.id !== undefined && this.strategy.isRowExpanded(node) && node.isExpandable();
     }
 
     public override setExpanded(node: RowNode, expanded: boolean, e?: MouseEvent | KeyboardEvent, _?: boolean): void {
@@ -123,6 +123,10 @@ export class ServerSideExpansionService
         // No-op for nodes that can never open (footer / detail / pivot leaf-group / pivot master), keeping state clean.
         // A group whose children haven't loaded yet still counts, via the structural group flag.
         if (!expandable && !this.checkExpandable(node, !!node.group)) {
+            return;
+        }
+        // the state is keyed by row id, which a row still loading lacks
+        if (node.id === undefined) {
             return;
         }
 

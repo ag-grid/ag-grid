@@ -140,8 +140,6 @@ const _INTERNAL_EVENTS = [
     'columnPanelItemDragStart',
     'columnPanelItemDragEnd',
     'bodyHeightChanged',
-    'gridViewportWidthChanged',
-    'columnContainerWidthChanged',
     'displayedColumnsWidthChanged',
     'scrollVisibilityChanged',
     'scrollGapChanged',
@@ -185,6 +183,8 @@ const _INTERNAL_EVENTS = [
     'showRowGroupColsSetChanged',
     'columnHeaderEditHighlightChanged',
     'columnShowValuesAsChanged',
+    'stringComparatorsChanged',
+    'filterModifiedListened',
 ] as const;
 
 // We define as a callback to help with tree shaking (esbuild)

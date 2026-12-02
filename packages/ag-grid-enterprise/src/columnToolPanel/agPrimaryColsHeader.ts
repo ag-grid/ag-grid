@@ -2,6 +2,7 @@ import {
     FAST_TEST_TIMINGS,
     RefPlaceholder,
     _addManagedElementListeners,
+    _addSpaceKeyAction,
     _debounce,
     _setAriaExpanded,
     _setAriaLabel,
@@ -33,7 +34,7 @@ const AgPrimaryColsHeaderElement: ElementParams = {
     ],
 };
 export class AgPrimaryColsHeader extends Component<AgPrimaryColsHeaderEvent> {
-    private readonly eExpand: Element = RefPlaceholder;
+    private readonly eExpand: HTMLElement = RefPlaceholder;
     private readonly eSelect: GridCheckbox = RefPlaceholder;
     private readonly eFilterTextField: GridInputTextField = RefPlaceholder;
 
@@ -56,12 +57,16 @@ export class AgPrimaryColsHeader extends Component<AgPrimaryColsHeaderEvent> {
     public postConstruct(): void {
         this.createExpandIcons();
 
-        this.addManagedListeners(this.eExpand, {
+        const eExpand = this.eExpand;
+        const spaceKeyAction = _addSpaceKeyAction(this, eExpand);
+        this.addManagedListeners(eExpand, {
             click: this.onExpandClicked.bind(this),
             keydown: (e: KeyboardEvent) => {
-                if (e.key === KeyCode.SPACE || e.key === KeyCode.ENTER) {
+                if (e.key === KeyCode.ENTER) {
                     e.preventDefault();
                     this.onExpandClicked();
+                } else if (e.key === KeyCode.SPACE) {
+                    spaceKeyAction.arm(e, () => this.onExpandClicked());
                 }
             },
         });
@@ -165,6 +170,7 @@ export class AgPrimaryColsHeader extends Component<AgPrimaryColsHeaderEvent> {
 
     public setExpandState(state: ExpandState): void {
         this.expandState = state;
+
         const expanded = state === ExpandState.EXPANDED;
         const translate = this.getLocaleTextFunc();
 

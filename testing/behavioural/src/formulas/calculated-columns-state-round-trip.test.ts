@@ -1,8 +1,9 @@
 import { waitFor } from '@testing-library/dom';
-import { GridColumns, GridRows, asyncSetTimeout, clickMenuOption } from 'ag-test-utils';
+import { ALL_SEVERITIES, GridColumns, GridRows, asyncSetTimeout, clickMenuOption } from 'ag-test-utils';
 import { vi } from 'vitest';
 
 import type { GridOptions, GridState } from 'ag-grid-community';
+import { enableDevValidations } from 'ag-grid-community';
 
 import {
     addViaDialog,
@@ -613,6 +614,31 @@ describe('calculated columns - grid state persistence - saving and restoring a d
         `);
     });
 
+    test('api.setState moving two dynamic calc cols into each other’s column groups seats each in the group its state names', async () => {
+        const api = createGrid('state-swap-groups', {
+            rowData: [{ id: 'r1', a: 10, b: 3 }],
+            columnDefs: [
+                { groupId: 'g', headerName: 'G', children: [{ field: 'a' }, { field: 'b' }] },
+                { groupId: 'h', headerName: 'H', children: [{ colId: 'c', field: 'a' }] },
+            ],
+        });
+        const fromB = await addViaDialog(api, 'b', '[a] * 2');
+        const fromC = await addViaDialog(api, 'c', '[a] * 3');
+        const groups = () => [fromB, fromC].map((colId) => api.getColumn(colId)!.getParent()?.getGroupId() ?? null);
+        expect(groups()).toEqual(['g', 'h']);
+
+        const state = api.getState();
+        const parentGroupIds: Record<string, string> = { [fromB]: 'h', [fromC]: 'g' };
+        api.setState({
+            ...state,
+            userColumns: state.userColumns!.map((entry) =>
+                entry.colId in parentGroupIds ? { ...entry, parentGroupId: parentGroupIds[entry.colId] } : entry
+            ),
+        });
+
+        await waitFor(() => expect(groups()).toEqual(['h', 'g']));
+    });
+
     // === layout sections apply to the recreated col ==============================================
     // Recreation runs BEFORE the column-state sections precisely so their colIds exist by then. These
     // tests pin that contract: everything a user can configure on a calc col must come back with it.
@@ -933,5 +959,91 @@ describe('calculated columns - grid state persistence - saving and restoring a d
             └── LEAF id:r1 a:5 calculated_1:"taken" b:2
         `);
         warn.mockRestore();
+    });
+
+    test.each<[string, string, Partial<GridOptions>]>([
+        ['row numbers column', 'ag-Grid-RowNumbersColumn', { rowNumbers: true }],
+        ['group column', 'ag-Grid-AutoColumn', { columnDefs: [{ field: 'a', rowGroup: true }, { field: 'b' }] }],
+    ])(
+        'api.setState restoring a calc col at the id of the live %s gives the calc col that id, the grid column taking the first free suffix with warning 273',
+        async (_kind, serviceId, opts) => {
+            enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [273] });
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            try {
+                const api = createGrid('state-service-id', {
+                    rowData: [{ id: 'r1', a: 5, b: 2 }],
+                    columnDefs: [{ field: 'a' }, { field: 'b' }],
+                    ...opts,
+                });
+                expect(order(api)[0]).toBe(serviceId);
+
+                api.setState({
+                    rowGroup: api.getState().rowGroup,
+                    userColumns: [
+                        {
+                            colId: serviceId,
+                            created: true,
+                            properties: [{ property: 'calculatedExpression', value: '[b] * 100' }],
+                        },
+                    ],
+                });
+                await waitFor(() =>
+                    expect(api.getColumn(serviceId)?.getColDef().calculatedExpression).toBe('[b] * 100')
+                );
+
+                expect({
+                    ids: api.getAllGridColumns().map((col) => col.getColId()),
+                    gridColumnExpression: api.getColumn(`${serviceId}_1`)?.getColDef().calculatedExpression ?? null,
+                    calcValue: api.getCellValue({ rowNode: api.getRowNode('r1')!, colKey: serviceId }),
+                    warnings273: warn.mock.calls.filter((call) => String(call[0]).includes('#273')).length,
+                }).toEqual({
+                    ids: [`${serviceId}_1`, 'a', 'b', serviceId],
+                    gridColumnExpression: null,
+                    calcValue: 200,
+                    warnings273: 1,
+                });
+            } finally {
+                warn.mockRestore();
+                enableDevValidations({ throwOn: ALL_SEVERITIES });
+            }
+        }
+    );
+
+    test('a calc col kept across a rebuild is the same column and still reports its visibility changes', async () => {
+        const api = createGrid('state-kept-column-listeners', {
+            rowData: [{ id: 'r1', a: 5, b: 2 }],
+            columnDefs: [{ field: 'a' }, { field: 'b' }],
+        });
+        const calcId = await addViaDialog(api, 'a', '[A] * 2');
+        const column = api.getColumn(calcId)!;
+        let visibilityChanges = 0;
+        column.addEventListener('visibleChanged', () => {
+            ++visibilityChanges;
+        });
+
+        const rebuilds = [
+            () => api.setGridOption('defaultColDef', { width: 110 }),
+            () =>
+                api.setState({
+                    userColumns: [
+                        {
+                            ...entryOf(api.getState(), calcId),
+                            properties: [{ property: 'calculatedExpression', value: '[a] * 5' }],
+                        },
+                    ],
+                }),
+        ];
+        for (const rebuild of rebuilds) {
+            rebuild();
+            await asyncSetTimeout(0);
+            expect(api.getColumn(calcId)).toBe(column);
+
+            const before = visibilityChanges;
+            api.setColumnsVisible([calcId], false);
+            await waitFor(() => expect(visibilityChanges).toBe(before + 1));
+            api.setColumnsVisible([calcId], true);
+            await waitFor(() => expect(visibilityChanges).toBe(before + 2));
+        }
+        expect(propertiesOf(api.getState(), calcId)).toMatchObject({ calculatedExpression: '[a] * 5' });
     });
 });

@@ -1,4 +1,4 @@
-import type { AgEvent } from 'ag-stack';
+import type { AgEvent, StringComparator } from 'ag-stack';
 import { _areEqual } from 'ag-stack';
 
 import { placeLockedColumns } from '../columnMove/columnMoveUtils';
@@ -12,11 +12,12 @@ import type { ColumnEventType, ColumnStateUpdatedEvent } from '../events';
 import type { PropertyChangedEvent, PropertyValueChangedEvent } from '../gridOptionsService';
 import { _shouldMaintainColumnOrder } from '../gridOptionsUtils';
 import { _mergedEqual } from '../utils/mergeDeep';
-import { _buildColumnTree, finalizeColumnTree } from './buildColumnTree';
 import { applyPrevColumnsOrder } from './colsApplyPrevOrder';
 import { ColWrapperCache } from './columnGroups/colWrapperCache';
 import { captureColumnStateChanges, dispatchColStateChanges } from './columnStateUtils';
-import { _convertColumnEventSourceType, _destroyColumnTreeAll, _destroyColumnTreeUnused } from './columnUtils';
+import type { ColumnTreeBuild } from './columnTree/columnTreeBuilder';
+import { _buildColumnTree } from './columnTree/columnTreeBuilder';
+import { _convertColumnEventSourceType, _destroyColumnTreeAll, _firstFreeSuffix } from './columnUtils';
 import { _startReorderingColumnWidthAnimation } from './columnWidthAnimation';
 
 // Two parallel col representations:
@@ -34,6 +35,16 @@ export interface QueuedEventOwner {
     raiseQueuedEvent(event: AgEvent<string>): void;
 }
 type QueuedColEvents = (QueuedEventOwner | AgEvent<string> | number)[];
+
+/** A build asked for during another, run as the outermost {@link ColumnModel.endColUpdate} ends. */
+interface PendingColBuild {
+    source: ColumnEventType;
+    newColDefs: boolean;
+    resetOrder: boolean;
+}
+
+/** The builds one end pass runs; past it a callback's request keeps its definitions set, for the next build. */
+const MAX_BUILDS_PER_SETTLE = 10;
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export class ColumnModel extends BeanStub implements NamedBean {
@@ -54,6 +65,10 @@ export class ColumnModel extends BeanStub implements NamedBean {
     private pendingRaiseEverything = false;
     /** The source of the first change staged in an update, which its flush reports. */
     private pendingChangesSource: ColumnEventType | null = null;
+    /** True while {@link buildFromColDefs} builds the tree and refreshes from it: a build asked for then is staged. */
+    private buildingCols = false;
+    /** Requests merged while a build runs: flags OR-ed, first source kept. */
+    private pendingBuild: PendingColBuild | null = null;
     public colsList: AgColumn[] = [];
     public colsTree: (AgColumn | AgProvidedColumnGroup)[] = [];
     public colsTreeDepth = 0;
@@ -62,9 +77,21 @@ export class ColumnModel extends BeanStub implements NamedBean {
     public colDefsVersion = 0;
     /** Bumped when the `accentedSort` grid option changes to an unequal value, so columns rebuild their string comparator. */
     public accentedSortVersion = 0;
+    /** The comparator for the `accentedSort` grid option, shared by the columns without their own. */
+    public gridStringComparator: StringComparator | undefined = undefined;
+    /** The {@link accentedSortVersion} {@link gridStringComparator} was built for; `-1` until built. */
+    public gridStringComparatorVersion = -1;
+    /** Whether the `accentedSort` grid option changed since `stringComparatorsChanged` was last raised. */
+    private gridAccentedSortChanged = false;
+    /** The columns whose colDef `accentedSort` or `caseInsensitiveSort` changed since `stringComparatorsChanged` was last raised. */
+    public accentedSortChangedCols: AgColumn[] = [];
     /** >0 between {@link beginColUpdate} and {@link endColUpdate}, queueing the column events raised and deferring the
      *  role changes staged. */
     public colUpdateDepth = 0;
+    /** Counts the outermost column updates: the one a sort was given in. */
+    public colUpdateGen = 0;
+    /** The current column update's source: the first one given to {@link beginColUpdate} or a role change staged. */
+    public updateSource: ColumnEventType | null = null;
     /** Each queued column or group, its event and the index of its previous entry (`-1` for none): nothing allocated
      *  per event. */
     private readonly queuedColEvents: QueuedColEvents = [];
@@ -73,18 +100,14 @@ export class ColumnModel extends BeanStub implements NamedBean {
     private colEventsRaisingAt = 0;
     public colDefTree: (AgColumn | AgProvidedColumnGroup)[] = [];
     public colDefTreeDepth = 0;
-    private colDefHasMarryChildren = false;
     public hasMarryChildren = false;
 
     /** Single source of truth for `getCol`. Pivot result colIds are namespaced (`pivot_…`). */
     public colsById: { [id: string]: AgColumn } = Object.create(null);
 
     public colDefGroupsById: Map<string, AgProvidedColumnGroup> = new Map();
-    /** Primary cols keyed by colId / userProvidedColDef ref / field; passed back for next-build reuse. */
-    private colDefColsByKey: Map<string | ColDef, AgColumn> = new Map();
-    /** Every primary group (padding + non-padding) — sweep uses this to find orphans whose parent's
-     *  `.children` was reassigned. */
-    private colDefAllGroups: AgProvidedColumnGroup[] = [];
+    /** The last build of the colDefs, set before `ready`: the next build's reuse input and its sweep's. */
+    private colDefBuild: ColumnTreeBuild | null = null;
 
     /** Non-padding displayed groups by `groupId`. Pivot mode = pivot's groups; else = colDefGroupsById. */
     public colsGroupsById: Map<string, AgProvidedColumnGroup> = new Map();
@@ -107,9 +130,10 @@ export class ColumnModel extends BeanStub implements NamedBean {
      *  can't substitute, as `moveColumns` reorders in place. */
     private cachedColsInStateOrder: AgColumn[] | null = null;
 
-    /** Prior display order per mode, as colId snapshots, so the next refresh can restore user moves. */
-    private lastOrder: string[] | null = null;
-    private lastPivotOrder: string[] | null = null;
+    /** Prior display order per mode, so the next refresh restores user moves; a column destroyed since stays listed:
+     *  `_isSameCol` reads it to decide whether the column now at its id takes its place. */
+    private lastOrder: AgColumn[] | null = null;
+    private lastPivotOrder: AgColumn[] | null = null;
     /** True when `lastPivotOrder` came from a strictly-ordered (comparator/pivotSort) refresh, so it must not
      *  be treated as a user order to restore. */
     private prevPivotStrict = false;
@@ -120,10 +144,12 @@ export class ColumnModel extends BeanStub implements NamedBean {
     public colDefs: (ColDef | ColGroupDef)[] | undefined = undefined;
 
     private buildTokenCounter = 0;
+    /** `buildTokenCounter` before the latest column definitions build: each column it made has a later token. */
+    private tokenBeforeColDefsBuild = 0;
 
-    /** Persistent padding-group cache for hierarchy virtual cols, handed to each column-tree build
+    /** Persistent padding-group cache for hierarchy virtual cols, read by each primary column-tree build
      *  so `(col, depth)`-stable wrappers survive rebuilds. Owns the padding-group bean lifecycle. */
-    private hierarchyWrapperCache: ColWrapperCache;
+    public hierarchyWrapperCache: ColWrapperCache;
 
     public postConstruct(): void {
         this.pivotMode = this.gos.get('pivotMode');
@@ -141,6 +167,8 @@ export class ColumnModel extends BeanStub implements NamedBean {
         this.addManagedPropertyListener('accentedSort', ({ currentValue, previousValue }) => {
             if (!_mergedEqual(currentValue, previousValue)) {
                 ++this.accentedSortVersion;
+                this.gridAccentedSortChanged = true;
+                this.raiseStringComparatorsChanged();
             }
         });
         this.addManagedPropertyListener('pivotMode', (event) =>
@@ -149,13 +177,18 @@ export class ColumnModel extends BeanStub implements NamedBean {
     }
 
     public override destroy(): void {
-        _destroyColumnTreeAll(this.colDefList, this.colDefAllGroups);
+        _destroyColumnTreeAll(this.colDefBuild);
         this.hierarchyWrapperCache.destroy();
         super.destroy();
     }
 
     public nextBuildToken(): number {
         return ++this.buildTokenCounter;
+    }
+
+    /** Whether `col` was created since the latest column definitions build began. */
+    public isColNew(col: AgColumn): boolean {
+        return col.createdBuildToken > this.tokenBeforeColDefsBuild;
     }
 
     public isPivotActive(): boolean {
@@ -202,60 +235,55 @@ export class ColumnModel extends BeanStub implements NamedBean {
         return ordered;
     }
 
-    /** `newColDefs`: true = colDefs changed (order restored only with `maintainColumnOrder`); false =
-     *  dynamic refresh with unchanged colDefs (prior order restored). */
-    private buildFromColDefs(source: ColumnEventType, newColDefs: boolean): void {
+    /** `newColDefs` re-derives the columns; `resetOrder` restores the definitions' order. */
+    private buildFromColDefs(source: ColumnEventType, newColDefs: boolean, resetOrder: boolean): void {
+        if (this.buildingCols) {
+            // asked by a callback the build runs (a `dataTypeMatcher`): runs after it, reading `colDefs` then
+            const pending = this.pendingBuild;
+            if (pending === null) {
+                this.pendingBuild = { source, newColDefs, resetOrder };
+            } else {
+                pending.newColDefs ||= newColDefs;
+                pending.resetOrder ||= resetOrder;
+            }
+            return;
+        }
         const beans = this.beans;
-        const {
-            valueCache,
-            colAutosize,
-            rowGroupColsSvc,
-            pivotColsSvc,
-            valueColsSvc,
-            visibleCols,
-            eventSvc,
-            groupHierarchyColSvc,
-            calculatedColsSvc,
-        } = beans;
+        const { valueCache, colAutosize, rowGroupColsSvc, pivotColsSvc, valueColsSvc, visibleCols, eventSvc } = beans;
 
         // only dispatch before/after events when updating an existing column model, not on first set.
         const colDefs = this.colDefs;
         const stateChanges = this.ready ? captureColumnStateChanges(beans) : undefined;
         valueCache?.expire(); // new ids may collide with old ids, so cached values would be wrong for new cols
 
-        const oldCols = this.colDefList;
-        const oldTree = this.colDefTree;
-        const oldAllGroups = this.colDefAllGroups;
-
-        this.beginColUpdate();
+        this.beginColUpdate(source);
         const finishWidthAnimation = stateChanges ? _startReorderingColumnWidthAnimation(beans) : null;
         try {
+            this.buildingCols = true;
+            this.tokenBeforeColDefsBuild = this.buildTokenCounter;
             const builder = _buildColumnTree(
                 beans,
-                /* defs */ colDefs,
+                /* defs */ colDefs!, // set by setColumnDefs before any build: the other callers wait for `ready`
                 /* primaryColumns */ true,
-                /* existingGroupsById */ this.colDefGroupsById,
-                /* existingColsByKey */ this.colDefColsByKey,
-                /* existingColsById */ this.colsById,
+                /* previous */ this.colDefBuild,
                 /* source */ source,
-                /* newColDefs */ newColDefs,
-                /* buildToken */ this.nextBuildToken(),
-                /* wrapperCache */ this.hierarchyWrapperCache
+                /* newColDefs */ newColDefs
             );
-            groupHierarchyColSvc?.contributeTo(builder);
-            calculatedColsSvc?.contributeTo(builder);
-            finalizeColumnTree(builder);
 
-            const tree = builder.columnTree;
+            const failure = builder.failure;
+            if (failure !== null) {
+                // a callback threw: `builder` is the last build again, so what was set since it is kept
+                newColDefs = false;
+                resetOrder = false;
+            }
+
             const cols = builder.columns;
-            this.colDefTree = tree;
+            this.colDefTree = builder.columnTree;
             this.colDefTreeDepth = builder.treeDepth;
             this.colDefList = cols;
             ++this.colDefsVersion;
-            this.colDefHasMarryChildren = builder.marryChildren;
             this.colDefGroupsById = builder.groupsById;
-            this.colDefColsByKey = builder.colsByKey;
-            this.colDefAllGroups = builder.allGroups;
+            this.colDefBuild = builder;
 
             // Seed colsById from the finalized primary cols (user leaves + hierarchy virtuals + calc cols).
             const colsById: { [id: string]: AgColumn } = Object.create(null);
@@ -264,34 +292,35 @@ export class ColumnModel extends BeanStub implements NamedBean {
             }
             this.colsById = colsById;
 
-            if (oldTree !== tree) {
-                // Skip sweep when the tree ref is unchanged (group reuse + unchanged colDefs short-circuit).
-                _destroyColumnTreeUnused(oldCols, oldAllGroups, builder.buildToken);
-            }
-
             this.invalidateColsDerivedState();
 
-            // Single shared scan: each service classifies independently, bucketing lazily until commit.
-            const oldProvidedSet = oldCols.length > 0 ? new Set(oldCols) : null;
+            // Single shared scan: each service classifies independently, bucketing lazily until commit. Only new
+            // definitions decide an existing col's roles: without them only new cols extract, the rest keep theirs.
             for (let i = 0, len = cols.length; i < len; ++i) {
                 const col = cols[i];
-                const colIsNew = !oldProvidedSet?.has(col);
-                rowGroupColsSvc?.extractCol(col, colIsNew, source);
-                pivotColsSvc?.extractCol(col, colIsNew, source);
-                valueColsSvc?.extractCol(col, colIsNew, source);
+                const colIsNew = this.isColNew(col);
+                if (colIsNew || newColDefs) {
+                    rowGroupColsSvc?.extractCol(col, colIsNew, source);
+                    pivotColsSvc?.extractCol(col, colIsNew, source);
+                    valueColsSvc?.extractCol(col, colIsNew, source);
+                }
             }
-            rowGroupColsSvc?.commitExtract(source);
-            pivotColsSvc?.commitExtract(source);
-            valueColsSvc?.commitExtract(source);
+            rowGroupColsSvc?.commitExtract(source, false, !newColDefs);
+            pivotColsSvc?.commitExtract(source, false, !newColDefs);
+            valueColsSvc?.commitExtract(source, false, !newColDefs);
 
             this.ready = true;
             this.changeEventsDispatching = true;
             try {
-                this.refreshCols(newColDefs, source);
+                // the group columns built share their sorts with their row grouped columns as the options now say
+                beans.sortSvc.updateCoupled(source);
+                this.refreshCols(resetOrder, source);
                 visibleCols.refresh(source, false);
             } finally {
                 this.changeEventsDispatching = false;
             }
+            // the model is whole again: a listener notified below may rebuild at once
+            this.buildingCols = false;
 
             // unused by AG Grid but kept for backwards compatibility
             eventSvc.dispatchEvent({ type: 'columnEverythingChanged', source });
@@ -313,17 +342,26 @@ export class ColumnModel extends BeanStub implements NamedBean {
             if (source === 'gridInitializing') {
                 colAutosize?.applyAutosizeStrategy();
             }
+            if (failure !== null) {
+                throw failure.error;
+            }
         } finally {
+            this.buildingCols = false; // after a throw too
             finishWidthAnimation?.();
             this.endColUpdate();
         }
     }
 
-    /** Queues the column events raised, and defers the role changes staged, until the matching {@link endColUpdate},
-     *  so an update's listeners see every column it changes final. Nests: the outermost end runs them all. Active-col
-     *  indexes (`*ActiveIndex`) are re-stamped only then, so they read stale inside an update that changes a role. */
-    public beginColUpdate(): void {
-        ++this.colUpdateDepth;
+    /** Queues the column events and defers the role changes until the matching {@link endColUpdate}; nested, the
+     *  outermost end runs them, re-stamping `*ActiveIndex` (stale until then). `source`: what its events report. */
+    public beginColUpdate(source?: ColumnEventType): void {
+        if (this.colUpdateDepth++ === 0) {
+            ++this.colUpdateGen;
+            this.beans.sortSvc.beginColUpdate();
+        }
+        if (source !== undefined) {
+            this.updateSource ??= source;
+        }
     }
 
     /** Call from a `finally`, so a throw cannot leave the events queued for good. Each outermost end pass re-derives
@@ -351,9 +389,14 @@ export class ColumnModel extends BeanStub implements NamedBean {
             }
         } while (this.queuedColEvents.length !== 0 || this.hasColChangesStaged() || !!colFilter?.hasRedefinedFilters());
         this.colUpdateDepth = 0;
+        this.beans.calculatedColsSvc?.endColUpdate();
         this.everythingChangedInUpdate = false;
+        const source = this.updateSource ?? 'api';
+        this.updateSource = null;
         try {
+            this.beans.sortSvc.endColUpdate(source);
             this.beans.visibleCols.raiseDeferredLayoutEvents();
+            this.raiseStringComparatorsChanged();
         } catch (e) {
             error = threw ? error : e;
             threw = true;
@@ -434,11 +477,13 @@ export class ColumnModel extends BeanStub implements NamedBean {
             }
         }
         this.pendingChangesSource ??= source;
+        this.updateSource ??= source;
     }
 
     private hasColChangesStaged(): boolean {
         const { rowGroupColsSvc, pivotColsSvc, valueColsSvc } = this.beans;
         return (
+            this.pendingBuild !== null ||
             this.pendingRefresh ||
             !!rowGroupColsSvc?.pendingChanged ||
             !!pivotColsSvc?.pendingChanged ||
@@ -448,6 +493,17 @@ export class ColumnModel extends BeanStub implements NamedBean {
 
     /** Refresh once (if needed) + dispatch each touched service; run by the outermost {@link endColUpdate}. */
     private runColChanges(): void {
+        let pending = this.pendingBuild;
+        // a request a callback makes in a build is built next, up to a cap: one asking in every build would never end
+        for (let builds = 0; pending !== null && builds < MAX_BUILDS_PER_SETTLE; ++builds) {
+            this.pendingBuild = null;
+            try {
+                this.buildFromColDefs(pending.source, pending.newColDefs, pending.resetOrder);
+            } finally {
+                pending = this.pendingBuild;
+                this.pendingBuild = null; // its build dropped past the cap and after a throw; its definitions stay set
+            }
+        }
         // cleared even when nothing is staged, so a listener's follow-up update does not inherit it
         const everythingRaised = this.everythingChangedInUpdate;
         this.everythingChangedInUpdate = false;
@@ -485,7 +541,18 @@ export class ColumnModel extends BeanStub implements NamedBean {
         }
     }
 
-    public refreshCols(newColDefs: boolean, source: ColumnEventType): void {
+    /** Once per change, so client-side sorting can re-sort: the sort model, and so `sortChanged`, stays the same. */
+    private raiseStringComparatorsChanged(): void {
+        const { gridAccentedSortChanged: gridOption, accentedSortChangedCols: columns } = this;
+        if (gridOption || columns.length) {
+            this.gridAccentedSortChanged = false;
+            this.accentedSortChangedCols = [];
+            this.eventSvc.dispatchEvent({ type: 'stringComparatorsChanged', gridOption, columns });
+        }
+    }
+
+    /** `resetOrder`: the columns take their definitions' order, unless `maintainColumnOrder`. */
+    public refreshCols(resetOrder: boolean, source: ColumnEventType): void {
         if (!this.ready) {
             return;
         }
@@ -502,37 +569,27 @@ export class ColumnModel extends BeanStub implements NamedBean {
             const prevColTree = this.colsTree;
             const prevWasPivot = this.showingPivotResult;
             const resultColsSvc = this.pivotMode ? beans.pivotResultCols : null;
-            const pivotCols = resultColsSvc?.pivotCols ?? null;
-            const pivotResultCols = pivotCols != null ? resultColsSvc : null;
-            const showingPivotResult = !!pivotResultCols;
+            // `pivotCols` is null while the pivot result columns are cleared, their build kept for reuse.
+            const pivotBuild = resultColsSvc?.pivotCols != null ? resultColsSvc.pivotBuild : null;
+            const showingPivotResult = pivotBuild !== null;
             this.showingPivotResult = showingPivotResult;
-            const sourceList = pivotCols ?? colDefList;
-            const sourceTree = pivotResultCols ? pivotResultCols.pivotTree : this.colDefTree;
-            const sourceTreeDepth = pivotResultCols ? pivotResultCols.pivotTreeDepth : this.colDefTreeDepth;
+            // `colDefList` rather than its build's columns: `replaceColDefList` may have reordered it.
+            const sourceList = pivotBuild ? pivotBuild.columns : colDefList;
+            const sourceBuild = pivotBuild ?? this.colDefBuild!; // set before `ready`
+            const sourceTree = sourceBuild.columnTree;
+            const sourceTreeDepth = sourceBuild.treeDepth;
             this.colsTreeDepth = sourceTreeDepth;
-            this.hasMarryChildren = pivotResultCols
-                ? pivotResultCols.pivotHasMarryChildren
-                : this.colDefHasMarryChildren;
-            this.colsGroupsById = pivotResultCols ? pivotResultCols.pivotGroupsById : this.colDefGroupsById;
-            this.colsAllGroups = pivotResultCols ? pivotResultCols.pivotAllGroups : this.colDefAllGroups;
+            this.hasMarryChildren = sourceBuild.marryChildren;
+            this.colsGroupsById = sourceBuild.groupsById;
+            this.colsAllGroups = sourceBuild.allGroups;
             // Service refresh runs in dependency order; formulas operate on the primary cols (colDefList).
             formula?.setFormulasActive(colDefList);
             const autoCols = beans.autoColSvc?.refreshCols(source);
             const selectionCol = beans.selectionColSvc?.refreshCols();
             const rowNumberCol = beans.rowNumbersSvc?.refreshCols();
-            // Snapshot prior colsList colIds into the mode's lastOrder so the next refresh restores user moves.
+            // Snapshot prior colsList into the mode's lastOrder so the next refresh restores user moves.
             const oldColsList = this.colsList;
-            if (oldColsList.length > 0) {
-                if (prevWasPivot) {
-                    // A strict pivot order (comparator/pivotSort) isn't a user arrangement to preserve - skip it so
-                    // clearing pivotSort restores the prior non-strict order rather than the transient asc/desc one.
-                    if (!this.prevPivotStrict) {
-                        this.lastPivotOrder = snapshotColIds(oldColsList, this.lastPivotOrder);
-                    }
-                } else {
-                    this.lastOrder = snapshotColIds(oldColsList, this.lastOrder);
-                }
-            }
+            this.snapshotOrder(oldColsList, prevWasPivot);
             this.prevPivotStrict = showingPivotResult && (beans.pivotColsSvc?.isStrictColumnOrder() ?? false);
             // Emit in display order: rowNumbers → selection → autoGroup → user/pivot body cols.
             const autoColsLen = autoCols?.length ?? 0;
@@ -553,49 +610,10 @@ export class ColumnModel extends BeanStub implements NamedBean {
             for (let i = 0; i < autoColsLen; ++i) {
                 colsList[colsIdx++] = autoCols![i];
             }
-            // At depth 0 the wrapper IS the col, so skip the wrap loop; still drop cached wrappers from
-            // a prior depth>0 build so service cols don't point at a stale wrapper.
-            const serviceWrapperCache = beans.colGroupSvc.wrapperCache;
-            if (sourceTreeDepth > 0) {
-                const buildToken = this.nextBuildToken();
-                for (let i = 0; i < serviceColsLen; ++i) {
-                    const col = colsList[i];
-                    colsById[col.colId] = col;
-                    col.inColsList = true;
-                    colsTree[i] = serviceWrapperCache.wrap(col, sourceTreeDepth, buildToken);
-                }
-                serviceWrapperCache.evict(buildToken);
-            } else {
-                serviceWrapperCache.destroy();
-                for (let i = 0; i < serviceColsLen; ++i) {
-                    const col = colsList[i];
-                    colsById[col.colId] = col;
-                    col.inColsList = true;
-                    col.originalParent = null;
-                    colsTree[i] = col;
-                }
-            }
+            this.seatServiceCols(colsList, colsTree, colsById, serviceColsLen, sourceTreeDepth);
 
-            // In pivot mode, sourceList = pivotCols; primaries (colDefList) need colsById entries for lookups
-            // but are parked out of colsList (`inColsList = false`). Non-pivot covers them via the next loop.
-            if (pivotResultCols) {
-                // Entering pivot: freeze the current display order so `getColumnDefs` keeps reporting it.
-                if (!prevWasPivot) {
-                    this.ensureColsListIndex();
-                }
-                // A col added while pivoting has no frozen index (-1); seat it after its left colDef neighbour so
-                // `getColumnDefs` reports it in colDef order (stable sort breaks the tie) without disturbing others.
-                let lastIndex = -1;
-                for (let i = 0, len = colDefList.length; i < len; ++i) {
-                    const col = colDefList[i];
-                    colsById[col.colId] = col;
-                    col.inColsList = false;
-                    if (col.colsListIndex < 0) {
-                        col.colsListIndex = lastIndex;
-                    } else {
-                        lastIndex = col.colsListIndex;
-                    }
-                }
+            if (showingPivotResult) {
+                this.parkPrimaryCols(colDefList, colsById, prevWasPivot);
             }
             for (let i = 0; i < sourceListLen; ++i) {
                 const col = sourceList[i];
@@ -607,7 +625,7 @@ export class ColumnModel extends BeanStub implements NamedBean {
                 colsTree[serviceColsLen + i] = sourceTree[i];
             }
             // An active interactive pivotSort forces strict pivot column order, overriding sticky-order preservation.
-            const restoreOrder = !newColDefs || _shouldMaintainColumnOrder(gos, showingPivotResult);
+            const restoreOrder = !resetOrder || _shouldMaintainColumnOrder(gos, showingPivotResult);
             const lastOrder = showingPivotResult ? this.lastPivotOrder : this.lastOrder;
             let prevOrder = restoreOrder ? lastOrder : null;
             // pivotSort reorders the groups but keeps the user's within-group order and widths: re-rank the
@@ -616,7 +634,11 @@ export class ColumnModel extends BeanStub implements NamedBean {
             if (prevOrder != null && showingPivotResult && !!pivotColsSvc?.hasInteractivePivotSort()) {
                 prevOrder = pivotColsSvc.reRankByPivotGroupOrder(colsList, prevOrder, colsById);
             }
-            const ordered = prevOrder == null ? colsList : applyPrevColumnsOrder(colsList, colsById, prevOrder);
+            const calculatedColsSvc = beans.calculatedColsSvc;
+            const ordered =
+                prevOrder == null
+                    ? (calculatedColsSvc?.seatCalculatedCols(colsList, colsById, null) ?? colsList)
+                    : applyPrevColumnsOrder(colsList, colsById, prevOrder, calculatedColsSvc);
             const finalColsList = placeLockedColumns(ordered, gos);
             const colsListChanged = !_areEqual(finalColsList, oldColsList);
             if (colsListChanged) {
@@ -639,6 +661,73 @@ export class ColumnModel extends BeanStub implements NamedBean {
         } finally {
             if (animatePivotSort) {
                 beans.colAnimation?.finish();
+            }
+        }
+    }
+
+    /** Keeps the order the user gave `oldColsList` for the next refresh in its mode. */
+    private snapshotOrder(oldColsList: AgColumn[], wasPivot: boolean): void {
+        if (!hasSourceCol(oldColsList)) {
+            return;
+        }
+        if (!wasPivot) {
+            this.lastOrder = snapshotCols(oldColsList, this.lastOrder);
+        } else if (!this.prevPivotStrict) {
+            // A strict pivot order (comparator/pivotSort) isn't a user arrangement to preserve - skip it so
+            // clearing pivotSort restores the prior non-strict order rather than the transient asc/desc one.
+            this.lastPivotOrder = snapshotCols(oldColsList, this.lastPivotOrder);
+        }
+    }
+
+    /** Lists the service columns, `colsList`'s first `count`, by id and puts each in `colsTree`, padded to `depth`. */
+    private seatServiceCols(
+        colsList: AgColumn[],
+        colsTree: (AgColumn | AgProvidedColumnGroup)[],
+        colsById: { [id: string]: AgColumn },
+        count: number,
+        depth: number
+    ): void {
+        // At depth 0 the wrapper IS the col, so skip the wrap loop; still drop cached wrappers from
+        // a prior depth>0 build so service cols don't point at a stale wrapper.
+        const serviceWrapperCache = this.beans.colGroupSvc.wrapperCache;
+        if (depth > 0) {
+            const buildToken = this.nextBuildToken();
+            for (let i = 0; i < count; ++i) {
+                const col = colsList[i];
+                colsById[col.colId] = col;
+                col.inColsList = true;
+                colsTree[i] = serviceWrapperCache.wrap(col, depth, buildToken);
+            }
+            serviceWrapperCache.evict(buildToken);
+            return;
+        }
+        serviceWrapperCache.destroy();
+        for (let i = 0; i < count; ++i) {
+            const col = colsList[i];
+            colsById[col.colId] = col;
+            col.inColsList = true;
+            col.originalParent = null;
+            colsTree[i] = col;
+        }
+    }
+
+    /** In pivot mode the primary columns (`colDefList`) are found by id but parked out of `colsList`. */
+    private parkPrimaryCols(colDefList: AgColumn[], colsById: { [id: string]: AgColumn }, prevWasPivot: boolean): void {
+        // Entering pivot: freeze the current display order so `getColumnDefs` keeps reporting it.
+        if (!prevWasPivot) {
+            this.ensureColsListIndex();
+        }
+        // A col added while pivoting has no frozen index (-1); seat it after its left colDef neighbour so
+        // `getColumnDefs` reports it in colDef order (stable sort breaks the tie) without disturbing others.
+        let lastIndex = -1;
+        for (let i = 0, len = colDefList.length; i < len; ++i) {
+            const col = colDefList[i];
+            colsById[col.colId] = col;
+            col.inColsList = false;
+            if (col.colsListIndex < 0) {
+                col.colsListIndex = lastIndex;
+            } else {
+                lastIndex = col.colsListIndex;
             }
         }
     }
@@ -679,7 +768,7 @@ export class ColumnModel extends BeanStub implements NamedBean {
             return;
         }
         // one update, so the auto columns it redefines are told once laid out
-        this.beginColUpdate();
+        this.beginColUpdate(source);
         try {
             this.refreshCols(false, source);
             this.beans.visibleCols.refresh(source, false);
@@ -705,7 +794,7 @@ export class ColumnModel extends BeanStub implements NamedBean {
         if (this.ready) {
             // Refresh in case the auto-group col must be added/removed: with `groupDisplayType: 'custom'`
             // it's only used in pivot mode (where it's mandatory).
-            this.beginColUpdate();
+            this.beginColUpdate(source);
             try {
                 this.refreshCols(false, source);
                 this.beans.visibleCols.refresh(source, false);
@@ -718,11 +807,14 @@ export class ColumnModel extends BeanStub implements NamedBean {
 
     public recreateColumnDefs(e: PropertyChangedEvent | PropertyValueChangedEvent<keyof GridOptions>): void {
         if (this.ready) {
-            this.beginColUpdate();
+            const source = _convertColumnEventSourceType(e.source);
+            this.beginColUpdate(source);
             try {
                 // Auto cols aren't in `colDefs`, so refresh their derived defs before the rebuild re-reads user colDefs.
                 this.beans.autoColSvc?.updateColumns(e);
-                this.buildFromColDefs(_convertColumnEventSourceType(e.source), true);
+                // a strict pivot order is reset by a configuration change; any other order the user made is kept
+                const resetOrder = this.showingPivotResult && !!this.gos.get('enableStrictPivotColumnOrder');
+                this.buildFromColDefs(source, true, resetOrder);
             } finally {
                 this.endColUpdate();
             }
@@ -736,15 +828,42 @@ export class ColumnModel extends BeanStub implements NamedBean {
         beans.userColumnSvc?.clear();
         beans.calculatedColsSvc?.resetDynamicColumnDefs();
         this.colDefs = columnDefs;
-        this.buildFromColDefs(source, true);
+        this.buildFromColDefs(source, true, true);
     }
 
-    /** Full structural rebuild from current `colDefs` + all contributors (hierarchy, calc cols, …).
-     *  Used by contributors whose mutation changes tree structure (e.g. calc-col add/update/remove). */
+    /** The id a grid column created now takes: `colId`, or its first free `_1`, `_2`… suffix when a defined or pivot
+     *  result column, or one of `claimed`, holds it (warning 273). The column created first keeps its id. */
+    public getServiceColId(colId: string, claimed: ReadonlySet<string> | null): string {
+        const isTaken = (id: string): boolean => this.isDefinedColId(id) || claimed?.has(id) === true;
+        if (!isTaken(colId)) {
+            return colId;
+        }
+        const id = `${colId}_${_firstFreeSuffix(colId, 1, isTaken)}`;
+        this.beans.log.warn(273, { providedId: colId, usedId: id });
+        return id;
+    }
+
+    /** Whether a column of the definitions or a pivot result column holds `colId`: a grid column at it gives way. */
+    public isDefinedColId(colId: string): boolean {
+        const colDefBuild = this.colDefBuild;
+        if (colDefBuild !== null && buildHasColId(colDefBuild, colId)) {
+            return true;
+        }
+        const pivotResultCols = this.beans.pivotResultCols;
+        const pivotBuild = pivotResultCols?.pivotCols != null ? pivotResultCols.pivotBuild : null;
+        return pivotBuild != null && buildHasColId(pivotBuild, colId);
+    }
+
+    /** Full structural rebuild from current `colDefs` + all contributors (hierarchy, calc cols, …). */
     public rebuildCols(source: ColumnEventType): void {
         if (this.ready) {
-            this.buildFromColDefs(source, false);
+            this.buildFromColDefs(source, false, false);
         }
+    }
+
+    /** True while a build asked for during another waits to run. */
+    public hasStagedBuild(): boolean {
+        return this.pendingBuild !== null;
     }
 
     /** Mark `AgColumn.colsListIndex` stale — called when `colsList`'s order changes outside a refresh
@@ -762,7 +881,7 @@ export class ColumnModel extends BeanStub implements NamedBean {
         this.cachedColsByDef = null;
         this.cachedAllCols = null;
         this.cachedColsInStateOrder = null;
-        this.beans.sortSvc?.invalidate();
+        this.beans.sortSvc.invalidate();
     }
 
     /** Lazily stamp each col's index in `colsList` onto `AgColumn.colsListIndex`, once per order change.
@@ -836,15 +955,28 @@ export class ColumnModel extends BeanStub implements NamedBean {
     }
 }
 
-const snapshotColIds = (list: AgColumn[], out?: string[] | null): string[] => {
+/** Whether `list` holds a column besides the service ones: only such a list is an order to restore. */
+const hasSourceCol = (list: AgColumn[]): boolean => {
+    for (let i = 0, len = list.length; i < len; ++i) {
+        const colKind = list[i].colKind;
+        if (colKind !== 'auto-group' && colKind !== 'selection' && colKind !== 'row-number') {
+            return true;
+        }
+    }
+    return false;
+};
+
+const snapshotCols = (list: AgColumn[], out?: AgColumn[] | null): AgColumn[] => {
     const len = list.length;
     out ??= [];
     out.length = len;
     for (let i = 0; i < len; ++i) {
-        out[i] = list[i].colId;
+        out[i] = list[i];
     }
     return out;
 };
+
+const buildHasColId = (build: ColumnTreeBuild, colId: string): boolean => (build.colIds ?? build.colsById).has(colId);
 
 /** Indexes each col by its colDef, its user-provided colDef and (as a fallback) its field. */
 const addColsToDefMap = (map: Map<ColKey, AgColumn>, list: AgColumn[]): void => {

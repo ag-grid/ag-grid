@@ -1,5 +1,13 @@
 import { waitFor } from '@testing-library/dom';
-import { GridColumns, GridRows, TestGridsManager, applyTransactionChecked, waitForEvent } from 'ag-test-utils';
+import {
+    ALL_SEVERITIES,
+    GridColumns,
+    GridRows,
+    LEGACY_FILTER_WARNING_IDS,
+    TestGridsManager,
+    applyTransactionChecked,
+    waitForEvent,
+} from 'ag-test-utils';
 
 import type { GridOptions, SetFilterHandler } from 'ag-grid-community';
 import {
@@ -9,8 +17,18 @@ import {
     TextFilterModule,
     TooltipModule,
     UndoRedoEditModule,
+    enableDevValidations,
 } from 'ag-grid-community';
 import { CellSelectionModule, FormulaModule, SetFilterModule } from 'ag-grid-enterprise';
+
+const LEGACY_FILTER_COMPONENT = 'A custom filter component is used without `enableFilterHandlers` set';
+
+/** Keeps the test's console warnings off the output; the returned function lists the texts of those numbered `id`. */
+function captureWarnings(): (id: number) => string[] {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    onTestFinished(() => warnSpy.mockRestore());
+    return (id) => warnSpy.mock.calls.map((args) => args.join(' ')).filter((text) => text.includes(`warning #${id} `));
+}
 
 describe('ag-grid formulas filtering', () => {
     const gridsManager = new TestGridsManager({
@@ -606,6 +624,8 @@ describe('ag-grid formulas filtering', () => {
     });
 
     test('TC4-1 Custom filter honours formula edits', async () => {
+        enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: LEGACY_FILTER_WARNING_IDS });
+        const warned = captureWarnings();
         const personData = [
             {
                 id: '1',
@@ -749,6 +769,7 @@ describe('ag-grid formulas filtering', () => {
         await applyFilter('REF');
         gridRows = new GridRows(api, 'custom filter');
         await gridRows.check('empty');
+        expect(warned(343)).toEqual([expect.stringContaining(LEGACY_FILTER_COMPONENT)]);
     });
 
     test('TC5 Cell selection during formula editing uses formula row index, not filtered display index', async () => {

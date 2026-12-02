@@ -28,6 +28,8 @@ export interface TooltipCtrl<TLocation extends string, TDetails extends TooltipD
     getGui(): HTMLElement;
     /** The grid-rendered text whose truncation controls a text preview. */
     getTextElement?(): HTMLElement | undefined;
+    /** Positioning target when the pointer and focus source spans more than its label. */
+    getPositionElement?(): HTMLElement | undefined;
     /** The container receiving keyboard focus when it is outside the pointer source. */
     getFocusElement?(): HTMLElement;
     /** The accessible owner when keyboard focus is managed outside the tooltip source. */

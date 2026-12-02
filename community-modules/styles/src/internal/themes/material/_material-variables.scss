@@ -17,6 +17,7 @@
     --ag-subheader-background-color: #eee;
     --ag-subheader-toolbar-background-color: rgba(238, 238, 238, 0.5);
     --ag-header-cell-hover-background-color: #f2f2f2;
+    --ag-header-sort-index-text-color: var(--ag-header-foreground-color);
     --ag-chip-background-color: #e2e2e2;
     --ag-range-selection-background-color: rgba(122, 134, 203, 0.1);
     --ag-range-selection-background-color-2: rgba(122, 134, 203, 0.19);
@@ -86,8 +87,11 @@
     --ag-selected-tab-underline-width: 2px;
 
     --ag-input-focus-border-color: var(--ag-material-primary-color);
+    --ag-input-read-only-text-color: var(--ag-foreground-color);
+    --ag-input-read-only-border-color: var(--ag-border-color);
 
     --ag-input-focus-box-shadow: 0 0 0 5px rgba(32, 33, 36, 0.122);
+    --ag-list-item-focus-shadow: 0 0 0 2px color-mix(in srgb, transparent, var(--ag-foreground-color) 16%);
     --ag-input-error-focus-box-shadow: 0 0 0 5px
         color-mix(in srgb, var(--ag-background-color), var(--ag-invalid-color) 0.5%);
 

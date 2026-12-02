@@ -185,6 +185,32 @@ describe('Tooltip positioning callbacks', () => {
         }
     });
 
+    test('Advanced Filter Add and its nested picker have no action hint', async () => {
+        installFilterLayoutMock();
+        const api = await gridMgr.createGridAndWait('tooltip-builder-add', {
+            columnDefs: [{ field: 'value', filter: true }],
+            rowData: [{ value: 'UK' }],
+            enableAdvancedFilter: true,
+            tooltipShowDelay: 0,
+            tooltipSwitchShowDelay: 0,
+        });
+        api.setAdvancedFilterModel({
+            filterType: 'join',
+            type: 'AND',
+            conditions: [{ filterType: 'text', colId: 'value', type: 'equals', filter: 'UK' }],
+        });
+        const builder = await AdvancedFilterBuilderHarness.open(api);
+        const [condition] = await builder.conditionItems();
+        const button = condition.querySelector<HTMLElement>('[data-ref="eAddButton"]')!;
+        const picker = button.querySelector<HTMLElement>('.ag-picker-field')!;
+        expect(picker).not.toBeNull();
+        vi.useFakeTimers();
+        button.dispatchEvent(new MouseEvent('mouseenter', { clientX: 30, clientY: 80 }));
+        picker.dispatchEvent(new MouseEvent('mouseenter', { clientX: 31, clientY: 80 }));
+        await vi.advanceTimersByTimeAsync(300);
+        expect(getVisibleTooltips()).toHaveLength(0);
+    });
+
     test('passes the validation message as the value for the filter Apply-button tooltip', async () => {
         installFilterLayoutMock();
         const position = vi.fn(() => 'bottom-start' as const);

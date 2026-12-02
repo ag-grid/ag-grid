@@ -1,11 +1,8 @@
 import { GridColumns, GridRows, assertSelectedRowsByIndex, isElementDisplayed } from 'ag-test-utils';
 
 import type { RowSelectedEvent } from 'ag-grid-community';
-import { _createInternalFeatureFlagsModule } from 'ag-grid-community';
 
 import { columnDefs, createGrid, rowData, setupRowSelectionSuite } from './rowSelectionHarness';
-
-const clickToggleSelection = { modules: [_createInternalFeatureFlagsModule({ clickToggleSelection: true })] };
 
 describe('Row Selection Grid Options', () => {
     describe('Basic Interactions', () => {
@@ -57,40 +54,6 @@ describe('Row Selection Grid Options', () => {
                 `);
             });
 
-            test('Clicking an already-selected row is a no-op', async () => {
-                const [api, actions] = createGrid({
-                    columnDefs,
-                    rowData,
-                    rowSelection: { mode: 'multiRow', enableClickSelection: true, checkboxes: false },
-                });
-                await new GridRows(api, `Clicking an already-selected row is a no-op setup`).check(`
-                    ROOT id:ROOT_NODE_ID
-                    ├── LEAF id:0 sport:"football"
-                    ├── LEAF id:1 sport:"rugby"
-                    ├── LEAF id:2 sport:"tennis"
-                    ├── LEAF id:3 sport:"cricket"
-                    ├── LEAF id:4 sport:"golf"
-                    ├── LEAF id:5 sport:"swimming"
-                    └── LEAF id:6 sport:"rowing"
-                `);
-
-                actions.clickRowByIndex(2);
-                assertSelectedRowsByIndex([2], api);
-
-                actions.clickRowByIndex(2);
-                assertSelectedRowsByIndex([2], api);
-                await new GridRows(api, `Clicking an already-selected row is a no-op final state`).check(`
-                    ROOT id:ROOT_NODE_ID
-                    ├── LEAF id:0 sport:"football"
-                    ├── LEAF id:1 sport:"rugby"
-                    ├── LEAF selected id:2 sport:"tennis"
-                    ├── LEAF id:3 sport:"cricket"
-                    ├── LEAF id:4 sport:"golf"
-                    ├── LEAF id:5 sport:"swimming"
-                    └── LEAF id:6 sport:"rowing"
-                `);
-            });
-
             test('row-click interaction with multiple selected rows', async () => {
                 const [api, actions] = createGrid({
                     columnDefs,
@@ -128,9 +91,6 @@ describe('Row Selection Grid Options', () => {
                         enableClickSelection: true,
                     },
                 });
-
-                actions.clickRowByIndex(3);
-                assertSelectedRowsByIndex([3], api);
 
                 actions.clickRowByIndex(3);
                 assertSelectedRowsByIndex([3], api);
@@ -200,19 +160,16 @@ describe('Row Selection Grid Options', () => {
                 `);
             });
 
-            test('with click toggle, clicking the only selected row deselects it', async () => {
-                const [api, actions] = createGrid(
-                    {
-                        columnDefs,
-                        rowData,
-                        rowSelection: {
-                            mode: 'multiRow',
-                            enableClickSelection: true,
-                            checkboxes: false,
-                        },
+            test('clicking the only selected row deselects it', async () => {
+                const [api, actions] = createGrid({
+                    columnDefs,
+                    rowData,
+                    rowSelection: {
+                        mode: 'multiRow',
+                        enableClickSelection: true,
+                        checkboxes: false,
                     },
-                    clickToggleSelection
-                );
+                });
 
                 actions.clickRowByIndex(3);
                 assertSelectedRowsByIndex([3], api);
@@ -221,28 +178,58 @@ describe('Row Selection Grid Options', () => {
                 assertSelectedRowsByIndex([], api);
             });
 
-            test('with click toggle, clicking a selected row still reduces a wider selection to it', async () => {
-                const [api, actions] = createGrid(
-                    {
-                        columnDefs,
-                        rowData,
-                        rowSelection: {
-                            mode: 'multiRow',
-                            enableClickSelection: true,
-                            checkboxes: false,
-                        },
+            test('double-clicking a row leaves it selected', async () => {
+                const [api, actions] = createGrid({
+                    columnDefs,
+                    rowData,
+                    rowSelection: {
+                        mode: 'multiRow',
+                        enableClickSelection: true,
+                        checkboxes: false,
                     },
-                    clickToggleSelection
-                );
+                });
+
+                actions.clickRowByIndex(3, { detail: 1 });
+                actions.clickRowByIndex(3, { detail: 2 });
+                assertSelectedRowsByIndex([3], api);
+            });
+
+            test('double-clicking the only selected row leaves it selected', async () => {
+                const [api, actions] = createGrid({
+                    columnDefs,
+                    rowData,
+                    rowSelection: {
+                        mode: 'multiRow',
+                        enableClickSelection: true,
+                        checkboxes: false,
+                    },
+                });
+
+                actions.clickRowByIndex(3);
+                assertSelectedRowsByIndex([3], api);
+
+                actions.clickRowByIndex(3, { detail: 1 });
+                actions.clickRowByIndex(3, { detail: 2 });
+                assertSelectedRowsByIndex([3], api);
+            });
+
+            test('clicking a selected row still reduces a wider selection to it', async () => {
+                const [api, actions] = createGrid({
+                    columnDefs,
+                    rowData,
+                    rowSelection: {
+                        mode: 'multiRow',
+                        enableClickSelection: true,
+                        checkboxes: false,
+                    },
+                });
 
                 actions.selectRowsByIndex([1, 3, 5], true);
 
                 actions.clickRowByIndex(3);
                 assertSelectedRowsByIndex([3], api);
-                await new GridRows(
-                    api,
-                    `with click toggle, clicking a selected row still reduces a wider selection to it after reducing`
-                ).check(`
+                await new GridRows(api, `clicking a selected row still reduces a wider selection to it after reducing`)
+                    .check(`
                     ROOT id:ROOT_NODE_ID
                     ├── LEAF id:0 sport:"football"
                     ├── LEAF id:1 sport:"rugby"
@@ -257,21 +244,18 @@ describe('Row Selection Grid Options', () => {
                 assertSelectedRowsByIndex([], api);
             });
 
-            test('with click toggle, deselecting by click forwards the browser click event', async () => {
+            test('deselecting by click forwards the browser click event', async () => {
                 const events: RowSelectedEvent[] = [];
-                const [api, actions] = createGrid(
-                    {
-                        columnDefs,
-                        rowData,
-                        rowSelection: {
-                            mode: 'multiRow',
-                            enableClickSelection: true,
-                            checkboxes: false,
-                        },
-                        onRowSelected: (event) => events.push(event),
+                const [api, actions] = createGrid({
+                    columnDefs,
+                    rowData,
+                    rowSelection: {
+                        mode: 'multiRow',
+                        enableClickSelection: true,
+                        checkboxes: false,
                     },
-                    clickToggleSelection
-                );
+                    onRowSelected: (event) => events.push(event),
+                });
 
                 const selectClick = actions.clickRowByIndex(3);
                 const deselectClick = actions.clickRowByIndex(3);

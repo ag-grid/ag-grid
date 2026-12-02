@@ -769,4 +769,160 @@ describe('ToolPanelContextMenu', () => {
             expect(dialog!.querySelector<HTMLTextAreaElement>('textarea')!.value).toBe('[age] * 2');
         });
     });
+    describe('one menu per item', () => {
+        const groupedDefs: (ColDef | ColGroupDef)[] = [
+            { headerName: 'Group A', children: [{ field: 'athlete' }, { field: 'age' }] },
+            { field: 'year' },
+        ];
+
+        async function createGrid() {
+            const gridApi = await gridMgr.createGridAndWait('myGrid', {
+                columnDefs: groupedDefs,
+                rowData,
+                defaultColDef: { enableRowGroup: true },
+                sideBar: { toolPanels: ['columns'], defaultToolPanel: 'columns' },
+                getColumnMenuItems: (params) => [
+                    ...params.defaultItems,
+                    'pinSubMenu',
+                    {
+                        name: 'Move Age First',
+                        suppressCloseOnSelect: true,
+                        action: () => params.api.moveColumns(['age'], 0),
+                    },
+                ],
+            });
+            const gridDiv = getGridElement(gridApi);
+            if (!(gridDiv instanceof HTMLElement)) {
+                throw new Error('the grid has no element');
+            }
+            return { gridApi, gridDiv, toolPanel: gridApi.getToolPanelInstance('columns') };
+        }
+
+        /** The context menu popups in the document, sub menus left out. */
+        const openMenus = () =>
+            Array.from(document.querySelectorAll('.ag-popup .ag-menu')).filter(
+                (menu) => !menu.parentElement!.closest('.ag-menu')
+            );
+
+        async function pressContextMenuKey(entry: HTMLElement): Promise<void> {
+            entry.focus();
+            fireEvent.keyDown(entry, { key: 'ContextMenu' });
+            await asyncSetTimeout(0);
+        }
+
+        test('the context menu key pressed again on an item leaves only the menu it opened', async () => {
+            const { gridDiv, toolPanel } = await createGrid();
+            const runs: [string, number, number, boolean][] = [];
+            for (const label of ['Year', 'Group A']) {
+                const entry = await getColumnEntry(toolPanel, gridDiv, label);
+                await pressContextMenuKey(entry);
+                const first = openMenus();
+                await pressContextMenuKey(entry);
+                const second = openMenus();
+                runs.push([label, first.length, second.length, second.includes(first[0])]);
+                document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+            }
+
+            expect(runs).toEqual([
+                ['Year', 1, 1, false],
+                ['Group A', 1, 1, false],
+            ]);
+        });
+
+        test('a context menu stays open and working while the column list redraws', async () => {
+            const { gridApi, gridDiv, toolPanel } = await createGrid();
+            await pressContextMenuKey(await getColumnEntry(toolPanel, gridDiv, 'Year'));
+            const menu = openMenus();
+
+            // the move redraws the tool panel's column list, destroying the item the menu was opened from
+            await clickMenuItem(gridDiv, 'Move Age First');
+            const afterMove = { order: gridApi.getColumnState().map((col) => col.colId), menus: openMenus() };
+            await clickMenuItem(gridDiv, 'Group by Year');
+
+            expect({
+                menus: menu.length,
+                afterMove: {
+                    order: afterMove.order,
+                    menuKept: afterMove.menus.length === 1 && afterMove.menus[0] === menu[0],
+                },
+                rowGroups: gridApi.getRowGroupColumns().map((col) => col.getColId()),
+                menusAfterGroup: openMenus().length,
+            }).toEqual({
+                menus: 1,
+                afterMove: { order: ['age', 'athlete', 'year'], menuKept: true },
+                rowGroups: ['year'],
+                menusAfterGroup: 0,
+            });
+        });
+
+        test('a closed context menu leaves no menu in the document, whatever closes it', async () => {
+            const { gridApi, gridDiv, toolPanel } = await createGrid();
+            const menuCount = () => document.querySelectorAll('.ag-menu').length;
+            const pressOutside = () => document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+            const openWithSubMenu = async () => {
+                await pressContextMenuKey(await getColumnEntry(toolPanel, gridDiv, 'Year'));
+                await clickMenuItem(gridDiv, 'Pin Column');
+            };
+            const paths: [string, () => Promise<void>][] = [
+                [
+                    'Escape',
+                    async () => {
+                        fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+                    },
+                ],
+                [
+                    'outside mousedown',
+                    async () => {
+                        pressOutside();
+                    },
+                ],
+                ['menu action', () => clickMenuItem(gridDiv, 'Group by Year')],
+                [
+                    'reopened, then outside mousedown',
+                    async () => {
+                        await pressContextMenuKey(await getColumnEntry(toolPanel, gridDiv, 'Year'));
+                        pressOutside();
+                    },
+                ],
+                [
+                    'list redrawn, then outside mousedown',
+                    async () => {
+                        gridApi.moveColumns(['age'], 0);
+                        pressOutside();
+                    },
+                ],
+                [
+                    'item removed, then outside mousedown',
+                    async () => {
+                        gridApi.setGridOption('columnDefs', [groupedDefs[0]]);
+                        pressOutside();
+                        gridApi.setGridOption('columnDefs', groupedDefs);
+                    },
+                ],
+                ['grid destroyed', async () => gridApi.destroy()],
+            ];
+            const runs: [string, number, number][] = [];
+            for (const [path, close] of paths) {
+                if (path === 'Escape') {
+                    await pressContextMenuKey(await getColumnEntry(toolPanel, gridDiv, 'Year'));
+                } else {
+                    await openWithSubMenu();
+                }
+                const whileOpen = menuCount();
+                await close();
+                await asyncSetTimeout(0);
+                runs.push([path, whileOpen, menuCount()]);
+            }
+
+            expect(runs).toEqual([
+                ['Escape', 1, 0],
+                ['outside mousedown', 2, 0],
+                ['menu action', 2, 0],
+                ['reopened, then outside mousedown', 2, 0],
+                ['list redrawn, then outside mousedown', 2, 0],
+                ['item removed, then outside mousedown', 2, 0],
+                ['grid destroyed', 2, 0],
+            ]);
+        });
+    });
 });

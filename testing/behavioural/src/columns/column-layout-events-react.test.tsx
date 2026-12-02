@@ -100,8 +100,37 @@ describe('rows drawing a column change (React)', () => {
         unmount();
     });
 
-    // TODO: disabled due to AG-19353 - re-enable once fixed
-    test.skip('a column group shows its resize handle only while one of its columns is resizable, across columnDefs updates', async () => {
+    test('pinning a hidden column shows its cells in every row’s pinned section', async () => {
+        let api: GridApi | undefined;
+        const grid = (
+            <React.StrictMode>
+                <AgGridReact
+                    columnDefs={[{ field: 'country', hide: true }, { field: 'sport' }, { field: 'gold' }]}
+                    rowData={rowData}
+                    modules={[ClientSideRowModelModule, ColumnApiModule]}
+                    onGridReady={(e) => (api = e.api)}
+                />
+            </React.StrictMode>
+        );
+
+        render(grid);
+        await waitFor(() =>
+            expect(renderedCells()).toEqual({
+                0: { scrolling: ['sport', 'gold'] },
+                1: { scrolling: ['sport', 'gold'] },
+            })
+        );
+
+        await act(async () => {
+            api!.applyColumnState({ state: [{ colId: 'country', hide: false, pinned: 'left' }] });
+            await asyncSetTimeout(0);
+        });
+
+        const shown = { 'pinned-left': ['country'], scrolling: ['sport', 'gold'] };
+        await waitFor(() => expect(renderedCells()).toEqual({ 0: shown, 1: shown }));
+    });
+
+    test('a column group shows its resize handle only while one of its columns is resizable, across columnDefs updates', async () => {
         const columnDefs = (resizable: boolean): (ColDef | ColGroupDef)[] => [
             {
                 groupId: 'medals',
@@ -138,35 +167,5 @@ describe('rows drawing a column change (React)', () => {
             await waitFor(() => expect(handleShown()).toBe(resizable));
         }
         unmount();
-    });
-
-    test('pinning a hidden column shows its cells in every row’s pinned section', async () => {
-        let api: GridApi | undefined;
-        const grid = (
-            <React.StrictMode>
-                <AgGridReact
-                    columnDefs={[{ field: 'country', hide: true }, { field: 'sport' }, { field: 'gold' }]}
-                    rowData={rowData}
-                    modules={[ClientSideRowModelModule, ColumnApiModule]}
-                    onGridReady={(e) => (api = e.api)}
-                />
-            </React.StrictMode>
-        );
-
-        render(grid);
-        await waitFor(() =>
-            expect(renderedCells()).toEqual({
-                0: { scrolling: ['sport', 'gold'] },
-                1: { scrolling: ['sport', 'gold'] },
-            })
-        );
-
-        await act(async () => {
-            api!.applyColumnState({ state: [{ colId: 'country', hide: false, pinned: 'left' }] });
-            await asyncSetTimeout(0);
-        });
-
-        const shown = { 'pinned-left': ['country'], scrolling: ['sport', 'gold'] };
-        await waitFor(() => expect(renderedCells()).toEqual({ 0: shown, 1: shown }));
     });
 });

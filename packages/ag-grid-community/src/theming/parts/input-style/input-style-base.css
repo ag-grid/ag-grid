@@ -22,6 +22,11 @@
     color: inherit;
     background: transparent;
     cursor: pointer;
+
+    &:focus-visible {
+        outline: var(--ag-internal-accessible-no-outline, revert);
+        box-shadow: var(--ag-focus-shadow);
+    }
 }
 
 .ag-input-field-input:where(
@@ -86,6 +91,21 @@
     &::placeholder {
         color: var(--ag-input-placeholder-text-color);
     }
+}
+
+/* read-only floating filter inputs show a filter that is edited in its popup */
+:where(.ag-floating-filter-input) .ag-input-field-input:where([readonly]) {
+    --ag-input-focus-background-color: var(--ag-input-read-only-background-color);
+    --ag-input-focus-text-color: var(--ag-input-read-only-text-color);
+
+    color: var(--ag-input-read-only-text-color);
+    caret-color: transparent;
+    cursor: default;
+}
+
+:where(.ag-floating-filter-input) .ag-input-field-input:where([readonly]:not(.ag-input-frameless, :focus)) {
+    background-color: var(--ag-input-read-only-background-color);
+    border: var(--ag-input-read-only-border);
 }
 
 /* icon for search inputs - the glyph itself comes from the active icon set, as `.ag-icon-search` */

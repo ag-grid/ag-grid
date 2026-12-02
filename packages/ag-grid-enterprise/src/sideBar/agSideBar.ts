@@ -246,6 +246,10 @@ class AgSideBar extends Component implements ISideBar, FocusableContainer {
         return this.sideBar;
     }
 
+    public getSideBarPosition(): 'left' | 'right' {
+        return this.position;
+    }
+
     public setSideBarPosition(position?: 'left' | 'right'): this {
         if (!position) {
             position = 'right';
@@ -407,6 +411,10 @@ class AgSideBar extends Component implements ISideBar, FocusableContainer {
             this.sideBarButtons.setActiveButton(key);
             this.raiseToolPanelVisibleEvent(key, currentlyOpenedKey ?? undefined, source);
         }
+    }
+
+    public hasToolPanel(key: string): boolean {
+        return !!this.getWrapper(key);
     }
 
     public getToolPanelInstance(key: string): IToolPanel | undefined {
