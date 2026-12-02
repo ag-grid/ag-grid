@@ -39,18 +39,26 @@ export class SortListener extends BeanStub implements NamedBean {
     /**
      * Client-side sorting re-sorts the loaded rows, as the sort model, and so `sortChanged`, stays the same.
      * Only when a sorted column's string comparator changed, from its own `accentedSort` or `caseInsensitiveSort` or the grid option it falls
-     * back to, and the sort uses it, or its `sortMissingValues` changed.
+     * back to, and the sort uses it. Also when any column's `sortMissingValues` changed while a column is sorted: it applies
+     * with a comparator too, and an auto group column can take it from its primary column.
      */
-    private onStringComparatorsChanged({ gridOption, columns }: StringComparatorsChangedEvent): void {
+    private onStringComparatorsChanged({
+        gridOption,
+        columns,
+        missingValuesColumns,
+    }: StringComparatorsChangedEvent): void {
         if (!this.gos.get('serverSideEnableClientSideSort')) {
             return;
         }
-        const sortedColAffected = this.sortSvc.getSortOptions().some(
-            ({ column, colComparator }) =>
-                // a column comparator replaces the string comparator for every row; a leaf comparator only for leaves
-                !colComparator &&
-                (columns.includes(column) || (gridOption && column.getColDef().accentedSort === undefined))
-        );
+        const sortOptions = this.sortSvc.getSortOptions();
+        const sortedColAffected =
+            (missingValuesColumns.length > 0 && sortOptions.length > 0) ||
+            sortOptions.some(
+                ({ column, colComparator }) =>
+                    // a column comparator replaces the string comparator for every row; a leaf comparator only for leaves
+                    !colComparator &&
+                    (columns.includes(column) || (gridOption && column.getColDef().accentedSort === undefined))
+            );
         if (sortedColAffected) {
             this.serverSideRowModel.clientSideResort();
         }

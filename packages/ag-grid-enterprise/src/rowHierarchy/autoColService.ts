@@ -256,7 +256,9 @@ export class AutoColService extends BeanStub implements NamedBean, IAutoColServi
                         // its strings sort differently, unless the comparator for its sort type orders them
                         (sortDef &&
                             colModel.accentedSortChangedCols.includes(col) &&
-                            !_resolveSortComparator(colDef.comparator, sortDef.type)))
+                            !_resolveSortComparator(colDef.comparator, sortDef.type)) ||
+                        // places missing values before any comparator runs
+                        (sortDef && colModel.sortMissingValuesChangedCols.includes(col)))
                 ) {
                     rowsStep = 'sort';
                 }
