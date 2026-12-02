@@ -64,15 +64,19 @@ export const _resolveSortOptions = (options: SortOption[], colModel: ColumnModel
         let leafComparator: SortComparatorFn | undefined;
         let sortMissingValues = column.colDef.sortMissingValues;
         // if a 'field' is supplied on the autoGroupColumnDef we need to use the associated column comparator
-        // and, unless the auto group column sets its own, the associated column's `sortMissingValues`
+        // and, unless the auto group column sets its own, the associated column's `sortMissingValues`,
+        // which has no effect when that column has a user comparator
         if (column.showRowGroup && (!colComparator || !sortMissingValues)) {
             const field = column.field;
             const primaryColumn = field ? colModel.getNonPivotCol(field) : null;
             if (primaryColumn) {
+                const primaryComparator = _resolveSortComparator(primaryColumn.colDef.comparator, type);
                 if (!colComparator) {
-                    leafComparator = _resolveSortComparator(primaryColumn.colDef.comparator, type);
+                    leafComparator = primaryComparator;
                 }
-                sortMissingValues ??= primaryColumn.colDef.sortMissingValues;
+                if (!_isUserSortComparator(primaryComparator)) {
+                    sortMissingValues ??= primaryColumn.colDef.sortMissingValues;
+                }
             }
         }
         sortOption.colComparator = colComparator;
