@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "description": "Harnesses and assertions shared by the behavioural suite: grid lifecycle, GridRows/GridColumns snapshots, DOM widgets and polyfills. Test-only; never published and never imported by grid source.",
+  "author": "AG Grid <info@ag-grid.com>",
   "exports": {
     ".": "./src/index.ts",
     "./*": "./src/*.ts"

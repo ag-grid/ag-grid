@@ -1,4 +1,5 @@
 {
+  "author": "AG Grid <info@ag-grid.com>",
   "private": true,
   "scripts": {
     "build": "node build.js",

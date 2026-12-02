@@ -1,6 +1,7 @@
 {
   "name": "ag-grid-module-size-angular",
   "version": "36.3.0-beta.20261201.1142",
+  "author": "AG Grid <info@ag-grid.com>",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",

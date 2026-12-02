@@ -1,6 +1,7 @@
 {
   "name": "ag-grid-angular-tests",
   "version": "36.3.0-beta.20261201.1142",
+  "author": "AG Grid <info@ag-grid.com>",
   "private": true,
   "scripts": {
     "test:e2e": "jest --no-cache"
