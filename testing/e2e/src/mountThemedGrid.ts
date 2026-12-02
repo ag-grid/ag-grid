@@ -15,16 +15,21 @@ declare global {
 const STYLES = path.join(__dirname, '../../../packages/ag-grid-community/styles');
 
 /**
- * Mounts the grid in the Theming API, or with the legacy Quartz theme's CSS when `legacy` is set. Its `options` must
- * set `theme: window.legacyTheme ? 'legacy' : undefined`.
+ * Mounts the grid in the Theming API, or with the CSS of the legacy `legacyThemeName` theme when `legacy` is set. Its
+ * `options` must set `theme: window.legacyTheme ? 'legacy' : undefined`.
  */
-export async function mountThemedGrid(page: Page, legacy: boolean, params: MountGridParams): Promise<MountedGrid> {
+export async function mountThemedGrid(
+    page: Page,
+    legacy: boolean,
+    params: MountGridParams,
+    legacyThemeName: 'quartz' | 'balham' = 'quartz'
+): Promise<MountedGrid> {
     await page.evaluate((value) => (window.legacyTheme = value), legacy);
     if (!legacy) {
         return mountGrid(page, params);
     }
-    const css = ['ag-grid.css', 'ag-theme-quartz.css']
+    const css = ['ag-grid.css', `ag-theme-${legacyThemeName}.css`]
         .map((file) => fs.readFileSync(path.join(STYLES, file), 'utf8'))
         .join('\n');
-    return mountGrid(page, { ...params, className: 'ag-theme-quartz', css });
+    return mountGrid(page, { ...params, className: `ag-theme-${legacyThemeName}`, css });
 }

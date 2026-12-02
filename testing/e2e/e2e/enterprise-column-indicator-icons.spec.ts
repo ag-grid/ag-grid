@@ -6,6 +6,7 @@ import { mountThemedGrid } from '../src/mountThemedGrid';
 declare global {
     interface Window {
         indicatorTestRtl: boolean;
+        indicatorTestTheme: 'quartz' | 'balham';
     }
 }
 
@@ -29,6 +30,9 @@ interface HostLayout {
 
 /** Less than an icon's width: an icon this close is beside the name, not pushed away from it. */
 const BESIDE = 16;
+
+/** The design's gap between an indicator icon and the column name in the list and chips, in every theme. */
+const ICON_GAP = 4;
 
 /** Browsers lay out on sub-pixels, so edges that meet can be a rounding error apart. */
 const ROUNDING = 0.5;
@@ -68,77 +72,71 @@ function expectInside(inner: Box, outer: Box): void {
 }
 
 for (const legacy of [false, true]) {
-    test.describe(legacy ? 'legacy Quartz theme' : 'Theming API', () => {
-        test('the ƒx icon sits before the name and Show Values As after it, in the header, list and Values chip', async ({
-            page,
-        }) => {
-            await mountThemedGrid(page, legacy, {
-                enterprise: true,
-                width: 1000,
-                height: 600,
-                options: () => ({
-                    theme: window.legacyTheme ? 'legacy' : undefined,
-                    calculatedColumns: true,
-                    sideBar: { toolPanels: ['columns'], defaultToolPanel: 'columns' },
-                    rowGroupPanelShow: 'always',
-                    columnDefs: [
-                        { field: 'gold', aggFunc: 'sum' },
-                        {
-                            colId: 'medals',
-                            headerName: 'Medals',
-                            calculatedExpression: '[gold] * 2',
-                            aggFunc: 'sum',
-                            showValuesAs: 'percentOfGrandTotal',
+    test.describe(legacy ? 'legacy theme' : 'Theming API', () => {
+        for (const themeName of ['quartz', 'balham'] as const) {
+            for (const enableRtl of [false, true]) {
+                test(`in ${themeName} (RTL ${enableRtl}) the icons sit ${ICON_GAP}px from the name in the list and Values chip, and beside it in the header`, async ({
+                    page,
+                }) => {
+                    await page.evaluate(
+                        ({ rtl, theme }) => {
+                            window.indicatorTestRtl = rtl;
+                            window.indicatorTestTheme = theme;
                         },
-                    ],
-                    rowData: [{ gold: 1 }, { gold: 3 }],
-                }),
-            });
-            await expect(page.locator('.ag-column-drop-cell .ag-show-values-as-icon:not(.ag-hidden)')).toBeVisible();
-
-            const layout = await readLayout(page);
-            for (const { fx, name, sva } of Object.values(layout)) {
-                expect(name.left - fx.right).toBeGreaterThanOrEqual(-ROUNDING);
-                expect(name.left - fx.right).toBeLessThan(BESIDE);
-                expect(sva.left - name.right).toBeGreaterThanOrEqual(-ROUNDING);
-                expect(sva.left - name.right).toBeLessThan(BESIDE);
-            }
-        });
-
-        test('in RTL the ƒx icon sits on the right of the name and Show Values As on its left', async ({ page }) => {
-            await mountThemedGrid(page, legacy, {
-                enterprise: true,
-                width: 1000,
-                height: 600,
-                options: () => ({
-                    theme: window.legacyTheme ? 'legacy' : undefined,
-                    enableRtl: true,
-                    calculatedColumns: true,
-                    sideBar: { toolPanels: ['columns'], defaultToolPanel: 'columns' },
-                    rowGroupPanelShow: 'always',
-                    columnDefs: [
-                        { field: 'gold', aggFunc: 'sum' },
+                        { rtl: enableRtl, theme: themeName }
+                    );
+                    await mountThemedGrid(
+                        page,
+                        legacy,
                         {
-                            colId: 'medals',
-                            headerName: 'Medals',
-                            calculatedExpression: '[gold] * 2',
-                            aggFunc: 'sum',
-                            showValuesAs: 'percentOfGrandTotal',
+                            enterprise: true,
+                            width: 1000,
+                            height: 600,
+                            options: () => ({
+                                theme: window.legacyTheme
+                                    ? 'legacy'
+                                    : window.indicatorTestTheme === 'balham'
+                                      ? window.agGrid.themeBalham
+                                      : undefined,
+                                enableRtl: window.indicatorTestRtl,
+                                calculatedColumns: true,
+                                sideBar: { toolPanels: ['columns'], defaultToolPanel: 'columns' },
+                                rowGroupPanelShow: 'always',
+                                columnDefs: [
+                                    { field: 'gold', aggFunc: 'sum' },
+                                    {
+                                        colId: 'medals',
+                                        headerName: 'Medals',
+                                        calculatedExpression: '[gold] * 2',
+                                        aggFunc: 'sum',
+                                        showValuesAs: 'percentOfGrandTotal',
+                                    },
+                                ],
+                                rowData: [{ gold: 1 }, { gold: 3 }],
+                            }),
                         },
-                    ],
-                    rowData: [{ gold: 1 }, { gold: 3 }],
-                }),
-            });
-            await expect(page.locator('.ag-column-drop-cell .ag-show-values-as-icon:not(.ag-hidden)')).toBeVisible();
+                        themeName
+                    );
+                    await expect(
+                        page.locator('.ag-column-drop-cell .ag-show-values-as-icon:not(.ag-hidden)')
+                    ).toBeVisible();
 
-            const layout = await readLayout(page);
-            for (const { fx, name, sva } of Object.values(layout)) {
-                expect(fx.left - name.right).toBeGreaterThanOrEqual(-ROUNDING);
-                expect(fx.left - name.right).toBeLessThan(BESIDE);
-                expect(name.left - sva.right).toBeGreaterThanOrEqual(-ROUNDING);
-                expect(name.left - sva.right).toBeLessThan(BESIDE);
+                    const layout = await readLayout(page);
+                    for (const [host, { fx, name, sva }] of Object.entries(layout)) {
+                        const fxGap = enableRtl ? fx.left - name.right : name.left - fx.right;
+                        const svaGap = enableRtl ? name.left - sva.right : sva.left - name.right;
+                        for (const gap of [fxGap, svaGap]) {
+                            if (host === 'header') {
+                                expect(gap).toBeGreaterThanOrEqual(-ROUNDING);
+                                expect(gap).toBeLessThan(BESIDE);
+                            } else {
+                                expect(gap).toBeCloseTo(ICON_GAP, 0);
+                            }
+                        }
+                    }
+                });
             }
-        });
+        }
 
         test('a long name truncates while both icons stay visible in the list and Values chip', async ({ page }) => {
             await mountThemedGrid(page, legacy, {
