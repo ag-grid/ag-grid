@@ -856,6 +856,23 @@ describe('Row Selection with Keyboard', () => {
                 expect(getAnnouncement()).toBe('');
             });
 
+            test('is cleared when Space deselects a row it cannot then select again', async () => {
+                const [api, actions] = createGrid({
+                    columnDefs,
+                    rowData,
+                    rowSelection: { mode: 'multiRow', enableClickSelection: 'enableDeselection' },
+                });
+
+                api.getDisplayedRowAtIndex(1)!.setSelected(true);
+                api.setFocusedCell(1, 'sport');
+                await waitFor(() => expect(getAnnouncement()).toContain('Press SPACE to deselect this row'));
+
+                pressSpaceKey(actions.getCellByPosition(1, 'sport')!);
+                assertSelectedRowsByIndex([], api);
+                await settleAnnouncement();
+                expect(getAnnouncement()).toBe('');
+            });
+
             test.each([true, 'enableSelection'] as const)(
                 'offers to select only a row within a wider selection (enableClickSelection: %s)',
                 async (enableClickSelection) => {

@@ -135,8 +135,10 @@ export abstract class BaseSelectionService extends BeanStub {
 
     public announceAriaRowSelection(rowNode: RowNode, column: AgColumn | undefined): void {
         const action = this.getAnnouncedSpaceKeyAction(rowNode, column);
+        const previousAction = this.spaceKeyHint?.action;
         this.spaceKeyHint = { rowNode, column, action };
-        if (action) {
+        // with no action, only a hint still showing needs clearing
+        if (action || previousAction) {
             this.announceSpaceKeyAction(action);
         }
     }
