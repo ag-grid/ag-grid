@@ -397,6 +397,8 @@
         padding: 0 var(--ag-grid-size);
         // clip the menu button's hover background spread to the pill's rounded border
         overflow: hidden;
+        // overflow: hidden drops the flex min-size to 0, so pills would squash instead of the list scrolling
+        flex: none;
     }
 
     .ag-column-drop-cell-button {
