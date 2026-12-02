@@ -48,6 +48,13 @@ describe('chart tool panel options - inherited values', () => {
         expect(shown.get(series('label.color'))).toBe(options.get(series(`label.${style}.color`)));
     });
 
+    test('range bar label placement select shows the first preference of a placement list', async () => {
+        const { shown, options } = await openFormatPanel('rangeBar');
+
+        expect(options.get(series('label.placement'))).toEqual(['inside', 'outside']);
+        expect(shown.get(series('label.placement'))).toBe('inside');
+    });
+
     test('a solid line dash shows as 0', async () => {
         const { shown, options } = await openFormatPanel('line');
 
