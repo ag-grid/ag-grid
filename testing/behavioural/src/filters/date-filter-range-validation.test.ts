@@ -462,7 +462,6 @@ describe('Date Range Filter', () => {
                 tooltipShowDelay: 0,
                 tooltipSwitchShowDelay: 0,
                 tooltipInteraction: true,
-                suppressBuiltInTooltips: true,
             });
             const grid = getGridElement(api)! as HTMLElement;
             api.showColumnFilter('date');
