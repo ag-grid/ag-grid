@@ -891,13 +891,10 @@ export const AG_GRID_LOCALE_ID_ID = {
     ariaDropZoneColumnMenuInstruction: 'tekan ALT+BAWAH untuk membuka menu',
     ariaDropZoneColumnRemoveInstruction: 'tekan DELETE untuk menghapus',
     ariaDropZoneColumnInstructionSeparator: ', ',
-    // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
-    ariaDropZoneColumnComponentAggFuncSeparator: ' dari ',
     ariaDropZoneColumnComponentSortAscending: 'menaik',
     ariaDropZoneColumnComponentSortDescending: 'menurun',
     ariaDropZoneColumnComponentSortAbsoluteAscending: 'menaik absolut',
     ariaDropZoneColumnComponentSortAbsoluteDescending: 'menurun absolut',
-    ariaDropZoneColumnAggFunc: '${aggFunc} dari ${column}',
     ariaDropZoneColumnSorted: '${column}, ${sort}',
 
     ariaLabelDialog: 'Dialog',

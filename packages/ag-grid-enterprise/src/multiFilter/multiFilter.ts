@@ -231,21 +231,30 @@ export class MultiFilter extends BaseMultiFilter<MultiFilterWrapper> implements 
     }
 
     private isFilterActiveInternal(): boolean {
-        return this.wrappers.some((wrapper) => {
-            if (!wrapper) {
-                return false;
-            }
-            const { filter, handler, model } = wrapper;
-            if (handler) {
-                return model != null;
-            }
-            return _isFilterCompActive(this.beans, filter);
-        });
+        return this.wrappers.some((wrapper) => this.isChildActive(wrapper));
+    }
+
+    private isChildActive(wrapper: MultiFilterWrapper | null | undefined): boolean {
+        if (!wrapper) {
+            return false;
+        }
+        const { filter, handler, model } = wrapper;
+        if (handler) {
+            return model != null;
+        }
+        return _isFilterCompActive(this.beans, filter);
     }
 
     public getLastActiveFilterIndex(): number | null {
-        const activeFilterIndices = this.activeFilterIndices;
-        return activeFilterIndices.length > 0 ? activeFilterIndices[activeFilterIndices.length - 1] : null;
+        const { activeFilterIndices, wrappers } = this;
+        // a child component's own `setModel` changes its model without telling this filter
+        for (let i = activeFilterIndices.length - 1; i >= 0; --i) {
+            const index = activeFilterIndices[i];
+            if (this.isChildActive(wrappers[index])) {
+                return index;
+            }
+        }
+        return null;
     }
 
     public doesFilterPass(params: IDoesFilterPassParams, indexToSkip?: number): boolean {

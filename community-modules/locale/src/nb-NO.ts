@@ -875,13 +875,10 @@ export const AG_GRID_LOCALE_NB_NO = {
     ariaDropZoneColumnRemoveInstruction: 'trykk DELETE for å fjerne',
     ariaDropZoneColumnInstructionSeparator: ', ',
 
-    // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
-    ariaDropZoneColumnComponentAggFuncSeparator: ' av ',
     ariaDropZoneColumnComponentSortAscending: 'stigende',
     ariaDropZoneColumnComponentSortDescending: 'synkende',
     ariaDropZoneColumnComponentSortAbsoluteAscending: 'absolutt stigende',
     ariaDropZoneColumnComponentSortAbsoluteDescending: 'absolutt synkende',
-    ariaDropZoneColumnAggFunc: '${aggFunc} av ${column}',
     ariaDropZoneColumnSorted: '${column}, ${sort}',
     ariaLabelDialog: 'Dialog',
     ariaLabelClose: 'Lukk',

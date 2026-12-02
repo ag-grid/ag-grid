@@ -889,13 +889,10 @@ export const AG_GRID_LOCALE_SR_RS = {
     ariaDropZoneColumnMenuInstruction: 'притисните ALT+DOWN за отварање менија',
     ariaDropZoneColumnRemoveInstruction: 'притисните DELETE за уклањање',
     ariaDropZoneColumnInstructionSeparator: ', ',
-    // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
-    ariaDropZoneColumnComponentAggFuncSeparator: ' од ',
     ariaDropZoneColumnComponentSortAscending: 'растуће',
     ariaDropZoneColumnComponentSortDescending: 'опадајуће',
     ariaDropZoneColumnComponentSortAbsoluteAscending: 'апсолутно растуће',
     ariaDropZoneColumnComponentSortAbsoluteDescending: 'апсолутно опадајуће',
-    ariaDropZoneColumnAggFunc: '${aggFunc} од ${column}',
     ariaDropZoneColumnSorted: '${column}, ${sort}',
 
     ariaLabelDialog: 'Дијалог',

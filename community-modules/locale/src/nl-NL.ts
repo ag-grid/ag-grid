@@ -877,13 +877,10 @@ export const AG_GRID_LOCALE_NL_NL = {
     ariaDropZoneColumnRemoveInstruction: 'druk op DELETE om te verwijderen',
     ariaDropZoneColumnInstructionSeparator: ', ',
 
-    // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
-    ariaDropZoneColumnComponentAggFuncSeparator: ' of ',
     ariaDropZoneColumnComponentSortAscending: 'oplopend',
     ariaDropZoneColumnComponentSortDescending: 'aflopend',
     ariaDropZoneColumnComponentSortAbsoluteAscending: 'absoluut oplopend',
     ariaDropZoneColumnComponentSortAbsoluteDescending: 'absoluut aflopend',
-    ariaDropZoneColumnAggFunc: '${aggFunc} van ${column}',
     ariaDropZoneColumnSorted: '${column}, ${sort}',
     ariaLabelDialog: 'Dialoog',
     ariaLabelClose: 'Sluiten',

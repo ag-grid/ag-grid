@@ -23,6 +23,9 @@
     padding-left: calc(var(--ag-spacing) * 0.75);
     border: var(--ag-column-drop-cell-border);
 
+    /* clip the menu button's hover background spread to the pill's rounded border */
+    overflow: hidden;
+
     &:focus-visible {
         box-shadow: var(--ag-focus-shadow);
     }
