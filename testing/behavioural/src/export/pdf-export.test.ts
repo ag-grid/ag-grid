@@ -1,12 +1,26 @@
 import { TestGridsManager } from 'ag-test-utils';
 
-import { ClientSideRowModelModule, PinnedRowModule, TextFilterModule } from 'ag-grid-community';
+import {
+    CellStyleModule,
+    ClientSideRowModelModule,
+    PinnedRowModule,
+    RowStyleModule,
+    TextFilterModule,
+} from 'ag-grid-community';
 import type { RowPinnedType } from 'ag-grid-community';
 import { PdfExportModule, RowGroupingModule } from 'ag-grid-enterprise';
 
 describe('PDF export', () => {
     const gridsManager = new TestGridsManager({
-        modules: [ClientSideRowModelModule, PdfExportModule, PinnedRowModule, RowGroupingModule, TextFilterModule],
+        modules: [
+            CellStyleModule,
+            ClientSideRowModelModule,
+            PdfExportModule,
+            PinnedRowModule,
+            RowGroupingModule,
+            RowStyleModule,
+            TextFilterModule,
+        ],
     });
 
     beforeEach(() => {
@@ -15,6 +29,43 @@ describe('PDF export', () => {
 
     afterEach(() => {
         gridsManager.reset();
+    });
+
+    test.each([false, true])('extends row styling independently of cell styling (enableRtl: %s)', async (enableRtl) => {
+        const api = await gridsManager.createGridAndWait('pdf-row-extension', {
+            columnDefs: [
+                {
+                    field: 'name',
+                    width: 100,
+                    cellStyle: { backgroundColor: '#ff0000' },
+                    headerStyle: { backgroundColor: '#ff0000' },
+                },
+            ],
+            rowData: [{ name: 'Body' }],
+            pinnedTopRowData: [{ name: 'Top' }],
+            pinnedBottomRowData: [{ name: 'Bottom' }],
+            enableRtl,
+            rowStyle: { backgroundColor: '#00ff00' },
+            getRowStyle: ({ node }) => (node.rowPinned === 'top' ? { backgroundColor: '#0000ff' } : undefined),
+            defaultPdfExportParams: {
+                page: { size: { width: 300, height: 200 }, margin: 10 },
+                rowHeight: 20,
+                headerRowHeight: 20,
+                colors: { headerBackgroundColor: '#cccccc' },
+                processStyleCallback: (params) =>
+                    params.type === 'row' && params.node?.rowPinned === 'bottom'
+                        ? { backgroundColor: '#ffff00' }
+                        : undefined,
+            },
+        });
+        const pdf = await readBlobAsText(api.getDataAsPdf()!);
+        const x = enableRtl ? 10 : 110;
+        expect(pdf).toContain(`0.800 0.800 0.800 rg\n${x} 170 180 20 re f`);
+        expect(pdf).toContain(`0.000 0.000 1.000 rg\n${x} 150 180 20 re f`);
+        expect(pdf).toContain(`0.000 1.000 0.000 rg\n${x} 130 180 20 re f`);
+        expect(pdf).toContain(`1.000 1.000 0.000 rg\n${x} 110 180 20 re f`);
+        expect(pdf).not.toContain(`1.000 0.000 0.000 rg\n${x} `);
+        expect(api.getColumn('name')!.getActualWidth()).toBe(100);
     });
 
     test('exports filtered and sorted rows with pinned-row duplicate suppression', async () => {
