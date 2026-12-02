@@ -110,19 +110,16 @@ describe('Sorting missing values and NaN', () => {
             expect(displayedLabels(api)).toEqual(['a:2:2', 'a:1:4', 'a:null:0', 'b:1:1', 'b:undefined:3']);
         });
 
-        test('places missing values with a user comparator, which only compares the other values', () => {
-            const comparator = vi.fn((a: number, b: number) => a - b);
+        test('has no effect with a user comparator, which places missing values itself', () => {
+            const comparator = vi.fn((a: any, b: any) => (a ?? Infinity) - (b ?? Infinity));
             const api = createGrid('user-comparator', {
-                columnDefs: valueColumn('last', { comparator }),
+                columnDefs: valueColumn('first', { comparator }),
                 rowData: [3, null, 1, undefined, 2].map(row),
             });
 
             expect(sortedLabels(api, 'value', 'asc')).toEqual(['1', '2', '3', 'null', 'undefined']);
-            expect(sortedLabels(api, 'value', 'desc')).toEqual(['3', '2', '1', 'null', 'undefined']);
-            for (const [a, b] of comparator.mock.calls) {
-                expect([a, b]).not.toContain(null);
-                expect([a, b]).not.toContain(undefined);
-            }
+            expect(sortedLabels(api, 'value', 'desc')).toEqual(['null', 'undefined', '3', '2', '1']);
+            expect(comparator.mock.calls.some(([a, b]) => a == null || b == null)).toBe(true);
         });
 
         test("'inOrder' leaves missing values to a user comparator", () => {
@@ -145,7 +142,24 @@ describe('Sorting missing values and NaN', () => {
             expect(sortedLabels(api, 'value', 'desc')).toEqual(['10', '2', '-5', 'null', 'undefined']);
         });
 
-        test('applies to an auto group column with its own comparator', () => {
+        test('applies to the built-in object comparator', () => {
+            const api = createGrid('object', {
+                columnDefs: valueColumn('last', {
+                    cellDataType: 'object',
+                    valueFormatter: (params) => params.value?.name ?? '',
+                }),
+                rowData: [
+                    { value: { name: 'z' }, label: 'z' },
+                    { value: null, label: 'null' },
+                    { value: { name: 'a' }, label: 'a' },
+                ],
+            });
+
+            expect(sortedLabels(api, 'value', 'asc')).toEqual(['a', 'z', 'null']);
+            expect(sortedLabels(api, 'value', 'desc')).toEqual(['z', 'a', 'null']);
+        });
+
+        test('has no effect on an auto group column with its own comparator', () => {
             const comparator = vi.fn((a: number, b: number) => a - b);
             const api = createGrid('auto-group-comparator', {
                 columnDefs: [{ field: 'label' }],
@@ -162,14 +176,13 @@ describe('Sorting missing values and NaN', () => {
             api.applyColumnState({ state: [{ colId: 'ag-Grid-AutoColumn', sort: 'asc' }] });
             const keys: string[] = [];
             api.forEachNodeAfterFilterAndSort((node) => keys.push(node.key!));
-            expect(keys).toEqual(['C', 'A', 'B']);
+            // the comparator receives `null`, which subtracts as `0`
+            expect(keys).toEqual(['B', 'C', 'A']);
         });
 
-        test('changing an auto group column with a comparator to a different sortMissingValues sorts again', () => {
-            const comparator = (a: number, b: number) => a - b;
+        test('changing an auto group column to a different sortMissingValues sorts again', () => {
             const autoGroupColumnDef = (sortMissingValues: SortMissingValues): ColDef => ({
                 field: 'value',
-                comparator,
                 sortMissingValues,
             });
             const api = createGrid('auto-group-comparator-runtime', {
@@ -551,29 +564,5 @@ describe('Sorting missing values with the Server-Side Row Model client-side sort
 
         expect(ids()).toEqual(['1', '3', '0', '4', '2']);
         expect(getRowsSpy).not.toHaveBeenCalled();
-    });
-
-    test('changing sortMissingValues on a column with a comparator sorts the loaded rows again', async () => {
-        const rows = [3, null, 1, undefined, 2].map((value, i) => ({ id: String(i), value }));
-        const comparator = (a: number, b: number) => a - b;
-        const api = gridMgr.createGrid('ssrm-comparator-runtime', {
-            columnDefs: [{ field: 'value', sort: 'asc', comparator, sortMissingValues: 'first' }],
-            rowModelType: 'serverSide',
-            serverSideEnableClientSideSort: true,
-            getRowId: (params) => params.data.id,
-            serverSideDatasource: { getRows: (params) => params.success({ rowData: rows, rowCount: rows.length }) },
-        });
-        await waitForNoLoadingRows(api);
-        const ids = () => {
-            const result: string[] = [];
-            api.forEachNode((node) => result.push(node.id!));
-            return result;
-        };
-        expect(ids()).toEqual(['1', '3', '2', '4', '0']);
-
-        api.setGridOption('columnDefs', [{ field: 'value', sort: 'asc', comparator, sortMissingValues: 'last' }]);
-        await waitForNoLoadingRows(api);
-
-        expect(ids()).toEqual(['2', '4', '0', '1', '3']);
     });
 });

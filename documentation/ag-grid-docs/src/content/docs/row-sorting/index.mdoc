@@ -168,7 +168,7 @@ const gridOptions = {
 
 `null` and `undefined` values are treated as equal, so they keep their original order. An empty string (`''`) is not a missing value, and is sorted as text.
 
-When the column has a `comparator`, `'first'` and `'last'` still place the missing values, and the comparator only compares the other values. With `'inOrder'`, the comparator also receives missing values and decides where they go.
+`sortMissingValues` has no effect when the column has a `comparator`: the comparator receives missing values and decides where they go. On a group column, a `comparator` taken from the column's `field` only sorts the leaf rows, so `sortMissingValues` still places the group rows.
 
 `NaN` values are not missing values. They are equal to each other and are placed after all other values when sorting ascending, and before them when sorting descending, as Excel does with error values. [Formula](./formulas/) error values, such as `#REF!`, are sorted the same way.
 
