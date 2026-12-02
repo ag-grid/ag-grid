@@ -3,7 +3,12 @@ import { GridColumns, GridRows, TestGridsManager, assertSelectedRowsByIndex, asy
 import type { MockInstance } from 'vitest';
 
 import type { GridApi, GridOptions, Module } from 'ag-grid-community';
-import { CheckboxEditorModule, ClientSideRowModelModule, RowSelectionModule } from 'ag-grid-community';
+import {
+    CheckboxEditorModule,
+    ClientSideRowModelModule,
+    QuickFilterModule,
+    RowSelectionModule,
+} from 'ag-grid-community';
 import { CellSelectionModule, RowGroupingModule } from 'ag-grid-enterprise';
 
 import { GridActions, holdSpaceKey, pressAKey, pressSpaceKey, releaseSpaceKey } from './utils';
@@ -754,7 +759,88 @@ describe('Row Selection with Keyboard', () => {
                 expect(getAnnouncement()).toBe('');
 
                 api.setFocusedCell(2, 'sport');
+                await waitFor(() => expect(getAnnouncement()).toContain('Press SPACE to select only this row'));
+            });
+
+            test('is not made on an unselected row that Space cannot select', async () => {
+                const [api, actions] = createGrid({
+                    columnDefs,
+                    rowData,
+                    rowSelection: { mode: 'multiRow', enableClickSelection: 'enableDeselection' },
+                });
+                api.getDisplayedRowAtIndex(1)!.setSelected(true);
+                api.setFocusedCell(3, 'sport');
+                await settleAnnouncement();
+                expect(getAnnouncement()).toBe('');
+
+                const onSelectionChanged = vitest.fn();
+                api.addEventListener('selectionChanged', onSelectionChanged);
+                pressSpaceKey(actions.getCellByPosition(3, 'sport')!);
+                await settleAnnouncement();
+                assertSelectedRowsByIndex([1], api);
+                expect(onSelectionChanged).not.toHaveBeenCalled();
+            });
+
+            test('offers to select a row, not only it, when nothing else is selected', async () => {
+                const [api] = createGrid({
+                    columnDefs,
+                    rowData,
+                    rowSelection: { mode: 'multiRow', enableClickSelection: true },
+                });
+
+                api.setFocusedCell(2, 'sport');
                 await waitFor(() => expect(getAnnouncement()).toContain('Press SPACE to select this row'));
+            });
+
+            test('offers to select only an unselected row when others are selected', async () => {
+                const [api] = createGrid({
+                    columnDefs,
+                    rowData,
+                    rowSelection: { mode: 'multiRow', enableClickSelection: true },
+                });
+
+                api.getDisplayedRowAtIndex(1)!.setSelected(true);
+                api.setFocusedCell(2, 'sport');
+                await waitFor(() => expect(getAnnouncement()).toContain('Press SPACE to select only this row'));
+            });
+
+            test('is corrected when Space narrows the selection to the focused row', async () => {
+                const [api, actions] = createGrid({
+                    columnDefs,
+                    rowData,
+                    rowSelection: { mode: 'multiRow', enableClickSelection: true },
+                });
+
+                api.setNodesSelected({
+                    nodes: [api.getDisplayedRowAtIndex(1)!, api.getDisplayedRowAtIndex(3)!],
+                    newValue: true,
+                });
+                api.setFocusedCell(1, 'sport');
+                await waitFor(() => expect(getAnnouncement()).toContain('Press SPACE to select only this row'));
+
+                pressSpaceKey(actions.getCellByPosition(1, 'sport')!);
+                assertSelectedRowsByIndex([1], api);
+                await waitFor(() => expect(getAnnouncement()).toContain('Press SPACE to deselect this row'));
+            });
+
+            test('is cleared when a selection change leaves Space nothing to do', async () => {
+                const [api, actions] = createGrid({
+                    columnDefs,
+                    rowData,
+                    rowSelection: { mode: 'multiRow', enableClickSelection: 'enableSelection' },
+                });
+
+                api.setNodesSelected({
+                    nodes: [api.getDisplayedRowAtIndex(1)!, api.getDisplayedRowAtIndex(3)!],
+                    newValue: true,
+                });
+                api.setFocusedCell(1, 'sport');
+                await waitFor(() => expect(getAnnouncement()).toContain('Press SPACE to select only this row'));
+
+                pressSpaceKey(actions.getCellByPosition(1, 'sport')!);
+                assertSelectedRowsByIndex([1], api);
+                await settleAnnouncement();
+                expect(getAnnouncement()).toBe('');
             });
 
             test.each([true, 'enableSelection'] as const)(
@@ -804,6 +890,92 @@ describe('Row Selection with Keyboard', () => {
 
                 pressSpaceKey(groupCell);
                 assertSelectedRowsByIndex([1], api);
+            });
+
+            describe("with groupSelects: 'filteredDescendants'", () => {
+                const filteredColumnDefs = [
+                    { field: 'country', rowGroup: true, hide: true },
+                    { field: 'athlete' },
+                    { field: 'medal' },
+                ];
+                const filteredRowData = [
+                    { country: 'United States', athlete: 'Phelps', medal: 'gold' },
+                    { country: 'United States', athlete: 'Coughlin', medal: 'gold' },
+                    { country: 'United States', athlete: 'Lochte', medal: 'silver' },
+                    { country: 'Russia', athlete: 'Nemov', medal: 'gold' },
+                ];
+
+                function createFilteredGroupGrid(
+                    enableClickSelection: true | 'enableSelection',
+                    selectedAthletes: string[]
+                ): [GridApi, GridActions] {
+                    const [api, actions] = createGrid(
+                        {
+                            columnDefs: filteredColumnDefs,
+                            rowData: filteredRowData,
+                            getRowId: (p) => p.data.athlete,
+                            groupDefaultExpanded: -1,
+                            rowSelection: {
+                                mode: 'multiRow',
+                                checkboxes: false,
+                                groupSelects: 'filteredDescendants',
+                                enableClickSelection,
+                            },
+                        },
+                        [QuickFilterModule]
+                    );
+                    api.setNodesSelected({ nodes: selectedAthletes.map((id) => api.getRowNode(id)!), newValue: true });
+                    return [api, actions];
+                }
+
+                function selectedIds(api: GridApi): string[] {
+                    return api
+                        .getSelectedNodes()
+                        .filter((node) => !node.group)
+                        .map((node) => node.id!)
+                        .sort();
+                }
+
+                const interactions = {
+                    click: (actions: GridActions) => actions.clickRowByIndex(0),
+                    Space: (actions: GridActions) => pressSpaceKey(actions.getCellByPosition(0, 'athlete')!),
+                };
+
+                test.each(['click', 'Space'] as const)(
+                    '%s on a partly selected group selects its rows in place of the selection',
+                    (interaction) => {
+                        const [api, actions] = createFilteredGroupGrid(true, ['Phelps', 'Nemov']);
+                        expect(api.getDisplayedRowAtIndex(0)!.isSelected()).toBeUndefined();
+
+                        interactions[interaction](actions);
+                        expect(selectedIds(api)).toEqual(['Coughlin', 'Lochte', 'Phelps']);
+                        expect(api.getDisplayedRowAtIndex(0)!.isSelected()).toBe(true);
+                    }
+                );
+
+                test.each(['click', 'Space'] as const)(
+                    "%s does not deselect a group's filtered rows under 'enableSelection'",
+                    (interaction) => {
+                        const [api, actions] = createFilteredGroupGrid('enableSelection', [
+                            'Phelps',
+                            'Coughlin',
+                            'Nemov',
+                        ]);
+                        api.setGridOption('quickFilterText', 'gold');
+                        expect(api.getDisplayedRowAtIndex(0)!.isSelected()).toBeUndefined();
+
+                        interactions[interaction](actions);
+                        expect(selectedIds(api)).toEqual(['Coughlin', 'Nemov', 'Phelps']);
+                    }
+                );
+
+                test("click deselects a group's filtered rows when click selection allows it", () => {
+                    const [api, actions] = createFilteredGroupGrid(true, ['Phelps', 'Coughlin', 'Nemov']);
+                    api.setGridOption('quickFilterText', 'gold');
+
+                    actions.clickRowByIndex(0);
+                    expect(selectedIds(api)).toEqual(['Nemov']);
+                });
             });
 
             test('Space on a full-width group row with a checkbox still toggles the group', async () => {

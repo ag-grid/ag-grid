@@ -111,13 +111,9 @@ export class SelectionService extends BaseSelectionService implements NamedBean,
             }
             return this.selectRange(selection.select, true, source, event);
         } else {
-            const newValue = selection.checkFilteredNodes
-                ? recursiveCanNodesBeSelected(selection.node)
-                : selection.newValue;
-
             return this.setNodesSelected({
                 nodes: [selection.node],
-                newValue,
+                newValue: selection.newValue,
                 clearSelection: selection.clearSelection,
                 keepDescendants: selection.keepDescendants,
                 event,
@@ -1107,21 +1103,6 @@ function isDescendantOf(root: RowNode, child: RowNode): boolean {
             return true;
         }
         parent = parent.parent;
-    }
-    return false;
-}
-
-function recursiveCanNodesBeSelected(root: RowNode): boolean {
-    if (root.isSelected() === false) {
-        return true;
-    }
-    const children = root.childrenAfterFilter;
-    if (children) {
-        for (let i = 0, len = children.length; i < len; ++i) {
-            if (recursiveCanNodesBeSelected(children[i])) {
-                return true;
-            }
-        }
     }
     return false;
 }

@@ -34,6 +34,9 @@ export abstract class BaseSelectionService extends BeanStub {
     protected selectionCtx: RowRangeSelectionContext;
     /** Rendered selection checkboxes, so Space can tell where it acts as a checkbox click. */
     private readonly checkboxes = new Map<RowNode, Set<CheckboxSelectionComponent>>();
+    /** What the last Space hint told the focused cell, so it can be corrected when the selection changes. */
+    private spaceKeyHint: { rowNode: RowNode; column: AgColumn | undefined; action: SpaceKeyAction | null } | null =
+        null;
     protected selectionBatchDepth = 0;
 
     /** Opens a selection batch, closed by each row model's `endSelectionBatch` in a `finally`. */
@@ -61,6 +64,7 @@ export abstract class BaseSelectionService extends BeanStub {
 
         const rowModel = beans.rowModel;
         this.addManagedEventListeners({
+            selectionChanged: () => this.refreshSpaceKeyHint(),
             cellValueChanged: (e) => this.updateDataChangedRowSelectable(e.node as RowNode),
             rowNodeDataChanged: (e) => {
                 if (!rowModel.refreshingData) {
@@ -74,6 +78,7 @@ export abstract class BaseSelectionService extends BeanStub {
         super.destroy();
         this.selectionCtx.reset();
         this.checkboxes.clear();
+        this.spaceKeyHint = null;
     }
 
     public createCheckboxSelectionComponent(): CheckboxSelectionComponent {
@@ -117,50 +122,89 @@ export abstract class BaseSelectionService extends BeanStub {
         // setting the required value
         const selected = !!rowCtrl.rowNode.isSelected();
         gui.rowComp.toggleCss('ag-row-selected', selected);
-        const element = gui.element;
-        _setAriaSelected(element, selected);
+        _setAriaSelected(gui.element, selected);
 
-        const hasFocus = element.contains(_getActiveDomElement(this.beans));
-        if (hasFocus) {
+        if (this.isRowCtrlFocused(rowCtrl)) {
             hasFocusFunc();
         }
     }
 
+    private isRowCtrlFocused(rowCtrl: RowCtrl): boolean {
+        return !!rowCtrl.getGui()?.element.contains(_getActiveDomElement(this.beans));
+    }
+
     public announceAriaRowSelection(rowNode: RowNode, column: AgColumn | undefined): void {
-        if (this.isRowSelectionBlocked(rowNode)) {
+        const action = this.getAnnouncedSpaceKeyAction(rowNode, column);
+        this.spaceKeyHint = { rowNode, column, action };
+        if (action) {
+            this.announceSpaceKeyAction(action);
+        }
+    }
+
+    /** The Space hint also depends on other rows, so a change elsewhere in the selection can make it stale. */
+    private refreshSpaceKeyHint(): void {
+        const hint = this.spaceKeyHint;
+        if (!hint) {
             return;
         }
 
-        const { beans } = this;
-        if (!rowNode.selectable || beans.editSvc?.isEditing({ rowNode })) {
+        const { rowNode, column } = hint;
+        const { rowIndex, rowPinned } = rowNode;
+        const { rowRenderer, focusSvc } = this.beans;
+        const rowCtrl = rowIndex == null ? null : rowRenderer.getRowByPosition({ rowIndex, rowPinned });
+        if (
+            rowCtrl?.rowNode !== rowNode ||
+            !this.isRowCtrlFocused(rowCtrl) ||
+            (column && focusSvc.getFocusedCell()?.column !== column)
+        ) {
             return;
         }
 
-        const action = this.getSpaceKeyAction(rowNode, column);
-        if (!action) {
-            return;
+        const action = this.getAnnouncedSpaceKeyAction(rowNode, column);
+        if (action !== hint.action) {
+            hint.action = action;
+            this.announceSpaceKeyAction(action);
         }
+    }
 
-        const translate = this.getLocaleTextFunc();
-        const label = translate(...SPACE_KEY_ACTION_LABELS[action]);
+    private announceSpaceKeyAction(action: SpaceKeyAction | null): void {
+        // a blank announcement clears a hint that no longer applies
+        const label = action ? this.getLocaleTextFunc()(...SPACE_KEY_ACTION_LABELS[action]) : '';
+        this.beans.ariaAnnounce?.announceValue(label, 'rowSelection');
+    }
 
-        beans.ariaAnnounce?.announceValue(label, 'rowSelection');
+    private getAnnouncedSpaceKeyAction(rowNode: RowNode, column: AgColumn | undefined): SpaceKeyAction | null {
+        if (this.isRowSelectionBlocked(rowNode) || !rowNode.selectable || this.beans.editSvc?.isEditing({ rowNode })) {
+            return null;
+        }
+        return this.getSpaceKeyAction(rowNode, column);
     }
 
     private getSpaceKeyAction(rowNode: RowNode, column: AgColumn | undefined): SpaceKeyAction | null {
-        const selected = rowNode.isSelected();
-        if (!this.isSpaceKeyClickGated('spaceKey', rowNode, column)) {
-            return selected ? 'deselect' : 'select';
+        const isClickGated = this.isSpaceKeyClickGated('spaceKey', rowNode, column);
+        const filteredGroupToggle = this.getFilteredGroupToggle(rowNode);
+        let selection: Pick<SingleNodeSelection, 'newValue' | 'clearSelection'> | null;
+        if (filteredGroupToggle !== null) {
+            selection =
+                isClickGated && this.isBlockedByClickSelection(filteredGroupToggle)
+                    ? null
+                    : {
+                          newValue: filteredGroupToggle,
+                          clearSelection: isClickGated && this.doesClickClearSelection(),
+                      };
+        } else if (isClickGated) {
+            selection = this.inferClickSelection(rowNode, false);
+        } else {
+            selection = { newValue: !rowNode.isSelected(), clearSelection: false };
         }
 
-        const selection = this.inferClickSelection(rowNode, false);
         if (!selection) {
             return null;
         }
         if (!selection.newValue) {
             return 'deselect';
         }
-        return selected ? 'selectOnly' : 'select';
+        return selection.clearSelection && this.isMultiSelect() && !this.isEmpty() ? 'selectOnly' : 'select';
     }
 
     public updateGroupsFromChildrenSelections?(
@@ -172,6 +216,8 @@ export abstract class BaseSelectionService extends BeanStub {
     public abstract setNodesSelected(params: ISetNodesSelectedParams): number;
 
     protected abstract isSoleSelection(node: RowNode): boolean;
+
+    public abstract isEmpty(): boolean;
 
     protected abstract updateSelectable(changedPath?: ChangedPath): void;
 
@@ -379,7 +425,7 @@ export abstract class BaseSelectionService extends BeanStub {
         }
 
         const isBlockedByClickSelection = (newValue: boolean) =>
-            isClickGated && (newValue ? !enableClickSelection : !enableDeselection);
+            isClickGated && this.isBlockedByClickSelection(newValue);
 
         if (shiftKey && metaKey && isMultiSelect) {
             // SHIFT+CTRL or SHIFT+CMD is used for bulk deselection, except where the selection root
@@ -440,20 +486,18 @@ export abstract class BaseSelectionService extends BeanStub {
         } else {
             // Otherwise we just do normal selection of a single node
             selectionCtx.setRoot(node);
-            const groupSelectsFiltered = _getGroupSelection(gos) === 'filteredDescendants';
 
-            // Indeterminate states need to be handled differently if `groupSelects: 'filteredDescendants'` in CSRM...
-            if (groupSelectsFiltered && currentSelection === undefined && _isClientSideRowModel(gos)) {
-                // ...Specifically:
-                // - when only nodes that pass the filter are selected, clicking the group node should toggle everything _off_ instead of _on_
-                // - when some nodes that don't pass the filter are selected, clicking the group node should toggle everything _on_ instead of _off_
-                // The necessity of this check is signalled to the caller via the `checkFilteredNodes` flag because this class is shared with SSRM selection
-                // so we don't want to add too much CSRM-only code here.
+            const filteredGroupToggle = this.getFilteredGroupToggle(node);
+            if (filteredGroupToggle !== null) {
+                if (isBlockedByClickSelection(filteredGroupToggle)) {
+                    return null;
+                }
                 return {
                     node,
-                    newValue: false,
-                    checkFilteredNodes: true,
+                    newValue: filteredGroupToggle,
                     clearSelection: !isMultiSelect || (isClickGated && this.doesClickClearSelection()),
+                    // the group's own selection is rolled up from its rows, so clearing them would undo it
+                    keepDescendants: true,
                 };
             }
 
@@ -487,14 +531,34 @@ export abstract class BaseSelectionService extends BeanStub {
             _getEnableSelectionWithoutKeys(gos) || (!isRepeatClick && this.isSoleSelection(node.primaryRow));
         const newValue = currentSelection ? !deselects : enableClickSelection;
 
-        // only transition to the same state if other selected nodes are to be cleared
-        const wouldStateBeUnchanged = newValue === currentSelection && !shouldClear;
-        const isBlocked = newValue ? !enableClickSelection : !_getEnableDeselection(gos);
-        if (wouldStateBeUnchanged || isBlocked) {
+        // only transition to the same state if other selected nodes are to be cleared, which only selecting does
+        const wouldStateBeUnchanged = newValue === currentSelection && !(newValue && shouldClear);
+        if (wouldStateBeUnchanged || this.isBlockedByClickSelection(newValue)) {
             return null;
         }
 
         return { newValue, clearSelection: !this.isMultiSelect() || shouldClear };
+    }
+
+    private isBlockedByClickSelection(newValue: boolean): boolean {
+        const { gos } = this;
+        return newValue ? !_getEnableSelection(gos) : !_getEnableDeselection(gos);
+    }
+
+    /**
+     * Under `groupSelects: 'filteredDescendants'` in CSRM, an indeterminate group selects its rows that pass the filter
+     * while any of them is unselected, and otherwise deselects them. `null` where this does not apply.
+     */
+    private getFilteredGroupToggle(node: RowNode): boolean | null {
+        const { gos } = this;
+        if (
+            node.isSelected() !== undefined ||
+            _getGroupSelection(gos) !== 'filteredDescendants' ||
+            !_isClientSideRowModel(gos)
+        ) {
+            return null;
+        }
+        return hasUnselectedFilteredRow(node);
     }
 
     private doesClickClearSelection(): boolean {
@@ -527,7 +591,6 @@ interface SingleNodeSelection {
     newValue: boolean;
     clearSelection: boolean;
     keepDescendants?: boolean;
-    checkFilteredNodes?: boolean;
 }
 
 interface MultiNodeSelection {
@@ -544,3 +607,18 @@ const SPACE_KEY_ACTION_LABELS: Record<SpaceKeyAction, [key: string, defaultValue
     deselect: ['ariaRowDeselect', 'Press SPACE to deselect this row'],
     selectOnly: ['ariaRowSelectOnly', 'Press SPACE to select only this row'],
 };
+
+function hasUnselectedFilteredRow(root: RowNode): boolean {
+    if (root.isSelected() === false) {
+        return true;
+    }
+    const children = root.childrenAfterFilter;
+    if (children) {
+        for (let i = 0, len = children.length; i < len; ++i) {
+            if (hasUnselectedFilteredRow(children[i])) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
