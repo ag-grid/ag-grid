@@ -14,6 +14,8 @@ export class ColumnModelItem implements IEventEmitter<ColumnModelItemEvent> {
 
     private _expanded: boolean | undefined;
     public passesFilter: boolean;
+    public ariaPosInSet: number;
+    public ariaSetSize: number;
 
     private cachedName: string | null = null;
     /** -1 never matches a real `colDefsVersion`, so the first read always resolves. */
