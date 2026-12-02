@@ -879,13 +879,10 @@ export const AG_GRID_LOCALE_FI_FI = {
     ariaDropZoneColumnRemoveInstruction: 'poista painamalla DELETE',
     ariaDropZoneColumnInstructionSeparator: ', ',
 
-    // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
-    ariaDropZoneColumnComponentAggFuncSeparator: ' kohta ',
     ariaDropZoneColumnComponentSortAscending: 'nouseva',
     ariaDropZoneColumnComponentSortDescending: 'laskeva',
     ariaDropZoneColumnComponentSortAbsoluteAscending: 'absoluuttinen nouseva',
     ariaDropZoneColumnComponentSortAbsoluteDescending: 'absoluuttinen laskeva',
-    ariaDropZoneColumnAggFunc: '${aggFunc}, sarake ${column}',
     ariaDropZoneColumnSorted: '${column}, ${sort}',
     ariaLabelDialog: 'Dialogi',
     ariaLabelClose: 'Sulje',

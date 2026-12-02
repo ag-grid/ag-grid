@@ -883,13 +883,10 @@ export const AG_GRID_LOCALE_FR_FR = {
     ariaDropZoneColumnRemoveInstruction: 'appuyez sur SUPPRIMER pour enlever',
     ariaDropZoneColumnInstructionSeparator: ', ',
 
-    // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
-    ariaDropZoneColumnComponentAggFuncSeparator: ' de ',
     ariaDropZoneColumnComponentSortAscending: 'ascendant',
     ariaDropZoneColumnComponentSortDescending: 'descendant',
     ariaDropZoneColumnComponentSortAbsoluteAscending: 'ascendant absolu',
     ariaDropZoneColumnComponentSortAbsoluteDescending: 'descendant absolu',
-    ariaDropZoneColumnAggFunc: '${aggFunc} de ${column}',
     ariaDropZoneColumnSorted: '${column}, ${sort}',
     ariaLabelDialog: 'Dialogue',
     ariaLabelClose: 'Fermer',

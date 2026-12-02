@@ -212,7 +212,7 @@ describe('drop zone chip menu sort items', () => {
         api.applyColumnState({ state: [{ colId: 'b', sort: 'desc' }] });
         let chip = pill(api, 'aggregation');
         expect(visibleSortIcon(chip)).toBe('descending');
-        expect(chip.getAttribute('aria-label')).toContain('sum of B, descending. Press ENTER to sort');
+        expect(chip.getAttribute('aria-label')).toContain('sum(B), descending. Press ENTER to sort');
 
         await userEvent.click(chip);
         expect(document.querySelector('.ag-popup-child')).toBeNull();
@@ -222,7 +222,7 @@ describe('drop zone chip menu sort items', () => {
         chip.focus();
         await userEvent.keyboard('{Enter}');
         expect(columnSorts(api, 'sort')).toEqual({ a: null, b: 'asc', c: null });
-        expect(chip.getAttribute('aria-label')).toContain('sum of B, ascending');
+        expect(chip.getAttribute('aria-label')).toContain('sum(B), ascending');
 
         api.setGridOption('pivotMode', true);
         chip = pill(api, 'aggregation');
