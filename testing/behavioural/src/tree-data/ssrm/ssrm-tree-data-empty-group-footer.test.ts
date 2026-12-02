@@ -77,7 +77,7 @@ describe('ag-grid SSRM tree data empty group with groupTotalRow', () => {
             api,
             `expanding group with empty children and groupTotalRow bottom does not cause infi setup`
         ).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── filler id:rowIndex:0
         `);
 
@@ -103,7 +103,7 @@ describe('ag-grid SSRM tree data empty group with groupTotalRow', () => {
             api,
             `expanding group with empty children and groupTotalRow bottom does not cause infi final state`
         ).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── A GROUP id:A ag-Grid-AutoColumn:"Node A" id:"A" name:"Node A"
         `);
     });
@@ -165,7 +165,7 @@ describe('ag-grid SSRM tree data empty group with groupTotalRow', () => {
             api,
             `expanding empty group with groupHideOpenParents and groupTotalRow bottom does no setup`
         ).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── filler id:rowIndex:0
         `);
         consoleWarnSpy.mockRestore();
@@ -204,7 +204,7 @@ describe('ag-grid SSRM tree data empty group with groupTotalRow', () => {
             api,
             `expanding empty group with groupHideOpenParents and groupTotalRow bottom does no final state`
         ).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └─┬ A GROUP id:A ag-Grid-AutoColumn:"Node A" id:"A" name:"Node A"
             · ├── B GROUP id:B ag-Grid-AutoColumn:"Node B" id:"B" name:"Node B"
             · └─ footer id:rowGroupFooter_A ag-Grid-AutoColumn:"Total Node A" id:"A" name:"Node A"
@@ -240,7 +240,7 @@ describe('ag-grid SSRM tree data empty group with groupTotalRow', () => {
 
         // Same row set as the groupTotalRow-unset case: an expanded group row with no children.
         await new GridRows(api, `empty group with groupTotalRow bottom shows no total row`).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── A GROUP id:A ag-Grid-AutoColumn:"Node A" id:"A" name:"Node A"
         `);
     });
@@ -272,7 +272,7 @@ describe('ag-grid SSRM tree data empty group with groupTotalRow', () => {
         await waitForNoLoadingRows(api);
 
         await new GridRows(api, `empty group with groupTotalRow top shows no total row`).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── A GROUP id:A ag-Grid-AutoColumn:"Node A" id:"A" name:"Node A"
         `);
     });
@@ -305,7 +305,7 @@ describe('ag-grid SSRM tree data empty group with groupTotalRow', () => {
             api,
             `expanding group with empty children without groupTotalRow does not cause infinit setup`
         ).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── filler id:rowIndex:0
         `);
 
@@ -331,7 +331,7 @@ describe('ag-grid SSRM tree data empty group with groupTotalRow', () => {
             api,
             `expanding group with empty children without groupTotalRow does not cause infinit final state`
         ).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── A GROUP id:A ag-Grid-AutoColumn:"Node A" id:"A" name:"Node A"
         `);
     });

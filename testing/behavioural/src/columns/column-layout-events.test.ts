@@ -680,15 +680,19 @@ describe('the rows drawn for the columns', () => {
             }
         }
         const colIds = Array.from({ length: 30 }, (_, i) => `c${i}`);
-        const api = gridsManager.createGrid(
-            'myGrid',
-            {
-                columnDefs: colIds.map((colId) => ({ colId, width: 100, cellRenderer: CountingRenderer })),
-                rowData: [{}, {}, {}],
-                suppressColumnVirtualisation: false,
-            },
-            { modules: [ScrollApiModule] }
-        );
+        // renderers are created in an animation frame, which a 0 ms wait can overtake on a loaded machine
+        let api!: GridApi;
+        await runToIdle(() => {
+            api = gridsManager.createGrid(
+                'myGrid',
+                {
+                    columnDefs: colIds.map((colId) => ({ colId, width: 100, cellRenderer: CountingRenderer })),
+                    rowData: [{}, {}, {}],
+                    suppressColumnVirtualisation: false,
+                },
+                { modules: [ScrollApiModule] }
+            );
+        });
         // keyed by lane too: a column pinned or unpinned arrives in another container's row
         const readCells = () => {
             const cells = new Map<string, Element>();
@@ -701,8 +705,7 @@ describe('the rows drawn for the columns', () => {
             }
             return cells;
         };
-        await waitFor(() => expect(readCells().size).toBeGreaterThan(0));
-        await asyncSetTimeout(0);
+        expect(readCells().size).toBe(39);
 
         // each step with whether it brings cells into the rows
         const steps: [string, () => void, boolean][] = [
@@ -739,8 +742,7 @@ describe('the rows drawn for the columns', () => {
         for (const [step, run, bringsCells] of steps) {
             const before = readCells();
             const initsBefore = { ...inits };
-            run();
-            await asyncSetTimeout(0);
+            await runToIdle(run);
             const after = readCells();
 
             const replaced: string[] = [];

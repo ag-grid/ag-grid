@@ -129,6 +129,22 @@ describe('Filter input clear button', () => {
         expect(api.getColumnFilterModel('age')).toBeNull();
     });
 
+    test('a readOnly filter input shows no clear button', async () => {
+        const api: GridApi = await gridsManager.createGridAndWait('grid1', {
+            columnDefs: [{ field: 'country', filter: 'agTextColumnFilter', filterParams: { readOnly: true } }],
+            rowData: ROW_DATA,
+        });
+        await api.setColumnFilterModel('country', { filterType: 'text', type: 'contains', filter: 'Italy' });
+        api.onFilterChanged();
+
+        const harness = await ColumnFilterHarness.open(api, 'country');
+        const input = harness.input('text');
+        const clearButton = input.parentElement!.querySelector<HTMLButtonElement>('.ag-input-field-clear-button');
+
+        expect({ value: input.value, disabled: input.disabled }).toEqual({ value: 'Italy', disabled: true });
+        expect(clearButton == null || clearButton.classList.contains('ag-hidden')).toBe(true);
+    });
+
     test('mini filter clear applies immediately rather than waiting for the typing debounce', async () => {
         const api: GridApi = await gridsManager.createGridAndWait('grid1', {
             columnDefs: [

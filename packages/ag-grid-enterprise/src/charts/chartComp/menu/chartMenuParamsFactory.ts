@@ -95,7 +95,8 @@ export class ChartMenuParamsFactory extends BeanStub {
         { isArray, valueWhenUnset }: { isArray?: boolean; valueWhenUnset?: ValueWhenUnset<number | number[]> } = {}
     ): AgSliderParams {
         const optionValue = this.chartOptionsProxy.getValue<number | number[]>(expression) ?? valueWhenUnset?.() ?? 0;
-        const value = isArray && Array.isArray(optionValue) ? optionValue[0] : (optionValue as number);
+        // An empty dash array is a solid line, which the slider shows as 0.
+        const value = isArray && Array.isArray(optionValue) ? (optionValue[0] ?? 0) : (optionValue as number);
         const params = this.getDefaultSliderParamsWithoutValueParams(value, labelKey, defaultMaxValue);
         params.onValueChange = (value) => this.chartOptionsProxy.setValue(expression, isArray ? [value] : value);
         return params;

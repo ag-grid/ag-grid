@@ -1269,6 +1269,27 @@ describe('ag-grid formulas interactive workflows', () => {
         expect(editor.value).toBe('=SUM(');
     });
 
+    test('the outline of a range referenced by the formula being edited takes its reference colour', async () => {
+        const api = await createGrid('fx-editor-range-outline-colour', {
+            cellSelection: true,
+            rowData: [
+                { id: 'r1', a: 1, b: 2, out: '=SUM(A1:B2)' },
+                { id: 'r2', a: 3, b: 4, out: null },
+            ],
+            columnDefs: [{ field: 'a' }, { field: 'b' }, { field: 'out' }],
+        });
+
+        const started = waitForEvent('cellEditingStarted', api);
+        api.startEditingCell({ rowIndex: 0, colKey: 'out' });
+        await started;
+
+        await waitFor(() =>
+            expect(
+                getGridElement(api)!.querySelectorAll('.ag-row .ag-range-overlay.ag-formula-range-color-1')
+            ).toHaveLength(2)
+        );
+    });
+
     test('the formula editor is a named combobox that is collapsed when no suggestions show', async () => {
         const api = await createGrid('fx-editor-aria-name', {
             rowData: [{ id: 'r1', a: 2, b: '=A1' }],

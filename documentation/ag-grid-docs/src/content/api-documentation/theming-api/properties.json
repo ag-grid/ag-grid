@@ -234,6 +234,9 @@
         "inputDisabledBackgroundColor": {},
         "inputDisabledTextColor": {},
         "inputDisabledBorder": {},
+        "inputReadOnlyBackgroundColor": {},
+        "inputReadOnlyTextColor": {},
+        "inputReadOnlyBorder": {},
         "inputInvalidBackgroundColor": {},
         "inputInvalidTextColor": {},
         "inputInvalidBorder": {}
@@ -449,6 +452,7 @@
         "rangeSelectionBackgroundColor": {},
         "rangeSelectionBorderColor": {},
         "rangeSelectionBorderStyle": {},
+        "rangeSelectionBorderWidth": {},
         "rangeSelectionHighlightColor": {},
         "rangeHeaderHighlightColor": {},
         "calculatedColumnHighlightColor": {},

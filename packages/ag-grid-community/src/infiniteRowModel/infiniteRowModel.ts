@@ -6,6 +6,7 @@ import { RowNode } from '../entities/rowNode';
 import { _addRowHeightChangedListener, _getRowHeightAsNumber, _getRowIdCallback } from '../gridOptionsUtils';
 import type { IDatasource } from '../interfaces/iDatasource';
 import type { IRowModel, RowBounds, RowModelType } from '../interfaces/iRowModel';
+import { ROOT_NODE_ID } from '../interfaces/iRowNode';
 import type { OverlayType } from '../rendering/overlays/overlayComponent';
 import { _getSortModel } from '../sort/sortService';
 import type { InfiniteCacheParams } from './infiniteCache';
@@ -46,6 +47,7 @@ export class InfiniteRowModel extends BeanStub implements NamedBean, IRowModel {
 
         const rootNode = new RowNode(beans);
         this.rootNode = rootNode;
+        rootNode.id = ROOT_NODE_ID;
         rootNode.level = -1;
 
         this.rowHeight = _getRowHeightAsNumber(beans);
@@ -260,6 +262,9 @@ export class InfiniteRowModel extends BeanStub implements NamedBean, IRowModel {
                 result = rowNode;
             }
         });
+        if (!result && id === ROOT_NODE_ID) {
+            return this.rootNode ?? undefined;
+        }
         return result;
     }
 
@@ -293,7 +298,8 @@ export class InfiniteRowModel extends BeanStub implements NamedBean, IRowModel {
     }
 
     public isRowPresent(rowNode: RowNode): boolean {
-        return !!this.getRowNode(rowNode.id!);
+        const rowIndex = rowNode.rowIndex;
+        return rowIndex != null && this.infiniteCache?.getRow(rowIndex, true) === rowNode;
     }
 
     public refreshCache(): void {
