@@ -1,7 +1,7 @@
 import { waitFor } from '@testing-library/dom';
-import { GridColumns, GridRows } from 'ag-test-utils';
+import { GridColumns, GridRows, asyncSetTimeout } from 'ag-test-utils';
 
-import type { GridOptions } from 'ag-grid-community';
+import type { CalculatedUserColumnState, GridOptions } from 'ag-grid-community';
 
 import {
     STATIC_ROW_DATA,
@@ -178,6 +178,151 @@ describe('calculated columns - grid state persistence - resets and reclaims', ()
         `);
     });
 
+    test('applyColumnState brings back only the parked calc cols its state names, and the others stay available', async () => {
+        const api = createGrid('state-parked-partly-named', {
+            rowData: [{ id: 'r1', a: 5, b: 2 }],
+            columnDefs: [{ field: 'a' }, { field: 'b' }],
+        });
+        const created = (colId: string, expression: string): CalculatedUserColumnState => ({
+            colId,
+            created: true,
+            parentGroupId: null,
+            properties: [{ property: 'calculatedExpression', value: expression }],
+        });
+        api.setState({ userColumns: [created('dynA', '[a] * 2'), created('dynB', '[b] * 2')] });
+        await waitFor(() => expect(order(api)).toEqual(['a', 'b', 'dynA', 'dynB']));
+        api.resetColumnState();
+        await waitFor(() => expect(order(api)).toEqual(['a', 'b']));
+        const userColumnIds = () => (api.getState().userColumns ?? []).map((userColumn) => userColumn.colId);
+        expect(userColumnIds()).toEqual([]);
+
+        // the state names the later parked column, so the earlier one it skips does not end the restore
+        api.applyColumnState({ state: [{ colId: 'dynB' }] });
+        await waitFor(() => expect(order(api)).toEqual(['a', 'b', 'dynB']));
+        expect(userColumnIds()).toEqual(['dynB']);
+
+        // a parked column the state did not name stays parked for a later call
+        api.applyColumnState({ state: [{ colId: 'dynA' }] });
+        await waitFor(() => expect(order(api)).toEqual(['a', 'b', 'dynB', 'dynA']));
+        expect(userColumnIds()).toEqual(['dynB', 'dynA']);
+    });
+
+    test('with calculated columns turned off, applyColumnState does not bring back a parked calc col', async () => {
+        const api = createGrid('state-parked-feature-off', {
+            rowData: [{ id: 'r1', a: 5, b: 2 }],
+            columnDefs: [{ field: 'a' }, { field: 'b' }],
+        });
+        const created: CalculatedUserColumnState = {
+            colId: 'dynA',
+            created: true,
+            parentGroupId: null,
+            properties: [{ property: 'calculatedExpression', value: '[a] * 2' }],
+        };
+        api.setState({ userColumns: [created] });
+        await waitFor(() => expect(order(api)).toEqual(['a', 'b', 'dynA']));
+        api.resetColumnState();
+        await waitFor(() => expect(order(api)).toEqual(['a', 'b']));
+
+        api.setGridOption('calculatedColumns', false);
+        api.applyColumnState({ state: [{ colId: 'dynA' }] });
+        await waitFor(() => expect(order(api)).toEqual(['a', 'b']));
+        expect(api.getState().userColumns).toBeUndefined();
+    });
+
+    const createdUserColumn = (colId: string, expression: string): CalculatedUserColumnState => ({
+        colId,
+        created: true,
+        parentGroupId: null,
+        properties: [{ property: 'calculatedExpression', value: expression }],
+    });
+
+    test('a calc col brought back from reset by setState or by applyColumnState stays removed once the user removes it', async () => {
+        const api = createGrid('state-parked-owned-removed', {
+            rowData: [{ id: 'r1', a: 5, b: 2 }],
+            columnDefs: [{ field: 'a' }, { field: 'b' }],
+        });
+        const dynA = createdUserColumn('dynA', '[a] * 2');
+        const dynB = createdUserColumn('dynB', '[b] * 2');
+        api.setState({ userColumns: [dynA, dynB] });
+        await waitFor(() => expect(order(api)).toEqual(['a', 'b', 'dynA', 'dynB']));
+        api.resetColumnState();
+        await waitFor(() => expect(order(api)).toEqual(['a', 'b']));
+
+        // dynB returns through column state, dynA through grid state naming it again
+        api.applyColumnState({ state: [{ colId: 'dynB' }] });
+        await waitFor(() => expect(order(api)).toEqual(['a', 'b', 'dynB']));
+        api.setState({ userColumns: [dynA, dynB] });
+        await waitFor(() => expect(order(api)).toEqual(['a', 'b', 'dynB', 'dynA']));
+        await removeViaMenu(api, 'dynA');
+        await removeViaMenu(api, 'dynB');
+
+        api.applyColumnState({ state: [{ colId: 'dynA' }, { colId: 'dynB' }] });
+        await asyncSetTimeout(0);
+        expect(order(api)).toEqual(['a', 'b']);
+        expect(api.getState().userColumns).toBeUndefined();
+    });
+
+    test('calc cols parked by resetColumnState stay available through a second reset', async () => {
+        const api = createGrid('state-parked-kept', {
+            rowData: [{ id: 'r1', a: 5, b: 2 }],
+            columnDefs: [{ field: 'a' }, { field: 'b' }],
+        });
+        api.setState({ userColumns: [createdUserColumn('dynA', '[a] * 2'), createdUserColumn('dynB', '[b] * 2')] });
+        await waitFor(() => expect(order(api)).toEqual(['a', 'b', 'dynA', 'dynB']));
+        api.resetColumnState();
+        await waitFor(() => expect(order(api)).toEqual(['a', 'b']));
+        api.applyColumnState({ state: [{ colId: 'dynA' }] });
+        await waitFor(() => expect(order(api)).toEqual(['a', 'b', 'dynA']));
+
+        // dynB is still parked while a second reset parks dynA too
+        api.resetColumnState();
+        await waitFor(() => expect(order(api)).toEqual(['a', 'b']));
+
+        api.applyColumnState({ state: [{ colId: 'dynB' }] });
+        await waitFor(() => expect(order(api)).toEqual(['a', 'b', 'dynB']));
+        api.applyColumnState({ state: [{ colId: 'dynA' }] });
+        await waitFor(() => expect(order(api)).toEqual(['a', 'b', 'dynB', 'dynA']));
+    });
+
+    test('setting columnDefs after resetColumnState drops the parked calc cols, so applyColumnState brings nothing back', async () => {
+        const api = createGrid('state-parked-columndefs-reset', {
+            rowData: [{ id: 'r1', a: 5, b: 2 }],
+            columnDefs: [{ field: 'a' }, { field: 'b' }],
+        });
+        api.setState({ userColumns: [createdUserColumn('dynA', '[a] * 2')] });
+        await waitFor(() => expect(order(api)).toEqual(['a', 'b', 'dynA']));
+        api.resetColumnState();
+        await waitFor(() => expect(order(api)).toEqual(['a', 'b']));
+
+        api.setGridOption('columnDefs', [{ field: 'a' }, { field: 'b' }]);
+        api.applyColumnState({ state: [{ colId: 'dynA' }] });
+        await asyncSetTimeout(0);
+        expect(order(api)).toEqual(['a', 'b']);
+        expect(api.getState().userColumns).toBeUndefined();
+    });
+
+    test('resetColumnState with no calc col created reloads the columns as it does without calculated columns', async () => {
+        const resetEvents = async (id: string, calculatedColumns: boolean) => {
+            const api = createGrid(id, {
+                rowData: [{ id: 'r1', a: 5, b: 2 }],
+                columnDefs: [{ field: 'a' }, { field: 'b' }],
+                calculatedColumns,
+            });
+            await asyncSetTimeout(0);
+            const events: string[] = [];
+            api.addEventListener('newColumnsLoaded', () => events.push('newColumnsLoaded'));
+            api.addEventListener('columnsReset', () => events.push('columnsReset'));
+            api.resetColumnState();
+            await waitFor(() => expect(events).toContain('columnsReset'));
+            await asyncSetTimeout(0);
+            return events;
+        };
+
+        const without = await resetEvents('state-reset-events-off', false);
+        expect(await resetEvents('state-reset-events-on', true)).toEqual(without);
+        expect(without).toEqual(['columnsReset']);
+    });
+
     test('column state alone cannot restore a calc col into another grid, only grid state can', async () => {
         const rowData = [{ id: 'r1', a: 5, b: 2 }];
         const columnDefs: GridOptions['columnDefs'] = [{ field: 'a' }, { field: 'b' }];
@@ -296,6 +441,27 @@ describe('calculated columns - grid state persistence - resets and reclaims', ()
         expect(await addViaDialog(api, 'a', '[B] * 100')).toBe('calculated_2');
     });
 
+    test.each([
+        { restored: 'calculated_5', added: 'calculated_6' },
+        // past 2 ** 53 an increment no longer changes the index, so the allocator starts below it
+        { restored: 'calculated_9007199254740992', added: 'calculated_1' },
+    ])('a calc col id restored from state ($restored) is never handed out again', async ({ restored, added }) => {
+        const api = createGrid('state-colid-no-reuse-restored', { columnDefs: [{ field: 'a' }, { field: 'b' }] });
+        api.setState({
+            userColumns: [
+                {
+                    colId: restored,
+                    created: true,
+                    parentGroupId: null,
+                    properties: [{ property: 'calculatedExpression', value: '[a] * 2' }],
+                },
+            ],
+        });
+        await waitFor(() => expect(order(api)).toEqual(['a', 'b', restored]));
+
+        expect(await addViaDialog(api, 'a', '[B] * 100')).toBe(added);
+    });
+
     test('a sort saved against a since-deleted calc col cannot attach to a later calc col', async () => {
         const api = createGrid('state-colid-no-reuse-sort', {
             rowData: [
@@ -346,5 +512,169 @@ describe('calculated columns - grid state persistence - resets and reclaims', ()
         // The reference stays dangling rather than resolving to unrelated data: 201 would mean the dependent
         // column silently adopted the new one (b * 100 = 200) in place of what it was written against.
         await waitFor(() => expect(api.getCellValue({ rowNode: row(), colKey: dependentId })).toBe('#PARSE!'));
+    });
+
+    test('applyColumnState brings back a parked calc col named by a numeric colId, as JSON state gives it', async () => {
+        const api = createGrid('state-parked-number-colid', {
+            rowData: [{ id: 'r1', a: 5, b: 2 }],
+            columnDefs: [{ field: 'a' }, { field: 'b' }],
+        });
+        api.setState({
+            userColumns: JSON.parse(
+                '[{"colId":5,"created":true,"parentGroupId":null,"properties":[{"property":"calculatedExpression","value":"[a] * 2"}]}]'
+            ),
+        });
+        await waitFor(() => expect(order(api)).toEqual(['a', 'b', '5']));
+
+        api.resetColumnState();
+        await waitFor(() => expect(order(api)).toEqual(['a', 'b']));
+
+        api.applyColumnState({ state: JSON.parse('[{"colId":5}]') });
+        await waitFor(() => expect(order(api)).toEqual(['a', 'b', '5']));
+    });
+
+    test('a calculated column stays in its group when the created column it was anchored on is dropped as stale', async () => {
+        const api = createGrid('state-stale-anchor-group', {
+            rowData: STATIC_ROW_DATA,
+            columnDefs: [{ groupId: 'g', headerName: 'G', children: [{ field: 'a' }, { field: 'b' }] }],
+        });
+        const sourceId = await addViaDialog(api, 'a', '[a] * 2');
+        const dependentId = await addViaDialog(api, sourceId, '[a] + 1');
+        const secondId = await addViaDialog(api, sourceId, '[a] + 2');
+
+        // State naming only the dependents drops their source; they keep their places in their entries' group.
+        api.setState({ userColumns: [entryOf(api.getState(), dependentId), entryOf(api.getState(), secondId)] });
+        await waitFor(() => expect(order(api)).toEqual(['a', secondId, dependentId, 'b']));
+        expect(api.getColumn(dependentId)!.getParent()!.getGroupId()).toBe('g');
+        expect(api.getColumn(secondId)!.getParent()!.getGroupId()).toBe('g');
+
+        // Brought back without a place, they follow the group's last column in the order they were added.
+        api.resetColumnState();
+        api.applyColumnState({ state: [{ colId: secondId }, { colId: dependentId }] });
+        await waitFor(() => expect(order(api)).toEqual(['a', 'b', dependentId, secondId]));
+        expect(api.getColumn(secondId)!.getParent()!.getGroupId()).toBe('g');
+
+        // A top-level column restored under the dropped source's id is not the dependent's source.
+        const dependentEntry = entryOf(api.getState(), dependentId);
+        api.setState({ userColumns: [dependentEntry, { ...dependentEntry, colId: sourceId, parentGroupId: null }] });
+        await waitFor(() => expect(api.getColumn(sourceId)).not.toBeNull());
+        expect(api.getColumn(dependentId)!.getParent()!.getGroupId()).toBe('g');
+    });
+
+    test('calculated columns stay in their group, in the order they were added, when applyColumnState brings them back without the column they were anchored on', async () => {
+        const api = createGrid('state-parked-anchor-group', {
+            rowData: STATIC_ROW_DATA,
+            columnDefs: [{ groupId: 'g', headerName: 'G', children: [{ field: 'a' }, { field: 'b' }] }],
+        });
+        const sourceId = await addViaDialog(api, 'a', '[a] * 2');
+        const dependentId = await addViaDialog(api, sourceId, '[a] + 1');
+        const secondId = await addViaDialog(api, sourceId, '[a] + 2');
+        api.resetColumnState();
+
+        api.applyColumnState({ state: [{ colId: secondId }, { colId: dependentId }] });
+        await waitFor(() => expect(order(api)).toEqual(['a', 'b', dependentId, secondId]));
+        expect(api.getColumn(dependentId)!.getParent()!.getGroupId()).toBe('g');
+        expect(api.getColumn(secondId)!.getParent()!.getGroupId()).toBe('g');
+    });
+
+    test('a calculated column brought back before the column it was anchored on follows that column inside their group once it is back', async () => {
+        const api = createGrid('state-parked-anchor-later', {
+            rowData: STATIC_ROW_DATA,
+            columnDefs: [{ groupId: 'g', headerName: 'G', children: [{ field: 'a' }, { field: 'b' }] }],
+        });
+        const sourceId = await addViaDialog(api, 'a', '[a] * 2');
+        const dependentId = await addViaDialog(api, sourceId, '[a] + 1');
+        api.resetColumnState();
+        api.applyColumnState({ state: [{ colId: dependentId }] });
+        await waitFor(() => expect(order(api)).toContain(dependentId));
+
+        api.applyColumnState({ state: [{ colId: sourceId }] });
+        await waitFor(() => expect(order(api)).toEqual(['a', sourceId, dependentId, 'b']));
+        expect(api.getColumn(dependentId)!.getParent()!.getGroupId()).toBe('g');
+    });
+
+    test('a calculated column moved by setState into a group whose last column is a calculated column added after it goes into that group', async () => {
+        const api = createGrid('state-regroup-after-later', {
+            rowData: STATIC_ROW_DATA,
+            columnDefs: [
+                { groupId: 'g', headerName: 'G', children: [{ field: 'a' }, { field: 'b' }] },
+                { groupId: 'h', headerName: 'H', children: [{ colId: 'c', field: 'a' }] },
+            ],
+        });
+        const movedId = await addViaDialog(api, 'a', '[a] * 2');
+        const laterId = await addViaDialog(api, 'c', '[a] * 3');
+        const state = api.getState();
+
+        api.setState({
+            ...state,
+            userColumns: state.userColumns!.map((entry) =>
+                entry.colId === movedId ? { ...entry, parentGroupId: 'h' } : entry
+            ),
+        });
+        await waitFor(() => expect(api.getColumn(movedId)!.getParent()!.getGroupId()).toBe('h'));
+        // The restored column order keeps its place, so group H shows split around G's last column.
+        expect(order(api)).toEqual(['a', movedId, 'b', 'c', laterId]);
+    });
+
+    test('calculated columns swapped between groups by setState each go into the group its entry names', async () => {
+        const api = createGrid('state-regroup-swap', {
+            rowData: STATIC_ROW_DATA,
+            columnDefs: [
+                { groupId: 'g', headerName: 'G', children: [{ field: 'a' }, { field: 'b' }] },
+                { groupId: 'h', headerName: 'H', children: [{ colId: 'c', field: 'a' }] },
+            ],
+        });
+        const toH = await addViaDialog(api, 'b', '[a] * 2');
+        const toG = await addViaDialog(api, 'c', '[a] * 3');
+        const state = api.getState();
+        const groupOf: Record<string, string> = { [toH]: 'h', [toG]: 'g' };
+
+        api.setState({
+            ...state,
+            userColumns: state.userColumns!.map((entry) => ({ ...entry, parentGroupId: groupOf[entry.colId] })),
+        });
+        await waitFor(() => expect(api.getColumn(toH)!.getParent()!.getGroupId()).toBe('h'));
+        expect(api.getColumn(toG)!.getParent()!.getGroupId()).toBe('g');
+    });
+
+    test('a calculated column added from another keeps the group its entry names when setState moves that source to another group', async () => {
+        const api = createGrid('state-regroup-source', {
+            rowData: STATIC_ROW_DATA,
+            columnDefs: [
+                { groupId: 'g', headerName: 'G', children: [{ field: 'a' }, { field: 'b' }] },
+                { groupId: 'h', headerName: 'H', children: [{ colId: 'c', field: 'a' }] },
+            ],
+        });
+        const sourceId = await addViaDialog(api, 'b', '[a] * 2');
+        const dependentId = await addViaDialog(api, sourceId, '[a] * 3');
+        const state = api.getState();
+
+        api.setState({
+            ...state,
+            userColumns: state.userColumns!.map((entry) =>
+                entry.colId === sourceId ? { ...entry, parentGroupId: 'h' } : entry
+            ),
+        });
+        await waitFor(() => expect(api.getColumn(sourceId)!.getParent()!.getGroupId()).toBe('h'));
+        expect(api.getColumn(dependentId)!.getParent()!.getGroupId()).toBe('g');
+    });
+
+    test('a calculated column brought back without the column it was anchored on follows the last column of its own group, not of a group nested in it', async () => {
+        const api = createGrid('state-parked-anchor-nested-group', {
+            rowData: STATIC_ROW_DATA,
+            columnDefs: [
+                {
+                    groupId: 'g',
+                    headerName: 'G',
+                    children: [{ field: 'a' }, { groupId: 'h', children: [{ field: 'b' }] }],
+                },
+            ],
+        });
+        const sourceId = await addViaDialog(api, 'a', '[a] * 2');
+        const dependentId = await addViaDialog(api, sourceId, '[a] + 1');
+        api.resetColumnState();
+
+        api.applyColumnState({ state: [{ colId: dependentId }] });
+        await waitFor(() => expect(order(api)).toEqual(['a', dependentId, 'b']));
     });
 });

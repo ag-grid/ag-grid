@@ -130,8 +130,7 @@ describe('rows drawing a column change (React)', () => {
         await waitFor(() => expect(renderedCells()).toEqual({ 0: shown, 1: shown }));
     });
 
-    // TODO: disabled due to AG-19353 - re-enable once fixed
-    test.skip('a column group shows its resize handle only while one of its columns is resizable, across columnDefs updates', async () => {
+    test('a column group shows its resize handle only while one of its columns is resizable, across columnDefs updates', async () => {
         const columnDefs = (resizable: boolean): (ColDef | ColGroupDef)[] => [
             {
                 groupId: 'medals',

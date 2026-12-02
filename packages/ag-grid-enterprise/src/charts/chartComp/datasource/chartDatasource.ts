@@ -15,10 +15,11 @@ import type {
     SortOption,
     SortService,
 } from 'ag-grid-community';
-import { BeanStub, GROUP_AUTO_COLUMN_ID, _isClientSideRowModel, _isServerSideRowModel } from 'ag-grid-community';
+import { BeanStub, _isClientSideRowModel, _isServerSideRowModel } from 'ag-grid-community';
 
 import type { ColState } from '../model/chartDataModel';
 import { DEFAULT_CHART_CATEGORY } from '../model/chartDataModel';
+import { getGroupCol } from '../services/chartColumnService';
 
 export interface ChartDatasourceParams {
     dimensionCols: ColState[];
@@ -156,6 +157,7 @@ export class ChartDatasource extends BeanStub {
         let id = 0;
 
         const groupingCache: Record<string, any> = {};
+        const groupColumn = grouping ? getGroupCol(this.beans) : undefined;
 
         for (let i = 0; i < numRows; i++) {
             const rowNode = crossFiltering ? allRowNodes[i] : this.gridRowModel.getRow(i + startRow)!;
@@ -179,7 +181,7 @@ export class ChartDatasource extends BeanStub {
                         const valueString = valueObject?.toString ? String(valueObject.toString()) : ' ';
 
                         // traverse parents to extract group label path
-                        const labels = this.getGroupLabels(rowNode, valueString);
+                        const labels = this.getGroupLabels(rowNode, valueString, groupColumn);
                         const value = labels.slice().reverse();
 
                         let groupingValue: ChartValueWrapper<string[]> = {
@@ -459,7 +461,7 @@ export class ChartDatasource extends BeanStub {
         return extractSeparator(firstSecondaryCol.getParent()!, firstSecondaryCol.colId);
     }
 
-    private getGroupLabels(rowNode: RowNode | null, initialLabel: string): string[] {
+    private getGroupLabels(rowNode: RowNode | null, initialLabel: string, groupColumn: AgColumn | undefined): string[] {
         const labels = [initialLabel];
         while (rowNode && rowNode.level !== 0) {
             rowNode = rowNode.parent;
@@ -467,7 +469,6 @@ export class ChartDatasource extends BeanStub {
                 if (rowNode.group) {
                     // for group nodes we need to resolve the group column value to get the label
                     // just like we do for the initialLabel
-                    const groupColumn = this.colModel.getCol(GROUP_AUTO_COLUMN_ID);
                     if (groupColumn) {
                         const valueObject = rowNode.getDataValue(groupColumn, 'data');
                         const valueString = valueObject?.toString ? String(valueObject.toString()) : ' ';

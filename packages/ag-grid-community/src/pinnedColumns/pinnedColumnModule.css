@@ -35,20 +35,12 @@
     border-left: var(--ag-pinned-column-border);
 }
 
-.ag-cell.ag-cell-first-right-pinned:not(
-        .ag-cell-range-left,
-        .ag-cell-range-single-cell,
-        .ag-cell-focus:not(.ag-cell-range-selected):focus-within
-    ) {
+.ag-cell.ag-cell-first-right-pinned {
     /* rtl:ignore */
     border-left: var(--ag-pinned-column-border);
 }
 
-.ag-cell.ag-cell-last-left-pinned:not(
-        .ag-cell-range-right,
-        .ag-cell-range-single-cell,
-        .ag-cell-focus:not(.ag-cell-range-selected):focus-within
-    ) {
+.ag-cell.ag-cell-last-left-pinned {
     /* rtl:ignore */
     border-right: var(--ag-pinned-column-border);
 }

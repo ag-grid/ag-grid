@@ -45,6 +45,7 @@ describe('Automatic truncated-text tooltips', () => {
 
     const createGrid = async (options: GridOptions = {}) => {
         const api = await grids.createGridAndWait('automatic-tooltip', {
+            tooltipShowMode: 'auto',
             columnDefs: [{ field: 'value' }],
             rowData: [{ value: 'Displayed value' }],
             tooltipShowDelay: 0,
@@ -99,7 +100,10 @@ describe('Automatic truncated-text tooltips', () => {
         { name: 'null callback suppresses automatic content', tooltip: () => null, truncated: true },
         { name: 'undefined callback suppresses automatic content', tooltip: () => undefined, truncated: true },
     ])('$name', async ({ tooltip, mode, truncated, expected }) => {
-        const { grid } = await createGrid({ columnDefs: [{ field: 'value', tooltip }], tooltipShowMode: mode });
+        const { grid } = await createGrid({
+            columnDefs: [{ field: 'value', tooltip }],
+            tooltipShowMode: mode ?? 'auto',
+        });
         const cell = grid.querySelector<HTMLElement>('.ag-cell')!;
         setTruncated(cell, truncated);
         await hover(cell);
@@ -206,7 +210,7 @@ describe('Automatic truncated-text tooltips', () => {
                 await hover(source);
                 expect(getVisibleTooltips()[0]).toHaveTextContent(expected);
                 const tooltip = getVisibleTooltips()[0];
-                api.setGridOption('suppressBuiltInTooltips', true);
+                api.setGridOption('enableControlTooltips', false);
                 await vi.advanceTimersByTimeAsync(1);
                 expect(getVisibleTooltips()).toEqual([tooltip]);
                 fireEvent.mouseLeave(source);
@@ -336,15 +340,15 @@ describe('Automatic truncated-text tooltips', () => {
 
     test.each([false, true])(
         'control-hint suppression leaves automatic native titles unchanged (initial=%s)',
-        async (suppressBuiltInTooltips) => {
-            const { api, grid } = await createGrid({ enableBrowserTooltips: true, suppressBuiltInTooltips });
+        async (enableControlTooltips) => {
+            const { api, grid } = await createGrid({ enableBrowserTooltips: true, enableControlTooltips });
             const cell = grid.querySelector<HTMLElement>('.ag-cell')!;
             setTruncated(cell, true);
             await hover(cell);
             expect(cell).toHaveAttribute('title', 'Displayed value');
-            api.setGridOption('suppressBuiltInTooltips', !suppressBuiltInTooltips);
+            api.setGridOption('enableControlTooltips', !enableControlTooltips);
             expect(cell).toHaveAttribute('title', 'Displayed value');
-            api.setGridOption('suppressBuiltInTooltips', suppressBuiltInTooltips);
+            api.setGridOption('enableControlTooltips', enableControlTooltips);
             expect(cell).toHaveAttribute('title', 'Displayed value');
         }
     );
@@ -352,15 +356,15 @@ describe('Automatic truncated-text tooltips', () => {
     test('native control hints stay suppressed on hover', async () => {
         const { api, grid } = await createGrid({
             enableBrowserTooltips: true,
-            suppressBuiltInTooltips: true,
+            enableControlTooltips: false,
         });
         const menu = grid.querySelector<HTMLElement>('.ag-header-cell-menu-button')!;
         await hover(menu);
         expect(menu).not.toHaveAttribute('title');
-        api.setGridOption('suppressBuiltInTooltips', false);
+        api.setGridOption('enableControlTooltips', true);
         await hover(menu);
         expect(menu).toHaveAttribute('title', 'Open column menu');
-        api.setGridOption('suppressBuiltInTooltips', true);
+        api.setGridOption('enableControlTooltips', false);
         await hover(menu);
         expect(menu).not.toHaveAttribute('title');
     });

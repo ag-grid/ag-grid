@@ -147,7 +147,6 @@ export class ClientSideRowModel extends BeanStub implements IClientSideRowModel,
             filterChanged: this.onFilterChanged.bind(this),
             sortChanged: this.onSortChanged.bind(this),
             gridReady: this.onGridReady.bind(this),
-            rowExpansionStateChanged: this.onRowGroupOpened.bind(this),
         });
 
         this.addPropertyListeners(); // Property listeners which call `refreshModel` at different stages
@@ -600,7 +599,7 @@ export class ClientSideRowModel extends BeanStub implements IClientSideRowModel,
         return rowNode ? { rowTop: rowNode.rowTop!, rowHeight: rowNode.rowHeight! } : null;
     }
 
-    private onRowGroupOpened(): void {
+    public refreshAfterExpansion(): void {
         this.refreshModel({ step: 'map', keepRenderedRows: true, animate: _isAnimateRows(this.gos) });
     }
 

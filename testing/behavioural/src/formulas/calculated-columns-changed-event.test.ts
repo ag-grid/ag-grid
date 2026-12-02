@@ -1,6 +1,6 @@
 import { waitFor } from '@testing-library/dom';
 import { ALL_SEVERITIES, asyncSetTimeout, clickMenuOption } from 'ag-test-utils';
-import { vi } from 'vitest';
+import { onTestFinished, vi } from 'vitest';
 
 import type {
     CalculatedColumnChangedEvent,
@@ -21,6 +21,18 @@ import {
     setupCalculatedColumnsSuite,
     showColumnMenu,
 } from './calculatedColumnsHarness';
+
+/** Silences `console.warn` for the running test, restored after it; reads each warning printed, as one line. */
+function captureWarnings(): () => string[] {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    onTestFinished(() => warnSpy.mockRestore());
+    return () => warnSpy.mock.calls.map((args) => args.join(' '));
+}
+
+/** Deprecation #306 for listening to `calculatedColumnExpressionChanged`. */
+const EXPRESSION_CHANGED_DEPRECATED = expect.stringMatching(
+    /warning #306 .*`calculatedColumnExpressionChanged` is deprecated/
+);
 
 // Listening to a deprecated event raises deprecation #306, which the global throw-on-validation setup would throw on.
 beforeEach(() => {
@@ -96,6 +108,7 @@ describe('calculatedColumnChanged', () => {
     test('deferred Apply combines changes and preserves the deprecated expression event', async () => {
         const changed = vi.fn<(event: CalculatedColumnChangedEvent) => void>();
         const expressionChanged = vi.fn();
+        const warnings = captureWarnings();
         const api = createGrid('changed-deferred', {
             columnDefs,
             rowData,
@@ -138,6 +151,7 @@ describe('calculatedColumnChanged', () => {
         await asyncSetTimeout(0);
         expect(changed).not.toHaveBeenCalled();
         expect(expressionChanged).not.toHaveBeenCalled();
+        expect(warnings()).toEqual([EXPRESSION_CHANGED_DEPRECATED]);
     });
 
     test.each([undefined, false, true])('a title-only edit preserves cellDataType %s', async (cellDataType) => {
@@ -185,6 +199,7 @@ describe('calculatedColumnChanged', () => {
     test('live changes are batched and report intermediate expressions on the legacy cadence', async () => {
         const changed = vi.fn<(event: CalculatedColumnChangedEvent) => void>();
         const expressionChanged = vi.fn();
+        const warnings = captureWarnings();
         const api = createGrid('changed-live', { columnDefs, rowData, onCalculatedColumnChanged: changed });
         api.addEventListener('calculatedColumnExpressionChanged', expressionChanged);
         await openEditDialogViaMenu(api, 'profit');
@@ -211,6 +226,7 @@ describe('calculatedColumnChanged', () => {
             headerName: { oldValue: 'Net Profit', newValue: 'Profit' },
         });
         expect(expressionChanged).toHaveBeenCalledTimes(2);
+        expect(warnings()).toEqual([EXPRESSION_CHANGED_DEPRECATED]);
     });
 
     test.each([
@@ -428,7 +444,6 @@ describe('calculatedColumnChanged', () => {
             'calculatedColumnCreated',
             'calculatedColumnRemoved',
             'calculatedColumnChanged',
-            'calculatedColumnExpressionChanged',
             'calculatedColumnValidationStateChanged',
         ] as const;
 
@@ -457,6 +472,94 @@ describe('calculatedColumnChanged', () => {
         const abc = [{ field: 'a' }, { field: 'b' }];
         const data = [{ id: 'r1', a: 5, b: 2 }];
 
+        test('a state restore that leaves a column invalid raises no validation event at the next column rebuild', async () => {
+            const api = createGrid('validation-restore-invalid', { columnDefs: abc, rowData: data });
+            const flush = recordCalculatedColumnEvents(api);
+            expect(await flush()).toEqual([]);
+
+            api.setState({
+                userColumns: [
+                    {
+                        colId: 'bad',
+                        created: true,
+                        properties: [{ property: 'calculatedExpression', value: '[missing] + 1' }],
+                    },
+                ],
+            });
+            expect(api.getColumn('bad')!.getColDef().calculatedExpression).toBe('[missing] + 1');
+            expect(await flush()).toEqual([]);
+
+            api.setGridOption('columnTypes', { foo: {} });
+            expect(await flush()).toEqual([]);
+
+            api.setGridOption('defaultColDef', { width: 150 });
+            expect(await flush()).toEqual([]);
+        });
+
+        test('a state restore that turns a valid created column invalid raises no validation event at the next column rebuild', async () => {
+            const api = createGrid('validation-restore-valid-to-invalid', {
+                columnDefs: abc,
+                rowData: data,
+                initialState: {
+                    userColumns: [
+                        {
+                            colId: 'c',
+                            created: true,
+                            properties: [{ property: 'calculatedExpression', value: '[b] * 2' }],
+                        },
+                    ],
+                },
+            });
+            const flush = recordCalculatedColumnEvents(api);
+            expect(api.getColumn('c')!.getColDef().calculatedExpression).toBe('[b] * 2');
+            expect(await flush()).toEqual([]);
+
+            api.setState({
+                userColumns: [
+                    {
+                        colId: 'c',
+                        created: true,
+                        properties: [{ property: 'calculatedExpression', value: '[missing] * 2' }],
+                    },
+                ],
+            });
+            expect(api.getColumn('c')!.getColDef().calculatedExpression).toBe('[missing] * 2');
+            expect(await flush()).toEqual([]);
+
+            api.setGridOption('columnTypes', { foo: {} });
+            expect(await flush()).toEqual([]);
+
+            api.setGridOption('defaultColDef', { width: 150 });
+            expect(await flush()).toEqual([]);
+        });
+
+        test('a state restore that makes a declared invalid column valid raises no validation event at the next column rebuild', async () => {
+            const api = createGrid('validation-restore-invalid-to-valid', {
+                columnDefs: [...abc, { colId: 'declared', calculatedExpression: '[missing] + 1' }],
+                rowData: data,
+            });
+            const flush = recordCalculatedColumnEvents(api);
+            expect(await flush()).toEqual([]);
+
+            api.setState({
+                userColumns: [
+                    {
+                        colId: 'declared',
+                        type: 'calculated',
+                        properties: [{ property: 'calculatedExpression', value: '[a] * 2' }],
+                    },
+                ],
+            });
+            expect(api.getColumn('declared')!.getColDef().calculatedExpression).toBe('[a] * 2');
+            expect(await flush()).toEqual([]);
+
+            api.setGridOption('columnTypes', { foo: {} });
+            expect(await flush()).toEqual([]);
+
+            api.setGridOption('defaultColDef', { width: 150 });
+            expect(await flush()).toEqual([]);
+        });
+
         test('a column turned invalid by a columnDefs update after a state restore raises its validation event once, and the next column rebuild none', async () => {
             const declared = { colId: 'c', calculatedExpression: '[b] * 2' };
             const api = createGrid('validation-columnDefs-flip', { columnDefs: [...abc, declared], rowData: data });
@@ -480,6 +583,35 @@ describe('calculatedColumnChanged', () => {
 
             api.setGridOption('defaultColDef', { width: 150 });
             expect(await flush()).toEqual([]);
+        });
+
+        test('the first column build raises no event even when calculated columns were switched on after creation, and a later change still raises its events', async () => {
+            const invalid = [{ field: 'a' }, { colId: 'bad', calculatedExpression: '[missing] + 1' }];
+
+            const onFromStart = createGrid('first-build-on-from-start', { calculatedColumns: true, rowData: data });
+            const flushOnFromStart = recordCalculatedColumnEvents(onFromStart);
+            expect(await flushOnFromStart()).toEqual([]);
+            onFromStart.setGridOption('columnDefs', invalid);
+            expect(onFromStart.getColumn('bad')!.getColDef().calculatedExpression).toBe('[missing] + 1');
+            expect(await flushOnFromStart()).toEqual([]);
+
+            const api = createGrid('first-build-switched-on', { calculatedColumns: false, rowData: data });
+            const flush = recordCalculatedColumnEvents(api);
+            expect(await flush()).toEqual([]);
+
+            api.setGridOption('calculatedColumns', true);
+            expect(await flush()).toEqual([]);
+
+            api.setGridOption('columnDefs', invalid);
+            expect(api.getColumn('bad')!.getColDef().calculatedExpression).toBe('[missing] + 1');
+            expect(await flush()).toEqual([]);
+
+            api.setGridOption('columnDefs', [{ field: 'a' }, { colId: 'bad', calculatedExpression: '[a] + 1' }]);
+            expect(api.getColumn('bad')!.getColDef().calculatedExpression).toBe('[a] + 1');
+            expect(await flush()).toEqual([
+                { type: 'calculatedColumnChanged', colId: 'bad', source: 'api' },
+                { type: 'calculatedColumnValidationStateChanged', colId: 'bad', source: 'api', valid: true },
+            ]);
         });
     });
 

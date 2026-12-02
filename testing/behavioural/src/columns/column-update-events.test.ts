@@ -36,6 +36,15 @@ beforeEach(() => {
     enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [306] });
 });
 
+const EVERYTHING_CHANGED_DEPRECATED = '`columnEverythingChanged` is deprecated';
+
+/** Keeps the test's console warnings off the output; the returned function lists the texts of those numbered `id`. */
+function captureWarnings(): (id: number) => string[] {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    onTestFinished(() => warnSpy.mockRestore());
+    return (id) => warnSpy.mock.calls.map((args) => args.join(' ')).filter((text) => text.includes(`warning #${id} `));
+}
+
 const settle = async () => {
     await asyncSetTimeout(0);
     await asyncSetTimeout(0);
@@ -801,9 +810,11 @@ describe('the rows a column update refreshes', () => {
         await asyncSetTimeout(0);
         const refreshes = countRefreshes(api);
         const heard: string[] = [];
+        const warned = captureWarnings();
         for (const type of columnEvents) {
             api.addEventListener(type, () => heard.push(type));
         }
+        expect(warned(306)).toEqual([expect.stringContaining(EVERYTHING_CHANGED_DEPRECATED)]);
 
         api.resetColumnState();
         await waitFor(() => expect(heard).toContain('columnsReset'), { timeout: 300, interval: 5 });
@@ -1518,7 +1529,9 @@ describe('the column events of an updateGridOptions call changing column options
             return keys.join(',');
         };
         api.addEventListener('modelUpdated', () => heard.push(`modelUpdated:${topGroupKeys()}`));
+        const warned = captureWarnings();
         api.addEventListener('columnEverythingChanged', () => heard.push('columnEverythingChanged'));
+        expect(warned(306)).toEqual([expect.stringContaining(EVERYTHING_CHANGED_DEPRECATED)]);
 
         api.updateGridOptions({
             rowData: [
@@ -1752,7 +1765,9 @@ describe('the column events of an updateGridOptions call changing column options
             rowData,
         });
         await settle();
+        const warned = captureWarnings();
         const heard = hear(api, ['columnPivotModeChanged', 'columnEverythingChanged', 'displayedColumnsChanged']);
+        expect(warned(306)).toEqual([expect.stringContaining(EVERYTHING_CHANGED_DEPRECATED)]);
 
         api.updateGridOptions({
             pivotMode: true,
@@ -2205,6 +2220,57 @@ describe('columnDefs and rowData changed in one call', () => {
             });
         }
     );
+
+    test('a data type matcher throwing during a columnDefs update leaves the column groups open, and the next update keeps them', async () => {
+        let armed = false;
+        const columnDefs = (withB: boolean): (ColDef | ColGroupDef)[] => [
+            { headerName: 'G', children: [{ field: 'a' }, { field: 'c', columnGroupShow: 'open' }] },
+            { headerName: 'H', groupId: 'h', children: [{ field: 'd' }, { field: 'e', columnGroupShow: 'open' }] },
+            ...(withB ? [{ field: 'b' }] : []),
+        ];
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: columnDefs(false),
+            rowData: [{ a: 1 }],
+            dataTypeDefinitions: {
+                mine: {
+                    baseDataType: 'text',
+                    extendsDataType: 'text',
+                    dataTypeMatcher: () => {
+                        if (armed) {
+                            throw new Error('matcher failed');
+                        }
+                        return false;
+                    },
+                },
+            },
+        });
+        await settle();
+        const groups = [api.getProvidedColumnGroup('0'), api.getProvidedColumnGroup('h')];
+        api.setColumnGroupOpened('0', true);
+        armed = true;
+
+        expect(() => api.setGridOption('columnDefs', columnDefs(true))).toThrow('matcher failed');
+        armed = false;
+        api.setColumnGroupOpened('h', true);
+        await settle();
+        const afterFailure = displayedIds(api);
+        api.setGridOption('columnDefs', columnDefs(true));
+        await settle();
+
+        expect({
+            afterFailure,
+            displayed: displayedIds(api),
+            kept: [api.getProvidedColumnGroup('0'), api.getProvidedColumnGroup('h')].map(
+                (group, i) => group === groups[i]
+            ),
+            open: api.getColumnGroupState().map(({ groupId, open }) => `${groupId} ${open}`),
+        }).toEqual({
+            afterFailure: ['a', 'c', 'd', 'e'],
+            displayed: ['a', 'c', 'd', 'e', 'b'],
+            kept: [true, true],
+            open: ['0 true', 'h true', '1 false'],
+        });
+    });
 });
 
 describe('columnDefs given with an option the row grouping reads, in one call', () => {

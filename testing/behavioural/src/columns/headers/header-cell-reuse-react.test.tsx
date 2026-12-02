@@ -815,4 +815,76 @@ describe('React header cell reuse', () => {
             })
         );
     });
+
+    it("a group column's header shows its row groups' sort in its sort classes and icons: mixed, both asc, desc again, one row group", async () => {
+        const apiRef: { current?: GridApi } = {};
+        render(
+            <AgGridReact
+                rowData={[{ country: 'IE', sport: 's' }]}
+                columnDefs={[
+                    { colId: 'country', field: 'country', rowGroup: true, sort: 'asc', hide: true },
+                    { colId: 'sport', field: 'sport', rowGroup: true, sort: 'desc', hide: true },
+                    { colId: 'g', headerName: 'G', showRowGroup: true, cellRenderer: 'agGroupCellRenderer' },
+                ]}
+                groupDisplayType="custom"
+                modules={[AllCommunityModule, RowGroupingModule]}
+                onGridReady={(e: GridReadyEvent) => {
+                    apiRef.current = e.api;
+                }}
+            />
+        );
+        const iconNames = ['ascending', 'descending', 'mixed'];
+        const shown = (step: string) => {
+            const header = document.querySelector<HTMLElement>('.ag-header-cell[col-id="g"]');
+            return {
+                step,
+                icons: iconNames.filter(
+                    (name) => header?.querySelector(`.ag-sort-${name}-icon`)?.classList.contains('ag-hidden') === false
+                ),
+                classes: Array.from(header?.querySelector('.ag-cell-label-container')?.classList ?? [])
+                    .filter((c) => c.startsWith('ag-header-cell-sorted-'))
+                    .sort(),
+            };
+        };
+        await waitFor(() =>
+            expect(shown('asc and desc')).toEqual({
+                step: 'asc and desc',
+                icons: ['mixed'],
+                classes: ['ag-header-cell-sorted-mixed'],
+            })
+        );
+
+        act(() => {
+            apiRef.current!.applyColumnState({ state: [{ colId: 'sport', sort: 'asc' }] });
+        });
+        await waitFor(() =>
+            expect(shown('both asc')).toEqual({
+                step: 'both asc',
+                icons: ['ascending'],
+                classes: ['ag-header-cell-sorted-asc'],
+            })
+        );
+
+        act(() => {
+            apiRef.current!.applyColumnState({ state: [{ colId: 'sport', sort: 'desc' }] });
+        });
+        await waitFor(() =>
+            expect(shown('desc again')).toEqual({
+                step: 'desc again',
+                icons: ['mixed'],
+                classes: ['ag-header-cell-sorted-mixed'],
+            })
+        );
+
+        act(() => {
+            apiRef.current!.applyColumnState({ state: [{ colId: 'country', rowGroup: false }] });
+        });
+        await waitFor(() =>
+            expect(shown('one row group')).toEqual({
+                step: 'one row group',
+                icons: ['descending'],
+                classes: ['ag-header-cell-sorted-desc'],
+            })
+        );
+    });
 });

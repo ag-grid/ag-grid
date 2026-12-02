@@ -1,5 +1,5 @@
 /*
- * Issue: size-to-fit resizes the selection (checkbox) column along with the other columns, although the docs say
+ * Issue: size-to-fit resized the selection (checkbox) column along with the other columns, although the docs say
  * the checkbox column is sized statically.
  *
  * Setup: ClientSideRowModelModule, RowSelectionModule and ColumnAutoSizeModule registered, three 200px columns and
@@ -10,7 +10,7 @@
  * statically, and is therefore not affected by Auto-Sizing", linking to the Column Sizing section that covers
  * size-to-fit, so the selection column stays 50px wide.
  *
- * Actual: the selection column is scaled with the other columns, to 76px here.
+ * Reported: the selection column was scaled with the other columns, to 76px here.
  *
  * Reported on: Angular 34.3.1.
  *
@@ -24,8 +24,7 @@ import type { GridApi, GridOptions } from 'ag-grid-community';
 
 const SELECTION_COLUMN_ID = 'ag-Grid-SelectionColumn';
 
-// TODO: disabled due to AG-19388 - re-enable once fixed
-describe.skip('selection column and size-to-fit', () => {
+describe('selection column and size-to-fit', () => {
     const gridMgr = new TestGridsManager({
         modules: [ClientSideRowModelModule, RowSelectionModule, ColumnAutoSizeModule],
     });
@@ -64,5 +63,16 @@ describe.skip('selection column and size-to-fit', () => {
 
         await vi.waitFor(() => expect(api.getColumn('make')!.getActualWidth()).toBeGreaterThan(200));
         expect(selectionWidth(api)).toBe(50);
+    });
+
+    test('selectionColumnDef suppressSizeToFit false lets sizeColumnsToFit scale the selection column', () => {
+        const api = gridMgr.createGrid('size-to-fit-override', {
+            ...baseOptions,
+            selectionColumnDef: { suppressSizeToFit: false },
+        });
+
+        api.sizeColumnsToFit(1000);
+
+        expect(selectionWidth(api)).toBeGreaterThan(50);
     });
 });

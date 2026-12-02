@@ -1,4 +1,3 @@
-import type { ITooltipFeature } from 'ag-stack';
 import { RefPlaceholder, _translateTokens } from 'ag-stack';
 
 import type {
@@ -34,7 +33,6 @@ const OPEN_MENU_CLASS = 'ag-has-menu-open';
 export class DropZoneColumnComp extends PillDragComp<AgColumn> {
     private readonly eSortIndicator: SortIndicatorComp = RefPlaceholder;
     private readonly eMenuButton?: HTMLElement = RefPlaceholder;
-    private menuButtonTooltip?: ITooltipFeature;
     private readonly deferApply: boolean;
 
     private displayName: string | null;
@@ -125,12 +123,9 @@ export class DropZoneColumnComp extends PillDragComp<AgColumn> {
         return this.eMenuButton;
     }
 
-    /** Marks the menu button as having its menu open, hiding the button's tooltip while it is. */
+    /** Marks the menu button as having its menu open. */
     public setMenuOpen(open: boolean): void {
         this.eMenuButton?.classList.toggle(OPEN_MENU_CLASS, open);
-        if (open) {
-            this.menuButtonTooltip?.attemptToHideTooltip();
-        }
     }
 
     private setupMenuButton(): void {
@@ -140,17 +135,6 @@ export class DropZoneColumnComp extends PillDragComp<AgColumn> {
         }
         const iconName = _isLegacyMenuEnabled(this.gos) ? 'menu' : 'menuAlt';
         eMenuButton.appendChild(_createIconNoSpan(iconName, beans, this.column)!);
-        this.menuButtonTooltip = this.addTooltip({
-            control: 'columnMenu',
-            getGui: () => eMenuButton,
-            // A hover that started before the menu opened would otherwise show the tooltip over it.
-            shouldDisplayTooltip: () => !eMenuButton.classList.contains(OPEN_MENU_CLASS),
-            getLocation: () => this.getTooltipLocation(),
-            getTooltip: () => ({
-                value: this.getLocaleTextFunc()('tooltipColumnMenu', 'Open column menu'),
-                params: this.getTooltipParams(),
-            }),
-        });
     }
 
     protected getDisplayName(): string {
@@ -238,19 +222,12 @@ export class DropZoneColumnComp extends PillDragComp<AgColumn> {
     protected getAriaDisplayName(): string {
         const translate = this.getLocaleTextFunc();
 
-        const { name, aggFuncName } = this.getColumnAndAggFuncName();
-        const aggSeparator = translate('ariaDropZoneColumnComponentAggFuncSeparator', ' of ');
+        // WCAG 2.5.3 Label in Name: the accessible name must start with the visible text.
+        const label = this.isAggregationZone() ? this.getDisplayValue() : (this.displayName as string);
         const sortDirection = {
             asc: translate('ariaDropZoneColumnComponentSortAscending', 'ascending'),
             desc: translate('ariaDropZoneColumnComponentSortDescending', 'descending'),
         };
-        // Built from the existing separator so a localeText without this key reads as before.
-        const label = aggFuncName
-            ? _translateTokens(translate, 'ariaDropZoneColumnAggFunc', `\${aggFunc}${aggSeparator}\${column}`, {
-                  aggFunc: aggFuncName,
-                  column: name,
-              })
-            : name;
         const columnSort = this.isSortOnClick() ? this.getSortDirection() : null;
         const sort = columnSort ? sortDirection[columnSort] : null;
         return sort

@@ -34,28 +34,33 @@ export class TooltipStateManager extends BaseTooltipStateManager<
 > {
     private onColumnMovedEventCallback: (() => null) | undefined;
     private onContextMenuEventCallback: (() => null) | undefined;
+    private readonly isFilterValidation = this.tooltipCtrl.getLocation?.() === 'filterValidation';
 
     protected override isTooltipAllowed(): boolean {
         return (
-            !(this.tooltipCtrl.control && this.gos.get('suppressBuiltInTooltips')) &&
+            !(this.tooltipCtrl.control && !this.gos.get('enableControlTooltips')) &&
             (!this.beans.tooltipSvc?.isContextMenuOpen || this.tooltipCtrl.getLocation?.() === 'menu')
         );
     }
 
+    public override refreshTooltip(): void {
+        super.refreshTooltip(this.tooltipCtrl.control === 'selectAll');
+    }
+
     protected override getTooltipTrigger() {
-        return this.tooltipCtrl.control ? 'hoverOrFocus' : super.getTooltipTrigger();
+        return this.tooltipCtrl.control || this.isFilterValidation ? 'hoverOrFocus' : super.getTooltipTrigger();
     }
 
     protected override getTooltipFocusShowDelay(): number | undefined {
-        return this.tooltipCtrl.control ? 0 : super.getTooltipFocusShowDelay();
+        return this.tooltipCtrl.control || this.isFilterValidation ? 0 : super.getTooltipFocusShowDelay();
     }
 
     protected override isTooltipMouseTracking(): boolean {
-        return !this.tooltipCtrl.control && super.isTooltipMouseTracking();
+        return !this.tooltipCtrl.control && !this.isFilterValidation && super.isTooltipMouseTracking();
     }
 
     protected override isTooltipPointerAnchored(): boolean {
-        return !this.tooltipCtrl.control && super.isTooltipPointerAnchored();
+        return !this.tooltipCtrl.control && !this.isFilterValidation && super.isTooltipPointerAnchored();
     }
 
     protected override getTooltipPosition(tooltip: ResolvedTooltip, trigger: 'hover' | 'focus'): TooltipPosition {
@@ -65,15 +70,24 @@ export class TooltipStateManager extends BaseTooltipStateManager<
         if (_isTooltipPosition(position)) {
             return position;
         }
+        if (this.isFilterValidation) {
+            return 'bottom-start';
+        }
         if (this.tooltipCtrl.control === 'toolPanel') {
             const sideBarOnLeft = this.beans.sideBar?.comp.getSideBarPosition() === 'left';
             const visuallyOnLeft = sideBarOnLeft !== this.gos.get('enableRtl');
             return visuallyOnLeft ? 'right' : 'left';
         }
+        if (this.tooltipCtrl.control === 'groupExpand' || this.tooltipCtrl.control === 'selectAll') {
+            return this.gos.get('enableRtl') ? 'left' : 'right';
+        }
         return this.tooltipCtrl.control ? 'top' : super.getTooltipPosition(tooltip, trigger);
     }
 
     protected override getTooltipInteraction(tooltip?: ResolvedTooltip): boolean {
+        if (this.isFilterValidation) {
+            return false;
+        }
         const configured = this.gos.get('tooltipInteraction');
         if (typeof configured !== 'function') {
             return !!configured;
