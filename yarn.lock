@@ -13462,82 +13462,82 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"ag-charts-angular@npm:14.3.0-beta.20261201.1733":
-  version: 14.3.0-beta.20261201.1733
-  resolution: "ag-charts-angular@npm:14.3.0-beta.20261201.1733"
+"ag-charts-angular@npm:14.3.0-beta.20261202":
+  version: 14.3.0-beta.20261202
+  resolution: "ag-charts-angular@npm:14.3.0-beta.20261202"
   dependencies:
-    ag-charts-community: "npm:14.3.0-beta.20261201.1733"
+    ag-charts-community: "npm:14.3.0-beta.20261202"
     tslib: "npm:^2.8.1"
   peerDependencies:
     "@angular/common": ">= 21.0.0"
     "@angular/core": ">= 21.0.0"
-  checksum: 10c0/a6e3ed21a5a9de089b17eb88048e63fbdc807c36b0e78946b06ce85ec0c796bc5a59f4754dfa53b4c3aa0726a6f24288522bbde16eed3c252b049c582622897b
+  checksum: 10c0/bca022c08c7e36532b1ceb6b2c031d59f3b7e8a5855f6102a27e177202921a8c60e1ef8a5be702aade0b49b689794d1c54d9a7d5977156354f25a6f806449991
   languageName: node
   linkType: hard
 
-"ag-charts-community@npm:14.3.0-beta.20261201.1733":
-  version: 14.3.0-beta.20261201.1733
-  resolution: "ag-charts-community@npm:14.3.0-beta.20261201.1733"
+"ag-charts-community@npm:14.3.0-beta.20261202":
+  version: 14.3.0-beta.20261202
+  resolution: "ag-charts-community@npm:14.3.0-beta.20261202"
   dependencies:
-    ag-charts-core: "npm:14.3.0-beta.20261201.1733"
-    ag-charts-locale: "npm:14.3.0-beta.20261201.1733"
-    ag-charts-types: "npm:14.3.0-beta.20261201.1733"
-  checksum: 10c0/42b3b54b20f7d48f03b1c458142d2b0fc5e71fbb6f8255dd803b27e5f01f507ffd61f7301ea9458db4133c5386b0bf5aa8eda549012e6b618592cbefdc558581
+    ag-charts-core: "npm:14.3.0-beta.20261202"
+    ag-charts-locale: "npm:14.3.0-beta.20261202"
+    ag-charts-types: "npm:14.3.0-beta.20261202"
+  checksum: 10c0/8c51f1f3dc69c49e5a7afc87dfa8774285a7713b1acbd55968a9b67257267a0ead7c4e5b7739ab7b3d1f6dd885006d4be9ab4046b53e740a77fffb304ba6b10b
   languageName: node
   linkType: hard
 
-"ag-charts-core@npm:14.3.0-beta.20261201.1733":
-  version: 14.3.0-beta.20261201.1733
-  resolution: "ag-charts-core@npm:14.3.0-beta.20261201.1733"
+"ag-charts-core@npm:14.3.0-beta.20261202":
+  version: 14.3.0-beta.20261202
+  resolution: "ag-charts-core@npm:14.3.0-beta.20261202"
   dependencies:
-    ag-charts-types: "npm:14.3.0-beta.20261201.1733"
-  checksum: 10c0/93f7f543971fd53e4539241164aba3777bff9adda422c297d37f7ab04aef460a64fb51206570cbc003fd307b6673bca012433256db2c9e989b2ea38d75c41ce4
+    ag-charts-types: "npm:14.3.0-beta.20261202"
+  checksum: 10c0/93864509a9605fe421d2043b6eb1b7373954f9108dceb69c0d6f2d818935058df5d43f67d82cd64b1e990b06d6229cbdcd9b85369c71f546e065ae551110a15d
   languageName: node
   linkType: hard
 
-"ag-charts-enterprise@npm:14.3.0-beta.20261201.1733":
-  version: 14.3.0-beta.20261201.1733
-  resolution: "ag-charts-enterprise@npm:14.3.0-beta.20261201.1733"
+"ag-charts-enterprise@npm:14.3.0-beta.20261202":
+  version: 14.3.0-beta.20261202
+  resolution: "ag-charts-enterprise@npm:14.3.0-beta.20261202"
   dependencies:
-    ag-charts-community: "npm:14.3.0-beta.20261201.1733"
-    ag-charts-core: "npm:14.3.0-beta.20261201.1733"
-  checksum: 10c0/b45b169ebb879e7769cd51fbbdc82d33482933e78ffd67d02ef177741500bbb36a6c3d1b115976a0024c9e7853efc9c458d52300829be88006a50a3587e0f721
+    ag-charts-community: "npm:14.3.0-beta.20261202"
+    ag-charts-core: "npm:14.3.0-beta.20261202"
+  checksum: 10c0/513f23c9dffc5e438e8ba2868585bde893718160ebf7577c3db7d714810ebb9c35dfea502c0ba375fe2282311463679e13956fab1f49e232f803280f2ecc73b0
   languageName: node
   linkType: hard
 
-"ag-charts-locale@npm:14.3.0-beta.20261201.1733":
-  version: 14.3.0-beta.20261201.1733
-  resolution: "ag-charts-locale@npm:14.3.0-beta.20261201.1733"
-  checksum: 10c0/6ee4c3ec519606c356c0d7880589031e2d565ff76fc231ab3b81e72b0808b215f967a70cc64a3fbdf2828570bc11f2543c48c12ce3bc61c8d8c8dc747c5ac0dd
+"ag-charts-locale@npm:14.3.0-beta.20261202":
+  version: 14.3.0-beta.20261202
+  resolution: "ag-charts-locale@npm:14.3.0-beta.20261202"
+  checksum: 10c0/f572e735ded674f2aae66da1d9d1e63872d9082ffae9c33105f113f3204d02e6034a6be73f53f3f40216de405e1157e824a10525724e88091484b3294c4e6be4
   languageName: node
   linkType: hard
 
-"ag-charts-react@npm:14.3.0-beta.20261201.1733":
-  version: 14.3.0-beta.20261201.1733
-  resolution: "ag-charts-react@npm:14.3.0-beta.20261201.1733"
+"ag-charts-react@npm:14.3.0-beta.20261202":
+  version: 14.3.0-beta.20261202
+  resolution: "ag-charts-react@npm:14.3.0-beta.20261202"
   dependencies:
-    ag-charts-community: "npm:14.3.0-beta.20261201.1733"
+    ag-charts-community: "npm:14.3.0-beta.20261202"
   peerDependencies:
     react: ^18.0.0 || ^19.0.0
-  checksum: 10c0/46e9c7a652bac7694904242236aa6e1a51d9cba556c08b1e03bdd48aa7ad2dda21bde3476374eeec00a379c6fb5da0916909cd1b10baef998cda3cc36803956b
+  checksum: 10c0/400cac7867e672bef40f7a96f91d5ad04e8de0ada4cf2eb6eea0332332cad36ab4b4296fa44b4baa99a0e5a7ae9a3861a7c69a4f12fd8e553e0977f9f081ee1d
   languageName: node
   linkType: hard
 
-"ag-charts-types@npm:14.3.0-beta.20261201.1733":
-  version: 14.3.0-beta.20261201.1733
-  resolution: "ag-charts-types@npm:14.3.0-beta.20261201.1733"
-  checksum: 10c0/b2d3a2a17739e6d70c80b4cd308df67265083d715c90403b2acd5d4600002d376fac5c91c93e23fa6e2b4b78144bd1b558185da6079dc27c961cf21ddf21bd55
+"ag-charts-types@npm:14.3.0-beta.20261202":
+  version: 14.3.0-beta.20261202
+  resolution: "ag-charts-types@npm:14.3.0-beta.20261202"
+  checksum: 10c0/e091438ed15b463647e72230ff7e6a6a6716564b53053f14cc0238756b162c92feaad24bd59f523486d7713fd9bcdc1e96ee25f8705882190b2c88830639b217
   languageName: node
   linkType: hard
 
-"ag-charts-vue3@npm:14.3.0-beta.20261201.1733":
-  version: 14.3.0-beta.20261201.1733
-  resolution: "ag-charts-vue3@npm:14.3.0-beta.20261201.1733"
+"ag-charts-vue3@npm:14.3.0-beta.20261202":
+  version: 14.3.0-beta.20261202
+  resolution: "ag-charts-vue3@npm:14.3.0-beta.20261202"
   dependencies:
-    ag-charts-community: "npm:14.3.0-beta.20261201.1733"
+    ag-charts-community: "npm:14.3.0-beta.20261202"
   peerDependencies:
     vue: ^3.5.0
-  checksum: 10c0/83b72008824ce67156760f0a993e0c0ae01445a137994b15ab47c18692fd2c540613c1afa359deea0034db623fd4df1171f3d90f873c9dd6f4b71894688073d0
+  checksum: 10c0/62b9648906c3c69653344b4b44266dfb42674e18bdc3f021d1954a4322a403b9387c40bdeb897a127fad36c480893bb4bf3a2766cd1dbf6f229fca1c04d9a768
   languageName: node
   linkType: hard
 
@@ -13566,8 +13566,8 @@ __metadata:
     "@angular/platform-browser-dynamic": "npm:^21.2.25"
     "@angular/router": "npm:^21.2.25"
     "@playwright/test": "npm:^1.64.1"
-    ag-charts-community: "npm:14.3.0-beta.20261201.1733"
-    ag-charts-enterprise: "npm:14.3.0-beta.20261201.1733"
+    ag-charts-community: "npm:14.3.0-beta.20261202"
+    ag-charts-enterprise: "npm:14.3.0-beta.20261202"
     ag-grid-angular: "npm:36.3.0-beta.20261202.1013"
     ag-grid-community: "npm:36.3.0-beta.20261202.1013"
     ag-grid-enterprise: "npm:36.3.0-beta.20261202.1013"
@@ -13638,7 +13638,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "ag-grid-community@workspace:packages/ag-grid-community"
   dependencies:
-    ag-charts-types: "npm:14.3.0-beta.20261201.1733"
+    ag-charts-types: "npm:14.3.0-beta.20261202"
     ag-stack: "npm:36.3.0-beta.20261202.1013"
   languageName: unknown
   linkType: soft
@@ -13685,12 +13685,12 @@ __metadata:
     "@types/he": "npm:^1.2.3"
     "@types/react": "npm:^18.3.31"
     "@types/react-dom": "npm:^18.3.7"
-    ag-charts-angular: "npm:14.3.0-beta.20261201.1733"
-    ag-charts-community: "npm:14.3.0-beta.20261201.1733"
-    ag-charts-enterprise: "npm:14.3.0-beta.20261201.1733"
-    ag-charts-react: "npm:14.3.0-beta.20261201.1733"
-    ag-charts-types: "npm:14.3.0-beta.20261201.1733"
-    ag-charts-vue3: "npm:14.3.0-beta.20261201.1733"
+    ag-charts-angular: "npm:14.3.0-beta.20261202"
+    ag-charts-community: "npm:14.3.0-beta.20261202"
+    ag-charts-enterprise: "npm:14.3.0-beta.20261202"
+    ag-charts-react: "npm:14.3.0-beta.20261202"
+    ag-charts-types: "npm:14.3.0-beta.20261202"
+    ag-charts-vue3: "npm:14.3.0-beta.20261202"
     ag-grid-angular: "npm:36.3.0-beta.20261202.1013"
     ag-grid-community: "npm:36.3.0-beta.20261202.1013"
     ag-grid-enterprise: "npm:36.3.0-beta.20261202.1013"
@@ -13734,8 +13734,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "ag-grid-enterprise@workspace:packages/ag-grid-enterprise"
   dependencies:
-    ag-charts-community: "npm:14.3.0-beta.20261201.1733"
-    ag-charts-enterprise: "npm:14.3.0-beta.20261201.1733"
+    ag-charts-community: "npm:14.3.0-beta.20261202"
+    ag-charts-enterprise: "npm:14.3.0-beta.20261202"
     ag-grid-community: "npm:36.3.0-beta.20261202.1013"
     ag-stack: "npm:36.3.0-beta.20261202.1013"
     canvas: "npm:^3.2.3"
@@ -13790,8 +13790,8 @@ __metadata:
     "@angular/platform-browser": "npm:^21.2.25"
     "@angular/platform-browser-dynamic": "npm:^21.2.25"
     "@angular/router": "npm:^21.2.25"
-    ag-charts-community: "npm:14.3.0-beta.20261201.1733"
-    ag-charts-enterprise: "npm:14.3.0-beta.20261201.1733"
+    ag-charts-community: "npm:14.3.0-beta.20261202"
+    ag-charts-enterprise: "npm:14.3.0-beta.20261202"
     ag-grid-angular: "npm:36.3.0-beta.20261202.1013"
     ag-grid-community: "npm:36.3.0-beta.20261202.1013"
     ag-grid-enterprise: "npm:36.3.0-beta.20261202.1013"
@@ -13832,8 +13832,8 @@ __metadata:
     "@types/react": "npm:^18.3.31"
     "@types/react-dom": "npm:^18.3.7"
     "@vitejs/plugin-react": "npm:^4.3.1"
-    ag-charts-community: "npm:14.3.0-beta.20261201.1733"
-    ag-charts-enterprise: "npm:14.3.0-beta.20261201.1733"
+    ag-charts-community: "npm:14.3.0-beta.20261202"
+    ag-charts-enterprise: "npm:14.3.0-beta.20261202"
     ag-grid-community: "npm:36.3.0-beta.20261202.1013"
     ag-grid-enterprise: "npm:36.3.0-beta.20261202.1013"
     ag-grid-react: "npm:36.3.0-beta.20261202.1013"
