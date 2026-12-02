@@ -44,7 +44,8 @@ To automate the upgrade, use the [`ag-update` AI skill](./skills), which reads t
 
 ### Root Row Node
 
-- In the Server-Side, Infinite and Viewport Row Models, the root row node's `id` is now `ROOT_NODE_ID`, as in the Client-Side Row Model, and `api.getRowNode(ROOT_NODE_ID)` returns it. It was previously `undefined`. Code that detects the root by a missing `id` must check `rowNode.level === -1`, or compare the ID with `ROOT_NODE_ID`.
+- The root row node's `id` is `ROOT_NODE_ID` in every row model. In the Server-Side, Infinite and Viewport Row Models it was previously `undefined`. Code that detects the root by a missing `id` must check `rowNode.level === -1`, or compare the ID with `ROOT_NODE_ID`.
+- `api.getRowNode(ROOT_NODE_ID)` returns the root row node in every row model, and `api.setNodesSelected` can select it.
 
 ### Tooltip Positioning
 

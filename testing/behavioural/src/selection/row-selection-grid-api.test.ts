@@ -12,11 +12,13 @@ import {
 } from 'ag-test-utils';
 import type { MockInstance } from 'vitest';
 
-import type { GetRowIdParams, GridApi, GridOptions } from 'ag-grid-community';
+import type { GetRowIdParams, GridApi, GridOptions, IDatasource, IServerSideDatasource } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
+    InfiniteRowModelModule,
     PaginationModule,
     QuickFilterModule,
+    ROOT_NODE_ID,
     RowSelectionModule,
     enableDevValidations,
 } from 'ag-grid-community';
@@ -75,6 +77,12 @@ describe('Row Selection Grid API', () => {
         { id: '6', sport: 'swimming' },
         { id: '7', sport: 'rowing' },
     ];
+
+    const selectedIds = (api: GridApi) =>
+        api
+            .getSelectedNodes()
+            .map((node) => node.id)
+            .sort();
 
     describe('Single Row Selection', () => {
         describe('CSRM', () => {
@@ -421,6 +429,16 @@ describe('Row Selection Grid API', () => {
                             └── LEAF id:6 sport:"rowing"
                         `);
                 });
+
+                test('API-selecting the root leaves the range anchored on the previous row', () => {
+                    const [api, actions] = createGrid({ columnDefs, rowData, rowSelection: { mode: 'multiRow' } });
+
+                    api.setNodesSelected({ nodes: [api.getDisplayedRowAtIndex(4)!], newValue: true });
+                    api.setNodesSelected({ nodes: [api.getRowNode(ROOT_NODE_ID)!], newValue: true });
+                    actions.toggleCheckboxByIndex(2, { shiftKey: true });
+
+                    expect(selectedIds(api)).toEqual(['2', '3', '4', ROOT_NODE_ID]);
+                });
             });
 
             describe('selectAll', () => {
@@ -548,6 +566,158 @@ describe('Row Selection Grid API', () => {
                             ├── LEAF selected id:swimming sport:"swimming"
                             └── LEAF id:rowing sport:"rowing"
                         `);
+                });
+
+                test('API-selecting the root leaves the range anchored on the previous row', async () => {
+                    const [api, actions] = createGrid({
+                        columnDefs,
+                        rowModelType: 'serverSide',
+                        serverSideDatasource: {
+                            getRows(params) {
+                                params.success({ rowData });
+                            },
+                        },
+                        getRowId(params) {
+                            return params.data.sport;
+                        },
+                        rowSelection: { mode: 'multiRow' },
+                    });
+
+                    await waitForEvent('firstDataRendered', api);
+                    api.setNodesSelected({ nodes: [api.getDisplayedRowAtIndex(4)!], newValue: true });
+                    api.setNodesSelected({ nodes: [api.getRowNode(ROOT_NODE_ID)!], newValue: true });
+                    actions.toggleCheckboxByIndex(2, { shiftKey: true });
+
+                    expect(selectedIds(api)).toEqual([ROOT_NODE_ID, 'cricket', 'golf', 'tennis']);
+                });
+
+                test('API-selecting a root from before a new datasource leaves the range anchored on the previous row', async () => {
+                    const datasource: IServerSideDatasource = { getRows: (params) => params.success({ rowData }) };
+                    const [api, actions] = createGrid({
+                        columnDefs,
+                        rowModelType: 'serverSide',
+                        serverSideDatasource: datasource,
+                        getRowId(params) {
+                            return params.data.sport;
+                        },
+                        rowSelection: { mode: 'multiRow' },
+                    });
+
+                    await waitForEvent('firstDataRendered', api);
+                    const staleRoot = api.getRowNode(ROOT_NODE_ID)!;
+                    api.setGridOption('serverSideDatasource', { ...datasource });
+                    await waitFor(() => expect(api.getDisplayedRowAtIndex(4)?.id).toBe('golf'));
+                    expect(api.getRowNode(ROOT_NODE_ID)).not.toBe(staleRoot);
+                    api.setNodesSelected({ nodes: [api.getDisplayedRowAtIndex(4)!], newValue: true });
+                    api.setNodesSelected({ nodes: [staleRoot], newValue: true });
+                    actions.toggleCheckboxByIndex(2, { shiftKey: true });
+
+                    expect(selectedIds(api)).toEqual([ROOT_NODE_ID, 'cricket', 'golf', 'tennis']);
+                });
+
+                test('selecting a row alone through the API anchors the next range on it', async () => {
+                    const datasource: IServerSideDatasource = { getRows: (params) => params.success({ rowData }) };
+                    const [api, actions] = createGrid({
+                        columnDefs,
+                        rowModelType: 'serverSide',
+                        serverSideDatasource: datasource,
+                        getRowId(params) {
+                            return params.data.sport;
+                        },
+                        rowSelection: { mode: 'multiRow' },
+                    });
+
+                    await waitForEvent('firstDataRendered', api);
+                    api.getDisplayedRowAtIndex(4)!.setSelected(true, true);
+                    actions.toggleCheckboxByIndex(2, { shiftKey: true });
+
+                    expect(selectedIds(api)).toEqual(['cricket', 'golf', 'tennis']);
+                });
+
+                test('API-deselecting the root with groupSelects descendants leaves the range anchored on the previous row', async () => {
+                    const [api, actions] = createGrid({
+                        columnDefs,
+                        rowModelType: 'serverSide',
+                        serverSideDatasource: {
+                            getRows(params) {
+                                params.success({ rowData });
+                            },
+                        },
+                        getRowId(params) {
+                            return params.data.sport;
+                        },
+                        rowSelection: { mode: 'multiRow', groupSelects: 'descendants' },
+                    });
+
+                    await waitForEvent('firstDataRendered', api);
+                    api.setNodesSelected({ nodes: [api.getDisplayedRowAtIndex(4)!], newValue: true });
+                    api.setNodesSelected({ nodes: [api.getRowNode(ROOT_NODE_ID)!], newValue: false });
+                    actions.toggleCheckboxByIndex(2, { shiftKey: true });
+
+                    // groupSelects descendants has no selected nodes list on the server side, so the rows are read
+                    const selectedRows = api.getRenderedNodes().filter((node) => node.isSelected());
+                    expect(selectedRows.map((node) => node.id)).toEqual(['tennis', 'cricket', 'golf']);
+                });
+            });
+        });
+
+        describe('Infinite', () => {
+            describe('setNodesSelected', () => {
+                test('API-selecting the root leaves the range anchored on the previous row', async () => {
+                    const datasource: IDatasource = {
+                        getRows: (params) =>
+                            params.successCallback(rowData.slice(params.startRow, params.endRow), rowData.length),
+                    };
+                    const [api, actions] = createGrid(
+                        {
+                            columnDefs,
+                            rowModelType: 'infinite',
+                            cacheBlockSize: 5,
+                            datasource,
+                            rowSelection: { mode: 'multiRow', headerCheckbox: false },
+                        },
+                        { modules: [InfiniteRowModelModule] }
+                    );
+
+                    await waitFor(() => expect(api.getDisplayedRowAtIndex(4)?.id).toBe('4'));
+                    api.setNodesSelected({ nodes: [api.getDisplayedRowAtIndex(4)!], newValue: true });
+                    api.setNodesSelected({ nodes: [api.getRowNode(ROOT_NODE_ID)!], newValue: true });
+                    actions.toggleCheckboxByIndex(2, { shiftKey: true });
+
+                    expect(selectedIds(api)).toEqual(['2', '3', '4', ROOT_NODE_ID]);
+                });
+
+                test('selecting a loading row leaves the range anchored on the previous row', async () => {
+                    // the first block loads with the row count unknown, so the row after it stays loading
+                    const datasource: IDatasource = {
+                        getRows: (params) => {
+                            if (params.startRow === 0) {
+                                params.successCallback(rowData.slice(0, 5));
+                            }
+                        },
+                    };
+                    const [api, actions] = createGrid(
+                        {
+                            columnDefs,
+                            rowModelType: 'infinite',
+                            cacheBlockSize: 5,
+                            datasource,
+                            rowSelection: { mode: 'multiRow', headerCheckbox: false },
+                        },
+                        { modules: [InfiniteRowModelModule] }
+                    );
+
+                    await waitFor(() => expect(api.getDisplayedRowAtIndex(4)?.id).toBe('4'));
+                    const loadingRow = api.getDisplayedRowAtIndex(5)!;
+                    expect(loadingRow.id).toBeUndefined();
+                    api.setNodesSelected({ nodes: [api.getDisplayedRowAtIndex(4)!], newValue: true });
+                    // warning 60: a loading row cannot be selected
+                    enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [60] });
+                    loadingRow.setSelected(true);
+                    expect(loadingRow.isSelected()).toBe(false);
+                    actions.toggleCheckboxByIndex(2, { shiftKey: true });
+
+                    expect(selectedIds(api)).toEqual(['2', '3', '4']);
                 });
             });
         });

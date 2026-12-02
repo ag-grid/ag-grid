@@ -39,9 +39,13 @@ export class RowRangeSelectionContext {
         this.endId = null;
     }
 
-    /** A row with no id yet, such as one still loading, cannot anchor a range. */
+    /** A root row that is not displayed, and a row with no id yet, such as one loading, leave the anchor unchanged. */
     public setRoot(node: RowNode): void {
-        this.rootId = node.id ?? null;
+        const id = node.id;
+        if (id == null || (node.level === -1 && node.rowIndex == null)) {
+            return;
+        }
+        this.rootId = id;
         this.endId = null;
     }
 
@@ -164,7 +168,6 @@ export class RowRangeSelectionContext {
             }
             keep.push(node);
 
-            // We now have a node we can use as the root of the selection
             this.setRoot(node);
 
             return { keep, discard: [] };

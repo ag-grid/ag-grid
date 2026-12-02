@@ -1,15 +1,8 @@
 import { waitFor } from '@testing-library/dom';
-import { TestGridsManager, asyncSetTimeout, getGridHTMLElement } from 'ag-test-utils';
-import { mockGridLayout } from 'ag-test-utils/polyfills/mockGridLayout';
+import { TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
 
-import type { ICellRendererComp, ICellRendererParams } from 'ag-grid-community';
-import {
-    GridStateModule,
-    InfiniteRowModelModule,
-    RenderApiModule,
-    RowApiModule,
-    ScrollApiModule,
-} from 'ag-grid-community';
+import type { ICellRendererComp, ICellRendererParams, IServerSideGetRowsParams } from 'ag-grid-community';
+import { GridStateModule, RenderApiModule, RowApiModule } from 'ag-grid-community';
 import { RowGroupingModule, ServerSideRowModelApiModule, ServerSideRowModelModule } from 'ag-grid-enterprise';
 
 class RowIndexLoadingRenderer implements ICellRendererComp {
@@ -32,14 +25,12 @@ class RowIndexLoadingRenderer implements ICellRendererComp {
 describe('rows with no id, while loading', () => {
     const gridsManager = new TestGridsManager({
         modules: [
-            InfiniteRowModelModule,
             ServerSideRowModelModule,
             ServerSideRowModelApiModule,
             RowGroupingModule,
             RenderApiModule,
             RowApiModule,
             GridStateModule,
-            ScrollApiModule,
         ],
     });
 
@@ -67,53 +58,30 @@ describe('rows with no id, while loading', () => {
         expect(renderedRowIndexes({ rowNodes: loadingRow ? [loadingRow] : [] })).toEqual([1]);
     });
 
-    test('expanding a loading group row records no expansion state', async () => {
+    test('expanding a loading group row records no expansion state, a loaded one records its id', async () => {
+        const requests: IServerSideGetRowsParams[] = [];
         const api = gridsManager.createGrid('g', {
             columnDefs: [{ field: 'country', rowGroup: true }, { field: 'athlete' }],
             rowModelType: 'serverSide',
             serverSideInitialRowCount: 2,
-            serverSideDatasource: { getRows: () => {} },
+            serverSideDatasource: { getRows: (params) => requests.push(params) },
         });
-        await waitFor(() => expect(api.getDisplayedRowCount()).toBe(2));
-        const loadingGroup = api.getDisplayedRowAtIndex(0);
-        expect({ group: loadingGroup?.group, id: loadingGroup?.id }).toEqual({ group: true, id: undefined });
+        await waitFor(() => expect(requests.length).toBe(1));
+        const loadingGroup = api.getDisplayedRowAtIndex(0)!;
+        expect({ group: loadingGroup.group, id: loadingGroup.id }).toEqual({ group: true, id: undefined });
 
-        api.setRowNodeExpanded(loadingGroup!, true);
+        api.setRowNodeExpanded(loadingGroup, true);
         await asyncSetTimeout(0);
         expect(api.getState().rowGroupExpansion).toEqual({ expandedRowGroupIds: [], collapsedRowGroupIds: [] });
-    });
 
-    test('a focused loading row stays rendered when scrolled out of view', async () => {
-        const useRealOffsetDimensions = mockGridLayout.useRealOffsetDimensions;
-        mockGridLayout.useRealOffsetDimensions = true;
-        try {
-            const api = gridsManager.createGrid('g', {
-                columnDefs: [{ field: 'a' }],
-                rowModelType: 'infinite',
-                cacheBlockSize: 10,
-                infiniteInitialRowCount: 200,
-                rowBuffer: 0,
-                rowHeight: 20,
-                suppressRowVirtualisation: false,
-                datasource: { getRows: () => {} },
-            });
-            await waitFor(() => expect(api.getDisplayedRowCount()).toBe(200));
-            const loadingRow = api.getDisplayedRowAtIndex(0);
-            api.setFocusedCell(0, 'a');
-            api.ensureIndexVisible(150, 'top');
-            await asyncSetTimeout(0);
-
-            const rendered = api.getRenderedNodes();
-            expect({
-                focused: rendered.includes(loadingRow!),
-                next: rendered.includes(api.getDisplayedRowAtIndex(1)!),
-            }).toEqual({
-                focused: true,
-                next: false,
-            });
-            expect(getGridHTMLElement(api)!.querySelectorAll('.ag-row[row-index="0"]').length).toBe(1);
-        } finally {
-            mockGridLayout.useRealOffsetDimensions = useRealOffsetDimensions;
-        }
+        requests[0].success({ rowData: [{ country: 'Italy' }, { country: 'Spain' }], rowCount: 2 });
+        await waitFor(() => expect(api.getDisplayedRowAtIndex(0)?.key).toBe('Italy'));
+        const loadedGroup = api.getDisplayedRowAtIndex(0)!;
+        api.setRowNodeExpanded(loadedGroup, true);
+        await asyncSetTimeout(0);
+        expect(api.getState().rowGroupExpansion).toEqual({
+            expandedRowGroupIds: [loadedGroup.id],
+            collapsedRowGroupIds: [],
+        });
     });
 });

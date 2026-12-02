@@ -41,7 +41,7 @@ export class ServerSideSelectionService extends BaseSelectionService implements 
         this.selectionMode = _getRowSelectionMode(this.gos);
         const groupSelectsChildren = _getGroupSelectsDescendants(this.gos);
         const Strategy = !groupSelectsChildren ? DefaultStrategy : GroupSelectsChildrenStrategy;
-        this.selectionStrategy = this.createManagedBean(new Strategy(this.selectionCtx));
+        this.selectionStrategy = this.createManagedBean(new Strategy());
     }
 
     /** Runs before the rows are asked again, so a selection the new options discard is gone before they are. */
@@ -54,7 +54,7 @@ export class ServerSideSelectionService extends BaseSelectionService implements 
             const hadSelection = !oldStrategy.isEmpty();
             this.destroyBean(oldStrategy);
             const Strategy = groupSelectsChildren ? GroupSelectsChildrenStrategy : DefaultStrategy;
-            this.selectionStrategy = this.createManagedBean(new Strategy(this.selectionCtx));
+            this.selectionStrategy = this.createManagedBean(new Strategy());
 
             this.shotgunResetNodeSelectionState();
             if (hadSelection) {
@@ -184,6 +184,9 @@ export class ServerSideSelectionService extends BaseSelectionService implements 
         }
 
         const changedNodes = this.selectionStrategy.setNodesSelected(adjustedParams);
+        if (adjustedParams.nodes.length === 1 && adjustedParams.source === 'api') {
+            this.selectionCtx.setRoot(adjustedParams.nodes[0].primaryRow);
+        }
         this.shotgunResetNodeSelectionState(adjustedParams.source, adjustedParams.event);
         this.dispatchSelectionChanged(adjustedParams.source);
         return changedNodes;
