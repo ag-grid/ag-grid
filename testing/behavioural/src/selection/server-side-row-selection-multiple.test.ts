@@ -597,6 +597,29 @@ describe('Row Selection Grid Options', () => {
                 assertSelectedRowsByIndex([3], api);
             });
 
+            test('double-clicking the only selected row leaves it selected', async () => {
+                const [api, actions] = await createGridAndWait({
+                    columnDefs,
+                    rowModelType: 'serverSide',
+                    serverSideDatasource: {
+                        getRows(params) {
+                            return params.success({ rowData, rowCount: rowData.length });
+                        },
+                    },
+                    rowSelection: {
+                        mode: 'multiRow',
+                        enableClickSelection: true,
+                    },
+                });
+
+                actions.clickRowByIndex(3);
+                assertSelectedRowsByIndex([3], api);
+
+                actions.clickRowByIndex(3, { detail: 1 });
+                actions.clickRowByIndex(3, { detail: 2 });
+                assertSelectedRowsByIndex([3], api);
+            });
+
             test('clicking a selected row still reduces a wider selection to it', async () => {
                 const [api, actions] = await createGridAndWait({
                     columnDefs,
