@@ -429,6 +429,21 @@
         "colorPickerThumbBorderWidth": {},
         "colorPickerColorBorderRadius": {}
     },
+    "slider": {
+        "meta": {
+            "displayName": "Slider",
+            "description": "The slider widget used in [Integrated Charts](./integrated-charts/)"
+        },
+        "sliderTrackSize": {},
+        "sliderTrackBorderRadius": {},
+        "sliderTrackColor": {},
+        "sliderTrackActiveColor": {},
+        "sliderThumbSize": {},
+        "sliderThumbBackgroundColor": {},
+        "sliderThumbBorder": {},
+        "sliderThumbFocusBorder": {},
+        "sliderThumbFocusShadow": {}
+    },
     "selections": {
         "meta": {
             "displayName": "Selections",
@@ -501,7 +516,14 @@
             }
         },
         "chartMenuLabelColor": {},
-        "chartMenuPanelWidth": {}
+        "chartMenuPanelWidth": {},
+        "chartMenuPaletteDotColor": {},
+        "chartMenuPaletteDotHoverColor": {},
+        "chartMenuPaletteDotBorder": {},
+        "chartMenuThumbnailBackgroundColor": {},
+        "chartMenuThumbnailSelectedBackgroundColor": {},
+        "chartMenuThumbnailBorderColor": {},
+        "chartMenuThumbnailSelectedBorderColor": {}
     },
     "columnPanel": {
         "meta": {

@@ -99,6 +99,41 @@ export interface CoreParams extends SharedThemeParams {
     chartMenuPanelWidth: LengthValue;
 
     /**
+     * Color of the dots for the palettes not shown in the chart editing panel for integrated charts
+     */
+    chartMenuPaletteDotColor: ColorValue;
+
+    /**
+     * Color of a dot for a palette not shown in the chart editing panel for integrated charts, when hovered
+     */
+    chartMenuPaletteDotHoverColor: ColorValue;
+
+    /**
+     * Border of the palette dots in the chart editing panel for integrated charts
+     */
+    chartMenuPaletteDotBorder: BorderValue;
+
+    /**
+     * Background color of the chart type thumbnails in the chart editing panel for integrated charts
+     */
+    chartMenuThumbnailBackgroundColor: ColorValue;
+
+    /**
+     * Background color of the selected chart type thumbnail in the chart editing panel for integrated charts
+     */
+    chartMenuThumbnailSelectedBackgroundColor: ColorValue;
+
+    /**
+     * Border color of the chart type thumbnails in the chart editing panel for integrated charts
+     */
+    chartMenuThumbnailBorderColor: ColorValue;
+
+    /**
+     * Border color of the selected chart type thumbnail in the chart editing panel for integrated charts
+     */
+    chartMenuThumbnailSelectedBorderColor: ColorValue;
+
+    /**
      * Vertical borders between columns within the grid only, excluding headers.
      */
     columnBorder: BorderValue;
@@ -1081,6 +1116,13 @@ export const coreDefaults: Readonly<Omit<CoreParams, keyof SharedThemeParams>> =
     },
     chartMenuPanelWidth: 260,
     chartMenuLabelColor: foregroundMix(0.8),
+    chartMenuPaletteDotColor: foregroundMix(0.2),
+    chartMenuPaletteDotHoverColor: foregroundMix(0.35),
+    chartMenuPaletteDotBorder: false,
+    chartMenuThumbnailBackgroundColor: 'transparent',
+    chartMenuThumbnailSelectedBackgroundColor: { ref: 'chartMenuThumbnailBackgroundColor' },
+    chartMenuThumbnailBorderColor: { ref: 'borderColor' },
+    chartMenuThumbnailSelectedBorderColor: { ref: 'accentColor' },
     cellEditingBorder: {
         width: { ref: 'rangeSelectionBorderWidth' },
         color: accentColor,

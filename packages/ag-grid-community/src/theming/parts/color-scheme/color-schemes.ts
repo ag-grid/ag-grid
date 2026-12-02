@@ -168,6 +168,11 @@ const opalColorParams = () =>
         rowHoverColor: accentMix(0.08),
         selectedRowBackgroundColor: accentMix(0.16),
         toolbarTextColor: { ref: 'textColor' },
+        chartMenuPaletteDotColor: 'transparent',
+        chartMenuPaletteDotHoverColor: foregroundMix(0.2),
+        chartMenuThumbnailBackgroundColor: backgroundColor,
+        chartMenuThumbnailBorderColor: opalSeparatorColorPrimary,
+        sliderTrackColor: opalSeparatorColorPrimary,
     }) as const;
 
 const opalLightParams = () =>
