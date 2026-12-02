@@ -14,7 +14,7 @@ import type {
 } from 'ag-grid-community';
 import { AgAbstractLabel, AgInputNumberFieldSelector } from 'ag-grid-community';
 
-interface AgAngleSelectParams extends AgLabelParams {
+export interface AgAngleSelectParams extends AgLabelParams {
     value?: number;
     onValueChange?: (value: number) => void;
 }
@@ -125,9 +125,9 @@ export class AgAngleSelect extends AgAbstractLabel<
         });
     }
 
-    private updateNumberInput(): void {
+    private updateNumberInput(silent?: boolean): void {
         const normalizedValue = this.normalizeNegativeValue(this.getValue());
-        this.eAngleValue.setValue(normalizedValue.toString());
+        this.eAngleValue.setValue(normalizedValue.toString(), silent);
     }
 
     private positionChildCircle(radians: number) {
@@ -257,7 +257,9 @@ export class AgAngleSelect extends AgAbstractLabel<
             this.degrees = Math.floor(degrees);
             this.calculateCartesian();
             this.positionChildCircle(radiansValue);
-            if (!silent) {
+            if (silent) {
+                this.updateNumberInput(true);
+            } else {
                 this.dispatchLocalEvent({ type: 'fieldValueChanged' });
             }
         }

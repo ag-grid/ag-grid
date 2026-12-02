@@ -392,6 +392,9 @@ function migrateV37(model: ChartModel): ChartModel {
         delete parent[targetProp];
     });
 
+    // AG Charts replaced `autoRotate` and `autoRotateAngle` with `rotation`, where a list of angles auto-rotates.
+    model = jsonMutate('chartOptions.*.axes', model, migrateAxesAutoRotate);
+
     const { paired, overrides } = extractPaired(model.chartOptions, model.chartType);
     if (overrides === model.chartOptions) {
         return model;
@@ -403,9 +406,61 @@ function cleanup(model: ChartModel) {
     // Remove fixed width/height - this has never been supported via UI configuration.
     model = jsonDelete('chartOptions.*.width', model);
     model = jsonDelete('chartOptions.*.height', model);
-    model = jsonBackfill('chartOptions.*.axes.category.label.autoRotate', true, model);
 
     return model;
+}
+
+const AXIS_POSITIONS = ['top', 'bottom', 'left', 'right'];
+
+function migrateAxesAutoRotate(axes: Record<string, any>): Record<string, any> {
+    const migrated: Record<string, any> = {};
+    for (const axisType of Object.keys(axes)) {
+        const axis = axes[axisType];
+        migrated[axisType] =
+            axis != null && typeof axis === 'object' ? migrateAxisAutoRotate(axis, axisType === 'category') : axis;
+    }
+    return migrated;
+}
+
+const DEFAULT_AUTO_ROTATE_ANGLE = 335;
+
+/** Position overrides inherit the auto-rotate options and `rotation` from the axis-wide label, so they migrate against its original values. */
+function migrateAxisAutoRotate(axis: Record<string, any>, autoRotateByDefault: boolean): Record<string, any> {
+    const label = axis.label;
+    const migrated = { ...axis };
+    if (label != null) {
+        migrated.label = migrateLabelAutoRotate(label, undefined, autoRotateByDefault, DEFAULT_AUTO_ROTATE_ANGLE);
+    }
+    const inheritedAutoRotate = label?.autoRotate ?? autoRotateByDefault;
+    const inheritedAngle = label?.autoRotateAngle ?? DEFAULT_AUTO_ROTATE_ANGLE;
+    for (const position of AXIS_POSITIONS) {
+        const positionLabel = axis[position]?.label;
+        if (positionLabel == null) {
+            continue;
+        }
+        migrated[position] = {
+            ...axis[position],
+            label: migrateLabelAutoRotate(positionLabel, label?.rotation, inheritedAutoRotate, inheritedAngle),
+        };
+    }
+    return migrated;
+}
+
+function migrateLabelAutoRotate(
+    label: any,
+    inheritedRotation: unknown,
+    inheritedAutoRotate: boolean,
+    inheritedAngle: number
+): any {
+    if (!('autoRotate' in label) && !('autoRotateAngle' in label)) {
+        return label;
+    }
+    const { autoRotate = inheritedAutoRotate, autoRotateAngle = inheritedAngle, ...migrated } = label;
+    // A fixed rotation always took precedence over auto-rotation.
+    if (migrated.rotation != null || inheritedRotation != null) {
+        return migrated;
+    }
+    return { ...migrated, rotation: autoRotate ? [0, autoRotateAngle] : 0 };
 }
 
 /** @knipIgnore Used in tests */
