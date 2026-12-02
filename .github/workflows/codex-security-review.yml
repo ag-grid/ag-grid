@@ -67,16 +67,6 @@ jobs:
               with:
                   node-version-file: '.nvmrc'
 
-            - name: Mint findings repo token
-              id: findings-token
-              uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
-              with:
-                  app-id: ${{ secrets.SECURITY_AUTOFIX_APP_ID }}
-                  private-key: ${{ secrets.SECURITY_AUTOFIX_PRIVATE_KEY }}
-                  owner: ag-grid
-                  repositories: security-findings
-                  permission-issues: write
-
             - name: Claude security review
               uses: ./external/ag-shared/github/actions/claude-security-review
               with:
@@ -85,7 +75,8 @@ jobs:
                   shard: ${{ inputs.shard }}
                   review-mode: ${{ inputs.review_mode || 'auto' }}
                   findings-repo: ag-grid/security-findings
-                  findings-token: ${{ steps.findings-token.outputs.token }}
+                  findings-app-id: ${{ secrets.SECURITY_AUTOFIX_APP_ID }}
+                  findings-app-private-key: ${{ secrets.SECURITY_AUTOFIX_PRIVATE_KEY }}
                   min-severity: ${{ inputs.min_severity || 'medium' }}
                   slack-bot-oauth-token: ${{ secrets.SLACK_BOT_OAUTH_TOKEN }}
                   slack-channel: ${{ env.SLACK_CHANNEL }}

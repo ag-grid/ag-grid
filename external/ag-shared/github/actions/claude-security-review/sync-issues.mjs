@@ -1,6 +1,6 @@
 // Brings the findings repo's issues in line with this run's reviews.
 //
-//   1. New finding (at or above MIN_SEVERITY) with no issue for its fingerprint: open an issue.
+//   1. New finding (at or above TRACK_SEVERITY) with no issue for its fingerprint: open an issue.
 //   2. Finding whose issue is open: keep it open, and update its severity label if that changed.
 //   3. Finding whose issue was closed: reopen it as a regression.
 //   4. Finding whose issue is labelled "wont do", open or closed: ignore it, now and in every later run.
@@ -36,7 +36,13 @@ const {
     OUT_DIR,
     RUN_URL,
 } = process.env;
-const MIN_SEVERITY = process.env.MIN_SEVERITY || 'medium';
+// Not the Slack threshold: tracking must not depend on how one run was reported, or a run with a
+// higher threshold would become the base of the next changed-files review with findings untracked
+const TRACK_SEVERITY = process.env.TRACK_SEVERITY || 'medium';
+if (!SEVERITIES.includes(TRACK_SEVERITY)) {
+    console.log(`::error::Unknown track-severity [${TRACK_SEVERITY}] - expected one of ${SEVERITIES.join(', ')}`);
+    process.exit(1);
+}
 const repoName = GITHUB_REPOSITORY.split('/')[1];
 const canClose = Boolean(DEFAULT_BRANCH) && GITHUB_REF_NAME === DEFAULT_BRANCH;
 const shortSha = (GITHUB_SHA ?? '').slice(0, 10);
@@ -177,7 +183,7 @@ for (const name of completed) {
     const review = reviewsByName.get(name);
     const result = readJson(`${name}.json`, { findings: [] });
     for (const raw of result.findings ?? []) {
-        if (SEVERITIES.indexOf(raw.severity) > SEVERITIES.indexOf(MIN_SEVERITY)) {
+        if (SEVERITIES.indexOf(raw.severity) > SEVERITIES.indexOf(TRACK_SEVERITY)) {
             continue;
         }
         const f = { ...raw, file: normaliseFile(raw.file), shard: review?.shard ?? name };

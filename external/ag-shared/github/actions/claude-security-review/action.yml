@@ -19,8 +19,8 @@ description: Run a Claude security review over selected source directories, trac
 #    or if the sync fails, every finding is posted instead so none is lost.
 # 8. CLEANUP: Remove the findings, prompts and Claude session files from the runner
 #
-# The findings repo should be private: issues are undisclosed vulnerabilities. Its token needs Issues
-# read and write there. Labelling an issue "wont do" stops reviews reporting that finding again.
+# The findings repo should be private: issues are undisclosed vulnerabilities. The action mints its
+# own tokens for it from a GitHub App with Issues read and write there (findings-app-id). Labelling an issue "wont do" stops reviews reporting that finding again.
 #
 # Log hygiene: consumer repos may be public, so their workflow logs, job summaries, artifacts and
 # caches are public too. Nothing from Claude is printed or uploaded: stdout and stderr go to files
@@ -73,7 +73,7 @@ inputs:
         required: false
         default: 'auto'
     run-name:
-        description: "The workflow's run-name for scheduled runs. Manual runs must be named \"<run-name> (<mode>)\", or \"<run-name> (<mode> <shard>)\" for one shard, so review-mode changed can tell which earlier runs were complete (see resolve-base.sh)."
+        description: 'The workflow''s run-name for scheduled runs. Manual runs must be named "<run-name> (<mode>)", or "<run-name> (<mode> <shard>)" for one shard, so review-mode changed can tell which earlier runs were complete (see resolve-base.sh).'
         required: false
         default: 'Security Review'
     github-token:
@@ -84,10 +84,18 @@ inputs:
         description: 'Private owner/name repo where findings are tracked as issues. Empty posts every finding to Slack instead.'
         required: false
         default: ''
-    findings-token:
-        description: 'Token with Issues read and write on findings-repo'
+    findings-app-id:
+        description: 'ID of a GitHub App installed on findings-repo with Issues read and write. The action mints its own short-lived tokens, a fresh one just before updating the issues: an installation token lasts an hour and a full review takes longer.'
         required: false
         default: ''
+    findings-app-private-key:
+        description: 'Private key of the findings-app-id GitHub App'
+        required: false
+        default: ''
+    track-severity:
+        description: 'Lowest severity tracked as an issue (low | medium | high | critical). Fixed per repo, separate from min-severity, so a run with a higher Slack threshold still tracks every finding and can serve as the base for later changed-files reviews.'
+        required: false
+        default: 'medium'
     chunk-max-files:
         description: 'Most files in one review session. Larger shards are split into several reviews.'
         required: false
@@ -109,11 +117,11 @@ inputs:
         required: false
         default: '300'
     claude-code-version:
-        description: 'Version of the @anthropic-ai/claude-code npm package to install'
+        description: 'Exact version of the @anthropic-ai/claude-code npm package to install. Pinned because the job holds the API key, the Slack token and the findings repo token; update it deliberately.'
         required: false
-        default: 'latest'
+        default: '2.1.334'
     min-severity:
-        description: 'Lowest severity to report (low | medium | high | critical)'
+        description: 'Lowest severity posted to Slack (low | medium | high | critical). With a findings repo, issues are tracked at track-severity whatever this is.'
         required: false
         default: 'medium'
     slack-bot-oauth-token:
@@ -133,12 +141,14 @@ runs:
     using: composite
     steps:
         - name: Check Authentication
+          id: auth
           shell: bash
           env:
               ANTHROPIC_API_KEY: ${{ inputs.anthropic-api-key }}
               SLACK_BOT_OAUTH_TOKEN: ${{ inputs.slack-bot-oauth-token }}
               FINDINGS_REPO: ${{ inputs.findings-repo }}
-              FINDINGS_TOKEN: ${{ inputs.findings-token }}
+              FINDINGS_APP_ID: ${{ inputs.findings-app-id }}
+              FINDINGS_APP_PRIVATE_KEY: ${{ inputs.findings-app-private-key }}
           run: |
               # This only runs where the secret should exist, so a missing key is always a fault
               if [ -z "${ANTHROPIC_API_KEY:-}" ]; then
@@ -150,10 +160,17 @@ runs:
                 echo "::error::No Slack token configured (set SLACK_BOT_OAUTH_TOKEN secret) - the findings would have nowhere to go"
                 exit 1
               fi
-              if [ -n "${FINDINGS_REPO}" ] && [ -z "${FINDINGS_TOKEN:-}" ]; then
-                echo "::error::findings-repo is set but findings-token is empty"
+              if [ -n "${FINDINGS_REPO}" ] && { [ -z "${FINDINGS_APP_ID:-}" ] || [ -z "${FINDINGS_APP_PRIVATE_KEY:-}" ]; }; then
+                echo "::error::findings-repo is set but findings-app-id or findings-app-private-key is empty"
                 exit 1
               fi
+              if [ -n "${FINDINGS_REPO}" ] && ! [[ "${FINDINGS_REPO}" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
+                echo "::error::findings-repo must be owner/name"
+                exit 1
+              fi
+              # owner and name, for the token steps
+              echo "findings_owner=${FINDINGS_REPO%%/*}" >> "$GITHUB_OUTPUT"
+              echo "findings_name=${FINDINGS_REPO#*/}" >> "$GITHUB_OUTPUT"
 
         - name: Install Claude Code CLI
           shell: bash
@@ -171,12 +188,23 @@ runs:
               GH_TOKEN: ${{ inputs.github-token }}
           run: '"$GITHUB_ACTION_PATH/resolve-base.sh"'
 
+        - name: Mint Findings Repo Token for Loading
+          id: load-token
+          if: inputs.findings-repo != ''
+          uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+          with:
+              app-id: ${{ inputs.findings-app-id }}
+              private-key: ${{ inputs.findings-app-private-key }}
+              owner: ${{ steps.auth.outputs.findings_owner }}
+              repositories: ${{ steps.auth.outputs.findings_name }}
+              permission-issues: read
+
         - name: Load Known Issues
           if: inputs.findings-repo != ''
           shell: bash
           env:
               FINDINGS_REPO: ${{ inputs.findings-repo }}
-              FINDINGS_TOKEN: ${{ inputs.findings-token }}
+              FINDINGS_TOKEN: ${{ steps.load-token.outputs.token }}
               OUT_DIR: ${{ runner.temp }}/claude-security-review
           run: |
               mkdir -p "$OUT_DIR"
@@ -206,6 +234,19 @@ runs:
               RATE_LIMIT_RETRIES: ${{ inputs.rate-limit-retries }}
           run: '"$GITHUB_ACTION_PATH/run-shards.sh"'
 
+        # A fresh token: the reviews can take longer than the hour an installation token lasts
+        - name: Mint Findings Repo Token for Updating
+          id: sync-token
+          if: ${{ !cancelled() && inputs.findings-repo != '' && steps.review.outcome != 'skipped' && steps.review.outcome != '' }}
+          continue-on-error: true
+          uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+          with:
+              app-id: ${{ inputs.findings-app-id }}
+              private-key: ${{ inputs.findings-app-private-key }}
+              owner: ${{ steps.auth.outputs.findings_owner }}
+              repositories: ${{ steps.auth.outputs.findings_name }}
+              permission-issues: write
+
         - name: Update Findings Repo
           id: sync
           # Only after the reviews ran: an earlier failure has nothing to sync, and must not close issues
@@ -214,8 +255,8 @@ runs:
           shell: bash
           env:
               FINDINGS_REPO: ${{ inputs.findings-repo }}
-              FINDINGS_TOKEN: ${{ inputs.findings-token }}
-              MIN_SEVERITY: ${{ inputs.min-severity }}
+              FINDINGS_TOKEN: ${{ steps.sync-token.outputs.token }}
+              TRACK_SEVERITY: ${{ inputs.track-severity }}
               DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
               OUT_DIR: ${{ runner.temp }}/claude-security-review
               RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

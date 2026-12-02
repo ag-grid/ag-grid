@@ -11,7 +11,7 @@
 ##   <review>.json  the findings, matching findings.schema.json (only when the review succeeds)
 ##   status.jsonl   one {"shard", "status", "paths"} line per review, where "shard" is the review
 ##                  name and "paths" its files
-##                  (status: ok | failed | timeout | invalid-output | out-of-time)
+##                  (status: ok | failed | timeout | invalid-output | incomplete | out-of-time)
 ##
 ## Each review is Claude Code in headless mode (`claude -p`) with only the Read, Grep and Glob
 ## tools: no shell, no edits, no network. `--bare` skips the repo's CLAUDE.md, hooks, plugins and
@@ -320,7 +320,15 @@ review_part() {
         # Counts and cost are numbers, safe to print, and show how much of its scope the review read
         files_read=$(jq -r --argjson scope "$files_json" 'select(.type == "assistant") | .message.content[]? | select(.type == "tool_use" and .name == "Read") | .input.file_path | sub("^\\./"; "") | select(. as $f | $scope | any(. as $s | $f == $s or ($f | endswith("/" + $s))))' "$stream_file" 2> /dev/null | sort -u | wc -l | tr -d ' ')
         echo "Review [$name] completed in ${duration}m: read ${files_read} of ${file_count} files, $(jq -r '"\(.num_turns // "?") turns, $\(.total_cost_usd // 0 | . * 100 | round / 100)"' "$result_file")"
-        record_status "$name" ok "$files_json"
+        # A review that skipped files must not count as complete: the run would become the base of
+        # the next changed-files review, and the unread files would not be reviewed again until they change
+        if [ "$files_read" -lt "$file_count" ]
+        then
+            echo "::error::Review [$name] read only ${files_read} of ${file_count} files - treating it as incomplete"
+            record_status "$name" incomplete "$files_json"
+        else
+            record_status "$name" ok "$files_json"
+        fi
     fi
 }
 

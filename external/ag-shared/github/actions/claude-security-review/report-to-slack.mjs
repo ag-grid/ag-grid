@@ -130,12 +130,15 @@ const countsOf = (list) =>
 
 // Tracked: the findings repo was updated, so only what changed there is news
 const changes = FINDINGS_REPO && SYNC_OUTCOME === 'success' ? readJson('changes.json') : undefined;
+const atOrAbove = (f) => SEVERITIES.indexOf(f.severity) <= SEVERITIES.indexOf(MIN_SEVERITY);
 const reportable = changes
     ? [
           ...changes.created.map((f) => ({ ...f, change: 'new' })),
           ...changes.reopened.map((f) => ({ ...f, change: 'reopened' })),
-      ].sort(bySeverity)
-    : findings.filter((f) => SEVERITIES.indexOf(f.severity) <= SEVERITIES.indexOf(MIN_SEVERITY)).sort(bySeverity);
+      ]
+          .filter(atOrAbove)
+          .sort(bySeverity)
+    : findings.filter(atOrAbove).sort(bySeverity);
 const closed = changes?.closed ?? [];
 
 const failed = statuses.filter((s) => s.status !== 'ok');
@@ -291,7 +294,10 @@ if (closed.length > 0) {
 if (unsent > 0) {
     try {
         await post(
-            `:x: ${unsent} of ${reportable.length} findings could not be posted. Re-run the review to get them back.`,
+            // With a findings repo the issues already exist, so a re-run would not post them again
+            changes
+                ? `:x: ${unsent} of ${reportable.length} findings could not be posted here. They are all in the findings repo: ${findingsRepoUrl}`
+                : `:x: ${unsent} of ${reportable.length} findings could not be posted. Re-run the review to get them back.`,
             threadTs
         );
     } catch (error) {
