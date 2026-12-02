@@ -268,6 +268,11 @@ export abstract class ProvidedFilter<
         }
     }
 
+    /** Removes the applied model, as the clear button on a read-only floating filter does. */
+    public onFloatingFilterCleared(): void {
+        this.params.onModelChange(null);
+    }
+
     protected onUiCleared(): void {
         this.onUiChanged(this.applyActive ? 'prevent' : 'immediately');
     }

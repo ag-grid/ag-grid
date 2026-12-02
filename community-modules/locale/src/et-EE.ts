@@ -889,13 +889,10 @@ export const AG_GRID_LOCALE_ET_EE = {
     ariaDropZoneColumnMenuInstruction: 'vajuta ALT+DOWN menüü avamiseks',
     ariaDropZoneColumnRemoveInstruction: 'vajuta DELETE eemaldamiseks',
     ariaDropZoneColumnInstructionSeparator: ', ',
-    // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
-    ariaDropZoneColumnComponentAggFuncSeparator: ' veeru ',
     ariaDropZoneColumnComponentSortAscending: 'kasvavalt',
     ariaDropZoneColumnComponentSortDescending: 'kahanevalt',
     ariaDropZoneColumnComponentSortAbsoluteAscending: 'absoluutväärtuse järgi kasvavalt',
     ariaDropZoneColumnComponentSortAbsoluteDescending: 'absoluutväärtuse järgi kahanevalt',
-    ariaDropZoneColumnAggFunc: '${aggFunc}, veerg ${column}',
     ariaDropZoneColumnSorted: '${column}, ${sort}',
 
     ariaLabelDialog: 'Dialoog',

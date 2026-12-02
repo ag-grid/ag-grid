@@ -2040,7 +2040,7 @@ describe('Column filter — the date summary for an option the grid does not def
         expect(warnSpy.mock.calls.flat().join(' ')).toContain('warning #76');
         await new FilterDom(api, 'a valueless condition the grid does not define', { colId: 'date' }).checkFilterDom(`
             FLOATING FILTER date
-            input: "soundsLike" ⊘
+            input: "soundsLike" [read-only]
             active: true
             model:
               filterType: "date"
@@ -2071,7 +2071,7 @@ describe('Column filter — the date summary for an option the grid does not def
 
         await new FilterDom(api, 'a zero-input custom option', { colId: 'date' }).checkFilterDom(`
             FLOATING FILTER date
-            input: "Is weekend" ⊘
+            input: "Is weekend" [read-only]
             active: true
             model:
               filterType: "date"
@@ -2101,7 +2101,7 @@ describe('Column filter — the date summary for an option the grid does not def
 
         await new FilterDom(api, 'a zero-input custom option with a blank name', { colId: 'date' }).checkFilterDom(`
             FLOATING FILTER date
-            input: "isWeekend" ⊘
+            input: "isWeekend" [read-only]
             active: true
             model:
               filterType: "date"

@@ -11,6 +11,8 @@ import type {
     IRowComp,
     PinnedCellGroupWidths,
     RowCtrl,
+    RowOverlay,
+    RowOverlays,
     RowStyle,
     UserCompDetails,
 } from 'ag-grid-community';
@@ -46,6 +48,7 @@ const RowComp = ({ rowCtrl }: { rowCtrl: RowCtrl }) => {
         new CellLane(rowCtrl.getInitialCellCtrls(1)),
         new CellLane(rowCtrl.getInitialCellCtrls(2)),
     ]);
+    const [overlays, setOverlays] = useState<RowOverlays>(null);
     const [fullWidthCompDetails, setFullWidthCompDetails] = useState<UserCompDetails>();
     const [embeddedFullWidthCompDetails, setEmbeddedFullWidthCompDetails] =
         useState<HorizontalSectionMap<UserCompDetails>>();
@@ -175,6 +178,7 @@ const RowComp = ({ rowCtrl }: { rowCtrl: RowCtrl }) => {
             getPinnedLeftRowElement: () => ePinnedLeftCells.current ?? undefined,
             getScrollingRowElement: () => eScrollingCells.current ?? undefined,
             getPinnedRightRowElement: () => ePinnedRightCells.current ?? undefined,
+            setOverlays,
             refreshPinnedSections: () => {
                 const widths = rowCtrl.getMappedPinnedCellGroupWidths();
                 const eCenter = eScrollingCells.current;
@@ -385,7 +389,12 @@ const RowComp = ({ rowCtrl }: { rowCtrl: RowCtrl }) => {
     const showFullWidthFramework = isFullWidth && fullWidthCompDetails?.componentFromFramework;
     const showCells = !isFullWidth;
     const Lane = enableUses ? CellsLane : CellsLaneLegacy;
-    const showLane = (cellLane: CellLane) => <Lane cellLane={cellLane} printLayout={rowCtrl.printLayout} />;
+    const showLane = (lane: number) => (
+        <>
+            <Lane cellLane={lanes[lane]} printLayout={rowCtrl.printLayout} />
+            {overlays?.[lane]?.map(showOverlay)}
+        </>
+    );
 
     const { leftWidth, centerWidth, rightWidth, renderLeft, renderRight } = rowCtrl.getMappedPinnedCellGroupWidths();
 
@@ -469,7 +478,7 @@ const RowComp = ({ rowCtrl }: { rowCtrl: RowCtrl }) => {
                         'ag-grid-pinned-left-cells',
                         ePinnedLeftCells,
                         leftWidth,
-                        showCells ? showLane(lanes[0]) : showEmbeddedFrameworkSection('left'),
+                        showCells ? showLane(0) : showEmbeddedFrameworkSection('left'),
                         true,
                         renderLeft
                     )}
@@ -477,13 +486,13 @@ const RowComp = ({ rowCtrl }: { rowCtrl: RowCtrl }) => {
                         'ag-grid-scrolling-cells',
                         eScrollingCells,
                         centerWidth,
-                        showCells ? showLane(lanes[1]) : showEmbeddedFrameworkSection('center')
+                        showCells ? showLane(1) : showEmbeddedFrameworkSection('center')
                     )}
                     {renderCellSection(
                         'ag-grid-pinned-right-cells',
                         ePinnedRightCells,
                         rightWidth,
-                        showCells ? showLane(lanes[2]) : showEmbeddedFrameworkSection('right'),
+                        showCells ? showLane(2) : showEmbeddedFrameworkSection('right'),
                         true,
                         renderRight
                     )}
@@ -560,6 +569,10 @@ class CellLane {
 }
 
 const NOOP = () => {};
+
+const showOverlay = (overlay: RowOverlay, i: number) => (
+    <div key={i} className={overlay.className} style={{ insetInlineStart: overlay.start, width: overlay.width }} />
+);
 
 interface CellsLaneProps {
     cellLane: CellLane;

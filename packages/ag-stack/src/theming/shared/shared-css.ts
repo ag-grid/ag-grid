@@ -187,6 +187,9 @@ export interface SharedThemeParams {
      */
     listItemHeight: LengthValue;
 
+    /** Focus ring for the keyboard-focused item in select dropdowns, Set Filter and Columns Tool Panel lists. */
+    listItemFocusShadow: ShadowValue;
+
     /**
      * Background color for menus e.g. column menu and right-click context menu
      */
@@ -445,6 +448,7 @@ export const sharedDefaults: Readonly<SharedThemeParams> = {
     listItemHeight: {
         calc: 'max(iconSize, dataFontSize) + widgetVerticalSpacing',
     },
+    listItemFocusShadow: { ref: 'focusShadow' },
     dragAndDropImageBackgroundColor: backgroundColor,
     dragAndDropImageBorder: true,
     dragAndDropImageNotAllowedBorder: {

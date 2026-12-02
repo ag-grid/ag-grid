@@ -71,8 +71,12 @@ This does not reproduce the exact previous appearance. Focus and built-in contro
 ### Filtering
 
 - Restoring column filters, the Advanced Filter or a toolbar-managed Quick Filter from `initialState` now fires `filterChanged` with `source: 'gridInitializing'`, instead of `'columnFilter'`, `'advancedFilter'` or `'quickFilter'`. Restoring with `api.setState()` still reports `'api'`. See [Grid State](./grid-state/).
+- Opening a Text, Number or Date Filter focuses the filter option dropdown before the value input. Press {% kbd "⇥ Tab" /%} to enter a value. If the dropdown is hidden or disabled, focus moves to the first available control. Set Filter and custom filter initial focus is unchanged.
 - With `caseSensitive: true`, the Set Filter Mini Filter search now ignores case. Values that differ only by case are still filtered separately, and listed separately except in a Tree List. Set `miniFilterCaseSensitive: true` to restore the case-sensitive search. See [Enabling Case-Sensitive Searches](./filter-set-mini-filter/#enabling-case-sensitive-searches).
 - Typing in the Advanced Filter Builder dropdowns now moves to the first value that starts with the typed text, instead of the closest fuzzy match.
+- The floating filter inputs of the Set Filter, of simple filters the floating filter can't edit (for example with two conditions), of filters with `readOnly: true` and of custom filters that implement `getModelAsString()` are now read-only instead of disabled. They can be focused, so the floating filter row has more {% kbd "⇥ Tab" /%} stops, and when a filter is applied they show a clear button, except for `readOnly: true` filters. See [Read-Only Floating Filters](./floating-filters/#read-only-floating-filters).
+- Clicking one of these read-only inputs now opens the filter popup instead of doing nothing, as clicking the Set Filter's input already did.
+- These read-only inputs no longer use the disabled input colours. If you styled them with the disabled input theme parameters (for example `inputDisabledTextColor`), use `inputReadOnlyTextColor`, `inputReadOnlyBackgroundColor` and `inputReadOnlyBorder` instead. With Legacy Themes, use `--ag-input-read-only-text-color`, `--ag-input-read-only-background-color` and `--ag-input-read-only-border-color`.
 
 ### Column Headers
 
@@ -86,6 +90,8 @@ This does not reproduce the exact previous appearance. Focus and built-in contro
 
 ### Keyboard Interaction
 
+- Dropdowns distinguish the selected value, keyboard-focused option and hovered option. Moving the pointer no longer moves keyboard focus; arrow keys continue from the keyboard-focused option. Only committed selections are marked with `aria-selected`. The selected background stays visible while focus moves.
+- The focus ring in select and rich select dropdowns, Set Filter lists and Columns Tool Panel lists uses the new `listItemFocusShadow` theme parameter (`--ag-list-item-focus-shadow` for legacy themes). Quartz and Material use a 2px ring; Alpine and Balham inherit `focusShadow`. See [Styling Widgets](./theming-widgets/).
 - {% kbd "␣ Space" /%} now selects, toggles and expands when released rather than when pressed, as native checkboxes and buttons do, so holding it no longer repeats the action. Tests that simulate {% kbd "␣ Space" /%} with only a `keydown` event must also dispatch `keyup`.
 
 ### Validation
@@ -103,6 +109,11 @@ This does not reproduce the exact previous appearance. Focus and built-in contro
 - The row border is now drawn on `.ag-row`, not on the `.ag-grid-pinned-left-cells`, `.ag-grid-scrolling-cells` and `.ag-grid-pinned-right-cells` elements inside it. Move any CSS that changes or removes row borders on those elements to `.ag-row`. A `border-bottom` set on `.ag-row`, for example through `rowStyle`, now replaces the theme's row border instead of adding a second border.
 - `.ag-grid-scrolling-cells` now grows to fill the width between the pinned columns, so it can be wider than its columns.
 
+### Cell Styling
+
+- Cells no longer have a transparent 1px border. The focused cell border, cell selection borders and the fill handle preview are drawn over the cells, so they never move the cell content. A border that your CSS adds to `.ag-cell` now takes up space inside the cell. In legacy themes, `--ag-cell-horizontal-border` now defaults to `none`, so cells no longer have a transparent 1px border between columns.
+- The `.ag-cell-range-top`, `.ag-cell-range-right`, `.ag-cell-range-bottom`, `.ag-cell-range-left` and `.ag-selection-fill-*` CSS classes are removed. Use the `rangeSelectionBorderColor`, `rangeSelectionBorderStyle` and `rangeSelectionBorderWidth` [theme parameters](./theming-selections/#cell-selections) to style cell selection borders.
+
 ### Column Drop Zones
 
 - The `defaultItems` passed to `getColumnDropZoneMenuItems` now include sort, Move to and Remove Field items as well as the move items, so apps that return `defaultItems` as they are get the new items. To restore the previous menu, filter `defaultItems` to the `moveUp`, `moveDown`, `moveLeft`, `moveRight` and `separator` tokens. See [Drop Zone Menus](./tool-panel-columns-customising/#drop-zone-menus).
@@ -112,6 +123,7 @@ This does not reproduce the exact previous appearance. Focus and built-in contro
 - The remove (X) button is removed from drop zone pills. To remove a column, use the pill menu's **Remove Field** item or press {% kbd "Delete" /%} on the focused pill. `.ag-column-drop-cell-button` no longer appears in drop zones, but is still used by integrated chart pills, as is `agTestIdFor.columnDropCellCancelButton`.
 - Each drop zone pill now shows a menu button, using the same icon as the column header menu button (`menuAlt`, or `menu` when `columnMenu: 'legacy'`), with the tooltip "Open column menu". Clicking it opens the pill menu, as does {% kbd "⌥ Alt" /%}+{% kbd "↓" /%} on a focused pill. It never sorts. The button is shown even when `getColumnDropZoneMenuItems` returns `[]`, in which case it opens nothing. Use `agTestIdFor.columnDropCellMenuButton(source, area, label)` to find it, and `.ag-column-drop-cell-menu-button` to style it. See [Drop Zone Menus](./tool-panel-columns-customising/#drop-zone-menus).
 - Screen readers now announce what a pill supports, such as "Press ENTER to sort, press ALT+DOWN to open menu, press DELETE to remove", using the new locale keys `ariaDropZoneColumnSortInstruction`, `ariaDropZoneColumnMenuInstruction`, `ariaDropZoneColumnRemoveInstruction` and `ariaDropZoneColumnInstructionSeparator`. Custom `ariaDropZoneColumnValueItemDescription`, `ariaDropZoneColumnGroupItemDescription` and `ariaDropZoneColumnComponentDescription` text is no longer used by drop zone pills (integrated chart pills still use `ariaDropZoneColumnComponentDescription`). Column Labels pills now announce their sort direction.
+- A Values pill's accessible name is now its visible text, such as "sum(Gold)", where screen readers previously announced "sum of Gold". Custom `ariaDropZoneColumnComponentAggFuncSeparator` text is no longer used, and the key is removed from the provided locales. To change how the aggregation function and column name are combined, set the `aggFuncColumnName` locale key, which changes the pill's visible text and accessible name as well as aggregated column header names.
 
 ### Server-Side Row Model
 

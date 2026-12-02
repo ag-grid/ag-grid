@@ -888,13 +888,10 @@ export const AG_GRID_LOCALE_TH_TH = {
     ariaDropZoneColumnMenuInstruction: 'กด ALT+DOWN เพื่อเปิดเมนู',
     ariaDropZoneColumnRemoveInstruction: 'กด DELETE เพื่อลบ',
     ariaDropZoneColumnInstructionSeparator: ', ',
-    // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
-    ariaDropZoneColumnComponentAggFuncSeparator: ' ของ ',
     ariaDropZoneColumnComponentSortAscending: 'จากน้อยไปมาก',
     ariaDropZoneColumnComponentSortDescending: 'จากมากไปน้อย',
     ariaDropZoneColumnComponentSortAbsoluteAscending: 'ค่าสัมบูรณ์จากน้อยไปมาก',
     ariaDropZoneColumnComponentSortAbsoluteDescending: 'ค่าสัมบูรณ์จากมากไปน้อย',
-    ariaDropZoneColumnAggFunc: '${aggFunc} ของ ${column}',
     ariaDropZoneColumnSorted: '${column}, ${sort}',
 
     ariaLabelDialog: 'กล่องโต้ตอบ',

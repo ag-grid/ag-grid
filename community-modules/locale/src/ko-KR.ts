@@ -874,13 +874,10 @@ export const AG_GRID_LOCALE_KO_KR = {
     ariaDropZoneColumnRemoveInstruction: '제거하려면 DELETE를 누르세요',
     ariaDropZoneColumnInstructionSeparator: ', ',
 
-    // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
-    ariaDropZoneColumnComponentAggFuncSeparator: ' 의 ',
     ariaDropZoneColumnComponentSortAscending: '오름차순',
     ariaDropZoneColumnComponentSortDescending: '내림차순',
     ariaDropZoneColumnComponentSortAbsoluteAscending: '절대 오름차순',
     ariaDropZoneColumnComponentSortAbsoluteDescending: '절대 내림차순',
-    ariaDropZoneColumnAggFunc: '${column}의 ${aggFunc}',
     ariaDropZoneColumnSorted: '${column}, ${sort}',
     ariaLabelDialog: '대화상자',
     ariaLabelClose: '닫기',

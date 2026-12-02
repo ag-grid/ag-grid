@@ -77,11 +77,16 @@ export class AgListItem<
     public setHighlighted(highlighted: boolean) {
         const eGui = this.getGui();
         eGui.classList.toggle(ACTIVE_CLASS, highlighted);
-        _setAriaSelected(eGui, highlighted);
         this.dispatchLocalEvent<HighlightTooltipEvent>({
             type: 'itemHighlighted',
             highlighted,
         });
+    }
+
+    public setSelected(selected: boolean): void {
+        const eGui = this.getGui();
+        eGui.classList.toggle('ag-selected-item', selected);
+        _setAriaSelected(eGui, selected);
     }
 
     public getId(): string {
@@ -142,11 +147,6 @@ export class AgListItem<
         if (!parentComponent) {
             return;
         }
-
-        // Not `mouseover`: that also fires when the list opens or scrolls under a still pointer.
-        this.addGuiEventListener('mousemove', (e: MouseEvent) => {
-            parentComponent.onItemMouseMove(this, e);
-        });
 
         this.addGuiEventListener('mousedown', (e: MouseEvent) => {
             e.preventDefault();

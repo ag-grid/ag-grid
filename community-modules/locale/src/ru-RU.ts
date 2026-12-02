@@ -891,13 +891,10 @@ export const AG_GRID_LOCALE_RU_RU = {
     ariaDropZoneColumnMenuInstruction: 'нажмите ALT+DOWN, чтобы открыть меню',
     ariaDropZoneColumnRemoveInstruction: 'нажмите DELETE, чтобы удалить',
     ariaDropZoneColumnInstructionSeparator: ', ',
-    // used for aggregate drop zone, format: {aggregation}{ariaDropZoneColumnComponentAggFuncSeparator}{column name}
-    ariaDropZoneColumnComponentAggFuncSeparator: ' от ',
     ariaDropZoneColumnComponentSortAscending: 'по возрастанию',
     ariaDropZoneColumnComponentSortDescending: 'по убыванию',
     ariaDropZoneColumnComponentSortAbsoluteAscending: 'по абсолютному возрастанию',
     ariaDropZoneColumnComponentSortAbsoluteDescending: 'по абсолютному убыванию',
-    ariaDropZoneColumnAggFunc: '${aggFunc} от ${column}',
     ariaDropZoneColumnSorted: '${column}, ${sort}',
 
     ariaLabelDialog: 'Диалог',

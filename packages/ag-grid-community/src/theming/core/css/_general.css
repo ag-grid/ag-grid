@@ -1,3 +1,29 @@
+/*
+    Body stacking order. Rows, their cell lanes and their cells are layered with these named levels. Each rule
+    that sets one names its level in a comment: keep this table in step when a level changes.
+
+    Within a lane. Every lane is a stacking context: the scrolling lane through its z-index, pinned lanes through
+    position: sticky.
+        auto  cells
+        1     row-spanned-cell        a cell spanning rows with colDef.rowSpan (inline, cellPositionFeature.ts)
+        1     cell-border-overlay     focus and editing ::before, above renderer/editor content
+        1     range-overlay           range selection edges (rangeSelection.css), after the cells in the DOM
+        2     editing-cell            .ag-cell-inline-editing (cell-editing.css)
+
+    Within a row container. By default every row is a stacking context through its transform, so the row levels
+    order whole rows and the lane levels order lanes within a row. With suppressRowTransform or enableCellSpan,
+    rows are positioned with top and are not stacking contexts, so all of these levels compete together, letting
+    the lanes of spanned cells sit between the lanes of the rows they span.
+        0     scrolling-lane          .ag-grid-scrolling-cells
+        1     spanned-scrolling-lane  .ag-spanning-container .ag-grid-scrolling-cells
+        1     editing-row             .ag-row-inline-editing
+        2     pinned-lane             .ag-grid-pinned-left-cells, .ag-grid-pinned-right-cells
+        2     grand-total-row         .ag-row-grand-total-border-* (aggregationModule.css)
+        3     spanned-pinned-lane     .ag-spanning-container .ag-grid-pinned-*-cells
+        3     grand-total-border      .ag-row-grand-total-border-*::before (aggregationModule.css)
+        4     dragging-row            .ag-row-dragging
+*/
+
 .ag-unselectable {
     user-select: none;
 }
@@ -305,7 +331,7 @@
     /* grow past the columns' width so row styles fill the viewport, pushing pinned-right to the edge */
     flex: 1 0 auto;
 
-    /* create a base stacking context for center cells so pinned lanes can always layer above. */
+    /* "scrolling-lane" level of the body stacking order, see the table at the top of theming/core/css/_general.css */
     z-index: 0;
 }
 
@@ -318,9 +344,8 @@
 .ag-grid-pinned-right-cells {
     position: sticky;
 
-    /* pinned lanes must paint above the scrolling lane across all row types. */
+    /* "pinned-lane" level of the body stacking order, see the table at the top of theming/core/css/_general.css */
     z-index: 2;
-    overflow: hidden;
     flex: 0 0 auto;
 }
 
@@ -347,7 +372,7 @@
 
 /* stylelint-disable-next-line selector-max-specificity -- Justification comment missing as this disable comment was added before we required justifications - if you know why this was added, document it here. */
 .ag-spanning-container .ag-grid-scrolling-cells {
-    /* centre spanned cells must paint above regular centre cells while remaining below pinned sections. */
+    /* "spanned-scrolling-lane" level of the body stacking order, see the table at the top of theming/core/css/_general.css */
     z-index: 1;
 }
 
@@ -355,9 +380,8 @@
 .ag-spanning-container .ag-grid-pinned-left-cells,
 /* stylelint-disable-next-line selector-max-specificity -- Justification comment missing as this disable comment was added before we required justifications - if you know why this was added, document it here. */
 .ag-spanning-container .ag-grid-pinned-right-cells {
-    /* pinned spanned cells must paint above both centre spans and regular pinned cells. */
+    /* "spanned-pinned-lane" level of the body stacking order, see the table at the top of theming/core/css/_general.css */
     z-index: 3;
-    overflow: visible;
 }
 
 .ag-row-position-absolute {
@@ -369,13 +393,12 @@
 }
 
 .ag-row-inline-editing {
-    /* inline row editors must float above standard rows. */
+    /* "editing-row" level of the body stacking order, see the table at the top of theming/core/css/_general.css */
     z-index: 1;
 }
 
 .ag-row-dragging {
-    /* dragged rows overlap their neighbours mid-animation, so they must sit above every cell lane:
-       centre 0, centre spans 1, pinned 2, pinned spans 3. */
+    /* "dragging-row" level of the body stacking order, see the table at the top of theming/core/css/_general.css */
     z-index: 4;
 }
 

@@ -115,10 +115,6 @@
     display: flex;
 }
 
-.ag-set-floating-filter-input :where(.ag-input-field-input)[disabled] {
-    pointer-events: none;
-}
-
 .ag-floating-filter-button-button {
     appearance: none;
     border: none;
@@ -197,7 +193,12 @@
 }
 
 .ag-filter-virtual-list-item:focus-visible {
-    box-shadow: inset var(--ag-focus-shadow);
+    box-shadow: inset var(--ag-list-item-focus-shadow);
+
+    @media (forced-colors: active) {
+        outline: 2px solid CanvasText;
+        outline-offset: -2px;
+    }
 }
 
 .ag-filter-apply-panel {

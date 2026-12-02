@@ -68,7 +68,7 @@ In this example it is important to note that:
 
 ## Example: Custom Filter And Read-Only Floating Filter
 
-If you want to provide a custom filter but don't want to provide an equivalent custom floating filter, you can implement `getModelAsString()` and you will get a read-only floating filter for free.
+If you want to provide a custom filter but don't want to provide an equivalent custom floating filter, you can implement `getModelAsString()` and you will get a read-only floating filter for free. Clicking its input opens your filter, the input can be focused with the keyboard, and when a filter is applied its clear button removes the column's filter model. See [Read-Only Floating Filters](./floating-filters/#read-only-floating-filters).
 
 This example uses the previous custom filter but implements `getModelAsString()`. Note how there are no custom floating filters and yet each column using `NumberFilter` (Gold, Silver, Bronze and Total) has a read-only floating filter that gets updated as you change the values from the main filter.
 
