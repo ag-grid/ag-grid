@@ -34,6 +34,7 @@ import type { ColumnEventType } from '../events';
 import type { GridOptionsService } from '../gridOptionsService';
 import { _isClientSideRowModel } from '../gridOptionsUtils';
 import type { IClientSideRowModel } from '../interfaces/iClientSideRowModel';
+import type { IRowNode } from '../interfaces/iRowNode';
 import { _mergedEqual } from '../utils/mergeDeep';
 import { _getValueUsingDotPath, _isProtoField } from '../utils/value';
 import type { LogService } from '../validation/logService';
@@ -676,10 +677,20 @@ export class DataTypeService extends BeanStub implements NamedBean {
         if (kept != null && objectComparators.get(kept) === formatValue) {
             return kept as SortComparatorFn; // in the map only as made below
         }
-        const comparator: SortComparatorFn = (a, b) => {
+        const formula = this.beans.formula;
+        // as with the default comparator, `NaN` and formula errors are equal to each other and sort
+        // after all other values
+        const isError = (column: AgColumn, value: any, node: IRowNode | undefined) =>
+            Number.isNaN(value) || !!formula?.isFormulaErrorValue(column, node ?? null, value);
+        const comparator: SortComparatorFn = (a, b, nodeA, nodeB) => {
             const column = colModel.getNonPivotColById(colId);
             if (!column?.colDef) {
                 return 0;
+            }
+            const errorA = isError(column, a, nodeA);
+            const errorB = isError(column, b, nodeB);
+            if (errorA || errorB) {
+                return errorA === errorB ? 0 : errorA ? 1 : -1;
             }
             const valA = a == null ? '' : formatValue({ column, node: null, value: a });
             const valB = b == null ? '' : formatValue({ column, node: null, value: b });
@@ -969,6 +980,23 @@ function doesColDefPropPreventInference(
     }
 }
 
+/**
+ * Values that are not big integers (such as `NaN` or formula errors) are equal to each other and sort after all
+ * big integers, as `NaN` does with the default comparator.
+ */
+function compareBigInts(bigA: bigint | null, bigB: bigint | null): number {
+    if (bigA == null) {
+        return bigB == null ? 0 : 1;
+    }
+    if (bigB == null) {
+        return -1;
+    }
+    if (bigA === bigB) {
+        return 0;
+    }
+    return bigA > bigB ? 1 : -1;
+}
+
 function getNoFindText(): null {
     return null;
 }
@@ -986,13 +1014,7 @@ function bigintComparator(valueA: any, valueB: any): number {
     }
     const bigA = _parseBigIntOrNull(valueA);
     const bigB = _parseBigIntOrNull(valueB);
-    if (bigA != null && bigB != null) {
-        if (bigA === bigB) {
-            return 0;
-        }
-        return bigA > bigB ? 1 : -1;
-    }
-    return 0;
+    return compareBigInts(bigA, bigB);
 }
 
 function bigintAbsoluteComparator(valueA: any, valueB: any): number {
@@ -1004,13 +1026,7 @@ function bigintAbsoluteComparator(valueA: any, valueB: any): number {
     }
     const bigA = toAbsoluteBigInt(valueA);
     const bigB = toAbsoluteBigInt(valueB);
-    if (bigA != null && bigB != null) {
-        if (bigA === bigB) {
-            return 0;
-        }
-        return bigA > bigB ? 1 : -1;
-    }
-    return 0;
+    return compareBigInts(bigA, bigB);
 }
 
 function toAbsoluteBigInt(value: any): bigint | null {

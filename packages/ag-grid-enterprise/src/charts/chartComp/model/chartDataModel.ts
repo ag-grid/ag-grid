@@ -719,6 +719,8 @@ export class ChartDataModel extends BeanStub {
                     leafComparator: undefined,
                     descending: false,
                     absolute: false,
+                    missingValues: 0,
+                    formulaErrors: false,
                     stringComparator: undefined,
                     coupledToGroup: false,
                 });

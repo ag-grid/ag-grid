@@ -60,22 +60,37 @@ export class RowNodeSorter extends BeanStub implements NamedBean {
             const column = sortOption.column as AgColumn;
             const descending = sortOption.descending;
             const coupledToGroup = sortOption.coupledToGroup;
-            const valueA = this.getValue(nodeA, column, coupledToGroup);
-            const valueB = this.getValue(nodeB, column, coupledToGroup);
+            let valueA = this.getValue(nodeA, column, coupledToGroup);
+            let valueB = this.getValue(nodeB, column, coupledToGroup);
+
+            const missingValues = sortOption.missingValues;
+            if (missingValues) {
+                // Placed the same way in both directions, so not reversed for descending.
+                const missingResult = compareMissingValues(valueA, valueB, missingValues);
+                if (missingResult !== undefined) {
+                    if (missingResult) {
+                        return missingResult;
+                    }
+                    continue;
+                }
+            }
 
             const comparator = sortOption.colComparator ?? (nodeA.group ? undefined : sortOption.leafComparator);
             let result: number;
             if (comparator) {
                 result = comparator(valueA, valueB, nodeA, nodeB, descending);
             } else {
-                const stringComparator = sortOption.stringComparator;
+                if (sortOption.formulaErrors) {
+                    valueA = this.formulaErrorToNaN(column, nodeA, valueA);
+                    valueB = this.formulaErrorToNaN(column, nodeB, valueB);
+                }
                 result = sortOption.absolute
                     ? _defaultComparator(
                           absoluteValueTransformer(valueA),
                           absoluteValueTransformer(valueB),
-                          stringComparator
+                          sortOption.stringComparator
                       )
-                    : _defaultComparator(valueA, valueB, stringComparator);
+                    : _defaultComparator(valueA, valueB, sortOption.stringComparator);
             }
 
             // user comparators can return NaN for unhandled undefined values; NaN is falsy → treated as equal.
@@ -85,6 +100,11 @@ export class RowNodeSorter extends BeanStub implements NamedBean {
         }
 
         return 0;
+    }
+
+    /** Formula error values (e.g. `#REF!`) sort like `NaN`: equal to each other, and after all other values. */
+    private formulaErrorToNaN(column: AgColumn, node: RowNode, value: any): any {
+        return this.formula?.isFormulaErrorValue(column, node, value) ? Number.NaN : value;
     }
 
     private getValue(node: RowNode, column: AgColumn, coupledToGroup: boolean): any {
@@ -139,6 +159,23 @@ const defaultGetLeaf = (row: RowNode): RowNode | undefined => {
         }
         childrenAfterGroup = node.childrenAfterGroup;
     }
+};
+
+/** `null`, `undefined`, or an aggregation result (e.g. an empty `avg`) whose number value is missing. */
+const isMissingValue = (value: any): boolean =>
+    value == null || (typeof value === 'object' && typeof value.toNumber === 'function' && value.toNumber() == null);
+
+/**
+ * Places missing values first (`missingValues` is `-1`) or last (`1`), whatever the sort direction. Missing values
+ * are equal to each other, so they keep their original order. Returns `undefined` when neither value is missing, so
+ * the values are compared as usual.
+ */
+const compareMissingValues = (valueA: any, valueB: any, missingValues: number): number | undefined => {
+    const missingB = isMissingValue(valueB);
+    if (isMissingValue(valueA)) {
+        return missingB ? 0 : missingValues;
+    }
+    return missingB ? -missingValues : undefined;
 };
 
 const absoluteValueTransformer = (value: any): number | bigint | null => {

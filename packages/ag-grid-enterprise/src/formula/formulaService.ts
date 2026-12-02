@@ -618,7 +618,12 @@ export class FormulaService extends BeanStub implements IFormulaService, NamedBe
     }
 
     public isFormulaErrorValue(column: AgColumn, node: RowNode | null, value: unknown): boolean {
-        if (!(column.allowFormula || column.isCalculatedCol) || typeof value !== 'string' || !node) {
+        if (
+            !(column.allowFormula || column.isCalculatedCol) ||
+            typeof value !== 'string' ||
+            value.charCodeAt(0) !== 35 || // every `FormulaErrorType` starts with `#`; skips the cache lookups when sorting
+            !node
+        ) {
             return false;
         }
         const cell = this.cachedResult.get(node)?.get(column);
