@@ -55,9 +55,10 @@ if (!SEVERITIES.includes(MIN_SEVERITY)) {
 }
 
 const escape = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+// Escaped first, then cut: escaping can lengthen the text past Slack's limit. A cut never splits an entity.
 const field = (text) => {
-    const value = String(text ?? '');
-    return escape(value.length > MAX_FIELD_LENGTH ? `${value.slice(0, MAX_FIELD_LENGTH)}…` : value);
+    const value = escape(String(text ?? ''));
+    return value.length > MAX_FIELD_LENGTH ? `${value.slice(0, MAX_FIELD_LENGTH).replace(/&[a-z]*$/, '')}…` : value;
 };
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 

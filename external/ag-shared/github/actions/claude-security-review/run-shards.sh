@@ -160,6 +160,16 @@ api_error_status() { jq -r '.api_error_status // empty | tostring' "$1" 2> /dev/
 
 # The tracked issues on a review's files (see load-known-issues.mjs), for the prompt's "Known issues"
 # section: open ones need a verdict, "wont do" ones must not be reported again
+# Numbers of the open known issues on a review's files: the review must return a verdict for each
+open_issue_numbers() {
+    if [ -s "$KNOWN_ISSUES_FILE" ]
+    then
+        jq -c --argjson files "$1" '[.[] | select(.state == "open" and (.wontDo | not) and (.file as $f | any($files[]; . == $f))) | .number]' "$KNOWN_ISSUES_FILE"
+    else
+        echo '[]'
+    fi
+}
+
 known_issues_section() {
     local list='def entry: "- #\(.number): \(.category) in `\(.file)`, `\(.symbol)`: \(.title)";
         [.[] | select(.file as $f | any($files[]; . == $f))]'
@@ -189,7 +199,7 @@ known_issues_section() {
 # Runs one review. Runs in the background, so it reports only through its status file.
 review_part() {
     local name=$1 review focus files_json file_count prompt_file output_file result_file stream_file log_file remaining shard_minutes start exit_code duration api_status subtype
-    local attempt=0 delay files_read
+    local attempt=0 delay files_read missing_verdicts
 
     review=$(jq -c --arg name "$name" '.reviews[] | select(.name == $name)' "$PLAN")
     focus=$(jq -r '.focus' <<< "$review")
@@ -328,9 +338,15 @@ review_part() {
         echo "Review [$name] completed in ${duration}m: read ${files_read} of ${file_count} files, $(jq -r '"\(.num_turns // "?") turns, $\(.total_cost_usd // 0 | . * 100 | round / 100)"' "$result_file")"
         # A review that skipped files must not count as complete: the run would become the base of
         # the next changed-files review, and the unread files would not be reviewed again until they change
+        # Likewise one without a verdict for each open issue it was given: that issue would go unjudged
+        missing_verdicts=$(jq --argjson expected "$(open_issue_numbers "$files_json")" '[.known_issues[]?.issue] as $got | $expected - $got | length' "$output_file")
         if [ "$files_read" -lt "$file_count" ]
         then
             echo "::error::Review [$name] read only ${files_read} of ${file_count} files - treating it as incomplete"
+            record_status "$name" incomplete "$files_json"
+        elif [ "$missing_verdicts" -gt 0 ]
+        then
+            echo "::error::Review [$name] gave no verdict for ${missing_verdicts} open known issues - treating it as incomplete"
             record_status "$name" incomplete "$files_json"
         else
             record_status "$name" ok "$files_json"

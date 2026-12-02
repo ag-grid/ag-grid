@@ -73,7 +73,7 @@ const toRepoPath = (file) => {
     return normaliseFile(root ? path.slice(root.length) : path);
 };
 // A repository path: no Markdown, HTML or backticks, and no way out of the checkout
-const isSafePath = (file) => /^[A-Za-z0-9_@+.\/-]+$/.test(file) && !file.split('/').includes('..');
+const isSafePath = (file) => /^[A-Za-z0-9_@+./-]+$/.test(file) && !file.split('/').includes('..');
 
 const plan = readJson('plan.json', { reviews: [] });
 const statuses = existsSync(join(OUT_DIR, 'status.jsonl'))
