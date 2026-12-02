@@ -207,7 +207,7 @@ export class CsrmExpansionService
         dispatch();
     }
 
-    private dispatchExpandedEvents() {
+    public dispatchExpandedEvents(): void {
         const { eventSvc, rowRenderer } = this.beans;
         const eventsToDispatch = this.events;
         const eventsLen = eventsToDispatch?.length;
@@ -224,6 +224,7 @@ export class CsrmExpansionService
 
         // ensure row model updates (e.g. footer creation) complete before refreshing cells
         this.dispatchStateUpdatedEvent();
+        (this.beans.rowModel as IClientSideRowModel).refreshAfterExpansion();
 
         // when using footers we need to refresh the group row, as the aggregation
         // values jump between group and footer, because the footer can be callback

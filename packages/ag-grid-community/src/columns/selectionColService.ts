@@ -66,6 +66,8 @@ export class SelectionColService extends BaseSingleColService implements NamedBe
             editable: false,
             suppressFillHandle: true,
             suppressAutoSize: true,
+            // sized statically, as its docs say
+            suppressSizeToFit: true,
             // overrides
             ...filteredSelColDef,
             // non-overridable properties

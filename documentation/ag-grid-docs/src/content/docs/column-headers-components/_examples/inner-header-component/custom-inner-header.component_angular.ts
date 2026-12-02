@@ -47,7 +47,9 @@ export class CustomInnerHeader implements IInnerHeaderAngularComp {
         this.displayName.set(params.displayName);
     }
 
-    refresh(params: IHeaderParams): boolean {
-        return false;
+    refresh(params: IHeaderParams & ICustomInnerHeaderParams): boolean {
+        this.icon.set(params.icon);
+        this.displayName.set(params.displayName);
+        return true;
     }
 }

@@ -64,6 +64,7 @@ export const FILES_PATH_MAP: Record<string, string | GlobConfig> = {
     // packages
     'ag-stack/dist/**': 'packages/ag-stack/dist/**/*.{cjs,mjs,js,map}',
     'ag-grid-community/styles/**': 'packages/ag-grid-community/styles/**/*.css',
+    'ag-grid-community/css/**': 'packages/ag-grid-community/css/**/*.{css,svg}',
     'ag-grid-community/dist/**': 'packages/ag-grid-community/dist/**/*.{cjs,mjs,js,map}',
     'ag-grid-enterprise/styles/**': 'packages/ag-grid-enterprise/styles/**/*.css',
     'ag-grid-enterprise/dist/**': 'packages/ag-grid-enterprise/dist/**/*.{cjs,mjs,js,map}',

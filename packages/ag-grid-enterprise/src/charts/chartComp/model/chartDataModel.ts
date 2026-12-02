@@ -720,6 +720,7 @@ export class ChartDataModel extends BeanStub {
                     descending: false,
                     absolute: false,
                     stringComparator: undefined,
+                    coupledToGroup: false,
                 });
             }
         });

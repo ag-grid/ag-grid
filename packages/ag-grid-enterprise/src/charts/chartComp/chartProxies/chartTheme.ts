@@ -117,6 +117,8 @@ const STOCK_THEMES: Record<AgChartThemeName, true> & Record<string, true> = {
     'ag-financial-dark': true,
     'ag-accessible': true,
     'ag-accessible-dark': true,
+    'ag-accessible-financial': true,
+    'ag-accessible-financial-dark': true,
 };
 
 export function isStockTheme(themeName: string): themeName is AgChartThemeName {

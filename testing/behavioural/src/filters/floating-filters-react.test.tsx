@@ -1,6 +1,8 @@
 import { act, cleanup, render, waitFor } from '@testing-library/react';
+import { _doOnce } from 'ag-stack';
 import { ALL_SEVERITIES } from 'ag-test-utils';
 import React from 'react';
+import type { MockInstance } from 'vitest';
 
 import type {
     ColDef,
@@ -12,13 +14,24 @@ import type {
 import {
     AgPromise,
     ClientSideRowModelModule,
+    ColumnApiModule,
     CustomFilterModule,
+    NumberFilterModule,
     RowApiModule,
     TextFilterModule,
     enableDevValidations,
 } from 'ag-grid-community';
+import { AggregationModule, PivotModule, RowGroupingModule } from 'ag-grid-enterprise';
 import type { CustomFilterProps, CustomFloatingFilterProps } from 'ag-grid-react';
 import { AgGridReact } from 'ag-grid-react';
+
+/** Asserts AG Grid logged warning `#id`, its message containing `phrase`, to the silenced `console.warn`. */
+const expectWarned = (warnSpy: MockInstance, id: number, phrase: string): void =>
+    expect(warnSpy).toHaveBeenCalledWith(
+        `AG Grid: warning #${id}`,
+        expect.stringContaining(phrase),
+        expect.any(String)
+    );
 
 interface Person {
     athlete: string;
@@ -54,11 +67,18 @@ const withComponent = (floatingFilterComponent?: unknown): ColDef<Person>[] => [
 describe('Floating Filters (React)', () => {
     beforeEach(() => {
         enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [348] });
+        // No TestGridsManager resets the once-only warnings here, so each test starts as a fresh page would.
+        _doOnce._set.clear();
     });
-    afterEach(() => cleanup());
+    afterEach(() => {
+        cleanup();
+        vi.restoreAllMocks();
+    });
 
+    /** Renders the grid; with the deprecated `enableFilterHandlers: false`, asserts the #348 creating it logs. */
     const renderGrid = (enableFilterHandlers: boolean, columnDefs: ColDef<Person>[]) => {
         const grid: { api?: GridApi<Person> } = {};
+        const warnSpy = enableFilterHandlers ? undefined : vi.spyOn(console, 'warn').mockImplementation(() => {});
         const container = render(
             <React.StrictMode>
                 <AgGridReact<Person>
@@ -70,6 +90,10 @@ describe('Floating Filters (React)', () => {
                 />
             </React.StrictMode>
         ).container;
+        if (warnSpy) {
+            expectWarned(warnSpy, 348, '`enableFilterHandlers: false` is deprecated');
+            warnSpy.mockRestore();
+        }
         const modelInput = () =>
             container.querySelector<HTMLInputElement>('.ag-floating-filter[col-id="athlete"] .model-floating-filter');
         return { grid, container, modelInput };
@@ -166,6 +190,63 @@ describe('Floating Filters (React)', () => {
         await waitFor(() => expect(floatingInput()?.value).toBe('Thorpe'));
     });
 
+    test('pivot result floating filters name their column with the new aggregation function', async () => {
+        let api: GridApi | undefined;
+        const container = render(
+            <React.StrictMode>
+                <AgGridReact
+                    columnDefs={[
+                        { field: 'a', rowGroup: true },
+                        { field: 'b', pivot: true },
+                        { field: 'n', aggFunc: 'max', filter: true, floatingFilter: true },
+                    ]}
+                    rowData={[
+                        { a: 'p', b: 'x', n: 1 },
+                        { a: 'p', b: 'y', n: 2 },
+                        { a: 'q', b: 'x', n: 3 },
+                        { a: 'q', b: 'y', n: 4 },
+                    ]}
+                    pivotMode
+                    modules={[
+                        ClientSideRowModelModule,
+                        ColumnApiModule,
+                        NumberFilterModule,
+                        AggregationModule,
+                        PivotModule,
+                        RowGroupingModule,
+                    ]}
+                    onGridReady={(e) => (api = e.api)}
+                />
+            </React.StrictMode>
+        ).container;
+        const labels = (colIds: string[]) =>
+            colIds.map((colId) => {
+                const cell = container.querySelector(`.ag-floating-filter[col-id="${colId}"]`);
+                return {
+                    colId,
+                    button:
+                        cell?.querySelector('.ag-floating-filter-button button')?.getAttribute('aria-label') ?? null,
+                    input: cell?.querySelector('input')?.getAttribute('aria-label') ?? null,
+                };
+            });
+        const expected = (colIds: string[], name: string) =>
+            colIds.map((colId) => ({
+                colId,
+                button: `Open ${name} Filter Menu`,
+                input: `${name} Filter Input`,
+            }));
+        await waitFor(() => expect(api?.getPivotResultColumns()?.length).toBe(2));
+        const colIds = api!.getPivotResultColumns()!.map((col) => col.getColId());
+
+        await waitFor(() => expect(labels(colIds)).toEqual(expected(colIds, 'max(N)')));
+
+        act(() => {
+            api!.applyColumnState({ state: [{ colId: 'n', aggFunc: 'avg' }] });
+        });
+
+        await waitFor(() => expect(labels(colIds)).toEqual(expected(colIds, 'avg(N)')));
+    });
+
     test.each([
         ['a string', 'a', 'a', 'a'],
         ['a callback', (params: { floatingFilter?: boolean }) => (params.floatingFilter ? 'ff' : 'hdr'), 'hdr', 'ff'],
@@ -187,6 +268,7 @@ describe('Floating Filters (React)', () => {
             return <div className="capturing-filter" />;
         };
         enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [343, 348] });
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
         let api: GridApi<Person> | undefined;
         render(
             <AgGridReact<Person>
@@ -204,5 +286,6 @@ describe('Floating Filters (React)', () => {
 
         expect(captured!.api).toBeDefined();
         expect('rowModel' in captured!).toBe(false);
+        expectWarned(warnSpy, 343, 'A custom filter component is used without `enableFilterHandlers` set');
     });
 });

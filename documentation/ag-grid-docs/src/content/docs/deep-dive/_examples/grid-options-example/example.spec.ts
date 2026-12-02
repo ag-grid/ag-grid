@@ -17,7 +17,7 @@ test.agExample(import.meta, () => {
         await ensureGridReady(page);
         await waitForGridContent(page);
 
-        await agIdFor.paginationSummaryPanelButton('next page').click();
+        await agIdFor.paginationSummaryPanelButton('go to next page').click();
 
         await expect(agIdFor.paginationPanelFirstRowOnPage('101')).toBeVisible();
         await expect(agIdFor.paginationPanelLastRowOnPage('200')).toBeVisible();

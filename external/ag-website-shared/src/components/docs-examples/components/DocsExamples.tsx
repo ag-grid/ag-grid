@@ -1,6 +1,6 @@
 import type { InternalFramework, Library } from '@ag-grid-types';
 import { ActionsCellRenderer } from '@ag-website-shared/components/docs-examples/components/cell-renderers/ActionsCellRenderer';
-import { INTERNAL_FRAMEWORKS } from '@constants';
+import { INTERNAL_FRAMEWORKS, SITE_URL } from '@constants';
 import { type FunctionComponent, useCallback, useRef } from 'react';
 import { useMemo, useState } from 'react';
 
@@ -48,13 +48,24 @@ type Environment = 'local' | 'staging' | 'production';
 const LOCALSTORAGE_PREFIX = 'documentation:debug';
 const LOCALSTORAGE_COL_STATE_KEY = `${LOCALSTORAGE_PREFIX}:colState`;
 
+const DEFAULT_LOCAL_ORIGINS: Record<Library, string> = {
+    grid: 'https://localhost:4610',
+    charts: 'https://localhost:4600',
+    studio: 'https://localhost:4620',
+};
+
+// This site's own origin when it runs locally, so a dev server on another PORT links to itself.
+function getLocalOrigin(library: Library): string {
+    return SITE_URL?.includes('localhost') ? new URL(SITE_URL).origin : DEFAULT_LOCAL_ORIGINS[library];
+}
+
 const URL_MAPPING: Record<
     Library,
     Record<Environment, ({ pageName, exampleName }: { pageName: string; exampleName: string }) => string>
 > = {
     grid: {
         local: ({ pageName, exampleName }) =>
-            `https://localhost:4610/javascript-data-grid/${pageName}/#example-${exampleName}`,
+            `${getLocalOrigin('grid')}/javascript-data-grid/${pageName}/#example-${exampleName}`,
         staging: ({ pageName, exampleName }) =>
             `https://grid-staging.ag-grid.com/javascript-data-grid/${pageName}/#example-${exampleName}`,
         production: ({ pageName, exampleName }) =>
@@ -62,7 +73,7 @@ const URL_MAPPING: Record<
     },
     charts: {
         local: ({ pageName, exampleName }) =>
-            `https://localhost:4600/charts/javascript/${pageName}/#example-${exampleName}`,
+            `${getLocalOrigin('charts')}/charts/javascript/${pageName}/#example-${exampleName}`,
         staging: ({ pageName, exampleName }) =>
             `https://charts-staging.ag-grid.com/javascript/${pageName}/#example-${exampleName}`,
         production: ({ pageName, exampleName }) =>
@@ -70,7 +81,7 @@ const URL_MAPPING: Record<
     },
     studio: {
         local: ({ pageName, exampleName }) =>
-            `https://localhost:4620/studio/javascript/${pageName}/#example-${exampleName}`,
+            `${getLocalOrigin('studio')}/studio/javascript/${pageName}/#example-${exampleName}`,
         staging: ({ pageName, exampleName }) =>
             `https://studio-staging.ag-grid.com/javascript/${pageName}/#example-${exampleName}`,
         production: ({ pageName, exampleName }) =>

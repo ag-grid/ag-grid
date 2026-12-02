@@ -177,13 +177,6 @@ export class AgInputTextField<
         });
         this.eWrapper.appendChild(eClearButton);
         this.eClearButton = eClearButton;
-        this.addTooltip({
-            control: 'clear',
-            getGui: () => eClearButton,
-            getLocation: () => 'input',
-            getTooltip: () => ({ value: this.getLocaleTextFunc()('tooltipClear', 'Clear') }),
-            getTooltipAccessibleName: () => label,
-        });
     }
 
     private createSearchIcon(): void {

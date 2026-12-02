@@ -1,4 +1,4 @@
-import type { ITooltipFeature } from 'ag-stack';
+import type { ITooltipFeature, _SpaceKeyAction } from 'ag-stack';
 import { _getActiveDomElement, _getAriaCheckboxStateName, _getAriaLabelWithState, _setAriaRole } from 'ag-stack';
 
 import { AgCheckbox } from '../agWidgets/agCheckbox';
@@ -28,17 +28,17 @@ export class SelectAllFeature extends BeanStub {
     private cbSelectAll: GridCheckbox;
     private selectionTooltip?: ITooltipFeature;
     private tooltipSelected = false;
+    private tooltipSelectAllMode: SelectAllMode = 'all';
 
     constructor(private readonly column: AgColumn) {
         super();
     }
 
-    public onSpaceKeyDown(e: KeyboardEvent): void {
+    public onSpaceKeyDown(e: KeyboardEvent, spaceKeyAction: _SpaceKeyAction): void {
         const checkbox = this.cbSelectAll;
 
         if (checkbox.isDisplayed() && !checkbox.getGui().contains(_getActiveDomElement(this.beans))) {
-            e.preventDefault();
-            checkbox.setValue(!checkbox.getValue());
+            spaceKeyAction.arm(e, () => checkbox.setValue(!checkbox.getValue()));
         }
     }
 
@@ -84,9 +84,7 @@ export class SelectAllFeature extends BeanStub {
             getAriaElement: () => eInput,
             getLocation: () => 'header',
             getTooltip: () => ({
-                value: this.tooltipSelected
-                    ? this.getLocaleTextFunc()('tooltipDeselectAllRows', 'Deselect all rows')
-                    : this.getLocaleTextFunc()('tooltipSelectAllRows', 'Select all rows'),
+                value: this.getTooltipText(),
                 params: { column: this.column },
             }),
         });
@@ -150,14 +148,35 @@ export class SelectAllFeature extends BeanStub {
 
         cbSelectAll.setInputAriaLabel(translate('ariaHeaderSelection', 'Column with Header Selection'));
         const selected = checked === true;
-        if (this.tooltipSelected !== selected) {
+        const selectAllMode = this.getSelectAllMode();
+        if (this.tooltipSelected !== selected || this.tooltipSelectAllMode !== selectAllMode) {
             this.tooltipSelected = selected;
+            this.tooltipSelectAllMode = selectAllMode;
             this.selectionTooltip?.refreshTooltip();
         }
 
         // skip repetitive announcements during column move
         if (!fromColumnMoved) {
             headerCellCtrl.announceAriaDescription();
+        }
+    }
+
+    private getTooltipText(): string {
+        const translate = this.getLocaleTextFunc();
+        const selected = this.tooltipSelected;
+        switch (this.tooltipSelectAllMode) {
+            case 'filtered':
+                return selected
+                    ? translate('tooltipDeselectAllFilteredRows', 'Deselect all filtered rows')
+                    : translate('tooltipSelectAllFilteredRows', 'Select all filtered rows');
+            case 'currentPage':
+                return selected
+                    ? translate('tooltipDeselectAllPageRows', 'Deselect all rows on this page')
+                    : translate('tooltipSelectAllPageRows', 'Select all rows on this page');
+            default:
+                return selected
+                    ? translate('tooltipDeselectAllRows', 'Deselect all rows')
+                    : translate('tooltipSelectAllRows', 'Select all rows');
         }
     }
 

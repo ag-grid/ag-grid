@@ -51,6 +51,7 @@ describe('Tooltips (React)', () => {
                         columnDefs={columnDefs}
                         rowData={[{ value: 'Short' }]}
                         enableBrowserTooltips
+                        tooltipShowMode="auto"
                         onGridReady={(event) => (api = event.api)}
                     />
                 </React.StrictMode>

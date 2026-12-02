@@ -229,14 +229,36 @@ ModuleRegistry.registerModules([${gridModule}.with(AgChartsEnterpriseModule)]);
     ` as const;
 };
 
-type RemovedFilterInstanceMethodParams = { colId: string; filterInstanceType: string };
+type RemovedFilterInstanceMethodParams = {
+    colId: string;
+    filterInstanceType: string;
+    /** Set only for a Multi Filter child, as the error page reads every param it is sent as a string. */
+    multiFilterMode?: 'handlers' | 'legacy';
+};
 
 const removedFilterInstanceMethod = (
     method: string,
     replacement: string,
-    { colId, filterInstanceType }: RemovedFilterInstanceMethodParams
-) =>
-    `\`${method}()\` was removed from grid-provided filter instances in v37, so this call does nothing. Use ${replacement} instead. To have TypeScript flag these calls, pass the filter type: \`api.getColumnFilterInstance<${filterInstanceType}>('${colId}')\`.`;
+    { colId, filterInstanceType, multiFilterMode }: RemovedFilterInstanceMethodParams
+) => {
+    const typedCall = multiFilterMode
+        ? `\`getChildFilterInstance<${filterInstanceType}>(index)\` on the Multi Filter instance`
+        : `\`api.getColumnFilterInstance<${filterInstanceType}>('${colId}')\``;
+    return `\`${method}()\` was removed from grid-provided filter instances in v37, so this call does nothing. Use ${replacement} instead. To have TypeScript flag these calls, pass the filter type: ${typedCall}.`;
+};
+
+const removedFilterModelReplacement = ({ colId, multiFilterMode }: RemovedFilterInstanceMethodParams) =>
+    multiFilterMode
+        ? `api.getColumnFilterModel('${colId}')?.filterModels?.[index]`
+        : `api.getColumnFilterModel('${colId}')`;
+
+const removedDoesFilterPassReplacement = ({ colId, multiFilterMode }: RemovedFilterInstanceMethodParams) => {
+    if (multiFilterMode === 'legacy') {
+        return `\`doesFilterPass()\` on the Multi Filter instance from \`api.getColumnFilterInstance('${colId}')\`, which tests the whole Multi Filter`;
+    }
+    const handlerCall = `\`doesFilterPass()\` on the handler from \`api.getColumnFilterHandler('${colId}')\``;
+    return multiFilterMode ? `${handlerCall}, which tests the whole Multi Filter` : handlerCall;
+};
 
 const clipboardApiError = (method: string) =>
     `Unable to use the Clipboard API (\`navigator.clipboard.${method}()\`). ` +
@@ -335,7 +357,8 @@ export const AG_GRID_ERRORS = {
     41: () =>
         "Browser did not allow `document.execCommand('copy')`. Ensure `api.copySelectedRowsToClipboard()` is invoked via a user event, i.e. button click, otherwise the browser will prevent it for security reasons." as const,
     42: () => "Browser does not support `document.execCommand('copy')` for clipboard operations" as const,
-    // 43: retired (deprecated icon name warning)
+    43: ({ iconName }: { iconName: string }) =>
+        `As of v33, icon \`${iconName}\` is deprecated. Use the icon CSS name instead.` as const,
     44: () =>
         'Data type definition hierarchies (via the `extendsDataType` property) cannot contain circular references.' as const,
     45: ({ parentCellDataType }: { parentCellDataType: string }) =>
@@ -761,7 +784,12 @@ export const AG_GRID_ERRORS = {
             usesAgGridProvider,
         }),
     261: () => 'As of v33, `column.isHovered()` is deprecated. Use `api.isColumnHovered(column)` instead.' as const,
-    // 262-264: retired (deprecated icon key warnings)
+    262: () =>
+        'As of v33, icon key `smallDown` is deprecated. Use `advancedFilterBuilderSelectOpen` for Advanced Filter Builder dropdown, `selectOpen` for Select cell editor and dropdowns (e.g. Integrated Charts menu), `richSelectOpen` for Rich Select cell editor.' as const,
+    263: () =>
+        'As of v33, icon key `smallLeft` is deprecated. Use `panelDelimiterRtl` for Row Group Panel / Pivot Panel, `subMenuOpenRtl` for sub-menus.' as const,
+    264: () =>
+        'As of v33, icon key `smallRight` is deprecated. Use `panelDelimiter` for Row Group Panel / Pivot Panel, `subMenuOpen` for sub-menus.' as const,
     265: ({ colId }: { colId: string }) =>
         `Unable to infer chart data type for column \`${colId}\` if first data entry is null. Please specify \`chartDataType\`, or a \`cellDataType\` in the column definition. For more information, see ${getValidationDocLink()}/integrated-charts-range-chart#coldefchartdatatype .` as const,
     // 266: retired (Rich Select `keyCreator` warning)
@@ -948,7 +976,8 @@ export const AG_GRID_ERRORS = {
     332: ({ replacements }: { replacements: string[] }) =>
         `Legacy theme CSS variables are set on the grid, but Theming API themes (including static CSS themes) ignore them, so they have no effect: ${(replacements ?? []).join(', ')}. Set the equivalent Theming API variable where there is one. See the migration guide: ${getValidationDocLink()}/theming-migration/` as const,
     333: ({ callback, error }: { callback: string; error: unknown }) => [`\`${callback}\` threw:`, error],
-    // 334: retired (`GridChartsModule` warning)
+    334: () =>
+        `\`GridChartsModule\` was deprecated in v33 — use \`IntegratedChartsModule\` instead.\n\n${missingChartsWithModule('IntegratedChartsModule')}` as const,
     335: ({ colId }: { colId: string }) =>
         `Column \`${colId}\` sets \`filter.handler\` or \`filter.doesFilterPass\`, which need \`enableFilterHandlers\`, so the default filter is used, as \`filter: true\` does.` as const,
     336: ({ colId, properties }: { colId: string; properties: string[] }) =>
@@ -990,21 +1019,19 @@ export const AG_GRID_ERRORS = {
     354: ({ linked }: { linked: boolean }) =>
         `The grid's static CSS theme ${linked ? 'sets' : 'does not set'} \`useLinkedImages\`, but \`${_staticCssGridFile(!linked)}.css\` is loaded. Load \`ag-grid-community/css/${_staticCssGridFile(linked)}.css\` instead, and the matching icon set file. See ${getValidationDocLink()}/theming-static-css/#linked-images` as const,
     355: (params: RemovedFilterInstanceMethodParams) =>
-        removedFilterInstanceMethod('getModel', `\`api.getColumnFilterModel('${params.colId}')\``, params),
+        removedFilterInstanceMethod('getModel', `\`${removedFilterModelReplacement(params)}\``, params),
     356: (params: RemovedFilterInstanceMethodParams) =>
-        removedFilterInstanceMethod('setModel', `\`api.setColumnFilterModel('${params.colId}', model)\``, params),
+        removedFilterInstanceMethod(
+            'setModel',
+            params.multiFilterMode
+                ? `\`api.setColumnFilterModel('${params.colId}', { filterType: 'multi', filterModels })\`, with this filter's model at its index in \`filterModels\``
+                : `\`api.setColumnFilterModel('${params.colId}', model)\``,
+            params
+        ),
     357: (params: RemovedFilterInstanceMethodParams) =>
-        removedFilterInstanceMethod(
-            'isFilterActive',
-            `\`api.getColumnFilterModel('${params.colId}') != null\``,
-            params
-        ),
+        removedFilterInstanceMethod('isFilterActive', `\`${removedFilterModelReplacement(params)} != null\``, params),
     358: (params: RemovedFilterInstanceMethodParams) =>
-        removedFilterInstanceMethod(
-            'doesFilterPass',
-            `\`doesFilterPass()\` on the handler from \`api.getColumnFilterHandler('${params.colId}')\``,
-            params
-        ),
+        removedFilterInstanceMethod('doesFilterPass', removedDoesFilterPassReplacement(params), params),
     // When adding a code above this line, raise `MAX_ERROR_ID` below to match.
 };
 

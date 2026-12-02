@@ -1,13 +1,5 @@
 import type { AgBeanCollection, AgEvent, BaseEvents, BaseProperties, IPropertiesService } from 'ag-stack';
-import {
-    AgAbstractComponent,
-    KeyCode,
-    _addManagedElementListeners,
-    _clearElement,
-    _isVisible,
-    _last,
-    _setAriaRole,
-} from 'ag-stack';
+import { AgAbstractComponent, AgTypeAhead, KeyCode, _clearElement, _isVisible, _last, _setAriaRole } from 'ag-stack';
 
 import agListCSS from './agList.css';
 import { AgListItem } from './agListItem';
@@ -23,11 +15,6 @@ export type AgListEvent = 'fieldValueChanged' | 'selectedItem' | 'activeItemChan
 export interface AgListActiveItemChangedEvent extends AgEvent<'activeItemChanged'> {
     activeId: string | null;
 }
-
-const TYPE_AHEAD_TIMEOUT_MS = 1000;
-
-const normaliseForTypeAhead = (text: string): string =>
-    text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase();
 
 export class AgList<
     TBeanCollection extends AgBeanCollection<TProperties, TGlobalEvents, TCommon, TPropertiesService>,
@@ -71,20 +58,13 @@ export class AgList<
     private value: TValue | null;
     private displayValue: string | null;
 
-    private typedText = '';
-    private lastTypedTime = 0;
+    private readonly typeAhead = new AgTypeAhead();
 
-    private isHoverPaused = false;
-    private lastPointerPosition: string | null = null;
+    private selectedIndex = -1;
 
     constructor(private readonly cssIdentifier = 'default') {
         super({ tag: 'div', cls: `ag-list ag-${cssIdentifier}-list` });
         this.registerCSS(agListCSS);
-    }
-
-    public postConstruct(): void {
-        const eGui = this.getGui();
-        _addManagedElementListeners(this, eGui, { mouseleave: () => this.clearHighlighted() });
     }
 
     public handleKeyDown(e: KeyboardEvent): void {
@@ -101,7 +81,6 @@ export class AgList<
             case KeyCode.DOWN:
             case KeyCode.UP:
                 e.preventDefault();
-                this.pauseHover();
                 this.navigate(key);
                 break;
             case KeyCode.PAGE_DOWN:
@@ -109,75 +88,30 @@ export class AgList<
             case KeyCode.PAGE_HOME:
             case KeyCode.PAGE_END:
                 e.preventDefault();
-                this.pauseHover();
                 this.navigateToPage(key);
                 break;
         }
     }
 
-    public onItemMouseMove(
-        item: AgListItem<
-            TBeanCollection,
-            TProperties,
-            TGlobalEvents,
-            TCommon,
-            TPropertiesService,
-            TComponentSelectorType,
-            TValue
-        >,
-        e: MouseEvent
-    ): void {
-        const position = `${e.clientX},${e.clientY}`;
-        const lastPosition = this.lastPointerPosition;
-        this.lastPointerPosition = position;
-        if (this.isHoverPaused) {
-            if (lastPosition == null || position === lastPosition) {
-                return;
-            }
-            this.isHoverPaused = false;
-        }
-        if (item !== this.highlightedItem) {
-            this.highlightItem(item);
-        }
-    }
-
     public hasActiveTypeAhead(): boolean {
-        return this.typedText !== '' && Date.now() - this.lastTypedTime <= TYPE_AHEAD_TIMEOUT_MS;
+        return this.typeAhead.isActive();
     }
 
-    /** The typed text and hover state only apply while the list is open. */
     public resetInputTracking(): void {
-        this.typedText = '';
-        this.isHoverPaused = false;
-        this.lastPointerPosition = null;
+        this.typeAhead.reset();
     }
 
-    /** A repeated character cycles through the options starting with it; other text matches the first option starting with it. */
     public typeCharacter(char: string): void {
-        const typedChar = normaliseForTypeAhead(char);
-        if (typedChar === '') {
+        const { options, listItems, highlightedItem } = this;
+        const highlightedIdx = highlightedItem ? listItems.indexOf(highlightedItem) : -1;
+        const matchIdx = this.typeAhead.type(char, options.length, (idx) => options[idx].text, highlightedIdx);
+        if (matchIdx == null) {
             return;
         }
-        this.pauseHover();
-        const typedText = (this.hasActiveTypeAhead() ? this.typedText : '') + typedChar;
-        this.typedText = typedText;
-        this.lastTypedTime = Date.now();
-
-        const { options, listItems, highlightedItem } = this;
-        const firstChar = typedText[0];
-        const isCycling = typedText === firstChar.repeat(typedText.length);
-        const searchText = isCycling ? firstChar : typedText;
-        const startIdx = isCycling && highlightedItem ? listItems.indexOf(highlightedItem) + 1 : 0;
-
-        for (let i = 0, len = options.length; i < len; ++i) {
-            const idx = (startIdx + i) % len;
-            // Cell editors can supply non-string option text at runtime.
-            const optionText = normaliseForTypeAhead(String(options[idx].text ?? '').trimStart());
-            if (optionText.startsWith(searchText)) {
-                this.highlightItem(listItems[idx]);
-                return;
-            }
+        if (matchIdx === -1) {
+            return;
         }
+        this.highlightItem(listItems[matchIdx]);
     }
 
     public addOptions(listOptions: ListOption<TValue>[]): this {
@@ -239,6 +173,7 @@ export class AgList<
 
             this.value = option.value;
             this.displayValue = option.text!;
+            this.setSelectedIndex(idx);
             this.highlightItem(this.listItems[idx]);
 
             if (!silent) {
@@ -263,10 +198,9 @@ export class AgList<
 
     public refreshHighlighted(): void {
         this.clearHighlighted();
-        const idx = this.options.findIndex((option) => option.value === this.value);
-
-        if (idx !== -1) {
-            this.highlightItem(this.listItems[idx]);
+        const item = this.listItems[Math.max(this.selectedIndex, 0)];
+        if (item) {
+            this.highlightItem(item);
         }
     }
 
@@ -294,7 +228,6 @@ export class AgList<
         const { offsetTop, offsetHeight } = itemEl;
 
         if (offsetTop + offsetHeight > scrollTop + clientHeight || offsetTop < scrollTop) {
-            this.pauseHover();
             itemEl.scrollIntoView({ block: 'nearest' });
         }
     }
@@ -311,16 +244,17 @@ export class AgList<
     private reset(silent?: boolean): void {
         this.value = null;
         this.displayValue = null;
+        this.setSelectedIndex(-1);
         this.clearHighlighted();
         if (!silent) {
             this.fireChangeEvent();
         }
     }
 
-    // WebKit reports a `mousemove` at the unchanged position when the list scrolls under a still pointer,
-    // so hover only resumes once the pointer is somewhere other than its last known position.
-    private pauseHover(): void {
-        this.isHoverPaused = true;
+    private setSelectedIndex(index: number): void {
+        this.listItems[this.selectedIndex]?.setSelected(false);
+        this.listItems[index]?.setSelected(true);
+        this.selectedIndex = index;
     }
 
     private clearHighlighted(): void {
@@ -364,6 +298,7 @@ export class AgList<
         item.setParentComponent(this);
         const listItem = this.createManagedBean(item);
 
+        listItem.setSelected(false);
         this.listItems.push(listItem);
         this.getGui().appendChild(listItem.getGui());
     }
@@ -381,7 +316,9 @@ export class AgList<
             nextPos = Math.max(0, Math.min(nextPos, listItems.length - 1));
             itemToHighlight = listItems[nextPos];
         }
-        this.highlightItem(itemToHighlight);
+        if (itemToHighlight) {
+            this.highlightItem(itemToHighlight);
+        }
     }
 
     private navigateToPage(key: 'PageUp' | 'PageDown' | 'Home' | 'End'): void {

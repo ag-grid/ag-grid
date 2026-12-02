@@ -12,7 +12,7 @@ test.agExample(import.meta, () => {
     });
 
     test.eachFramework('Can navigate pages', async ({ agIdFor }) => {
-        await agIdFor.paginationSummaryPanelButton('next page').click();
+        await agIdFor.paginationSummaryPanelButton('go to next page').click();
 
         await expect(agIdFor.paginationSummaryPanelCurrentPage('2')).toBeVisible();
     });
