@@ -8,11 +8,13 @@ for (const native of [false, true]) {
             enterprise: true,
             options: native
                 ? () => ({
+                      tooltipShowMode: 'auto',
                       columnDefs: [{ field: 'value', headerName: 'A very long column header name', width: 140 }],
                       rowData: [{ value: 'A very long displayed cell value that will be truncated' }],
                       enableBrowserTooltips: true,
                   })
                 : () => ({
+                      tooltipShowMode: 'auto',
                       columnDefs: [{ field: 'value', headerName: 'A very long column header name', width: 140 }],
                       rowData: [{ value: 'A very long displayed cell value that will be truncated' }],
                       tooltipShowDelay: 0,
@@ -49,6 +51,7 @@ test('Set Filter item previews do not expose the enclosing panel label tooltip',
     const { grid } = await mountGrid(page, {
         enterprise: true,
         options: () => ({
+            tooltipShowMode: 'auto',
             columnDefs: [
                 {
                     field: 'value',
@@ -75,6 +78,7 @@ test('automatic previews use the current virtualised row after scrolling', async
     const { cell, withApi } = await mountGrid(page, {
         height: 240,
         options: () => ({
+            tooltipShowMode: 'auto',
             columnDefs: [{ field: 'value', width: 140 }],
             rowData: Array.from({ length: 200 }, (_, index) => ({ value: `Long displayed value for row ${index}` })),
             rowBuffer: 0,

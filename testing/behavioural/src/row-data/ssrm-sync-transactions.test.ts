@@ -75,7 +75,7 @@ describe('SSRM Sync Transactions (characterization)', () => {
             expect(api.getDisplayedRowCount()).toBe(6);
 
             await new GridRows(api, `flat add final`).check(`
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 ├── LEAF id:0 id:0 value:"Row 0"
                 ├── LEAF id:1 id:1 value:"Row 1"
                 ├── LEAF id:2 id:2 value:"Row 2"
@@ -104,7 +104,7 @@ describe('SSRM Sync Transactions (characterization)', () => {
             expect(api.getDisplayedRowCount()).toBe(4);
 
             await new GridRows(api, `flat remove final`).check(`
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 ├── LEAF id:0 id:0 value:"Row 0"
                 ├── LEAF id:1 id:1 value:"Row 1"
                 ├── LEAF id:3 id:3 value:"Row 3"
@@ -130,7 +130,7 @@ describe('SSRM Sync Transactions (characterization)', () => {
             expect(api.getRowNode('2')?.data.value).toBe('Updated');
 
             await new GridRows(api, `flat update final`).check(`
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 ├── LEAF id:0 id:0 value:"Row 0"
                 ├── LEAF id:1 id:1 value:"Row 1"
                 ├── LEAF id:2 id:2 value:"Updated"
@@ -226,7 +226,7 @@ describe('SSRM Sync Transactions (characterization)', () => {
             expect(api.getDisplayedRowCount()).toBe(countBefore + 1);
 
             await new GridRows(api, `grouped add final`).check(`
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 ├─┬ GROUP-leafGroup id:group-USA ag-Grid-AutoColumn:"USA" country:"USA"
                 │ ├── LEAF id:usa-1 ag-Grid-AutoColumn:"Alice" country:"USA" athlete:"Alice" medals:1
                 │ ├── LEAF id:usa-2 ag-Grid-AutoColumn:"Bob" country:"USA" athlete:"Bob" medals:2

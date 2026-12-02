@@ -10,9 +10,10 @@ if (process.env.NODE_ENV !== 'production') {
 ModuleRegistry.registerModules([AllEnterpriseModule]);
 
 const myTheme = themeQuartz.withParams({
-    // color and style of border around selection
+    // color, style and width of border around selection and the focused cell
     rangeSelectionBorderColor: 'rgb(193, 0, 97)',
     rangeSelectionBorderStyle: 'dashed',
+    rangeSelectionBorderWidth: 2,
     // background color of selection - you can use a semi-transparent color
     // and it wil overlay on top of the existing cells
     rangeSelectionBackgroundColor: 'rgb(255, 0, 128, 0.1)',

@@ -19,7 +19,7 @@
         "heading": "AG Grid vs TanStack Table",
         "subHeading": "Compare AG Grid vs TanStack Table, a data grid and a headless table library, on framework support, free and paid features, large datasets, pricing and licensing."
     },
-    "shortAnswer": "AG Grid is a complete data grid that renders its own UI. TanStack Table is a headless library: it provides table state and logic, and you write the markup and CSS. Both have a free, MIT-licensed core. TanStack Table has no built-in virtualisation (it pairs with the separate TanStack Virtual package) and no cell editing in its core, and its built-in features do not include pivoting, CSV or Excel export, or charts. AG Grid Community includes virtualisation, cell editing and CSV export, and [AG Grid Enterprise](/license-pricing/), a paid perpetual licence, adds pivoting, Excel export and integrated charts.",
+    "shortAnswer": "AG Grid renders a complete grid UI. TanStack Table is headless, so you write the markup and CSS. Both have a free, MIT-licensed core.\n\n- **Virtualisation:** built into AG Grid Community. TanStack Table needs the separate TanStack Virtual package.\n- **Editing and export:** AG Grid Community includes cell editing and CSV export. TanStack Table has neither built in.\n- **Analysis:** [AG Grid Enterprise](/license-pricing/) adds pivoting, Excel export and integrated charts, which TanStack Table does not include.",
     "keyFigures": [
         {
             "value": "MIT",
@@ -740,7 +740,8 @@
             "You want full control of every element of the table's markup and styling.",
             "You already have a design system and want to render the table with it.",
             "You use a framework TanStack supports through an adapter, such as Svelte, Solid, Preact or Lit.",
-            "You need row grouping, aggregation, tree data or cell range selection without a paid licence."
+            "You need row grouping, aggregation, tree data or cell range selection without a paid licence.",
+            "TanStack Table's current features cover everything you need, and you don't expect your users to ask for features such as built-in pivoting, Excel export or integrated charts as your application grows."
         ]
     },
     "faq": [

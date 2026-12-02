@@ -2,13 +2,22 @@ import type { LocaleTextFunc } from 'ag-stack';
 
 import type {
     ColDef,
-    ColumnEventType,
+    ColumnIdAllocator,
     ColumnTreeBuild,
     GroupHierarchyConfig,
+    GroupHierarchyParts,
     IGroupHierarchyColService,
+    KeptHierarchyLevel,
+    KeptHierarchyLevels,
     NamedBean,
 } from 'ag-grid-community';
-import { AgColumn, BeanStub, GROUP_HIERARCHY_COLUMN_ID_PREFIX, _addColumnDefaultAndTypes } from 'ag-grid-community';
+import {
+    AgColumn,
+    BeanStub,
+    GROUP_HIERARCHY_COLUMN_ID_PREFIX,
+    _addColumnDefaultAndTypes,
+    _toColumnId,
+} from 'ag-grid-community';
 
 import { prependWrappedColumnsToTree } from '../columns/columnTreeEdit';
 import { getDatePartValueGetter, getHeaderValueGetter, numericalMonthToNamedMonth } from './groupHierarchyUtils';
@@ -44,18 +53,10 @@ const DATE_PART_SPECS = {
 
 type HierarchyDatePart = keyof typeof DATE_PART_SPECS;
 
-/** Cheap projection of one expected hierarchy col; ColDef construction is deferred until needed. */
-interface HierarchyPlanEntry {
-    sourceCol: AgColumn;
-    part: string | ColDef;
-    colId: string;
-}
-
-/** Reverse-lookup for a virtual col: source col + position in that source's bucket. The stored index
- *  lets `compareVirtualColumns` rank siblings in O(1) without re-scanning the bucket. */
-interface VirtualColInfo {
-    source: AgColumn;
-    index: number;
+/** A source col's generated cols and the part id each was made for, as a def's `colId` is the application's to edit. */
+interface HierarchyLevels {
+    readonly cols: AgColumn[];
+    readonly partIds: string[];
 }
 
 export class GroupHierarchyColService extends BeanStub implements NamedBean, IGroupHierarchyColService {
@@ -66,94 +67,139 @@ export class GroupHierarchyColService extends BeanStub implements NamedBean, IGr
     public columns: AgColumn[] = [];
 
     /** Source col → its generated virtuals. */
-    private readonly sourceColumnMap = new Map<AgColumn, AgColumn[]>();
-    /** Virtual col → `{ source, index }` — the inverse of `sourceColumnMap`. */
-    private readonly virtualColInfo = new Map<AgColumn, VirtualColInfo>();
+    private readonly sourceColumnMap = new Map<AgColumn, HierarchyLevels>();
+    /** The `groupHierarchyConfig` the cols' defs were built from: a part's getters are reused unless it had one. */
+    private builtConfig: GroupHierarchyConfig | undefined;
 
-    /** Plan the expected colIds: rebuild the cols when they differ, else refresh their defs in place so a
-     *  config / inline-part change is picked up without churning beans on a no-op refresh. */
-    public contributeTo(build: ColumnTreeBuild): void {
-        const { plan, matches } = this.planHierarchy(build.columns);
-        if (plan.length === 0) {
-            if (this.columns.length > 0) {
+    /** A level keeps the current col its source kept for it, its def refreshed; the rest are created. */
+    public contributeTo(
+        build: ColumnTreeBuild,
+        ids: ColumnIdAllocator,
+        keptBySource: KeptHierarchyLevels | null
+    ): void {
+        const { beans, gos, sourceColumnMap } = this;
+        const config = gos.get('groupHierarchyConfig');
+        const builtConfig = this.builtConfig;
+        this.builtConfig = config;
+        const colDefList = build.columns;
+        const current = this.columns;
+        const cols: AgColumn[] = [];
+        const colPartIds: string[] = [];
+        // each level keeps the current col at its index: the list and the source map stay as they are
+        let matches = true;
+        for (let i = 0, len = colDefList.length; i < len; ++i) {
+            const sourceCol = colDefList[i];
+            const parts = hierarchyPartsForCol(sourceCol.colDef);
+            if (parts == null) {
+                continue;
+            }
+            const keptLevels = keptBySource?.get(sourceCol);
+            const partIds =
+                keptLevels?.partIds ?? parts.map((part) => makeHierarchyColId(sourceCol.colId, part, config));
+            for (let j = 0, m = parts.length; j < m; ++j) {
+                const part = parts[j];
+                const partId = partIds[j];
+                if (partId === null) {
+                    continue;
+                }
+                let col = keptLevels?.kept[j];
+                if (col) {
+                    const colId = col.colId;
+                    const colDef = this.createColDefForPart(
+                        part,
+                        sourceCol,
+                        colId,
+                        partId,
+                        config,
+                        typeof part === 'string' && builtConfig != null && part in builtConfig ? undefined : col.colDef
+                    );
+                    if (col.setColDef(colDef, null, build.source)) {
+                        gos.validateColDef(colDef, colId, true);
+                    }
+                    if (build.newColDefs) {
+                        // a named part's `hide` is the level's own default, so it stays as the user leaves it
+                        col.applyColDefState(typeof part === 'string' ? undefined : colDef.hide, build.source);
+                    }
+                } else {
+                    // no suffix is a sibling level's part id, which keptLevel leaves to that level
+                    const colId = ids.allocate(partId, true, partIds);
+                    const colDef = this.createColDefForPart(part, sourceCol, colId, partId, config);
+                    if (colId !== partId && typeof part !== 'string') {
+                        beans.log.warn(273, { providedId: partId, usedId: colId });
+                    }
+                    gos.validateColDef(colDef, colId, true);
+                    col = new AgColumn(colDef, null, colId, true, 'hierarchy');
+                    col.derivedFromCol = sourceCol;
+                    col.createdBuildToken = build.buildToken;
+                    beans.context.createBean(col);
+                }
+                matches &&= current[cols.length] === col;
+                cols.push(col);
+                colPartIds.push(partId);
+            }
+        }
+        const len = cols.length;
+        if (len === 0) {
+            if (current.length > 0) {
                 this.clearColumns();
             }
             return;
         }
-        if (matches) {
-            this.reapplyDefs(plan, build.source);
-        } else {
-            this.rebuildColumns(plan);
+        if (!matches || len !== current.length) {
+            this.columns = cols;
+            sourceColumnMap.clear();
+            for (let i = 0; i < len; ++i) {
+                const col = cols[i];
+                const sourceCol = col.derivedFromCol!; // a hierarchy col has its source
+                const levels = sourceColumnMap.get(sourceCol);
+                if (levels) {
+                    levels.cols.push(col);
+                    levels.partIds.push(colPartIds[i]);
+                } else {
+                    sourceColumnMap.set(sourceCol, { cols: [col], partIds: [colPartIds[i]] });
+                }
+            }
         }
         prependWrappedColumnsToTree(build, this.columns);
     }
 
-    /** Same colIds: refresh each def in place. Reusing the live getters keeps an unchanged part a `setColDef`
-     *  no-op, so only a real change (config / inline part / `defaultColDef`) re-applies. */
-    private reapplyDefs(plan: HierarchyPlanEntry[], source: ColumnEventType): void {
-        const { columns, gos } = this;
-        for (let i = 0, len = plan.length; i < len; ++i) {
-            const { sourceCol, part, colId } = plan[i];
-            const col = columns[i];
-            const colDef = this.createColDefForPart(part, sourceCol, colId, col.colDef);
-            if (col.setColDef(colDef, null, source)) {
-                gos.validateColDef(colDef, colId, true);
-            }
-        }
-    }
-
-    /** Allocate fresh hierarchy AgColumns from a plan whose colIds differ from current. */
-    private rebuildColumns(plan: HierarchyPlanEntry[]): void {
-        const { sourceColumnMap, virtualColInfo, beans, gos } = this;
-        sourceColumnMap.clear();
-        virtualColInfo.clear();
-        const cols: AgColumn[] = new Array(plan.length);
-        for (let i = 0, len = plan.length; i < len; ++i) {
-            const { sourceCol, part, colId } = plan[i];
-            const colDef = this.createColDefForPart(part, sourceCol, colId);
-            gos.validateColDef(colDef, colId, true);
-            const col = new AgColumn(colDef, null, colId, true, 'hierarchy');
-            beans.context.createBean(col);
-            cols[i] = col;
-            const bucket = sourceColumnMap.get(sourceCol);
-            virtualColInfo.set(col, { source: sourceCol, index: bucket?.length ?? 0 });
-            if (bucket) {
-                bucket.push(col);
-            } else {
-                sourceColumnMap.set(sourceCol, [col]);
-            }
-        }
-        this.columns = cols;
-    }
-
-    /** Project the hierarchy cols expected for `colDefList`; `matches` is true when their colIds equal the
-     *  current `columns` (same count, same order), so the cols can be reused rather than rebuilt. */
-    private planHierarchy(colDefList: AgColumn[]): { plan: HierarchyPlanEntry[]; matches: boolean } {
+    public reserveKeptLevels(
+        leafDefs: readonly (ColDef | null)[],
+        leafClaims: readonly (AgColumn | undefined)[],
+        ids: ColumnIdAllocator
+    ): KeptHierarchyLevels {
+        const { beans, sourceColumnMap } = this;
         const config = this.gos.get('groupHierarchyConfig');
-        const current = this.columns;
-        const plan: HierarchyPlanEntry[] = [];
-        let matches = true;
-        for (let i = 0, len = colDefList.length; i < len; ++i) {
-            const sourceCol = colDefList[i];
-            const parts = hierarchyPartsForCol(sourceCol);
-            if (parts == null) {
+        const bySource = new Map<AgColumn, KeptHierarchyLevel>();
+        for (let i = 0, leafCount = leafClaims.length; i < leafCount; ++i) {
+            const sourceCol = leafClaims[i];
+            if (sourceCol === undefined) {
                 continue;
             }
-            for (let j = 0, m = parts.length; j < m; ++j) {
-                const part = parts[j];
-                const colId = makeHierarchyColId(sourceCol.colId, part, config);
-                if (colId === null) {
-                    continue;
-                }
-                const k = plan.length;
-                if (matches && (k >= current.length || current[k].colId !== colId)) {
-                    matches = false;
-                }
-                plan.push({ sourceCol, part, colId });
+            const levels = sourceColumnMap.get(sourceCol);
+            if (levels === undefined) {
+                continue;
             }
+            const merged = _addColumnDefaultAndTypes(beans, leafDefs[i]!, sourceCol.colId); // a claim has its def
+            const parts = hierarchyPartsForCol(merged);
+            if (parts == null) {
+                bySource.set(sourceCol, { mergedDef: merged, partIds: [], kept: [] }); // its column takes the merge
+                continue;
+            }
+            const len = parts.length;
+            const partIds = parts.map((part) => makeHierarchyColId(sourceCol.colId, part, config));
+            const kept: (AgColumn | undefined)[] = new Array(len);
+            for (let j = 0; j < len; ++j) {
+                const partId = partIds[j];
+                const level = partId === null ? undefined : keptLevel(levels, partId, partIds, ids);
+                if (level !== undefined) {
+                    ids.claim(level.colId);
+                }
+                kept[j] = level;
+            }
+            bySource.set(sourceCol, { mergedDef: merged, partIds, kept });
         }
-        // Trailing current cols with no expected counterpart also count as a mismatch.
-        return { plan, matches: matches && plan.length === current.length };
+        return bySource;
     }
 
     public override destroy(): void {
@@ -164,37 +210,25 @@ export class GroupHierarchyColService extends BeanStub implements NamedBean, IGr
     private clearColumns(): void {
         this.columns = [];
         this.sourceColumnMap.clear();
-        this.virtualColInfo.clear();
-    }
-
-    public compareVirtualColumns(colA: AgColumn, colB: AgColumn): number | null {
-        const virtualInfo = this.virtualColInfo;
-        const infoA = virtualInfo.get(colA);
-        const infoB = virtualInfo.get(colB);
-        // Both virtuals: same source ⇒ rank by stored bucket index; otherwise defer to caller (null).
-        if (infoA !== undefined && infoB !== undefined) {
-            return infoA.source === infoB.source ? infoA.index - infoB.index : null;
-        }
-        // A virtual sorts BEFORE its own source col.
-        if (infoB?.source === colA) {
-            return 1;
-        }
-        if (infoA?.source === colB) {
-            return -1;
-        }
-        return null;
     }
 
     /** This source col's generated virtuals, in order (seated immediately before it); undefined if none. */
     public getVirtualCols(sourceCol: AgColumn): AgColumn[] | undefined {
-        return this.sourceColumnMap.get(sourceCol);
+        return this.sourceColumnMap.get(sourceCol)?.cols;
     }
 
     /** Build the ColDef for one part. Inline parts merge directly; configured parts overlay the config; a
      *  canonical date part takes its header/value getters from {@link DATE_PART_SPECS}. `reuse` (a same-col
      *  refresh) supplies the prior getters, so they aren't re-minted as fresh closures every refresh. */
-    private createColDefForPart(part: string | ColDef, sourceCol: AgColumn, colId: string, reuse?: ColDef): ColDef {
-        const { beans, gos } = this;
+    private createColDefForPart(
+        part: string | ColDef,
+        sourceCol: AgColumn,
+        colId: string,
+        partId: string,
+        config: GroupHierarchyConfig | undefined,
+        reuse?: ColDef
+    ): ColDef {
+        const beans = this.beans;
 
         if (typeof part !== 'string') {
             return _addColumnDefaultAndTypes(beans, part, colId, true);
@@ -205,14 +239,12 @@ export class GroupHierarchyColService extends BeanStub implements NamedBean, IGr
         const { enableRowGroup, enablePivot } = sourceCol.colDef;
         const defaults: Partial<ColDef> = { enableRowGroup, enablePivot, hide: true, editable: false };
 
-        const config = gos.get('groupHierarchyConfig') ?? {};
-        if (part in config) {
-            const colDef = { ...defaults, ...config[part] };
-            colDef.colId ??= colId;
-            return _addColumnDefaultAndTypes(beans, colDef, colDef.colId, true);
+        if (config != null && part in config) {
+            // an entry is shared by every source column naming it, so its colId names none of their columns
+            return _addColumnDefaultAndTypes(beans, { ...defaults, ...config[part], colId: partId }, colId, true);
         }
 
-        const base = _addColumnDefaultAndTypes(beans, { colId, ...defaults }, colId, true);
+        const base = _addColumnDefaultAndTypes(beans, { colId: partId, ...defaults }, colId, true);
         if (reuse?.valueGetter) {
             return { ...base, headerValueGetter: reuse.headerValueGetter, valueGetter: reuse.valueGetter };
         }
@@ -229,15 +261,42 @@ export class GroupHierarchyColService extends BeanStub implements NamedBean, IGr
     }
 }
 
-/** colId for `(sourceColId, part)`, or null when the part is invalid and must be skipped — an unrecognised
- *  string part (not configured, not canonical), or an inline ColDef without colId. */
+/** The current col of `levels` made for `partId` that the part keeps: at `partId`, else at a suffix of it that no
+ *  part id or field now makes. */
+const keptLevel = (
+    levels: HierarchyLevels,
+    partId: string,
+    partIds: readonly (string | null)[],
+    ids: ColumnIdAllocator
+): AgColumn | undefined => {
+    let suffixed: AgColumn | undefined;
+    const { cols, partIds: levelPartIds } = levels;
+    for (let i = 0, len = cols.length; i < len; ++i) {
+        const col = cols[i];
+        const colId = col.colId;
+        if (levelPartIds[i] !== partId) {
+            continue;
+        }
+        if (colId === partId) {
+            if (ids.mayKeep(colId, false)) {
+                return col;
+            }
+        } else if (suffixed === undefined && !partIds.includes(colId) && ids.mayKeep(colId, true)) {
+            suffixed = col;
+        }
+    }
+    return suffixed;
+};
+
+/** The part's own colId (inline, or its config entry's), else a generated one; null for an invalid part to skip:
+ *  an unrecognised string part, or an inline ColDef without colId. */
 const makeHierarchyColId = (
     sourceColId: string,
     part: string | ColDef,
     config: GroupHierarchyConfig | undefined
 ): string | null => {
     if (typeof part !== 'string') {
-        return part.colId || null;
+        return _toColumnId(part.colId) || null;
     }
     if (config?.[part] === undefined && !(part in DATE_PART_SPECS)) {
         return null;
@@ -246,19 +305,24 @@ const makeHierarchyColId = (
 };
 
 /** The hierarchy parts iff the col is eligible for hierarchy generation, else null. */
-const hierarchyPartsForCol = (col: AgColumn): NonNullable<ColDef['groupHierarchy']> | null | undefined => {
-    const def = col.colDef;
-    // Cheap eligibility gate first — only read hierarchy parts when the col participates in row-group / pivot.
+const hierarchyPartsForCol = (def: ColDef): (GroupHierarchyParts | string | ColDef)[] | null => {
+    const parts = def.groupHierarchy;
+    // unset on nearly every column, so read first; then they count only for a col taking part in row-group / pivot
     if (
-        !def.rowGroup &&
-        !def.enableRowGroup &&
-        def.rowGroupIndex == null &&
-        !def.pivot &&
-        !def.enablePivot &&
-        def.pivotIndex == null
+        parts == null ||
+        (!def.rowGroup &&
+            !def.enableRowGroup &&
+            def.rowGroupIndex == null &&
+            !def.initialRowGroup &&
+            def.initialRowGroupIndex == null &&
+            !def.pivot &&
+            !def.enablePivot &&
+            def.pivotIndex == null &&
+            !def.initialPivot &&
+            def.initialPivotIndex == null)
     ) {
         return null;
     }
 
-    return def.groupHierarchy;
+    return parts;
 };

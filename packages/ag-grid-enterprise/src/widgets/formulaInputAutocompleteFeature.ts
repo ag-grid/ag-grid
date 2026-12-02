@@ -1,21 +1,12 @@
 import type { AgComponentPopupPositionParams } from 'ag-stack';
-import {
-    _addManagedElementListeners,
-    _getActiveDomElement,
-    _getElementRootNode,
-    _setAriaActiveDescendant,
-    _setAriaAutoComplete,
-    _setAriaControls,
-    _setAriaExpanded,
-    _setAriaHasPopup,
-    _setAriaRole,
-} from 'ag-stack';
+import { _addManagedElementListeners, _getActiveDomElement } from 'ag-stack';
 
 import type { BeanCollection, IFormulaService, PopupPositionParams } from 'ag-grid-community';
 import { BeanStub, KeyCode } from 'ag-grid-community';
 
 import { AgAutocompleteList } from '../advancedFilter/autocomplete/agAutocompleteList';
 import type { AutocompleteEntry } from '../advancedFilter/autocomplete/autocompleteParams';
+import { clearComboboxAria, initComboboxAria, updateComboboxAria } from '../advancedFilter/autocomplete/comboboxAria';
 import { isFormulaIdentChar, isFormulaIdentStart, parseA1Ref } from '../formula/refUtils';
 import type { AgFormulaInputField } from './agFormulaInputField';
 import { TOKEN_INSERT_AFTER_CHARS, getPreviousNonSpaceChar } from './formulaInputTokenUtils';
@@ -35,11 +26,7 @@ export class FormulaInputAutocompleteFeature extends BeanStub {
     }
 
     public postConstruct(): void {
-        const input = this.field.getInputElement();
-        _setAriaRole(input, 'combobox');
-        _setAriaAutoComplete(input, 'list');
-        _setAriaHasPopup(input, 'listbox');
-        _setAriaExpanded(input, false);
+        initComboboxAria(this.field.getInputElement());
 
         _addManagedElementListeners(this, this.field.getContentElement(), {
             keydown: this.onContentKeyDown.bind(this),
@@ -221,34 +208,14 @@ export class FormulaInputAutocompleteFeature extends BeanStub {
     }
 
     private refreshComboboxAria(): void {
-        const list = this.functionAutocompleteList;
-        // the list fires its first active-option change while still being constructed, before it is assigned.
-        if (!list) {
-            this.clearComboboxAria();
-            return;
-        }
-
-        const input = this.field.getInputElement();
-        const activeOptionId = list.getActiveOptionId();
-        const renderedActiveOptionId =
-            activeOptionId && _getElementRootNode(input).getElementById(activeOptionId) ? activeOptionId : null;
-
-        _setAriaExpanded(input, true);
-        _setAriaControls(input, list.getListId());
-        _setAriaActiveDescendant(input, renderedActiveOptionId);
-    }
-
-    private clearComboboxAria(): void {
-        const input = this.field.getInputElement();
-        _setAriaExpanded(input, false);
-        _setAriaControls(input, null);
-        _setAriaActiveDescendant(input, null);
+        // The list fires its first active-option change while still being constructed, before it is assigned.
+        updateComboboxAria(this.field.getInputElement(), this.functionAutocompleteList);
     }
 
     private closeFunctionAutocomplete(): void {
         this.functionAutocompleteToken = null;
         this.functionAutocompleteSearch = null;
-        this.clearComboboxAria();
+        clearComboboxAria(this.field.getInputElement());
 
         if (!this.functionAutocompleteList) {
             return;

@@ -8,6 +8,7 @@ import type {
     GridApi,
     GridOptions,
     GridState,
+    GridStateKey,
     ICellRendererComp,
     ICellRendererParams,
 } from 'ag-grid-community';
@@ -360,6 +361,62 @@ describe('ag-grid calculated columns', () => {
                 ├── cost "Cost" width:200
                 └── profit width:200 sort:desc ƒ
             `);
+    });
+
+    test('a calculated column restored from state is told removed by a columnDefs update after the same userColumns state is set again alone', async () => {
+        const removed: string[] = [];
+        const api = createGrid('calculated-state-set-again', {
+            columnDefs: [{ field: 'sales' }, { field: 'cost' }],
+            rowData: [{ id: 'r1', sales: 100, cost: 60 }],
+            onCalculatedColumnRemoved: (event) => removed.push(event.column.getColId()),
+        });
+        api.setState({
+            userColumns: [
+                {
+                    colId: 'profit',
+                    type: 'calculated',
+                    created: true,
+                    parentGroupId: null,
+                    properties: [{ property: 'calculatedExpression', value: '[sales] - [cost]' }],
+                },
+            ],
+        });
+        await waitFor(() => expect(api.getColumn('profit')).not.toBeNull());
+        // every section but userColumns ignored, so no other section's column update runs
+        const otherKeys: GridStateKey[] = [
+            'aggregation',
+            'cellSelection',
+            'columnGroup',
+            'columnHeaderName',
+            'columnOrder',
+            'columnPinning',
+            'columnSizing',
+            'columnVisibility',
+            'filter',
+            'find',
+            'focusedCell',
+            'pagination',
+            'pivot',
+            'quickFilter',
+            'rowGroup',
+            'rowGroupExpansion',
+            'rowPinning',
+            'rowSelection',
+            'scroll',
+            'showValuesAs',
+            'sideBar',
+            'sort',
+            'ssrmRowGroupExpansion',
+        ];
+
+        api.setState({ userColumns: api.getState().userColumns }, otherKeys);
+        api.setGridOption('columnDefs', [{ field: 'sales' }, { field: 'cost' }]);
+        await asyncSetTimeout(0);
+
+        expect({ removed, columns: api.getColumns()!.map((col) => col.getColId()) }).toEqual({
+            removed: ['profit'],
+            columns: ['sales', 'cost'],
+        });
     });
 
     test('calculated column columnDefs updates invalidate the formula service per-cell cache', async () => {
@@ -952,6 +1009,192 @@ describe('ag-grid calculated columns', () => {
             }
         );
 
+        describe('a calculated column operation called from a dataTypeMatcher during a build', () => {
+            const overridden = (colId: string, expression: string): CalculatedUserColumnState => ({
+                colId,
+                type: 'calculated',
+                properties: [{ property: 'calculatedExpression', value: expression }],
+            });
+            const created = (colId: string, expression: string): CalculatedUserColumnState => ({
+                colId,
+                type: 'calculated',
+                created: true,
+                parentGroupId: null,
+                properties: [{ property: 'calculatedExpression', value: expression }],
+            });
+
+            // The calculated column events an operation raises, called after a build or from its dataTypeMatcher.
+            const runOperation = async (
+                from: 'after' | 'matcher',
+                gridOptions: Partial<GridOptions>,
+                prepare: ((api: GridApi) => void) | null,
+                operation: (api: GridApi) => void
+            ) => {
+                const armed = { value: false };
+                const grid: { api?: GridApi } = {};
+                const api = createGrid(`calculated-op-from-${from}`, {
+                    // `bad` after the number columns, built after their dataTypeMatcher runs
+                    columnDefs: [
+                        { colId: 'calc', calculatedExpression: '[a] + [b]' },
+                        { field: 'a' },
+                        { field: 'b' },
+                        { colId: 'bad', calculatedExpression: '[zz]' },
+                    ],
+                    rowData: [{ id: 'r1', a: 1, b: 2 }],
+                    dataTypeDefinitions: {
+                        number: {
+                            baseDataType: 'number',
+                            extendsDataType: 'number',
+                            dataTypeMatcher: (value) => {
+                                if (armed.value) {
+                                    armed.value = false;
+                                    operation(grid.api!);
+                                }
+                                return typeof value === 'number';
+                            },
+                        },
+                    },
+                    ...gridOptions,
+                });
+                grid.api = api;
+                await asyncSetTimeout(0);
+                prepare?.(api);
+                await asyncSetTimeout(0);
+                const events: string[] = [];
+                api.addGlobalListener((type: string, event: any) => {
+                    if (type.startsWith('calculatedColumn')) {
+                        const changes = event.changes ? ` ${Object.keys(event.changes).join('+')}` : '';
+                        events.push(`${type} ${event.column.getColId()} ${event.source}${changes}`);
+                    }
+                });
+                armed.value = from === 'matcher';
+                api.setGridOption('defaultColDef', { width: 77 });
+                if (from === 'after') {
+                    operation(api);
+                }
+                await asyncSetTimeout(0);
+                await asyncSetTimeout(0);
+                const result = { armed: armed.value, events };
+                api.destroy();
+                return result;
+            };
+
+            test.each([
+                {
+                    name: 'a column state restoring the columns a reset parked',
+                    gridOptions: { initialState: { userColumns: [created('u', '[a] - [b]')] } },
+                    prepare: (api: GridApi) => api.resetColumnState(),
+                    operation: (api: GridApi) => api.applyColumnState({ state: [{ colId: 'u' }] }),
+                    events: [],
+                },
+                {
+                    name: 'a grid state creating a column',
+                    gridOptions: {},
+                    prepare: null,
+                    operation: (api: GridApi) => api.setState({ userColumns: [created('w', '[a] * 2')] }),
+                    events: [],
+                },
+                {
+                    name: 'turning calculatedColumns off',
+                    gridOptions: { calculatedColumns: true },
+                    prepare: null,
+                    operation: (api: GridApi) => api.setGridOption('calculatedColumns', false),
+                    events: [],
+                    warns: true,
+                },
+                {
+                    name: 'a column state reset and a column default header, on the column whose expression the reset reverts',
+                    gridOptions: { initialState: { userColumns: [overridden('calc', '[a] * [zz]')] } },
+                    prepare: null,
+                    operation: (api: GridApi) => {
+                        api.resetColumnState();
+                        api.setGridOption('defaultColDef', { headerName: 'H' });
+                    },
+                    events: [
+                        'calculatedColumnChanged calc api headerName',
+                        'calculatedColumnChanged bad api headerName',
+                    ],
+                },
+                {
+                    name: 'adding a column from the dialog',
+                    gridOptions: {},
+                    prepare: null,
+                    operation: (api: GridApi) => api.openAddCalculatedColumnDialog('a'),
+                    events: ['calculatedColumnCreated calculated_1 calculatedColumn'],
+                },
+            ])('$name raises the calculated column events it raises called after the build', async (row) => {
+                enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [319] });
+                const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+                const expected = { armed: false, events: row.events };
+                const run = (from: 'after' | 'matcher') =>
+                    runOperation(from, row.gridOptions, row.prepare, row.operation);
+                expect({ after: await run('after'), matcher: await run('matcher') }).toEqual({
+                    after: expected,
+                    matcher: expected,
+                });
+                // a calculated expression with calculated columns off warns
+                expect(warn.mock.calls.flat().join(' ').includes('warning #319')).toBe(row.warns === true);
+            });
+
+            test.each([
+                { from: 'after', when: 'after a build' },
+                { from: 'matcher', when: 'from a dataTypeMatcher during a build' },
+            ] as const)(
+                "a column state reset taking a user's invalid expression back to the valid definition, called $when, tells no validity then or at the next update",
+                async (row) => {
+                    const from = row.from;
+                    const override: CalculatedUserColumnState = {
+                        colId: 'calc',
+                        type: 'calculated',
+                        properties: [{ property: 'calculatedExpression', value: '[a] * [zz]' }],
+                    };
+                    const validity: string[] = [];
+                    const armed = { value: false };
+                    const grid: { api?: GridApi } = {};
+                    const columnDefs = (): ColDef[] => [
+                        { colId: 'calc', calculatedExpression: '[a] + [b]' },
+                        { field: 'a' },
+                        { field: 'b' },
+                    ];
+                    const api = createGrid(`calculated-reset-validity-${from}`, {
+                        columnDefs: columnDefs(),
+                        rowData: [{ id: 'r1', a: 1, b: 2 }],
+                        initialState: { userColumns: [override] },
+                        dataTypeDefinitions: {
+                            number: {
+                                baseDataType: 'number',
+                                extendsDataType: 'number',
+                                dataTypeMatcher: (value) => {
+                                    if (armed.value) {
+                                        armed.value = false;
+                                        grid.api!.resetColumnState();
+                                    }
+                                    return typeof value === 'number';
+                                },
+                            },
+                        },
+                        onCalculatedColumnValidationStateChanged: (event) =>
+                            validity.push(`${event.column.getColId()}:${event.valid}`),
+                    });
+                    grid.api = api;
+                    await asyncSetTimeout(0);
+                    expect(api.getColumn('calc')!.getColDef().calculatedExpression).toBe('[a] * [zz]');
+
+                    armed.value = from === 'matcher';
+                    api.setGridOption('defaultColDef', { width: 77 });
+                    if (from === 'after') {
+                        api.resetColumnState();
+                    }
+                    await asyncSetTimeout(0);
+                    expect(api.getColumn('calc')!.getColDef().calculatedExpression).toBe('[a] + [b]');
+                    api.setGridOption('columnDefs', columnDefs());
+                    await asyncSetTimeout(0);
+
+                    expect({ armed: armed.value, validity }).toEqual({ armed: false, validity: [] });
+                }
+            );
+        });
+
         test('replacing calculatedColumns.processColDef raises no calculatedColumnChanged for a data type the rows gave a column earlier', async () => {
             enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [322] });
             const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -1134,6 +1377,55 @@ describe('ag-grid calculated columns', () => {
             await waitFor(() => expect(loaded.count).toBeGreaterThan(loadedBefore), { timeout: 1000 });
             await asyncSetTimeout(0);
             expect(changed).toEqual([{ colId: 'x', changes: { headerName: { oldValue: 'H', newValue: 'X' } } }]);
+            expect(warn.mock.calls.flat().join(' ')).toContain('warning #319');
+        });
+
+        test('a column option set from a dataTypeMatcher while calculatedColumns is turned on is applied after that update, as a second call would be', async () => {
+            enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [319] });
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            onTestFinished(() => warn.mockRestore());
+            const armed = { value: false };
+            const grid: { api?: GridApi } = {};
+            const api = createGrid('calculated-toggle-data-type-matcher', {
+                calculatedColumns: false,
+                columnDefs: [
+                    { field: 'a' },
+                    { field: 'x', calculatedExpression: '[a]' },
+                    { colId: 'bad', calculatedExpression: '[zz]' },
+                ],
+                rowData: [{ id: 'r1', a: 1 }],
+                dataTypeDefinitions: {
+                    number: {
+                        baseDataType: 'number',
+                        extendsDataType: 'number',
+                        dataTypeMatcher: (value) => {
+                            if (armed.value) {
+                                armed.value = false;
+                                grid.api?.setGridOption('defaultColDef', { width: 77 });
+                            }
+                            return typeof value === 'number';
+                        },
+                    },
+                },
+            });
+            grid.api = api;
+            const events = recordEvents(api).events;
+            const sources: string[] = [];
+            api.addEventListener('newColumnsLoaded', (event) => sources.push(event.source));
+            await asyncSetTimeout(0);
+            events.length = 0;
+            sources.length = 0;
+            armed.value = true;
+
+            api.updateGridOptions({ calculatedColumns: true });
+
+            await waitFor(() => expect(sources.length).toBeGreaterThanOrEqual(2), { timeout: 1000 });
+            await asyncSetTimeout(0);
+            expect({ armed: armed.value, sources, events }).toEqual({
+                armed: false,
+                sources: ['gridOptionsChanged', 'api'],
+                events: [['calculatedColumnValidationStateChanged', 'bad', false]],
+            });
             expect(warn.mock.calls.flat().join(' ')).toContain('warning #319');
         });
     });

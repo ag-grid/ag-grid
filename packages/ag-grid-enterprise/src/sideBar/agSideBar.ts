@@ -413,6 +413,10 @@ class AgSideBar extends Component implements ISideBar, FocusableContainer {
         }
     }
 
+    public hasToolPanel(key: string): boolean {
+        return !!this.getWrapper(key);
+    }
+
     public getToolPanelInstance(key: string): IToolPanel | undefined {
         const toolPanelWrapper = this.getWrapper(key);
 

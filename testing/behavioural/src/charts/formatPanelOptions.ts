@@ -33,7 +33,7 @@ interface Widget {
     isArray?: boolean;
     proxy: ChartOptionsProxy;
     /** The params object handed to the widget. Panels may still amend it after the factory returns. */
-    params: { value?: unknown; enabled?: boolean };
+    params: { value?: unknown; enabled?: boolean; onValueChange?: (value: unknown) => void };
 }
 
 const PROXY_FACTORY_METHODS = [
@@ -94,8 +94,17 @@ function hasRecoveredValue(widget: Widget): boolean {
     return true;
 }
 
+/** A read a panel makes straight through a proxy rather than through a `ChartMenuParamsFactory` helper. */
+interface DirectRead {
+    scope: string;
+    expression: string;
+    calculated?: boolean;
+    proxy: ChartOptionsProxy;
+}
+
 interface Instrumentation {
     widgets: Widget[];
+    directReads: DirectRead[];
     setRecording(recording: boolean): void;
     restore(): void;
 }
@@ -110,10 +119,21 @@ interface Instrumentation {
  */
 function instrumentPanels(): Instrumentation {
     const widgets: Widget[] = [];
+    const directReads: DirectRead[] = [];
     const scopes = new Map<ChartOptionsProxy, string>();
     const originals: [any, string, any][] = [];
     let recording = false;
     let insideWrapper = 0;
+    // Reads made inside a hooked factory belong to the widget it records, so only the rest are direct.
+    let insideFactory = 0;
+    const withinFactory = <T>(fn: () => T): T => {
+        ++insideFactory;
+        try {
+            return fn();
+        } finally {
+            --insideFactory;
+        }
+    };
 
     for (const method of PROXY_FACTORY_METHODS) {
         const original = ChartOptionsService.prototype[method] as (...args: any[]) => ChartOptionsProxy;
@@ -121,7 +141,15 @@ function instrumentPanels(): Instrumentation {
         (ChartOptionsService.prototype as any)[method] = function (...args: any[]): ChartOptionsProxy {
             const proxy = original.apply(this, args);
             const scopeArgs = args.filter((arg) => typeof arg === 'string');
-            scopes.set(proxy, `${method}(${scopeArgs.join(',')})`);
+            const scope = `${method}(${scopeArgs.join(',')})`;
+            scopes.set(proxy, scope);
+            const getValue = proxy.getValue;
+            proxy.getValue = (expression, calculated) => {
+                if (recording && insideFactory === 0) {
+                    directReads.push({ scope, expression, calculated, proxy });
+                }
+                return getValue(expression, calculated);
+            };
             return proxy;
         };
     }
@@ -146,7 +174,7 @@ function instrumentPanels(): Instrumentation {
             ++insideWrapper;
             let params;
             try {
-                params = original.apply(this, args);
+                params = withinFactory(() => original.apply(this, args));
             } finally {
                 --insideWrapper;
             }
@@ -163,7 +191,7 @@ function instrumentPanels(): Instrumentation {
     const originalFontValue = (FontPanel.prototype as any).getInitialFontValue;
     originals.push([FontPanel.prototype, 'getInitialFontValue', originalFontValue]);
     (FontPanel.prototype as any).getInitialFontValue = function (fontKey: string) {
-        const value = originalFontValue.call(this, fontKey);
+        const value = withinFactory(() => originalFontValue.call(this, fontKey));
         if (recording) {
             record(this.params.chartMenuParamsFactory, this.params.keyMapper(fontKey), 'font', [], { value });
         }
@@ -174,7 +202,7 @@ function instrumentPanels(): Instrumentation {
         const original = (ChartMenuParamsFactory.prototype as any)[method];
         originals.push([ChartMenuParamsFactory.prototype, method, original]);
         (ChartMenuParamsFactory.prototype as any)[method] = function (...args: any[]) {
-            const params = original.apply(this, args);
+            const params = withinFactory(() => original.apply(this, args));
             if (recording && insideWrapper === 0 && typeof args[0] === 'string') {
                 record(this, args[0], kind, args, params);
             }
@@ -184,6 +212,7 @@ function instrumentPanels(): Instrumentation {
 
     return {
         widgets,
+        directReads,
         setRecording: (value) => {
             recording = value;
         },
@@ -297,6 +326,9 @@ function probeFor(widget: Widget, current: unknown): unknown {
             if (typeof current === 'number') {
                 return current === 3 ? 4 : 3;
             }
+            if (Array.isArray(current) && current.length > 1) {
+                return [...current].reverse();
+            }
             // `addValueParams` is called directly for text fields and colour pickers, so the widget kind
             // isn't known here; fall back on what the option is named.
             if (/\.text$/.test(widget.expression)) {
@@ -316,6 +348,8 @@ interface PanelBindings {
     unresolved: string[];
     /** What each widget shows, by `scope -> expression`: the option's value, or what the panel resolved. */
     shown: Map<string, unknown>;
+    /** What every widget bound to each `scope -> expression` shows, in the order the panels built them. */
+    shownEach: Map<string, unknown[]>;
     /** The raw option behind each binding, plus any `scope -> expression` a suite asked to `read`. */
     options: Map<string, unknown>;
     /** AG Charts' own complaints about the options the panels wrote. */
@@ -368,10 +402,12 @@ const BENIGN_UNRESOLVED: { key: string; chartTypes: ChartType[] }[] = [
         key: 'getPolarAxisThemeOverridesProxy(radius,thisAxis) -> innerRadiusRatio',
         chartTypes: ['radarLine', 'radarArea', 'nightingale'],
     },
-    // The whisker inherits the series line dash, which the theme sets to solid (`[0]`, offset 0), so the
+    // The whisker inherits the series line dash, which the theme sets to solid (`[]`, offset 0), so the
     // panel resolves the same 0 the slider masks with; `format-panel-inherited-options` pins the value.
     { key: 'getSeriesOptionsProxy() -> whisker.lineDash', chartTypes: ['boxPlot'] },
     { key: 'getSeriesOptionsProxy() -> whisker.lineDashOffset', chartTypes: ['boxPlot'] },
+    // Unset unless the user picks a bin count; the bins slider then shows the `calculatedBins` it falls back to.
+    { key: 'getSeriesOptionsProxy() -> bins', chartTypes: ['histogram'] },
 ];
 
 export function benignUnresolved(chartType: ChartType): string[] {
@@ -386,10 +422,22 @@ export function benignUnresolved(chartType: ChartType): string[] {
  * chart family, and they run in parallel. Each file then runs one `test.each` case per chart type: all 37
  * in one test reported "the format panel is broken" without saying where.
  */
+/** Drives the built panel as a user would, while its chart is still alive. */
+interface PanelInteraction {
+    /** Changes the `index`th widget bound to `scope -> expression` and waits for the chart to settle. */
+    change(key: string, index: number, value: unknown): Promise<void>;
+    /** Reads the option behind `scope -> expression`. */
+    read(key: string): unknown;
+    /** Re-applies the chart's cell range, which rebuilds its data and refreshes the panels from the chart. */
+    refreshChart(): Promise<void>;
+}
+
 interface OpenFormatPanelOptions {
     /** Further `scope -> expression` options to look up through the same proxies before the chart is torn down. */
     read?: string[];
     chartThemeOverrides?: AgChartThemeOverrides;
+    /** Runs before the write probes, whose AG Charts diagnostics count towards `rejected` and `unexpected`. */
+    interact?: (panel: PanelInteraction) => Promise<void>;
 }
 
 export function setupFormatPanelSuite(): (
@@ -428,7 +476,7 @@ export function setupFormatPanelSuite(): (
     /** Opens the format panel on a chart of `chartType` and probes every binding it built. */
     async function openFormatPanel(
         chartType: ChartType,
-        { read = [], chartThemeOverrides }: OpenFormatPanelOptions = {}
+        { read = [], chartThemeOverrides, interact }: OpenFormatPanelOptions = {}
     ): Promise<PanelBindings> {
         const unresolved: string[] = [];
         const rejected: string[] = [];
@@ -462,12 +510,14 @@ export function setupFormatPanelSuite(): (
 
             const seen = new Set<string>();
             const shown = new Map<string, unknown>();
+            const shownEach = new Map<string, unknown[]>();
             const options = new Map<string, unknown>();
             const proxies = new Map<string, ChartOptionsProxy>();
             const writes = new Map<string, { expression: string; value: unknown }[]>();
             for (let i = 0, len = panels.widgets.length; i < len; ++i) {
                 const widget = panels.widgets[i];
                 const key = `${widget.scope} -> ${widget.expression}`;
+                shownEach.set(key, [...(shownEach.get(key) ?? []), shownValue(widget)]);
                 if (seen.has(key)) {
                     continue;
                 }
@@ -494,6 +544,56 @@ export function setupFormatPanelSuite(): (
                     }
                     batch.push({ expression: widget.expression, value: probe });
                 }
+            }
+
+            // Checked even where a widget shares the key, as a widget's formatting can mask a missing value; only
+            // slider and enable masks are known, so only they can prove the panel resolved the value itself.
+            const resolvedByPanel = new Set<string>();
+            for (let i = 0, len = panels.widgets.length; i < len; ++i) {
+                const widget = panels.widgets[i];
+                if ((widget.kind === 'slider' || widget.kind === 'enable') && hasRecoveredValue(widget)) {
+                    resolvedByPanel.add(`${widget.scope} -> ${widget.expression}`);
+                }
+            }
+            const directlyRead = new Set<string>();
+            for (let i = 0, len = panels.directReads.length; i < len; ++i) {
+                const { scope, expression, calculated, proxy } = panels.directReads[i];
+                const key = `${scope} -> ${expression}`;
+                if (directlyRead.has(key) || resolvedByPanel.has(key) || isHidden(expression, chartType)) {
+                    continue;
+                }
+                directlyRead.add(key);
+                proxies.set(scope, proxy);
+                const value = proxy.getValue(expression, calculated);
+                if (!options.has(key)) {
+                    options.set(key, value);
+                }
+                if (value === undefined && !unresolved.includes(key)) {
+                    unresolved.push(key);
+                }
+            }
+
+            if (interact) {
+                const chart = chartRef.chart;
+                await interact({
+                    change: async (key, index, value) => {
+                        const widget = panels.widgets.filter((w) => `${w.scope} -> ${w.expression}` === key)[index];
+                        widget.params.onValueChange!(value);
+                        await chart.waitForUpdate();
+                    },
+                    read: (key) => {
+                        const [scope, expression] = key.split(' -> ');
+                        return proxies.get(scope)?.getValue(expression);
+                    },
+                    refreshChart: async () => {
+                        api.updateChart({
+                            type: 'rangeChartUpdate',
+                            chartId: chartRef!.chartId,
+                            cellRange: { columns: ALL_COLUMNS },
+                        });
+                        await chart.waitForUpdate();
+                    },
+                });
             }
 
             for (const key of read) {
@@ -526,6 +626,7 @@ export function setupFormatPanelSuite(): (
                 count: seen.size,
                 unresolved: unresolved.sort((a, b) => a.localeCompare(b)),
                 shown,
+                shownEach,
                 options,
                 rejected,
                 unexpected,

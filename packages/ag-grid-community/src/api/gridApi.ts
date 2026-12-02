@@ -240,7 +240,7 @@ export interface _RowGridApi<TData> {
      * the row data is set.
      *
      * Special IDs for built-in row types (import constants from `ag-grid-community`):
-     * - `ROOT_NODE_ID` — the invisible root node (level -1, always a group)
+     * - `ROOT_NODE_ID` — the invisible root node (level -1)
      * - `GRAND_TOTAL_ROW_ID` — the grand total footer row, when `grandTotalRow` is enabled and the grid shows rows, or with `alwaysShowGrandTotalRow` also while it has none, as that option describes (the Server-Side Row Model needs `grandTotalData` either way); without the option, the Client-Side Row Model keeps the row, not displayed, once its rows are removed or filtered out
      * - `GROUP_TOTAL_ROW_ID_PREFIX + groupId` — a group total footer row for the group with the given ID
      * - `DETAIL_ROW_ID_PREFIX + masterRowId` — the detail row for the master row with the given ID
@@ -1511,6 +1511,11 @@ export interface _InfiniteRowModelGridApi {
      * @agModule `InfiniteRowModelModule`
      */
     purgeInfiniteCache(): void;
+
+    /**
+     * @deprecated v32.2 gridApi.getInfiniteRowCount() deprecated, please use gridApi.getDisplayedRowCount() instead.
+     */
+    getInfiniteRowCount(): number | undefined;
 }
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */

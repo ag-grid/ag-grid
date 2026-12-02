@@ -255,6 +255,8 @@ describe('AgRichSelect', () => {
             setCurrentList: vi.fn(),
             refresh: vi.fn(),
             getIndicesForValues: vi.fn(() => []),
+            getHighlightedIndex: vi.fn(() => -1),
+            highlightIndex: vi.fn(),
             selectValue: vi.fn(),
         };
 
@@ -278,6 +280,7 @@ describe('AgRichSelect', () => {
             setCurrentList: vi.fn(),
             refresh: vi.fn(),
             getIndicesForValues: vi.fn(() => [0]),
+            getHighlightedIndex: vi.fn(() => 1),
             selectValue: vi.fn(),
         };
 
@@ -300,11 +303,12 @@ describe('AgRichSelect', () => {
         const richSelect = createRichSelect<string>();
         const listComponent = {
             getScrollTop: vi.fn(() => 500),
-            offsetHoveredIndexOnPrependedRows: vi.fn(),
+            offsetHighlightedIndexOnPrependedRows: vi.fn(),
             setCurrentList: vi.fn(),
             restoreScrollOnPrependedRows: vi.fn(),
             refresh: vi.fn(),
             getIndicesForValues: vi.fn(() => []),
+            getHighlightedIndex: vi.fn(() => 100),
             selectValue: vi.fn(),
         };
 
@@ -320,7 +324,7 @@ describe('AgRichSelect', () => {
         });
 
         expect(listComponent.getScrollTop).toHaveBeenCalled();
-        expect(listComponent.offsetHoveredIndexOnPrependedRows).toHaveBeenCalledWith(100);
+        expect(listComponent.offsetHighlightedIndexOnPrependedRows).toHaveBeenCalledWith(100);
         expect(listComponent.restoreScrollOnPrependedRows).toHaveBeenCalledWith(500, 100);
     });
 
@@ -776,7 +780,7 @@ describe('AgRichSelect', () => {
         richSelect.spaceKeyAction = new _SpaceKeyAction();
         const toggleListItemSelection = vi.fn();
         const listComponent = {
-            getLastItemHovered: () => 'Open',
+            getHighlightedValue: () => 'Open',
             toggleListItemSelection,
         };
 
@@ -913,7 +917,8 @@ describe('AgRichSelect', () => {
         const selectedItems = new Set<string>(['Aqua', 'Bisque']);
         const listComponent = {
             getCurrentList: () => ['Black'],
-            getLastItemHovered: () => 'Black',
+            getHighlightedValue: () => 'Black',
+            getHighlightedIndex: () => 0,
             getSelectedItems: () => selectedItems,
             setCurrentList: vi.fn(),
             refresh: vi.fn(),
@@ -959,7 +964,8 @@ describe('AgRichSelect', () => {
         const selectedItems = new Set<string>(['Aqua']);
         const listComponent = {
             getCurrentList: () => ['Black'],
-            getLastItemHovered: () => 'Black',
+            getHighlightedValue: () => 'Black',
+            getHighlightedIndex: () => 0,
             getSelectedItems: () => selectedItems,
             setCurrentList: vi.fn(),
             refresh: vi.fn(),
@@ -1043,7 +1049,7 @@ describe('AgRichSelect', () => {
         richSelect.isPickerDisplayed = true;
         richSelect.listComponent = {
             getCurrentList: () => ['Open'],
-            getLastItemHovered: () => undefined,
+            getHighlightedValue: () => undefined,
             getSelectedItems: () => new Set<string>(),
             selectValue: vi.fn(),
         };

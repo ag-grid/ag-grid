@@ -22,6 +22,7 @@ export class AgTooltipFeature<
     implements ITooltipFeature
 {
     private tooltip: any;
+    private nativeTitle: string | null = null;
 
     private tooltipManager:
         | BaseTooltipStateManager<
@@ -52,6 +53,9 @@ export class AgTooltipFeature<
     }
 
     public postConstruct() {
+        if (this.ctrl.control) {
+            this.nativeTitle = this.ctrl.getGui().getAttribute('title');
+        }
         this.refreshTooltip();
     }
 
@@ -64,7 +68,7 @@ export class AgTooltipFeature<
             return;
         }
         if (!this.eventSource && this.ctrl.control) {
-            this.addManagedPropertyListeners(['suppressBuiltInTooltips', 'enableBrowserTooltips'], () =>
+            this.addManagedPropertyListeners(['enableControlTooltips', 'enableBrowserTooltips'], () =>
                 this.refreshTooltip()
             );
         }
@@ -190,8 +194,8 @@ export class AgTooltipFeature<
             this.setupSourceListeners();
         }
 
-        if (this.ctrl.control && this.gos.get('suppressBuiltInTooltips')) {
-            this.setBrowserTooltip(null);
+        if (this.ctrl.control && !this.gos.get('enableControlTooltips')) {
+            this.setBrowserTooltip(this.nativeTitle);
             this.tooltipManager = this.destroyBean(this.tooltipManager, this.beans.context);
             return;
         }
@@ -212,7 +216,7 @@ export class AgTooltipFeature<
 
     public override destroy() {
         this.removeSourceListeners?.();
-        this.setBrowserTooltip(null);
+        this.setBrowserTooltip(this.ctrl.control ? this.nativeTitle : null);
         this.tooltipManager = this.destroyBean(this.tooltipManager, this.beans.context);
         super.destroy();
     }

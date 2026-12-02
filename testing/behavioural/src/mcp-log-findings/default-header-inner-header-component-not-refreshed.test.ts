@@ -521,4 +521,21 @@ describe('inner header group component across a header name change', () => {
             gridMgr.reset();
         }
     });
+
+    test('a column definition update renaming a group refreshes its inner header group component in place', async () => {
+        const groupDef = (headerName: string): ColGroupDef => ({
+            groupId: 'g',
+            headerName,
+            headerGroupComponentParams: { innerHeaderGroupComponent: TestInnerHeader },
+            children: [{ field: 'a' }],
+        });
+        const api = await gridMgr.createGridAndWait('grid', { columnDefs: [groupDef('Name')], rowData: [{ a: 1 }] });
+        const groupCell = () => TestGridsManager.getHTMLElement(api)!.querySelector('.ag-header-group-cell');
+        const before = groupCell();
+
+        api.setGridOption('columnDefs', [groupDef('Renamed')]);
+
+        await waitFor(() => expect(groupCell()!.textContent).toContain('Renamed'));
+        expect({ kept: groupCell() === before, refreshedWith }).toEqual({ kept: true, refreshedWith: ['Renamed'] });
+    });
 });

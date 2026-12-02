@@ -348,14 +348,14 @@ function buildPageSummaryTemplate(
                 ref: 'btFirst',
                 cls: 'ag-button ag-paging-button',
                 role: 'button',
-                attrs: { 'aria-label': localeTextFunc('firstPage', 'First Page') },
+                attrs: { 'aria-label': localeTextFunc('firstPage', 'Go to first page') },
             },
             {
                 tag: 'div',
                 ref: 'btPrevious',
                 cls: 'ag-button ag-paging-button',
                 role: 'button',
-                attrs: { 'aria-label': localeTextFunc('previousPage', 'Previous Page') },
+                attrs: { 'aria-label': localeTextFunc('previousPage', 'Go to previous page') },
             },
             {
                 tag: 'span',
@@ -376,14 +376,14 @@ function buildPageSummaryTemplate(
                 ref: 'btNext',
                 cls: 'ag-button ag-paging-button',
                 role: 'button',
-                attrs: { 'aria-label': localeTextFunc('nextPage', 'Next Page') },
+                attrs: { 'aria-label': localeTextFunc('nextPage', 'Go to next page') },
             },
             {
                 tag: 'div',
                 ref: 'btLast',
                 cls: 'ag-button ag-paging-button',
                 role: 'button',
-                attrs: { 'aria-label': localeTextFunc('lastPage', 'Last Page') },
+                attrs: { 'aria-label': localeTextFunc('lastPage', 'Go to last page') },
             },
         ],
     };
