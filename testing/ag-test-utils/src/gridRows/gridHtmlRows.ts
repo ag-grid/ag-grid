@@ -8,7 +8,6 @@ export type RowElementReference = string | Element | { readonly id: string | nul
 export type CheckboxState = boolean | 'mixed';
 
 const ROW_SELECTOR = '[row-id]';
-const CENTER_CONTAINER_SELECTORS = ['.ag-grid-scrolling-container'];
 const ROW_SELECTION_CHECKBOX_QUERIES = [
     '.ag-selection-checkbox input[type="checkbox"]',
     '.ag-selection-checkbox [aria-checked]',
@@ -104,7 +103,7 @@ export function getGridRowsHtmlElements<TData = any>(api: GridApi<TData>): HTMLE
     });
 }
 
-/** Centre-container elements first: a row spanning pinned columns has one element per container. */
+/** Logical rows first: pinned sections and spanning anchors share their row's business id. */
 function orderRowElements(rowElements: HTMLElement[]): HTMLElement[] {
     if (rowElements.length < 2) {
         return rowElements;
@@ -112,7 +111,7 @@ function orderRowElements(rowElements: HTMLElement[]): HTMLElement[] {
     const mainRowElements: HTMLElement[] = [];
     const secondaryRowElements: HTMLElement[] = [];
     for (const rowElement of rowElements) {
-        if (CENTER_CONTAINER_SELECTORS.some((selector) => rowElement.closest(selector))) {
+        if (!rowElement.classList.contains('ag-row-pinned-section')) {
             mainRowElements.push(rowElement);
         } else {
             secondaryRowElements.push(rowElement);

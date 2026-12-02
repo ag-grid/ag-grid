@@ -11,6 +11,8 @@ import { CellComp } from '../cell/cellComp';
 import type { CellCtrl } from '../cell/cellCtrl';
 import type { ICellRendererComp, ICellRendererParams } from '../cellRenderers/iCellRenderer';
 import { NO_CELLS } from './normalRowFeature';
+import type { PinnedRowElements } from './pinnedRowSections';
+import { PinnedRowSections } from './pinnedRowSections';
 import type { IRowComp, MappedPinnedCellGroupWidths, RowCtrl, RowOverlay, RowOverlays } from './rowCtrl';
 
 const LEAF_RENDERER_TAGS = new Set(['CANVAS', 'IMG', 'SVG', 'VIDEO', 'AUDIO', 'INPUT', 'IFRAME', 'PICTURE']);
@@ -74,6 +76,9 @@ export class RowComp extends Component {
     private readonly eScrollingCells: HTMLElement | undefined;
     private readonly ePinnedRightSection: HTMLElement | undefined;
     private readonly ePinnedRightCells: HTMLElement | undefined;
+    private readonly pinnedSections: PinnedRowSections | undefined;
+    private eLeftPlaceholder: HTMLElement | undefined;
+    private eRightPlaceholder: HTMLElement | undefined;
 
     private domOrder: boolean;
     private pinnedWidths: MappedPinnedCellGroupWidths | undefined = undefined;
@@ -92,6 +97,9 @@ export class RowComp extends Component {
         const shouldCreateCellSections = ctrl.shouldCreateCellSections();
 
         const rowDiv = _createElement({ tag: 'div', role: 'row', attrs: { 'comp-id': `${this.getCompId()}` } });
+        if (shouldCreateCellSections && !ctrl.printLayout && !ctrl.isFullWidth()) {
+            this.pinnedSections = new PinnedRowSections((element) => ctrl.setupPinnedRow(element));
+        }
         if (shouldCreateCellSections) {
             const leftSection = createCellSection('ag-grid-pinned-left-cells', true);
             const centerSection = createCellSection('ag-grid-scrolling-cells', false);
@@ -108,6 +116,9 @@ export class RowComp extends Component {
         }
         this.setInitialStyle(rowDiv);
         this.setTemplateFromElement(rowDiv);
+        if (this.eScrollingCells) {
+            this.pinnedSections?.setRowElement(rowDiv, this.eScrollingCells);
+        }
 
         const style = rowDiv.style;
         this.domOrder = this.rowCtrl.getDomOrder();
@@ -126,13 +137,25 @@ export class RowComp extends Component {
             getFullWidthCellRendererParams: () => this.getPrimaryFullWidthCellRendererParams(),
             getFullWidthCellRendererParamsForPinned: (pinned: ColumnPinnedType) =>
                 this.getFullWidthCellRendererParamsForPinned(pinned),
-            toggleCss: (name, on) => this.toggleCss(name, on),
-            setUserStyles: (styles: RowStyle | undefined) => _addStylesToElement(rowDiv, styles),
-            setTop: (top) => (style.top = top),
-            setTransform: (transform) => (style.transform = transform),
-            setRowIndex: (rowIndex) => rowDiv.setAttribute('row-index', rowIndex),
-            setRowId: (rowId: string) => rowDiv.setAttribute('row-id', rowId),
-            setRowBusinessKey: (businessKey) => rowDiv.setAttribute('row-business-key', businessKey),
+            toggleCss: (name, on) => {
+                this.toggleCss(name, on);
+                this.pinnedSections?.toggleCss(name, on);
+            },
+            setUserStyles: (styles: RowStyle | undefined) => {
+                _addStylesToElement(rowDiv, styles);
+                this.pinnedSections?.setUserStyles(styles);
+            },
+            setTop: (top) => {
+                style.top = top;
+                this.pinnedSections?.setStyle('top', top);
+            },
+            setTransform: (transform) => {
+                style.transform = transform;
+                this.pinnedSections?.setStyle('transform', transform);
+            },
+            setRowIndex: (rowIndex) => this.setRowAttribute('row-index', rowIndex),
+            setRowId: (rowId: string) => this.setRowAttribute('row-id', rowId),
+            setRowBusinessKey: (businessKey) => this.setRowAttribute('row-business-key', businessKey),
             refreshFullWidth: (getUpdatedParams) => {
                 const params = getUpdatedParams();
                 this.fullWidthCellRendererParams = params;
@@ -141,10 +164,29 @@ export class RowComp extends Component {
             refreshEmbeddedFullWidth: (getUpdatedParams) => this.refreshEmbeddedFullWidth(getUpdatedParams),
         };
 
-        ctrl.setComp(compProxy, this.getGui(), undefined);
+        ctrl.setComp(compProxy, this.getGui(), undefined, this.pinnedSections);
         this.addDestroyFunc(() => {
             ctrl.unsetComp();
         });
+    }
+
+    private setRowAttribute(name: string, value: string): void {
+        this.getGui().setAttribute(name, value);
+        this.pinnedSections?.setAttribute(name, value);
+    }
+
+    public attachPinnedSections(previous?: PinnedRowElements): void {
+        const widths = this.pinnedWidths;
+        if (widths) {
+            this.pinnedSections?.refresh(widths.renderLeft, widths.renderRight);
+        }
+        if (previous) {
+            this.pinnedSections?.ensureDomOrder(previous);
+        }
+    }
+
+    public detachPinnedSections(): void {
+        this.pinnedSections?.detach();
     }
 
     private setOverlays(overlays: RowOverlays): void {
@@ -164,8 +206,40 @@ export class RowComp extends Component {
         if (eCenter) {
             eCenter.style.width = `${widths.centerWidth}px`;
         }
-        refreshPinnedSection(eCenter, this.ePinnedLeftSection, widths.leftWidth, widths.renderLeft, 'before');
-        refreshPinnedSection(eCenter, this.ePinnedRightSection, widths.rightWidth, widths.renderRight, 'after');
+        const pinned = this.pinnedSections;
+        if (pinned) {
+            if (widths.renderLeft) {
+                this.eLeftPlaceholder ??= _createElement({
+                    tag: 'div',
+                    cls: 'ag-pinned-row-placeholder',
+                    role: 'presentation',
+                });
+            }
+            if (widths.renderRight) {
+                this.eRightPlaceholder ??= _createElement({
+                    tag: 'div',
+                    cls: 'ag-pinned-row-placeholder',
+                    role: 'presentation',
+                });
+            }
+            refreshPinnedSection(eCenter, this.eLeftPlaceholder, widths.leftWidth, widths.renderLeft, 'before');
+            refreshPinnedSection(eCenter, this.eRightPlaceholder, widths.rightWidth, widths.renderRight, 'after');
+            for (const side of ['left', 'right'] as const) {
+                const render = side === 'left' ? widths.renderLeft : widths.renderRight;
+                const section = side === 'left' ? this.ePinnedLeftSection : this.ePinnedRightSection;
+                if (render && section) {
+                    section.style.width = `${side === 'left' ? widths.leftWidth : widths.rightWidth}px`;
+                    const row = pinned.getRow(side);
+                    if (section.parentElement !== row) {
+                        row.appendChild(section);
+                    }
+                }
+            }
+            this.attachPinnedSections();
+        } else {
+            refreshPinnedSection(eCenter, this.ePinnedLeftSection, widths.leftWidth, widths.renderLeft, 'before');
+            refreshPinnedSection(eCenter, this.ePinnedRightSection, widths.rightWidth, widths.renderRight, 'after');
+        }
     }
 
     private setInitialStyle(container: HTMLElement): void {
@@ -368,6 +442,7 @@ export class RowComp extends Component {
     }
 
     public override destroy(): void {
+        this.pinnedSections?.detach();
         super.destroy();
         destroyCells(this.drawnLeft, -1); // passes count from 1, so no comp is kept
         destroyCells(this.drawnCenter, -1);

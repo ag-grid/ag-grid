@@ -1,5 +1,6 @@
 import { CssClassManager } from 'ag-stack';
 import React, { memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 import type {
     BeanCollection,
@@ -16,7 +17,7 @@ import type {
     RowStyle,
     UserCompDetails,
 } from 'ag-grid-community';
-import { _EmptyBean } from 'ag-grid-community';
+import { PinnedRowSections, _EmptyBean } from 'ag-grid-community';
 
 import { BeansContext, RenderModeContext } from '../beansContext';
 import CellComp from '../cells/cellComp';
@@ -32,6 +33,11 @@ const RowComp = ({ rowCtrl }: { rowCtrl: RowCtrl }) => {
 
     const domOrderRef = useRef<boolean>(rowCtrl.getDomOrder());
     const isFullWidth = rowCtrl.isFullWidth();
+    const [pinnedSections] = useState(() =>
+        !isFullWidth && !rowCtrl.printLayout
+            ? new PinnedRowSections((element) => rowCtrl.setupPinnedRow(element))
+            : undefined
+    );
     const fullWidthAnchorRole = rowCtrl.getFullWidthAnchorRole();
 
     // Flag used to avoid problematic initialState setter funcs being called on a dead / non displayed row.
@@ -66,6 +72,8 @@ const RowComp = ({ rowCtrl }: { rowCtrl: RowCtrl }) => {
     const ePinnedLeftCells = useRef<HTMLDivElement | null>(null);
     const eScrollingCells = useRef<HTMLDivElement | null>(null);
     const ePinnedRightCells = useRef<HTMLDivElement | null>(null);
+    const eLeftPlaceholder = useRef<HTMLDivElement | null>(null);
+    const eRightPlaceholder = useRef<HTMLDivElement | null>(null);
     const fullWidthCompRef = useRef<ICellRenderer>();
     const fullWidthEmbeddedLeftCompRef = useRef<ICellRenderer>();
     const fullWidthEmbeddedCenterCompRef = useRef<ICellRenderer>();
@@ -111,6 +119,7 @@ const RowComp = ({ rowCtrl }: { rowCtrl: RowCtrl }) => {
         compBean.current = eRef ? context.createBean(new _EmptyBean()) : context.destroyBean(compBean.current);
 
         if (!eRef) {
+            pinnedSections?.detach();
             rowCtrl.unsetComp();
             return;
         }
@@ -130,12 +139,21 @@ const RowComp = ({ rowCtrl }: { rowCtrl: RowCtrl }) => {
         const compProxy: IRowComp = {
             // the rowTop is managed by state, instead of direct style manipulation by rowCtrl (like all the other styles)
             // as we need to have an initial value when it's placed into he DOM for the first time, for animation to work.
-            setTop,
-            setTransform,
+            setTop: (value) => {
+                pinnedSections?.setStyle('top', value);
+                setTop(value);
+            },
+            setTransform: (value) => {
+                pinnedSections?.setStyle('transform', value);
+                setTransform(value);
+            },
 
             // i found using React for managing classes at the row level was to slow, as modifying classes caused a lot of
             // React code to execute, so avoiding React for managing CSS Classes made the grid go much faster.
-            toggleCss: (name, on) => cssManager.current!.toggleCss(name, on),
+            toggleCss: (name, on) => {
+                cssManager.current!.toggleCss(name, on);
+                pinnedSections?.toggleCss(name, on);
+            },
 
             // ensureDomOrder is documented as initial, yet rows follow a prop change; investigate whether to
             // make it truly initial, which would let this go with RowCtrl's listener (AG-18759).
@@ -154,10 +172,22 @@ const RowComp = ({ rowCtrl }: { rowCtrl: RowCtrl }) => {
                 }
                 notifyLanes();
             },
-            setRowIndex,
-            setRowId,
-            setRowBusinessKey,
-            setUserStyles,
+            setRowIndex: (value) => {
+                pinnedSections?.setAttribute('row-index', value);
+                setRowIndex(value);
+            },
+            setRowId: (value) => {
+                pinnedSections?.setAttribute('row-id', value);
+                setRowId(value);
+            },
+            setRowBusinessKey: (value) => {
+                pinnedSections?.setAttribute('row-business-key', value);
+                setRowBusinessKey(value);
+            },
+            setUserStyles: (value) => {
+                pinnedSections?.setUserStyles(value);
+                setUserStyles(value);
+            },
             // if we don't maintain the order, then cols will be ripped out and into the dom
             // when cols reordered, which would stop the CSS transitions from working
             setCellCtrls: (left, center, right, useFlushSync, colsVersion) => {
@@ -193,6 +223,8 @@ const RowComp = ({ rowCtrl }: { rowCtrl: RowCtrl }) => {
                 eCenter.style.width = `${widths.centerWidth}px`;
                 eLeft?.style.setProperty('width', `${widths.leftWidth}px`);
                 eRight?.style.setProperty('width', `${widths.rightWidth}px`);
+                eLeftPlaceholder.current?.style.setProperty('width', `${widths.leftWidth}px`);
+                eRightPlaceholder.current?.style.setProperty('width', `${widths.rightWidth}px`);
             },
             showFullWidth: (compDetails) => {
                 embeddedFullWidthCompDetailsRef.current = undefined;
@@ -306,7 +338,10 @@ const RowComp = ({ rowCtrl }: { rowCtrl: RowCtrl }) => {
                 return leftRefreshed && centerRefreshed && rightRefreshed;
             },
         };
-        rowCtrl.setComp(compProxy, eRef, compBean.current);
+        if (eScrollingCells.current) {
+            pinnedSections?.setRowElement(eRef, eScrollingCells.current);
+        }
+        rowCtrl.setComp(compProxy, eRef, compBean.current, pinnedSections);
     }, []);
 
     const showEmbeddedFullWidth = isFullWidth && rowCtrl.shouldCreateCellSections();
@@ -398,6 +433,13 @@ const RowComp = ({ rowCtrl }: { rowCtrl: RowCtrl }) => {
 
     const { leftWidth, centerWidth, rightWidth, renderLeft, renderRight } = rowCtrl.getMappedPinnedCellGroupWidths();
 
+    useLayoutEffect(() => {
+        if (eGui.current && eScrollingCells.current) {
+            pinnedSections?.setRowElement(eGui.current, eScrollingCells.current);
+            pinnedSections?.refresh(renderLeft, renderRight);
+        }
+    });
+
     const reactFullWidthCellRendererStateless = useMemo(() => {
         const res =
             fullWidthCompDetails?.componentFromFramework && isComponentStateless(fullWidthCompDetails.componentClass);
@@ -448,12 +490,27 @@ const RowComp = ({ rowCtrl }: { rowCtrl: RowCtrl }) => {
             return null;
         }
         if (pinned) {
-            return (
+            const section = (
                 <div className={sectionClass} role="presentation" style={{ width: `${width}px` }}>
                     <div className="ag-grid-container-wrapper" role="presentation" ref={ref}>
                         {children}
                     </div>
                 </div>
+            );
+            if (!pinnedSections) {
+                return section;
+            }
+            const side = sectionClass === 'ag-grid-pinned-left-cells' ? 'left' : 'right';
+            return (
+                <>
+                    <div
+                        className="ag-pinned-row-placeholder"
+                        role="presentation"
+                        ref={side === 'left' ? eLeftPlaceholder : eRightPlaceholder}
+                        style={{ width: `${width}px` }}
+                    />
+                    {createPortal(section, pinnedSections.getRow(side))}
+                </>
             );
         }
         return (

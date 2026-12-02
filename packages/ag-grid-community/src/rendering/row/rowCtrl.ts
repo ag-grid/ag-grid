@@ -64,6 +64,7 @@ import { DOM_DATA_KEY_ROW_CTRL } from '../renderUtils';
 import { FullWidthRowFeature } from './fullWidthRowFeature';
 import type { FullWidthTarget, IRowModeFeature } from './iRowModeFeature';
 import { NormalRowFeature } from './normalRowFeature';
+import type { PinnedRowElements, PinnedRowSections } from './pinnedRowSections';
 import type { RowComp } from './rowComp';
 
 type RowType = 'Normal' | 'FullWidth' | 'FullWidthLoading' | 'FullWidthGroup' | 'FullWidthDetail';
@@ -122,6 +123,7 @@ export interface IRowComp {
 export interface RowGui {
     rowComp: IRowComp;
     element: HTMLElement;
+    pinnedSections?: PinnedRowSections;
     /** React's bean for the mounted comp, else the row ctrl itself. */
     compBean: BeanStub<any>;
 }
@@ -165,7 +167,7 @@ export class RowCtrl extends BeanStub<RowCtrlEvent> implements CompBeanOwner {
     private fadeInAnimation = false;
 
     /** Bound to the element of the comp it was made for, so it goes with that comp. */
-    private rowDragComp: Component | undefined = undefined;
+    private rowDragComps: Map<HTMLElement, Component> | undefined;
 
     private paginationPage: number;
 
@@ -257,12 +259,18 @@ export class RowCtrl extends BeanStub<RowCtrlEvent> implements CompBeanOwner {
         this.businessKey = _escapeString(businessKey);
     }
 
-    public setComp(rowComp: IRowComp, element: HTMLElement, compBean: BeanStub<any> | undefined): void {
+    public setComp(
+        rowComp: IRowComp,
+        element: HTMLElement,
+        compBean: BeanStub<any> | undefined,
+        pinnedSections?: PinnedRowSections
+    ): void {
         const rowRenderer = this.beans.rowRenderer;
-        const rowGui: RowGui = { rowComp, element, compBean: setupCompBean(this, compBean) };
+        const rowGui: RowGui = { rowComp, element, compBean: setupCompBean(this, compBean), pinnedSections };
         this.rowGui = rowGui;
 
         this.initialiseRowComp();
+        pinnedSections?.initialise();
 
         const rowNode = this.rowNode;
         const isLoadingRow = this.rowType === 'FullWidthLoading' || rowNode.stub;
@@ -280,7 +288,36 @@ export class RowCtrl extends BeanStub<RowCtrlEvent> implements CompBeanOwner {
 
     public unsetComp(): void {
         this.destroyRowDragComp();
+        this.rowGui?.pinnedSections?.detach();
         this.rowGui = undefined;
+    }
+
+    public setupPinnedRow(element: HTMLElement): void {
+        const gui = this.rowGui;
+        if (!gui) {
+            return;
+        }
+        _setDomData(this.gos, element, DOM_DATA_KEY_ROW_CTRL, this);
+        gui.compBean.addDestroyFunc(() => _setDomData(this.gos, element, DOM_DATA_KEY_ROW_CTRL, null));
+        this.addHoverFunctionality({ ...gui, element });
+        if (this.gos.get('rowDragEntireRow')) {
+            this.addRowDragger(element);
+        }
+    }
+
+    public containsElement(element: Element | null): boolean {
+        const gui = this.rowGui;
+        return !!element && (!!gui?.element.contains(element) || !!gui?.pinnedSections?.contains(element));
+    }
+
+    public ensurePinnedDomOrder(previous: PinnedRowElements): void {
+        this.rowGui?.pinnedSections?.ensureDomOrder(previous);
+    }
+
+    private setRowStyle(name: string, value: string): void {
+        const gui = this.rowGui;
+        gui?.element.style.setProperty(name, value);
+        gui?.pinnedSections?.setStyle(name, value);
     }
 
     public isCacheable(): boolean {
@@ -289,7 +326,7 @@ export class RowCtrl extends BeanStub<RowCtrlEvent> implements CompBeanOwner {
 
     public setCached(cached: boolean): void {
         const displayValue = cached ? 'none' : '';
-        this.rowGui?.element.style.setProperty('display', displayValue);
+        this.setRowStyle('display', displayValue);
     }
 
     private initialiseRowComp(): void {
@@ -427,15 +464,25 @@ export class RowCtrl extends BeanStub<RowCtrlEvent> implements CompBeanOwner {
         if (!rowGui) {
             return;
         }
-        const rowDragComp = this.beans.rowDragSvc?.createRowDragCompForRow(this.rowNode, rowGui.element);
+        this.addRowDragger(rowGui.element);
+        rowGui.pinnedSections?.forEachRow((element) => this.addRowDragger(element));
+    }
+
+    private addRowDragger(element: HTMLElement): void {
+        if (this.rowDragComps?.has(element)) {
+            return;
+        }
+        const rowDragComp = this.beans.rowDragSvc?.createRowDragCompForRow(this.rowNode, element);
         if (!rowDragComp) {
             return;
         }
-        this.rowDragComp = this.createBean(rowDragComp, this.beans.context);
+        this.rowDragComps ??= new Map();
+        this.rowDragComps.set(element, this.createBean(rowDragComp, this.beans.context));
     }
 
     private destroyRowDragComp(): void {
-        this.rowDragComp = this.destroyBean(this.rowDragComp, this.beans.context);
+        this.rowDragComps?.forEach((comp) => this.destroyBean(comp, this.beans.context));
+        this.rowDragComps = undefined;
     }
 
     public getModeCellRenderers(): (ICellRenderer<any> | null | undefined)[] | undefined {
@@ -449,15 +496,16 @@ export class RowCtrl extends BeanStub<RowCtrlEvent> implements CompBeanOwner {
             return;
         }
 
-        // In the flattened layout there is a single row element per row. Preserve `latest`'s
-        // contract by mapping the legacy pinned-row params to that same element when the
-        // corresponding pinned section has columns, and `undefined` otherwise.
         const { visibleCols } = this.beans;
         const eRow = rowGui.element;
         const params: WithoutGridCommon<ProcessRowParams> = {
             eRow,
-            ePinnedLeftRow: visibleCols.leftCols.length ? eRow : undefined,
-            ePinnedRightRow: visibleCols.rightCols.length ? eRow : undefined,
+            ePinnedLeftRow: visibleCols.leftCols.length
+                ? (rowGui.pinnedSections?.getExistingRow('left') ?? eRow)
+                : undefined,
+            ePinnedRightRow: visibleCols.rightCols.length
+                ? (rowGui.pinnedSections?.getExistingRow('right') ?? eRow)
+                : undefined,
             node: this.rowNode,
             rowIndex: this.rowNode.rowIndex!,
             addRenderedRowListener: this.addEventListener.bind(this),
@@ -776,9 +824,9 @@ export class RowCtrl extends BeanStub<RowCtrlEvent> implements CompBeanOwner {
         rowGui?.rowComp.toggleCss('ag-row-highlight-below', belowOn);
         rowGui?.rowComp.toggleCss('ag-row-highlight-indent', shouldIndent);
         if (highlightActive) {
-            rowGui?.element.style.setProperty('--ag-row-highlight-level', highlightLevel);
+            this.setRowStyle('--ag-row-highlight-level', highlightLevel);
         } else {
-            rowGui?.element.style.removeProperty('--ag-row-highlight-level');
+            this.setRowStyle('--ag-row-highlight-level', '');
         }
     }
 
@@ -1218,7 +1266,7 @@ export class RowCtrl extends BeanStub<RowCtrlEvent> implements CompBeanOwner {
                 // toggles this property mid way, we remove the hover form the last row, but we stop
                 // adding hovers from that point onwards. Also, do not highlight while dragging elements around.
                 if (!beans.dragSvc?.dragging && !gos.get('suppressRowHoverHighlight')) {
-                    element.classList.add('ag-row-hover');
+                    this.rowGui?.rowComp.toggleCss('ag-row-hover', true);
                     rowNode.setHovered(true);
                 }
             },
@@ -1232,6 +1280,7 @@ export class RowCtrl extends BeanStub<RowCtrlEvent> implements CompBeanOwner {
         const target = el ?? this.rowGui?.element;
 
         target?.classList.remove('ag-row-hover');
+        this.rowGui?.rowComp.toggleCss('ag-row-hover', false);
         this.rowNode.setHovered(false);
     }
 
@@ -1270,7 +1319,7 @@ export class RowCtrl extends BeanStub<RowCtrlEvent> implements CompBeanOwner {
         const heightFromFunc = isHeightFromFunc ? _getConfiguredRowHeight(this.beans, this.rowNode).height : undefined;
         const lineHeight = heightFromFunc ? `${Math.min(defaultRowHeight, heightFromFunc) - 2}px` : undefined;
 
-        this.rowGui?.element.style.setProperty('height', `${rowHeight}px`);
+        this.setRowStyle('height', `${rowHeight}px`);
 
         // If the row height is coming from a function, this means some rows can
         // be smaller than the theme had intended. so we set --ag-line-height on
@@ -1283,7 +1332,7 @@ export class RowCtrl extends BeanStub<RowCtrlEvent> implements CompBeanOwner {
         // resulting in a new line-height and so on loop.
         // const heightFromFunc = getRowHeightForNode(this.gos, this.rowNode).height;
         if (lineHeight) {
-            this.rowGui?.element.style.setProperty('--ag-line-height', lineHeight);
+            this.setRowStyle('--ag-line-height', lineHeight);
         }
     }
 

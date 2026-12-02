@@ -22,7 +22,7 @@ export function getDomRowIds(gridRows: GridRows): string[] | null {
             continue;
         }
         // A row-span anchor renders a second element in this lane for the merged cells, sharing its row-id.
-        if (element.classList.contains('ag-spanned-row')) {
+        if (element.classList.contains('ag-spanned-row') || element.classList.contains('ag-row-pinned-section')) {
             continue;
         }
         const id = element.getAttribute('row-id') ?? '';
@@ -67,7 +67,15 @@ export function assertDomOrder(
  * survives a rowData replacement, and an SSRM group id that does not compare equal. Both want their own fix.
  */
 export function ensureDomRowsBelongToGrid(gridRows: GridRows): void {
-    for (const element of getGridRowsHtmlElements(gridRows.api)) {
+    const elements = getGridRowsHtmlElements(gridRows.api);
+    const owned = new Set(elements.flatMap((element) => element.getAttribute('aria-owns')?.split(' ') ?? []));
+    for (const element of elements) {
+        if (element.classList.contains('ag-row-pinned-section')) {
+            gridRows.errors.default.add(
+                !owned.has(element.id) && `Pinned row section ${element.id} has no accessible owner`
+            );
+            continue;
+        }
         const id = element.getAttribute('id');
         gridRows.errors.default.add(
             id !== null &&
@@ -109,15 +117,15 @@ export function validateNoDuplicateRowIds(gridRows: GridRows): void {
 
         // Multiple elements with same row-id is normal for pinned left/right/center containers.
         // But the same container should not have duplicate row-id elements.
-        const containerSet = new Set<string>();
+        const containerSet = new Set<HTMLElement | null>();
         for (const el of elements) {
-            const container = getRowContainerType(el);
+            const container = el.parentElement;
             if (!containerSet.has(container)) {
                 containerSet.add(container);
                 continue;
             }
             gridRows.errors.default.add(
-                `Duplicate row-id ${JSON.stringify(rowId)} in DOM container ${JSON.stringify(container)}`
+                `Duplicate row-id ${JSON.stringify(rowId)} in DOM container ${JSON.stringify(container?.className)}`
             );
             break;
         }

@@ -117,7 +117,8 @@ This does not reproduce the exact previous appearance. Focus and built-in contro
 
 ### Row Styling
 
-- Row elements now always fill the full width of the grid, even if columns don't fill the full width. This covers row borders, odd-row backgrounds, hover and selection highlights, and styles from `rowStyle`, `getRowStyle`, `rowClass` and `rowClassRules`. Cell styles and column borders still stop at the last column.
+- Rows now always fill the full width of the grid, even if columns don't fill the full width. This covers row borders, odd-row backgrounds, hover and selection highlights, and styles from `rowStyle`, `getRowStyle`, `rowClass` and `rowClassRules`. Cell styles and column borders still stop at the last column.
+- Pinned column cells are rendered in shared sticky containers inside the single scrollable viewport. A row has a centre `.ag-row` with `role="row"` and separate pinned `.ag-row` elements with `role="presentation"`; `aria-owns` associates them for assistive technology. Custom DOM queries should locate cells by row and column identifiers across the grid rather than searching only inside the centre row. `processRowPostCreate` supplies the separate elements as `ePinnedLeftRow` and `ePinnedRightRow`. Full-width rows and print layout retain their existing structure.
 - The row border is now drawn on `.ag-row`, not on the `.ag-grid-pinned-left-cells`, `.ag-grid-scrolling-cells` and `.ag-grid-pinned-right-cells` elements inside it. Move any CSS that changes or removes row borders on those elements to `.ag-row`. A `border-bottom` set on `.ag-row`, for example through `rowStyle`, now replaces the theme's row border instead of adding a second border.
 - `.ag-grid-scrolling-cells` now grows to fill the width between the pinned columns, so it can be wider than its columns.
 

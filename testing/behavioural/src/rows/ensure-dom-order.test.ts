@@ -74,6 +74,25 @@ describe('ensureDomOrder', () => {
         expect(getScrollableRowIds(api)).toEqual(['r1', 'r2', 'r3']);
     });
 
+    test('keeps shared pinned sections in displayed row order', async () => {
+        const api = createGrid(gridsManager, true, {
+            columnDefs: [{ field: 'l1', pinned: 'left' }, { field: 'value' }, { field: 'r1', pinned: 'right' }],
+            rowData: [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
+        });
+        api.setGridOption('rowData', [{ id: 'c' }, { id: 'a' }, { id: 'b' }]);
+        await waitFor(() => {
+            const root = TestGridsManager.getHTMLElement(api)!;
+            for (const side of ['left', 'right']) {
+                expect(
+                    Array.from(
+                        root.querySelectorAll(`.ag-grid-scrolling-container > .ag-pinned-${side}-rows > .ag-row`),
+                        (row) => row.getAttribute('row-id')
+                    )
+                ).toEqual(['c', 'a', 'b']);
+            }
+        });
+    });
+
     // A row moved in the DOM loses the pointer's hover without a pointerleave, so kept rows must not move.
     describe('with row virtualisation', () => {
         beforeAll(() => {
@@ -534,15 +553,18 @@ function getCellOrder(api: GridApi<OrderRow>, rowId: string): { left: string[]; 
     }
 
     return {
-        left: getCellColIds(row, '.ag-grid-pinned-left-cells'),
+        left: getCellColIds(root, `.ag-grid-scrolling-container .ag-row[row-id="${rowId}"] .ag-grid-pinned-left-cells`),
         center: getCellColIds(row, '.ag-grid-scrolling-cells'),
-        right: getCellColIds(row, '.ag-grid-pinned-right-cells'),
+        right: getCellColIds(
+            root,
+            `.ag-grid-scrolling-container .ag-row[row-id="${rowId}"] .ag-grid-pinned-right-cells`
+        ),
     };
 }
 
 function getRowCellColIds(api: GridApi<OrderRow>, rowId: string): string[] {
-    const row = TestGridsManager.getHTMLElement(api)?.querySelector<HTMLElement>(`.ag-row[row-id="${rowId}"]`);
-    return row ? getCellColIds(row, '') : [];
+    const { left, center, right } = getCellOrder(api, rowId);
+    return [...left, ...center, ...right];
 }
 
 function getCellColIds(row: HTMLElement, containerSelector: string): string[] {

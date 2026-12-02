@@ -2,8 +2,8 @@
     Body stacking order. Rows, their cell lanes and their cells are layered with these named levels. Each rule
     that sets one names its level in a comment: keep this table in step when a level changes.
 
-    Within a lane. Every lane is a stacking context: the scrolling lane through its z-index, pinned lanes through
-    position: sticky.
+    Within a lane. Scrolling lanes are stacking contexts through their z-index. Pinned cells share a sticky
+    container per side; their row fragments inherit row transforms, but their cell lanes do not add a context.
         auto  cells
         1     row-spanned-cell        a cell spanning rows with colDef.rowSpan (inline, cellPositionFeature.ts)
         1     cell-border-overlay     focus and editing ::before, above renderer/editor content
@@ -17,9 +17,9 @@
         0     scrolling-lane          .ag-grid-scrolling-cells
         1     spanned-scrolling-lane  .ag-spanning-container .ag-grid-scrolling-cells
         1     editing-row             .ag-row-inline-editing
-        2     pinned-lane             .ag-grid-pinned-left-cells, .ag-grid-pinned-right-cells
+        2     pinned-lane             .ag-pinned-*-rows (inline .ag-grid-pinned-*-cells for full-width/print)
         2     grand-total-row         .ag-row-grand-total-border-* (aggregationModule.css)
-        3     spanned-pinned-lane     .ag-spanning-container .ag-grid-pinned-*-cells
+        3     spanned-pinned-lane     .ag-spanning-container .ag-pinned-*-rows
         3     grand-total-border      .ag-row-grand-total-border-*::before (aggregationModule.css)
         4     dragging-row            .ag-row-dragging
 */
@@ -361,6 +361,14 @@
     right: var(--ag-internal-pinned-right-sticky-offset, 0);
 }
 
+:where(.ag-row-pinned-section) > .ag-grid-pinned-left-cells,
+:where(.ag-row-pinned-section) > .ag-grid-pinned-right-cells {
+    position: relative;
+    left: auto;
+    right: auto;
+    z-index: auto;
+}
+
 /* rtl:ignore */
 .ag-rtl {
     :where(.ag-row .ag-grid-scrolling-cells),
@@ -382,6 +390,44 @@
 .ag-spanning-container .ag-grid-pinned-right-cells {
     /* "spanned-pinned-lane" level of the body stacking order, see the table at the top of theming/core/css/_general.css */
     z-index: 3;
+}
+
+/* Share one sticky layer per side and row band, instead of one per rendered row. */
+.ag-pinned-left-rows,
+.ag-pinned-right-rows {
+    position: sticky;
+    height: 0;
+    flex: 0 0 auto;
+    z-index: 2;
+}
+
+.ag-pinned-left-rows {
+    width: var(--ag-internal-pinned-left-width, 0);
+    /* rtl:ignore */
+    left: var(--ag-internal-pinned-left-sticky-offset, 0);
+    /* rtl:ignore */
+    margin-left: 0;
+    /* rtl:ignore */
+    margin-right: auto;
+}
+
+.ag-pinned-right-rows {
+    width: var(--ag-internal-pinned-right-width, 0);
+    /* rtl:ignore */
+    right: var(--ag-internal-pinned-right-sticky-offset, 0);
+    /* rtl:ignore */
+    margin-left: auto;
+    /* rtl:ignore */
+    margin-right: 0;
+}
+
+:where(.ag-spanning-container) .ag-pinned-left-rows,
+:where(.ag-spanning-container) .ag-pinned-right-rows {
+    z-index: 3;
+}
+
+.ag-pinned-row-placeholder {
+    flex: 0 0 auto;
 }
 
 .ag-row-position-absolute {

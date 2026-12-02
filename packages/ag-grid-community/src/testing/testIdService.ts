@@ -223,7 +223,9 @@ export class TestIdService extends BeanStub implements NamedBean, ITestIdService
 
         root.querySelectorAll('.ag-row[row-id]').forEach((row) => {
             const rowId = row.getAttribute('row-id');
-            setTestId(row, agTestIdFor.rowNode(rowId));
+            if (row.getAttribute('role') === 'row') {
+                setTestId(row, agTestIdFor.rowNode(rowId));
+            }
 
             /** Cells */
 

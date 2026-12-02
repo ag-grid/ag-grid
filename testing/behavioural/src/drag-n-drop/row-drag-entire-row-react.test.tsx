@@ -47,30 +47,33 @@ describe('rowDragEntireRow (React)', () => {
         cleanup();
     });
 
-    test('a row drags from any cell while the option is on, including after it is turned off and on again', async () => {
-        let api: GridApi | undefined;
-        render(
-            <AgGridReact
-                columnDefs={[{ field: 'a' }]}
-                rowData={[
-                    { id: '1', a: 'A' },
-                    { id: '2', a: 'B' },
-                ]}
-                getRowId={(params) => params.data.id}
-                rowDragEntireRow
-                onGridReady={(e) => {
-                    api = e.api;
-                }}
-            />
-        );
-        await waitFor(() => expect(getGridElement(api!)?.querySelectorAll('.ag-row [col-id="a"]').length).toBe(2));
+    test.each([null, 'left', 'right'] as const)(
+        'a row drags from a %s pinned cell while the option is on, including after it is turned off and on again',
+        async (pinned) => {
+            let api: GridApi | undefined;
+            render(
+                <AgGridReact
+                    columnDefs={[{ field: 'a', pinned }]}
+                    rowData={[
+                        { id: '1', a: 'A' },
+                        { id: '2', a: 'B' },
+                    ]}
+                    getRowId={(params) => params.data.id}
+                    rowDragEntireRow
+                    onGridReady={(e) => {
+                        api = e.api;
+                    }}
+                />
+            );
+            await waitFor(() => expect(getGridElement(api!)?.querySelectorAll('.ag-row [col-id="a"]').length).toBe(2));
 
-        expect(await dragByCell(api!, '1', '2')).toBe(1);
+            expect(await dragByCell(api!, '1', '2')).toBe(1);
 
-        act(() => api!.setGridOption('rowDragEntireRow', false));
-        expect(await dragByCell(api!, '1', '2')).toBe(0);
+            act(() => api!.setGridOption('rowDragEntireRow', false));
+            expect(await dragByCell(api!, '1', '2')).toBe(0);
 
-        act(() => api!.setGridOption('rowDragEntireRow', true));
-        expect(await dragByCell(api!, '1', '2')).toBe(1);
-    });
+            act(() => api!.setGridOption('rowDragEntireRow', true));
+            expect(await dragByCell(api!, '1', '2')).toBe(1);
+        }
+    );
 });

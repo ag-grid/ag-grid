@@ -161,10 +161,12 @@ export class RowContainerComp extends Component {
             const rowComp = prevRowCtrls[i].drawnRowComp;
             if (rowComp !== undefined && rowComp.drawnInPass < pass) {
                 rowComp.getGui().remove();
+                rowComp.detachPinnedSections();
             }
         }
 
         if (rowsToPlace !== null) {
+            const previousPinnedRows = domOrder ? {} : undefined;
             for (let i = 0, len = rowsToPlace.length; i < len; ++i) {
                 const eGui = rowsToPlace[i].getGui();
                 if (domOrder) {
@@ -172,6 +174,7 @@ export class RowContainerComp extends Component {
                 } else {
                     container.appendChild(eGui);
                 }
+                rowsToPlace[i].attachPinnedSections(previousPinnedRows);
             }
         }
 

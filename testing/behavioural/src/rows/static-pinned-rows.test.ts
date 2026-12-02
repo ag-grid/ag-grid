@@ -518,9 +518,8 @@ describe('Pinned rows', () => {
 
             const root = TestGridsManager.getHTMLElement(api)!;
             const bottomContainer = root.querySelector<HTMLElement>('.ag-grid-pinned-bottom-rows-container')!;
-            const bottomRow = root.querySelector<HTMLElement>('.ag-grid-pinned-bottom-rows-container .ag-row')!;
-            const leftLane = bottomRow.querySelector<HTMLElement>('.ag-grid-pinned-left-cells')!;
-            const rightLane = bottomRow.querySelector<HTMLElement>('.ag-grid-pinned-right-cells')!;
+            const leftLane = bottomContainer.querySelector<HTMLElement>('.ag-grid-pinned-left-cells')!;
+            const rightLane = bottomContainer.querySelector<HTMLElement>('.ag-grid-pinned-right-cells')!;
 
             expect(bottomContainer).toBeTruthy();
             expect(leftLane).toBeTruthy();

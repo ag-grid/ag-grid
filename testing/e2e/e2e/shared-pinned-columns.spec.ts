@@ -1,0 +1,276 @@
+import { expect, test } from '@playwright/test';
+import fs from 'node:fs';
+import path from 'node:path';
+
+import { mountGrid } from '../src/mountGrid';
+
+test.describe('shared sticky pinned columns', () => {
+    test('keeps legacy-theme pinned cells aligned with their headers in RTL', async ({ page }) => {
+        const styles = path.join(__dirname, '../../../packages/ag-grid-community/styles');
+        const css = ['ag-grid.css', 'ag-theme-quartz.css']
+            .map((file) => fs.readFileSync(path.join(styles, file), 'utf8'))
+            .join('\n');
+        const { grid, cell, headerCell } = await mountGrid(page, {
+            css,
+            className: 'ag-theme-quartz',
+            options: () => ({
+                theme: 'legacy',
+                enableRtl: true,
+                columnDefs: [
+                    { field: 'left', pinned: 'left', width: 120 },
+                    { field: 'centre', width: 1600 },
+                    { field: 'right', pinned: 'right', width: 120 },
+                ],
+                rowData: [{ left: 'Left', centre: 'Centre', right: 'Right' }],
+            }),
+        });
+        await grid.locator('.ag-grid-viewport').evaluate((el) => {
+            el.scrollLeft = -450;
+        });
+        await expect(async () => {
+            for (const colId of ['left', 'right']) {
+                const box = (await cell(0, colId).boundingBox())!;
+                expect(box.x).toBeCloseTo((await headerCell(colId).boundingBox())!.x);
+                expect(
+                    await cell(0, colId).evaluate((el) => {
+                        const bounds = el.getBoundingClientRect();
+                        return el.contains(
+                            document.elementFromPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2)
+                        );
+                    })
+                ).toBe(true);
+            }
+        }).toPass();
+    });
+
+    test('recycles pinned cells and keeps both sides aligned in RTL', async ({ page }) => {
+        const { grid, cell, headerCell, withApi } = await mountGrid(page, {
+            options: () => ({
+                enableRtl: true,
+                getRowId: ({ data }) => data.id,
+                rowBuffer: 0,
+                animateRows: false,
+                columnDefs: [
+                    { field: 'left', pinned: 'left', width: 120 },
+                    { field: 'centre', width: 1600 },
+                    { field: 'right', pinned: 'right', width: 120 },
+                ],
+                rowData: Array.from({ length: 2000 }, (_, i) => ({
+                    id: `${i}`,
+                    left: `L${i}`,
+                    centre: `C${i}`,
+                    right: `R${i}`,
+                })),
+                pinnedTopRowData: [{ id: 'top', left: 'Top left', centre: 'Top centre', right: 'Top right' }],
+                pinnedBottomRowData: [
+                    { id: 'bottom', left: 'Bottom left', centre: 'Bottom centre', right: 'Bottom right' },
+                ],
+            }),
+        });
+        const viewport = grid.locator('.ag-grid-viewport');
+        const firstLeft = (await cell(0, 'left').boundingBox())!.x;
+        const firstRight = (await cell(0, 'right').boundingBox())!.x;
+        expect(firstLeft).toBeCloseTo((await headerCell('left').boundingBox())!.x);
+        expect(firstRight).toBeCloseTo((await headerCell('right').boundingBox())!.x);
+        for (const index of [500, 1200, 0]) {
+            await page.evaluate((index) => window.gridApi.ensureIndexVisible(index, 'top'), index);
+            await expect(cell(index, 'left')).toHaveText(`L${index}`);
+            await expect(cell(index, 'right')).toHaveText(`R${index}`);
+            await viewport.evaluate((el) => {
+                el.scrollLeft = -450;
+            });
+            await expect(async () => {
+                expect((await cell(index, 'left').boundingBox())!.x).toBeCloseTo(firstLeft);
+                expect((await cell(index, 'right').boundingBox())!.x).toBeCloseTo(firstRight);
+                expect((await cell(index, 'left').boundingBox())!.y).toBeCloseTo(
+                    (await cell(index, 'centre').boundingBox())!.y
+                );
+            }).toPass();
+            const rows = await withApi((api) => api.getRenderedNodes().length);
+            await expect(grid.locator('.ag-grid-scrolling-container > .ag-pinned-left-rows > .ag-row')).toHaveCount(
+                rows
+            );
+            await expect(grid.locator('.ag-grid-scrolling-container > .ag-pinned-right-rows > .ag-row')).toHaveCount(
+                rows
+            );
+        }
+        await withApi((api) =>
+            api.applyColumnState({
+                state: [
+                    { colId: 'left', pinned: null },
+                    { colId: 'right', pinned: 'left' },
+                ],
+            })
+        );
+        await expect(grid.locator('.ag-grid-scrolling-container > .ag-pinned-right-rows > .ag-row')).toHaveCount(0);
+        await withApi((api) => api.ensureColumnVisible('left'));
+        await expect(cell(0, 'left')).toHaveCount(1);
+        await expect(cell(0, 'right')).toHaveCount(1);
+        await expect(grid.locator('.ag-row[row-index="t-0"] .ag-cell[col-id="right"]')).toHaveText('Top right');
+        await expect(grid.locator('.ag-row[row-index="b-0"] .ag-cell[col-id="right"]')).toHaveText('Bottom right');
+    });
+
+    test('exposes one accessible row with left, centre and right cells after recycling', async ({
+        page,
+        browserName,
+    }) => {
+        test.skip(browserName !== 'chromium', 'reads the browser accessibility tree through CDP');
+        const { withApi } = await mountGrid(page, {
+            options: () => ({
+                ensureDomOrder: true,
+                columnDefs: [
+                    { field: 'left', pinned: 'left' },
+                    { field: 'centre' },
+                    { field: 'right', pinned: 'right' },
+                ],
+                rowData: Array.from({ length: 1000 }, (_, i) => ({ left: `L${i}`, centre: `C${i}`, right: `R${i}` })),
+            }),
+        });
+        const cdp = await page.context().newCDPSession(page);
+        for (const index of [0, 500]) {
+            await page.evaluate((index) => window.gridApi.ensureIndexVisible(index, 'top'), index);
+            await expect
+                .poll(async () => {
+                    const { nodes } = await cdp.send('Accessibility.getFullAXTree');
+                    const rows = nodes.filter(
+                        (n) =>
+                            !n.ignored && n.role?.value === 'row' && n.name?.value === `L${index} C${index} R${index}`
+                    );
+                    const cells = (id: string): string[] => {
+                        const node = nodes.find((n) => n.nodeId === id);
+                        if (node?.role?.value === 'gridcell') {
+                            return [String(node.name?.value)];
+                        }
+                        return node?.childIds?.flatMap(cells) ?? [];
+                    };
+                    return rows.map((row) => cells(row.nodeId));
+                })
+                .toEqual([[`L${index}`, `C${index}`, `R${index}`]]);
+        }
+        await withApi((api) => api.applyColumnState({ state: [{ colId: 'left', pinned: null }] }));
+        await expect
+            .poll(async () => {
+                const { nodes } = await cdp.send('Accessibility.getFullAXTree');
+                return nodes.filter((n) => !n.ignored && n.role?.value === 'row' && n.name?.value === 'L500 C500 R500')
+                    .length;
+            })
+            .toBe(1);
+        await cdp.detach();
+    });
+
+    for (const fullRow of [false, true]) {
+        test(`edits pinned cells and tabs across sections (full row ${fullRow})`, async ({ page }) => {
+            const { cell, withApi } = await mountGrid(page, {
+                options: () => ({
+                    defaultColDef: { editable: true },
+                    columnDefs: [
+                        { field: 'left', pinned: 'left' },
+                        { field: 'centre' },
+                        { field: 'right', pinned: 'right' },
+                    ],
+                    rowData: [{ left: 'Left', centre: 'Centre', right: 'Right' }],
+                }),
+            });
+            if (fullRow) {
+                await withApi((api) => api.setGridOption('editType', 'fullRow'));
+            }
+            await cell(0, 'left').dblclick();
+            await cell(0, 'left').locator('input').fill('Updated left');
+            await page.keyboard.press('Tab');
+            await expect(cell(0, 'centre').locator('input')).toBeFocused();
+            await cell(0, 'centre').locator('input').fill('Updated centre');
+            await page.keyboard.press('Tab');
+            await expect(cell(0, 'right').locator('input')).toBeFocused();
+            await cell(0, 'right').locator('input').fill('Updated right');
+            await page.keyboard.press('Enter');
+            expect(await withApi((api) => api.getDisplayedRowAtIndex(0)!.data)).toEqual({
+                left: 'Updated left',
+                centre: 'Updated centre',
+                right: 'Updated right',
+            });
+        });
+    }
+
+    for (const legacy of [false, true]) {
+        test(`keeps pinned row spans above scrolling cells (legacy ${legacy})`, async ({ page }) => {
+            const { grid, withApi } = await mountGrid(page, {
+                enterprise: true,
+                options: () => ({
+                    enableCellSpan: true,
+                    suppressRowTransform: true,
+                    columnDefs: [
+                        { field: 'left', pinned: 'left', spanRows: true, width: 140 },
+                        { field: 'centre', width: 600, colSpan: ({ node }) => (node?.rowIndex === 0 ? 2 : 1) },
+                        { field: 'extra', width: 600 },
+                        { field: 'right', pinned: 'right', spanRows: true, width: 140 },
+                    ],
+                    rowData: [
+                        { left: 'Span', centre: 'One', extra: 'Extra', right: 'Span right' },
+                        { left: 'Span', centre: 'Two', extra: 'Extra', right: 'Span right' },
+                        { left: 'Last', centre: 'Three', extra: 'Extra', right: 'Last right' },
+                    ],
+                }),
+            });
+            if (legacy) {
+                await withApi((api) =>
+                    api.setGridOption('columnDefs', [
+                        {
+                            field: 'left',
+                            pinned: 'left',
+                            rowSpan: ({ node }) => (node?.rowIndex === 0 ? 2 : 1),
+                            width: 140,
+                        },
+                        { field: 'centre', width: 1200 },
+                        {
+                            field: 'right',
+                            pinned: 'right',
+                            rowSpan: ({ node }) => (node?.rowIndex === 0 ? 2 : 1),
+                            width: 140,
+                        },
+                    ])
+                );
+            }
+            await grid.locator('.ag-grid-viewport').evaluate((el) => {
+                el.scrollLeft = 400;
+            });
+            for (const column of ['left', 'right']) {
+                const span = grid.locator(`[row-index="0"] .ag-cell[col-id="${column}"]`);
+                await expect(span).toHaveCount(1);
+                await expect(async () => {
+                    const bounds = (await span.boundingBox())!;
+                    const next = (await grid.locator('.ag-row[role="row"][row-index="1"]').boundingBox())!;
+                    expect(bounds.y + bounds.height).toBeGreaterThanOrEqual(next.y + next.height - 1);
+                    const hit = await span.evaluate((el) => {
+                        const rect = el.getBoundingClientRect();
+                        return el.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.bottom - 5));
+                    });
+                    expect(hit).toBe(true);
+                }).toPass();
+            }
+        });
+    }
+
+    test('rendered rows share pinned compositing layers', async ({ page, browserName }) => {
+        test.skip(browserName !== 'chromium', 'Chrome exposes compositing layers through CDP');
+        const cdp = await page.context().newCDPSession(page);
+        let layerCount = 0;
+        cdp.on('LayerTree.layerTreeDidChange', ({ layers }) => {
+            layerCount = layers?.length ?? 0;
+        });
+        await cdp.send('LayerTree.enable');
+        const { grid } = await mountGrid(page, {
+            options: () => ({
+                columnDefs: [
+                    { field: 'left', pinned: 'left' },
+                    { field: 'centre', width: 1500 },
+                    { field: 'right', pinned: 'right' },
+                ],
+                rowData: Array.from({ length: 2000 }, (_, i) => ({ left: i, centre: i, right: i })),
+            }),
+        });
+        await expect(grid.locator('.ag-row[role="row"]').first()).toBeVisible();
+        await expect.poll(() => layerCount).toBeGreaterThan(0);
+        await expect.poll(() => layerCount).toBeLessThan(25);
+        await cdp.detach();
+    });
+});

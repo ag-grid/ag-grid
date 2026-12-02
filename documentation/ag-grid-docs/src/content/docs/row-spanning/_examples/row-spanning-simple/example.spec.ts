@@ -125,7 +125,7 @@ test.agExample(import.meta, () => {
         );
 
         const leftCell =
-            '.ag-grid-scrolling-container > .ag-row[row-index="0"] .ag-grid-pinned-left-cells .ag-cell[col-id="athlete"]';
+            '.ag-grid-scrolling-container > .ag-pinned-left-rows > .ag-row[row-index="0"] .ag-grid-pinned-left-cells .ag-cell[col-id="athlete"]';
         await expectCellOwnsItsCentre(page, leftCell);
         await scrollHorizontally(page);
         await expectCellOwnsItsCentre(page, leftCell);
@@ -133,7 +133,7 @@ test.agExample(import.meta, () => {
         await api.evaluate((api) => api.applyColumnState({ state: [{ colId: 'athlete', pinned: 'right' }] }));
         await expectCellOwnsItsCentre(
             page,
-            '.ag-grid-scrolling-container > .ag-row[row-index="0"] .ag-grid-pinned-right-cells .ag-cell[col-id="athlete"]'
+            '.ag-grid-scrolling-container > .ag-pinned-right-rows > .ag-row[row-index="0"] .ag-grid-pinned-right-cells .ag-cell[col-id="athlete"]'
         );
     });
 });

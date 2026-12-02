@@ -830,6 +830,45 @@
         pointer-events: auto;
     }
 
+    .ag-pinned-left-rows,
+    .ag-pinned-right-rows {
+        position: sticky;
+        height: 0;
+        flex: 0 0 auto;
+        z-index: 2;
+    }
+
+    .ag-pinned-left-rows {
+        width: var(--ag-internal-pinned-left-width, 0px);
+        left: var(--ag-internal-pinned-left-sticky-offset, 0px);
+        margin-left: 0;
+        margin-right: auto;
+    }
+
+    .ag-pinned-right-rows {
+        width: var(--ag-internal-pinned-right-width, 0px);
+        right: var(--ag-internal-pinned-right-sticky-offset, 0px);
+        margin-left: auto;
+        margin-right: 0;
+    }
+
+    :where(.ag-spanning-container) .ag-pinned-left-rows,
+    :where(.ag-spanning-container) .ag-pinned-right-rows {
+        z-index: 3;
+    }
+
+    :where(.ag-row-pinned-section) > .ag-grid-pinned-left-cells,
+    :where(.ag-row-pinned-section) > .ag-grid-pinned-right-cells {
+        position: relative;
+        left: auto;
+        right: auto;
+        z-index: auto;
+    }
+
+    .ag-pinned-row-placeholder {
+        flex: 0 0 auto;
+    }
+
     .ag-row-position-absolute {
         position: absolute;
     }
