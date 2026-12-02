@@ -49,7 +49,12 @@ const readJson = (file, fallback) =>
 const asList = (value) =>
     (Array.isArray(value) ? value : [value]).map((item) => String(item ?? '').trim()).filter(Boolean);
 // Findings text goes into issues, where an @name would notify that person
-const quiet = (text) => String(text ?? '').replace(/@(?=[A-Za-z0-9])/g, '@​');
+// Code spans don't notify, so they are left as written (e.g. `actions/foo@main`)
+const quiet = (text) =>
+    String(text ?? '')
+        .split(/(`[^`]*`)/)
+        .map((part) => (part.startsWith('`') ? part : part.replace(/@(?=[A-Za-z0-9])/g, '@\u200b')))
+        .join('');
 
 const plan = readJson('plan.json', { reviews: [] });
 const known = readJson('known-issues.json', undefined);
