@@ -57,12 +57,15 @@ describe('Multi filter sub-menu keyboard navigation', () => {
         });
         const user = userEvent.setup();
         await user.click(menuItem);
+        // the sub-menu opens with focus on its first control, the operator dropdown
         const subMenu = await waitFor(() => {
             const popup = document.querySelector<HTMLElement>('.ag-menu[role="dialog"]:not(.ag-filter-menu)');
-            expect(popup?.querySelector('.ag-filter-body input')).toHaveFocus();
+            expect(popup?.querySelector('.ag-filter-select [role="combobox"]')).toHaveFocus();
             return popup!;
         });
         const input = subMenu.querySelector<HTMLInputElement>('.ag-filter-body input')!;
+        await user.tab();
+        expect(input).toHaveFocus();
         return { menuItem, subMenu, input, user };
     }
 
