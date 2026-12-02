@@ -1,8 +1,8 @@
 import { waitFor } from '@testing-library/dom';
-import { GridColumns, GridRows, TestGridsManager, isAgHtmlElementVisible } from 'ag-test-utils';
+import { ALL_SEVERITIES, GridColumns, GridRows, TestGridsManager, isAgHtmlElementVisible } from 'ag-test-utils';
 
 import type { IOverlayParams } from 'ag-grid-community';
-import { ClientSideRowModelModule, CsvExportModule } from 'ag-grid-community';
+import { ClientSideRowModelModule, CsvExportModule, enableDevValidations } from 'ag-grid-community';
 import { ExcelExportModule } from 'ag-grid-enterprise';
 
 describe('ag-grid export overlay', () => {
@@ -86,6 +86,7 @@ describe('ag-grid export overlay', () => {
 
     afterEach(() => {
         gridsManager.reset();
+        vi.restoreAllMocks();
         // Restore original implementations
         URL.createObjectURL = originalCreateObjectURL;
         URL.revokeObjectURL = originalRevokeObjectURL;
@@ -552,7 +553,9 @@ describe('ag-grid export overlay', () => {
             await exported;
         });
 
-        test('destroying the grid before the deferred export runs rejects the export without a download', async () => {
+        test('destroying the grid before the deferred export runs warns and resolves without a download', async () => {
+            enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [359] });
+            const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
             const api = gridsManager.createGrid('myGrid', {
                 columnDefs,
                 rowData: [{ athlete: 'John', sport: 'Tennis', age: 25 }],
@@ -561,8 +564,9 @@ describe('ag-grid export overlay', () => {
             const exported = api.exportDataAsCsv();
             api.destroy();
 
-            await expect(exported).rejects.toThrow('#359');
+            await expect(exported).resolves.toBeUndefined();
             expect(URL.createObjectURL).not.toHaveBeenCalled();
+            expect(warnSpy.mock.calls.flat().join(' ')).toContain('#359');
         });
     });
 });

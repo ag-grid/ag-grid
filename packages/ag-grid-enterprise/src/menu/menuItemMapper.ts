@@ -510,7 +510,7 @@ export class MenuItemMapper extends BeanStub implements NamedBean {
                         ? {
                               name: localeTextFunc('csvExport', 'CSV Export'),
                               icon: _createIconNoSpan('csvExport', beans, null),
-                              action: () => csvCreator.exportDataAsCsv(undefined, 'ui'),
+                              action: () => this.exportFromMenu(csvCreator.exportDataAsCsv(undefined, 'ui')),
                           }
                         : null;
                 case 'excelExport':
@@ -518,7 +518,7 @@ export class MenuItemMapper extends BeanStub implements NamedBean {
                         ? {
                               name: localeTextFunc('excelExport', 'Excel Export'),
                               icon: _createIconNoSpan('excelExport', beans, null),
-                              action: () => excelCreator.exportDataAsExcel(undefined, 'ui'),
+                              action: () => this.exportFromMenu(excelCreator.exportDataAsExcel(undefined, 'ui')),
                           }
                         : null;
                 case 'pdfExport':
@@ -526,7 +526,7 @@ export class MenuItemMapper extends BeanStub implements NamedBean {
                         ? {
                               name: localeTextFunc('pdfExport', 'PDF Export'),
                               icon: _createIconNoSpan('pdfExport', beans, null),
-                              action: () => pdfCreator.exportDataAsPdf(undefined, 'ui'),
+                              action: () => this.exportFromMenu(pdfCreator.exportDataAsPdf(undefined, 'ui')),
                           }
                         : null;
                 case 'separator':
@@ -688,6 +688,10 @@ export class MenuItemMapper extends BeanStub implements NamedBean {
         _normaliseSeparators(resultList, MENU_ITEM_SEPARATOR);
 
         return resultList;
+    }
+
+    private exportFromMenu(exported: Promise<void>): void {
+        void exported.catch((e) => this.beans.log.error(360, { e }));
     }
 }
 

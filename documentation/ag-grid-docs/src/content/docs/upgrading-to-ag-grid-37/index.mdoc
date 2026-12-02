@@ -37,7 +37,7 @@ To automate the upgrade, use the [`ag-update` AI skill](./skills), which reads t
 
 - The minimum TypeScript version is now 5.9.3.
 - Error ids for warnings retired in AG Grid 37 are no longer part of the `ErrorId` type. Remove them from any `suppress` list passed to `enableDevValidations()` or `ValidationModule.with()`.
-- `exportDataAsCsv`, `exportDataAsExcel`, `exportMultipleSheetsAsExcel` and `exportDataAsPdf` now return a `Promise<void>`, so an export can be awaited. The new `exportStart` and `exportEnd` events report export progress.
+- `exportDataAsCsv`, `exportDataAsExcel`, `exportMultipleSheetsAsExcel` and `exportDataAsPdf` now return a `Promise<void>`, so an export can be awaited, and a failing export rejects the Promise instead of throwing. Lint rules such as `no-floating-promises` may flag existing calls. The new `exportStart` and `exportEnd` events report export progress.
 
 ### Filtering
 
@@ -79,6 +79,7 @@ This does not reproduce the exact previous appearance. Focus and built-in contro
 
 - Restoring column filters, the Advanced Filter or a toolbar-managed Quick Filter from `initialState` now fires `filterChanged` with `source: 'gridInitializing'`, instead of `'columnFilter'`, `'advancedFilter'` or `'quickFilter'`. Restoring with `api.setState()` still reports `'api'`. See [Grid State](./grid-state/).
 - With `caseSensitive: true`, the Set Filter Mini Filter search now ignores case. Values that differ only by case are still filtered separately, and listed separately except in a Tree List. Set `miniFilterCaseSensitive: true` to restore the case-sensitive search. See [Enabling Case-Sensitive Searches](./filter-set-mini-filter/#enabling-case-sensitive-searches).
+- Date Filter range errors now show in a grid tooltip instead of the browser's validation popup. See [Range Input Validation](./filter-date/#range-input-validation-and-error-states).
 
 ### Column Headers
 

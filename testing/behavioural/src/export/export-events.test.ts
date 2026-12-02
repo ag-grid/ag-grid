@@ -35,6 +35,7 @@ describe('export start and end events', () => {
 
     afterEach(() => {
         gridsManager.reset();
+        vi.restoreAllMocks();
     });
 
     const createGrid = async (gridOptions: GridOptions = {}) => {
@@ -182,6 +183,32 @@ describe('export start and end events', () => {
         await clickMenuItem(name);
 
         await expectMenuExportEvents(events, format, 'ui');
+    });
+
+    test.each([
+        { item: 'csvExport', name: 'CSV Export', params: 'defaultCsvExportParams' },
+        { item: 'excelExport', name: 'Excel Export', params: 'defaultExcelExportParams' },
+        { item: 'pdfExport', name: 'PDF Export', params: 'defaultPdfExportParams' },
+    ] as const)('a failing $item menu export logs error 360 instead of rejecting', async ({ item, name, params }) => {
+        enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [360] });
+        const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const failure = new Error('processCellCallback failed');
+        const { api, events } = await createGrid({
+            getContextMenuItems: () => [item],
+            [params]: {
+                processCellCallback: () => {
+                    throw failure;
+                },
+            },
+        });
+
+        api.showContextMenu();
+        await clickMenuItem(name);
+
+        await waitFor(() =>
+            expect(errorSpy).toHaveBeenCalledWith('AG Grid: error #360', 'Export failed', failure, expect.any(String))
+        );
+        expect(events[1]).toMatchObject({ type: 'exportEnd', source: 'ui', success: false });
     });
 
     test('an export item in the column menu reports source ui', async () => {
