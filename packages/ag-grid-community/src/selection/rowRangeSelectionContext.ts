@@ -39,13 +39,14 @@ export class RowRangeSelectionContext {
         this.endId = null;
     }
 
+    /** A row with no id yet, such as one still loading, cannot anchor a range. */
     public setRoot(node: RowNode): void {
-        this.rootId = node.id!;
+        this.rootId = node.id ?? null;
         this.endId = null;
     }
 
     public setEndRange(end: RowNode): void {
-        this.endId = end.id!;
+        this.endId = end.id ?? null;
     }
 
     /** Not memoised: the range depends on which rows are currently displayed, which can change under it. */
@@ -65,7 +66,7 @@ export class RowRangeSelectionContext {
             return false;
         }
 
-        return this.getRange().some((nodeInRange) => nodeInRange.id === node.id);
+        return this.getRange().includes(node);
     }
 
     public getRoot(fallback?: RowNode): RowNode | undefined {
@@ -133,7 +134,7 @@ export class RowRangeSelectionContext {
         // so we should be unselecting the range _after_ the given `node`
         const discardAfter = this.isRangeStartTheRoot(range[0]);
 
-        const idx = range.findIndex((rowNode) => rowNode.id === node.id);
+        const idx = range.indexOf(node);
         if (idx > -1) {
             const above = range.slice(0, idx);
             const below = range.slice(idx + 1);
