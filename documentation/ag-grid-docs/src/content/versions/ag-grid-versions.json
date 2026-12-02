@@ -1,5 +1,32 @@
 [
     {
+        "version": "37.0.0",
+        "date": "9th December 2026",
+        "landingPageHighlight": "Multiple Aggregations per Column, Streaming Updates for SSRM, Tooltip Improvements, Accessibility Improvements, Performance Improvements",
+        "highlights": [
+            {
+                "text": "Multiple Aggregations per Column"
+            },
+            {
+                "text": "Streaming Updates for SSRM",
+                "path": "./server-side-model-updating-view-subscription/"
+            },
+            {
+                "text": "Tooltip Improvements",
+                "path": "./tooltips/"
+            },
+            {
+                "text": "Accessibility Improvements",
+                "path": "./accessibility/"
+            },
+            {
+                "text": "Performance Improvements"
+            }
+        ],
+        "notesPath": "./upgrading-to-ag-grid-37",
+        "hideBlogPostLink": false
+    },
+    {
         "version": "36.3.0",
         "date": "4th November 2026",
         "landingPageHighlight": "Set Filter Persistent Selection, Calculated Columns Improvements, High-Contrast/Forced Color Mode Support, Accessibility Improvements, Performance Improvements",

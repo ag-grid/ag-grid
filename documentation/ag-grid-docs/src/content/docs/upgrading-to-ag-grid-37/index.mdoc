@@ -4,6 +4,12 @@ description: "See what's new in AG Grid, view a full list of changes and migrate
 migrationVersion: "37.0.0"
 ---
 
+Multiple Aggregations per Column, Streaming Updates for SSRM, Tooltip Improvements, Accessibility Improvements, Performance Improvements
+
+## What's New
+
+AG Grid {% migrationVersion() %} adds important new features - Multiple Aggregations per Column, [Streaming Updates for SSRM](./server-side-model-updating-view-subscription/), [Tooltip Improvements](./tooltips/), [Accessibility Improvements](./accessibility/), Performance Improvements.
+
 <!--
 Documentation to the highest patch release of the major/minor
 NOTE: This will not show if the current library version is the same as the migration version
@@ -61,6 +67,10 @@ const gridOptions = {
 ```
 
 This does not reproduce the exact previous appearance. Focus and built-in control tooltips always anchor to the target; `tooltipMouseTrack: true` implies pointer anchoring for ordinary hover tooltips. Native browser positioning is unchanged. See [Tooltip Positioning](./tooltips-positioning/).
+
+### Integrated Charts
+
+- Refer to [Upgrade to AG Charts 15](https://www.ag-grid.com/charts/r/upgrade-to-ag-charts-15/) for behaviour and breaking changes.
 
 ## Behaviour Changes
 
@@ -134,6 +144,20 @@ This does not reproduce the exact previous appearance. Focus and built-in contro
 
 - When rows are grouped, the provided full width loading row is now indented to the level of the rows being loaded, so its spinner lines up with the expand and collapse icons of the rows around it. To display loading rows without indentation, add `.ag-row-loading .ag-loading { padding-inline-start: var(--ag-cell-horizontal-padding); }` to your CSS. See [Full Width Loading Row](./server-side-model-loading-rows/#full-width-loading-row).
 - A grand total row with `grandTotalRow: 'top'` now sticks to the top of the viewport when scrolling, as it does with the Client-Side Row Model. To let it scroll with the rows as before, set `suppressStickyTotalRow: 'grand'`. See [Suppress Sticky Rows](./aggregation-total-rows/#suppress-sticky-rows).
+
+### Localisation
+
+- Column filter controls now include the column name in their aria labels, so screen readers announce which column each control belongs to, for example "Open Country Filter Menu" or "Country Filtering Operator". For columns with a header name, these labels use seven new `...ForColumn` locale keys, where `${variable}` is the column's header name. Applications that provide translations through `localeText` or `getLocaleText` need to add these keys to keep translated labels; otherwise these labels fall back to English. The existing keys are still used for columns with no header name. All bundled translations in `@ag-grid-community/locale` already include the new keys. See [Localisation](./localisation/).
+
+| Existing key (columns with no header name) | New key (columns with a header name) | Default English text             |
+| ------------------------------------------ | ------------------------------------ | -------------------------------- |
+| `ariaFilterMenuOpen`                       | `ariaFilterMenuOpenForColumn`        | `Open ${variable} Filter Menu`   |
+| `ariaLabelColumnFilter`                    | `ariaLabelColumnFilterForColumn`     | `${variable} Column Filter`      |
+| `ariaFilteringOperator`                    | `ariaFilteringOperatorForColumn`     | `${variable} Filtering Operator` |
+| `ariaFilterInput`                          | `ariaFilterInputForColumn`           | `${variable} Filter Input`       |
+| `ariaFilterValue`                          | `ariaFilterValueForColumn`           | `${variable} Filter Value`       |
+| `ariaFilterFromValue`                      | `ariaFilterFromValueForColumn`       | `${variable} Filter from value`  |
+| `ariaFilterToValue`                        | `ariaFilterToValueForColumn`         | `${variable} Filter to value`    |
 
 {% if isFramework("react") %}
 
