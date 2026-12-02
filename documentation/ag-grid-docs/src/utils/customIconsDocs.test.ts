@@ -68,6 +68,6 @@ describe('Custom Icons docs "Icon Names" list matches the grid icon mappings', (
     });
 
     it(`lists exactly the deprecated icon names under "${DEPRECATED_SENTINEL}"`, () => {
-        expect(deprecated.sort()).toEqual([...DEPRECATED_ICONS_V33].sort());
+        expect(new Set(deprecated)).toEqual(DEPRECATED_ICONS_V33);
     });
 });
