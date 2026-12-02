@@ -44,6 +44,68 @@ const assertRowRectanglesRespectBottomMargin = (pdf: string, bottomMargin: numbe
 };
 
 describe('createPdfDocument', () => {
+    it('does not retain a blank page for an invisible row extension after a cover page', () => {
+        const pdf = createPdfDocument([{ type: 'BODY', cells: [] }], [stubColumn(100)], {
+            documentTitle: 'Cover',
+            coverPage: true,
+            colors: { dataBackgroundColor: 'transparent' },
+            drawCellBorders: false,
+        });
+        expect(countOccurrences(pdf, '/Type /Page /Parent')).toBe(1);
+        expect(pdf).toContain('(Cover) Tj');
+    });
+
+    it.each(['ltr', 'rtl'] as const)('paints row extensions beneath thick %s cell borders', (direction) => {
+        const pdf = createPdfDocument([{ type: 'BODY', cells: [{ value: 'Border' }] }], [stubColumn(100)], {
+            direction,
+            page: { size: { width: 300, height: 200 }, margin: 20 },
+            rowHeight: 60,
+            colors: { dataBackgroundColor: '#eeeeee', borderColor: 'transparent' },
+            defaultCellStyle: { borderWidth: 8, borderColor: '#ff0000' },
+        });
+        const cellX = direction === 'rtl' ? 180 : 20;
+        const extensionX = direction === 'rtl' ? 20 : 120;
+        const extension = pdf.indexOf(`${extensionX} 120 160 60 re f`);
+        const border = pdf.indexOf(`8 w\n1.000 0.000 0.000 RG\n${cellX} 120 100 60 re S`);
+        expect(extension).toBeGreaterThan(0);
+        expect(border).toBeGreaterThan(extension);
+    });
+
+    it.each(['ltr', 'rtl'] as const)(
+        'paints all header extensions beneath %s spanning borders on every page',
+        (direction) => {
+            const rows: PdfRow[] = [
+                { type: 'HEADER_GROUPING', cells: [{ value: 'Spanning', mergeDown: 1 }] },
+                { type: 'HEADER', cells: [{ value: '', covered: true }] },
+                ...Array.from({ length: 3 }, () => ({ type: 'BODY' as const, cells: [{ value: 'Body' }] })),
+            ];
+            const pdf = createPdfDocument(rows, [stubColumn(100)], {
+                direction,
+                page: { size: { width: 300, height: 140 }, margin: 20 },
+                headerRowHeight: 30,
+                rowHeight: 40,
+                colors: { backgroundColor: '#abcdef', headerBackgroundColor: '#eeeeee' },
+                defaultHeaderStyle: { borderWidth: 8, borderColor: '#ff0000' },
+            });
+            const cellX = direction === 'rtl' ? 180 : 20;
+            const extensionX = direction === 'rtl' ? 20 : 120;
+            const streams = [...pdf.matchAll(/stream\n([\s\S]*?)\nendstream/g)].map((match) => match[1]);
+            expect(streams).toHaveLength(3);
+            for (const stream of streams) {
+                const pageBackground = stream.indexOf('0 0 300 140 re f');
+                const firstExtension = stream.indexOf(`${extensionX} 90 160 30 re f`);
+                const secondExtension = stream.indexOf(`${extensionX} 60 160 30 re f`);
+                const bodyExtension = stream.indexOf(`${extensionX} 20 160 40 re f`);
+                const border = stream.indexOf(`8 w\n1.000 0.000 0.000 RG\n${cellX} 60 100 60 re S`);
+                expect(pageBackground).toBeGreaterThan(0);
+                expect(firstExtension).toBeGreaterThan(pageBackground);
+                expect(secondExtension).toBeGreaterThan(firstExtension);
+                expect(bodyExtension).toBeGreaterThan(secondExtension);
+                expect(border).toBeGreaterThan(bodyExtension);
+            }
+        }
+    );
+
     it.each(['ltr', 'rtl'] as const)('extends row decoration without stretching %s cells', (direction) => {
         const rows: PdfRow[] = [
             { type: 'HEADER', cells: [{ value: 'Header' }] },

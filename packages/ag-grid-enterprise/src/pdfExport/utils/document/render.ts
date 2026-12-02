@@ -203,6 +203,7 @@ export function renderWatermark(
  * @param startY - Starting cursor position.
  * @param layout - Layout options.
  * @param pageParts - Mutable page content buffer.
+ * @param rowExtensionParts - Row decoration painted beneath all cells on the page.
  * @param annotations - Mutable page link annotations.
  * @param fontRegistry - Font registry used by the document.
  * @returns Updated cursor position.
@@ -212,6 +213,7 @@ export function renderMeasuredRows(
     startY: number,
     layout: LayoutOptions,
     pageParts: string[],
+    rowExtensionParts: string[],
     annotations: PdfLinkAnnotation[],
     fontRegistry: PdfFontRegistry
 ): number {
@@ -219,7 +221,15 @@ export function renderMeasuredRows(
     for (const row of rows) {
         const fragment = measureRowFragment(row, undefined, row.rowHeight);
         if (fragment) {
-            cursorY = renderRowFragment(fragment, cursorY, layout, pageParts, annotations, fontRegistry);
+            cursorY = renderRowFragment(
+                fragment,
+                cursorY,
+                layout,
+                pageParts,
+                rowExtensionParts,
+                annotations,
+                fontRegistry
+            );
         }
     }
     return cursorY;
@@ -231,6 +241,7 @@ export function renderMeasuredRows(
  * @param cursorY - Fragment top position.
  * @param layout - Document layout.
  * @param pageParts - Mutable page content buffer.
+ * @param rowExtensionParts - Row decoration painted beneath all cells on the page.
  * @param annotations - Mutable page link annotations.
  * @param fontRegistry - Font registry used by the document.
  * @returns Fragment bottom position.
@@ -240,6 +251,7 @@ export function renderRowFragment(
     cursorY: number,
     layout: LayoutOptions,
     pageParts: string[],
+    rowExtensionParts: string[],
     annotations: PdfLinkAnnotation[],
     fontRegistry: PdfFontRegistry
 ): number {
@@ -323,7 +335,7 @@ export function renderRowFragment(
     }
     if (remainingWidth > 0) {
         renderRowExtension(
-            pageParts,
+            rowExtensionParts,
             layout.direction === 'rtl' ? layout.margin.left : x,
             rowBottom,
             remainingWidth,
@@ -354,6 +366,10 @@ function renderRowExtension(
     style: MeasuredRow['rowStyle'],
     drawBorders: boolean
 ): void {
+    const borderColor = drawBorders && style.borderWidth > 0 ? style.borderColor : undefined;
+    if (!style.backgroundColor && !borderColor) {
+        return;
+    }
     // painting only the unused strip preserves vertically spanning headers and transparent cells.
     pageParts.push('q');
     if (style.backgroundColor) {
@@ -362,12 +378,12 @@ function renderRowExtension(
             `${fmt(x)} ${fmt(bottom)} ${fmt(width)} ${fmt(height)} re f`
         );
     }
-    if (drawBorders && style.borderColor && style.borderWidth > 0) {
+    if (borderColor) {
         const right = x + width;
         const top = bottom + height;
         pageParts.push(
             `${fmt(style.borderWidth)} w`,
-            `${formatColor(style.borderColor)} RG`,
+            `${formatColor(borderColor)} RG`,
             `${fmt(x)} ${fmt(top)} m ${fmt(right)} ${fmt(top)} l`,
             `${fmt(x)} ${fmt(bottom)} m ${fmt(right)} ${fmt(bottom)} l S`
         );

@@ -174,6 +174,8 @@ export function createPdfDocument(rows: PdfRow[], columnsToExport: AgColumn[], p
 
     const pages: PdfPageContent[] = [];
     const furnitureByPage: ResolvedPageFurniture[] = [];
+    let pageBackgroundParts: string[] = [];
+    let rowExtensionParts: string[] = [];
     let pageParts: string[] = [];
     let pageAnnotations: PdfLinkAnnotation[] = [];
     let currentPageNumber = 0;
@@ -189,15 +191,23 @@ export function createPdfDocument(rows: PdfRow[], columnsToExport: AgColumn[], p
     let hasPageContent = false;
 
     const markPageContentIfRendered = (previousPartCount: number): void => {
-        if (pageParts.length > previousPartCount) {
+        if (pageParts.length > previousPartCount || rowExtensionParts.length > 0) {
             hasPageContent = true;
         }
     };
 
+    const finishPage = (): void => {
+        // all extensions sit below all cells, including borders spanning later header rows.
+        pages.push({
+            content: [...pageBackgroundParts, ...rowExtensionParts, ...pageParts].join('\n'),
+            annotations: pageAnnotations,
+        });
+        furnitureByPage.push(currentPageFurniture);
+    };
+
     const startPage = (includeHeaders: boolean) => {
         if (hasPageContent) {
-            pages.push({ content: pageParts.join('\n'), annotations: pageAnnotations });
-            furnitureByPage.push(currentPageFurniture);
+            finishPage();
         }
 
         currentPageNumber += 1;
@@ -225,11 +235,13 @@ export function createPdfDocument(rows: PdfRow[], columnsToExport: AgColumn[], p
             pageSize.height - currentLayout.margin.top - currentLayout.margin.bottom,
             0
         );
-        pageParts = ['0.5 w'];
+        pageBackgroundParts = ['0.5 w'];
+        rowExtensionParts = [];
+        pageParts = [];
         pageAnnotations = [];
         hasPageContent = false;
         if (styleColors.pageBackground) {
-            pageParts.push(
+            pageBackgroundParts.push(
                 `${formatColor(styleColors.pageBackground)} rg`,
                 `0 0 ${fmt(pageSize.width)} ${fmt(pageSize.height)} re f`
             );
@@ -271,6 +283,7 @@ export function createPdfDocument(rows: PdfRow[], columnsToExport: AgColumn[], p
                 cursorY,
                 currentLayout,
                 pageParts,
+                rowExtensionParts,
                 pageAnnotations,
                 fontRegistry
             );
@@ -346,7 +359,15 @@ export function createPdfDocument(rows: PdfRow[], columnsToExport: AgColumn[], p
             fragment ??= measureClampedRowFragment(row, state, availableHeight);
 
             const previousPartCount = pageParts.length;
-            cursorY = renderRowFragment(fragment, cursorY, currentLayout, pageParts, pageAnnotations, fontRegistry);
+            cursorY = renderRowFragment(
+                fragment,
+                cursorY,
+                currentLayout,
+                pageParts,
+                rowExtensionParts,
+                pageAnnotations,
+                fontRegistry
+            );
             markPageContentIfRendered(previousPartCount);
             complete = fragment.complete;
             state = fragment.nextState;
@@ -358,8 +379,7 @@ export function createPdfDocument(rows: PdfRow[], columnsToExport: AgColumn[], p
     }
 
     if (hasPageContent || !pages.length) {
-        pages.push({ content: pageParts.join('\n'), annotations: pageAnnotations });
-        furnitureByPage.push(currentPageFurniture);
+        finishPage();
     }
 
     const totalPages = pages.length;
