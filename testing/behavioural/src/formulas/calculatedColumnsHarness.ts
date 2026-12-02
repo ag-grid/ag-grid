@@ -14,6 +14,7 @@ import {
     InfiniteRowModelModule,
     NumberEditorModule,
     NumberFilterModule,
+    PinnedRowModule,
     RowSelectionModule,
     TextEditorModule,
 } from 'ag-grid-community';
@@ -66,6 +67,7 @@ const gridsManager = new TestGridsManager({
         TextEditorModule,
         NumberEditorModule,
         RowSelectionModule,
+        PinnedRowModule,
         PivotModule,
         RowNumbersModule,
         HighlightChangesModule,

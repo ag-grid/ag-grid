@@ -63,4 +63,33 @@ describe('rowDragEntireRow', () => {
         api.setGridOption('rowDragEntireRow', true);
         expect(await dragByCell(api, '1', '2')).toBe(1);
     });
+
+    test('an image a cell renders does not start the browser drag, which would take over the row drag; the cell text does', async () => {
+        const api = gridsManager.createGrid('entireRow', {
+            columnDefs: [
+                {
+                    field: 'a',
+                    cellRenderer: () => {
+                        const image = document.createElement('img');
+                        image.alt = 'flag';
+                        return image;
+                    },
+                },
+                { field: 'b' },
+            ],
+            rowData: [{ id: '1', a: 'A', b: 'B' }],
+            getRowId: (params) => params.data.id,
+            rowDragEntireRow: true,
+        });
+        await asyncSetTimeout(0);
+        const gridElement = TestGridsManager.getHTMLElement(api)!;
+        /** Whether the browser may go on with the drag a dragstart on `element` starts. */
+        const browserDrags = (element: Element) =>
+            element.dispatchEvent(new Event('dragstart', { bubbles: true, cancelable: true }));
+
+        expect({
+            image: browserDrags(gridElement.querySelector('[col-id="a"] img')!),
+            text: browserDrags(gridElement.querySelector('[col-id="b"]')!),
+        }).toEqual({ image: false, text: true });
+    });
 });

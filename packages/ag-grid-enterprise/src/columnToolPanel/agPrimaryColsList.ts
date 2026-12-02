@@ -1,4 +1,4 @@
-import { _exists, _getActiveDomElement, _getDocument, _setAriaLabel, _setAriaLevel } from 'ag-stack';
+import { _exists, _getActiveDomElement, _getDocument, _setAriaLabel, _setAriaLevel, _translateTokens } from 'ag-stack';
 
 import type {
     AbstractColDef,
@@ -14,7 +14,7 @@ import type {
     ColumnToolPanelState,
     ComponentSelector,
 } from 'ag-grid-community';
-import { Component, DragSourceType, isProvidedColumnGroup } from 'ag-grid-community';
+import { Component, DragSourceType, _toColumnId, isProvidedColumnGroup } from 'ag-grid-community';
 
 import type { VirtualListModel } from '../agStack/iVirtualList';
 import type { VirtualListDragItem } from '../agStack/iVirtualListDragFeature';
@@ -29,9 +29,9 @@ import { NoMatchesComp } from '../widgets/noMatchesComp';
 import { VirtualList } from '../widgets/virtualList';
 import { ExpandState } from './agPrimaryColsHeader';
 import { ColumnModelItem } from './columnModelItem';
-import { getCurrentColumnsBeingMoved, getCurrentDragValue, isMoveBlocked, moveItem } from './columnMoveUtils';
+import { getCurrentDragValue, isMoveBlocked, moveItem } from './columnMoveUtils';
 import type { ToolPanelColumnCompParams } from './columnToolPanel';
-import { selectAllChildren } from './modelItemUtils';
+import { getCurrentColumnsBeingMoved, selectAllChildren } from './modelItemUtils';
 import { ToolPanelColumnComp } from './toolPanelColumnComp';
 import { ToolPanelColumnGroupComp } from './toolPanelColumnGroupComp';
 import { isDeferredMode, refreshDeferredToolPanelUi } from './toolPanelDeferredUiUtils';
@@ -598,7 +598,13 @@ export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
         const localeColumns = translate('columns', 'Columns');
         const items = this.displayedColsList.length;
 
-        _setAriaLabel(this.virtualList.getAriaElement(), `${columnListName} ${items} ${localeColumns}`);
+        _setAriaLabel(
+            this.virtualList.getAriaElement(),
+            // Built from the existing words so a localeText without this key reads as before.
+            _translateTokens(translate, 'ariaColumnPanelListCount', `${columnListName} \${count} ${localeColumns}`, {
+                count: String(items),
+            })
+        );
     }
 
     private focusRowIfAlive(rowIndex: number): Promise<void> {
@@ -648,8 +654,8 @@ export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
             return;
         }
 
-        const targetGroupIds = new Set(groupIds);
-        const expandedGroupIds = new Set<string>();
+        const targetGroupIds = new Set(groupIds.map(_toColumnId));
+        const expandedGroupIds = new Set<string | null>();
 
         this.forEachItem((item) => {
             if (!item.group) {
@@ -663,7 +669,7 @@ export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
             }
         });
 
-        const unrecognisedGroupIds = groupIds.filter((groupId) => !expandedGroupIds.has(groupId));
+        const unrecognisedGroupIds = groupIds.filter((groupId) => !expandedGroupIds.has(_toColumnId(groupId)));
         if (unrecognisedGroupIds.length > 0) {
             this.beans.log.warn(157, { unrecognisedGroupIds });
         }

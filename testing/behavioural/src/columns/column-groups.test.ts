@@ -1742,6 +1742,25 @@ describe('Column Groups', () => {
         });
     });
 
+    describe('setColumnGroupState input forms', () => {
+        test('an item without groupId opens no group, the items after it still applied', () => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: ['g1', 'g2'].map((groupId) => ({
+                    groupId,
+                    children: [{ colId: `${groupId}a` }, { colId: `${groupId}b`, columnGroupShow: 'open' as const }],
+                })),
+            });
+
+            // as a state saved as JSON by a caller that left groupId out
+            api.setColumnGroupState(JSON.parse('[{ "open": true }, { "groupId": "g2", "open": true }]'));
+
+            expect(api.getColumnGroupState()).toEqual([
+                { groupId: 'g1', open: false, headerName: null },
+                { groupId: 'g2', open: true, headerName: null },
+            ]);
+        });
+    });
+
     // Coverage for ColumnGroupService.resetColumnGroupState — resets every group to its
     // `openByDefault` setting.
     describe('resetColumnGroupState', () => {

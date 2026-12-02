@@ -38,6 +38,17 @@ import { FiltersToolPanelModule, SetFilterModule } from 'ag-grid-enterprise';
 
 import { FILTERS_SIDEBAR, openFiltersPanel } from './toolPanelHarness';
 
+const LEGACY_FILTER_COMPONENT = 'A custom filter component is used without `enableFilterHandlers` set';
+const LEGACY_FLOATING_FILTER_COMPONENT =
+    'A custom floating filter component is used without `enableFilterHandlers` set';
+
+/** Keeps the test's console warnings off the output; the returned function lists the texts of those numbered `id`. */
+function captureWarnings(): (id: number) => string[] {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    onTestFinished(() => warnSpy.mockRestore());
+    return (id) => warnSpy.mock.calls.map((args) => args.join(' ')).filter((text) => text.includes(`warning #${id} `));
+}
+
 interface Athlete {
     athlete: string;
     age: number;
@@ -94,6 +105,7 @@ describe('Filter State & Events', () => {
 
     test("a custom filter's initial model, cleared through the API, stays cleared when its column leaves the grid and comes back", async () => {
         enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: LEGACY_FILTER_WARNING_IDS });
+        const warned = captureWarnings();
         class CountryFilter implements IFilterComp {
             private model: string | null = null;
             private readonly eGui = document.createElement('div');
@@ -131,6 +143,7 @@ describe('Filter State & Events', () => {
         api.setGridOption('columnDefs', columnDefs);
         await asyncSetTimeout(0);
         expect([api.getFilterModel(), api.getDisplayedRowCount()]).toEqual([{}, ATHLETES.length]);
+        expect(warned(343)).toEqual([expect.stringContaining(LEGACY_FILTER_COMPONENT)]);
     });
 
     test.each([
@@ -206,6 +219,7 @@ describe('Filter State & Events', () => {
 
     test('a floating filter added to a column whose custom filter is already active shows its model', async () => {
         enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: LEGACY_FILTER_WARNING_IDS });
+        const warned = captureWarnings();
         class CountryFilter implements IFilterComp {
             private model: string | null = null;
             private readonly eGui = document.createElement('div');
@@ -253,10 +267,13 @@ describe('Filter State & Events', () => {
         await asyncSetTimeout(0);
 
         expect(shownByFloatingFilter).toEqual(['Russia']);
+        expect(warned(343)).toEqual([expect.stringContaining(LEGACY_FILTER_COMPONENT)]);
+        expect(warned(344)).toEqual([expect.stringContaining(LEGACY_FLOATING_FILTER_COMPONENT)]);
     });
 
     test('a custom filter given a model while its init is pending filters nothing once destroyFilter is called, its model gone', async () => {
         enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: LEGACY_FILTER_WARNING_IDS });
+        const warned = captureWarnings();
         const pendingInits: (() => void)[] = [];
         const destroyedFilterPasses: string[] = [];
         class SlowCountryFilter implements IFilterComp {
@@ -315,10 +332,12 @@ describe('Filter State & Events', () => {
             headerActive: api.getColumn('country')!.isFilterActive(),
             destroyedFilterPasses,
         }).toEqual({ model: {}, displayed: ATHLETES.length, headerActive: false, destroyedFilterPasses: [] });
+        expect(warned(343)).toEqual([expect.stringContaining(LEGACY_FILTER_COMPONENT)]);
     });
 
     test('a custom filter refreshed by new column definitions sees the columns laid out', async () => {
         enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: LEGACY_FILTER_WARNING_IDS });
+        const warned = captureWarnings();
         const displayedAtRefresh: string[][] = [];
         class CountryFilter implements IFilterComp {
             private api!: GridApi;
@@ -354,10 +373,12 @@ describe('Filter State & Events', () => {
         api.setGridOption('columnDefs', [{ field: 'athlete' }, col('b')]);
 
         expect(displayedAtRefresh).toEqual([['athlete', 'country']]);
+        expect(warned(343)).toEqual([expect.stringContaining(LEGACY_FILTER_COMPONENT)]);
     });
 
     test('a custom filter throwing on new column definitions throws to the caller, and the next column definitions refresh every filter with its new params', async () => {
         enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: LEGACY_FILTER_WARNING_IDS });
+        const warned = captureWarnings();
         const refreshedWith: string[] = [];
         class OptionFilter implements IFilterComp {
             private readonly eGui = document.createElement('div');
@@ -400,6 +421,7 @@ describe('Filter State & Events', () => {
         api.setGridOption('columnDefs', cols('c', 'd'));
 
         expect([...refreshedWith].sort()).toEqual(['athlete:c', 'country:d']);
+        expect(warned(343)).toEqual([expect.stringContaining(LEGACY_FILTER_COMPONENT)]);
     });
 
     test('new column definitions recreating a handler that holds a model filter the rows once', async () => {
@@ -425,6 +447,7 @@ describe('Filter State & Events', () => {
 
     test('setColumnFilterModel applies to a custom filter whose setModel returns false instead of a promise', async () => {
         enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: LEGACY_FILTER_WARNING_IDS });
+        const warned = captureWarnings();
         class CountryFilter implements IFilterComp {
             private model: string | null = null;
             private readonly eGui = document.createElement('div');
@@ -456,10 +479,12 @@ describe('Filter State & Events', () => {
         api.onFilterChanged();
 
         expect([api.getFilterModel(), api.getDisplayedRowCount()]).toEqual([{ country: 'Russia' }, 1]);
+        expect(warned(343)).toEqual([expect.stringContaining(LEGACY_FILTER_COMPONENT)]);
     });
 
     test('setColumnFilterModel resolves once the promise a custom filter setModel returns has settled', async () => {
         enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: LEGACY_FILTER_WARNING_IDS });
+        const warned = captureWarnings();
         let applyModel = () => {};
         class CountryFilter implements IFilterComp {
             private model: string | null = null;
@@ -504,6 +529,7 @@ describe('Filter State & Events', () => {
         api.onFilterChanged();
 
         expect([api.getFilterModel(), api.getDisplayedRowCount()]).toEqual([{ country: 'Russia' }, 1]);
+        expect(warned(343)).toEqual([expect.stringContaining(LEGACY_FILTER_COMPONENT)]);
     });
 
     // ===== STATE: getState() -> initialState round-trip (recreate grid) =====
@@ -661,6 +687,7 @@ describe('Filter State & Events', () => {
 
     test('filterModified fires on each UI edit while filterChanged waits for Apply', async () => {
         enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: LEGACY_FILTER_WARNING_IDS });
+        const warned = captureWarnings();
         const api: GridApi = await gridsManager.createGridAndWait('grid1', {
             columnDefs: [
                 {
@@ -721,6 +748,7 @@ describe('Filter State & Events', () => {
 
         api.removeEventListener('filterModified', onModified);
         api.removeEventListener('filterChanged', onChanged);
+        expect(warned(345)).toEqual([expect.stringContaining('The `filterModified` event is listened to without')]);
     });
 
     // ===== EVENTS: filterChanged source + columns payload =====

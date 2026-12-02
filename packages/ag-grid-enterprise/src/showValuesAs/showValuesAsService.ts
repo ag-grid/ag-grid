@@ -1,10 +1,12 @@
 import type { LocaleTextFunc } from 'ag-stack';
+import { _translateTokens } from 'ag-stack';
 
 import type {
     AgColumn,
     AgShowValuesAsResolved,
     BeanCollection,
     ColDef,
+    ColsStatePass,
     ColumnEventType,
     ColumnModel,
     ColumnState,
@@ -23,6 +25,7 @@ import type {
     ShowValuesAsApplicability,
     ShowValuesAsApplicabilityParams,
     ShowValuesAsDefResolved,
+    ShowValuesAsMenuOverrides,
     ShowValuesAsModeDef,
     ShowValuesAsModeDefResolved,
     ShowValuesAsModesDef,
@@ -392,7 +395,8 @@ export class ShowValuesAsService extends BeanStub implements NamedBean, IShowVal
         column: AgColumn,
         stateItem: ColumnState | null,
         defaultState: ColumnStateParams | undefined,
-        source: ColumnEventType
+        source: ColumnEventType,
+        valuePass: ColsStatePass
     ): void {
         // Fall back to the default only when the state value is `undefined` (not `null`, which clears it).
         const stateValue = stateItem?.showValuesAs;
@@ -430,7 +434,7 @@ export class ShowValuesAsService extends BeanStub implements NamedBean, IShowVal
             this.ensureConfig(column);
             this.applyActive(column, type, selection);
         }
-        this.applyModeChangeEffects(column, source, true);
+        this.applyModeChangeEffects(column, source, valuePass);
     }
 
     public getActiveModeLabel(column: AgColumn): string | null {
@@ -472,14 +476,21 @@ export class ShowValuesAsService extends BeanStub implements NamedBean, IShowVal
         return baseType === 'number' || baseType === 'bigint';
     }
 
-    public getMenuItems(column: AgColumn, localeTextFunc: LocaleTextFunc): MenuItemDef[] {
+    public getMenuItems(
+        column: AgColumn,
+        localeTextFunc: LocaleTextFunc,
+        overrides: ShowValuesAsMenuOverrides = {
+            getSelection: () => column.showValuesAs,
+            apply: (selection) => this.setColumnShowValuesAs(column, selection),
+        }
+    ): MenuItemDef[] {
         // Build the resolved config on demand for an eligible column the colDef didn't pre-configure.
         this.ensureConfig(column);
-        const active = column.showValuesAs?.type ?? null;
+        const active = overrides.getSelection()?.type ?? null;
         const result: MenuItemDef[] = [
             {
                 name: localeTextFunc('showValuesAsNone', 'None'),
-                action: () => this.setColumnShowValuesAs(column, null),
+                action: () => overrides.apply(null),
                 checked: active == null,
                 menuItemRole: 'menuitemradio',
             },
@@ -492,7 +503,7 @@ export class ShowValuesAsService extends BeanStub implements NamedBean, IShowVal
         };
         const modes = column.showValuesAsDef?.modes;
         for (const type of modes ? Object.keys(modes) : []) {
-            const item = this.buildModeMenuItem(column, type, modes![type], active, getColumnLists);
+            const item = this.buildModeMenuItem(column, type, modes![type], active, getColumnLists, overrides);
             if (item) {
                 result.push(item);
             }
@@ -507,7 +518,8 @@ export class ShowValuesAsService extends BeanStub implements NamedBean, IShowVal
         type: ShowValuesAsType,
         mode: ShowValuesAsModeDefResolved,
         active: ShowValuesAsType | null,
-        getColumnLists: () => ShowValuesAsColumnListsImpl
+        getColumnLists: () => ShowValuesAsColumnListsImpl,
+        overrides: ShowValuesAsMenuOverrides
     ): MenuItemDef | null {
         const isActive = active === type;
         const def = mode.def;
@@ -536,11 +548,11 @@ export class ShowValuesAsService extends BeanStub implements NamedBean, IShowVal
                   new ShowValuesAsMenuParamsImpl(
                       this.gridApi,
                       this.gridOptions.context,
-                      this.beans,
                       column,
                       type,
                       isActive,
-                      getColumnLists()
+                      getColumnLists(),
+                      overrides
                   )
               )
             : undefined;
@@ -550,10 +562,7 @@ export class ShowValuesAsService extends BeanStub implements NamedBean, IShowVal
             item.subMenu = subMenu;
         } else {
             const only = subMenu?.length === 1 ? subMenu[0] : null;
-            item.action =
-                only && typeof only === 'object' && only.action
-                    ? only.action
-                    : () => this.setColumnShowValuesAs(column, type);
+            item.action = only && typeof only === 'object' && only.action ? only.action : () => overrides.apply(type);
         }
         if (menuState === 'disabled' || menuState === 'inapplicable') {
             // Greyed AND non-interactive — a mode that does not apply in the current view cannot be selected.
@@ -574,7 +583,12 @@ export class ShowValuesAsService extends BeanStub implements NamedBean, IShowVal
     private modeTooltip(type: ShowValuesAsType, mode: ShowValuesAsModeDefResolved): string {
         const label = modeLabel(mode.def, type);
         const description = resolveText(mode.def.description);
-        return description ? `${label}: ${description}` : label;
+        return description
+            ? _translateTokens(this.getLocaleTextFunc(), 'showValuesAsTooltip', '${label}: ${description}', {
+                  label,
+                  description,
+              })
+            : label;
     }
 
     public getActiveModeTooltip(column: AgColumn): string | null {
@@ -597,16 +611,19 @@ export class ShowValuesAsService extends BeanStub implements NamedBean, IShowVal
         this.applyModeChangeEffects(column);
     }
 
-    /** Propagate a mode change to the grid. A mode needing an aggregated total on a not-yet-aggregated column
-     *  promotes it to a value column (which re-aggregates). Otherwise just redraw the cells: a total mode reads the
-     *  root aggregate on demand via the transform params (which aggregates the root lazily), so no re-agg here. */
-    private applyModeChangeEffects(column: AgColumn, source: ColumnEventType = 'api', fromState = false): void {
+    /** A mode needing an aggregated total promotes a not-yet-aggregated column to a value column (in `valuePass`, the
+     *  state pass applying it, if any); else only the cells redraw, as a total mode aggregates the root lazily. */
+    private applyModeChangeEffects(
+        column: AgColumn,
+        source: ColumnEventType = 'api',
+        valuePass: ColsStatePass | null = null
+    ): void {
         const colModel = this.colModel;
         colModel.beginColUpdate();
         try {
             column.dispatchStateUpdatedEvent('showValuesAs', source);
             this.eventSvc.dispatchEvent({ type: 'columnShowValuesAsChanged' });
-            if (this.promoteToValueColumn(column, source, fromState)) {
+            if (this.promoteToValueColumn(column, source, valuePass)) {
                 return; // promotion re-aggregates and refreshes
             }
             this.rowRenderer.refreshCells({ columns: [column.colId], force: true });
@@ -618,15 +635,15 @@ export class ShowValuesAsService extends BeanStub implements NamedBean, IShowVal
     /** Promote a not-yet-aggregated column to a value column (the mode's `defaultAggFunc`) when its active mode
      *  needs an aggregated total. No-op (returns `false`) when not needed or already a
      *  value column / pivoting. Triggers a one-time re-aggregation. */
-    private promoteToValueColumn(column: AgColumn, source: ColumnEventType, fromState: boolean): boolean {
+    private promoteToValueColumn(column: AgColumn, source: ColumnEventType, valuePass: ColsStatePass | null): boolean {
         const aggFunc = column.showValuesAs?.def.defaultAggFunc;
         const valueColsSvc = this.valueColsSvc;
         if (!aggFunc || column.aggregationActive || this.colModel.isPivotActive() || !valueColsSvc) {
             return false;
         }
-        if (fromState) {
+        if (valuePass) {
             // as an `aggFunc` in the same state: the apply's refresh and events report it
-            valueColsSvc.syncColState(column, { colId: column.colId, aggFunc }, undefined, source);
+            valueColsSvc.syncColState(column, { colId: column.colId, aggFunc }, undefined, source, valuePass);
         } else {
             valueColsSvc.setColumnAggFunc(column, aggFunc, source);
         }

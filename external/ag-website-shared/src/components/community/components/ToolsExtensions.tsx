@@ -19,7 +19,7 @@ const frameworks = [
     'Rust',
 ];
 
-const ToolsExtensions = ({ limit = -1 }) => {
+const ToolsExtensions = ({ limit = -1, githubImageCacheKey }) => {
     const applyLimit = (arr) => arr?.slice(0, limit == -1 ? tools.length : limit);
     const filterFrameworks = (framework) => {
         const filter = framework ? tools.filter((item) => item.frameworks?.includes(framework)) : tools;
@@ -37,7 +37,7 @@ const ToolsExtensions = ({ limit = -1 }) => {
         if (match && match.length >= 3) {
             const owner = match[1];
             const repo = match[2];
-            return `https://opengraph.githubassets.com/${new Date().getMilliseconds}/${owner}/${repo}`;
+            return `https://opengraph.githubassets.com/${githubImageCacheKey}/${owner}/${repo}`;
         } else {
             throw new Error('Invalid GitHub repository URL.');
         }

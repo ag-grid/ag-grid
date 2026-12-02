@@ -22,6 +22,7 @@ describe.each([{ group: false }, { group: true }])('Automatic header tooltips (g
                 : [{ field: 'value', headerName: 'Header name', ...options }],
             rowData: [{ value: 'Value' }],
             enableBrowserTooltips: true,
+            tooltipShowMode: 'auto',
         });
         const header = getGridElement(api)!.querySelector<HTMLElement>(headerSelector)!;
         const text = header.querySelector<HTMLElement>(textSelector)!;

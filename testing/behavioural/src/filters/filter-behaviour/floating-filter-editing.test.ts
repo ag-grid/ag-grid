@@ -11,12 +11,14 @@ import {
     setNativeInputValue,
     uninstallFilterLayoutMock,
 } from 'ag-test-utils';
+import type { MockInstance } from 'vitest';
 
 import type { GridApi, SuppressHeaderKeyboardEventParams } from 'ag-grid-community';
 import {
     BigIntFilterModule,
     ClientSideRowModelModule,
     DateFilterModule,
+    LocaleModule,
     NumberFilterModule,
     TextFilterModule,
     enableDevValidations,
@@ -24,6 +26,14 @@ import {
     setupAgTestIds,
 } from 'ag-grid-community';
 import { SetFilterModule } from 'ag-grid-enterprise';
+
+/** Asserts AG Grid logged warning `#id`, its message containing `phrase`, to the silenced `console.warn`. */
+const expectWarned = (warnSpy: MockInstance, id: number, phrase: string): void =>
+    expect(warnSpy).toHaveBeenCalledWith(
+        `AG Grid: warning #${id}`,
+        expect.stringContaining(phrase),
+        expect.any(String)
+    );
 
 /**
  * Black-box coverage for editing/displaying floating filters (floatingFilter:true) across text,
@@ -41,6 +51,7 @@ describe('Floating filter editing', () => {
     const gridsManager = new TestGridsManager({
         modules: [
             ClientSideRowModelModule,
+            LocaleModule,
             TextFilterModule,
             NumberFilterModule,
             BigIntFilterModule,
@@ -121,6 +132,27 @@ describe('Floating filter editing', () => {
             ├── LEAF id:1 country:"Italy"
             └── LEAF id:2 country:"Australia"
         `);
+    });
+
+    test('text: a locale phrases how the summary joins combined conditions', async () => {
+        const api = await gridsManager.createGridAndWait('grid1', {
+            columnDefs: [{ field: 'country', filter: 'agTextColumnFilter', floatingFilter: true }],
+            rowData: [{ country: 'Italy' }, { country: 'Iceland' }],
+            localeText: { orCondition: 'または', filterSummaryJoin: '${left}、${operator}${right}' },
+        });
+
+        await api.setColumnFilterModel('country', {
+            filterType: 'text',
+            operator: 'OR',
+            conditions: [
+                { filterType: 'text', type: 'contains', filter: 'ita' },
+                { filterType: 'text', type: 'contains', filter: 'ice' },
+            ],
+        });
+        await api.onFilterChanged();
+        await asyncSetTimeout(0);
+
+        expect(floatingInput(api, 'country').value).toBe('ita、またはice');
     });
 
     test('text: a combined (two-condition) model set via API renders read-only with a summary', async () => {
@@ -508,8 +540,22 @@ describe('Floating filter editing', () => {
     });
 
     describe.each([false, true])('set (enableFilterHandlers: %s)', (enableFilterHandlers) => {
+        let warnSpy: MockInstance | undefined;
+
         beforeEach(() => {
             enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [348] });
+            // Every test here builds a grid with the deprecated `enableFilterHandlers: false`, so each warns #348.
+            warnSpy = enableFilterHandlers ? undefined : vi.spyOn(console, 'warn').mockImplementation(() => {});
+        });
+
+        afterEach(() => {
+            try {
+                if (warnSpy) {
+                    expectWarned(warnSpy, 348, '`enableFilterHandlers: false` is deprecated');
+                }
+            } finally {
+                warnSpy?.mockRestore();
+            }
         });
 
         test('read-only floating filter shows the selection summary and clears', async () => {

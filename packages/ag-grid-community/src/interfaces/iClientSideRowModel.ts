@@ -14,6 +14,7 @@ export type ClientSideRowModelStep =
 export type ClientSideRowModelStage =
     'group' | 'filter' | 'sort' | 'map' | 'aggregate' | 'filter_aggregates' | 'pivot' | 'nothing';
 
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export interface IClientSideRowModel<TData = any> extends IRowModel {
     /** The root row containing all the rows */
     readonly rootNode: RowNode | null;
@@ -29,6 +30,9 @@ export interface IClientSideRowModel<TData = any> extends IRowModel {
      * Forces also that keepRenderedRows is set to false when 'map' is executed when refresh completes
      */
     reMapRows(): void;
+
+    /** Maps the rows again after groups were opened or closed one by one, keeping the rendered rows. */
+    refreshAfterExpansion(): void;
 
     forEachLeafNode(callback: ForEachNodeCallback<TData>): void;
     forEachNodeAfterFilter(callback: ForEachNodeCallback<TData>, includeFooterNodes?: boolean): void;

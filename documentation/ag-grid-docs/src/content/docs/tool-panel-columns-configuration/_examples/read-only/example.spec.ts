@@ -26,12 +26,35 @@ test.agExample(import.meta, () => {
             await expect(values.locator('.ag-column-drop-cell')).toHaveCount(2); // sum(silver), sum(bronze)
             await expect(columnLabels.locator('.ag-column-drop-cell')).toHaveCount(1); // year
 
-            // While read-only, the remove ('cancel') buttons on the pills are hidden — no GUI edits allowed.
-            await expect(page.locator('.ag-column-drop-cell-button:visible')).toHaveCount(0);
+            await expect(page.locator('.ag-column-drop-cell-button')).toHaveCount(0);
+            for (const [area, count] of [
+                [rowGroups, 2],
+                [values, 2],
+                [columnLabels, 1],
+            ] as const) {
+                const menuButtons = area.locator('.ag-column-drop-cell-menu-button');
+                await expect(menuButtons).toHaveCount(count);
+                for (const menuButton of await menuButtons.all()) {
+                    await expect(menuButton).toBeVisible();
+                }
+            }
 
-            // Unticking 'Functions Read Only' re-enables editing: the remove buttons become visible.
+            const removeField = agIdFor.menuOption('Remove Field');
+            await rowGroups.locator('.ag-column-drop-cell-menu-button').first().click();
+            await expect(removeField).toBeVisible();
+            await expect(removeField).toHaveClass(/ag-menu-option-disabled/);
+            await expect(removeField).toHaveAttribute('aria-disabled', 'true');
+            await page.keyboard.press('Escape');
+            await expect(agIdFor.menu()).toHaveCount(0);
+
+            await rowGroups.locator('.ag-column-drop-cell').first().press('Delete');
+            await expect(rowGroups.locator('.ag-column-drop-cell')).toHaveCount(2);
+
             await untickReadOnly(page);
-            await expect(rowGroups.locator('.ag-column-drop-cell-button').first()).toBeVisible();
+            await rowGroups.locator('.ag-column-drop-cell-menu-button').first().click();
+            await expect(removeField).toBeVisible();
+            await expect(removeField).not.toHaveClass(/ag-menu-option-disabled/);
+            await expect(removeField).not.toHaveAttribute('aria-disabled', 'true');
         }
     );
 

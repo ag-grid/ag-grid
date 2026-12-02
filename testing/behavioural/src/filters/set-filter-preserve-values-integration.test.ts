@@ -141,7 +141,7 @@ describe('Set Filter preservePreviousValues - integration', () => {
             const api = createGrid(rows('A', 'B', 'C'), {
                 filter: 'agSetColumnFilter',
                 filterParams: (params: IFilterParams) => ({
-                    preservePreviousValues: params.rowModel.getType() === 'clientSide',
+                    preservePreviousValues: typeof params.getValue === 'function',
                 }),
             });
             await asyncSetTimeout(0);
@@ -346,6 +346,7 @@ describe('Set Filter preservePreviousValues - integration', () => {
 
         test('for a column recreated while the filter it replaces is still loading', async () => {
             enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: LEGACY_FILTER_WARNING_IDS });
+            const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
             let finishLoading!: () => void;
             class LoadingFilter implements IFilterComp {
                 private readonly eGui = document.createElement('div');
@@ -395,6 +396,12 @@ describe('Set Filter preservePreviousValues - integration', () => {
             await asyncSetTimeout(0);
             const handler = api.getColumnFilterHandler('ag-Grid-AutoColumn') as SetFilterHandler;
             expect(handler.getFilterKeys().sort()).toEqual(['x', 'y']);
+            // `LoadingFilter` is a legacy custom filter.
+            expect(warnSpy).toHaveBeenCalledWith(
+                'AG Grid: warning #343',
+                expect.stringContaining('A custom filter component is used without `enableFilterHandlers` set'),
+                expect.any(String)
+            );
         });
     });
 

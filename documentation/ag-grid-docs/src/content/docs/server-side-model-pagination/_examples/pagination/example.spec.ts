@@ -15,7 +15,7 @@ test.agExample(import.meta, () => {
         await expect(idCell('21')).toHaveCount(0);
 
         // Advancing to page two re-requests rows 21..40 from the server.
-        await page.getByRole('button', { name: 'Next Page' }).click();
+        await page.getByRole('button', { name: 'Go to next page' }).click();
 
         await expect(agIdFor.paginationSummaryPanelCurrentPage('2')).toBeVisible();
         await expect(agIdFor.paginationPanelFirstRowOnPage('21')).toBeVisible();

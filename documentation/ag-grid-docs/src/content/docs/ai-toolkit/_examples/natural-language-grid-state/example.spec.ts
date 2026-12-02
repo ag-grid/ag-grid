@@ -1,4 +1,5 @@
 import {
+    clickHeaderToSort,
     ensureGridReady,
     expect,
     gridApiHandle,
@@ -26,11 +27,11 @@ test.agExample(import.meta, () => {
         // Michael Phelps (node id 0) is the unique maximum with 8 gold medals.
         const phelps = agIdFor.rowNode('0');
 
-        await agIdFor.headerCell('gold').click(); // ascending: 0-gold rows first, Phelps sinks
+        await clickHeaderToSort(agIdFor.headerCell('gold')); // ascending: 0-gold rows first, Phelps sinks
         await expect(agIdFor.headerCell('gold')).toHaveAttribute('aria-sort', 'ascending');
         await page.waitForTimeout(300); // avoid a double-click
 
-        await agIdFor.headerCell('gold').click(); // descending: max gold floats to the top
+        await clickHeaderToSort(agIdFor.headerCell('gold')); // descending: max gold floats to the top
         await waitForRowAnimations(page);
         await expect(phelps).toHaveAttribute('row-index', '0');
         await expect(agIdFor.cell('0', 'gold')).toContainText('8');

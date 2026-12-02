@@ -337,8 +337,6 @@ export class GridBodyCtrl extends BeanStub {
         if (reported !== null) {
             this.updateViewportGeometry(reported);
         }
-        // No listener inside the grid, but observable from `addEventListener`.
-        this.eventSvc.dispatchEvent({ type: 'gridViewportWidthChanged' });
         return true;
     }
 

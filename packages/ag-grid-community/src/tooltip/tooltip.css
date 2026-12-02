@@ -37,9 +37,11 @@
     border: inherit;
     border-top: 0;
     border-left: 0;
-
-    /* Clip the inherited border too when the arrow size is zero. */
-    clip-path: circle(var(--ag-tooltip-arrow-size));
+    clip-path: polygon(
+        0 calc(var(--ag-tooltip-arrow-size) * 1.4142),
+        calc(var(--ag-tooltip-arrow-size) * 1.4142) 0,
+        calc(var(--ag-tooltip-arrow-size) * 1.4142) calc(var(--ag-tooltip-arrow-size) * 1.4142)
+    );
     pointer-events: none;
 }
 

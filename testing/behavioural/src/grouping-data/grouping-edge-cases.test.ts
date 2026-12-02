@@ -2,7 +2,7 @@ import { waitFor } from '@testing-library/dom';
 import { GridColumns, GridRows, TestGridsManager, cachedJSONObjects } from 'ag-test-utils';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 
-import type { ColDef, GridApi } from 'ag-grid-community';
+import type { ColDef, GridApi, GridOptions } from 'ag-grid-community';
 import { ClientSideRowModelModule } from 'ag-grid-community';
 import { RowGroupingModule } from 'ag-grid-enterprise';
 
@@ -270,6 +270,62 @@ describe('ag-grid grouping edge cases', () => {
         expect(leafNode.getDataValue('showYear')).toBeUndefined();
     });
 
+    interface BlankHeaderCallRow {
+        name: string;
+        update: GridOptions;
+    }
+    const blankHeaderCallRows: BlankHeaderCallRow[] = [
+        { name: 'alone', update: { groupSuppressBlankHeader: true } },
+        {
+            name: 'before columnDefs',
+            update: {
+                groupSuppressBlankHeader: true,
+                columnDefs: [
+                    { field: 'country', rowGroup: true, hide: true },
+                    { field: 'v', aggFunc: 'sum' },
+                    { field: 'w' },
+                ],
+            },
+        },
+        {
+            name: 'after columnDefs',
+            update: {
+                columnDefs: [
+                    { field: 'country', rowGroup: true, hide: true },
+                    { field: 'v', aggFunc: 'sum' },
+                    { field: 'w' },
+                ],
+                groupSuppressBlankHeader: true,
+            },
+        },
+    ];
+
+    test.each(blankHeaderCallRows)('groupSuppressBlankHeader set $name shows the open group row aggregate', (row) => {
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: [
+                { field: 'country', rowGroup: true, hide: true },
+                { field: 'v', aggFunc: 'sum' },
+            ],
+            rowData: [
+                { id: '1', country: 'IT', v: 2 },
+                { id: '2', country: 'IT', v: 3 },
+            ],
+            getRowId: (params) => params.data.id,
+            groupTotalRow: 'bottom',
+            groupDefaultExpanded: -1,
+        });
+        const groupRowSums = () =>
+            Array.from(document.querySelectorAll('.ag-row[row-id="row-group-country-IT"] [col-id="v"]')).map(
+                (cell) => cell.textContent
+            );
+        // the total row alone shows the sum while the group is open
+        expect(groupRowSums()).toEqual(['']);
+
+        api.updateGridOptions(row.update);
+
+        expect(groupRowSums()).toEqual(['5']);
+    });
+
     test('groupSuppressBlankHeader behavior', async () => {
         const rowData = cachedJSONObjects.array([
             { id: '1', category: '', subcategory: 'Sub1', name: 'Item 1' },
@@ -377,6 +433,19 @@ describe('ag-grid grouping edge cases', () => {
                     document.querySelector(`[row-id="${id}"] [col-id="ag-Grid-AutoColumn"]`)?.textContent?.trim(),
                 ])
             );
+
+        test('turning showOpenedGroup on at runtime shows each leaf row its opened group', async () => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: columnDefs('country'),
+                groupDefaultExpanded: -1,
+                rowData: ROW_DATA,
+                getRowId: (params) => params.data.id,
+            });
+            await waitFor(() => expect(leafAutoColumnTexts()).toEqual({ r1: '', r2: '', r3: '' }));
+
+            api.setGridOption('showOpenedGroup', true);
+            await waitFor(() => expect(leafAutoColumnTexts()).toEqual({ r1: 'UK', r2: 'UK', r3: 'FR' }));
+        });
 
         test.each([
             ['setRowGroupColumns', (api: GridApi) => api.setRowGroupColumns(['sport'])],

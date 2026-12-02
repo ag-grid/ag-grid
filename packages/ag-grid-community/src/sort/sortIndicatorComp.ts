@@ -98,6 +98,7 @@ export class SortIndicatorComp extends Component {
 
         const updateIcons = this.updateIcons.bind(this);
         const sortUpdated = this.onSortChanged.bind(this);
+        this.addManagedPropertyListener('unSortIcon', updateIcons);
         this.addManagedEventListeners({
             newColumnsLoaded: updateIcons,
             // Watch global events, as row group columns can effect their display column.
@@ -159,7 +160,7 @@ export class SortIndicatorComp extends Component {
     }
 
     private updateIcons(): void {
-        const { eSortAsc, eSortDesc, eSortAbsoluteAsc, eSortAbsoluteDesc, eSortNone, column, beans } = this;
+        const { eSortAsc, eSortDesc, eSortAbsoluteAsc, eSortAbsoluteDesc, eSortNone, column, gos, beans } = this;
 
         const { isAbsoluteSort, isDefaultSort, isAscending, isDescending, direction } = _getDisplaySortForColumn(
             column,
@@ -176,7 +177,7 @@ export class SortIndicatorComp extends Component {
         }
 
         if (eSortNone) {
-            const alwaysHideNoSort = !column.colDef.unSortIcon;
+            const alwaysHideNoSort = !column.colDef.unSortIcon && !gos.get('unSortIcon');
             _setDisplayed(eSortNone, !alwaysHideNoSort && !direction, { skipAriaHidden: true });
         }
 
@@ -223,7 +224,7 @@ export class SortIndicatorComp extends Component {
     private updateMultiSortIndicator() {
         const { eSortMixed, beans, column } = this;
         if (eSortMixed) {
-            const isMixedSort = beans.sortSvc!.getDisplaySort(column)?.direction === 'mixed';
+            const isMixedSort = beans.sortSvc.getDisplaySort(column)?.direction === 'mixed';
             _setDisplayed(eSortMixed, isMixedSort, { skipAriaHidden: true });
         }
     }
@@ -241,8 +242,8 @@ export class SortIndicatorComp extends Component {
             return;
         }
 
-        const indexThisCol = sortSvc!.getDisplaySortIndex(column) ?? -1;
-        const showIndex = indexThisCol >= 0 && sortSvc!.isMultiSort();
+        const indexThisCol = sortSvc.getDisplaySortIndex(column) ?? -1;
+        const showIndex = indexThisCol >= 0 && sortSvc.isMultiSort();
         _setDisplayed(eSortOrder, showIndex, { skipAriaHidden: true });
 
         if (indexThisCol >= 0) {

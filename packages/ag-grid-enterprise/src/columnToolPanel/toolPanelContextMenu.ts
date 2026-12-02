@@ -47,6 +47,8 @@ export class ToolPanelContextMenu extends Component {
     private allowEditHeaderName: boolean;
     private menuItemMap: Map<DefaultToolPanelItem, MenuItemProperty>;
     private displayName: string | null = null;
+    /** Closes the popup, which can outlive this menu. */
+    public hideMenu: (() => void) | undefined;
 
     constructor(
         private readonly column: AgColumn | AgProvidedColumnGroup,
@@ -359,12 +361,14 @@ export class ToolPanelContextMenu extends Component {
         column: AgColumn | null,
         columnGroup: AgProvidedColumnGroup | null
     ): void {
-        _showMenuListPopup(this, this.beans, {
+        this.hideMenu = _showMenuListPopup(this, this.beans, {
             menuItems: menuItemsMapped,
             menuContext: { column, columnGroup, node: null, value: null },
             ePopup: this.getGui(),
             positionBy: this.trigger instanceof KeyboardEvent ? this.parentEl : this.trigger,
             restoreFocus: () => this.parentEl.focus(),
+            // the popup's own close steps, focus restore included, still run after this
+            onClosed: () => this.destroyBean(this),
         });
     }
 

@@ -42,7 +42,8 @@ export {
     _dispatchGroupHeaderNameChangedEvent,
     dispatchColumnVisibleEvent,
 } from './columns/columnEventUtils';
-export { _buildColumnTree } from './columns/buildColumnTree';
+export { _buildColumnTree } from './columns/columnTree/columnTreeBuilder';
+export type { ColumnIdAllocator } from './columns/columnTree/matching/columnIdAllocator';
 export { _addColumnDefaultAndTypes, _createUserColumn } from './columns/colDefUtils';
 export { UserColumnService as _UserColumnService } from './columns/userColumns/userColumnService';
 export { _isCalculatedColumnsEnabled, _normaliseCalculatedExpression } from './columns/calculatedColumnUtils';
@@ -51,13 +52,15 @@ export { _setColGroupHeaderNameOverride } from './columns/columnGroups/columnGro
 export type { ColumnModel } from './columns/columnModel';
 export type { ColumnNameService } from './columns/columnNameService';
 export { _applyColumnState, _resetColumnState, _setColsVisible } from './columns/columnStateUtils';
+export { captureColumnStateChanges as _captureColumnStateChanges } from './columns/columnStateUtils';
+export { _isSameCol } from './columns/colsApplyPrevOrder';
 export { _getDrawnColSpan } from './columns/columnSpanUtils';
 export {
     _convertColumnEventSourceType,
     _destroyColumnTreeAll,
-    _destroyColumnTreeUnused,
     _getColumnStateFromColDef,
     _isHeaderNameChangeForGroup,
+    _toColumnId,
     isColumnGroupAutoCol,
     isColumnSelectionCol,
     isRowNumberCol,
@@ -281,6 +284,7 @@ export { _getHeaderClassesFromColDef, _getToolPanelClassesFromColDef } from './h
 export type { HeaderFilterCellCtrl } from './headerRendering/cells/floatingFilter/headerFilterCellCtrl';
 export type { IHeaderFilterCellComp } from './headerRendering/cells/floatingFilter/iHeaderFilterCellComp';
 export { GridHeaderCtrl } from './headerRendering/gridHeaderCtrl';
+export { _addPopupToggleButtonListeners } from './headerRendering/cells/popupToggleButton';
 export type { IGridHeaderComp } from './headerRendering/gridHeaderCtrl';
 export {
     getFloatingFiltersHeight as _getFloatingFiltersHeight,
@@ -303,9 +307,11 @@ export type { IAggFuncService } from './interfaces/iAggFuncService';
 export type { IAggregatedChildrenSvc as _IAggregatedChildrenSvc } from './interfaces/iAggregatedChildrenSvc';
 export type { ICellRangeFeature } from './interfaces/iCellRangeFeature';
 export type { IAutoColService } from './interfaces/iAutoColService';
+export type { IClientSideRowModel } from './interfaces/iClientSideRowModel';
 export type { IClipboardService } from './interfaces/iClipboardService';
 export type {
     ColumnChangedEventType as _ColumnChangedEventType,
+    ColsStatePass,
     IColsService,
     IOrderedColsService,
     IPivotColsService,
@@ -329,8 +335,12 @@ export type { IGroupEditService as _IGroupEditService } from './interfaces/iGrou
 export type { IGroupFilterService } from './interfaces/iGroupFilterService';
 export type { IRowGroupingEditValueSvc as _IRowGroupingEditValueSvc } from './interfaces/iRowGroupingEditValueSvc';
 export type { IRowGroupPanelBuilder as _IRowGroupPanelBuilder } from './interfaces/iRowGroupPanelBuilder';
-export type { IGroupHierarchyColService } from './interfaces/iGroupHierarchyColService';
-export type { ColumnTreeBuild, ColumnTreeEdit } from './columns/buildColumnTree';
+export type {
+    IGroupHierarchyColService,
+    KeptHierarchyLevel,
+    KeptHierarchyLevels,
+} from './interfaces/iGroupHierarchyColService';
+export type { ColumnTreeBuild, ColumnTreeEdit, ColumnTreePadder } from './columns/columnTree/columnTreeBuilder';
 
 export type { IMenuFactory, ShowMenuAfterButtonClickOptions } from './interfaces/iMenuFactory';
 export type { IMultiFilterService } from './interfaces/iMultiFilterService';
@@ -345,8 +355,9 @@ export type { IPinnedSectionCompHost } from './interfaces/iPinnedSectionCompHost
 export type { IPinnedRowModel } from './interfaces/iPinnedRowModel';
 export type { IPivotColDefService } from './interfaces/iPivotColDefService';
 export type { IPivotResultColsService } from './interfaces/iPivotResultColsService';
-export type { IRangeService } from './interfaces/IRangeService';
+export type { IRangeSelectionExtension, IRangeService } from './interfaces/IRangeService';
 export type { IRowChildrenService } from './interfaces/iRowChildrenService';
+export type { IRowModel } from './interfaces/iRowModel';
 
 export type {
     IRowNodeAggregationStage as _IRowNodeAggregationStage,
@@ -359,13 +370,14 @@ export type {
     NestedDataGetter,
 } from './interfaces/iRowNodeStage';
 export type { ISelectionService, ISetNodesSelectedParams } from './interfaces/iSelectionService';
+export type { IServerSideRowModel } from './interfaces/iServerSideRowModel';
 export type { IShowRowGroupColsService } from './interfaces/iShowRowGroupColsService';
 export type { GroupValueResult, IShowRowGroupColsValueService } from './interfaces/iShowRowGroupColsValueService';
-export type { IShowValuesAsService } from './interfaces/iShowValuesAsService';
+export type { IShowValuesAsService, ShowValuesAsMenuOverrides } from './interfaces/iShowValuesAsService';
 export type { ISideBar, ISideBarService } from './interfaces/iSideBar';
 export type { SortOption } from './interfaces/iSortOption';
 export { _getColumnStringComparator } from './sort/accentedSort';
-export { _resolveSortOptions } from './sort/sortOptionUtils';
+export { _resolveSortComparator, _resolveSortOptions } from './sort/sortOptionUtils';
 export type { IAutoCompleteComponentParams } from './interfaces/iAutoComplete';
 export type { IToolbarComp, IToolbarService } from './interfaces/iToolbar';
 export type { IStickyRowFeature, IStickyRowService } from './interfaces/iStickyRows';
@@ -473,6 +485,7 @@ export {
     _warnForGrid,
     _warnWithoutAttribution,
 } from './validation/logging';
+export { _STATIC_CSS_THEME_PARTS } from './validation/rules/themeValidations';
 export { _emitValidationWarning, _createValidationWarning } from './validation/validationTypes';
 export type { ValidationWarning } from './validation/validationTypes';
 export type { ExpressionService } from './valueService/expressionService';

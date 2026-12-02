@@ -6,6 +6,7 @@ import { ignoreConsoleLicenseKeyError } from 'ag-test-utils/ignoreKnownNoise';
 import { polyfillDomGlobals } from 'ag-test-utils/polyfills/domGlobals';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, vi, vitest } from 'vitest';
 
+import { destroyFileGrids, trackFileGrids } from './fileGrids';
 import { clearFileIntervals } from './fileIntervals';
 
 // Runs once per test file: the project keeps one window and module graph per worker (`isolate: false`), so
@@ -46,6 +47,11 @@ beforeAll(async () => {
 });
 afterEach(() => reactCleanup?.());
 
+// Before the file's own beforeAll, so the grids a shared fixture creates are recorded too.
+beforeAll(async () => {
+    trackFileGrids((await import('ag-grid-community')).GridCoreCreator);
+});
+
 // A misconfigured grid under test fails loudly rather than scrolling past in the console. Re-asserted each
 // test because the throw config is global, last-write-wins module state; a test exercising a diagnostic
 // opts out with its own `enableDevValidations({ suppress: [id] })`. Imported lazily so this file does not
@@ -75,11 +81,16 @@ async function resetPage(): Promise<string[]> {
     // Each step runs even when an earlier one throws: a half-reset page fails the next file instead of this one.
     let leaks: string[] = [];
     try {
-        // A grid the file left alive keeps its timers and document listeners, and would call into the next file.
-        for (const root of Array.from(document.querySelectorAll('[grid-id]'))) {
-            const api = getGridApi(root);
-            if (api && !api.isDestroyed()) {
-                api.destroy();
+        try {
+            // A grid the file left alive keeps its timers and document listeners, and would call into the next file.
+            destroyFileGrids();
+        } finally {
+            // One created while the file was collected, before the tracking above.
+            for (const root of Array.from(document.querySelectorAll('[grid-id]'))) {
+                const api = getGridApi(root);
+                if (api && !api.isDestroyed()) {
+                    api.destroy();
+                }
             }
         }
     } finally {
@@ -143,6 +154,9 @@ type SharedObjectSnapshot = Map<
  *  React's mark on the document it listens to. */
 const LOAD_ONCE_GLOBAL = /^(XLSX|agStyleInjectionVersions|_reactListening\w+)$/;
 
+/** Instrumentation a probe adds to the source while measuring (`globalThis.__probeMatchMs`): removed, not reported. */
+const PROBE_GLOBAL = /^__probe/;
+
 /** Own properties of the page's globals and of every constructor on `window` and its prototype: where a polyfill or a
  *  test patches. String keys only on all but the prototypes: the environment and user-event cache by symbol there. */
 function snapshotSharedObjects(): SharedObjectSnapshot {
@@ -192,6 +206,9 @@ function restoreSharedObjects(before: SharedObjectSnapshot): string[] {
                     continue;
                 }
                 const restored = Reflect.deleteProperty(target, key);
+                if (typeof key === 'string' && PROBE_GLOBAL.test(key)) {
+                    continue;
+                }
                 changes.push(`${name}.${String(key)} added${restored ? '' : ' (not configurable: left)'}`);
             } else if (!sameDescriptor(was, now[key as keyof typeof now])) {
                 const restored = Reflect.defineProperty(target, key, was);

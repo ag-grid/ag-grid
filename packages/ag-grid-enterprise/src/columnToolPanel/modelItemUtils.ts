@@ -1,11 +1,15 @@
 import type {
     AgColumn,
+    AgProvidedColumnGroup,
     BeanCollection,
     ColumnEventType,
     ColumnState,
+    DragItem,
+    GridDragSource,
     IAggFunc,
     IColumnStateUpdateStrategy,
 } from 'ag-grid-community';
+import { DragSourceType, isProvidedColumnGroup } from 'ag-grid-community';
 
 import type { ColumnModelItem } from './columnModelItem';
 import { isDeferredMode, refreshDeferredToolPanelUi } from './toolPanelDeferredUiUtils';
@@ -151,7 +155,7 @@ function setAllPivotActive(
     refreshDeferredToolPanelUi(beans, params);
 }
 
-export function updateColumns(
+function updateColumns(
     beans: BeanCollection,
     params: {
         columns: AgColumn[];
@@ -202,7 +206,7 @@ function createPivotState(column: AgColumn): {
     };
 }
 
-export function createPivotStateForToolPanel(
+function createPivotStateForToolPanel(
     column: AgColumn,
     updateStrategy: IColumnStateUpdateStrategy,
     deferApply: boolean
@@ -224,4 +228,88 @@ export function createPivotStateForToolPanel(
         rowGroup,
         aggFunc: value ? updateStrategy.getColumnAggFunc(deferApply, column) : undefined,
     };
+}
+
+export const getCurrentColumnsBeingMoved = (column: AgColumn | AgProvidedColumnGroup | null): AgColumn[] => {
+    if (isProvidedColumnGroup(column)) {
+        return column.getLeafColumns();
+    }
+    return column ? [column] : [];
+};
+
+/** A columns tool panel item, which a drag out of the grid unticks. */
+export interface ToolPanelDragOutItem {
+    getDisplayName(): string | null;
+    isSelectable(): boolean;
+    isSelected(): boolean | undefined;
+    onChangeCommon(nextState: boolean): void;
+}
+
+/** Registers a columns tool panel item's drag source: a drag out of the grid unticks the item, back in restores it. */
+export function addToolPanelDragSource(
+    beans: BeanCollection,
+    item: ToolPanelDragOutItem,
+    eDragHandle: Element,
+    column: AgColumn | AgProvidedColumnGroup,
+    eventType: ColumnEventType,
+    params: ColumnStateUpdateParams
+): GridDragSource {
+    const { gos, eventSvc, dragAndDrop } = beans;
+    const deferred = isDeferredMode(params);
+    if (deferred) {
+        // the horizontal drop zones refuse a drag so marked; icons are HTML or SVG elements, both with `dataset`
+        (eDragHandle as HTMLElement | SVGElement).dataset.columnToolPanelDeferred = '';
+    }
+    // both set by onDragStarted, which the drag service calls before anything here reads them
+    let hideColumnOnExit = false;
+    // leaving the grid unticks the item, so a read-only or unticked one shows it changes nothing
+    let exitHides = false;
+    const dragSource: GridDragSource = {
+        type: DragSourceType.ToolPanel,
+        eElement: eDragHandle,
+        dragItemName: () => item.getDisplayName(),
+        getDefaultIconName: () => (exitHides ? 'hide' : 'notAllowed'),
+        getDragItem: () => {
+            const columns = getCurrentColumnsBeingMoved(column);
+            const visibleState: { [key: string]: boolean } = Object.create(null);
+            const pivotState: NonNullable<DragItem['pivotState']> = Object.create(null);
+            const updateStrategy = beans.columnStateUpdateStrategy;
+            for (const col of columns) {
+                const colId = col.colId;
+                visibleState[colId] = col.isVisible();
+                pivotState[colId] = createPivotStateForToolPanel(col, updateStrategy, deferred);
+            }
+            return { columns, visibleState, pivotState };
+        },
+        onDragStarted: () => {
+            hideColumnOnExit = !deferred && !gos.get('suppressDragLeaveHidesColumns');
+            exitHides = false;
+            eventSvc.dispatchEvent({ type: 'columnPanelItemDragStart', column });
+        },
+        onDragStopped: () => eventSvc.dispatchEvent({ type: 'columnPanelItemDragEnd' }),
+        onGridEnter: (dragItem: DragItem | null) => {
+            if (!hideColumnOnExit) {
+                return;
+            }
+            // when dragged into the grid, restore the state that was active pre-drag
+            updateColumns(beans, {
+                columns: getCurrentColumnsBeingMoved(column),
+                visibleState: dragItem?.visibleState,
+                pivotState: dragItem?.pivotState,
+                eventType,
+                buttons: params.buttons,
+            });
+        },
+        onGridExit: () => {
+            // unticked as it leaves: a column the grid showed meanwhile is hidden again
+            if (hideColumnOnExit) {
+                exitHides = item.isSelectable() && item.isSelected() !== false;
+                // as unticking does, which in pivot mode removes the column's functions rather than hiding it
+                item.onChangeCommon(false);
+            }
+        },
+    };
+
+    dragAndDrop!.addDragSource(dragSource, true);
+    return dragSource;
 }

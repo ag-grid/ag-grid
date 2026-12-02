@@ -335,7 +335,7 @@ describe('group order maintenance / sort isolation', () => {
         `);
     });
 
-    test('showRowGroup string matching a `field`: link resolves via getColDefCol, coupled-sort engages', async () => {
+    test('showRowGroup naming a field: a sort applied through state sorts the row grouped column, as a header click does', async () => {
         const rowData = [
             { id: '1', country: 'Italy', athlete: 'Charlie' },
             { id: '2', country: 'Italy', athlete: 'Alpha' },
@@ -364,28 +364,23 @@ describe('group order maintenance / sort isolation', () => {
 
         api.applyColumnState({ state: [{ colId: 'manualDisplay', sort: 'asc' }] });
 
-        // Sort only set on manualDisplay; customCountry's sort is null. Production's mixed-check
-        // sees own=asc, linked=null → renders 'mixed'. Leaves still get sorted by 'athlete'.
-        await new GridRows(api, 'field-resolved showRowGroup: leaves sort by own data').check(`
+        await new GridRows(api, 'field-resolved showRowGroup: groups by country, leaves by own data').check(`
             ROOT id:ROOT_NODE_ID
-            ├─┬ LEAF_GROUP id:row-group-customCountry-Italy ag-Grid-AutoColumn:"Italy"
-            │ ├── LEAF id:2 customCountry:"Italy" manualDisplay:"Alpha"
-            │ ├── LEAF id:3 customCountry:"Italy" manualDisplay:"Bravo"
-            │ └── LEAF id:1 customCountry:"Italy" manualDisplay:"Charlie"
-            └─┬ LEAF_GROUP id:row-group-customCountry-France ag-Grid-AutoColumn:"France"
-            · ├── LEAF id:5 customCountry:"France" manualDisplay:"Yvette"
-            · └── LEAF id:4 customCountry:"France" manualDisplay:"Zeta"
+            ├─┬ LEAF_GROUP id:row-group-customCountry-France ag-Grid-AutoColumn:"France"
+            │ ├── LEAF id:5 customCountry:"France" manualDisplay:"Yvette"
+            │ └── LEAF id:4 customCountry:"France" manualDisplay:"Zeta"
+            └─┬ LEAF_GROUP id:row-group-customCountry-Italy ag-Grid-AutoColumn:"Italy"
+            · ├── LEAF id:2 customCountry:"Italy" manualDisplay:"Alpha"
+            · ├── LEAF id:3 customCountry:"Italy" manualDisplay:"Bravo"
+            · └── LEAF id:1 customCountry:"Italy" manualDisplay:"Charlie"
         `);
 
-        // Column state still records sort:asc on manualDisplay (the model state, not the
-        // displayed/rendered sort). The validator correctly accepts the resulting
-        // aria-sort='other' because the linked customCountry has no sort, producing a mixed
-        // displayed state.
-        await new GridColumns(api, 'field-resolved showRowGroup: column state shows sort recorded').checkColumns(`
+        await new GridColumns(api, 'field-resolved showRowGroup: the row grouped column takes the sort').checkColumns(`
             CENTER
             ├── ag-Grid-AutoColumn "Group" width:200
-            └── manualDisplay "Manual Display" width:200 sort:asc
+            └── manualDisplay "Manual Display" width:200 sort:asc sortIndex:1
         `);
+        expect(api.getColumn('customCountry')!.getSort()).toBe('asc');
     });
 
     test('unresolved showRowGroup colId without own data: option dropped (nothing to sort by)', async () => {
