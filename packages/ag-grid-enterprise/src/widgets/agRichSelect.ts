@@ -485,7 +485,7 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
         const previousScrollTop = prependedRowCount > 0 ? listComponent.getScrollTop() : undefined;
 
         if (prependedRowCount > 0) {
-            listComponent.offsetHoveredIndexOnPrependedRows(prependedRowCount);
+            listComponent.offsetHighlightedIndexOnPrependedRows(prependedRowCount);
         }
 
         // we need to update the list component even if the 'values' is undefined
@@ -504,6 +504,8 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
             const hasCurrentValueInLoadedList = value != null && listComponent.getIndicesForValues(value).length > 0;
             if (isPickerDisplayed && hasCurrentValueInLoadedList && scrollToCurrentValue) {
                 listComponent.selectValue(value);
+            } else if (isPickerDisplayed && listComponent.getHighlightedIndex() < 0) {
+                listComponent.highlightIndex(0);
             }
         } else if (isPickerDisplayed) {
             const hasRefreshed = listComponent.selectValue(value);
@@ -574,6 +576,7 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
             listComponent.highlightIndex(idx);
         } else {
             listComponent.refresh();
+            listComponent.highlightIndex(0);
         }
     }
 
@@ -993,11 +996,11 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
         e.preventDefault();
 
         if (this.listComponent?.getCurrentList()) {
-            const lastRowHovered = this.listComponent.getLastItemHovered();
+            const highlightedValue = this.listComponent.getHighlightedValue();
 
             if (isTypingMultiSelect) {
-                if (lastRowHovered !== undefined) {
-                    const values = this.getCurrentSelectionWithAppendedItem(lastRowHovered);
+                if (highlightedValue !== undefined) {
+                    const values = this.getCurrentSelectionWithAppendedItem(highlightedValue);
                     this.listComponent.selectValue(values);
                     this.setValue(values, false, true);
                     this.resetTypingMultiSelectSearchState();
@@ -1006,10 +1009,10 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
                 return;
             }
 
-            if (this.config.multiSelect || lastRowHovered === undefined) {
+            if (this.config.multiSelect || highlightedValue === undefined) {
                 this.dispatchPickerEventAndHidePicker(this.value, true, e);
             } else {
-                this.onListValueSelected(new Set<TValue>([lastRowHovered]), true, e);
+                this.onListValueSelected(new Set<TValue>([highlightedValue]), true, e);
             }
         }
     }
@@ -1159,9 +1162,9 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
                 this.setValue(values, false, true, true);
             }
         } else {
-            const lastItemHovered = listComponent.getLastItemHovered();
-            if (lastItemHovered !== undefined) {
-                this.setValue(lastItemHovered, false, true);
+            const highlightedValue = listComponent.getHighlightedValue();
+            if (highlightedValue !== undefined) {
+                this.setValue(highlightedValue, false, true);
             }
         }
         this.hidePicker();
@@ -1333,9 +1336,9 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
         }
 
         if (shouldToggleSelectionWithSpace && listComponent) {
-            const lastItemHovered = listComponent.getLastItemHovered();
-            if (lastItemHovered !== undefined) {
-                this.spaceKeyAction.arm(e, () => listComponent.toggleListItemSelection(lastItemHovered));
+            const highlightedValue = listComponent.getHighlightedValue();
+            if (highlightedValue !== undefined) {
+                this.spaceKeyAction.arm(e, () => listComponent.toggleListItemSelection(highlightedValue));
             }
         } else if (!multiSelect && this.isTypingAhead() && this.isTypeAheadSearch()) {
             this.typeAheadFromKeyboardEvent(e);

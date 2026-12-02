@@ -229,6 +229,7 @@
         "inputFocusBorder": {},
         "inputFocusShadow": {},
         "focusShadow": {},
+        "listItemFocusShadow": {},
         "focusErrorShadow": {},
         "inputDisabledBackgroundColor": {},
         "inputDisabledTextColor": {},

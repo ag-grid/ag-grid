@@ -453,6 +453,10 @@
             "description": "Height of items in lists (example of lists are dropdown select inputs and column menu set filters)",
             "type": "CSS length (e.g. `0` or `4px`)"
         },
+        "--ag-list-item-focus-shadow": {
+            "description": "Focus ring for the keyboard-focused item in select dropdowns, Set Filter and Columns Tool Panel lists.",
+            "type": "CSS box-shadow value (e.g. `0 0 0 2px red`)"
+        },
         "--ag-pagination-panel-height": {
             "description": "Height of the pagination panel at the bottom of the grid. Defaults to the header height.",
             "type": "CSS length (e.g. `0` or `4px`)"

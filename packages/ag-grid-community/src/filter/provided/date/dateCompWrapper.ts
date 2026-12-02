@@ -17,6 +17,7 @@ export class DateCompWrapper {
     private disabled: boolean | null;
     private alive = true;
     private validationTooltip?: TooltipFeature;
+    private afterGuiAttachedParams?: IAfterGuiAttachedParams;
 
     constructor(
         private readonly beans: BeanCollection,
@@ -43,7 +44,9 @@ export class DateCompWrapper {
 
             eParent.appendChild(dateComp.getGui());
 
-            dateComp?.afterGuiAttached?.();
+            dateComp.afterGuiAttached?.(
+                this.afterGuiAttachedParams ?? { suppressFocus: dateComponentParams.location === 'filter' }
+            );
 
             const { tempValue, disabled } = this;
             if (tempValue) {
@@ -104,6 +107,7 @@ export class DateCompWrapper {
     }
 
     public afterGuiAttached(params?: IAfterGuiAttachedParams): void {
+        this.afterGuiAttachedParams = params;
         this.dateComp?.afterGuiAttached?.(params);
     }
 

@@ -2,7 +2,28 @@
 title: "Customising Inputs & Widgets"
 ---
 
-Style text inputs, checkboxes and toggle buttons.
+Style text inputs, dropdown lists, checkboxes and toggle buttons.
+
+## Styling Dropdown and List Focus
+
+Use `listItemFocusShadow` to customise the focus ring on the keyboard-focused item in select dropdowns, Select and Rich Select Cell Editors, the Set Filter list and the Columns Tool Panel list.
+
+```js
+const myTheme = themeQuartz.withParams({
+    listItemFocusShadow: { spread: 2, color: 'red' },
+});
+```
+
+In select dropdowns, selected items keep their background highlight while keyboard focus moves. Hovering another item shows the hover background without moving keyboard focus or changing the selection. In forced colours mode, an outline marks the focused item.
+
+| Theme    | Default `listItemFocusShadow`                |
+| -------- | -------------------------------------------- |
+| Quartz   | 2px spread, accent colour at 50% opacity     |
+| Alpine   | Inherits `focusShadow`                       |
+| Balham   | Inherits `focusShadow`                       |
+| Material | 2px spread, foreground colour at 16% opacity |
+
+For legacy themes, customise the equivalent CSS variable, `--ag-list-item-focus-shadow`.
 
 ## Styling Text Inputs
 

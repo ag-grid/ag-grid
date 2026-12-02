@@ -6,11 +6,24 @@
     overflow: hidden;
     text-overflow: ellipsis;
 
-    &.ag-active-item {
-        background-color: var(--ag-row-hover-color);
+    &:where(.ag-selected-item) {
+        background-color: var(--ag-selected-row-background-color, var(--ag-row-hover-color));
 
         @media (forced-colors: active) {
             background-color: SelectedItem;
         }
     }
+
+    &.ag-active-item {
+        box-shadow: inset var(--ag-list-item-focus-shadow);
+
+        @media (forced-colors: active) {
+            outline: 2px solid CanvasText;
+            outline-offset: -2px;
+        }
+    }
+}
+
+.ag-list-item:where(:not(.ag-selected-item)):hover {
+    background-image: linear-gradient(var(--ag-row-hover-color), var(--ag-row-hover-color));
 }

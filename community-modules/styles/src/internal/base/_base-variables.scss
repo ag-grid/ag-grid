@@ -195,6 +195,7 @@
         --ag-toggle-button-width: calc(var(--ag-toggle-button-height) * 2);
 
         --ag-input-focus-box-shadow: none;
+        --ag-list-item-focus-shadow: var(--ag-input-focus-box-shadow);
         --ag-input-error-focus-box-shadow: none;
         --ag-input-focus-border-color: none;
 
