@@ -824,6 +824,7 @@ export const AG_GRID_LOCALE_ES_ES = {
     ariaRowSelectAll: 'Presiona SPACE para alternar la selección de todas las filas',
     ariaRowToggleSelection: 'Presiona SPACE para alternar la selección de la fila',
     ariaRowSelect: 'Presiona SPACE para seleccionar esta fila',
+    ariaRowSelectOnly: 'Presiona SPACE para seleccionar solo esta fila',
     ariaRowSelectionDisabled: 'La selección de filas está deshabilitada para esta fila',
     ariaSearch: 'Buscar',
     ariaFindActiveMatch: 'Coincidencia ${match} de ${total}, ${column}, fila ${row}',

@@ -824,6 +824,7 @@ export const AG_GRID_LOCALE_FI_FI = {
     ariaRowSelectAll: 'Paina VÄLILYÖNTI vaihtaaksesi kaikkien rivien valintaa',
     ariaRowToggleSelection: 'Paina VÄLILYÖNTI vaihtaaksesi rivin valintaa',
     ariaRowSelect: 'Paina VÄLILYÖNTI valitaksesi tämän rivin',
+    ariaRowSelectOnly: 'Paina VÄLILYÖNTI valitaksesi vain tämän rivin',
     ariaRowSelectionDisabled: 'Rivin valinta on poistettu käytöstä tälle riville',
     ariaSearch: 'Haku',
     ariaFindActiveMatch: 'Osuma ${match}/${total}, ${column}, rivi ${row}',

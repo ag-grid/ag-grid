@@ -820,6 +820,7 @@ export const AG_GRID_LOCALE_FA_IR = {
     ariaRowSelectAll: 'SPACE را فشار دهید تا همه سطرها انتخاب/غیرفعال شوند',
     ariaRowToggleSelection: 'SPACE را فشار دهید تا انتخاب سطر تغییر یابد',
     ariaRowSelect: 'SPACE را فشار دهید تا این سطر انتخاب شود',
+    ariaRowSelectOnly: 'SPACE را فشار دهید تا فقط این سطر انتخاب شود',
     ariaRowSelectionDisabled: 'انتخاب سطر برای این سطر غیرفعال است',
     ariaSearch: 'جستجو',
     ariaFindActiveMatch: 'مورد ${match} از ${total}، ${column}، ردیف ${row}',

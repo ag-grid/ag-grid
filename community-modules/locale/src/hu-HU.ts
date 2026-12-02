@@ -827,6 +827,7 @@ export const AG_GRID_LOCALE_HU_HU = {
     ariaRowSelectAll: 'Nyomja le a SPACE billentyűt az összes sor kiválasztásának váltásához',
     ariaRowToggleSelection: 'Nyomja le a SPACE billentyűt a sor kiválasztásának váltásához',
     ariaRowSelect: 'Nyomja le a SPACE billentyűt ezen sor kiválasztásához',
+    ariaRowSelectOnly: 'Nyomja le a SPACE billentyűt csak ezen sor kiválasztásához',
     ariaRowSelectionDisabled: 'A sor kiválasztása le van tiltva ehhez a sorhoz',
     ariaSearch: 'Keresés',
     ariaFindActiveMatch: 'Találat: ${match}/${total}, ${column}, ${row}. sor',

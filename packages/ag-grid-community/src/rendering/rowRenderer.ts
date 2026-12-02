@@ -43,10 +43,10 @@ type RowCtrlByRowIndex = Record<number, RowCtrl>;
 type RowCtrlByRowNodeIdMap = Record<string, RowCtrl>;
 type RowDrawState = typeof ROWS_DRAWN | typeof ROWS_DRAWING | typeof ROWS_DRAW_INTERRUPTED;
 
-interface RowIdsByPinned {
-    top: Set<string | undefined>;
-    bottom: Set<string | undefined>;
-    normal: Set<string | undefined>;
+interface RowKeysByPinned {
+    top: Set<string | IRowNode>;
+    bottom: Set<string | IRowNode>;
+    normal: Set<string | IRowNode>;
 }
 
 const ROW_ANIMATION_TIMEOUT = 400;
@@ -1756,28 +1756,28 @@ interface RefreshViewParams {
     domLayoutChanged?: boolean;
 }
 
-export function mapRowNodes(rowNodes?: IRowNode[] | null): RowIdsByPinned | undefined {
+export function mapRowNodes(rowNodes?: IRowNode[] | null): RowKeysByPinned | undefined {
     if (!rowNodes) {
         return;
     }
 
-    const res: RowIdsByPinned = {
+    const res: RowKeysByPinned = {
         top: new Set(),
         bottom: new Set(),
         normal: new Set(),
     };
 
     for (const rowNode of rowNodes) {
-        const id = rowNode.id;
+        const key = rowKey(rowNode);
         switch (rowNode.rowPinned) {
             case 'top':
-                res.top.add(id);
+                res.top.add(key);
                 break;
             case 'bottom':
-                res.bottom.add(id);
+                res.bottom.add(key);
                 break;
             default:
-                res.normal.add(id);
+                res.normal.add(key);
                 break;
         }
     }
@@ -1785,20 +1785,20 @@ export function mapRowNodes(rowNodes?: IRowNode[] | null): RowIdsByPinned | unde
     return res;
 }
 
-export function isRowInMap(rowNode: RowNode, rowIdsMap: RowIdsByPinned): boolean {
-    // skip this row if it is missing from the provided list
-    const id = rowNode.id;
-    const pinned = rowNode.rowPinned;
-
-    switch (pinned) {
+export function isRowInMap(rowNode: RowNode, rowKeysMap: RowKeysByPinned): boolean {
+    const key = rowKey(rowNode);
+    switch (rowNode.rowPinned) {
         case 'top':
-            return rowIdsMap.top.has(id);
+            return rowKeysMap.top.has(key);
         case 'bottom':
-            return rowIdsMap.bottom.has(id);
+            return rowKeysMap.bottom.has(key);
         default:
-            return rowIdsMap.normal.has(id);
+            return rowKeysMap.normal.has(key);
     }
 }
+
+/** A row with no id yet, such as one still loading, is known only by its node. */
+const rowKey = (rowNode: IRowNode): string | IRowNode => rowNode.id ?? rowNode;
 
 const refreshPinnedEdges = (rowCtrl: RowCtrl, col: AgColumn | null): void => {
     if (col !== null) {

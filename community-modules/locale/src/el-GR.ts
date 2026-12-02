@@ -824,6 +824,7 @@ export const AG_GRID_LOCALE_EL_GR = {
     ariaRowSelectAll: 'Πατήστε SPACE για αλλαγή επιλογής όλων των γραμμών',
     ariaRowToggleSelection: 'Πατήστε SPACE για εναλλαγή επιλογής γραμμής',
     ariaRowSelect: 'Πατήστε SPACE για επιλογή αυτής της γραμμής',
+    ariaRowSelectOnly: 'Πατήστε SPACE για επιλογή μόνο αυτής της γραμμής',
     ariaRowSelectionDisabled: 'Η επιλογή γραμμής έχει απενεργοποιηθεί για αυτή τη γραμμή',
     ariaSearch: 'Αναζήτηση',
     ariaFindActiveMatch: 'Αντιστοιχία ${match} από ${total}, ${column}, γραμμή ${row}',

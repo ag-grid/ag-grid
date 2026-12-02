@@ -821,6 +821,7 @@ export const AG_GRID_LOCALE_DA_DK = {
     ariaRowSelectAll: 'Tryk på MELLEMRUM for at skifte alle rækkers valg',
     ariaRowToggleSelection: 'Tryk på MELLEMRUM for at skifte rækkes valg',
     ariaRowSelect: 'Tryk på MELLEMRUM for at vælge denne række',
+    ariaRowSelectOnly: 'Tryk på MELLEMRUM for kun at vælge denne række',
     ariaRowSelectionDisabled: 'Rækkevalg er deaktiveret for denne række',
     ariaSearch: 'Søg',
     ariaFindActiveMatch: 'Match ${match} af ${total}, ${column}, række ${row}',

@@ -837,6 +837,7 @@ export const AG_GRID_LOCALE_ID_ID = {
     ariaRowSelectAll: 'Tekan Spasi untuk mengalihkan pilihan semua baris',
     ariaRowToggleSelection: 'Tekan Spasi untuk mengalihkan pilihan baris',
     ariaRowSelect: 'Tekan SPASI untuk memilih baris ini',
+    ariaRowSelectOnly: 'Tekan SPASI untuk memilih hanya baris ini',
     ariaRowSelectionDisabled: 'Pemilihan Baris dinonaktifkan untuk baris ini',
     ariaSearch: 'Cari',
     ariaFindActiveMatch: 'Kecocokan ${match} dari ${total}, ${column}, baris ${row}',

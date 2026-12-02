@@ -828,6 +828,7 @@ export const AG_GRID_LOCALE_FR_FR = {
     ariaRowSelectAll: 'Appuyez sur ESPACE pour basculer la sélection de toutes les lignes',
     ariaRowToggleSelection: 'Appuyez sur ESPACE pour basculer la sélection de la ligne',
     ariaRowSelect: 'Appuyez sur ESPACE pour sélectionner cette ligne',
+    ariaRowSelectOnly: 'Appuyez sur ESPACE pour sélectionner uniquement cette ligne',
     ariaRowSelectionDisabled: 'La sélection de lignes est désactivée pour cette ligne',
     ariaSearch: 'Rechercher',
     ariaFindActiveMatch: 'Correspondance ${match} sur ${total}, ${column}, ligne ${row}',

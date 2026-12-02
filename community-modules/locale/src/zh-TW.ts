@@ -818,6 +818,7 @@ export const AG_GRID_LOCALE_ZH_TW = {
     ariaRowSelectAll: '按 SPACE 鍵切換所有行的選擇',
     ariaRowToggleSelection: '按 SPACE 鍵切換行的選擇',
     ariaRowSelect: '按 SPACE 鍵選取此行',
+    ariaRowSelectOnly: '按 SPACE 鍵僅選取此行',
     ariaRowSelectionDisabled: '此行已禁用行選擇',
     ariaSearch: '搜尋',
     ariaFindActiveMatch: '第 ${match} 個相符項目，共 ${total} 個，${column}，第 ${row} 列',

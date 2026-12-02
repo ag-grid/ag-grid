@@ -820,6 +820,7 @@ export const AG_GRID_LOCALE_SK_SK = {
     ariaRowSelectAll: 'Stlačte SPACE na prepínanie výberu všetkých riadkov',
     ariaRowToggleSelection: 'Stlačte SPACE na prepínanie výberu riadku',
     ariaRowSelect: 'Stlačte SPACE na výber tohto riadku',
+    ariaRowSelectOnly: 'Stlačte SPACE na výber iba tohto riadku',
     ariaRowSelectionDisabled: 'Výber riadku je pre tento riadok zakázaný',
     ariaSearch: 'Hľadať',
     ariaFindActiveMatch: 'Zhoda ${match} z ${total}, ${column}, riadok ${row}',

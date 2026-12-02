@@ -823,6 +823,7 @@ export const AG_GRID_LOCALE_PL_PL = {
     ariaRowSelectAll: 'Naciśnij SPACJĘ, aby przełączyć zaznaczenie wszystkich wierszy',
     ariaRowToggleSelection: 'Naciśnij SPACJĘ, aby przełączyć zaznaczenie wiersza',
     ariaRowSelect: 'Naciśnij SPACJĘ, aby zaznaczyć ten wiersz',
+    ariaRowSelectOnly: 'Naciśnij SPACJĘ, aby zaznaczyć tylko ten wiersz',
     ariaRowSelectionDisabled: 'Zaznaczenie wiersza jest wyłączone dla tego wiersza',
     ariaSearch: 'Szukaj',
     ariaFindActiveMatch: 'Dopasowanie ${match} z ${total}, ${column}, wiersz ${row}',

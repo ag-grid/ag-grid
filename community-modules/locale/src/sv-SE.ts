@@ -823,6 +823,7 @@ export const AG_GRID_LOCALE_SV_SE = {
     ariaRowSelectAll: 'Tryck SPACE för att växla markering av alla rader',
     ariaRowToggleSelection: 'Tryck SPACE för att växla radmarkering',
     ariaRowSelect: 'Tryck SPACE för att markera denna rad',
+    ariaRowSelectOnly: 'Tryck SPACE för att markera endast denna rad',
     ariaRowSelectionDisabled: 'Radmarkering är inaktiverad för denna rad',
     ariaSearch: 'Sök',
     ariaFindActiveMatch: 'Träff ${match} av ${total}, ${column}, rad ${row}',

@@ -836,6 +836,7 @@ export const AG_GRID_LOCALE_LV_LV = {
     ariaRowSelectAll: 'Nospiediet Atstarpi, lai pārslēgtu visu rindu atlasi',
     ariaRowToggleSelection: 'Nospiediet Atstarpi, lai pārslēgtu rindas atlasi',
     ariaRowSelect: 'Nospiediet ATSTARPI, lai atlasītu šo rindu',
+    ariaRowSelectOnly: 'Nospiediet ATSTARPI, lai atlasītu tikai šo rindu',
     ariaRowSelectionDisabled: 'Šai rindai rindu atlase ir atspējota',
     ariaSearch: 'Meklēt',
     ariaFindActiveMatch: 'Atbilstība ${match} no ${total}, ${column}, rinda ${row}',

@@ -71,7 +71,7 @@ describe('ag-grid SSRM treeData managed drag and drop', () => {
             └── jobTitle "Job Title" width:200
         `);
         await new GridRows(api, `simple ssrm tree-data managed drag and drop (smoke) setup`).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
         `);
 
         // attach datasource after grid creation similar to other ssrm tests
@@ -80,7 +80,7 @@ describe('ag-grid SSRM treeData managed drag and drop', () => {
             api,
             `simple ssrm tree-data managed drag and drop (smoke) after setGridOption serverSideDatasource`
         ).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── filler id:rowIndex:0
         `);
 

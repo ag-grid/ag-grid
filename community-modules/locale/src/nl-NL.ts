@@ -821,6 +821,7 @@ export const AG_GRID_LOCALE_NL_NL = {
     ariaRowSelectAll: 'Druk op SPATIE om alle rijen te selecteren/deselecteren',
     ariaRowToggleSelection: 'Druk op SPATIE om rijselectie te schakelen',
     ariaRowSelect: 'Druk op SPATIE om deze rij te selecteren',
+    ariaRowSelectOnly: 'Druk op SPATIE om alleen deze rij te selecteren',
     ariaRowSelectionDisabled: 'Rijselectie is uitgeschakeld voor deze rij',
     ariaSearch: 'Zoeken',
     ariaFindActiveMatch: 'Overeenkomst ${match} van ${total}, ${column}, rij ${row}',

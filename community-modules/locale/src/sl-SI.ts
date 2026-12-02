@@ -835,6 +835,7 @@ export const AG_GRID_LOCALE_SL_SI = {
     ariaRowSelectAll: 'Pritisnite preslednico za preklop izbire vseh vrstic',
     ariaRowToggleSelection: 'Pritisnite preslednico za preklop izbire vrstice',
     ariaRowSelect: 'Pritisnite PRESLEDNICO za izbiro te vrstice',
+    ariaRowSelectOnly: 'Pritisnite PRESLEDNICO za izbiro samo te vrstice',
     ariaRowSelectionDisabled: 'Izbira vrstice je onemogočena za to vrstico',
     ariaSearch: 'Iskanje',
     ariaFindActiveMatch: 'Ujemanje ${match} od ${total}, ${column}, vrstica ${row}',

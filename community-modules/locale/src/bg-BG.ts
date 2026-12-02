@@ -823,6 +823,7 @@ export const AG_GRID_LOCALE_BG_BG = {
     ariaRowSelectAll: 'Натиснете SPACE, за да превключите избора на всички редове',
     ariaRowToggleSelection: 'Натиснете SPACE, за да превключите избора на реда',
     ariaRowSelect: 'Натиснете SPACE, за да изберете този ред',
+    ariaRowSelectOnly: 'Натиснете SPACE, за да изберете само този ред',
     ariaRowSelectionDisabled: 'Изборът на редове е деактивиран за този ред',
     ariaSearch: 'Търсене',
     ariaFindActiveMatch: 'Съвпадение ${match} от ${total}, ${column}, ред ${row}',

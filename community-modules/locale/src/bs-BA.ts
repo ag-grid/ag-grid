@@ -838,6 +838,7 @@ export const AG_GRID_LOCALE_BS_BA = {
     ariaRowSelectAll: 'Pritisnite razmak za uključivanje/isključivanje izbora svih redova',
     ariaRowToggleSelection: 'Pritisnite razmak za uključivanje/isključivanje izbora reda',
     ariaRowSelect: 'Pritisnite RAZMAK za izbor ovog reda',
+    ariaRowSelectOnly: 'Pritisnite RAZMAK za izbor samo ovog reda',
     ariaRowSelectionDisabled: 'Izbor reda je onemogućen za ovaj red',
     ariaSearch: 'Pretraga',
     ariaFindActiveMatch: 'Podudaranje ${match} od ${total}, ${column}, red ${row}',

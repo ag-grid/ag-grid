@@ -819,6 +819,7 @@ export const AG_GRID_LOCALE_KO_KR = {
     ariaRowSelectAll: '모든 행 선택 전환을 위해 SPACE를 누르세요',
     ariaRowToggleSelection: '행 선택을 전환하려면 SPACE를 누르세요',
     ariaRowSelect: '이 행을 선택하려면 SPACE를 누르세요',
+    ariaRowSelectOnly: '이 행만 선택하려면 SPACE를 누르세요',
     ariaRowSelectionDisabled: '이 행의 행 선택이 비활성화되었습니다',
     ariaSearch: '검색',
     ariaFindActiveMatch: '전체 ${total}개 중 ${match}번째 일치 항목, ${column}, ${row}행',

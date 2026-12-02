@@ -835,6 +835,7 @@ export const AG_GRID_LOCALE_SR_LATN_RS = {
     ariaRowSelectAll: 'Pritisnite SPACE da promenite izbor svih redova',
     ariaRowToggleSelection: 'Pritisnite SPACE da promenite izbor reda',
     ariaRowSelect: 'Pritisnite SPACE da izaberete ovaj red',
+    ariaRowSelectOnly: 'Pritisnite SPACE da izaberete samo ovaj red',
     ariaRowSelectionDisabled: 'Izbor reda je onemogućen za ovaj red',
     ariaSearch: 'Pretraga',
     ariaFindActiveMatch: 'Podudaranje ${match} od ${total}, ${column}, red ${row}',
