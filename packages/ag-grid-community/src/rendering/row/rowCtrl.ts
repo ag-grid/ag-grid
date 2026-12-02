@@ -74,6 +74,17 @@ const NO_ROW_STYLE: RowStyle = {};
 export type RowCtrlInstanceId = BrandedType<string, 'RowCtrlInstanceId'>;
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
+export interface RowOverlay {
+    readonly className: string;
+    /** From the lane's start edge, in px */
+    readonly start: number;
+    readonly width: number;
+}
+
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
+export type RowOverlays = (readonly RowOverlay[] | undefined)[] | null;
+
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export interface IRowComp {
     setDomOrder(domOrder: boolean): void;
     toggleCss(cssClassName: string, on: boolean): void;
@@ -88,6 +99,8 @@ export interface IRowComp {
     getPinnedLeftRowElement(): HTMLElement | undefined;
     getScrollingRowElement(): HTMLElement | undefined;
     getPinnedRightRowElement(): HTMLElement | undefined;
+    /** Elements drawn over the cells, indexed by lane; `null` when the row has none. */
+    setOverlays(overlays: RowOverlays): void;
     refreshPinnedSections(): void;
     showFullWidth(compDetails: UserCompDetails): void;
     showEmbeddedFullWidth?(compDetails: HorizontalSectionMap<UserCompDetails>): void;
@@ -167,6 +180,9 @@ export class RowCtrl extends BeanStub<RowCtrlEvent> implements CompBeanOwner {
     /** sanitised */
     public businessKey: string | null = null;
     private businessKeyForNodeFunc: ((node: IRowNode<any>) => string) | undefined;
+
+    /** Kept so that a comp attached later draws them too. */
+    private overlays: RowOverlays = null;
 
     public isEmbeddedFullWidth = false;
     public embeddedSectionHasContent: HorizontalSectionMap<boolean> = {
@@ -319,6 +335,9 @@ export class RowCtrl extends BeanStub<RowCtrlEvent> implements CompBeanOwner {
 
         this.setRowCompRowId();
         this.setRowCompRowBusinessKey();
+        if (this.overlays) {
+            rowComp.setOverlays(this.overlays);
+        }
 
         // DOM DATA
         _setDomData(gos, element, DOM_DATA_KEY_ROW_CTRL, this);
@@ -570,6 +589,11 @@ export class RowCtrl extends BeanStub<RowCtrlEvent> implements CompBeanOwner {
 
         this.onRowSelected();
         this.postProcessCss();
+    }
+
+    public setOverlays(overlays: RowOverlays): void {
+        this.overlays = overlays;
+        this.rowGui?.rowComp.setOverlays(overlays);
     }
 
     public getCurrentRowComp(): IRowComp | undefined {
@@ -1292,6 +1316,8 @@ export class RowCtrl extends BeanStub<RowCtrlEvent> implements CompBeanOwner {
         }
 
         rowNode.setHovered(false);
+        // the comp stays in the DOM while it animates out, but no longer shows this row's place in any range
+        this.setOverlays(null);
 
         const event: VirtualRowRemovedEvent = this.createRowEvent('virtualRowRemoved');
 

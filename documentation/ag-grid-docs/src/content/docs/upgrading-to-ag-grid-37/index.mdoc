@@ -71,6 +71,7 @@ This does not reproduce the exact previous appearance. Focus and built-in contro
 ### Filtering
 
 - Restoring column filters, the Advanced Filter or a toolbar-managed Quick Filter from `initialState` now fires `filterChanged` with `source: 'gridInitializing'`, instead of `'columnFilter'`, `'advancedFilter'` or `'quickFilter'`. Restoring with `api.setState()` still reports `'api'`. See [Grid State](./grid-state/).
+- Opening a Text, Number or Date Filter focuses the filter option dropdown before the value input. Press {% kbd "⇥ Tab" /%} to enter a value. If the dropdown is hidden or disabled, focus moves to the first available control. Set Filter and custom filter initial focus is unchanged.
 - With `caseSensitive: true`, the Set Filter Mini Filter search now ignores case. Values that differ only by case are still filtered separately, and listed separately except in a Tree List. Set `miniFilterCaseSensitive: true` to restore the case-sensitive search. See [Enabling Case-Sensitive Searches](./filter-set-mini-filter/#enabling-case-sensitive-searches).
 - Typing in the Advanced Filter Builder dropdowns now moves to the first value that starts with the typed text, instead of the closest fuzzy match.
 
@@ -86,6 +87,8 @@ This does not reproduce the exact previous appearance. Focus and built-in contro
 
 ### Keyboard Interaction
 
+- Dropdowns distinguish the selected value, keyboard-focused option and hovered option. Moving the pointer no longer moves keyboard focus; arrow keys continue from the keyboard-focused option. Only committed selections are marked with `aria-selected`. The selected background stays visible while focus moves.
+- The focus ring in select and rich select dropdowns, Set Filter lists and Columns Tool Panel lists uses the new `listItemFocusShadow` theme parameter (`--ag-list-item-focus-shadow` for legacy themes). Quartz and Material use a 2px ring; Alpine and Balham inherit `focusShadow`. See [Styling Widgets](./theming-widgets/).
 - {% kbd "␣ Space" /%} now selects, toggles and expands when released rather than when pressed, as native checkboxes and buttons do, so holding it no longer repeats the action. Tests that simulate {% kbd "␣ Space" /%} with only a `keydown` event must also dispatch `keyup`.
 
 ### Validation
@@ -102,6 +105,11 @@ This does not reproduce the exact previous appearance. Focus and built-in contro
 - Row elements now always fill the full width of the grid, even if columns don't fill the full width. This covers row borders, odd-row backgrounds, hover and selection highlights, and styles from `rowStyle`, `getRowStyle`, `rowClass` and `rowClassRules`. Cell styles and column borders still stop at the last column.
 - The row border is now drawn on `.ag-row`, not on the `.ag-grid-pinned-left-cells`, `.ag-grid-scrolling-cells` and `.ag-grid-pinned-right-cells` elements inside it. Move any CSS that changes or removes row borders on those elements to `.ag-row`. A `border-bottom` set on `.ag-row`, for example through `rowStyle`, now replaces the theme's row border instead of adding a second border.
 - `.ag-grid-scrolling-cells` now grows to fill the width between the pinned columns, so it can be wider than its columns.
+
+### Cell Styling
+
+- Cells no longer have a transparent 1px border. The focused cell border, cell selection borders and the fill handle preview are drawn over the cells, so they never move the cell content. A border that your CSS adds to `.ag-cell` now takes up space inside the cell. In legacy themes, `--ag-cell-horizontal-border` now defaults to `none`, so cells no longer have a transparent 1px border between columns.
+- The `.ag-cell-range-top`, `.ag-cell-range-right`, `.ag-cell-range-bottom`, `.ag-cell-range-left` and `.ag-selection-fill-*` CSS classes are removed. Use the `rangeSelectionBorderColor`, `rangeSelectionBorderStyle` and `rangeSelectionBorderWidth` [theme parameters](./theming-selections/#cell-selections) to style cell selection borders.
 
 ### Column Drop Zones
 
@@ -132,18 +140,8 @@ The following deprecated APIs have now been removed.
 
 {% expandingSection headerText="Removed Deprecated APIs" %}
 
-### Grid API
-
-- `getInfiniteRowCount()` - removed, use `getDisplayedRowCount()` instead.
-
 ### Grid Options
 
-- `groupRemoveSingleChildren` - removed, use `groupHideParentOfSingleChild: true` instead.
-- `groupRemoveLowestSingleChildren` - removed, use `groupHideParentOfSingleChild: 'leafGroupsOnly'` instead.
-- `suppressRowGroupHidesColumns` - removed, use `suppressGroupChangesColumnVisibility: 'suppressHideOnGroup'` instead.
-- `suppressMakeColumnVisibleAfterUnGroup` - removed, use `suppressGroupChangesColumnVisibility: 'suppressShowOnUngroup'` instead.
-- `sortingOrder` - removed, use `defaultColDef.sortingOrder` instead.
-- `unSortIcon` - removed, use `defaultColDef.unSortIcon` instead.
 - `suppressPropertyNamesCheck` - removed, put custom data in `context` instead.
 - `suppressBrowserResizeObserver` - removed, it had no effect as the grid always uses the browser's `ResizeObserver`.
 
@@ -212,33 +210,6 @@ In the Server-Side Row Model only `firstChild` was ever set, and it has no direc
 ### Events
 
 - Row node events `firstChildChanged`, `lastChildChanged` and `childIndexChanged` - removed. With the Client-Side Row Model, listen to the grid's `modelUpdated` event and read `rowNode.parent.childrenAfterSort` instead. The Server-Side Row Model only ever dispatched `firstChildChanged`; listen to the `modelUpdated` event instead.
-
-### Modules
-
-- `GridChartsModule` - removed, please use `IntegratedChartsModule` instead.
-- `ModuleRegistry.register(module)` - removed, use `ModuleRegistry.registerModules([module])` instead.
-
-### Icons
-
-The following icon keys have been removed. Setting them in the `icons` grid option or `colDef.icons` now has no effect.
-
-- `smallDown` - removed, use:
-    - `advancedFilterBuilderSelectOpen` for Advanced Filter Builder dropdown.
-    - `selectOpen` for Select cell editor and dropdowns (e.g., Integrated Charts menu).
-    - `richSelectOpen` for Rich Select cell editor.
-- `smallLeft` - removed, use:
-    - `panelDelimiterRtl` for Row Group Panel / Pivot Panel.
-    - `subMenuOpenRtl` for sub-menus.
-- `smallRight` - removed, use:
-    - `panelDelimiter` for Row Group Panel / Pivot Panel.
-    - `subMenuOpen` for sub-menus.
-- `smallUp` - removed, please use the icon CSS name `small-up` instead.
-- `colorPicker` - removed, please use the icon CSS name `color-picker` instead.
-- `checkboxChecked` - removed, please use the icon CSS name `checkbox-checked` instead.
-- `checkboxIndeterminate` - removed, please use the icon CSS name `checkbox-indeterminate` instead.
-- `checkboxUnchecked` - removed, please use the icon CSS name `checkbox-unchecked` instead.
-- `radioButtonOn` - removed, please use the icon CSS name `radio-button-on` instead.
-- `radioButtonOff` - removed, please use the icon CSS name `radio-button-off` instead.
 
 {% if isFramework("react") %}
 

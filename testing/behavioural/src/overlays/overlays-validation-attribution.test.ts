@@ -73,6 +73,18 @@ describe('dev validation diagnostic attribution', () => {
         expect(capturedIds(apiClean)).not.toContain(UNKNOWN_ICON_ID);
     });
 
+    test('attributes a deprecated icon diagnostic to its own grid', () => {
+        enableDevValidations({ showOverlayOn: ['warning', 'error'] });
+        const DEPRECATED_ICON_ID = 43;
+        const apiClean = gridsManager.createGrid('cleanGrid', { columnDefs, rowData } as GridOptions);
+        const apiDeprecated = gridsManager.createGrid('deprecatedIconGrid', { columnDefs, rowData } as GridOptions);
+
+        beansOf(apiDeprecated).validation.validateIcon('colorPicker');
+
+        expect(capturedIds(apiDeprecated)).toContain(DEPRECATED_ICON_ID);
+        expect(capturedIds(apiClean)).not.toContain(DEPRECATED_ICON_ID);
+    });
+
     test('attributes an async-transaction row-data diagnostic to its own grid', () => {
         enableDevValidations({ showOverlayOn: ['warning', 'error'] });
         const DUPLICATE_ID_WARNING = 2;

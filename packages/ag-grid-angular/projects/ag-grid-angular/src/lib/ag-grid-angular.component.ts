@@ -232,6 +232,7 @@ import type {
     SendToClipboard,
     SideBarDef,
     SortChangedEvent,
+    SortDirection,
     StateUpdatedEvent,
     StaticCssTheme,
     StatusBar,
@@ -720,6 +721,17 @@ export class AgGridAngular<TData = any, TColDef extends ColDef<TData> = ColDef<a
      */
     @Input() public suppressGroupChangesColumnVisibility:
         boolean | 'suppressHideOnGroup' | 'suppressShowOnUngroup' | undefined = undefined;
+    /** By default, when a column is un-grouped, i.e. using the Row Group Panel, it is made visible in the grid. This property stops the column becoming visible again when un-grouping.
+     * @default false
+     * @deprecated v33.0.0 - Use `suppressGroupChangesColumnVisibility: 'suppressShowOnUngroup'` instead.
+     */
+    @Input({ transform: booleanAttribute }) public suppressMakeColumnVisibleAfterUnGroup: boolean | undefined =
+        undefined;
+    /** If `true`, when you drag a column into a row group panel the column is not hidden.
+     * @default false
+     * @deprecated v33.0.0 - Use `suppressGroupChangesColumnVisibility: 'suppressHideOnGroup'` instead.
+     */
+    @Input({ transform: booleanAttribute }) public suppressRowGroupHidesColumns: boolean | undefined = undefined;
     /** Set to `'shift'` to have shift-resize as the default resize operation (same as user holding down `Shift` while resizing).
      */
     @Input() public colResizeDefault: 'shift' | undefined = undefined;
@@ -1570,6 +1582,16 @@ export class AgGridAngular<TData = any, TColDef extends ColDef<TData> = ColDef<a
      * @agModule `RowGroupingModule`
      */
     @Input() public groupHideParentOfSingleChild: boolean | 'leafGroupsOnly' | undefined = undefined;
+    /** Set to `true` to collapse groups that only have one child.
+     * @default false
+     * @deprecated v33.0.0 - use `groupHideParentOfSingleChild` instead.
+     */
+    @Input({ transform: booleanAttribute }) public groupRemoveSingleChildren: boolean | undefined = undefined;
+    /** Set to `true` to collapse lowest level groups that only have one child.
+     * @default false
+     * @deprecated v33.0.0 - use `groupHideParentOfSingleChild: 'leafGroupsOnly'` instead.
+     */
+    @Input({ transform: booleanAttribute }) public groupRemoveLowestSingleChildren: boolean | undefined = undefined;
     /** Set to `true` to hide parents that are open. When used with multiple columns for showing groups, it can give a more pleasing user experience.
      * @default false
      * @agModule `RowGroupingModule`
@@ -1939,6 +1961,11 @@ export class AgGridAngular<TData = any, TColDef extends ColDef<TData> = ColDef<a
      * @deprecated v32.2 Use `cellSelection.suppressClearOnFillReduction` instead
      */
     @Input({ transform: booleanAttribute }) public suppressClearOnFillReduction: boolean | undefined = undefined;
+    /** Array defining the order in which sorting occurs (if sorting is enabled). Values can be `'asc'`, `'desc'` or `null`. For example: `sortingOrder: ['asc', 'desc']`.
+     * @default ['asc', 'desc', null]
+     * @deprecated v33 Use `defaultColDef.sortingOrder` instead
+     */
+    @Input() public sortingOrder: SortDirection[] | undefined = undefined;
     /** Set to `true` to sort strings using locale-specific rules, so accented characters are taken into account. If this feature is turned on the sort will be slower.
      *
      * Provide an object to sort using a specific locale and collator options, such as `{ locales: 'de', options: { sensitivity: 'accent' } }`.
@@ -1948,6 +1975,11 @@ export class AgGridAngular<TData = any, TColDef extends ColDef<TData> = ColDef<a
      * @default false
      */
     @Input() public accentedSort: boolean | AccentedSortOptions | undefined = undefined;
+    /** Set to `true` to show the 'no sort' icon.
+     * @default false
+     * @deprecated v33 Use `defaultColDef.unSortIcon` instead
+     */
+    @Input({ transform: booleanAttribute }) public unSortIcon: boolean | undefined = undefined;
     /** Set to `true` to suppress multi-sort when the user shift-clicks a column header.
      * @default false
      */
