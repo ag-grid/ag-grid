@@ -1,7 +1,13 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 
-import { mountGrid } from '../src/mountGrid';
+import { mountThemedGrid } from '../src/mountThemedGrid';
+
+declare global {
+    interface Window {
+        indicatorTestRtl: boolean;
+    }
+}
 
 interface Box {
     left: number;
@@ -23,6 +29,9 @@ interface HostLayout {
 
 /** Less than an icon's width: an icon this close is beside the name, not pushed away from it. */
 const BESIDE = 16;
+
+/** Browsers lay out on sub-pixels, so edges that meet can be a rounding error apart. */
+const ROUNDING = 0.5;
 
 /** The medals column's name and indicator icons as laid out in the header, the Columns Tool Panel list and the Values chip. */
 function readLayout(page: Page): Promise<Record<'header' | 'list' | 'chip', HostLayout>> {
@@ -54,169 +63,250 @@ function readLayout(page: Page): Promise<Record<'header' | 'list' | 'chip', Host
 }
 
 function expectInside(inner: Box, outer: Box): void {
-    expect(inner.left).toBeGreaterThanOrEqual(outer.left);
-    expect(inner.right).toBeLessThanOrEqual(outer.right);
+    expect(inner.left).toBeGreaterThanOrEqual(outer.left - ROUNDING);
+    expect(inner.right).toBeLessThanOrEqual(outer.right + ROUNDING);
 }
 
-test('the ƒx icon sits before the name and Show Values As after it, in the header, list and Values chip', async ({
-    page,
-}) => {
-    await mountGrid(page, {
-        enterprise: true,
-        width: 1000,
-        height: 600,
-        options: () => ({
-            calculatedColumns: true,
-            sideBar: { toolPanels: ['columns'], defaultToolPanel: 'columns' },
-            rowGroupPanelShow: 'always',
-            columnDefs: [
-                { field: 'gold', aggFunc: 'sum' },
-                {
-                    colId: 'medals',
-                    headerName: 'Medals',
-                    calculatedExpression: '[gold] * 2',
-                    aggFunc: 'sum',
-                    showValuesAs: 'percentOfGrandTotal',
-                },
-            ],
-            rowData: [{ gold: 1 }, { gold: 3 }],
-        }),
-    });
-    await expect(page.locator('.ag-column-drop-cell .ag-show-values-as-icon:not(.ag-hidden)')).toBeVisible();
-
-    const layout = await readLayout(page);
-    for (const { fx, name, sva } of Object.values(layout)) {
-        expect(name.left - fx.right).toBeGreaterThanOrEqual(0);
-        expect(name.left - fx.right).toBeLessThan(BESIDE);
-        expect(sva.left - name.right).toBeGreaterThanOrEqual(0);
-        expect(sva.left - name.right).toBeLessThan(BESIDE);
-    }
-});
-
-test('in RTL the ƒx icon sits on the right of the name and Show Values As on its left', async ({ page }) => {
-    await mountGrid(page, {
-        enterprise: true,
-        width: 1000,
-        height: 600,
-        options: () => ({
-            enableRtl: true,
-            calculatedColumns: true,
-            sideBar: { toolPanels: ['columns'], defaultToolPanel: 'columns' },
-            rowGroupPanelShow: 'always',
-            columnDefs: [
-                { field: 'gold', aggFunc: 'sum' },
-                {
-                    colId: 'medals',
-                    headerName: 'Medals',
-                    calculatedExpression: '[gold] * 2',
-                    aggFunc: 'sum',
-                    showValuesAs: 'percentOfGrandTotal',
-                },
-            ],
-            rowData: [{ gold: 1 }, { gold: 3 }],
-        }),
-    });
-    await expect(page.locator('.ag-column-drop-cell .ag-show-values-as-icon:not(.ag-hidden)')).toBeVisible();
-
-    const layout = await readLayout(page);
-    for (const { fx, name, sva } of Object.values(layout)) {
-        expect(fx.left - name.right).toBeGreaterThanOrEqual(0);
-        expect(fx.left - name.right).toBeLessThan(BESIDE);
-        expect(name.left - sva.right).toBeGreaterThanOrEqual(0);
-        expect(name.left - sva.right).toBeLessThan(BESIDE);
-    }
-});
-
-test('a long name truncates while both icons stay visible in the list and Values chip', async ({ page }) => {
-    await mountGrid(page, {
-        enterprise: true,
-        width: 1000,
-        height: 600,
-        options: () => ({
-            calculatedColumns: true,
-            sideBar: { toolPanels: ['columns'], defaultToolPanel: 'columns' },
-            rowGroupPanelShow: 'always',
-            columnDefs: [
-                { field: 'gold', aggFunc: 'sum' },
-                {
-                    colId: 'medals',
-                    headerName: 'Medal points weighted across every country and every sport',
-                    calculatedExpression: '[gold] * 2',
-                    aggFunc: 'sum',
-                    showValuesAs: 'percentOfGrandTotal',
-                },
-            ],
-            rowData: [{ gold: 1 }, { gold: 3 }],
-        }),
-    });
-    await expect(page.locator('.ag-column-drop-cell .ag-show-values-as-icon:not(.ag-hidden)')).toBeVisible();
-
-    const { list, chip } = await readLayout(page);
-    for (const { container, nameTruncated, fx, sva } of [list, chip]) {
-        expect(nameTruncated).toBe(true);
-        expectInside(fx, container);
-        expectInside(sva, container);
-    }
-});
-
-test('a custom column label keeps its full height beside the indicator icons', async ({ page }) => {
-    await mountGrid(page, {
-        enterprise: true,
-        width: 1000,
-        height: 600,
-        options: () => ({
-            calculatedColumns: true,
-            sideBar: {
-                toolPanels: [
-                    {
-                        id: 'columns',
-                        labelDefault: 'Columns',
-                        labelKey: 'columns',
-                        iconKey: 'columns',
-                        toolPanel: 'agColumnsToolPanel',
-                        toolPanelParams: {
-                            columnLabelRenderer: (params: { displayName: string | null }) => {
-                                const label = document.createElement('span');
-                                label.className = 'tall-label';
-                                label.style.cssText = 'display:inline-block;padding:4px 6px;border:1px solid';
-                                label.textContent = params.displayName;
-                                return label;
-                            },
+for (const legacy of [false, true]) {
+    test.describe(legacy ? 'legacy Quartz theme' : 'Theming API', () => {
+        test('the ƒx icon sits before the name and Show Values As after it, in the header, list and Values chip', async ({
+            page,
+        }) => {
+            await mountThemedGrid(page, legacy, {
+                enterprise: true,
+                width: 1000,
+                height: 600,
+                options: () => ({
+                    theme: window.legacyTheme ? 'legacy' : undefined,
+                    calculatedColumns: true,
+                    sideBar: { toolPanels: ['columns'], defaultToolPanel: 'columns' },
+                    rowGroupPanelShow: 'always',
+                    columnDefs: [
+                        { field: 'gold', aggFunc: 'sum' },
+                        {
+                            colId: 'medals',
+                            headerName: 'Medals',
+                            calculatedExpression: '[gold] * 2',
+                            aggFunc: 'sum',
+                            showValuesAs: 'percentOfGrandTotal',
                         },
-                    },
-                ],
-                defaultToolPanel: 'columns',
-            },
-            columnDefs: [
-                { field: 'gold', aggFunc: 'sum' },
-                {
-                    colId: 'medals',
-                    headerName: 'Medals',
-                    calculatedExpression: '[gold] * 2',
-                    aggFunc: 'sum',
-                    showValuesAs: 'percentOfGrandTotal',
-                },
-            ],
-            rowData: [{ gold: 1 }, { gold: 3 }],
-        }),
-    });
-    const label = page.locator('.ag-column-select-column:has(.ag-calculated-column-icon) .tall-label');
-    await expect(label).toBeVisible();
+                    ],
+                    rowData: [{ gold: 1 }, { gold: 3 }],
+                }),
+            });
+            await expect(page.locator('.ag-column-drop-cell .ag-show-values-as-icon:not(.ag-hidden)')).toBeVisible();
 
-    const clipped = await label.evaluate((el) => {
-        const own = el.getBoundingClientRect();
-        const clippers: string[] = [];
-        for (
-            let node = el.parentElement;
-            node && !node.classList.contains('ag-column-select-column');
-            node = node.parentElement
-        ) {
-            const clip = node.getBoundingClientRect();
-            if (getComputedStyle(node).overflow !== 'visible' && (own.top < clip.top || own.bottom > clip.bottom)) {
-                clippers.push(node.className);
+            const layout = await readLayout(page);
+            for (const { fx, name, sva } of Object.values(layout)) {
+                expect(name.left - fx.right).toBeGreaterThanOrEqual(-ROUNDING);
+                expect(name.left - fx.right).toBeLessThan(BESIDE);
+                expect(sva.left - name.right).toBeGreaterThanOrEqual(-ROUNDING);
+                expect(sva.left - name.right).toBeLessThan(BESIDE);
             }
+        });
+
+        test('in RTL the ƒx icon sits on the right of the name and Show Values As on its left', async ({ page }) => {
+            await mountThemedGrid(page, legacy, {
+                enterprise: true,
+                width: 1000,
+                height: 600,
+                options: () => ({
+                    theme: window.legacyTheme ? 'legacy' : undefined,
+                    enableRtl: true,
+                    calculatedColumns: true,
+                    sideBar: { toolPanels: ['columns'], defaultToolPanel: 'columns' },
+                    rowGroupPanelShow: 'always',
+                    columnDefs: [
+                        { field: 'gold', aggFunc: 'sum' },
+                        {
+                            colId: 'medals',
+                            headerName: 'Medals',
+                            calculatedExpression: '[gold] * 2',
+                            aggFunc: 'sum',
+                            showValuesAs: 'percentOfGrandTotal',
+                        },
+                    ],
+                    rowData: [{ gold: 1 }, { gold: 3 }],
+                }),
+            });
+            await expect(page.locator('.ag-column-drop-cell .ag-show-values-as-icon:not(.ag-hidden)')).toBeVisible();
+
+            const layout = await readLayout(page);
+            for (const { fx, name, sva } of Object.values(layout)) {
+                expect(fx.left - name.right).toBeGreaterThanOrEqual(-ROUNDING);
+                expect(fx.left - name.right).toBeLessThan(BESIDE);
+                expect(name.left - sva.right).toBeGreaterThanOrEqual(-ROUNDING);
+                expect(name.left - sva.right).toBeLessThan(BESIDE);
+            }
+        });
+
+        test('a long name truncates while both icons stay visible in the list and Values chip', async ({ page }) => {
+            await mountThemedGrid(page, legacy, {
+                enterprise: true,
+                width: 1000,
+                height: 600,
+                options: () => ({
+                    theme: window.legacyTheme ? 'legacy' : undefined,
+                    calculatedColumns: true,
+                    sideBar: { toolPanels: ['columns'], defaultToolPanel: 'columns' },
+                    rowGroupPanelShow: 'always',
+                    columnDefs: [
+                        { field: 'gold', aggFunc: 'sum' },
+                        {
+                            colId: 'medals',
+                            headerName: 'Medal points weighted across every country and every sport',
+                            calculatedExpression: '[gold] * 2',
+                            aggFunc: 'sum',
+                            showValuesAs: 'percentOfGrandTotal',
+                        },
+                    ],
+                    rowData: [{ gold: 1 }, { gold: 3 }],
+                }),
+            });
+            await expect(page.locator('.ag-column-drop-cell .ag-show-values-as-icon:not(.ag-hidden)')).toBeVisible();
+
+            const { list, chip } = await readLayout(page);
+            for (const { container, nameTruncated, fx, sva } of [list, chip]) {
+                expect(nameTruncated).toBe(true);
+                expectInside(fx, container);
+                expectInside(sva, container);
+            }
+        });
+
+        for (const enableRtl of [false, true]) {
+            test(`in a chip too narrow for its icons, the icons stay off the menu button (RTL ${enableRtl})`, async ({
+                page,
+            }) => {
+                await page.evaluate((rtl) => (window.indicatorTestRtl = rtl), enableRtl);
+                await mountThemedGrid(page, legacy, {
+                    enterprise: true,
+                    width: 1000,
+                    height: 600,
+                    options: () => ({
+                        theme: window.legacyTheme ? 'legacy' : undefined,
+                        enableRtl: window.indicatorTestRtl,
+                        calculatedColumns: true,
+                        sideBar: {
+                            toolPanels: [
+                                {
+                                    id: 'columns',
+                                    labelDefault: 'Columns',
+                                    labelKey: 'columns',
+                                    iconKey: 'columns',
+                                    toolPanel: 'agColumnsToolPanel',
+                                    width: 100,
+                                    minWidth: 100,
+                                },
+                            ],
+                            defaultToolPanel: 'columns',
+                        },
+                        columnDefs: [
+                            { field: 'gold', aggFunc: 'sum' },
+                            {
+                                colId: 'medals',
+                                headerName: 'Medals',
+                                calculatedExpression: '[gold] * 2',
+                                aggFunc: 'sum',
+                                showValuesAs: 'percentOfGrandTotal',
+                            },
+                        ],
+                        rowData: [{ gold: 1 }, { gold: 3 }],
+                    }),
+                });
+                const chip = page.locator('.ag-column-drop-cell:has(.ag-show-values-as-icon:not(.ag-hidden))');
+                await expect(chip).toBeVisible();
+
+                // how far the icons paint towards the menu button, after the wrapper's clipping, against where it starts
+                const { painted, button } = await chip.evaluate((el) => {
+                    const rtl = getComputedStyle(el).direction === 'rtl';
+                    const wrapper = el.querySelector('.ag-column-indicator-label')!;
+                    const clips = getComputedStyle(wrapper).overflowX !== 'visible';
+                    const wrapperBox = wrapper.getBoundingClientRect();
+                    const icons = [
+                        ...wrapper.querySelectorAll('.ag-calculated-column-icon, .ag-show-values-as-icon'),
+                    ].map((icon) => icon.getBoundingClientRect());
+                    const buttonBox = el.querySelector('.ag-column-drop-cell-menu-button')!.getBoundingClientRect();
+                    if (rtl) {
+                        const iconsLeft = Math.min(...icons.map((icon) => icon.left));
+                        return {
+                            painted: -Math.max(iconsLeft, clips ? wrapperBox.left : -Infinity),
+                            button: -buttonBox.right,
+                        };
+                    }
+                    const iconsRight = Math.max(...icons.map((icon) => icon.right));
+                    return {
+                        painted: Math.min(iconsRight, clips ? wrapperBox.right : Infinity),
+                        button: buttonBox.left,
+                    };
+                });
+                expect(painted).toBeLessThanOrEqual(button + ROUNDING);
+            });
         }
-        return clippers;
+
+        test('a custom column label keeps its full height beside the indicator icons', async ({ page }) => {
+            await mountThemedGrid(page, legacy, {
+                enterprise: true,
+                width: 1000,
+                height: 600,
+                options: () => ({
+                    theme: window.legacyTheme ? 'legacy' : undefined,
+                    calculatedColumns: true,
+                    sideBar: {
+                        toolPanels: [
+                            {
+                                id: 'columns',
+                                labelDefault: 'Columns',
+                                labelKey: 'columns',
+                                iconKey: 'columns',
+                                toolPanel: 'agColumnsToolPanel',
+                                toolPanelParams: {
+                                    columnLabelRenderer: (params: { displayName: string | null }) => {
+                                        const label = document.createElement('span');
+                                        label.className = 'tall-label';
+                                        label.style.cssText = 'display:inline-block;padding:4px 6px;border:1px solid';
+                                        label.textContent = params.displayName;
+                                        return label;
+                                    },
+                                },
+                            },
+                        ],
+                        defaultToolPanel: 'columns',
+                    },
+                    columnDefs: [
+                        { field: 'gold', aggFunc: 'sum' },
+                        {
+                            colId: 'medals',
+                            headerName: 'Medals',
+                            calculatedExpression: '[gold] * 2',
+                            aggFunc: 'sum',
+                            showValuesAs: 'percentOfGrandTotal',
+                        },
+                    ],
+                    rowData: [{ gold: 1 }, { gold: 3 }],
+                }),
+            });
+            const label = page.locator('.ag-column-select-column:has(.ag-calculated-column-icon) .tall-label');
+            await expect(label).toBeVisible();
+
+            const clipped = await label.evaluate((el) => {
+                const own = el.getBoundingClientRect();
+                const clippers: string[] = [];
+                for (
+                    let node = el.parentElement;
+                    node && !node.classList.contains('ag-column-select-column');
+                    node = node.parentElement
+                ) {
+                    const clip = node.getBoundingClientRect();
+                    if (
+                        getComputedStyle(node).overflowY !== 'visible' &&
+                        (own.top < clip.top || own.bottom > clip.bottom)
+                    ) {
+                        clippers.push(node.className);
+                    }
+                }
+                return clippers;
+            });
+            expect(clipped).toEqual([]);
+        });
     });
-    expect(clipped).toEqual([]);
-});
+}

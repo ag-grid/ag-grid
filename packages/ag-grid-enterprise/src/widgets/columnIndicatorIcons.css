@@ -1,8 +1,10 @@
+/* Clipped sideways only: overflowing icons stay off the chip's menu button and tall custom labels keep their height. */
 .ag-column-indicator-label {
     display: flex;
     flex: 1 1 auto;
     align-items: center;
     min-width: 0;
+    overflow-x: clip;
 }
 
 :where(.ag-column-indicator-label) .ag-calculated-column-icon {
