@@ -128,9 +128,7 @@ export class ToolPanelColumnComp extends Component {
         } else {
             eLabel.textContent = this.displayName;
         }
-        const { eWrapper } = this.createManagedBean(
-            new ColumnIndicatorIconsFeature(column, eLabel, 'columnToolPanelColumn')
-        );
+        const { eWrapper } = this.createManagedBean(new ColumnIndicatorIconsFeature(column, eLabel));
 
         // if grouping, we add an extra level of indent, to cater for expand/contract icons we need to indent for
         if (groupsExist) {

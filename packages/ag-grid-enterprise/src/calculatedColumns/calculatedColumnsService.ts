@@ -186,6 +186,7 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
         position: 'before',
         iconName: 'calculatedColumnsHeader',
         cls: 'ag-calculated-column-icon',
+        tooltipLocation: 'calculatedColumnIndicator',
         // Browser tooltips are written on refresh, and the expression names the columns it references.
         addRefreshListeners: (bean, column, refresh) => {
             bean.addManagedListeners(column, { colDefChanged: refresh });

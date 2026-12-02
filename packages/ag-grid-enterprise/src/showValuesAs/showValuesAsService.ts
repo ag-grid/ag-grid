@@ -296,6 +296,7 @@ export class ShowValuesAsService extends BeanStub implements NamedBean, IShowVal
         position: 'after',
         iconName: 'showValuesAs',
         cls: 'ag-show-values-as-icon',
+        tooltipLocation: 'showValuesAsIndicator',
         // Dormant (selected but not applying in this view) flips on grouping/pivot change without a column-state event.
         addRefreshListeners: (bean, column, refresh) => {
             bean.addManagedListeners(column, {

@@ -1,4 +1,4 @@
-import type { AgColumn, ColumnIndicatorIcon, TooltipLocation } from 'ag-grid-community';
+import type { AgColumn, ColumnIndicatorIcon } from 'ag-grid-community';
 import { BeanStub, _createElement, _createIconNoSpan, _setupColumnIndicatorIcon } from 'ag-grid-community';
 
 /** Wraps a column's name, outside the header, with the indicator icons that modules supply for it. */
@@ -8,8 +8,7 @@ export class ColumnIndicatorIconsFeature extends BeanStub {
 
     constructor(
         private readonly column: AgColumn,
-        private readonly eName: HTMLElement,
-        private readonly tooltipLocation: TooltipLocation
+        private readonly eName: HTMLElement
     ) {
         super();
     }
@@ -37,7 +36,7 @@ export class ColumnIndicatorIconsFeature extends BeanStub {
         } else {
             eText.before(eIcon);
         }
-        _setupColumnIndicatorIcon(this, this.beans, this.column, icon, eIcon, this.tooltipLocation);
+        _setupColumnIndicatorIcon(this, this.beans, this.column, icon, eIcon);
     }
 
     private createIcon({ iconName, cls }: ColumnIndicatorIcon): HTMLElement {

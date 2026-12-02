@@ -430,14 +430,7 @@ export class AgColumnHeader extends Component implements IHeaderComp {
         }
         const column = params.column as AgColumn;
         this.addInIcon('calculatedColumnsHeader', eCalculatedColumn, column);
-        _setupColumnIndicatorIcon(
-            this,
-            this.beans,
-            column,
-            calculatedColsSvc.indicatorIcon,
-            eCalculatedColumn,
-            'header'
-        );
+        _setupColumnIndicatorIcon(this, this.beans, column, calculatedColsSvc.indicatorIcon, eCalculatedColumn);
     }
 
     private setupFilterIcon(): void {
@@ -460,7 +453,7 @@ export class AgColumnHeader extends Component implements IHeaderComp {
         }
         const column = params.column as AgColumn;
         this.addInIcon('showValuesAs', eShowValuesAs, column);
-        _setupColumnIndicatorIcon(this, this.beans, column, showValuesAsSvc.indicatorIcon, eShowValuesAs, 'header');
+        _setupColumnIndicatorIcon(this, this.beans, column, showValuesAsSvc.indicatorIcon, eShowValuesAs);
     }
 
     private setupFilterButton(): void {

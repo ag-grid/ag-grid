@@ -266,19 +266,24 @@ describe('column indicator icons in the Columns Tool Panel and chips', () => {
         }
     });
 
-    test('indicator tooltips pass their column to tooltip callbacks', async () => {
+    test('indicator tooltips give tooltip callbacks their own location and the column', async () => {
         const tooltipInteraction = vi.fn(() => false);
         const api = createGrid(tooltipColDefs, { tooltipShowDelay: 0, tooltipSwitchShowDelay: 0, tooltipInteraction });
 
-        fireEvent.mouseEnter(headerIcon(api, 'profit', 'ag-calculated-column-icon'));
-        await waitFor(() =>
-            expect(tooltipInteraction).toHaveBeenCalledWith(
-                expect.objectContaining({
-                    value: expect.stringContaining('Expression'),
-                    column: api.getColumn('profit'),
-                })
-            )
-        );
+        await waitFor(() => expectShowValuesAsIconAfterName(chipIn(api, 'toolPanel', 'sum(Profit)')));
+        const cases: [HTMLElement, string][] = [
+            [headerIcon(api, 'profit', 'ag-calculated-column-icon'), 'calculatedColumnIndicator'],
+            [showValuesAsIcon(chipIn(api, 'toolPanel', 'sum(Profit)'))!, 'showValuesAsIndicator'],
+        ];
+        for (const [icon, location] of cases) {
+            fireEvent.mouseEnter(icon);
+            await waitFor(() =>
+                expect(tooltipInteraction).toHaveBeenCalledWith(
+                    expect.objectContaining({ location, column: api.getColumn('profit') })
+                )
+            );
+            fireEvent.mouseLeave(icon);
+        }
     });
 
     test('browser formula tooltips follow renames of the columns they reference', async () => {
