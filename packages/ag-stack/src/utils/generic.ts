@@ -94,7 +94,7 @@ export const _defaultComparator = (valueA: any, valueB: any, stringComparator?: 
             return -1;
         }
         // Neither is greater: the values are equal, or one is NaN, which compares false with everything.
-        // NaN values are equal to each other and sort after all other values, like Excel error values.
+        // NaN values are equal to each other and sort after all other values ascending, before them descending.
         if (Number.isNaN(valueA)) {
             return Number.isNaN(valueB) ? 0 : 1;
         }

@@ -378,6 +378,9 @@ export class AgColumn<TValue = any>
             // equal values keep the comparator, so client-side sorting does not re-sort for nothing
             this.stringComparatorVersion = -1;
             colModel.accentedSortChangedCols.push(this);
+        } else if (colDef.sortMissingValues !== oldColDef.sortMissingValues) {
+            // places missing values differently, so client-side sorting re-sorts the same way
+            colModel.accentedSortChangedCols.push(this);
         }
         showValuesAsSvc?.resolveColumn(this, false); // colDef change — `initialShowValuesAs` is create-only
         this.initMinAndMaxWidths();

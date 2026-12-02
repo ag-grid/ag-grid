@@ -39,7 +39,7 @@ export class SortListener extends BeanStub implements NamedBean {
     /**
      * Client-side sorting re-sorts the loaded rows, as the sort model, and so `sortChanged`, stays the same.
      * Only when a sorted column's string comparator changed, from its own `accentedSort` or `caseInsensitiveSort` or the grid option it falls
-     * back to, and the sort uses it.
+     * back to, and the sort uses it, or its `sortMissingValues` changed.
      */
     private onStringComparatorsChanged({ gridOption, columns }: StringComparatorsChangedEvent): void {
         if (!this.gos.get('serverSideEnableClientSideSort')) {
