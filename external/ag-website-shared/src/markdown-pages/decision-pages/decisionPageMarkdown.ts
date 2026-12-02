@@ -65,7 +65,7 @@ export const heroMarkdown = ({
     ].join('\n'),
 ];
 
-/** One table per feature group, under a `###` heading each; `columns` names the two cell columns. */
+/** One table per feature group, under a `###` heading for each named group; `columns` names the two cell columns. */
 export const featureMatrixMarkdown = ({
     groups,
     columns,
@@ -76,7 +76,7 @@ export const featureMatrixMarkdown = ({
     absolute: (url: string) => string;
 }): Block =>
     groups.flatMap((group) => [
-        `### ${group.name}`,
+        ...(group.name ? [`### ${group.name}`] : []),
         markdownTable(
             ['Feature', ...columns],
             group.rows.map((row) => [

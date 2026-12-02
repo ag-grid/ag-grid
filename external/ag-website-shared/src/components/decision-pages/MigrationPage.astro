@@ -27,9 +27,10 @@ import {
     MIGRATION_SECTIONS,
     migrationPageName,
 } from './decisionPageText';
-import ApiMappingTable from './sections/ApiMappingTable.astro';
+import { migrationFeatureMatrix } from './featureMatrix';
 import DecisionHero from './sections/DecisionHero.astro';
 import DecisionSection from './sections/DecisionSection.astro';
+import FeatureMatrix from './sections/FeatureMatrix.astro';
 import GetStartedPanel from './sections/GetStartedPanel.astro';
 import HowToSteps from './sections/HowToSteps.astro';
 import RelatedPages from './sections/RelatedPages.astro';
@@ -105,14 +106,16 @@ const withFullStop = (text: string) => (/[.!?]$/.test(text.trim()) ? text.trim()
 
 <DecisionSection id="mapping" heading={MIGRATION_SECTIONS.mapping(competitor.name, productName)}>
     <p set:html={renderMarkdocHtml(content.mapping.intro, site.framework)} />
-    <ApiMappingTable
-        rows={content.mapping.rows}
+    <FeatureMatrix
+        groups={migrationFeatureMatrix(content.mapping.rows)}
         columns={[
             { name: competitor.name, logo: competitorLogo },
             { name: productName, logo: site.productLogo },
         ]}
-        resolveUrl={site.resolveUrl}
+        highlightColumn={1}
+        featureHeading={MIGRATION_SECTIONS.mappingConcept}
         framework={site.framework}
+        resolveUrl={site.resolveUrl}
     />
 </DecisionSection>
 

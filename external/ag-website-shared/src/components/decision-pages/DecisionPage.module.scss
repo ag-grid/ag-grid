@@ -443,8 +443,7 @@ $product-bar-width: 3px;
 }
 
 // Long inline API names wrap rather than run off a phone screen
-.sectionInner :not(pre) > code,
-.mappingApi code {
+.sectionInner :not(pre) > code {
     overflow-wrap: anywhere;
 }
 
