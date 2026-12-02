@@ -32,7 +32,8 @@ description: Run a Claude security review over selected source directories, trac
 #   {
 #     "context": "What the product is and how it is used, for the threat model",
 #     "shards": [
-#       { "name": "community", "paths": ["packages/ag-grid-community/src"], "focus": "Optional extra guidance" }
+#       { "name": "community", "paths": ["packages/ag-grid-community/src"], "focus": "Optional extra guidance",
+#         "exclude": ["Optional files or directories under paths to leave out"] }
 #     ]
 #   }
 #

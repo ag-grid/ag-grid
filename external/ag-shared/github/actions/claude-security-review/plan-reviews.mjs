@@ -4,6 +4,7 @@
 //
 // 1. Lists each shard's source files with `git ls-files`, keeping reviewable source and dropping
 //    tests, type declarations, docs examples and build output (see isReviewable).
+//    A shard's optional "exclude" paths (files or directories) are left out of that shard.
 // 2. Gives every file to one shard only: when two shards cover it (e.g. `src/browser` and
 //    `src/browser/ai`), the shard with the longer, more specific path wins.
 // 3. When BASE_SHA is set, keeps only files changed since that commit (`git diff BASE_SHA..HEAD`;
@@ -55,12 +56,14 @@ if (SHARD_FILTER && !shards.some((s) => s.name === SHARD_FILTER)) {
 // Every file goes to the shard whose matching path is longest
 const owner = new Map();
 for (const shard of shards) {
+    const excluded = (shard.exclude ?? []).map(normalise);
+    const isExcluded = (file) => excluded.some((path) => file === path || file.startsWith(`${path}/`));
     for (const path of shard.paths.map(normalise)) {
         const files = git('ls-files', '-z', '--', path).split('\0').filter(Boolean);
         if (files.length === 0) {
             console.error(`::warning::Shard [${shard.name}]: path ${path} has no tracked files - skipping it`);
         }
-        for (const file of files.filter(isReviewable)) {
+        for (const file of files.filter((f) => isReviewable(f) && !isExcluded(f))) {
             const current = owner.get(file);
             if (!current || path.length > current.path.length) {
                 owner.set(file, { shard: shard.name, path });
