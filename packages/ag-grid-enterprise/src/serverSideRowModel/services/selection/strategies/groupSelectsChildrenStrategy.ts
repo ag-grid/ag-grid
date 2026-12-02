@@ -8,7 +8,6 @@ import type {
     IServerSideSelectionState,
     ISetNodesSelectedParams,
     RowNode,
-    RowRangeSelectionContext,
 } from 'ag-grid-community';
 import { BeanStub, ROOT_NODE_ID, _isMultiRowSelection } from 'ag-grid-community';
 
@@ -34,15 +33,8 @@ export class GroupSelectsChildrenStrategy extends BeanStub implements ISelection
     }
 
     private selectedState: SelectionState = { selectAllChildren: false, toggledNodes: new Map() };
-    /**
-     * The root has no route of its own, so its selection is held apart from the tree rather than keyed
-     * into it, where it would share the slot of a top-level row's state.
-     */
+    /** The root has no route in the tree, and selecting it means the whole tree, so its selection is held apart. */
     private rootSelected = false;
-
-    constructor(private readonly selectionCtx: RowRangeSelectionContext) {
-        super();
-    }
 
     public postConstruct(): void {
         this.addManagedEventListeners({
@@ -183,7 +175,7 @@ export class GroupSelectsChildrenStrategy extends BeanStub implements ISelection
         return anyStateChanged;
     }
 
-    public setNodesSelected({ nodes, newValue, clearSelection, source }: ISetNodesSelectedParams): number {
+    public setNodesSelected({ nodes, newValue, clearSelection }: ISetNodesSelectedParams): number {
         if (nodes.length === 0) {
             return 0;
         }
@@ -226,12 +218,6 @@ export class GroupSelectsChildrenStrategy extends BeanStub implements ISelection
         }
 
         this.removeRedundantState();
-        // the anchor is stored by row id, which a row still loading lacks,
-        // and it must be a displayed row, which the root never is
-        const anchor = nodes.length === 1 && source === 'api' ? nodes[0].primaryRow : undefined;
-        if (anchor?.id !== undefined && anchor.level !== -1) {
-            this.selectionCtx.setRoot(anchor);
-        }
         return updatedCount;
     }
 

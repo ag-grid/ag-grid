@@ -8,6 +8,7 @@ import type {
 } from 'ag-grid-community';
 import {
     BeanStub,
+    ROOT_NODE_ID,
     RowNode,
     _addGridCommonParams,
     _addRowHeightChangedListener,
@@ -56,6 +57,7 @@ export class ViewportRowModel extends BeanStub implements NamedBean, IRowModel {
 
         const rootNode = new RowNode(beans);
         this.rootNode = rootNode;
+        rootNode.id = ROOT_NODE_ID;
         rootNode.level = -1;
 
         this.rowHeight = _getRowHeightAsNumber(beans);
@@ -220,6 +222,9 @@ export class ViewportRowModel extends BeanStub implements NamedBean, IRowModel {
                 result = rowNode;
             }
         });
+        if (!result && id === ROOT_NODE_ID) {
+            return this.rootNode ?? undefined;
+        }
         return result;
     }
 
@@ -414,7 +419,7 @@ export class ViewportRowModel extends BeanStub implements NamedBean, IRowModel {
     }
 
     public isRowPresent(rowNode: RowNode): boolean {
-        const foundRowNode = this.getRowNode(rowNode.id!);
-        return !!foundRowNode;
+        const rowIndex = rowNode.rowIndex;
+        return rowIndex != null && this.rowNodesByIndex[rowIndex] === rowNode;
     }
 }

@@ -42,9 +42,10 @@ To automate the upgrade, use the [`ag-update` AI skill](./skills), which reads t
 
 - `FilterChangedEventSourceType` now includes `'gridInitializing'`. Code that switches exhaustively over `FilterChangedEvent.source`, or maps every source value, must handle it.
 
-### Server-Side Row Model
+### Root Row Node
 
-- The root row node's `id` is now `ROOT_NODE_ID`, as in the other row models. It was previously `undefined`. Code that detects the root by a missing `id` must check `rowNode.level === -1`, or compare the ID with `ROOT_NODE_ID`.
+- The root row node's `id` is `ROOT_NODE_ID` in every row model. In the Server-Side, Infinite and Viewport Row Models it was previously `undefined`. Code that detects the root by a missing `id` must check `rowNode.level === -1`, or compare the ID with `ROOT_NODE_ID`.
+- `api.getRowNode(ROOT_NODE_ID)` returns the root row node in every row model, and `api.setNodesSelected` can select it.
 
 ### Tooltip Positioning
 

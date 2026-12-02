@@ -3,7 +3,6 @@ import type {
     IServerSideSelectionState,
     ISetNodesSelectedParams,
     RowNode,
-    RowRangeSelectionContext,
 } from 'ag-grid-community';
 import { BeanStub, ROOT_NODE_ID, _isMultiRowSelection, _isUsingNewRowSelectionAPI } from 'ag-grid-community';
 
@@ -32,10 +31,6 @@ export class DefaultStrategy extends BeanStub implements ISelectionStrategy {
      * state, and its node is read off the model so a new root replaces it.
      */
     private rootSelected = false;
-
-    constructor(private readonly selectionCtx: RowRangeSelectionContext) {
-        super();
-    }
 
     public getSelectedState(): IServerSideSelectionState {
         const { selectAll, toggledNodes } = this.selectedState;
@@ -113,7 +108,7 @@ export class DefaultStrategy extends BeanStub implements ISelectionStrategy {
     }
 
     public setNodesSelected(params: ISetNodesSelectedParams): number {
-        const { nodes, clearSelection, newValue, source } = params;
+        const { nodes, clearSelection, newValue } = params;
         if (nodes.length === 0) {
             return 0;
         }
@@ -174,12 +169,6 @@ export class DefaultStrategy extends BeanStub implements ISelectionStrategy {
             }
         }
 
-        // the anchor is stored by row id, which a row still loading lacks,
-        // and it must be a displayed row, which the root never is
-        const anchor = nodes.length === 1 && source === 'api' ? nodes[0].primaryRow : undefined;
-        if (anchor?.id !== undefined && anchor.level !== -1) {
-            this.selectionCtx.setRoot(anchor);
-        }
         return updatedCount;
     }
 
