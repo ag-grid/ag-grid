@@ -15,6 +15,7 @@ export const AG_GRID_LOCALE_UK_UA = {
     tooltipNextPage: 'Перейти на наступну сторінку',
     tooltipLastPage: 'Перейти на останню сторінку',
     tooltipColumnMenu: 'Відкрити меню стовпця',
+    tooltipOpenMenu: 'Відкрити меню',
     tooltipFindPreviousMatch: 'Перейти до попереднього збігу',
     tooltipFindNextMatch: 'Перейти до наступного збігу',
     tooltipFilter: 'Відкрити фільтр',

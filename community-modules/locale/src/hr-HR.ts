@@ -15,6 +15,7 @@ export const AG_GRID_LOCALE_HR_HR = {
     tooltipNextPage: 'Idi na sljedeću stranicu',
     tooltipLastPage: 'Idi na zadnju stranicu',
     tooltipColumnMenu: 'Otvori izbornik stupca',
+    tooltipOpenMenu: 'Otvori izbornik',
     tooltipFindPreviousMatch: 'Idi na prethodno podudaranje',
     tooltipFindNextMatch: 'Idi na sljedeće podudaranje',
     tooltipFilter: 'Otvori filtar',

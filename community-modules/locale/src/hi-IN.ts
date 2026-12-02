@@ -15,6 +15,7 @@ export const AG_GRID_LOCALE_HI_IN = {
     tooltipNextPage: 'अगले पेज पर जाएँ',
     tooltipLastPage: 'अंतिम पेज पर जाएँ',
     tooltipColumnMenu: 'कॉलम मेनू खोलें',
+    tooltipOpenMenu: 'मेनू खोलें',
     tooltipFindPreviousMatch: 'पिछले मिलान पर जाएँ',
     tooltipFindNextMatch: 'अगले मिलान पर जाएँ',
     tooltipFilter: 'फ़िल्टर खोलें',

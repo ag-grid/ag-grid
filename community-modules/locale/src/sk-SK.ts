@@ -15,6 +15,7 @@ export const AG_GRID_LOCALE_SK_SK = {
     tooltipNextPage: 'Prejsť na ďalšiu stranu',
     tooltipLastPage: 'Prejsť na poslednú stranu',
     tooltipColumnMenu: 'Otvoriť ponuku stĺpca',
+    tooltipOpenMenu: 'Otvoriť ponuku',
     tooltipFindPreviousMatch: 'Prejsť na predchádzajúcu zhodu',
     tooltipFindNextMatch: 'Prejsť na ďalšiu zhodu',
     tooltipFilter: 'Otvoriť filter',

@@ -15,6 +15,7 @@ export const AG_GRID_LOCALE_BN_IN = {
     tooltipNextPage: 'পরবর্তী পৃষ্ঠায় যান',
     tooltipLastPage: 'শেষ পৃষ্ঠায় যান',
     tooltipColumnMenu: 'কলামের মেনু খুলুন',
+    tooltipOpenMenu: 'মেনু খুলুন',
     tooltipFindPreviousMatch: 'আগের মিলটিতে যান',
     tooltipFindNextMatch: 'পরবর্তী মিলটিতে যান',
     tooltipFilter: 'ফিল্টার খুলুন',

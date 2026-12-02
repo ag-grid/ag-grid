@@ -15,6 +15,7 @@ export const AG_GRID_LOCALE_FIL_PH = {
     tooltipNextPage: 'Pumunta sa susunod na pahina',
     tooltipLastPage: 'Pumunta sa huling pahina',
     tooltipColumnMenu: 'Buksan ang menu ng column',
+    tooltipOpenMenu: 'Buksan ang menu',
     tooltipFindPreviousMatch: 'Pumunta sa nakaraang tugma',
     tooltipFindNextMatch: 'Pumunta sa susunod na tugma',
     tooltipFilter: 'Buksan ang filter',

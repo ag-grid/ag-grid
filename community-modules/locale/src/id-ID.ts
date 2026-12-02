@@ -15,6 +15,7 @@ export const AG_GRID_LOCALE_ID_ID = {
     tooltipNextPage: 'Buka halaman berikutnya',
     tooltipLastPage: 'Buka halaman terakhir',
     tooltipColumnMenu: 'Buka menu kolom',
+    tooltipOpenMenu: 'Buka menu',
     tooltipFindPreviousMatch: 'Buka kecocokan sebelumnya',
     tooltipFindNextMatch: 'Buka kecocokan berikutnya',
     tooltipFilter: 'Buka filter',

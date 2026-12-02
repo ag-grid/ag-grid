@@ -15,6 +15,7 @@ export const AG_GRID_LOCALE_NL_NL = {
     tooltipNextPage: 'Naar de volgende pagina gaan',
     tooltipLastPage: 'Naar de laatste pagina gaan',
     tooltipColumnMenu: 'Kolommenu openen',
+    tooltipOpenMenu: 'Menu openen',
     tooltipFindPreviousMatch: 'Naar de vorige overeenkomst gaan',
     tooltipFindNextMatch: 'Naar de volgende overeenkomst gaan',
     tooltipFilter: 'Filter openen',

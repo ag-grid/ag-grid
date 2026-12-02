@@ -15,6 +15,7 @@ export const AG_GRID_LOCALE_DA_DK = {
     tooltipNextPage: 'Gå til næste side',
     tooltipLastPage: 'Gå til sidste side',
     tooltipColumnMenu: 'Åbn kolonnemenu',
+    tooltipOpenMenu: 'Åbn menu',
     tooltipFindPreviousMatch: 'Gå til forrige match',
     tooltipFindNextMatch: 'Gå til næste match',
     tooltipFilter: 'Åbn filter',

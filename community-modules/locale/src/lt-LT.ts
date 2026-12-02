@@ -15,6 +15,7 @@ export const AG_GRID_LOCALE_LT_LT = {
     tooltipNextPage: 'Eiti į kitą puslapį',
     tooltipLastPage: 'Eiti į paskutinį puslapį',
     tooltipColumnMenu: 'Atidaryti stulpelio meniu',
+    tooltipOpenMenu: 'Atidaryti meniu',
     tooltipFindPreviousMatch: 'Eiti į ankstesnį atitikmenį',
     tooltipFindNextMatch: 'Eiti į kitą atitikmenį',
     tooltipFilter: 'Atidaryti filtrą',

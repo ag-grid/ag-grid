@@ -15,6 +15,7 @@ export const AG_GRID_LOCALE_FI_FI = {
     tooltipNextPage: 'Siirry seuraavalle sivulle',
     tooltipLastPage: 'Siirry viimeiselle sivulle',
     tooltipColumnMenu: 'Avaa sarakevalikko',
+    tooltipOpenMenu: 'Avaa valikko',
     tooltipFindPreviousMatch: 'Siirry edelliseen osumaan',
     tooltipFindNextMatch: 'Siirry seuraavaan osumaan',
     tooltipFilter: 'Avaa suodatin',

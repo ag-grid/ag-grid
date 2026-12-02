@@ -15,6 +15,7 @@ export const AG_GRID_LOCALE_RU_RU = {
     tooltipNextPage: 'Перейти на следующую страницу',
     tooltipLastPage: 'Перейти на последнюю страницу',
     tooltipColumnMenu: 'Открыть меню столбца',
+    tooltipOpenMenu: 'Открыть меню',
     tooltipFindPreviousMatch: 'Перейти к предыдущему совпадению',
     tooltipFindNextMatch: 'Перейти к следующему совпадению',
     tooltipFilter: 'Открыть фильтр',

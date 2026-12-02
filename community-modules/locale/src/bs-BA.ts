@@ -15,6 +15,7 @@ export const AG_GRID_LOCALE_BS_BA = {
     tooltipNextPage: 'Idi na sljedeću stranicu',
     tooltipLastPage: 'Idi na zadnju stranicu',
     tooltipColumnMenu: 'Otvori meni kolone',
+    tooltipOpenMenu: 'Otvori meni',
     tooltipFindPreviousMatch: 'Idi na prethodno podudaranje',
     tooltipFindNextMatch: 'Idi na sljedeće podudaranje',
     tooltipFilter: 'Otvori filter',

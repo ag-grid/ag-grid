@@ -15,6 +15,7 @@ export const AG_GRID_LOCALE_SR_LATN_RS = {
     tooltipNextPage: 'Idi na sledeću stranu',
     tooltipLastPage: 'Idi na poslednju stranu',
     tooltipColumnMenu: 'Otvori meni kolone',
+    tooltipOpenMenu: 'Otvori meni',
     tooltipFindPreviousMatch: 'Idi na prethodno podudaranje',
     tooltipFindNextMatch: 'Idi na sledeće podudaranje',
     tooltipFilter: 'Otvori filter',

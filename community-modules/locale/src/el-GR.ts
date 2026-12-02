@@ -15,6 +15,7 @@ export const AG_GRID_LOCALE_EL_GR = {
     tooltipNextPage: 'Μετάβαση στην επόμενη σελίδα',
     tooltipLastPage: 'Μετάβαση στην τελευταία σελίδα',
     tooltipColumnMenu: 'Άνοιγμα μενού στήλης',
+    tooltipOpenMenu: 'Άνοιγμα μενού',
     tooltipFindPreviousMatch: 'Μετάβαση στην προηγούμενη αντιστοίχιση',
     tooltipFindNextMatch: 'Μετάβαση στην επόμενη αντιστοίχιση',
     tooltipFilter: 'Άνοιγμα φίλτρου',

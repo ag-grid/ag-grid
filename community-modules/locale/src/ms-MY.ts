@@ -15,6 +15,7 @@ export const AG_GRID_LOCALE_MS_MY = {
     tooltipNextPage: 'Pergi ke halaman seterusnya',
     tooltipLastPage: 'Pergi ke halaman terakhir',
     tooltipColumnMenu: 'Buka menu lajur',
+    tooltipOpenMenu: 'Buka menu',
     tooltipFindPreviousMatch: 'Pergi ke padanan sebelumnya',
     tooltipFindNextMatch: 'Pergi ke padanan seterusnya',
     tooltipFilter: 'Buka penapis',

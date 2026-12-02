@@ -15,6 +15,7 @@ export const AG_GRID_LOCALE_TH_TH = {
     tooltipNextPage: 'ไปที่หน้าถัดไป',
     tooltipLastPage: 'ไปที่หน้าสุดท้าย',
     tooltipColumnMenu: 'เปิดเมนูคอลัมน์',
+    tooltipOpenMenu: 'เปิดเมนู',
     tooltipFindPreviousMatch: 'ไปที่รายการที่ตรงกันก่อนหน้า',
     tooltipFindNextMatch: 'ไปที่รายการที่ตรงกันถัดไป',
     tooltipFilter: 'เปิดตัวกรอง',

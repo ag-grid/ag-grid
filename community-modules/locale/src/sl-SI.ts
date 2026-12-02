@@ -15,6 +15,7 @@ export const AG_GRID_LOCALE_SL_SI = {
     tooltipNextPage: 'Pojdi na naslednjo stran',
     tooltipLastPage: 'Pojdi na zadnjo stran',
     tooltipColumnMenu: 'Odpri meni stolpca',
+    tooltipOpenMenu: 'Odpri meni',
     tooltipFindPreviousMatch: 'Pojdi na prejšnje ujemanje',
     tooltipFindNextMatch: 'Pojdi na naslednje ujemanje',
     tooltipFilter: 'Odpri filter',

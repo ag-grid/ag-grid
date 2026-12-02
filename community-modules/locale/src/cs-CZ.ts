@@ -15,6 +15,7 @@ export const AG_GRID_LOCALE_CS_CZ = {
     tooltipNextPage: 'Přejít na další stránku',
     tooltipLastPage: 'Přejít na poslední stránku',
     tooltipColumnMenu: 'Otevřít nabídku sloupce',
+    tooltipOpenMenu: 'Otevřít nabídku',
     tooltipFindPreviousMatch: 'Přejít na předchozí shodu',
     tooltipFindNextMatch: 'Přejít na další shodu',
     tooltipFilter: 'Otevřít filtr',

@@ -15,6 +15,7 @@ export const AG_GRID_LOCALE_HU_HU = {
     tooltipNextPage: 'Ugrás a következő oldalra',
     tooltipLastPage: 'Ugrás az utolsó oldalra',
     tooltipColumnMenu: 'Oszlopmenü megnyitása',
+    tooltipOpenMenu: 'Menü megnyitása',
     tooltipFindPreviousMatch: 'Ugrás az előző találatra',
     tooltipFindNextMatch: 'Ugrás a következő találatra',
     tooltipFilter: 'Szűrő megnyitása',

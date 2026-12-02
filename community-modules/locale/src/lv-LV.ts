@@ -15,6 +15,7 @@ export const AG_GRID_LOCALE_LV_LV = {
     tooltipNextPage: 'Pāriet uz nākamo lappusi',
     tooltipLastPage: 'Pāriet uz pēdējo lappusi',
     tooltipColumnMenu: 'Atvērt kolonnas izvēlni',
+    tooltipOpenMenu: 'Atvērt izvēlni',
     tooltipFindPreviousMatch: 'Pāriet uz iepriekšējo atbilstību',
     tooltipFindNextMatch: 'Pāriet uz nākamo atbilstību',
     tooltipFilter: 'Atvērt filtru',
