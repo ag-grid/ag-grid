@@ -1,7 +1,8 @@
 // Shared by load-known-issues.mjs and sync-issues.mjs: the GitHub API client for the private findings
 // repo, and how a finding is identified across reviews.
 //
-// Every finding is one issue. Its identity is a fingerprint of repo + file + category + symbol: the
+// Every finding is one issue. Its identity is a fingerprint of repo + file + category + symbol + sink
+// (the operation where it happens), so separate vulnerabilities in one function get separate issues: the
 // line is left out because unrelated edits move it. The fingerprint and the fields it is made from
 // are kept in a hidden comment at the end of the issue body:
 //
@@ -16,7 +17,7 @@ import { createHash } from 'node:crypto';
 export const WONT_DO_LABEL = 'wont do';
 export const SEVERITIES = ['critical', 'high', 'medium', 'low'];
 const METADATA_PATTERN = /<!-- security-finding (\{.*?\}) -->/gs;
-const METADATA_FIELDS = ['fingerprint', 'repo', 'file', 'category', 'symbol'];
+const METADATA_FIELDS = ['fingerprint', 'repo', 'file', 'category', 'symbol', 'sink'];
 
 export const normaliseFile = (file) => String(file ?? '').replace(/^\.?\//, '');
 
@@ -27,8 +28,8 @@ const normaliseSymbol = (symbol) =>
         .replace(/\(.*?\)/g, '')
         .replace(/[^a-z0-9_$.<>#-]/g, '');
 
-export function fingerprintOf(repo, { file, category, symbol }) {
-    const key = [repo, normaliseFile(file), category, normaliseSymbol(symbol)].join('\n');
+export function fingerprintOf(repo, { file, category, symbol, sink }) {
+    const key = [repo, normaliseFile(file), category, normaliseSymbol(symbol), normaliseSymbol(sink)].join('\n');
     return createHash('sha256').update(key).digest('hex').slice(0, 16);
 }
 
@@ -143,5 +144,7 @@ export function toKnownIssue(issue) {
         wontDo: labels.includes(WONT_DO_LABEL),
         labels,
         severity: SEVERITIES.find((s) => labels.includes(`severity:${s}`)) ?? null,
+        // The "What" section, so a review judging the issue sees what the vulnerability is, not only its title
+        description: (/### What\n([\s\S]*?)\n### /.exec(issue.body ?? '')?.[1] ?? '').trim().slice(0, 1500),
     };
 }

@@ -171,7 +171,7 @@ open_issue_numbers() {
 }
 
 known_issues_section() {
-    local list='def entry: "- #\(.number): \(.category) in `\(.file)`, `\(.symbol)`: \(.title)";
+    local list='def entry: "- #\(.number): \(.category) in `\(.file)`, `\(.symbol)`" + (if (.sink // "") != "" then ", at `\(.sink)`" else "" end) + ": \(.title)" + (if (.description // "") != "" then "\n  What it is: \(.description | gsub("\n"; " "))" else "" end);
         [.[] | select(.file as $f | any($files[]; . == $f))]'
     local open accepted
     open=$(jq -r --argjson files "$1" "$list"' | .[] | select(.state == "open" and (.wontDo | not)) | entry' "$KNOWN_ISSUES_FILE")

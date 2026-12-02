@@ -18,6 +18,7 @@
                     "confidence",
                     "category",
                     "symbol",
+                    "sink",
                     "title",
                     "file",
                     "line",
@@ -54,6 +55,10 @@
                     "symbol": {
                         "type": "string",
                         "description": "The function, method or class holding the vulnerable code, as it is named in the source (e.g. `TooltipComp.setTooltipText`); for a workflow, `<job>.<step id or name>`; `<module>` for top-level code. Used to recognise the same finding in later reviews, so name it the same way every time."
+                    },
+                    "sink": {
+                        "type": "string",
+                        "description": "The exact API, operation or construct where the vulnerability happens, as written in the code (e.g. `innerHTML`, `execSync`, `Object.assign`, `${{ github.event.pull_request.title }}`). With file, category and symbol it identifies this vulnerability in later reviews, so name it the same way every time."
                     },
                     "title": { "type": "string", "description": "One-line summary of the vulnerability" },
                     "file": { "type": "string", "description": "Path relative to the repository root" },

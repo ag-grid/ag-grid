@@ -108,7 +108,6 @@ const issueByNumber = new Map(known.map((k) => [k.number, k]));
 
 const changes = {
     created: [],
-    added: [],
     reopened: [],
     closed: [],
     updated: 0,
@@ -149,7 +148,7 @@ function issueBody(f) {
     const fileUrl = `https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_SHA}/${file.split('/').map(encodeURIComponent).join('/')}#L${f.line}`;
     return [
         `**Severity:** ${f.severity} · **Confidence:** ${f.confidence} · **Category:** ${f.category}`,
-        `**Location:** [${safe(file)}:${f.line}](${fileUrl}) in \`${String(f.symbol ?? '').replace(/[`\r\n]/g, '')}\``,
+        `**Location:** [${safe(file)}:${f.line}](${fileUrl}) in \`${String(f.symbol ?? '').replace(/[`\r\n]/g, '')}\`, at \`${String(f.sink ?? '').replace(/[`\r\n]/g, '')}\``,
         `**Found by:** [security review run](${RUN_URL}) at ${commitLink}, shard \`${f.shard}\``,
         '',
         '### What',
@@ -162,7 +161,7 @@ function issueBody(f) {
         ...asList(f.recommendation).map((change) => `- ${safe(change)}`),
         '',
         '---',
-        `Close this issue when it is fixed; later reviews also close it once the code no longer has the vulnerability. To accept the risk instead, add the \`${WONT_DO_LABEL}\` label: reviews will then never report this finding again for this file and \`symbol\`.`,
+        `Close this issue when it is fixed; later reviews also close it once the code no longer has the vulnerability. To accept the risk instead, add the \`${WONT_DO_LABEL}\` label: reviews will then never report this finding again for this file, \`symbol\` and \`sink\`.`,
         '',
         metadataComment({
             fingerprint: f.fingerprint,
@@ -170,6 +169,7 @@ function issueBody(f) {
             file,
             category: f.category,
             symbol: f.symbol,
+            sink: f.sink,
         }),
     ].join('\n');
 }
@@ -180,38 +180,6 @@ const issueLabels = (f, existing = []) => [
     `repo:${repoName}`,
     `shard:${f.shard}`,
 ];
-
-// A second vulnerability of the same category in the same function shares the fingerprint, and so
-// the issue: one issue per function and category, which is also what "wont do" accepts. Its details
-// are added to that issue as a comment rather than dropped.
-const issueThisRun = new Map();
-async function addInstance(f) {
-    const issue = issueThisRun.get(f.fingerprint);
-    if (!issue) {
-        return;
-    }
-    if (issue.wontDo) {
-        changes.suppressed++;
-        return;
-    }
-    await attempt(`add a finding to #${issue.number}`, async () => {
-        await client.comment(
-            issue.number,
-            [
-                `Another ${f.category} finding in the same function, from the [security review](${RUN_URL}) at ${commitLink}: \`${f.file}:${f.line}\`, ${f.severity} severity.`,
-                '',
-                `**${safe(f.title)}**`,
-                '',
-                safe(f.description),
-                '',
-                ...asList(f.exploit_scenario).map((step, i) => `${i + 1}. ${safe(step)}`),
-                '',
-                ...asList(f.recommendation).map((change) => `- ${safe(change)}`),
-            ].join('\n')
-        );
-        changes.added.push({ ...f, number: issue.number, url: issue.url });
-    });
-}
 
 // 1-4: findings
 const seen = new Set();
@@ -231,16 +199,13 @@ for (const name of withFindings) {
             continue;
         }
         f.fingerprint = fingerprintOf(repoName, f);
+        // The same vulnerability reported twice in one run (e.g. by two reviews)
         if (seen.has(f.fingerprint)) {
-            await addInstance(f);
             continue;
         }
         seen.add(f.fingerprint);
 
         const existing = issueFor.get(f.fingerprint);
-        if (existing) {
-            issueThisRun.set(f.fingerprint, existing);
-        }
         if (existing?.wontDo) {
             changes.suppressed++;
             continue;
@@ -285,7 +250,6 @@ for (const name of withFindings) {
                 labels: issueLabels(f),
             });
             changes.created.push({ ...f, number: issue.number, url: issue.html_url });
-            issueThisRun.set(f.fingerprint, { number: issue.number, url: issue.html_url, wontDo: false });
         });
     }
 }

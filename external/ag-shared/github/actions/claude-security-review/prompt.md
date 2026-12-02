@@ -23,7 +23,7 @@ This is a full review of the files listed under "Scope for this review", not a s
 
 The scope may list issues already tracked for these files:
 
-- Open issues: check each one against the current code and return a verdict for it in `known_issues`: `fixed` only when the vulnerability is gone, otherwise `still_present`. Never report an open issue again as a new finding.
+- Open issues: check each one against the current code and return a verdict for it in `known_issues`: `fixed` only when the vulnerability it describes is gone, otherwise `still_present`. Never report an open issue again as a new finding. A different vulnerability in the same function (another sink) is a new finding.
 - Accepted issues: the team has decided not to fix these. Do not report them again, in any form, and return no verdict for them.
 
 ## What to look for
@@ -64,7 +64,7 @@ Server-side code (server-side rendering packages, docs site, APIs, serverless fu
 
 ## Output
 
-Return JSON matching the provided schema. For each finding give the exact file path relative to the repository root, the line of the vulnerable code, the enclosing function or method as `symbol`, a concrete exploit scenario (who controls what input, and what they achieve), and a specific fix. Report each distinct root cause once; if the same bug repeats, report the first location and mention the others in the description.
+Return JSON matching the provided schema. For each finding give the exact file path relative to the repository root, the line of the vulnerable code, the enclosing function or method as `symbol`, the exact operation where it happens as `sink`, a concrete exploit scenario (who controls what input, and what they achieve), and a specific fix. Report each distinct root cause once; if the same bug repeats, report the first location and mention the others in the description.
 
 Findings are read in Slack by engineers triaging quickly, so write for scanning:
 
