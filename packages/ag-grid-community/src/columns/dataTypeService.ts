@@ -633,7 +633,8 @@ export class DataTypeService extends BeanStub implements NamedBean {
             }
             return {
                 cellEditor: 'agTextCellEditor',
-                comparator: BIGINT_COMPARATORS,
+                // a copy, as the colDef merge writes a column's own comparator entries into it
+                comparator: { ...BIGINT_COMPARATORS },
             };
         },
         boolean() {
