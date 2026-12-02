@@ -266,6 +266,35 @@ describe('column indicator icons in the Columns Tool Panel and chips', () => {
         }
     });
 
+    test('indicator tooltips pass their column to tooltip callbacks', async () => {
+        const tooltipInteraction = vi.fn(() => false);
+        const api = createGrid(tooltipColDefs, { tooltipShowDelay: 0, tooltipSwitchShowDelay: 0, tooltipInteraction });
+
+        fireEvent.mouseEnter(headerIcon(api, 'profit', 'ag-calculated-column-icon'));
+        await waitFor(() =>
+            expect(tooltipInteraction).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    value: expect.stringContaining('Expression'),
+                    column: api.getColumn('profit'),
+                })
+            )
+        );
+    });
+
+    test('browser formula tooltips follow renames of the columns they reference', async () => {
+        const api = createGrid(tooltipColDefs, { enableBrowserTooltips: true });
+        const expectTitles = (text: string) => {
+            expect(calcIcon(listItem(api, 'Profit'))!.title).toBe(text);
+            expect(headerIcon(api, 'profit', 'ag-calculated-column-icon').title).toBe(text);
+        };
+
+        await waitFor(() => expectTitles('Expression: [Gold] * 2'));
+        api.setGridOption('columnDefs', [tooltipColDefs[0], { field: 'gold', headerName: 'Au' }, tooltipColDefs[2]]);
+        await waitFor(() => expectTitles('Expression: [Au] * 2'));
+        api.applyColumnState({ state: [{ colId: 'gold', headerName: 'Medals' }] });
+        await waitFor(() => expectTitles('Expression: [Medals] * 2'));
+    });
+
     // Calculated columns depend on the tooltip module, so only Show Values As can run without it.
     test('without the tooltip module, Show Values As shows its mode as the browser title', async () => {
         const api = noTooltipGridMgr.createGrid('column-indicator-icons', {

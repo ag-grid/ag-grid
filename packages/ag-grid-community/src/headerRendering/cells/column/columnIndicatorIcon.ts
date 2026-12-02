@@ -19,7 +19,7 @@ export function _setupColumnIndicatorIcon(
         beans.tooltipSvc?.createTooltip({
             getGui: () => eIcon,
             getLocation: () => location,
-            getTooltip: () => ({ value: icon.getTooltip(column) }),
+            getTooltip: () => ({ value: icon.getTooltip(column), params: { colDef: column.colDef, column } }),
         })
     );
     const refresh = () => {
