@@ -119,6 +119,7 @@
         "rowBatchEditBackgroundColor": {},
         "rowBatchEditTextColor": {},
         "rowLoadingSkeletonEffectColor": {},
+        "rowLoadingSkeletonEffectBorder": {},
         "valueChangeDeltaDownColor": {},
         "valueChangeDeltaUpColor": {},
         "valueChangeValueHighlightBackgroundColor": {},

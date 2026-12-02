@@ -125,6 +125,8 @@ const themeOpalParams = () => ({
     rowBorder: { color: opalSeparatorColorTertiary },
     selectedRowBorder: { color: accentColor },
     cellBatchEditBorder: { style: 'dashed', width: 2, color: opalSeparatorColorPrimary },
+    // 3:1 against the background in both modes
+    rowLoadingSkeletonEffectBorder: { width: 2, color: foregroundBackgroundMix(0.42) },
     menuBorder: { color: { ref: 'borderColor' } },
     dialogBorder: { color: { ref: 'borderColor' } },
     headerRowBorder: { color: { ref: 'borderColor' } },

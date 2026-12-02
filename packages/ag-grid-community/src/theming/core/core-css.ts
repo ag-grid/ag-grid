@@ -645,6 +645,11 @@ export interface CoreParams extends SharedThemeParams {
     rowLoadingSkeletonEffectColor: ColorValue;
 
     /**
+     * Border of the skeleton loading effect used when loading row data, drawn inside the skeleton so that its size does not change
+     */
+    rowLoadingSkeletonEffectBorder: BorderValue;
+
+    /**
      * Multiply the row vertical padding by a number, e.g. 1.5 to increase by 50%. Has no effect if rowHeight is set.
      */
     rowVerticalPaddingScale: ScaleValue;
@@ -1264,6 +1269,7 @@ export const coreDefaults: Readonly<Omit<CoreParams, keyof SharedThemeParams>> =
         ref: 'spacing',
     },
     rowLoadingSkeletonEffectColor: foregroundMix(0.15),
+    rowLoadingSkeletonEffectBorder: false,
     statusBarLabelColor: foregroundColor,
     statusBarLabelFontWeight: 500,
     statusBarValueColor: foregroundColor,
