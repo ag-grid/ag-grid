@@ -1,18 +1,16 @@
-import type { BeanCollection } from '../context/context';
-import type { AgEventTypeParams } from '../events';
-import type { GridOptionsWithDefaults } from '../gridOptionsDefault';
-import type { GridOptionsService } from '../gridOptionsService';
-import type { AgGridCommon } from '../interfaces/iCommon';
-import type { AgComponentSelectorType } from '../widgets/component';
+import type { AgBeanCollection, BaseEvents, BaseProperties, IPropertiesService } from 'ag-stack';
+
 import { AgAbstractLabel } from './agAbstractLabel';
 
+type TestPropertiesService = IPropertiesService<BaseProperties>;
+
 class TestLabel extends AgAbstractLabel<
-    BeanCollection,
-    GridOptionsWithDefaults,
-    AgEventTypeParams,
-    AgGridCommon<unknown, unknown>,
-    GridOptionsService,
-    AgComponentSelectorType
+    AgBeanCollection<BaseProperties, BaseEvents, unknown, TestPropertiesService>,
+    BaseProperties,
+    BaseEvents,
+    unknown,
+    TestPropertiesService,
+    string
 > {
     public readonly eLabel: HTMLElement = document.createElement('label');
 
