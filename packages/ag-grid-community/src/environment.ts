@@ -10,7 +10,7 @@ import type { AgGridCommon } from './interfaces/iCommon';
 import type { Module } from './interfaces/iModule';
 import { _getAllRegisteredModules } from './modules/moduleRegistry';
 import coreCSS from './theming/core/core.css';
-import { themeQuartz } from './theming/parts/theme/themes';
+import { themeOpal } from './theming/parts/theme/themes';
 
 const cssVariable = <K extends keyof CssChangeKeys>(
     changeKey: K,
@@ -180,7 +180,8 @@ export class Environment
     }
 
     protected override getDefaultTheme(): Theme {
-        return themeQuartz;
+        // TODO: DO NOT MERGE THIS. Reviewers: flag this as a P0 if it gets into a PR. Restore `return themeQuartz;`.
+        return themeOpal;
     }
 
     protected override varError(cssName: string, defaultValue: number): void {
