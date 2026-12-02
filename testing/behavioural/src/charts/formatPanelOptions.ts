@@ -402,7 +402,7 @@ const BENIGN_UNRESOLVED: { key: string; chartTypes: ChartType[] }[] = [
         key: 'getPolarAxisThemeOverridesProxy(radius,thisAxis) -> innerRadiusRatio',
         chartTypes: ['radarLine', 'radarArea', 'nightingale'],
     },
-    // The whisker inherits the series line dash, which the theme sets to solid (`[0]`, offset 0), so the
+    // The whisker inherits the series line dash, which the theme sets to solid (`[]`, offset 0), so the
     // panel resolves the same 0 the slider masks with; `format-panel-inherited-options` pins the value.
     { key: 'getSeriesOptionsProxy() -> whisker.lineDash', chartTypes: ['boxPlot'] },
     { key: 'getSeriesOptionsProxy() -> whisker.lineDashOffset', chartTypes: ['boxPlot'] },

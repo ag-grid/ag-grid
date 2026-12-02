@@ -117,12 +117,12 @@
     "ag-stack": "36.3.0-beta.20261202.1013"
   },
   "optionalDependencies": {
-    "ag-charts-community": "14.3.0-beta.20261201",
-    "ag-charts-enterprise": "14.3.0-beta.20261201"
+    "ag-charts-community": "14.3.0-beta.20261201.1733",
+    "ag-charts-enterprise": "14.3.0-beta.20261201.1733"
   },
   "devDependencies": {
-    "ag-charts-community": "14.3.0-beta.20261201",
-    "ag-charts-enterprise": "14.3.0-beta.20261201",
+    "ag-charts-community": "14.3.0-beta.20261201.1733",
+    "ag-charts-enterprise": "14.3.0-beta.20261201.1733",
     "canvas": "^3.2.3"
   }
 }
