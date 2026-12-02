@@ -66,6 +66,17 @@ function readLayout(page: Page): Promise<Record<'header' | 'list' | 'chip', Host
     });
 }
 
+/** The distance from the ƒx icon to the name in the calculated column's chip in the row group panel. */
+function readRowGroupChipFxGap(page: Page, rtl: boolean): Promise<number> {
+    return page.locator('.ag-column-drop-horizontal .ag-column-drop-cell').evaluate((chip, rtl) => {
+        const fx = chip.querySelector('.ag-calculated-column-icon')!.getBoundingClientRect();
+        const nameText = document.createRange();
+        nameText.selectNodeContents(chip.querySelector('.ag-column-indicator-name')!);
+        const name = nameText.getBoundingClientRect();
+        return rtl ? fx.left - name.right : name.left - fx.right;
+    }, rtl);
+}
+
 function expectInside(inner: Box, outer: Box): void {
     expect(inner.left).toBeGreaterThanOrEqual(outer.left - ROUNDING);
     expect(inner.right).toBeLessThanOrEqual(outer.right + ROUNDING);
@@ -75,7 +86,7 @@ for (const legacy of [false, true]) {
     test.describe(legacy ? 'legacy theme' : 'Theming API', () => {
         for (const themeName of ['quartz', 'balham'] as const) {
             for (const enableRtl of [false, true]) {
-                test(`in ${themeName} (RTL ${enableRtl}) the icons sit ${ICON_GAP}px from the name in the list and Values chip, and beside it in the header`, async ({
+                test(`in ${themeName} (RTL ${enableRtl}) the icons sit ${ICON_GAP}px from the name in the list and chips, and beside it in the header`, async ({
                     page,
                 }) => {
                     await page.evaluate(
@@ -111,6 +122,12 @@ for (const legacy of [false, true]) {
                                         aggFunc: 'sum',
                                         showValuesAs: 'percentOfGrandTotal',
                                     },
+                                    {
+                                        colId: 'period',
+                                        headerName: 'Period',
+                                        calculatedExpression: '[gold]',
+                                        rowGroup: true,
+                                    },
                                 ],
                                 rowData: [{ gold: 1 }, { gold: 3 }],
                             }),
@@ -134,6 +151,7 @@ for (const legacy of [false, true]) {
                             }
                         }
                     }
+                    expect(await readRowGroupChipFxGap(page, enableRtl)).toBeCloseTo(ICON_GAP, 0);
                 });
             }
         }
