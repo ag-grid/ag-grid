@@ -62,25 +62,6 @@ const GRID_STATE_LOCATION = {
 describe('grid state carries every column state field', () => {
     const fields = Object.entries(GRID_STATE_LOCATION).filter(([, location]) => location !== null);
 
-    /** The same map read from a live grid after `setState`, so a field must survive the write side too. */
-    describe('setState then getState', () => {
-        const gridsManager = new TestGridsManager({ modules: [AllEnterpriseModule] });
-
-        afterEach(() => {
-            gridsManager.reset();
-        });
-
-        test.each(fields)('%s', (_field, [read, expected]) => {
-            const api = gridsManager.createGrid('myGrid', {
-                columnDefs: COLUMN_STATE.map((state) => ({ colId: state.colId, field: state.colId })),
-                rowData: [],
-            });
-            api.setState(convertColumnState(COLUMN_STATE, true));
-
-            expect(read(api.getState())).toEqual(expected);
-        });
-    });
-
     describe('convertColumnState', () => {
         const converted = convertColumnState(COLUMN_STATE, true);
 
@@ -104,6 +85,25 @@ describe('grid state carries every column state field', () => {
                 groupColIds: ['b', 'a', 'c'],
                 pivotColIds: ['b', 'a', 'c'],
             });
+        });
+    });
+
+    /** The same map read from a live grid after `setState`, so a field must survive the write side too. */
+    describe('setState then getState', () => {
+        const gridsManager = new TestGridsManager({ modules: [AllEnterpriseModule] });
+
+        afterEach(() => {
+            gridsManager.reset();
+        });
+
+        test.each(fields)('%s', (_field, [read, expected]) => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: COLUMN_STATE.map((state) => ({ colId: state.colId, field: state.colId })),
+                rowData: [],
+            });
+            api.setState(convertColumnState(COLUMN_STATE, true));
+
+            expect(read(api.getState())).toEqual(expected);
         });
     });
 });

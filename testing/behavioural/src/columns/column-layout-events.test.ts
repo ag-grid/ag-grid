@@ -1,6 +1,6 @@
 import { waitFor } from '@testing-library/dom';
 import { userEvent } from '@testing-library/user-event';
-import { ALL_SEVERITIES, LEGACY_FILTER_WARNING_IDS, TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
+import { ALL_SEVERITIES, LEGACY_FILTER_WARNING_IDS, TestGridsManager, asyncSetTimeout, runToIdle } from 'ag-test-utils';
 
 import type {
     AgEventType,
@@ -14,6 +14,7 @@ import type {
     IFilterComp,
     IHeaderComp,
     IHeaderParams,
+    ValueFormatterFunc,
 } from 'ag-grid-community';
 import {
     AlignedGridsModule,
@@ -21,12 +22,20 @@ import {
     ColumnApiModule,
     ColumnAutoSizeModule,
     CustomFilterModule,
+    DateFilterModule,
     RowSelectionModule,
     ScrollApiModule,
+    TextFilterModule,
     enableDevValidations,
     getGridElement,
 } from 'ag-grid-community';
-import { PivotModule, RowGroupingModule, RowNumbersModule, ShowValuesAsModule } from 'ag-grid-enterprise';
+import {
+    PivotModule,
+    RowGroupingModule,
+    RowNumbersModule,
+    SetFilterModule,
+    ShowValuesAsModule,
+} from 'ag-grid-enterprise';
 
 /** The grid API's listener registration, typed for the internal events too, which the grid raises the same way. */
 interface AnyEventApi {
@@ -37,6 +46,16 @@ interface AnyEventApi {
 beforeEach(() => {
     enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [306] });
 });
+
+const EVERYTHING_CHANGED_DEPRECATED = '`columnEverythingChanged` is deprecated';
+const LEGACY_FILTER_COMPONENT = 'A custom filter component is used without `enableFilterHandlers` set';
+
+/** Keeps the test's console warnings off the output; the returned function lists the texts of those numbered `id`. */
+function captureWarnings(): (id: number) => string[] {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    onTestFinished(() => warnSpy.mockRestore());
+    return (id) => warnSpy.mock.calls.map((args) => args.join(' ')).filter((text) => text.includes(`warning #${id} `));
+}
 
 /** Each displayed column as `colId@left`, failing where a column does not start where the one before it ends. */
 const contiguousLefts = (api: GridApi): string[] => {
@@ -454,7 +473,6 @@ describe('column layout events', () => {
         await asyncSetTimeout(0);
         const heard: string[] = [];
         const types = [
-            'columnContainerWidthChanged',
             'displayedColumnsWidthChanged',
             'virtualColumnsChanged',
             'columnVisible',
@@ -475,7 +493,6 @@ describe('column layout events', () => {
 
         expect({ onHide, onMove }).toEqual({
             onHide: [
-                'columnContainerWidthChanged',
                 'displayedColumnsWidthChanged',
                 'virtualColumnsChanged',
                 'displayedColumnsChanged',
@@ -564,27 +581,35 @@ describe('the rows drawn for the columns', () => {
             [false, true],
         ]) {
             const order = first ? 'wide then even' : 'even then wide';
-            const api = gridsManager.createGrid('myGrid', {
-                columnDefs: colDefs(),
-                rowData,
-                suppressColumnVirtualisation: false,
+            let api!: GridApi;
+            // a creation frame still queued at the fits would re-extract the viewport columns the fits left stale
+            await runToIdle(() => {
+                api = gridsManager.createGrid('myGrid', {
+                    columnDefs: colDefs(),
+                    rowData,
+                    suppressColumnVirtualisation: false,
+                });
             });
-            await asyncSetTimeout(0);
-            api.sizeColumnsToFit({ columnLimits: limits(first) });
-            const firstTotal = totalWidth(api);
-            api.sizeColumnsToFit({ columnLimits: limits(second) });
-            const sameTotal = firstTotal === totalWidth(api);
-            const widths = api.getColumns()!.map((c) => c.getActualWidth());
-            await asyncSetTimeout(0);
+            let sameTotal = false;
+            let widths: number[] = [];
+            await runToIdle(() => {
+                api.sizeColumnsToFit({ columnLimits: limits(first) });
+                const firstTotal = totalWidth(api);
+                api.sizeColumnsToFit({ columnLimits: limits(second) });
+                sameTotal = firstTotal === totalWidth(api);
+                widths = api.getColumns()!.map((c) => c.getActualWidth());
+            });
             const fitted = drawn(api);
             gridsManager.reset();
 
-            const fresh = gridsManager.createGrid('myGrid', {
-                columnDefs: colDefs().map((def, i) => ({ ...def, width: widths[i] })),
-                rowData,
-                suppressColumnVirtualisation: false,
+            let fresh!: GridApi;
+            await runToIdle(() => {
+                fresh = gridsManager.createGrid('myGrid', {
+                    columnDefs: colDefs().map((def, i) => ({ ...def, width: widths[i] })),
+                    rowData,
+                    suppressColumnVirtualisation: false,
+                });
             });
-            await asyncSetTimeout(0);
             expect({ order, sameTotal, drawn: fitted }).toEqual({ order, sameTotal: true, drawn: drawn(fresh) });
             gridsManager.reset();
         }
@@ -655,15 +680,19 @@ describe('the rows drawn for the columns', () => {
             }
         }
         const colIds = Array.from({ length: 30 }, (_, i) => `c${i}`);
-        const api = gridsManager.createGrid(
-            'myGrid',
-            {
-                columnDefs: colIds.map((colId) => ({ colId, width: 100, cellRenderer: CountingRenderer })),
-                rowData: [{}, {}, {}],
-                suppressColumnVirtualisation: false,
-            },
-            { modules: [ScrollApiModule] }
-        );
+        // renderers are created in an animation frame, which a 0 ms wait can overtake on a loaded machine
+        let api!: GridApi;
+        await runToIdle(() => {
+            api = gridsManager.createGrid(
+                'myGrid',
+                {
+                    columnDefs: colIds.map((colId) => ({ colId, width: 100, cellRenderer: CountingRenderer })),
+                    rowData: [{}, {}, {}],
+                    suppressColumnVirtualisation: false,
+                },
+                { modules: [ScrollApiModule] }
+            );
+        });
         // keyed by lane too: a column pinned or unpinned arrives in another container's row
         const readCells = () => {
             const cells = new Map<string, Element>();
@@ -676,8 +705,7 @@ describe('the rows drawn for the columns', () => {
             }
             return cells;
         };
-        await waitFor(() => expect(readCells().size).toBeGreaterThan(0));
-        await asyncSetTimeout(0);
+        expect(readCells().size).toBe(39);
 
         // each step with whether it brings cells into the rows
         const steps: [string, () => void, boolean][] = [
@@ -714,8 +742,7 @@ describe('the rows drawn for the columns', () => {
         for (const [step, run, bringsCells] of steps) {
             const before = readCells();
             const initsBefore = { ...inits };
-            run();
-            await asyncSetTimeout(0);
+            await runToIdle(run);
             const after = readCells();
 
             const replaced: string[] = [];
@@ -1779,6 +1806,7 @@ describe('the column events of one call', () => {
 
     test('a filter refresh throwing during a columnDefs update throws to the caller, and the next update raises its own grid events and refreshes every filter', async () => {
         enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [...LEGACY_FILTER_WARNING_IDS, 306] });
+        const warned = captureWarnings();
         const refreshed: string[] = [];
         let failing = true;
         class ThrowingFilter implements IFilterComp {
@@ -1857,6 +1885,8 @@ describe('the column events of one call', () => {
             headers: { extra: false, other: true },
             refreshed: ['habitat', 'name'],
         });
+        expect(warned(343)).toEqual([expect.stringContaining(LEGACY_FILTER_COMPONENT)]);
+        expect(warned(306)).toEqual([expect.stringContaining(EVERYTHING_CHANGED_DEPRECATED)]);
     });
 
     test('a cell renderer refresh throwing during a columnDefs update throws to the caller, and the next update redraws every column it redefines', async () => {
@@ -2099,7 +2129,9 @@ describe('the column events of one call', () => {
     test('column definitions a column listener sets do not keep the next row group change from raising columnEverythingChanged', async () => {
         const api = createGrid();
         let everythingChanged = 0;
+        const warned = captureWarnings();
         api.addEventListener('columnEverythingChanged', () => ++everythingChanged);
+        expect(warned(306)).toEqual([expect.stringContaining(EVERYTHING_CHANGED_DEPRECATED)]);
         api.getColumn('a')!.addEventListener('visibleChanged', () =>
             api.setGridOption('columnDefs', [
                 { field: 'a', hide: true },
@@ -2121,7 +2153,9 @@ describe('the column events of one call', () => {
         const api = createGrid();
         await asyncSetTimeout(0);
         let everythingChanged = 0;
+        const warned = captureWarnings();
         api.addEventListener('columnEverythingChanged', () => ++everythingChanged);
+        expect(warned(306)).toEqual([expect.stringContaining(EVERYTHING_CHANGED_DEPRECATED)]);
         api.getColumn('a')!.addEventListener('colDefChanged', () => api.addRowGroupColumns(['b']));
 
         api.setGridOption('defaultColDef', { width: 150 });
@@ -2234,6 +2268,186 @@ describe('the column events of one call', () => {
         ]);
         await waitFor(() => expect(heard.length).toBeGreaterThanOrEqual(2), { timeout: 300 });
     });
+
+    test('equal column definitions redraw no cell of a date, dateString, object or boolean column, with a Set Filter, a simple filter or none, and a new valueFormatter redraws each once', async () => {
+        const redraws = new Map<string, number>();
+        const countRedraw = (params: ICellRendererParams) => {
+            const colId = params.column!.getColId();
+            redraws.set(colId, (redraws.get(colId) ?? 0) + 1);
+        };
+        class CountingRenderer {
+            private readonly gui = document.createElement('span');
+            public init(params: ICellRendererParams) {
+                countRedraw(params);
+            }
+            public getGui() {
+                return this.gui;
+            }
+            public refresh(params: ICellRendererParams) {
+                countRedraw(params);
+                return true;
+            }
+        }
+        const formatObject = (params: { value: unknown }) => JSON.stringify(params.value);
+        const formatAlt = (params: { value: unknown }) => `alt:${String(params.value)}`;
+        const types = [
+            { type: 'date', simpleFilter: 'agDateColumnFilter' },
+            { type: 'dateString', simpleFilter: 'agDateColumnFilter' },
+            { type: 'object', simpleFilter: 'agTextColumnFilter' },
+            { type: 'boolean', simpleFilter: 'agTextColumnFilter' },
+        ];
+        const colIds = types.flatMap((t) => [`${t.type}-none`, `${t.type}-set`, `${t.type}-simple`]);
+        const defs = (altFormatter: boolean): ColDef[] =>
+            types.flatMap((t) =>
+                [
+                    { colId: `${t.type}-none`, field: t.type, cellDataType: t.type },
+                    { colId: `${t.type}-set`, field: t.type, cellDataType: t.type, filter: true },
+                    { colId: `${t.type}-simple`, field: t.type, cellDataType: t.type, filter: t.simpleFilter },
+                ].map((def): ColDef => {
+                    const colDef: ColDef = { ...def, cellRenderer: CountingRenderer };
+                    if (altFormatter) {
+                        colDef.valueFormatter = formatAlt;
+                    } else if (t.type === 'object') {
+                        colDef.valueFormatter = formatObject;
+                    }
+                    return colDef;
+                })
+            );
+        const api = gridsManager.createGrid(
+            'myGrid',
+            {
+                columnDefs: defs(false),
+                rowData: [
+                    { date: new Date(2024, 0, 1), dateString: '2024-01-01', object: { n: 1 }, boolean: true },
+                    { date: new Date(2024, 1, 2), dateString: '2024-02-02', object: { n: 2 }, boolean: false },
+                ],
+            },
+            { modules: [SetFilterModule, DateFilterModule, TextFilterModule] }
+        );
+        const readCells = () => {
+            const cells = new Map<string, Element>();
+            for (const cell of getGridElement(api)!.querySelectorAll('.ag-row[row-index] .ag-cell[col-id]')) {
+                const rowIndex = cell.closest('.ag-row')!.getAttribute('row-index');
+                cells.set(`${rowIndex}:${cell.getAttribute('col-id')}`, cell);
+            }
+            return cells;
+        };
+        // the cell renderers are made in frame tasks after the cells: every one made before anything is counted
+        const rendererCount = () => [...redraws.values()].reduce((sum, count) => sum + count, 0);
+        await waitFor(() =>
+            expect({ cells: readCells().size, renderers: rendererCount() }).toEqual({
+                cells: colIds.length * 2,
+                renderers: colIds.length * 2,
+            })
+        );
+
+        /** Runs `update` and reports, per column, the redraws it made and the cells it replaced. */
+        const redrawsOf = async (update: () => void) => {
+            const cellsBefore = readCells();
+            const redrawsBefore = new Map(redraws);
+            update();
+            await asyncSetTimeout(0);
+            await asyncSetTimeout(0);
+            const cellsAfter = readCells();
+            const redrawn = new Map<string, number>();
+            for (const colId of colIds) {
+                redrawn.set(colId, (redraws.get(colId) ?? 0) - (redrawsBefore.get(colId) ?? 0));
+            }
+            const replaced = [...cellsAfter.keys()].filter((key) => cellsAfter.get(key) !== cellsBefore.get(key));
+            return { redrawn, replaced, cells: cellsAfter.size };
+        };
+        const everyColumn = (redrawsEach: number) => new Map(colIds.map((colId) => [colId, redrawsEach]));
+
+        expect(await redrawsOf(() => api.setGridOption('columnDefs', defs(false)))).toEqual({
+            redrawn: everyColumn(0),
+            replaced: [],
+            cells: colIds.length * 2,
+        });
+
+        // the filters of the columns exist now, as when a user has opened them
+        const filterColIds = colIds.filter((colId) => !colId.endsWith('-none'));
+        const filters = await Promise.all(filterColIds.map((colId) => api.getColumnFilterInstance(colId)));
+        expect(filters.map((filter) => filter !== null)).toEqual(filterColIds.map(() => true));
+        expect(await redrawsOf(() => api.setGridOption('columnDefs', defs(false)))).toEqual({
+            redrawn: everyColumn(0),
+            replaced: [],
+            cells: colIds.length * 2,
+        });
+
+        // positive control: the same observer sees a real change of each column, once per cell
+        const control = await redrawsOf(() => api.setGridOption('columnDefs', defs(true)));
+        expect(control.redrawn).toEqual(everyColumn(2));
+    });
+
+    test('a sorted group column keeps its cells when another column is resized, and a new valueFormatter redraws them', async () => {
+        const redraws = new Map<string, number>();
+        const countRedraw = (params: ICellRendererParams) => {
+            const rowId = params.node.id!;
+            redraws.set(rowId, (redraws.get(rowId) ?? 0) + 1);
+        };
+        class CountingRenderer {
+            private readonly gui = document.createElement('span');
+            public init(params: ICellRendererParams) {
+                countRedraw(params);
+            }
+            public getGui() {
+                return this.gui;
+            }
+            public refresh(params: ICellRendererParams) {
+                countRedraw(params);
+                return true;
+            }
+        }
+        const formatObject = (params: { value: unknown }) => JSON.stringify(params.value);
+        const formatAlt = (params: { value: unknown }) => `alt:${JSON.stringify(params.value)}`;
+        const autoGroupColumnDef = (valueFormatter: string | ValueFormatterFunc | undefined): ColDef => ({
+            field: 'o',
+            valueFormatter,
+            cellRendererParams: { innerRenderer: CountingRenderer },
+        });
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: [{ field: 'country', rowGroup: true, hide: true }, { field: 'w' }],
+            autoGroupColumnDef: autoGroupColumnDef(formatObject),
+            groupDefaultExpanded: -1,
+            rowData: [
+                { country: 'B', o: { n: 1 }, w: 1 },
+                { country: 'A', o: { n: 2 }, w: 2 },
+            ],
+        });
+        api.applyColumnState({ state: [{ colId: 'ag-Grid-AutoColumn', sort: 'asc' }] });
+        const readCells = () => [
+            ...getGridElement(api)!.querySelectorAll('.ag-row[row-index] .ag-cell[col-id="ag-Grid-AutoColumn"]'),
+        ];
+        const rowIds: string[] = [];
+        api.forEachNode((node) => rowIds.push(node.id!));
+        await waitFor(() => expect(readCells()).toHaveLength(rowIds.length), { timeout: 1000 });
+        await asyncSetTimeout(0);
+        expect(api.getColumnState().find((s) => s.colId === 'ag-Grid-AutoColumn')?.sort).toBe('asc');
+        expect([...redraws.keys()].sort()).toEqual([...rowIds].sort());
+
+        const redrawsOf = async (update: () => void) => {
+            const cellsBefore = readCells();
+            const redrawsBefore = new Map(redraws);
+            update();
+            await asyncSetTimeout(0);
+            await asyncSetTimeout(0);
+            const cellsAfter = readCells();
+            const delta = new Map<string, number>();
+            for (const rowId of rowIds) {
+                delta.set(rowId, (redraws.get(rowId) ?? 0) - (redrawsBefore.get(rowId) ?? 0));
+            }
+            return { delta, kept: cellsAfter.map((cell, i) => cell === cellsBefore[i]) };
+        };
+        const everyRow = (redrawsEach: number) => new Map(rowIds.map((rowId) => [rowId, redrawsEach]));
+
+        const resized = await redrawsOf(() => api.applyColumnState({ state: [{ colId: 'w', width: 150 }] }));
+        expect(api.getColumnState().find((s) => s.colId === 'w')?.width).toBe(150);
+        expect(resized).toEqual({ delta: everyRow(0), kept: rowIds.map(() => true) });
+
+        // positive control: the same observer sees a new valueFormatter of the group column
+        const redefined = await redrawsOf(() => api.setGridOption('autoGroupColumnDef', autoGroupColumnDef(formatAlt)));
+        expect(redefined.delta).toEqual(everyRow(1));
+    });
 });
 
 describe('the width events of a column resized from an aligned grid', () => {
@@ -2257,11 +2471,7 @@ describe('the width events of a column resized from an aligned grid', () => {
 
         const heard: string[] = [];
         const anyEvents: AnyEventApi = api2;
-        const widthEvents: AgEventType[] = [
-            'columnContainerWidthChanged',
-            'displayedColumnsWidthChanged',
-            'columnResized',
-        ];
+        const widthEvents: AgEventType[] = ['displayedColumnsWidthChanged', 'columnResized'];
         for (const type of widthEvents) {
             anyEvents.addEventListener(type, () => heard.push(type));
         }
@@ -2280,8 +2490,8 @@ describe('the width events of a column resized from an aligned grid', () => {
         expect(api2.getColumn('a')!.getActualWidth()).toBe(170);
 
         expect(fromOtherGrid).toEqual(fromOwnGrid);
-        // the three width events and the column's own come before columnResized, each once
-        expect(fromOtherGrid).toHaveLength(4);
-        expect(fromOtherGrid[3]).toBe('columnResized');
+        // the displayed-width event and the column's own come before columnResized, each once
+        expect(fromOtherGrid).toHaveLength(3);
+        expect(fromOtherGrid[2]).toBe('columnResized');
     });
 });

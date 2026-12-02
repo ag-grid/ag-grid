@@ -109,16 +109,13 @@ export class RowNodeSorter extends BeanStub implements NamedBean {
     }
 
     private getGroupDataValue(node: RowNode, column: AgColumn): any {
-        // because they're group rows, no display cols exist, so groupData never populated.
-        // instead delegate to getting value from leaf child.
-        // Formulas are currently not supported on row-group columns, so no formula resolution is needed here.
-        if (_isGroupUseEntireRow(this.gos, this.pivotActive)) {
-            const leafChild = this.firstLeaf(node);
-            return leafChild && this.valueSvc.getValueFromData(column, leafChild);
-        }
-
         const displayCol = column.showRowGroupCol;
-        return displayCol ? node.groupData?.[displayCol.colId] : undefined;
+        if (displayCol && !_isGroupUseEntireRow(this.gos, this.pivotActive)) {
+            return node.groupData?.[displayCol.colId];
+        }
+        // no column shows the group, so no groupData holds its value: its first leaf's (no formulas on row group cols)
+        const leafChild = this.firstLeaf(node);
+        return leafChild && this.valueSvc.getValueFromData(column, leafChild);
     }
 }
 

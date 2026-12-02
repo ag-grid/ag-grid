@@ -1,6 +1,8 @@
 import { act, cleanup, render, waitFor } from '@testing-library/react';
+import { _doOnce } from 'ag-stack';
 import { ALL_SEVERITIES } from 'ag-test-utils';
 import React from 'react';
+import type { MockInstance } from 'vitest';
 
 import type {
     ColDef,
@@ -22,6 +24,14 @@ import {
 import { AggregationModule, PivotModule, RowGroupingModule } from 'ag-grid-enterprise';
 import type { CustomFilterProps, CustomFloatingFilterProps } from 'ag-grid-react';
 import { AgGridReact } from 'ag-grid-react';
+
+/** Asserts AG Grid logged warning `#id`, its message containing `phrase`, to the silenced `console.warn`. */
+const expectWarned = (warnSpy: MockInstance, id: number, phrase: string): void =>
+    expect(warnSpy).toHaveBeenCalledWith(
+        `AG Grid: warning #${id}`,
+        expect.stringContaining(phrase),
+        expect.any(String)
+    );
 
 interface Person {
     athlete: string;
@@ -57,11 +67,18 @@ const withComponent = (floatingFilterComponent?: unknown): ColDef<Person>[] => [
 describe('Floating Filters (React)', () => {
     beforeEach(() => {
         enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [348] });
+        // No TestGridsManager resets the once-only warnings here, so each test starts as a fresh page would.
+        _doOnce._set.clear();
     });
-    afterEach(() => cleanup());
+    afterEach(() => {
+        cleanup();
+        vi.restoreAllMocks();
+    });
 
+    /** Renders the grid; with the deprecated `enableFilterHandlers: false`, asserts the #348 creating it logs. */
     const renderGrid = (enableFilterHandlers: boolean, columnDefs: ColDef<Person>[]) => {
         const grid: { api?: GridApi<Person> } = {};
+        const warnSpy = enableFilterHandlers ? undefined : vi.spyOn(console, 'warn').mockImplementation(() => {});
         const container = render(
             <React.StrictMode>
                 <AgGridReact<Person>
@@ -73,6 +90,10 @@ describe('Floating Filters (React)', () => {
                 />
             </React.StrictMode>
         ).container;
+        if (warnSpy) {
+            expectWarned(warnSpy, 348, '`enableFilterHandlers: false` is deprecated');
+            warnSpy.mockRestore();
+        }
         const modelInput = () =>
             container.querySelector<HTMLInputElement>('.ag-floating-filter[col-id="athlete"] .model-floating-filter');
         return { grid, container, modelInput };
@@ -247,6 +268,7 @@ describe('Floating Filters (React)', () => {
             return <div className="capturing-filter" />;
         };
         enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [343, 348] });
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
         let api: GridApi<Person> | undefined;
         render(
             <AgGridReact<Person>
@@ -264,5 +286,6 @@ describe('Floating Filters (React)', () => {
 
         expect(captured!.api).toBeDefined();
         expect('rowModel' in captured!).toBe(false);
+        expectWarned(warnSpy, 343, 'A custom filter component is used without `enableFilterHandlers` set');
     });
 });

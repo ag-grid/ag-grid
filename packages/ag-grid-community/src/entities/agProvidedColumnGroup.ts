@@ -1,5 +1,5 @@
 import type { AgEvent, IAgEventEmitter, IEventListener } from 'ag-stack';
-import { LocalEventService } from 'ag-stack';
+import { LocalEventService, _areEqual } from 'ag-stack';
 
 import type { QueuedEventOwner } from '../columns/columnModel';
 import { BeanStub } from '../context/beanStub';
@@ -25,12 +25,18 @@ export class AgProvidedColumnGroup
 
     public originalParent: AgProvidedColumnGroup | null;
 
-    public children: (AgColumn | AgProvidedColumnGroup)[];
+    /** Written by {@link setChildren} only. */
+    public readonly children: (AgColumn | AgProvidedColumnGroup)[];
+    /** Counts the changes to the leaves under the group, which a kept header compares to follow them. */
+    public leavesVersion = 0;
     public expandable = false;
 
     public expanded: boolean = false;
 
-    /** Most recent build token that claimed this group — detects "already used in this refresh". */
+    /** The definition the user gave, before `defaultColGroupDef`; the next build matches the group by it. */
+    public userProvidedColGroupDef: ColGroupDef | null = null;
+
+    /** Most recent build token that claimed this group — detects "already used in this refresh"; negated: reserved. */
     public buildToken: number = 0;
 
     /** Packed `AgColumnGroup` display instances by dense per-refresh `partId` (`displayInstances[0]` is primary), lazily allocated and pruned by `columnGroupService`. */
@@ -113,6 +119,18 @@ export class AgProvidedColumnGroup
 
     public getColGroupDef(): ColGroupDef | null {
         return this.colGroupDef;
+    }
+
+    /** A change to a kept group's children changes the leaves of the group and of every group above it. */
+    public setChildren(children: (AgColumn | AgProvidedColumnGroup)[]): void {
+        const old = this.children;
+        (this as { children: (AgColumn | AgProvidedColumnGroup)[] }).children = children;
+        if (old !== undefined && !_areEqual(old, children)) {
+            ++this.leavesVersion;
+            for (let group = this.originalParent; group; group = group.originalParent) {
+                ++group.leavesVersion;
+            }
+        }
     }
 
     public getLeafColumns(): AgColumn[] {

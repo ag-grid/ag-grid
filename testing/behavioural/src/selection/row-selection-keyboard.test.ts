@@ -223,6 +223,19 @@ describe('Row Selection with Keyboard', () => {
             assertSelectedRowsByIndex([], api);
         });
 
+        test('SPACE pressed on a cell, then released there after focus has left and come back, selects nothing', () => {
+            const [api, actions] = createGrid({ columnDefs, rowData, rowSelection: { mode: 'multiRow' } });
+            api.setFocusedCell(1, 'sport');
+            const cell = actions.getCellByPosition(1, 'sport')!;
+
+            holdSpaceKey(cell);
+            api.setFocusedCell(2, 'sport');
+            api.setFocusedCell(1, 'sport');
+            releaseSpaceKey(cell);
+
+            assertSelectedRowsByIndex([], api);
+        });
+
         test('SHIFT held when SPACE is pressed selects the range, even when SHIFT is released first', () => {
             const [api, actions] = createGrid({ columnDefs, rowData, rowSelection: { mode: 'multiRow' } });
             pressSpaceKey(actions.getCellByPosition(2, 'sport')!);

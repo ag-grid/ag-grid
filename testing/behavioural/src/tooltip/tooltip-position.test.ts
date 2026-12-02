@@ -185,7 +185,7 @@ describe('Tooltip positioning callbacks', () => {
         }
     });
 
-    test('an empty nested picker tooltip does not replace the Advanced Filter add hint', async () => {
+    test('Advanced Filter Add and its nested picker have no action hint', async () => {
         installFilterLayoutMock();
         const api = await gridMgr.createGridAndWait('tooltip-builder-add', {
             columnDefs: [{ field: 'value', filter: true }],
@@ -204,10 +204,11 @@ describe('Tooltip positioning callbacks', () => {
         const button = condition.querySelector<HTMLElement>('[data-ref="eAddButton"]')!;
         const picker = button.querySelector<HTMLElement>('.ag-picker-field')!;
         expect(picker).not.toBeNull();
+        vi.useFakeTimers();
         button.dispatchEvent(new MouseEvent('mouseenter', { clientX: 30, clientY: 80 }));
         picker.dispatchEvent(new MouseEvent('mouseenter', { clientX: 31, clientY: 80 }));
-        await waitForTooltips(1);
-        expect(getVisibleTooltips()[0]).toHaveTextContent('Add Filter or Group');
+        await vi.advanceTimersByTimeAsync(300);
+        expect(getVisibleTooltips()).toHaveLength(0);
     });
 
     test('passes the validation message as the value for the filter Apply-button tooltip', async () => {

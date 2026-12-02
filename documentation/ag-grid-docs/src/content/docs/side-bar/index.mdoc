@@ -200,7 +200,7 @@ If you are using the long form (providing a `SideBarDef` object) then it is poss
 
 ### Tab Tooltips
 
-With `TooltipModule` registered, the Columns tab defaults to "Configure columns" and both Filters panels default to "Configure filters". These defaults apply to shortcuts and explicit definitions using the provided tool panel components.
+Side Bar tabs have no default tooltip. Register `TooltipModule`, set `enableControlTooltips: true` and configure `tooltipKey` or `tooltipDefault` on the tool panel definition to enable one.
 
 By default, tooltips appear beside the tab towards the grid: to its left when the Side Bar is visually on the right, and to its right when visually on the left, including in RTL layouts. This leaves adjacent tabs available when moving between them. Use `tooltipPosition` to override this placement.
 
@@ -208,6 +208,7 @@ Set `ToolPanelDef.tooltipKey` to a localisation key and `tooltipDefault` to its 
 
 ```{% frameworkTransform=true %}
 const gridOptions = {
+    enableControlTooltips: true,
     sideBar: {
         toolPanels: [{
             id: 'columns',
@@ -222,7 +223,7 @@ const gridOptions = {
 };
 ```
 
-See [Built-in Control Tooltips](./tooltips-built-in/) for suppression and custom rendering.
+See [Built-in Control Tooltips](./tooltips-built-in/) for enabling control hints and custom rendering.
 
 ### Tool Panel Parent
 

@@ -102,7 +102,7 @@ const borderValueToCss = (value: BorderValue, param: string): string => {
         return borderValueToCss({}, param);
     }
     if (value === false) {
-        return param === 'columnBorder' ? borderValueToCss({ color: 'transparent' }, param) : 'none';
+        return 'none';
     }
     if (typeof value === 'object' && value && 'ref' in value) {
         return paramToVariableExpression(value.ref);

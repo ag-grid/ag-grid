@@ -1,3 +1,4 @@
+import type { BaseCoreProperties } from '../interfaces/baseCoreProperties';
 import type { IPopupService } from '../interfaces/iPopupService';
 import type { Rect } from './popupPositionUtils';
 import { toRelativeRect } from './popupPositionUtils';
@@ -8,7 +9,7 @@ export interface TooltipPopupPositionParams {
     ePopup: HTMLElement;
     pointer?: MouseEvent | Touch;
     position: TooltipPosition;
-    gap: number;
+    offset: BaseCoreProperties['tooltipOffset'];
     enableRtl: boolean;
     getSourceRect: () => Rect;
     postProcessCallback: (position: TooltipPosition) => void;
@@ -18,7 +19,7 @@ export function positionPopupForTooltip<T>(
     popupSvc: IPopupService<T>,
     params: TooltipPopupPositionParams
 ): { width: number; height: number } {
-    const { ePopup, position, gap, enableRtl } = params;
+    const { ePopup, position, enableRtl } = params;
     const { reference, boundsSize, offset } = getTooltipGeometry(popupSvc.getPopupParent(), params);
     const metrics = measureTooltip(ePopup, position, boundsSize.width);
     let candidateMetrics = metrics;
@@ -33,7 +34,7 @@ export function positionPopupForTooltip<T>(
           };
     const result = findTooltipPosition(reference, size, boundsSize, {
         position,
-        gap,
+        offset: params.offset,
         enableRtl,
         arrowPadding: metrics.arrowPadding,
     });

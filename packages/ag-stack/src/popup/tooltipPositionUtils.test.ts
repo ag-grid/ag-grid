@@ -6,27 +6,63 @@ describe('tooltip placement', () => {
     const reference = { top: 200, left: 200, right: 300, bottom: 280 };
     const size = { width: 80, height: 40 };
     const bounds = { width: 600, height: 600 };
-    const options = { gap: 6, enableRtl: false, arrowPadding: 8 };
+    const options = { offset: 6, enableRtl: false, arrowPadding: 8 };
 
     test.each<[TooltipPosition, number, number]>([
         ['top', 210, 154],
-        ['top-start', 200, 154],
-        ['top-end', 220, 154],
+        ['top-start', 206, 154],
+        ['top-end', 214, 154],
         ['bottom', 210, 286],
-        ['bottom-start', 200, 286],
-        ['bottom-end', 220, 286],
+        ['bottom-start', 206, 286],
+        ['bottom-end', 214, 286],
         ['left', 114, 220],
-        ['left-start', 114, 200],
-        ['left-end', 114, 240],
+        ['left-start', 114, 206],
+        ['left-end', 114, 234],
         ['right', 306, 220],
-        ['right-start', 306, 200],
-        ['right-end', 306, 240],
+        ['right-start', 306, 206],
+        ['right-end', 306, 234],
     ])('aligns %s', (position, x, y) => {
         expect(findTooltipPosition(reference, size, bounds, { ...options, position })).toMatchObject({
             x,
             y,
             position,
         });
+    });
+
+    test.each<[TooltipPosition, number, number]>([
+        ['top-start', 213, 153],
+        ['top', 210, 153],
+        ['bottom-end', 207, 287],
+        ['left-start', 107, 207],
+        ['right', 313, 220],
+        ['right-end', 313, 233],
+    ])('uses separate offsets for %s', (position, x, y) => {
+        expect(
+            findTooltipPosition(reference, size, bounds, {
+                ...options,
+                position,
+                offset: { vertical: 7, horizontal: 13 },
+            })
+        ).toMatchObject({ x, y, position });
+    });
+
+    test('zero removes both offsets and an unset offset uses six pixels on both axes', () => {
+        expect(
+            findTooltipPosition(reference, size, bounds, { ...options, position: 'top-start', offset: 0 })
+        ).toMatchObject({ x: 200, y: 160, arrowOffset: 15 });
+        expect(
+            findTooltipPosition(reference, size, bounds, { ...options, position: 'top-start', offset: undefined })
+        ).toEqual(findTooltipPosition(reference, size, bounds, { ...options, position: 'top-start' }));
+    });
+
+    test('clamps an inset at the viewport edge while keeping the arrow aimed at the target', () => {
+        expect(
+            findTooltipPosition({ top: 200, bottom: 280, left: 520, right: 600 }, size, bounds, {
+                ...options,
+                position: 'top-start',
+                offset: { vertical: 7, horizontal: 13 },
+            })
+        ).toEqual({ x: 520, y: 153, position: 'top-start', arrowOffset: 28 });
     });
 
     test.each<[TooltipPosition, TooltipPosition, typeof reference]>([
@@ -42,7 +78,7 @@ describe('tooltip placement', () => {
         const pointer = { top: 590, bottom: 590, left: 250, right: 250 };
         expect(findTooltipPosition(pointer, size, bounds, { ...options, position: 'bottom-start' })).toMatchObject({
             position: 'top-start',
-            x: 250,
+            x: 256,
             y: 544,
         });
     });
@@ -53,7 +89,7 @@ describe('tooltip placement', () => {
             position: 'top-end',
             x: 0,
             y: 154,
-            arrowOffset: 38,
+            arrowOffset: 29,
         });
     });
 
@@ -85,8 +121,8 @@ describe('tooltip placement', () => {
         );
         expect(result).toMatchObject(
             height === 20
-                ? { position: 'bottom-end', x: 30, y: 46, arrowOffset: 108 }
-                : { position: 'top-end', x: 70, y: 0, arrowOffset: 68 }
+                ? { position: 'bottom-end', x: 24, y: 46, arrowOffset: 105 }
+                : { position: 'top-end', x: 64, y: 0, arrowOffset: 65 }
         );
         expect(measure).toHaveBeenCalledTimes(2);
     });
@@ -110,18 +146,18 @@ describe('tooltip placement', () => {
         expect(
             findTooltipPosition(reference, size, bounds, { ...options, position: 'top-start', enableRtl: true })
         ).toEqual({
-            x: 220,
+            x: 214,
             y: 154,
             position: 'top-start',
-            arrowOffset: 68,
+            arrowOffset: 65,
         });
         expect(
             findTooltipPosition(reference, size, bounds, { ...options, position: 'left-start', enableRtl: true })
         ).toEqual({
             x: 114,
-            y: 200,
+            y: 206,
             position: 'left-start',
-            arrowOffset: 12,
+            arrowOffset: 15,
         });
     });
 

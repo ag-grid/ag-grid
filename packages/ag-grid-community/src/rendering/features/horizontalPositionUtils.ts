@@ -1,7 +1,10 @@
 import type { VisibleColsService } from '../../columns/visibleColsService';
 import type { ColumnLane } from '../../entities/agColumn';
 
-/** Where a column's `left` lands in print layout, which draws every lane in one container. */
+/**
+ * Where a column's `left` lands in print layout, which draws every lane in one container.
+ * @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time.
+ */
 export function getPrintLayoutOffset(
     left: number | null,
     lane: ColumnLane,

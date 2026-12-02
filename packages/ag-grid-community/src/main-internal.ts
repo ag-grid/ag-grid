@@ -42,7 +42,8 @@ export {
     _dispatchGroupHeaderNameChangedEvent,
     dispatchColumnVisibleEvent,
 } from './columns/columnEventUtils';
-export { _buildColumnTree } from './columns/buildColumnTree';
+export { _buildColumnTree } from './columns/columnTree/columnTreeBuilder';
+export type { ColumnIdAllocator } from './columns/columnTree/matching/columnIdAllocator';
 export { _addColumnDefaultAndTypes, _createUserColumn } from './columns/colDefUtils';
 export { UserColumnService as _UserColumnService } from './columns/userColumns/userColumnService';
 export { _isCalculatedColumnsEnabled, _normaliseCalculatedExpression } from './columns/calculatedColumnUtils';
@@ -51,13 +52,15 @@ export { _setColGroupHeaderNameOverride } from './columns/columnGroups/columnGro
 export type { ColumnModel } from './columns/columnModel';
 export type { ColumnNameService } from './columns/columnNameService';
 export { _applyColumnState, _resetColumnState, _setColsVisible } from './columns/columnStateUtils';
+export { captureColumnStateChanges as _captureColumnStateChanges } from './columns/columnStateUtils';
+export { _isSameCol } from './columns/colsApplyPrevOrder';
 export { _getDrawnColSpan } from './columns/columnSpanUtils';
 export {
     _convertColumnEventSourceType,
     _destroyColumnTreeAll,
-    _destroyColumnTreeUnused,
     _getColumnStateFromColDef,
     _isHeaderNameChangeForGroup,
+    _toColumnId,
     isColumnGroupAutoCol,
     isColumnSelectionCol,
     isRowNumberCol,
@@ -308,6 +311,7 @@ export type { IClientSideRowModel } from './interfaces/iClientSideRowModel';
 export type { IClipboardService } from './interfaces/iClipboardService';
 export type {
     ColumnChangedEventType as _ColumnChangedEventType,
+    ColsStatePass,
     IColsService,
     IOrderedColsService,
     IPivotColsService,
@@ -331,8 +335,12 @@ export type { IGroupEditService as _IGroupEditService } from './interfaces/iGrou
 export type { IGroupFilterService } from './interfaces/iGroupFilterService';
 export type { IRowGroupingEditValueSvc as _IRowGroupingEditValueSvc } from './interfaces/iRowGroupingEditValueSvc';
 export type { IRowGroupPanelBuilder as _IRowGroupPanelBuilder } from './interfaces/iRowGroupPanelBuilder';
-export type { IGroupHierarchyColService } from './interfaces/iGroupHierarchyColService';
-export type { ColumnTreeBuild, ColumnTreeEdit } from './columns/buildColumnTree';
+export type {
+    IGroupHierarchyColService,
+    KeptHierarchyLevel,
+    KeptHierarchyLevels,
+} from './interfaces/iGroupHierarchyColService';
+export type { ColumnTreeBuild, ColumnTreeEdit, ColumnTreePadder } from './columns/columnTree/columnTreeBuilder';
 
 export type { IMenuFactory, ShowMenuAfterButtonClickOptions } from './interfaces/iMenuFactory';
 export type { IMultiFilterService } from './interfaces/iMultiFilterService';
@@ -347,7 +355,7 @@ export type { IPinnedSectionCompHost } from './interfaces/iPinnedSectionCompHost
 export type { IPinnedRowModel } from './interfaces/iPinnedRowModel';
 export type { IPivotColDefService } from './interfaces/iPivotColDefService';
 export type { IPivotResultColsService } from './interfaces/iPivotResultColsService';
-export type { IRangeService } from './interfaces/IRangeService';
+export type { IRangeSelectionExtension, IRangeService } from './interfaces/IRangeService';
 export type { IRowChildrenService } from './interfaces/iRowChildrenService';
 export type { IRowModel } from './interfaces/iRowModel';
 
@@ -398,6 +406,7 @@ export { _PUBLIC_EVENT_HANDLERS_MAP } from './publicEventHandlersMap';
 export type { CellCtrl, ICellComp } from './rendering/cell/cellCtrl';
 export type { CheckboxCellRenderer } from './rendering/cellRenderers/checkboxCellRenderer';
 export { PositionableFeature } from './rendering/features/positionableFeature';
+export { getPrintLayoutOffset as _getPrintLayoutOffset } from './rendering/features/horizontalPositionUtils';
 export {
     _getCellCtrlForEventTarget,
     _getRowCtrlForEventTarget,
@@ -405,7 +414,14 @@ export {
 } from './rendering/renderUtils';
 export type { RowAutoHeightService } from './rendering/row/rowAutoHeightService';
 export type { FullWidthTarget } from './rendering/row/iRowModeFeature';
-export type { IRowComp, PinnedCellGroupWidths, RowCtrl, RowGui } from './rendering/row/rowCtrl';
+export type {
+    IRowComp,
+    PinnedCellGroupWidths,
+    RowCtrl,
+    RowGui,
+    RowOverlay,
+    RowOverlays,
+} from './rendering/row/rowCtrl';
 export type { RowRenderer } from './rendering/rowRenderer';
 export { BaseSelectionService } from './selection/baseSelectionService';
 export type { RowRangeSelectionContext } from './selection/rowRangeSelectionContext';

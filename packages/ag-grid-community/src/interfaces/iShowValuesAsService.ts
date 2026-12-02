@@ -10,6 +10,7 @@ import type {
     ShowValuesAsType,
 } from '../entities/colDef-showValuesAs';
 import type { ColumnEventType } from '../events';
+import type { ColsStatePass } from './iColsService';
 import type { IRowNode } from './iRowNode';
 import type { MenuItemDef } from './menuItem';
 
@@ -36,12 +37,14 @@ export interface IShowValuesAsService {
         rawValue: any,
         notApplicable: boolean
     ): string | null;
-    /** Applies the `showValuesAs` column state (used by `applyColumnState`). */
+    /** Applies the `showValuesAs` column state (used by `applyColumnState`); `valuePass`: the value role's record of
+     *  the same pass, for a mode that makes the column a value column. */
     syncColState(
         column: AgColumn,
         stateItem: ColumnState | null,
         defaultState: ColumnStateParams | undefined,
-        source: ColumnEventType
+        source: ColumnEventType,
+        valuePass: ColsStatePass
     ): void;
     /** The active mode's localised label while it is applying (for the header indicator / screen-reader aria); `null` when none or dormant. */
     getActiveModeLabel(column: AgColumn): string | null;

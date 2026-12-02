@@ -89,6 +89,7 @@
     --ag-input-focus-border-color: var(--ag-material-primary-color);
 
     --ag-input-focus-box-shadow: 0 0 0 5px rgba(32, 33, 36, 0.122);
+    --ag-list-item-focus-shadow: 0 0 0 2px color-mix(in srgb, transparent, var(--ag-foreground-color) 16%);
     --ag-input-error-focus-box-shadow: 0 0 0 5px
         color-mix(in srgb, var(--ag-background-color), var(--ag-invalid-color) 0.5%);
 

@@ -11,6 +11,7 @@ import {
     setNativeInputValue,
     uninstallFilterLayoutMock,
 } from 'ag-test-utils';
+import type { MockInstance } from 'vitest';
 
 import type { GridApi, SuppressHeaderKeyboardEventParams } from 'ag-grid-community';
 import {
@@ -25,6 +26,14 @@ import {
     setupAgTestIds,
 } from 'ag-grid-community';
 import { SetFilterModule } from 'ag-grid-enterprise';
+
+/** Asserts AG Grid logged warning `#id`, its message containing `phrase`, to the silenced `console.warn`. */
+const expectWarned = (warnSpy: MockInstance, id: number, phrase: string): void =>
+    expect(warnSpy).toHaveBeenCalledWith(
+        `AG Grid: warning #${id}`,
+        expect.stringContaining(phrase),
+        expect.any(String)
+    );
 
 /**
  * Black-box coverage for editing/displaying floating filters (floatingFilter:true) across text,
@@ -531,8 +540,22 @@ describe('Floating filter editing', () => {
     });
 
     describe.each([false, true])('set (enableFilterHandlers: %s)', (enableFilterHandlers) => {
+        let warnSpy: MockInstance | undefined;
+
         beforeEach(() => {
             enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [348] });
+            // Every test here builds a grid with the deprecated `enableFilterHandlers: false`, so each warns #348.
+            warnSpy = enableFilterHandlers ? undefined : vi.spyOn(console, 'warn').mockImplementation(() => {});
+        });
+
+        afterEach(() => {
+            try {
+                if (warnSpy) {
+                    expectWarned(warnSpy, 348, '`enableFilterHandlers: false` is deprecated');
+                }
+            } finally {
+                warnSpy?.mockRestore();
+            }
         });
 
         test('read-only floating filter shows the selection summary and clears', async () => {

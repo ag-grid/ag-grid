@@ -2,6 +2,7 @@ import {
     AgPromise,
     _addOrRemoveAttribute,
     _areEqual,
+    _findFocusableElements,
     _isBrowserFirefox,
     _isComponent,
     _removeFromParent,
@@ -560,24 +561,22 @@ export abstract class SimpleFilter<
         super.afterGuiAttached(params);
 
         this.resetPlaceholder();
+        this.onGuiAttached({ ...params, suppressFocus: true });
 
         if (!params?.suppressFocus) {
-            let elementToFocus: HTMLElement | undefined;
-            if (!this.isReadOnly()) {
-                const firstInput = this.getInputs(0)[0];
-                if (firstInput instanceof AgAbstractInputField && this.isConditionBodyVisible(0)) {
-                    elementToFocus = firstInput.getInputElement();
-                } else {
-                    // focus the dropdown instead
-                    elementToFocus = this.eTypes[0]?.getFocusableElement();
-                }
-            }
-            // something needs focus otherwise keyboard navigation breaks, so focus the filter body if missing
-            (elementToFocus ?? this.getGui()).focus({ preventScroll: true });
+            this.focusFirstElement();
         }
 
-        this.onGuiAttached(params);
         this.refreshInputValidation(true);
+    }
+
+    protected focusFirstElement(): void {
+        const eGui = this.getGui();
+        const parent = eGui.parentElement;
+        const root = parent?.classList.contains('ag-filter-wrapper') ? parent : eGui;
+        const elementToFocus = this.isReadOnly() ? undefined : _findFocusableElements(root, null, true)[0];
+        _addOrRemoveAttribute(eGui, 'tabindex', elementToFocus ? null : '-1');
+        (elementToFocus ?? eGui).focus({ preventScroll: true });
     }
 
     protected onGuiAttached(_params?: IAfterGuiAttachedParams): void {

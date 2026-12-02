@@ -468,6 +468,14 @@ export class HeaderCellCtrl extends AbstractHeaderCellCtrl<IHeaderCellComp, AgCo
         }
     }
 
+    /** Called by the header row as a formula cell edit starts or stops. */
+    public setFormulaRefShown(shown: boolean): void {
+        const headerComp = this.comp?.getUserCompInstance();
+        if (isHeaderComp(headerComp)) {
+            headerComp.setFormulaRefShown(shown);
+        }
+    }
+
     private refreshEditHighlight(): void {
         this.comp.toggleCss(
             CSS_COLUMN_HEADER_EDIT_HIGHLIGHTED,

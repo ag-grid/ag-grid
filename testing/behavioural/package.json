@@ -1,6 +1,6 @@
 {
   "name": "ag-behavioural-testing",
-  "version": "36.3.0-beta.20261201.1142",
+  "version": "36.3.0-beta.20261202.1013",
   "private": true,
   "description": "Behavioural unit testing for ag-Grid",
   "dependencies": {
@@ -14,9 +14,9 @@
     "@testing-library/user-event": "^14.6.12",
     "@types/react": "^18.3.31",
     "@types/react-dom": "^18.3.7",
-    "ag-grid-community": "36.3.0-beta.20261201.1142",
-    "ag-grid-enterprise": "36.3.0-beta.20261201.1142",
-    "ag-grid-react": "36.3.0-beta.20261201.1142",
+    "ag-grid-community": "36.3.0-beta.20261202.1013",
+    "ag-grid-enterprise": "36.3.0-beta.20261202.1013",
+    "ag-grid-react": "36.3.0-beta.20261202.1013",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "xlsx": "^0.18.5"
@@ -30,7 +30,7 @@
     "test": "vitest run",
     "test:watch": "vitest watch"
   },
-  "author": "Sean Landsman <sean@thelandsmans.com>",
+  "author": "AG Grid <info@ag-grid.com>",
   "license": "MIT",
   "bugs": {
     "url": "https://github.com/ag-grid/ag-grid/issues"

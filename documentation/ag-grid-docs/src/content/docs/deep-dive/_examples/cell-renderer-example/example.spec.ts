@@ -15,7 +15,7 @@ test.agExample(import.meta, () => {
         await ensureGridReady(page);
         await waitForGridContent(page);
 
-        await agIdFor.paginationSummaryPanelButton('next page').click();
+        await agIdFor.paginationSummaryPanelButton('go to next page').click();
         await expect(agIdFor.paginationPanelFirstRowOnPage('101')).toBeVisible();
 
         // Row 100 (first record on page 2) also renders a company logo image.

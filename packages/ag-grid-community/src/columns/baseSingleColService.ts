@@ -29,10 +29,15 @@ export abstract class BaseSingleColService extends BeanStub {
     /** Generate or destroy the column based on current options. */
     public refreshCols(): AgColumn | null {
         const want = this.isEnabled();
-        const existing = this.column;
+        let existing = this.column;
+        // a restored calculated column keeps its id, which this one held
+        if (existing !== null && this.beans.colModel.isDefinedColId(existing.colId)) {
+            this.destroyColumn(); // created again, taking a suffix as a column created after the calculated one would
+            existing = null;
+        }
         if (want && !existing) {
             const colDef = this.createColDef();
-            const colId = colDef.colId!;
+            const colId = this.beans.colModel.getServiceColId(colDef.colId!, null);
             this.gos.validateColDef(colDef, colId, true);
             const col = new AgColumn(colDef, null, colId, false, this.colKind);
             this.beans.context.createBean(col);
@@ -68,8 +73,10 @@ export abstract class BaseSingleColService extends BeanStub {
                 state.flex = null;
             }
             const width = state.width;
-            if (((stateFlex === undefined ? col.flex : stateFlex) ?? 0) > 0) {
-                // a flexing column takes no colDef width, as `AgColumn.reapplyColDef`
+            const statePinned = state.pinned;
+            const pinned = statePinned === undefined ? col.pinned : statePinned;
+            if (!pinned && ((stateFlex === undefined ? col.flex : stateFlex) ?? 0) > 0) {
+                // a flexing column takes no colDef width, as `AgColumn.reapplyColDef`; a pinned one never flexes
                 state.width = undefined;
             } else if (width == null || this.keepsColDefWidth(col, width, prevWidth)) {
                 state.width = Math.max(col.actualWidth, col.minWidth);
