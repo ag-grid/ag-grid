@@ -296,6 +296,18 @@ describe('Sorting missing values and NaN', () => {
             expect(groupKeys()).toEqual(['Spain', 'Chile', 'Austria']);
         });
 
+        test('changing sortMissingValues at runtime sorts again', () => {
+            const api = createGrid('runtime', { columnDefs: valueColumn(), rowData: valuesRowData() });
+            api.applyColumnState({ state: [{ colId: 'value', sort: 'asc' }] });
+            expect(displayedLabels(api)).toEqual(['undefined', 'null', '-2', '0', '5', '7', 'NaN']);
+
+            api.setGridOption('columnDefs', valueColumn('last', { sort: 'asc' }));
+            expect(displayedLabels(api)).toEqual(['-2', '0', '5', '7', 'NaN', 'undefined', 'null']);
+
+            api.setGridOption('columnDefs', valueColumn('inOrder', { sort: 'asc' }));
+            expect(displayedLabels(api)).toEqual(['undefined', 'null', '-2', '0', '5', '7', 'NaN']);
+        });
+
         test('exports rows in the sorted order', () => {
             const api = createGrid('export', { columnDefs: valueColumn('last'), rowData: [2, null, 1].map(row) });
 
@@ -480,6 +492,34 @@ describe('Sorting missing values with the Server-Side Row Model client-side sort
         const ids: string[] = [];
         api.forEachNode((node) => ids.push(node.id!));
         expect(ids).toEqual(['0', '4', '2', '1', '3']);
+        expect(getRowsSpy).not.toHaveBeenCalled();
+    });
+
+    test('changing sortMissingValues at runtime sorts the loaded rows again', async () => {
+        const rows = [3, null, 1, undefined, 2].map((value, i) => ({ id: String(i), value }));
+        const getRowsSpy = vi.fn((params: IServerSideGetRowsParams) =>
+            params.success({ rowData: rows, rowCount: rows.length })
+        );
+        const api = gridMgr.createGrid('ssrm-runtime', {
+            columnDefs: [{ field: 'value', sort: 'desc' }],
+            rowModelType: 'serverSide',
+            serverSideEnableClientSideSort: true,
+            getRowId: (params) => params.data.id,
+            serverSideDatasource: { getRows: getRowsSpy },
+        });
+        await waitForNoLoadingRows(api);
+        const ids = () => {
+            const result: string[] = [];
+            api.forEachNode((node) => result.push(node.id!));
+            return result;
+        };
+        expect(ids()).toEqual(['0', '4', '2', '1', '3']);
+        getRowsSpy.mockClear();
+
+        api.setGridOption('columnDefs', [{ field: 'value', sort: 'desc', sortMissingValues: 'first' }]);
+        await waitForNoLoadingRows(api);
+
+        expect(ids()).toEqual(['1', '3', '0', '4', '2']);
         expect(getRowsSpy).not.toHaveBeenCalled();
     });
 });

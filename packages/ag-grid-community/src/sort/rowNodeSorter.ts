@@ -63,8 +63,14 @@ export class RowNodeSorter extends BeanStub implements NamedBean {
             let valueA = this.getValue(nodeA, column, coupledToGroup);
             let valueB = this.getValue(nodeB, column, coupledToGroup);
 
+            const comparator = sortOption.colComparator ?? (nodeA.group ? undefined : sortOption.leafComparator);
             const missingValues = sortOption.missingValues;
             if (missingValues) {
+                if (!comparator) {
+                    // unwrapped once here, so neither the check below nor the default comparator unwraps again
+                    valueA = unwrapAggResult(valueA);
+                    valueB = unwrapAggResult(valueB);
+                }
                 // Placed the same way in both directions, so not reversed for descending.
                 const missingResult = compareMissingValues(valueA, valueB, missingValues);
                 if (missingResult !== undefined) {
@@ -75,7 +81,6 @@ export class RowNodeSorter extends BeanStub implements NamedBean {
                 }
             }
 
-            const comparator = sortOption.colComparator ?? (nodeA.group ? undefined : sortOption.leafComparator);
             let result: number;
             if (comparator) {
                 result = comparator(valueA, valueB, nodeA, nodeB, descending);
@@ -102,7 +107,7 @@ export class RowNodeSorter extends BeanStub implements NamedBean {
         return 0;
     }
 
-    /** Formula error values (e.g. `#REF!`) sort like `NaN`: equal to each other, and after all other values. */
+    /** Formula error values (e.g. `#REF!`) sort like `NaN`: equal to each other, after all other values ascending. */
     private formulaErrorToNaN(column: AgColumn, node: RowNode, value: any): any {
         return this.formula?.isFormulaErrorValue(column, node, value) ? Number.NaN : value;
     }
@@ -161,9 +166,12 @@ const defaultGetLeaf = (row: RowNode): RowNode | undefined => {
     }
 };
 
+/** The number value of an aggregation result (e.g. `avg`), as the default comparator compares it; other values as they are. */
+const unwrapAggResult = (value: any): any =>
+    typeof value === 'object' && value !== null && typeof value.toNumber === 'function' ? value.toNumber() : value;
+
 /** `null`, `undefined`, or an aggregation result (e.g. an empty `avg`) whose number value is missing. */
-const isMissingValue = (value: any): boolean =>
-    value == null || (typeof value === 'object' && typeof value.toNumber === 'function' && value.toNumber() == null);
+const isMissingValue = (value: any): boolean => unwrapAggResult(value) == null;
 
 /**
  * Places missing values first (`missingValues` is `-1`) or last (`1`), whatever the sort direction. Missing values

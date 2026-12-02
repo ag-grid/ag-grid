@@ -680,7 +680,7 @@ export class DataTypeService extends BeanStub implements NamedBean {
         }
         const formula = this.beans.formula;
         // as with the default comparator, `NaN` and formula errors are equal to each other and sort
-        // after all other values
+        // after all other values ascending, before them descending
         const isError = (column: AgColumn, value: any, node: IRowNode | undefined) =>
             Number.isNaN(value) || !!formula?.isFormulaErrorValue(column, node ?? null, value);
         const comparator: SortComparatorFn = (a, b, nodeA, nodeB) => {
@@ -998,8 +998,9 @@ function bigintComparator(valueA: any, valueB: any): number {
     }
     const bigA = _parseBigIntOrNull(valueA);
     const bigB = _parseBigIntOrNull(valueB);
-    // unparsable values (such as `NaN` or formula errors) become `NaN`, which the default comparator sorts last
-    return _defaultComparator(bigA ?? NaN, bigB ?? NaN);
+    // unparsable values (such as `NaN` or formula errors) become `NaN`, which the default comparator sorts after
+    // all other values ascending, before them descending
+    return _defaultComparator(bigA ?? Number.NaN, bigB ?? Number.NaN);
 }
 
 function bigintAbsoluteComparator(valueA: any, valueB: any): number {
@@ -1011,8 +1012,9 @@ function bigintAbsoluteComparator(valueA: any, valueB: any): number {
     }
     const bigA = toAbsoluteBigInt(valueA);
     const bigB = toAbsoluteBigInt(valueB);
-    // unparsable values (such as `NaN` or formula errors) become `NaN`, which the default comparator sorts last
-    return _defaultComparator(bigA ?? NaN, bigB ?? NaN);
+    // unparsable values (such as `NaN` or formula errors) become `NaN`, which the default comparator sorts after
+    // all other values ascending, before them descending
+    return _defaultComparator(bigA ?? Number.NaN, bigB ?? Number.NaN);
 }
 
 function toAbsoluteBigInt(value: any): bigint | null {
