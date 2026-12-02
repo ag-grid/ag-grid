@@ -8,6 +8,22 @@ import type { SortType } from '../interfaces/iSort';
 import type { SortOption } from '../interfaces/iSortOption';
 import { _getColumnStringComparator } from './accentedSort';
 
+/** The grid's own data type comparators (`bigint`, `object`), which, unlike a user `comparator`, keep `sortMissingValues`. */
+const builtInComparators = new WeakSet<SortComparatorFn>();
+
+/**
+ * Marks a comparator the grid sets from a cell data type, so `sortMissingValues` still applies with it.
+ * @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time.
+ */
+export const _markBuiltInSortComparator = (comparator: SortComparatorFn): SortComparatorFn => {
+    builtInComparators.add(comparator);
+    return comparator;
+};
+
+/** `sortMissingValues` has no effect when a user `comparator` orders the rows. */
+const missingValuesFor = (missingValues: number, comparator: SortComparatorFn | undefined): number =>
+    comparator && !builtInComparators.has(comparator) ? 0 : missingValues;
+
 /**
  * Pick the comparator for the sort type: a bare function applies to all types; a dict selects by type.
  * @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time.
@@ -60,7 +76,12 @@ export const _resolveSortOptions = (options: SortOption[], colModel: ColumnModel
         sortOption.leafComparator = leafComparator;
         sortOption.descending = sortOption.sort === 'desc';
         sortOption.absolute = type === 'absolute';
-        sortOption.missingValues = sortMissingValues === 'first' ? -1 : sortMissingValues === 'last' ? 1 : 0;
+        const missingValues = missingValuesFor(
+            sortMissingValues === 'first' ? -1 : sortMissingValues === 'last' ? 1 : 0,
+            colComparator
+        );
+        sortOption.missingValues = missingValues;
+        sortOption.leafMissingValues = missingValuesFor(missingValues, leafComparator);
         sortOption.formulaErrors = column.allowFormula || column.isCalculatedCol;
         sortOption.stringComparator = _getColumnStringComparator(column, colModel, gos);
         sortOption.coupledToGroup = coupledToGroup;

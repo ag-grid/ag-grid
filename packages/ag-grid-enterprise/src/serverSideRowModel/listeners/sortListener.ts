@@ -39,8 +39,8 @@ export class SortListener extends BeanStub implements NamedBean {
     /**
      * Client-side sorting re-sorts the loaded rows, as the sort model, and so `sortChanged`, stays the same.
      * Only when a sorted column's string comparator changed, from its own `accentedSort` or `caseInsensitiveSort` or the grid option it falls
-     * back to, and the sort uses it. Also when any column's `sortMissingValues` changed while a column is sorted: it applies
-     * with a comparator too, and an auto group column can take it from its primary column.
+     * back to, and the sort uses it. Also when any column's `sortMissingValues` changed while a column is sorted: it also applies
+     * with the grid's built-in data type comparators, and an auto group column can take it from its primary column.
      */
     private onStringComparatorsChanged({
         gridOption,

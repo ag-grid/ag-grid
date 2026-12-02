@@ -36,6 +36,7 @@ import type { GridOptionsService } from '../gridOptionsService';
 import { _isClientSideRowModel } from '../gridOptionsUtils';
 import type { IClientSideRowModel } from '../interfaces/iClientSideRowModel';
 import type { IRowNode } from '../interfaces/iRowNode';
+import { _markBuiltInSortComparator } from '../sort/sortOptionUtils';
 import { _mergedEqual } from '../utils/mergeDeep';
 import { _getValueUsingDotPath, _isProtoField } from '../utils/value';
 import type { LogService } from '../validation/logService';
@@ -632,10 +633,7 @@ export class DataTypeService extends BeanStub implements NamedBean {
             }
             return {
                 cellEditor: 'agTextCellEditor',
-                comparator: {
-                    default: bigintComparator,
-                    absolute: bigintAbsoluteComparator,
-                },
+                comparator: BIGINT_COMPARATORS,
             };
         },
         boolean() {
@@ -701,7 +699,7 @@ export class DataTypeService extends BeanStub implements NamedBean {
             return valA > valB ? 1 : -1;
         };
         objectComparators.set(comparator, formatValue);
-        return comparator;
+        return _markBuiltInSortComparator(comparator);
     }
 
     private setColDefPropertiesForBaseDataType(
@@ -988,6 +986,11 @@ function getNoFindText(): null {
 function suppressSpaceOnEditableCheckbox({ node, event, column }: SuppressKeyboardEventParams<any, boolean>): boolean {
     return event.key === KeyCode.SPACE && column.isCellEditable(node);
 }
+
+const BIGINT_COMPARATORS = {
+    default: _markBuiltInSortComparator(bigintComparator),
+    absolute: _markBuiltInSortComparator(bigintAbsoluteComparator),
+};
 
 function bigintComparator(valueA: any, valueB: any): number {
     if (valueA == null) {

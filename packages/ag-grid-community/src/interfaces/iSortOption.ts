@@ -20,9 +20,11 @@ export interface SortOption {
     /**
      * The column's `sortMissingValues` as the result for a missing value against a present one: `-1` for `'first'`,
      * `1` for `'last'`, otherwise `0`, so missing values sort as the smallest values, or as the comparator orders them.
-     * Filled by `_resolveSortOptions`.
+     * `0` when a user `comparator` on the column orders the rows. Filled by `_resolveSortOptions`.
      */
     missingValues: number;
+    /** `missingValues` for leaf rows, `0` when a user `leafComparator` orders them. Filled by `_resolveSortOptions`. */
+    leafMissingValues: number;
     /** `true` when the column can hold formula error values, which the default comparator sorts like `NaN`.
      *  Filled by `_resolveSortOptions`. */
     formulaErrors: boolean;

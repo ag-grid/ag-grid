@@ -63,8 +63,9 @@ export class RowNodeSorter extends BeanStub implements NamedBean {
             let valueA = this.getValue(nodeA, column, coupledToGroup);
             let valueB = this.getValue(nodeB, column, coupledToGroup);
 
-            const comparator = sortOption.colComparator ?? (nodeA.group ? undefined : sortOption.leafComparator);
-            const missingValues = sortOption.missingValues;
+            const group = nodeA.group;
+            const comparator = sortOption.colComparator ?? (group ? undefined : sortOption.leafComparator);
+            const missingValues = group ? sortOption.missingValues : sortOption.leafMissingValues;
             if (missingValues) {
                 if (!comparator) {
                     // unwrapped once here, so neither the check below nor the default comparator unwraps again
