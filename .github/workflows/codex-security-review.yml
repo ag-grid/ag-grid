@@ -1,6 +1,6 @@
 name: Security Review
-# A manual review of every shard is named "Security Review (full)": the action takes the newest successful
-# scheduled or full run as the base for the weekly changed-files review
+# Manual runs are named "Security Review (<mode>)", or "Security Review (<mode> <shard>)" for one shard. A changed-files
+# review diffs from the newest successful run on the same branch that covered the same shards (see resolve-base.sh)
 run-name: ${{ github.event_name == 'workflow_dispatch' && format('Security Review ({0}{1})', inputs.review_mode, inputs.shard && format(' {0}', inputs.shard) || '') || 'Security Review' }}
 
 # Weekly Claude review of the files changed since the last complete review, for security
