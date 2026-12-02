@@ -129,7 +129,7 @@ export const ICON_NAME_TO_VALUE: Record<IconName, IconValue> = {
     document: 'document',
     calculatedColumnsHeader: 'fx',
     /** @deprecated v33 */
-    checkboxChecked: 'small-up',
+    checkboxChecked: 'checkbox-checked',
     /** @deprecated v33 */
     checkboxIndeterminate: 'checkbox-indeterminate',
     /** @deprecated v33 */
