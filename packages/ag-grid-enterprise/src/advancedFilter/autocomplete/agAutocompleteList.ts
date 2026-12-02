@@ -75,6 +75,7 @@ export class AgAutocompleteList extends AgPopupComponent<
     private lastAutoListHeight: number | null = null;
     /** OPTIMIZATION: each entry's search text lower-cased once, as the entries are fixed for the list's life. */
     private lowerCaseTexts: string[] | undefined;
+    private optionIndexes: Map<AutocompleteEntry, number> | undefined;
 
     constructor(
         private readonly params: {
@@ -153,7 +154,9 @@ export class AgAutocompleteList extends AgPopupComponent<
         const index = this.selectedIndex;
 
         // The cached position is only good while it still holds the selection, the entries having changed.
-        return index >= 0 && this.autocompleteEntries[index] === this.selectedValue ? this.getOptionId(index) : null;
+        return index >= 0 && this.autocompleteEntries[index] === this.selectedValue
+            ? this.getOptionId(this.selectedValue)
+            : null;
     }
 
     public getListId(): string {
@@ -371,15 +374,30 @@ export class AgAutocompleteList extends AgPopupComponent<
         listItemElement: HTMLElement,
         rowIndex: number
     ): void {
-        const isSelected = this.autocompleteEntries[rowIndex] === this.selectedValue;
+        const entry = this.autocompleteEntries[rowIndex];
+        const isSelected = entry === this.selectedValue;
 
         rowComponent.updateSelected(isSelected);
         _setAriaSelected(listItemElement, isSelected);
-        listItemElement.setAttribute('id', this.getOptionId(rowIndex));
+        const optionId = this.getOptionId(entry);
+        if (optionId) {
+            listItemElement.setAttribute('id', optionId);
+        }
     }
 
-    private getOptionId(index: number): string {
-        return `${this.getListId()}-option-${index}`;
+    /** The id follows the entry, not its filtered position, so the active reference only changes when the suggestion does. */
+    private getOptionId(entry: AutocompleteEntry): string | null {
+        let indexes = this.optionIndexes;
+        if (!indexes) {
+            const entries = this.params.autocompleteEntries;
+            indexes = new Map();
+            for (let i = 0, len = entries.length; i < len; ++i) {
+                indexes.set(entries[i], i);
+            }
+            this.optionIndexes = indexes;
+        }
+        const index = indexes.get(entry);
+        return index === undefined ? null : `${this.getListId()}-option-${index}`;
     }
 
     private createRowComponent(
@@ -411,6 +429,10 @@ export class AgAutocompleteList extends AgPopupComponent<
         const mouseY = mouseEvent.clientY - rect.top + scrollTop;
         const row = Math.floor(mouseY / virtualList.getRowHeight());
 
+        // OPTIMIZATION: mousemove re-fires this per event, and an unchanged row has nothing to refresh.
+        if (row === this.selectedIndex && this.autocompleteEntries[row] === this.selectedValue) {
+            return;
+        }
         this.checkSetSelectedValue(row);
     }
 
