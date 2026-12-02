@@ -376,6 +376,7 @@
         "tabTopPadding": {},
         "tabBottomPadding": {},
         "tabHorizontalPadding": {},
+        "tabFontSize": {},
         "tabSpacing": {},
         "tabHoverBackgroundColor": {},
         "tabHoverTextColor": {},
@@ -505,7 +506,9 @@
         "columnDropCellDragHandleColor": {},
         "columnDropCellVerticalPadding": {},
         "columnDropHorizontalEmptyMessageTextColor": {},
-        "columnDropVerticalEmptyMessageTextColor": {}
+        "columnDropVerticalEmptyMessageTextColor": {},
+        "columnDropHorizontalEmptyMessageFontSize": {},
+        "columnDropVerticalEmptyMessageFontSize": {}
     },
     "statusBar": {
         "meta": {

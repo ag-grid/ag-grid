@@ -95,7 +95,7 @@ export const _STATIC_CSS_THEME_DEFAULT_PARTS: {
         buttonStyle: 'quartz',
         checkboxStyle: 'default',
         colorScheme: 'opalVariable',
-        iconSet: 'quartzRegular',
+        iconSet: 'opal',
         tabStyle: 'quartz',
         inputStyle: 'bordered',
         columnDropStyle: 'bordered',

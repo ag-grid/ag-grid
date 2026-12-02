@@ -39,6 +39,7 @@
     flex: 1 1 auto;
     background-color: var(--ag-tab-background-color);
     color: var(--ag-tab-text-color);
+    font-size: var(--ag-tab-font-size);
 }
 
 .ag-tab:hover {

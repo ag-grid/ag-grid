@@ -16,6 +16,7 @@ import {
     enableDevValidations,
     iconSetAlpine,
     iconSetMaterial,
+    iconSetOpal,
     iconSetQuartzBold,
     iconSetQuartzLight,
     iconSetQuartzRegular,
@@ -102,6 +103,7 @@ export class AppComponent {
         { id: 'iconSetQuartzBold', value: iconSetQuartzBold },
         { id: 'iconSetAlpine', value: iconSetAlpine },
         { id: 'iconSetMaterial', value: iconSetMaterial },
+        { id: 'iconSetOpal', value: iconSetOpal },
     ];
     iconSet = null;
 

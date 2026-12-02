@@ -36,6 +36,11 @@ export type TabStyleParams = {
     tabBottomPadding: LengthValue;
 
     /**
+     * Font size of tab labels, e.g. the Set Up, Customise and Chart tabs of the chart menu, or `inherit` to use the font size of the containing component
+     */
+    tabFontSize: LengthValue;
+
+    /**
      * Padding inside the top and bottom sides of the container for tabs
      */
     tabHorizontalPadding: LengthValue;
@@ -125,6 +130,7 @@ const baseParams: TabStyleParams = {
         ref: 'spacing',
     },
     tabSpacing: '0',
+    tabFontSize: 'inherit',
 
     tabHoverBackgroundColor: {
         ref: 'tabBackgroundColor',

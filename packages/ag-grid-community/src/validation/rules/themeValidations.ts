@@ -117,7 +117,15 @@ export const _STATIC_CSS_THEME_PARTS: {
         opalDark: true,
     },
     columnDropStyle: { bordered: true, plain: true },
-    iconSet: { quartzRegular: true, quartzLight: true, quartzBold: true, alpine: true, balham: true, material: true },
+    iconSet: {
+        quartzRegular: true,
+        quartzLight: true,
+        quartzBold: true,
+        alpine: true,
+        balham: true,
+        material: true,
+        opal: true,
+    },
     inputStyle: { base: true, bordered: true, underlined: true },
     tabStyle: { base: true, quartz: true, alpine: true, material: true, rolodex: true },
 };

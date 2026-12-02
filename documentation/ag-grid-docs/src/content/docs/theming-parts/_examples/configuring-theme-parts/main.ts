@@ -11,6 +11,7 @@ import {
     enableDevValidations,
     iconSetAlpine,
     iconSetMaterial,
+    iconSetOpal,
     iconSetQuartzBold,
     iconSetQuartzLight,
     iconSetQuartzRegular,
@@ -52,6 +53,7 @@ const iconSets: Record<string, Part> = {
     quartzBold: iconSetQuartzBold,
     alpine: iconSetAlpine,
     material: iconSetMaterial,
+    opal: iconSetOpal,
 };
 let iconSet: Part | null = null;
 

@@ -13,6 +13,7 @@ import {
     enableDevValidations,
     iconSetAlpine,
     iconSetMaterial,
+    iconSetOpal,
     iconSetQuartzBold,
     iconSetQuartzLight,
     iconSetQuartzRegular,
@@ -56,6 +57,7 @@ const iconSets = [
     { id: 'iconSetQuartzBold', part: iconSetQuartzBold },
     { id: 'iconSetAlpine', part: iconSetAlpine },
     { id: 'iconSetMaterial', part: iconSetMaterial },
+    { id: 'iconSetOpal', part: iconSetOpal },
 ];
 
 const VueExample = defineComponent({

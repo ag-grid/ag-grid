@@ -131,6 +131,7 @@
 
 .ag-column-drop-horizontal-empty-message {
     color: var(--ag-column-drop-horizontal-empty-message-text-color);
+    font-size: var(--ag-column-drop-horizontal-empty-message-font-size);
 }
 
 .ag-column-drop-horizontal-list {

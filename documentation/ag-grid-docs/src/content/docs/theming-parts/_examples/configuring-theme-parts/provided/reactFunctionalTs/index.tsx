@@ -12,6 +12,7 @@ import {
     colorSchemeVariable,
     iconSetAlpine,
     iconSetMaterial,
+    iconSetOpal,
     iconSetQuartzBold,
     iconSetQuartzLight,
     iconSetQuartzRegular,
@@ -48,6 +49,7 @@ const iconSets = [
     { id: 'iconSetQuartzBold', value: iconSetQuartzBold },
     { id: 'iconSetAlpine', value: iconSetAlpine },
     { id: 'iconSetMaterial', value: iconSetMaterial },
+    { id: 'iconSetOpal', value: iconSetOpal },
 ];
 
 const GridExample = () => {

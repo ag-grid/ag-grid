@@ -13,20 +13,16 @@ Available icon sets are:
 - `iconSetQuartz` - our default icon set
     - `iconSetQuartz({strokeWidth: number})` you can call iconSetQuartz as a function to provide a custom stroke width in pixels (the default is 1.5)
     - `iconSetQuartzLight` and `iconSetQuartzBold` preset lighter and bolder versions of the Quartz icons with 1px and 2px stroke widths respectively.
+- `iconSetOpal` - the icon set used by the Opal theme - filled shapes appropriate for high contrast and accessible applications
 - `iconSetAlpine` - the icon set used by the Alpine theme
-- `iconSetMaterial` - the Material Design icon set (these are designed to be displayed at look best at 18, 24, 36 or 48px)
+- `iconSetMaterial` - the Material Design icon set (these are designed to be displayed at 18, 24, 36 or 48px)
 
-This example shows the Quartz theme with the Material icon set
+This example shows the Quartz theme with the Opal icon set
 
 ```js
-import { iconSetMaterial, themeQuartz } from 'ag-grid-community';
+import { iconSetOpal, themeQuartz } from 'ag-grid-community';
 
-const myTheme = themeQuartz
-    .withPart(iconSetMaterial)
-    // Material icons are designed to look best at 18, 24, 36 or 48px
-    .withParams({
-        iconSize: 18,
-    });
+const myTheme = themeQuartz.withPart(iconSetOpal);
 ```
 
 {% gridExampleRunner title="Swapping the Icon Font" name="icons-swapping-font" /%}

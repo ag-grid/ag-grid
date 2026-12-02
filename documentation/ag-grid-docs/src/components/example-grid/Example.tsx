@@ -103,6 +103,7 @@ const modules = [
 ];
 
 const staticGridOptions: GridOptions = {
+    loadThemeGoogleFonts: true,
     tooltipShowMode: 'auto',
     statusBar: {
         statusPanels: [

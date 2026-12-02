@@ -1,5 +1,5 @@
 .ag-column-drop-vertical-empty-message {
-    font-size: calc(var(--ag-font-size) - 1px);
+    font-size: var(--ag-column-drop-vertical-empty-message-font-size);
     font-weight: 600;
     color: var(--ag-column-drop-vertical-empty-message-text-color);
 

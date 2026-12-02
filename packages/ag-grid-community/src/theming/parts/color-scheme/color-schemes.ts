@@ -169,6 +169,7 @@ const opalColorParams = () =>
         buttonDisabledTextColor: foregroundBackgroundMix(0.5),
         rowHoverColor: accentMix(0.08),
         selectedRowBackgroundColor: accentMix(0.16),
+        selectedRowDragHandleColor: accentColor,
         toolbarTextColor: { ref: 'textColor' },
         chartMenuPaletteDotColor: 'transparent',
         chartMenuPaletteDotHoverColor: foregroundMix(0.2),

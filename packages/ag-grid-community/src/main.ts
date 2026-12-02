@@ -1280,6 +1280,7 @@ export {
     iconSetAlpine,
     iconSetBalham,
     iconSetMaterial,
+    iconSetOpal,
     iconSetQuartz,
     iconSetQuartzBold,
     iconSetQuartzLight,

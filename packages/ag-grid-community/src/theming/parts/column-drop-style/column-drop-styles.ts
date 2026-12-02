@@ -17,6 +17,7 @@ const makeColumnDropStylePlainTreeShakeable = () => {
         feature: 'columnDropStyle',
         params: {
             columnDropVerticalEmptyMessageTextColor: { ref: 'subtleTextColor' },
+            columnDropVerticalEmptyMessageFontSize: { calc: 'fontSize - 1px' },
         },
         css: columnDropStylePlainCSS,
     });

@@ -25,7 +25,7 @@ export interface StaticCssThemeOptions {
         | 'opalDark';
     columnDropStyle?: 'bordered' | 'plain';
     /** Icon sets other than `'quartzRegular'` need their CSS file loading, e.g. `icon-set-quartz-light.css` for `'quartzLight'`. */
-    iconSet?: 'quartzRegular' | 'quartzLight' | 'quartzBold' | 'alpine' | 'balham' | 'material';
+    iconSet?: 'quartzRegular' | 'quartzLight' | 'quartzBold' | 'alpine' | 'balham' | 'material' | 'opal';
     inputStyle?: 'base' | 'bordered' | 'underlined';
     tabStyle?: 'base' | 'quartz' | 'alpine' | 'material' | 'rolodex';
     /**

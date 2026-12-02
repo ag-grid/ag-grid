@@ -29,7 +29,7 @@ import {
 } from '../color-scheme/color-schemes';
 import { columnDropStyleBordered, columnDropStylePlain } from '../column-drop-style/column-drop-styles';
 import { iconSetBalham } from '../icon-set/balham/icon-set-balham';
-import { iconSetAlpine, iconSetMaterial, iconSetQuartzRegular } from '../icon-set/icon-sets';
+import { iconSetAlpine, iconSetMaterial, iconSetOpal, iconSetQuartzRegular } from '../icon-set/icon-sets';
 import type { InputStyleParams } from '../input-style/input-styles';
 import { inputStyleBordered, inputStyleUnderlined } from '../input-style/input-styles';
 import type { TabStyleParams } from '../tab-style/tab-styles';
@@ -93,6 +93,7 @@ const themeOpalParams = () => ({
     buttonVerticalPadding: { calc: 'spacing + 2px' },
     tabTopPadding: { calc: 'spacing + 2px' },
     tabBottomPadding: { calc: 'spacing + 2px' },
+    tabFontSize: { calc: 'fontSize - 2px' },
     toggleButtonHeight: 22,
     toggleButtonWidth: 32,
     columnDragIndicatorWidth: 3,
@@ -100,6 +101,8 @@ const themeOpalParams = () => ({
     noteIndicatorSize: 12,
     menuItemVerticalPadding: { calc: 'spacing * 1.5' },
     columnDropCellVerticalPadding: { calc: 'spacing * 0.5' },
+    columnDropHorizontalEmptyMessageFontSize: { calc: 'fontSize - 2px' },
+    columnDropVerticalEmptyMessageFontSize: { calc: 'fontSize - 2px' },
     rangeSelectionHandleSize: 8,
     checkboxSize: { calc: 'iconSize + checkboxBorderWidth' },
     checkboxBorderWidth: 2,
@@ -139,8 +142,6 @@ const themeOpalParams = () => ({
     pinnedColumnBorder: { color: { ref: 'borderColor' } },
     sidePanelBorder: { color: { ref: 'borderColor' } },
     sideButtonSelectedBorder: { color: { ref: 'borderColor' } },
-    sideBarPanelWidth: 270,
-    chartMenuPanelWidth: 285,
     chartMenuPaletteDotBorder: { width: 2, color: opalSeparatorColorPrimary },
     chartMenuThumbnailBorderRadius: 2,
     sliderTrackBorderRadius: 0,
@@ -159,7 +160,7 @@ const makeThemeOpalTreeShakeable = () =>
         .withPart(buttonStyleQuartz)
         .withPart(checkboxStyleDefault)
         .withPart(colorSchemeOpalVariable)
-        .withPart(iconSetQuartzRegular)
+        .withPart(iconSetOpal)
         .withPart(tabStyleQuartz)
         .withPart(inputStyleBordered)
         .withPart(columnDropStyleBordered)
