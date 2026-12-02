@@ -406,6 +406,7 @@ export { _PUBLIC_EVENT_HANDLERS_MAP } from './publicEventHandlersMap';
 export type { CellCtrl, ICellComp } from './rendering/cell/cellCtrl';
 export type { CheckboxCellRenderer } from './rendering/cellRenderers/checkboxCellRenderer';
 export { PositionableFeature } from './rendering/features/positionableFeature';
+export { getPrintLayoutOffset as _getPrintLayoutOffset } from './rendering/features/horizontalPositionUtils';
 export {
     _getCellCtrlForEventTarget,
     _getRowCtrlForEventTarget,
@@ -413,7 +414,14 @@ export {
 } from './rendering/renderUtils';
 export type { RowAutoHeightService } from './rendering/row/rowAutoHeightService';
 export type { FullWidthTarget } from './rendering/row/iRowModeFeature';
-export type { IRowComp, PinnedCellGroupWidths, RowCtrl, RowGui } from './rendering/row/rowCtrl';
+export type {
+    IRowComp,
+    PinnedCellGroupWidths,
+    RowCtrl,
+    RowGui,
+    RowOverlay,
+    RowOverlays,
+} from './rendering/row/rowCtrl';
 export type { RowRenderer } from './rendering/rowRenderer';
 export { BaseSelectionService } from './selection/baseSelectionService';
 export type { RowRangeSelectionContext } from './selection/rowRangeSelectionContext';

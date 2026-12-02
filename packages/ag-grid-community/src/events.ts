@@ -1792,6 +1792,8 @@ export interface StylesChangedEvent<TData = any, TContext = any> extends AgGloba
     rowHeightChanged?: boolean;
     listItemHeightChanged?: boolean;
     rowBorderWidthChanged?: boolean;
+    columnBorderWidthChanged?: boolean;
+    pinnedColumnBorderWidthChanged?: boolean;
 }
 export interface RowCountReadyEvent<TData = any, TContext = any> extends AgGlobalEvent<
     'rowCountReady',
