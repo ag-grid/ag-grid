@@ -294,6 +294,35 @@ describe('Sorting missing values and NaN', () => {
             expect(groupKeys('desc')).toEqual(['A', 'C', 'B']);
         });
 
+        test('an auto group column does not inherit the setting from a primary column with a user comparator', () => {
+            const comparator = vi.fn((a: any, b: any) => (a ?? -Infinity) - (b ?? -Infinity));
+            const api = createGrid('auto-group-field-comparator-inherit', {
+                columnDefs: [{ field: 'value', comparator, sortMissingValues: 'last' }],
+                autoGroupColumnDef: { field: 'value' },
+                treeData: true,
+                getDataPath: (data) => data.path,
+                rowData: [
+                    { path: ['A'], value: 2 },
+                    { path: ['A', 'a'], value: 1 },
+                    { path: ['B'], value: null },
+                    { path: ['B', 'b'], value: 1 },
+                    { path: ['C'], value: 1 },
+                    { path: ['C', 'c'], value: 1 },
+                ],
+                groupDefaultExpanded: 0,
+            });
+
+            api.applyColumnState({ state: [{ colId: 'ag-Grid-AutoColumn', sort: 'asc' }] });
+            const keys: (string | null)[] = [];
+            api.forEachNodeAfterFilterAndSort((node) => {
+                if (node.group) {
+                    keys.push(node.key);
+                }
+            });
+            // the grid's default order puts missing values first when ascending
+            expect(keys).toEqual(['B', 'C', 'A']);
+        });
+
         test("an auto group column with a field uses its primary column's setting unless it sets its own", () => {
             const rowData = [
                 { path: ['A'], value: 2 },
