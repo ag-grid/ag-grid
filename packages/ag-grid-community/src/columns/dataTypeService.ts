@@ -1,6 +1,7 @@
 import {
     KeyCode,
     _areEqual,
+    _defaultComparator,
     _isValidDate,
     _isValidDateTime,
     _parseBigIntOrNull,
@@ -980,23 +981,6 @@ function doesColDefPropPreventInference(
     }
 }
 
-/**
- * Values that are not big integers (such as `NaN` or formula errors) are equal to each other and sort after all
- * big integers, as `NaN` does with the default comparator.
- */
-function compareBigInts(bigA: bigint | null, bigB: bigint | null): number {
-    if (bigA == null) {
-        return bigB == null ? 0 : 1;
-    }
-    if (bigB == null) {
-        return -1;
-    }
-    if (bigA === bigB) {
-        return 0;
-    }
-    return bigA > bigB ? 1 : -1;
-}
-
 function getNoFindText(): null {
     return null;
 }
@@ -1014,7 +998,8 @@ function bigintComparator(valueA: any, valueB: any): number {
     }
     const bigA = _parseBigIntOrNull(valueA);
     const bigB = _parseBigIntOrNull(valueB);
-    return compareBigInts(bigA, bigB);
+    // unparsable values (such as `NaN` or formula errors) become `NaN`, which the default comparator sorts last
+    return _defaultComparator(bigA ?? NaN, bigB ?? NaN);
 }
 
 function bigintAbsoluteComparator(valueA: any, valueB: any): number {
@@ -1026,7 +1011,8 @@ function bigintAbsoluteComparator(valueA: any, valueB: any): number {
     }
     const bigA = toAbsoluteBigInt(valueA);
     const bigB = toAbsoluteBigInt(valueB);
-    return compareBigInts(bigA, bigB);
+    // unparsable values (such as `NaN` or formula errors) become `NaN`, which the default comparator sorts last
+    return _defaultComparator(bigA ?? NaN, bigB ?? NaN);
 }
 
 function toAbsoluteBigInt(value: any): bigint | null {
