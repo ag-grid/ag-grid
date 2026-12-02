@@ -34,6 +34,34 @@ describe('chart tool panel options - inherited values', () => {
         }
     });
 
+    test.each([
+        { chartType: 'groupedColumn', style: 'insideStyle' },
+        { chartType: 'line', style: 'outsideStyle' },
+    ] as const)('$chartType series label colour shows its preferred placement style', async ({ chartType, style }) => {
+        const { shown, options } = await openFormatPanel(chartType, {
+            read: [series('label.placement'), series(`label.${style}.color`)],
+        });
+
+        expect(options.get(series('label.placement'))).toEqual(expect.any(Array));
+        expect(options.get(series('label.color'))).toBeUndefined();
+        expect(options.get(series(`label.${style}.color`))).toEqual(expect.stringMatching(/^#/));
+        expect(shown.get(series('label.color'))).toBe(options.get(series(`label.${style}.color`)));
+    });
+
+    test('range bar label placement select shows the first preference of a placement list', async () => {
+        const { shown, options } = await openFormatPanel('rangeBar');
+
+        expect(options.get(series('label.placement'))).toEqual(['inside', 'outside']);
+        expect(shown.get(series('label.placement'))).toBe('inside');
+    });
+
+    test('a solid line dash shows as 0', async () => {
+        const { shown, options } = await openFormatPanel('line');
+
+        expect(options.get(series('lineDash'))).toEqual([]);
+        expect(shown.get(series('lineDash'))).toBe('0');
+    });
+
     // Each axis binds the angle select, then the auto-rotate checkbox, to the one `rotation` option.
     const axisRotation = (axis: string) => `getCartesianAxisThemeOverridesProxy(${axis}) -> label.rotation`;
     const AUTO_ROTATE_CHECKBOX = 1;
