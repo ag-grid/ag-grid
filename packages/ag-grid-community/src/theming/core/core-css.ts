@@ -354,6 +354,11 @@ export interface CoreParams extends SharedThemeParams {
     iconButtonActiveIndicatorColor: ColorValue;
 
     /**
+     * Color of the tick shown on the selected item in lists, such as the current value in the rich select editor's list
+     */
+    listItemSelectedIconColor: ColorValue;
+
+    /**
      * Background color of the overlay shown over the grid e.g. a data loading indicator.
      */
     modalOverlayBackgroundColor: ColorValue;
@@ -1002,6 +1007,7 @@ export const coreDefaults: Readonly<Omit<CoreParams, keyof SharedThemeParams>> =
     selectedRowDragIndicatorColor: { ref: 'rowDragIndicatorColor' },
     selectedRowDragHandleColor: { ref: 'dragHandleColor' },
     selectedRowNoteIndicatorColor: { ref: 'noteIndicatorColor' },
+    listItemSelectedIconColor: 'inherit',
     modalOverlayBackgroundColor: {
         ref: 'backgroundColor',
         mix: 0.66,

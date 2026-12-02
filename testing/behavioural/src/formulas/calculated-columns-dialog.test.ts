@@ -827,8 +827,7 @@ describe('ag-grid calculated columns', () => {
             expect(suggestion).toBeTruthy();
             return suggestion!;
         });
-        cost.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientY: rowHeight * 1.5 }));
-        cost.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        cost.dispatchEvent(new MouseEvent('click', { bubbles: true, clientY: rowHeight * 1.5 }));
         expect(getExpressionInput().value).toBe('[Cost]');
     });
 

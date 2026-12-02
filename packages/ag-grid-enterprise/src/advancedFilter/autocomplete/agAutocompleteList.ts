@@ -120,19 +120,13 @@ export class AgAutocompleteList extends AgPopupComponent<
             getRow: (index: number) => this.autocompleteEntries[index],
         });
 
-        // Taken on mousedown too: a list rebuilt under a stationary pointer highlights its first row, and a
-        // click with no mousemove before it would confirm that row rather than the one clicked.
-        const selectRowUnderMouse = (e: MouseEvent) => {
-            if (e.type === 'mousedown') {
-                e.preventDefault();
-            }
-            this.selectRowUnderMouse(e);
-        };
-
         this.addManagedListeners(virtualListGui, {
-            click: () => this.params.onConfirmed(),
-            mousemove: selectRowUnderMouse,
-            mousedown: selectRowUnderMouse,
+            // keeps focus in the input
+            mousedown: (e: MouseEvent) => e.preventDefault(),
+            click: (e: MouseEvent) => {
+                this.selectRowUnderMouse(e);
+                this.params.onConfirmed();
+            },
         });
 
         this.setSelectedValue(0);
@@ -428,11 +422,6 @@ export class AgAutocompleteList extends AgPopupComponent<
         const scrollTop = virtualList.getScrollTop();
         const mouseY = mouseEvent.clientY - rect.top + scrollTop;
         const row = Math.floor(mouseY / virtualList.getRowHeight());
-
-        // OPTIMIZATION: mousemove re-fires this per event, and an unchanged row has nothing to refresh.
-        if (row === this.selectedIndex && this.autocompleteEntries[row] === this.selectedValue) {
-            return;
-        }
         this.checkSetSelectedValue(row);
     }
 

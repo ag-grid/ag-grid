@@ -95,6 +95,7 @@ const themeOpalParams = () => ({
     tabSelectedFocusUnderlineInset: { ref: 'tabSelectedUnderlineWidth' },
     sideButtonSelectedUnderlineWidth: 3,
     sideButtonSelectedFocusUnderlineInset: { ref: 'sideButtonSelectedUnderlineWidth' },
+    listItemFocusShadow: { spread: opalBorderWidth, color: accentColor },
     focusShadow: { spread: 3, color: { ref: 'accentColor', mix: 0.75 } },
     focusErrorShadow: { spread: 3, color: { ref: 'invalidColor', mix: 0.75 } },
     selectCellBorder: { width: opalBorderWidth, color: opalSeparatorColor.primary },

@@ -58,6 +58,21 @@
     padding: 0 var(--ag-spacing);
 }
 
+.ag-rich-select-row-tick {
+    /* keeps it last when an async cell renderer appends its content after it */
+    order: 1;
+    display: flex;
+    margin-inline-start: auto;
+    padding-inline-start: var(--ag-spacing);
+    visibility: hidden;
+
+    --ag-icon-color: var(--ag-list-item-selected-icon-color);
+}
+
+:where(.ag-rich-select-row-selected) .ag-rich-select-row-tick {
+    visibility: visible;
+}
+
 .ag-rich-select-row-selected {
     background-color: var(--ag-selected-row-background-color);
 

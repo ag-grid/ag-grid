@@ -188,7 +188,7 @@ export class PageSizeSelectorComp extends Component {
         const localisedLabel = localeTextFunc('pageSizeSelectorLabel', 'Page Size:');
         const localisedAriaLabel = localeTextFunc('ariaPageSizeSelectorLabel', 'Page Size');
 
-        this.selectPageSizeComp = this.createManagedBean<GridSelect>(new AgSelect())
+        this.selectPageSizeComp = this.createManagedBean<GridSelect>(new AgSelect({ fitDropdownToContent: true }))
             .addOptions(this.createPageSizeSelectOptions(pageSizeOptions))
             .setValue(value)
             .setAriaLabel(localisedAriaLabel)
