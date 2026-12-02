@@ -43,7 +43,10 @@ const NOT_REVIEWED = [
     /(^|\/)_examples\//,
     /\.min\.js$/,
 ];
-const isReviewable = (file) => SOURCE_EXTENSIONS.test(file) && !NOT_REVIEWED.some((pattern) => pattern.test(file));
+// JSON that runs commands or configures CI: package scripts, Nx targets and anything under .github
+const EXECUTABLE_JSON = /(^|\/)(package|project|nx)\.json$|^\.github\/.*\.json$/;
+const isReviewable = (file) =>
+    (SOURCE_EXTENSIONS.test(file) || EXECUTABLE_JSON.test(file)) && !NOT_REVIEWED.some((pattern) => pattern.test(file));
 
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
 const normalise = (path) => path.replace(/^\.\//, '').replace(/\/+$/, '');

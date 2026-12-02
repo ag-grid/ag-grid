@@ -185,6 +185,8 @@ runs:
               REVIEW_MODE: ${{ inputs.review-mode }}
               RUN_NAME: ${{ inputs.run-name }}
               SHARD_FILTER: ${{ inputs.shard }}
+              SHARDS_FILE: ${{ inputs.shards-file }}
+              PLAN_SCRIPT: ${{ github.action_path }}/plan-reviews.mjs
               GH_TOKEN: ${{ inputs.github-token }}
           run: '"$GITHUB_ACTION_PATH/resolve-base.sh"'
 

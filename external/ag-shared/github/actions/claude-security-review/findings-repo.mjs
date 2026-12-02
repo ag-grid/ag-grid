@@ -32,7 +32,10 @@ export function fingerprintOf(repo, { file, category, symbol }) {
     return createHash('sha256').update(key).digest('hex').slice(0, 16);
 }
 
-export const metadataComment = (metadata) => `<!-- security-finding ${JSON.stringify(metadata)} -->`;
+// <, > and & are written as JSON \u escapes, so model-written text (e.g. a symbol containing "-->") can't
+// end the comment and render as HTML. JSON.parse reads them back unchanged.
+export const metadataComment = (metadata) =>
+    `<!-- security-finding ${JSON.stringify(metadata).replace(/[<>&]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`)} -->`;
 
 // The marker this action writes is always last in the body, so a marker quoted earlier in the
 // finding text (or added in an edit) is ignored. Only the known string fields are taken.

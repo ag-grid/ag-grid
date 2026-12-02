@@ -14,7 +14,7 @@
 //
 // Reads OUT_DIR/plan.json, status.jsonl, <review>.json and known-issues.json. Writes
 // OUT_DIR/changes.json for the Slack report. Prints only counts and error codes.
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import {
@@ -58,8 +58,11 @@ const asList = (value) =>
 // Outside code spans: @names would notify people, and images or raw HTML (an <img>, a comment
 // forging the tracking marker) would render, so a crafted URL could carry data out when someone
 // opens the issue. Code spans render literally, so they are left as written (e.g. `actions/foo@main`).
+// A backslash before a backtick makes it literal, so it would not open the code span it appears to:
+// such backticks are replaced first.
 const safe = (text) =>
     String(text ?? '')
+        .replace(/\\`/g, "'")
         .split(/(`[^`\n]*`)/)
         .map((part) =>
             part.startsWith('`') && part.endsWith('`') && part.length > 1
@@ -72,6 +75,13 @@ const safe = (text) =>
                       .replace(/`/g, "'")
         )
         .join('');
+// Claude may give an absolute path inside the checkout
+const repoRoots = [`${process.cwd()}/`, `${realpathSync(process.cwd())}/`];
+const toRepoPath = (file) => {
+    const path = String(file ?? '');
+    const root = repoRoots.find((r) => path.startsWith(r));
+    return normaliseFile(root ? path.slice(root.length) : path);
+};
 // A repository path: no Markdown, HTML or backticks, and no way out of the checkout
 const isSafePath = (file) => /^[A-Za-z0-9_@+.\/-]+$/.test(file) && !file.split('/').includes('..');
 
@@ -186,9 +196,12 @@ for (const name of completed) {
         if (SEVERITIES.indexOf(raw.severity) > SEVERITIES.indexOf(TRACK_SEVERITY)) {
             continue;
         }
-        const f = { ...raw, file: normaliseFile(raw.file), shard: review?.shard ?? name };
+        const f = { ...raw, file: toRepoPath(raw.file), shard: review?.shard ?? name };
+        // Fail the sync rather than lose it: a failed run is not used as a changed-files base, and the
+        // Slack report then posts every finding, this one included
         if (!isSafePath(f.file) || !existsSync(f.file)) {
             changes.invalid++;
+            errors++;
             continue;
         }
         f.fingerprint = fingerprintOf(repoName, f);
@@ -311,7 +324,7 @@ console.log(
     `Findings repo: ${changes.created.length} opened, ${changes.reopened.length} reopened, ${changes.closed.length} closed, ` +
         `${changes.stillOpen} still open, ${changes.suppressed} suppressed by "${WONT_DO_LABEL}"` +
         (changes.skippedClosing ? `, ${changes.skippedClosing} closes/reopens skipped off ${DEFAULT_BRANCH}` : '') +
-        (changes.invalid ? `, ${changes.invalid} findings dropped for a file path that is not a file in the repo` : '')
+        (changes.invalid ? `, ${changes.invalid} findings not tracked: their file path is not a file in the repo` : '')
 );
 if (errors > 0) {
     console.log(`::error::${errors} findings repo updates failed`);

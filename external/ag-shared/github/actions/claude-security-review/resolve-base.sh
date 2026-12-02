@@ -29,7 +29,7 @@
 
 set -euo pipefail
 
-: "${REVIEW_MODE:?}" "${GH_TOKEN:?}" "${GITHUB_REPOSITORY:?}" "${GITHUB_WORKFLOW_REF:?}" "${GITHUB_EVENT_NAME:?}" "${GITHUB_REF_NAME:?}" "${RUN_NAME:?}"
+: "${SHARDS_FILE:?}" "${PLAN_SCRIPT:?}" "${REVIEW_MODE:?}" "${GH_TOKEN:?}" "${GITHUB_REPOSITORY:?}" "${GITHUB_WORKFLOW_REF:?}" "${GITHUB_EVENT_NAME:?}" "${GITHUB_REF_NAME:?}" "${RUN_NAME:?}"
 
 full() {
     echo "$1"
@@ -65,6 +65,13 @@ fi
 if ! [[ "$base_sha" =~ ^[0-9a-f]{40}$ ]] || ! git merge-base --is-ancestor "$base_sha" HEAD 2> /dev/null
 then
     full "Full review: the last complete review's commit ${base_sha} is not in this branch's history"
+fi
+
+# A changed shards file or planner can bring unchanged files into scope, which a changed-files review
+# would never see
+if ! git diff --quiet "$base_sha" HEAD -- "$SHARDS_FILE" "$PLAN_SCRIPT"
+then
+    full "Full review: the shards file or the review planner changed since the last complete review"
 fi
 
 echo "Changed-files review: files changed since ${base_sha}, the commit of the last complete review"
