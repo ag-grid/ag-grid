@@ -96,7 +96,6 @@ const iconNameToFullSvg: Record<string, string | undefined> = {
         '<svg xmlns="http://www.w3.org/2000/svg" class="ag-icon" fill="black" stroke="none" viewBox="0 0 32 32"><path d="M7.334 21.333 16 10.666l8.667 10.667H7.334Z"/></svg>',
     'un-pin':
         '<svg xmlns="http://www.w3.org/2000/svg" fill="none" class="ag-icon" viewBox="0 0 16 16"><path fill="currentColor" d="M8 11a.75.75 0 0 0-.75.75v3.333a.75.75 0 1 0 1.5 0V11.75A.75.75 0 0 0 8 11Z"/><path fill="currentColor" d="M13.11 1.436a.75.75 0 0 0-1.22-.872l-10 14a.75.75 0 1 0 1.22.872L5.207 12.5h7.376a.75.75 0 0 0 .75-.75v-1.174a2.08 2.08 0 0 0-1.153-1.863l-1.185-.599-.005-.002a.58.58 0 0 1-.323-.522V5.165a2.083 2.083 0 0 0 1.854-2.904l.589-.825Zm-3.943 5.52v.634a2.08 2.08 0 0 0 1.153 1.863l1.185.6.005.002a.58.58 0 0 1 .323.522V11H6.28l2.887-4.044ZM9.277 1H5.25a2.084 2.084 0 0 0-.083 4.165v1.676l1.5-2.132v-.292a.75.75 0 0 0-.75-.75H5.25a.584.584 0 0 1 0-1.167h2.972L9.277 1Z"/></svg>',
-    // A full SVG so the line stays 1.4px whatever the icon set's stroke weight.
     fx: '<svg xmlns="http://www.w3.org/2000/svg" class="ag-icon" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="black" stroke-width="1.4" viewBox="0 0 24 24"><style>* { vector-effect: non-scaling-stroke; }</style><path d="M12.231 3.56L11.291 3.56C9.991 3.56 8.613 4.943 8.283 6.2L4.898 19.1C4.568 20.357 3.737 22 2.637 22"/><path d="M4.45 9.375 9.45 9.375"/><path d="M13.05 8.55 21.45 18.45"/><path d="M21.45 8.55 13.05 18.45"/></svg>',
 };
 
