@@ -46,6 +46,10 @@ const getGridContainerName = (container?: FocusableContainer): GridContainerName
     return container?.getFocusableContainerName() ?? 'external';
 };
 
+const findContainerIndex = (containers: FocusableContainer[], name: GridContainerName): number => {
+    return containers.findIndex((container) => container.getFocusableContainerName() === name);
+};
+
 const getDefaultTabToNextGridContainerTargetName = (target: TabToNextGridContainerTarget | null): GridContainerName => {
     if (target == null) {
         return 'external';
@@ -202,9 +206,7 @@ export class GridCtrl extends BeanStub {
                         return this.focusGridBodyDefault(backwards) || undefined;
                     }
 
-                    const targetContainer = focusableContainers.find(
-                        (container) => container.getFocusableContainerName() === userResult
-                    );
+                    const targetContainer = focusableContainers[findContainerIndex(focusableContainers, userResult)];
                     if (!targetContainer) {
                         _consoleWarn(`tabToNextGridContainer - ${userResult} container not found`);
                         return undefined;
@@ -264,12 +266,8 @@ export class GridCtrl extends BeanStub {
 
         const allColumns = visibleCols.allCols;
 
-        const sideBarIndex = focusableContainers.findIndex(
-            (container) => container.getFocusableContainerName() === 'sideBar'
-        );
-        const gridBodyIndex = focusableContainers.findIndex(
-            (container) => container.getFocusableContainerName() === 'gridBody'
-        );
+        const sideBarIndex = findContainerIndex(focusableContainers, 'sideBar');
+        const gridBodyIndex = findContainerIndex(focusableContainers, 'gridBody');
         if (sideBarIndex >= 0 && sideBarIndex < gridBodyIndex && focusContainer(focusableContainers[sideBarIndex])) {
             return true;
         }
@@ -410,8 +408,8 @@ export class GridCtrl extends BeanStub {
     }
 
     private inTabOrder(containers: FocusableContainer[]): FocusableContainer[] {
-        const sideBarIndex = containers.findIndex((container) => container.getFocusableContainerName() === 'sideBar');
-        const gridBodyIndex = containers.findIndex((container) => container.getFocusableContainerName() === 'gridBody');
+        const sideBarIndex = findContainerIndex(containers, 'sideBar');
+        const gridBodyIndex = findContainerIndex(containers, 'gridBody');
         if (gridBodyIndex < 0 || sideBarIndex < gridBodyIndex || !this.beans.sideBar?.comp?.isDrawnOnLeft()) {
             return containers;
         }
