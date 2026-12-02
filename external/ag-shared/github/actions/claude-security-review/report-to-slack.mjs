@@ -26,6 +26,7 @@ const {
     SYNC_OUTCOME,
 } = process.env;
 const MIN_SEVERITY = process.env.MIN_SEVERITY || 'medium';
+const TRACK_SEVERITY = process.env.TRACK_SEVERITY || 'medium';
 
 const SEVERITIES = ['critical', 'high', 'medium', 'low'];
 const SEVERITY_EMOJI = {
@@ -112,7 +113,8 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 const findings = [];
 for (const { shard, status } of statuses) {
-    if (status !== 'ok') {
+    // A review that skipped files still returned real findings
+    if (status !== 'ok' && status !== 'incomplete') {
         continue;
     }
     const result = readJson(`${shard}.json`);
@@ -131,10 +133,13 @@ const countsOf = (list) =>
 // Tracked: the findings repo was updated, so only what changed there is news
 const changes = FINDINGS_REPO && SYNC_OUTCOME === 'success' ? readJson('changes.json') : undefined;
 const atOrAbove = (f) => SEVERITIES.indexOf(f.severity) <= SEVERITIES.indexOf(MIN_SEVERITY);
+// Findings below the tracking threshold have no issue, so a run asked for them gets them here
+const untracked = (f) => SEVERITIES.indexOf(f.severity) > SEVERITIES.indexOf(TRACK_SEVERITY);
 const reportable = changes
     ? [
           ...changes.created.map((f) => ({ ...f, change: 'new' })),
           ...changes.reopened.map((f) => ({ ...f, change: 'reopened' })),
+          ...findings.filter(untracked).map((f) => ({ ...f, change: 'untracked' })),
       ]
           .filter(atOrAbove)
           .sort(bySeverity)
@@ -157,7 +162,7 @@ let result;
 if (changes) {
     const parts = [
         reportable.length
-            ? `*${reportable.length} new or reopened* at ${MIN_SEVERITY} severity or above (${countsOf(reportable)})`
+            ? `*${reportable.length} new, reopened or untracked* at ${MIN_SEVERITY} severity or above (${countsOf(reportable)})`
             : `No new findings at ${MIN_SEVERITY} severity or above`,
         closed.length ? `${closed.length} closed` : undefined,
         `${changes.stillOpen} found again and still open`,
@@ -217,7 +222,7 @@ const section = (text) => ({ type: 'section', text: { type: 'mrkdwn', text } });
 // Each finding is a header, a context line and one section per part, so it reads at a glance
 function findingBlocks(f, file, fileUrl) {
     // Headers are plain text, so backticks would show literally
-    const marker = f.change === 'reopened' ? 'Reopened: ' : '';
+    const marker = { reopened: 'Reopened: ', untracked: 'Not tracked: ' }[f.change] ?? '';
     const title = `${SEVERITY_EMOJI[f.severity]} ${marker}${String(f.title ?? '').replace(/`/g, '')}`;
     return [
         {

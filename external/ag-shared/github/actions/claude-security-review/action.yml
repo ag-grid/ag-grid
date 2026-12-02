@@ -274,6 +274,7 @@ runs:
               SLACK_CHANNEL: ${{ inputs.slack-channel }}
               PRODUCT_NAME: ${{ inputs.product-name }}
               MIN_SEVERITY: ${{ inputs.min-severity }}
+              TRACK_SEVERITY: ${{ inputs.track-severity }}
               FINDINGS_REPO: ${{ inputs.findings-repo }}
               SYNC_OUTCOME: ${{ steps.sync.outcome }}
               OUT_DIR: ${{ runner.temp }}/claude-security-review

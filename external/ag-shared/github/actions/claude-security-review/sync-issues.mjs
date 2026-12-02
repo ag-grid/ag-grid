@@ -8,11 +8,12 @@
 //      same fingerprint as a finding wins, and the issue stays open.
 //   6. Open issue whose file no longer exists: close it as completed.
 //
-// Only reviews that completed (status ok) count: a failed review closes nothing. Closing and
+// Only reviews that completed (status ok) can close issues; a review that skipped files (incomplete)
+// still opens and reopens issues for what it found, and a failed review does nothing. Closing and
 // reopening happen only on DEFAULT_BRANCH, so a test run from a branch can't close issues for code
 // that is still on the default branch; elsewhere they are counted as skipped.
 //
-// Reads OUT_DIR/plan.json, status.jsonl, <review>.json and known-issues.json. Writes
+// Reads OUT_DIR/plan.json, status.jsonl and <review>.json, and the issues from the findings repo. Writes
 // OUT_DIR/changes.json for the Slack report. Prints only counts and error codes.
 import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -24,6 +25,7 @@ import {
     fingerprintOf,
     metadataComment,
     normaliseFile,
+    toKnownIssue,
 } from './findings-repo.mjs';
 
 const {
@@ -55,26 +57,14 @@ const readJson = (file, fallback) =>
 const asList = (value) =>
     (Array.isArray(value) ? value : [value]).map((item) => String(item ?? '').trim()).filter(Boolean);
 // Claude's text goes into issue bodies as Markdown, and reviewed code may carry a prompt injection.
-// Outside code spans: @names would notify people, and images or raw HTML (an <img>, a comment
-// forging the tracking marker) would render, so a crafted URL could carry data out when someone
-// opens the issue. Code spans render literally, so they are left as written (e.g. `actions/foo@main`).
-// A backslash before a backtick makes it literal, so it would not open the code span it appears to:
-// such backticks are replaced first.
+// An image or raw HTML would render, so a crafted URL could carry private data out when someone opens
+// the issue, and an @name would notify that person. Every Markdown character that could start an
+// image, link, HTML or code span is backslash-escaped, with no exception for apparent code spans:
+// matching backtick runs the way Markdown does is easy to get wrong. Backticks then show literally.
 const safe = (text) =>
     String(text ?? '')
-        .replace(/\\`/g, "'")
-        .split(/(`[^`\n]*`)/)
-        .map((part) =>
-            part.startsWith('`') && part.endsWith('`') && part.length > 1
-                ? part
-                : part
-                      .replace(/@(?=[A-Za-z0-9])/g, '@\u200b')
-                      .replace(/!\[/g, '!\\[')
-                      .replace(/</g, '&lt;')
-                      .replace(/>/g, '&gt;')
-                      .replace(/`/g, "'")
-        )
-        .join('');
+        .replace(/[\\`*_[\]<>!]/g, (c) => `\\${c}`)
+        .replace(/@(?=[A-Za-z0-9])/g, '@\u200b');
 // Claude may give an absolute path inside the checkout
 const repoRoots = [`${process.cwd()}/`, `${realpathSync(process.cwd())}/`];
 const toRepoPath = (file) => {
@@ -86,21 +76,22 @@ const toRepoPath = (file) => {
 const isSafePath = (file) => /^[A-Za-z0-9_@+.\/-]+$/.test(file) && !file.split('/').includes('..');
 
 const plan = readJson('plan.json', { reviews: [] });
-const known = readJson('known-issues.json', undefined);
-if (!known) {
-    console.log('::error::No known issues were loaded, so the findings repo cannot be updated');
-    process.exit(1);
-}
 const statuses = existsSync(join(OUT_DIR, 'status.jsonl'))
     ? readFileSync(join(OUT_DIR, 'status.jsonl'), 'utf8')
           .split('\n')
           .filter(Boolean)
           .map((line) => JSON.parse(line))
     : [];
+// Only complete reviews can judge an issue fixed. A review that skipped files still tracks what it found.
 const completed = statuses.filter((s) => s.status === 'ok').map((s) => s.shard);
+const withFindings = statuses.filter((s) => s.status === 'ok' || s.status === 'incomplete').map((s) => s.shard);
 const reviewsByName = new Map(plan.reviews.map((r) => [r.name, r]));
 
 const client = createClient({ token: FINDINGS_TOKEN, repo: FINDINGS_REPO });
+
+// Loaded again rather than reusing known-issues.json from before the reviews, which can take hours:
+// labels added in the meantime (e.g. "wont do") must be respected and kept
+const known = (await client.listIssues(`repo:${repoName}`)).map(toKnownIssue).filter(Boolean);
 
 // Several issues can share a fingerprint (e.g. one filed by hand). "wont do" wins, then open, then newest.
 const issueFor = new Map();
@@ -189,7 +180,7 @@ const issueLabels = (f, existing = []) => [
 
 // 1-4: findings
 const seen = new Set();
-for (const name of completed) {
+for (const name of withFindings) {
     const review = reviewsByName.get(name);
     const result = readJson(`${name}.json`, { findings: [] });
     for (const raw of result.findings ?? []) {
