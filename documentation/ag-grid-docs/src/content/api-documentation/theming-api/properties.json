@@ -15,7 +15,9 @@
         "spacing": {},
         "fontFamily": {},
         "fontSize": {},
-        "fontWeight": {}
+        "fontWeight": {},
+        "numericFontFamily": {},
+        "rowNumbersFontFamily": {}
     },
     "colours": {
         "meta": {
@@ -45,6 +47,7 @@
         "autoHeightMaxBodyHeight": {},
         "listItemHeight": {},
         "paginationPanelHeight": {},
+        "paginationPanelFontSize": {},
         "widgetContainerHorizontalPadding": {},
         "widgetContainerVerticalPadding": {},
         "widgetHorizontalSpacing": {},
@@ -507,7 +510,8 @@
         "statusBarLabelColor": {},
         "statusBarLabelFontWeight": {},
         "statusBarValueColor": {},
-        "statusBarValueFontWeight": {}
+        "statusBarValueFontWeight": {},
+        "statusBarFontSize": {}
     },
     "charts": {
         "meta": {
@@ -609,7 +613,9 @@
         "findMatchBackgroundColor": {},
         "findMatchColor": {},
         "findActiveMatchBackgroundColor": {},
-        "findActiveMatchColor": {}
+        "findActiveMatchColor": {},
+        "findMatchTextDecoration": {},
+        "findActiveMatchTextDecoration": {}
     },
     "notes": {
         "meta": {

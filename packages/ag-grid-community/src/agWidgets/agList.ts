@@ -62,8 +62,14 @@ export class AgList<
 
     private selectedIndex = -1;
 
-    constructor(private readonly cssIdentifier = 'default') {
-        super({ tag: 'div', cls: `ag-list ag-${cssIdentifier}-list` });
+    constructor(
+        private readonly cssIdentifier = 'default',
+        variant?: string
+    ) {
+        super({
+            tag: 'div',
+            cls: `ag-list ag-${cssIdentifier}-list` + (variant ? ` ag-${variant}-${cssIdentifier}-list` : ''),
+        });
         this.registerCSS(agListCSS);
     }
 

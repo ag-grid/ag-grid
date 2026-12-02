@@ -247,6 +247,7 @@
     color: inherit;
     opacity: 0.7;
     user-select: none;
+    font-family: var(--ag-numeric-font-family);
     font-variant-numeric: tabular-nums;
     flex-shrink: 0;
     text-align: end;

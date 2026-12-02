@@ -45,4 +45,5 @@ export type {
     ScaleValue,
     ScrollbarWidthValue,
     ShadowValue,
+    TextDecorationValue,
 } from './theming/themeTypes';

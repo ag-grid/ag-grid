@@ -9,6 +9,7 @@ import type {
     ScaleValue,
     ShadowValue,
     SharedThemeParams,
+    TextDecorationValue,
 } from 'ag-stack';
 import {
     accentColor,
@@ -289,6 +290,16 @@ export interface CoreParams extends SharedThemeParams {
     findActiveMatchBackgroundColor: ColorValue;
 
     /**
+     * Text decoration that marks matches used in Find
+     */
+    findMatchTextDecoration: TextDecorationValue;
+
+    /**
+     * Text decoration that marks the active match used in Find
+     */
+    findActiveMatchTextDecoration: TextDecorationValue;
+
+    /**
      * Horizontal borders above footer components like the pagination and status bars
      */
     footerRowBorder: BorderValue;
@@ -347,6 +358,16 @@ export interface CoreParams extends SharedThemeParams {
      * Font family of text in grid cells
      */
     cellFontFamily: FontFamilyValue;
+
+    /**
+     * Font family for numbers in right-aligned cells, pagination, the status bar and the Find match count, or `inherit` to use the font of the containing component
+     */
+    numericFontFamily: FontFamilyValue;
+
+    /**
+     * Font family of the Row Numbers cells
+     */
+    rowNumbersFontFamily: FontFamilyValue;
 
     /**
      * Font size of text in grid cells
@@ -592,6 +613,11 @@ export interface CoreParams extends SharedThemeParams {
      * Height of the pagination panel at the bottom of the grid.
      */
     paginationPanelHeight: LengthValue;
+
+    /**
+     * Font size of text in the pagination panel at the bottom of the grid.
+     */
+    paginationPanelFontSize: LengthValue;
 
     /**
      * Color of the skeleton loading effect used when loading row data with the Server-side Row Model
@@ -841,6 +867,11 @@ export interface CoreParams extends SharedThemeParams {
     statusBarValueFontWeight: FontWeightValue;
 
     /**
+     * Font size of text in the status bar component
+     */
+    statusBarFontSize: LengthValue;
+
+    /**
      * The color of the 1st formula field token
      */
     formulaToken1Color: ColorValue;
@@ -1029,6 +1060,8 @@ export const coreDefaults: Readonly<Omit<CoreParams, keyof SharedThemeParams>> =
     cellFontFamily: {
         ref: 'fontFamily',
     },
+    numericFontFamily: 'inherit',
+    rowNumbersFontFamily: { ref: 'headerFontFamily' },
     cellFontSize: {
         ref: 'dataFontSize',
     },
@@ -1100,6 +1133,9 @@ export const coreDefaults: Readonly<Omit<CoreParams, keyof SharedThemeParams>> =
     rowVerticalPaddingScale: 1,
     paginationPanelHeight: {
         calc: 'pickerFieldHeight + spacing * 1.25',
+    },
+    paginationPanelFontSize: {
+        ref: 'fontSize',
     },
     dragHandleColor: foregroundMix(0.7),
     headerColumnResizeHandleHeight: '30%',
@@ -1200,6 +1236,8 @@ export const coreDefaults: Readonly<Omit<CoreParams, keyof SharedThemeParams>> =
     findMatchBackgroundColor: '#ffff00',
     findActiveMatchColor: foregroundColor,
     findActiveMatchBackgroundColor: '#ffa500',
+    findMatchTextDecoration: { thickness: '0.0625em' },
+    findActiveMatchTextDecoration: { style: 'double', thickness: '0.0625em' },
     filterToolPanelGroupIndent: {
         ref: 'spacing',
     },
@@ -1208,6 +1246,9 @@ export const coreDefaults: Readonly<Omit<CoreParams, keyof SharedThemeParams>> =
     statusBarLabelFontWeight: 500,
     statusBarValueColor: foregroundColor,
     statusBarValueFontWeight: 500,
+    statusBarFontSize: {
+        ref: 'fontSize',
+    },
     pinnedSourceRowTextColor: {
         ref: 'textColor',
     },

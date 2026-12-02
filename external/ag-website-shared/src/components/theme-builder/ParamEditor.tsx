@@ -116,6 +116,7 @@ const valueEditors: Record<ParamType, FC<ValueEditorProps<any>>> = {
     duration: LengthValueEditor,
     scrollbarWidth: ScrollbarWidthValueEditor,
     backdropFilter: CssValueEditor,
+    textDecoration: CssValueEditor,
 };
 
 const labelControls: Partial<Record<ParamType, FC<ValueEditorProps<any>>>> = {
