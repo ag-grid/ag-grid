@@ -1,5 +1,4 @@
 import type { LocaleTextFunc } from 'ag-stack';
-import { _exists } from 'ag-stack';
 
 import type {
     AgColumn,
@@ -19,6 +18,7 @@ import type {
 import { BeanStub, _createIconNoSpan, _getRowNode, _normalizeSortType, _resetColumnState } from 'ag-grid-community';
 
 import { getGroupingLocaleText, isRowGroupColLocked } from '../rowGrouping/rowGroupingUtils';
+import { createAggregationSubMenu } from './aggregationSubMenu';
 import type { ChartMenuItemMapper } from './chartMenuItemMapper';
 import type { ColumnChooserFactory } from './columnChooserFactory';
 import { PIVOT_TOKEN, SCROLL_INTO_VIEW_TOKEN, VALUE_TOKEN, columnMenuTokenLabel } from './columnMenuTokenLabels';
@@ -228,7 +228,7 @@ export class MenuItemMapper extends BeanStub implements NamedBean {
                         return {
                             name: localeTextFunc('valueAggregation', 'Value Aggregation'),
                             icon: _createIconNoSpan('menuValue', beans, null),
-                            subMenu: createAggregationSubMenu(column, aggFuncSvc, valueColsSvc, localeTextFunc),
+                            subMenu: createColumnAggregationSubMenu(column, aggFuncSvc, valueColsSvc, localeTextFunc),
                             disabled: gos.get('functionsReadOnly'),
                         };
                     } else {
@@ -695,42 +695,20 @@ export class MenuItemMapper extends BeanStub implements NamedBean {
     }
 }
 
-function createAggregationSubMenu(
+function createColumnAggregationSubMenu(
     column: AgColumn,
     aggFuncSvc: IAggFuncService,
     valueColsSvc: IValueColsService,
     localeTextFunc: LocaleTextFunc
 ): MenuItemDef[] {
-    let columnToUse: AgColumn | undefined;
-    if (column.primary) {
-        columnToUse = column;
-    } else {
-        const pivotValueColumn = column.pivotValueColumn as AgColumn;
-        columnToUse = _exists(pivotValueColumn) ? pivotValueColumn : undefined;
+    const columnToUse = column.primary ? column : (column.pivotValueColumn as AgColumn | null | undefined);
+    if (columnToUse == null) {
+        return [];
     }
-
-    const result: MenuItemDef[] = [];
-    if (columnToUse) {
-        const columnIsAlreadyAggValue = columnToUse.isValueActive();
-        const funcNames = aggFuncSvc.getFuncNames(columnToUse);
-
-        result.push({
-            name: localeTextFunc('noAggregation', 'None'),
-            action: () => valueColsSvc.removeColumns([columnToUse!], 'contextMenu'),
-            checked: !columnIsAlreadyAggValue,
-            menuItemRole: 'menuitemradio',
-        });
-
-        for (const funcName of funcNames) {
-            result.push({
-                name: localeTextFunc(funcName, aggFuncSvc.getDefaultFuncLabel(funcName)),
-                // activates the column too
-                action: () => valueColsSvc.setColumnAggFunc!(columnToUse, funcName, 'contextMenu'),
-                checked: columnIsAlreadyAggValue && columnToUse.aggFunc === funcName,
-                menuItemRole: 'menuitemradio',
-            });
-        }
-    }
-
-    return result;
+    return createAggregationSubMenu(columnToUse, aggFuncSvc, localeTextFunc, {
+        isActive: () => columnToUse.isValueActive(),
+        getAggFunc: () => columnToUse.aggFunc,
+        setAggFunc: (func) => valueColsSvc.setColumnAggFunc!(columnToUse, func, 'contextMenu'),
+        remove: () => valueColsSvc.removeColumns([columnToUse], 'contextMenu'),
+    });
 }

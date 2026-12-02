@@ -881,7 +881,7 @@ describe('ag-grid calculated columns', () => {
             `
         );
         await new GridRows(api, `server-side store updates invalidate calculated column caches setup`).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── filler id:rowIndex:0
         `);
         await waitForFirstRow(api);
@@ -901,7 +901,7 @@ describe('ag-grid calculated columns', () => {
             api,
             `server-side store updates invalidate calculated column caches after setGridOption serverSideDatasource`
         ).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── filler id:rowIndex:0
         `);
         await modelUpdated;

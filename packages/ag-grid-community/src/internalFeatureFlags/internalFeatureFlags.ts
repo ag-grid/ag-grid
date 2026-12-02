@@ -2,10 +2,7 @@ import type { BeanCollection } from '../context/context';
 import type { InternalFeatureFlag, InternalFeatureFlags } from '../interfaces/iInternalFeatureFlags';
 
 // Studio only supplies the `studio` bean, so what it turns on is decided here and needs no change in Studio
-const STUDIO_FLAGS: Required<InternalFeatureFlags> = {
-    clickToggleSelection: true,
-    spaceKeyFollowsClickSelection: true,
-};
+const STUDIO_FLAGS: Required<InternalFeatureFlags> = {};
 
 export function _isInternalFeatureFlagEnabled(beans: BeanCollection, flag: InternalFeatureFlag): boolean {
     const override = beans.internalFeatureFlags?.flags[flag];

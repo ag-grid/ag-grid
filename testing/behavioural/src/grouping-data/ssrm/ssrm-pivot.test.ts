@@ -297,7 +297,7 @@ describe('SSRM pivot (characterisation)', () => {
         expect(expandRequest.pivotCols.map((c) => c.id)).toEqual(['sport']);
 
         await new GridRows(api, 'SSRM pivot expand USA').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├─┬ GROUP id:USA ag-Grid-AutoColumn:"USA" Swimming_gold:6
             │ ├── GROUP-leafGroup collapsed id:USA-2000 ag-Grid-AutoColumn:"2000" Swimming_gold:1
             │ ├── GROUP-leafGroup collapsed id:USA-2004 ag-Grid-AutoColumn:"2004" Swimming_gold:2

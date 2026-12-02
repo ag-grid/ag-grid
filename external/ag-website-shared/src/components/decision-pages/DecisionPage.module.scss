@@ -108,8 +108,13 @@ $product-bar-width: 3px;
         margin-top: $spacing-size-3;
     }
 
-    p + p {
-        margin-top: $spacing-size-3;
+    // A comparison's short answer is a lead sentence followed by bullets
+    ul {
+        margin: $spacing-size-3 0 0;
+    }
+
+    li + li {
+        margin-top: $spacing-size-2;
     }
 }
 

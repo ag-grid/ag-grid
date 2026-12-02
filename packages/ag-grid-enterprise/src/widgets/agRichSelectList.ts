@@ -33,7 +33,7 @@ export class AgRichSelectList<TValue, TEventType extends string = AgRichSelectLi
     TEventType | AgRichSelectListEvent
 > {
     private eStateComp: HTMLElement | undefined;
-    private lastRowHovered: number = -1;
+    private highlightedIndex: number = -1;
     private currentList: TValue[] | undefined;
     private readonly selectedItems: Set<TValue> = new Set<TValue>();
     private loadingLabel: string;
@@ -94,8 +94,6 @@ export class AgRichSelectList<TValue, TEventType extends string = AgRichSelectLi
         const eListAriaEl = this.getAriaElement();
 
         _addManagedElementListeners(this, eGui, {
-            mousemove: this.onMouseMove.bind(this),
-            mouseout: this.onMouseOut.bind(this),
             mousedown: this.onMouseDown.bind(this),
             click: this.onClick.bind(this),
             scroll: this.onGuiScroll.bind(this),
@@ -178,7 +176,7 @@ export class AgRichSelectList<TValue, TEventType extends string = AgRichSelectLi
     }
 
     public override navigateToPage(key: 'PageUp' | 'PageDown' | 'Home' | 'End'): number | null {
-        const newIndex = super.navigateToPage(key, this.lastRowHovered);
+        const newIndex = super.navigateToPage(key, this.highlightedIndex);
 
         if (newIndex != null) {
             _requestAnimationFrame(this.beans, () => {
@@ -196,8 +194,8 @@ export class AgRichSelectList<TValue, TEventType extends string = AgRichSelectLi
         super.drawVirtualRows(softRefresh);
 
         this.refreshSelectedItems();
-        if (this.lastRowHovered !== -1) {
-            this.updateRenderedHighlightState(this.lastRowHovered);
+        if (this.highlightedIndex !== -1) {
+            this.updateRenderedHighlightState(this.highlightedIndex);
         }
         // Measured last: the refreshes above write classes on these same rows, and reading before them thrashes.
         this.reportContentWidth();
@@ -255,7 +253,7 @@ export class AgRichSelectList<TValue, TEventType extends string = AgRichSelectLi
                 return;
             }
             const len = this.currentList.length;
-            const oldIndex = this.lastRowHovered;
+            const oldIndex = this.highlightedIndex;
 
             const diff = key === KeyCode.DOWN ? 1 : -1;
             const newIndex = _clamp(oldIndex === -1 ? 0 : oldIndex + diff, 0, len - 1);
@@ -324,12 +322,12 @@ export class AgRichSelectList<TValue, TEventType extends string = AgRichSelectLi
         });
     }
 
-    public offsetHoveredIndexOnPrependedRows(prependedRowCount: number): void {
-        if (prependedRowCount <= 0 || this.lastRowHovered < 0) {
+    public offsetHighlightedIndexOnPrependedRows(prependedRowCount: number): void {
+        if (prependedRowCount <= 0 || this.highlightedIndex < 0) {
             return;
         }
 
-        this.lastRowHovered += prependedRowCount;
+        this.highlightedIndex += prependedRowCount;
     }
 
     public restoreScrollOnPrependedRows(previousScrollTop: number, prependedRowCount: number): void {
@@ -353,8 +351,12 @@ export class AgRichSelectList<TValue, TEventType extends string = AgRichSelectLi
         return this.selectedItems;
     }
 
-    public getLastItemHovered(): TValue | undefined {
-        return this.currentList?.[this.lastRowHovered];
+    public getHighlightedValue(): TValue | undefined {
+        return this.currentList?.[this.highlightedIndex];
+    }
+
+    public getHighlightedIndex(): number {
+        return this.highlightedIndex;
     }
 
     public highlightIndex(index: number, preventUnnecessaryScroll?: boolean): void {
@@ -363,10 +365,10 @@ export class AgRichSelectList<TValue, TEventType extends string = AgRichSelectLi
         }
 
         if (index < 0 || index >= this.currentList.length) {
-            this.lastRowHovered = -1;
+            this.highlightedIndex = -1;
             this.setActiveOption();
         } else {
-            this.lastRowHovered = index;
+            this.highlightedIndex = index;
 
             const wasScrolled = this.ensureIndexVisible(index, !preventUnnecessaryScroll);
 
@@ -504,15 +506,6 @@ export class AgRichSelectList<TValue, TEventType extends string = AgRichSelectLi
         return _clamp(Math.floor(mouseY / this.getRowHeight()), 0, this.model.getRowCount() - 1);
     }
 
-    private onMouseMove(e: MouseEvent): void {
-        const row = this.getRowForMouseEvent(e);
-
-        if (row !== -1 && row != this.lastRowHovered) {
-            this.lastRowHovered = row;
-            this.highlightIndex(row, true);
-        }
-    }
-
     private onGuiScroll(): void {
         this.maybeRequestMoreRows(true);
     }
@@ -570,12 +563,6 @@ export class AgRichSelectList<TValue, TEventType extends string = AgRichSelectLi
         // this prevents the list from receiving focus as it
         // should be controlled by the agRichSelect component
         e.preventDefault();
-    }
-
-    private onMouseOut(e: MouseEvent): void {
-        if (!this.getGui().contains(e.relatedTarget as HTMLElement)) {
-            this.highlightIndex(-1);
-        }
     }
 
     private onClick(e: MouseEvent): void {

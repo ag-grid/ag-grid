@@ -978,18 +978,29 @@
                         },
                         {
                             "type": "item",
-                            "title": "Custom Column Filters",
-                            "path": "component-filter"
-                        },
-                        {
-                            "type": "item",
                             "title": "Floating Filters",
                             "path": "floating-filters"
                         },
                         {
-                            "type": "item",
-                            "title": "Custom Floating Filters",
-                            "path": "component-floating-filter"
+                            "type": "group",
+                            "title": "Custom Filters",
+                            "children": [
+                                {
+                                    "type": "item",
+                                    "title": "Filter Component",
+                                    "path": "component-filter"
+                                },
+                                {
+                                    "type": "item",
+                                    "title": "Floating Filter Component",
+                                    "path": "component-floating-filter"
+                                },
+                                {
+                                    "type": "item",
+                                    "title": "Migrating to Filter Handlers",
+                                    "path": "enable-filter-handlers-migration"
+                                }
+                            ]
                         },
                         {
                             "type": "item",

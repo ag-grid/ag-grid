@@ -1,5 +1,6 @@
 import { fireEvent, getByTestId, waitFor } from '@testing-library/dom';
-import { ALL_SEVERITIES, GridRows, TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
+import { ALL_SEVERITIES, FloatingFilterHarness, GridRows, TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
+import { onTestFinished } from 'vitest';
 
 import type {
     ColDef,
@@ -26,6 +27,26 @@ import {
     getGridElement,
     setupAgTestIds,
 } from 'ag-grid-community';
+
+/** Silences `console.warn` for the running test, restored after it; reads each warning printed, as one line. */
+function captureWarnings(): () => string[] {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    onTestFinished(() => warnSpy.mockRestore());
+    return () => warnSpy.mock.calls.map((args) => args.join(' '));
+}
+
+/** Deprecation #348: legacy filter mode, chosen with `enableFilterHandlers: false`. */
+const LEGACY_FILTER_MODE_DEPRECATED = expect.stringMatching(/warning #348 `enableFilterHandlers: false` is deprecated/);
+
+/** Warning #343: a custom filter component without `enableFilterHandlers` set runs in legacy filter mode. */
+const CUSTOM_FILTER_IN_LEGACY_MODE = expect.stringMatching(
+    /warning #343 A custom filter component is used without `enableFilterHandlers` set/
+);
+
+/** Warning #344: a custom floating filter component without `enableFilterHandlers` set runs in legacy filter mode. */
+const CUSTOM_FLOATING_FILTER_IN_LEGACY_MODE = expect.stringMatching(
+    /warning #344 A custom floating filter component is used without `enableFilterHandlers` set/
+);
 
 /** Sets a floating-filter input's value and fires the `input` event the widget listens for. */
 function typeIntoFloatingFilter(input: HTMLInputElement, value: string): void {
@@ -508,7 +529,8 @@ describe('Floating Filters', () => {
                 getModelAsString: describeModel,
             });
 
-            test('its floating filter is a disabled input showing that string as the model changes', async () => {
+            test('its floating filter is a read-only input showing that string, cleared by its clear button', async () => {
+                const warnings = captureWarnings();
                 const api = await gridsManager.createGridAndWait('grid1', {
                     columnDefs: [
                         {
@@ -522,7 +544,13 @@ describe('Floating Filters', () => {
                 });
                 const input = () =>
                     getGridElement(api)!.querySelector<HTMLInputElement>('.ag-floating-filter[col-id="gold"] input')!;
-                expect({ value: input().value, disabled: input().disabled }).toEqual({ value: '', disabled: true });
+                const clearButton = () => FloatingFilterHarness.get(api, 'gold').clearButton();
+                expect({ value: input().value, readOnly: input().readOnly, disabled: input().disabled }).toEqual({
+                    value: '',
+                    readOnly: true,
+                    disabled: false,
+                });
+                expect(clearButton()).toBeNull();
 
                 api.setFilterModel({ gold: 4 });
                 await waitFor(() => expect(input().value).toBe('>4'));
@@ -531,6 +559,15 @@ describe('Floating Filters', () => {
                 api.setFilterModel(null);
                 await waitFor(() => expect(input().value).toBe(''));
                 expect(api.getDisplayedRowCount()).toBe(3);
+
+                api.setFilterModel({ gold: 4 });
+                await waitFor(() => expect(clearButton()).not.toBeNull());
+                clearButton()!.click();
+                await waitFor(() => expect(api.getColumnFilterModel('gold')).toBeNull());
+                expect(input().value).toBe('');
+                expect(clearButton()).toBeNull();
+                expect(api.getDisplayedRowCount()).toBe(3);
+                expect(warnings()).toEqual(enableFilterHandlers ? [] : [LEGACY_FILTER_MODE_DEPRECATED]);
             });
         }
     );
@@ -539,6 +576,7 @@ describe('Floating Filters', () => {
         'with enableFilterHandlers %s, a floating filter replaced by another component shows the model set before',
         async (enableFilterHandlers) => {
             enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [348] });
+            const warnings = captureWarnings();
             class ModelFloatingFilter implements IFloatingFilterComp {
                 private readonly eGui = document.createElement('input');
                 public init(): void {
@@ -573,6 +611,7 @@ describe('Floating Filters', () => {
                 )
             );
             expect(api.getDisplayedRowCount()).toBe(1);
+            expect(warnings()).toEqual(enableFilterHandlers ? [] : [LEGACY_FILTER_MODE_DEPRECATED]);
         }
     );
 
@@ -679,6 +718,7 @@ describe('Floating Filters', () => {
         });
 
         test('legacy filter component init params', async () => {
+            const warnings = captureWarnings();
             let captured: IFilterParams | undefined;
             class CapturingFilter implements IFilterComp {
                 private readonly eGui = document.createElement('div');
@@ -707,6 +747,7 @@ describe('Floating Filters', () => {
 
             expect(captured!.column).toBeDefined();
             expect('rowModel' in captured!).toBe(false);
+            expect(warnings()).toEqual([CUSTOM_FILTER_IN_LEGACY_MODE]);
         });
 
         test('filterParams function argument', async () => {
@@ -731,6 +772,7 @@ describe('Floating Filters', () => {
         });
 
         test('floating filter component filterParams', async () => {
+            const warnings = captureWarnings();
             let captured: IFloatingFilterParams | undefined;
             class CapturingFloatingFilter implements IFloatingFilterComp {
                 private readonly eGui = document.createElement('div');
@@ -757,6 +799,7 @@ describe('Floating Filters', () => {
 
             expect(captured!.filterParams.column).toBeDefined();
             expect('rowModel' in captured!.filterParams).toBe(false);
+            expect(warnings()).toEqual([CUSTOM_FLOATING_FILTER_IN_LEGACY_MODE]);
         });
     });
 });

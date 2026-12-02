@@ -121,7 +121,7 @@ describe('SSRM grand total row', () => {
 
         const gridRows = new GridRows(api, 'flat grand total bottom');
         await gridRows.check(unindentText`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:1 id:"1" value:10
             ├── LEAF id:2 id:"2" value:20
             ├── LEAF id:3 id:"3" value:30
@@ -142,7 +142,7 @@ describe('SSRM grand total row', () => {
 
         const gridRows = new GridRows(api, 'flat grand total top');
         await gridRows.check(unindentText`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├─ footer id:rowGroupFooter_ROOT_NODE_ID id:"rowGroupFooter_ROOT_NODE_ID" value:60
             ├── LEAF id:1 id:"1" value:10
             ├── LEAF id:2 id:"2" value:20
@@ -182,7 +182,7 @@ describe('SSRM grand total row', () => {
             `);
         await new GridRows(api, `needsGrandTotal is true for root store, false when grandTotalRow not set setup`).check(
             `
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 └── filler id:rowIndex:0
             `
         );
@@ -196,7 +196,7 @@ describe('SSRM grand total row', () => {
         expect(getRowsCalls[0].groupKeys).toEqual([]);
         await new GridRows(api, `needsGrandTotal is true for root store, false when grandTotalRow not set final state`)
             .check(`
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 ├── LEAF id:1 id:"1" value:10
                 ├── LEAF id:2 id:"2" value:20
                 ├── LEAF id:3 id:"3" value:30
@@ -229,7 +229,7 @@ describe('SSRM grand total row', () => {
             └── value "Value" width:200
         `);
         await new GridRows(api, `needsGrandTotal is false when grandTotalRow option not set setup`).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── filler id:rowIndex:0
         `);
 
@@ -239,7 +239,7 @@ describe('SSRM grand total row', () => {
         expect(getRowsCalls.length).toBeGreaterThanOrEqual(1);
         expect(getRowsCalls[0].needsGrandTotal).toBe(false);
         await new GridRows(api, `needsGrandTotal is false when grandTotalRow option not set final state`).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:1 id:"1" value:10
             ├── LEAF id:2 id:"2" value:20
             └── LEAF id:3 id:"3" value:30
@@ -277,7 +277,7 @@ describe('SSRM grand total row', () => {
             └── value "Value" width:200
         `);
         await new GridRows(api, `needsGrandTotal becomes true again after filter change setup`).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── filler id:rowIndex:0
         `);
 
@@ -290,7 +290,7 @@ describe('SSRM grand total row', () => {
         api.setFilterModel({ value: { type: 'greaterThan', filter: 15 } });
         await new GridRows(api, `needsGrandTotal becomes true again after filter change after setFilterModel`).check(
             `
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 └── filler id:rowIndex:0
             `
         );
@@ -330,7 +330,7 @@ describe('SSRM grand total row', () => {
             `
         );
         await new GridRows(api, `needsGrandTotal becomes true again after aggregation change setup`).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── filler id:rowIndex:0
         `);
 
@@ -349,7 +349,7 @@ describe('SSRM grand total row', () => {
             `);
         await new GridRows(api, `needsGrandTotal becomes true again after aggregation change after setColumnAggFunc`)
             .check(`
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 └── filler id:rowIndex:0
             `);
         await waitForNoLoadingRows(api);
@@ -393,7 +393,7 @@ describe('SSRM grand total row', () => {
             `);
         await new GridRows(api, `needsGrandTotal stays false after sort change (grand total data retained) setup`)
             .check(`
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 └── filler id:rowIndex:0
             `);
 
@@ -416,7 +416,7 @@ describe('SSRM grand total row', () => {
             api,
             `needsGrandTotal stays false after sort change (grand total data retained) after applyColumnState`
         ).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── filler id:rowIndex:0
             ├── filler id:rowIndex:1
             ├── filler id:rowIndex:2
@@ -455,7 +455,7 @@ describe('SSRM grand total row', () => {
         // Grand total row should be filtered out — only data rows visible
         const gridRows = new GridRows(api, 'no grand total configured');
         await gridRows.check(unindentText`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:1 id:"1" value:10
             ├── LEAF id:2 id:"2" value:20
             └── LEAF id:3 id:"3" value:30
@@ -526,7 +526,7 @@ describe('SSRM grand total row', () => {
 
         const gridRows = new GridRows(api, 'after update');
         await gridRows.check(unindentText`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:1 id:"1" value:10
             ├── LEAF id:2 id:"2" value:20
             ├── LEAF id:3 id:"3" value:30
@@ -552,7 +552,7 @@ describe('SSRM grand total row', () => {
 
         const gridRows = new GridRows(api, 'after remove');
         await gridRows.check(unindentText`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:1 id:"1" value:10
             ├── LEAF id:2 id:"2" value:20
             └── LEAF id:3 id:"3" value:30
@@ -582,7 +582,7 @@ describe('SSRM grand total row', () => {
         // No grand total yet
         let gridRows = new GridRows(api, 'before add');
         await gridRows.check(unindentText`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:1 id:"1" value:10
             ├── LEAF id:2 id:"2" value:20
             └── LEAF id:3 id:"3" value:30
@@ -595,7 +595,7 @@ describe('SSRM grand total row', () => {
 
         gridRows = new GridRows(api, 'after add');
         await gridRows.check(unindentText`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:1 id:"1" value:10
             ├── LEAF id:2 id:"2" value:20
             ├── LEAF id:3 id:"3" value:30
@@ -618,7 +618,7 @@ describe('SSRM grand total row', () => {
             └── value "Value" width:200
         `);
         await new GridRows(api, `grand total row has correct properties setup`).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── filler id:rowIndex:0
         `);
 
@@ -634,10 +634,11 @@ describe('SSRM grand total row', () => {
         expect(grandTotalNode!.data.value).toBe(60);
 
         const rootNode = api.getRowNode(ROOT_NODE_ID);
+        expect(rootNode?.id).toBe(ROOT_NODE_ID);
         expect(rootNode?.level).toBe(-1);
         expect(rootNode?.group).toBe(true);
         await new GridRows(api, `grand total row has correct properties final state`).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:1 id:"1" value:10
             ├── LEAF id:2 id:"2" value:20
             ├── LEAF id:3 id:"3" value:30
@@ -661,7 +662,7 @@ describe('SSRM grand total row', () => {
                 └── value "Value" width:200
             `);
         await new GridRows(api, `grand total row does not inflate displayed row count for pagination setup`).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── filler id:rowIndex:0
         `);
 
@@ -678,7 +679,7 @@ describe('SSRM grand total row', () => {
         expect(displayedCount).toBe(4);
         await new GridRows(api, `grand total row does not inflate displayed row count for pagination final state`)
             .check(`
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 ├── LEAF id:1 id:"1" value:10
                 ├── LEAF id:2 id:"2" value:20
                 ├── LEAF id:3 id:"3" value:30
@@ -762,7 +763,7 @@ describe('SSRM grand total row', () => {
 
         const gridRows = new GridRows(api, 'grouped with grand total');
         await gridRows.check(unindentText`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── GROUP-leafGroup collapsed id:"category:A" ag-Grid-AutoColumn:"A" category:"A" value:30
             ├── GROUP-leafGroup collapsed id:"category:B" ag-Grid-AutoColumn:"B" category:"B" value:30
             └─ footer id:rowGroupFooter_ROOT_NODE_ID ag-Grid-AutoColumn:"Total " value:60
@@ -792,7 +793,7 @@ describe('SSRM grand total row', () => {
             └── value "Value" width:200
         `);
         await new GridRows(api, `grand total row with pagination setup`).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── filler id:rowIndex:0
         `);
 
@@ -806,7 +807,7 @@ describe('SSRM grand total row', () => {
         // getDisplayedRowCount includes the grand total
         expect(api.getDisplayedRowCount()).toBe(4);
         await new GridRows(api, `grand total row with pagination final state`).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:1 id:"1" value:10
             ├── LEAF id:2 id:"2" value:20
             ├── LEAF id:3 id:"3" value:30
@@ -860,7 +861,7 @@ describe('SSRM grand total row', () => {
 
         // Grand total is in the pinned bottom area, not inline with data rows
         await new GridRows(api, 'pinnedBottom').check(unindentText`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:1 id:"1" value:10
             ├── LEAF id:2 id:"2" value:20
             └── LEAF id:3 id:"3" value:30
@@ -900,7 +901,7 @@ describe('SSRM grand total row', () => {
 
         await new GridRows(api, 'pinnedTop').check(unindentText`
             PINNED_TOP id:t-top-rowGroupFooter_ROOT_NODE_ID id:"rowGroupFooter_ROOT_NODE_ID" value:60
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:1 id:"1" value:10
             ├── LEAF id:2 id:"2" value:20
             └── LEAF id:3 id:"3" value:30
@@ -1020,7 +1021,7 @@ describe('SSRM grand total row', () => {
 
         // bottom (inline)
         await new GridRows(api, 'bottom').check(unindentText`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:1 id:"1" value:10
             ├── LEAF id:2 id:"2" value:20
             ├── LEAF id:3 id:"3" value:30
@@ -1032,7 +1033,7 @@ describe('SSRM grand total row', () => {
         api.setGridOption('grandTotalRow', 'pinnedBottom');
 
         await new GridRows(api, 'pinnedBottom').check(unindentText`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:1 id:"1" value:10
             ├── LEAF id:2 id:"2" value:20
             └── LEAF id:3 id:"3" value:30
@@ -1049,7 +1050,7 @@ describe('SSRM grand total row', () => {
 
         await new GridRows(api, 'pinnedTop').check(unindentText`
             PINNED_TOP id:t-top-rowGroupFooter_ROOT_NODE_ID id:"rowGroupFooter_ROOT_NODE_ID" value:60
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:1 id:"1" value:10
             ├── LEAF id:2 id:"2" value:20
             └── LEAF id:3 id:"3" value:30
@@ -1067,7 +1068,7 @@ describe('SSRM grand total row', () => {
         await waitFor(() => expect(pinnedTopNode.destroyed).toBe(true));
 
         await new GridRows(api, 'top').check(unindentText`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├─ footer id:rowGroupFooter_ROOT_NODE_ID id:"rowGroupFooter_ROOT_NODE_ID" value:60
             ├── LEAF id:1 id:"1" value:10
             ├── LEAF id:2 id:"2" value:20
@@ -1080,7 +1081,7 @@ describe('SSRM grand total row', () => {
         api.setGridOption('grandTotalRow', 'pinnedBottom');
 
         await new GridRows(api, 'pinnedBottom again').check(unindentText`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:1 id:"1" value:10
             ├── LEAF id:2 id:"2" value:20
             └── LEAF id:3 id:"3" value:30
@@ -1093,7 +1094,7 @@ describe('SSRM grand total row', () => {
         api.setGridOption('grandTotalRow', undefined);
 
         await new GridRows(api, 'disabled').check(unindentText`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:1 id:"1" value:10
             ├── LEAF id:2 id:"2" value:20
             └── LEAF id:3 id:"3" value:30
@@ -1123,7 +1124,7 @@ describe('SSRM grand total row', () => {
         // The pinned value was 60 before the transaction, so this poll cannot pass on the old state.
         await waitFor(() => expect(api.getPinnedBottomRow(0)?.data?.value).toBe(999));
         await new GridRows(api, 'after pinned grand total update').check(unindentText`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:1 id:"1" value:10
             ├── LEAF id:2 id:"2" value:20
             └── LEAF id:3 id:"3" value:30
@@ -1193,7 +1194,7 @@ describe('SSRM grand total row', () => {
         await waitForNoLoadingRows(api);
 
         await new GridRows(api, 'grouped pinnedBottom').check(unindentText`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── GROUP-leafGroup collapsed id:"category:A" ag-Grid-AutoColumn:"A" category:"A" value:30
             └── GROUP-leafGroup collapsed id:"category:B" ag-Grid-AutoColumn:"B" category:"B" value:30
             PINNED_BOTTOM id:b-bottom-rowGroupFooter_ROOT_NODE_ID ag-Grid-AutoColumn:"Total " value:60
@@ -1237,7 +1238,7 @@ describe('SSRM grand total row', () => {
         expect(api.getRowNode(GRAND_TOTAL_ID)?.data?.value).toBe(999);
 
         await new GridRows(api, 'after getRows id update').check(unindentText`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:1 id:"1" value:10
             ├── LEAF id:2 id:"2" value:20
             ├── LEAF id:3 id:"3" value:30
@@ -1254,7 +1255,7 @@ describe('SSRM grand total row', () => {
                 └── value "Value" width:200
             `);
         await new GridRows(api, `pinned grand total updates when value changes via transaction update setup`).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── filler id:rowIndex:0
         `);
 
@@ -1268,7 +1269,7 @@ describe('SSRM grand total row', () => {
             `pinned grand total updates when value changes via transaction update after applyServerSideTransaction`
         ).check(`
             PINNED_TOP id:t-top-rowGroupFooter_ROOT_NODE_ID id:"rowGroupFooter_ROOT_NODE_ID" value:321
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:1 id:"1" value:10
             ├── LEAF id:2 id:"2" value:20
             └── LEAF id:3 id:"3" value:30
@@ -1308,7 +1309,7 @@ describe('SSRM grand total row', () => {
         `);
         await new GridRows(api, `grand total updates when getRows returns a new value via grandTotalData field setup`)
             .check(`
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 └── filler id:rowIndex:0
             `);
 
@@ -1327,7 +1328,7 @@ describe('SSRM grand total row', () => {
             api,
             `grand total updates when getRows returns a new value via grandTotalData field final state`
         ).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:1 id:"1" value:10
             ├── LEAF id:2 id:"2" value:20
             ├── LEAF id:3 id:"3" value:30
@@ -1403,7 +1404,7 @@ describe('SSRM grand total row', () => {
                 └── value "Value" width:200 aggFunc:sum
             `);
         await new GridRows(api, `grand total is unaffected when getRows is called on a child group setup`).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── LEAF_GROUP collapsed id:rowIndex:0
         `);
 
@@ -1425,7 +1426,7 @@ describe('SSRM grand total row', () => {
         expect(api.getRowNode(GRAND_TOTAL_ID)?.data?.value).toBe(60);
         await new GridRows(api, `grand total is unaffected when getRows is called on a child group final state`).check(
             `
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 ├─┬ GROUP-leafGroup id:"category:A" ag-Grid-AutoColumn:"A" category:"A" value:30
                 │ ├── LEAF id:a1 category:"A" value:10
                 │ └── LEAF id:a2 category:"A" value:20
@@ -1448,7 +1449,7 @@ describe('SSRM grand total row', () => {
 
         expect(api.getRowNode(GRAND_TOTAL_ID)?.id).toBe(originalNodeId);
         await new GridRows(api, 'after inline transaction update').check(unindentText`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:1 id:"1" value:10
             ├── LEAF id:2 id:"2" value:20
             ├── LEAF id:3 id:"3" value:30
@@ -1482,7 +1483,7 @@ describe('SSRM grand total row', () => {
 
         const gridRows = new GridRows(api, 'via grandTotalData field');
         await gridRows.check(unindentText`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:1 id:"1" value:10
             ├── LEAF id:2 id:"2" value:20
             ├── LEAF id:3 id:"3" value:30
@@ -1520,7 +1521,7 @@ describe('SSRM grand total row', () => {
 
         const gridRows = new GridRows(api, 'custom id in data');
         await gridRows.check(unindentText`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:1 id:"1" value:10
             ├── LEAF id:2 id:"2" value:20
             ├── LEAF id:3 id:"3" value:30
@@ -1554,7 +1555,7 @@ describe('SSRM grand total row', () => {
             └── value "Value" width:200
         `);
         await new GridRows(api, `grandTotalData field takes priority over rowData array setup`).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── filler id:rowIndex:0
         `);
 
@@ -1565,7 +1566,7 @@ describe('SSRM grand total row', () => {
         expect(grandTotal).toBeDefined();
         expect(grandTotal!.data.value).toBe(999);
         await new GridRows(api, `grandTotalData field takes priority over rowData array final state`).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:1 id:"1" value:10
             ├── LEAF id:2 id:"2" value:20
             ├── LEAF id:3 id:"3" value:30
@@ -1598,7 +1599,7 @@ describe('SSRM grand total row', () => {
 
         const gridRows = new GridRows(api, 'undefined does not override array');
         await gridRows.check(unindentText`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:1 id:"1" value:10
             ├── LEAF id:2 id:"2" value:20
             ├── LEAF id:3 id:"3" value:30
@@ -1650,7 +1651,7 @@ describe('SSRM grand total row', () => {
         // Grand total should be removed
         const gridRows2 = new GridRows(api, 'after null removal');
         await gridRows2.check(unindentText`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:1 id:"1" value:10
             ├── LEAF id:2 id:"2" value:20
             └── LEAF id:3 id:"3" value:30
@@ -1682,7 +1683,7 @@ describe('SSRM grand total row', () => {
         });
 
         await new GridRows(api, 'soft refresh via grandTotalData field before load').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── filler id:rowIndex:0
         `);
 
@@ -1690,7 +1691,7 @@ describe('SSRM grand total row', () => {
         await waitForNoLoadingRows(api);
         expect(api.getRowNode(GRAND_TOTAL_ID)?.data?.value).toBe(60);
         await new GridRows(api, 'soft refresh via grandTotalData field after first load').check(unindentText`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:1 id:"1" value:10
             ├── LEAF id:2 id:"2" value:20
             ├── LEAF id:3 id:"3" value:30
@@ -1709,7 +1710,7 @@ describe('SSRM grand total row', () => {
         expect(api.getRowNode(GRAND_TOTAL_ID)?.id).toBe(originalNodeId);
         expect(api.getRowNode(GRAND_TOTAL_ID)?.data?.value).toBe(999);
         await new GridRows(api, 'after soft refresh via grandTotalData field').check(unindentText`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:1 id:"1" value:10
             ├── LEAF id:2 id:"2" value:20
             ├── LEAF id:3 id:"3" value:30
@@ -1739,7 +1740,7 @@ describe('SSRM grand total row', () => {
         });
 
         await new GridRows(api, 'soft refresh via id in rowData before load').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── filler id:rowIndex:0
         `);
 
@@ -1747,7 +1748,7 @@ describe('SSRM grand total row', () => {
         await waitForNoLoadingRows(api);
         expect(api.getRowNode(GRAND_TOTAL_ID)?.data?.value).toBe(60);
         await new GridRows(api, 'soft refresh via id in rowData after first load').check(unindentText`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:1 id:"1" value:10
             ├── LEAF id:2 id:"2" value:20
             ├── LEAF id:3 id:"3" value:30
@@ -1762,7 +1763,7 @@ describe('SSRM grand total row', () => {
         }
 
         await new GridRows(api, 'after soft refresh via id in rowData').check(unindentText`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:1 id:"1" value:10
             ├── LEAF id:2 id:"2" value:20
             ├── LEAF id:3 id:"3" value:30
@@ -1793,7 +1794,7 @@ describe('SSRM grand total row', () => {
         });
 
         await new GridRows(api, 'pinnedBottom soft refresh before load').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── filler id:rowIndex:0
         `);
 
@@ -1801,7 +1802,7 @@ describe('SSRM grand total row', () => {
         await waitForNoLoadingRows(api);
         expect(api.getPinnedBottomRow(0)?.data?.value).toBe(60);
         await new GridRows(api, 'pinnedBottom soft refresh after first load').check(unindentText`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:1 id:"1" value:10
             ├── LEAF id:2 id:"2" value:20
             └── LEAF id:3 id:"3" value:30
@@ -1818,7 +1819,7 @@ describe('SSRM grand total row', () => {
         expect(api.getPinnedBottomRowCount()).toBe(1);
         expect(api.getPinnedBottomRow(0)?.data?.value).toBe(777);
         await new GridRows(api, 'after pinnedBottom soft refresh').check(unindentText`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:1 id:"1" value:10
             ├── LEAF id:2 id:"2" value:20
             └── LEAF id:3 id:"3" value:30
@@ -1849,7 +1850,7 @@ describe('SSRM grand total row', () => {
         });
 
         await new GridRows(api, 'null grandTotalData soft refresh before load').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── filler id:rowIndex:0
         `);
 
@@ -1857,7 +1858,7 @@ describe('SSRM grand total row', () => {
         await waitForNoLoadingRows(api);
         expect(api.getRowNode(GRAND_TOTAL_ID)).toBeDefined();
         await new GridRows(api, 'null grandTotalData soft refresh after first load').check(unindentText`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:1 id:"1" value:10
             ├── LEAF id:2 id:"2" value:20
             ├── LEAF id:3 id:"3" value:30
@@ -1872,7 +1873,7 @@ describe('SSRM grand total row', () => {
 
         expect(api.getRowNode(GRAND_TOTAL_ID)).toBeUndefined();
         await new GridRows(api, 'after soft refresh with null grandTotalData').check(unindentText`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:1 id:"1" value:10
             ├── LEAF id:2 id:"2" value:20
             └── LEAF id:3 id:"3" value:30
@@ -1906,7 +1907,7 @@ describe('SSRM grand total row', () => {
         // No grand total visible (option not set)
         const gridRows1 = new GridRows(api, 'before enabling');
         await gridRows1.check(unindentText`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:1 id:"1" value:10
             ├── LEAF id:2 id:"2" value:20
             └── LEAF id:3 id:"3" value:30
@@ -1917,7 +1918,7 @@ describe('SSRM grand total row', () => {
 
         const gridRows2 = new GridRows(api, 'after enabling');
         await gridRows2.check(unindentText`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:1 id:"1" value:10
             ├── LEAF id:2 id:"2" value:20
             ├── LEAF id:3 id:"3" value:30
@@ -1929,7 +1930,7 @@ describe('SSRM grand total row', () => {
 
         const gridRows3 = new GridRows(api, 'after disabling');
         await gridRows3.check(unindentText`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:1 id:"1" value:10
             ├── LEAF id:2 id:"2" value:20
             └── LEAF id:3 id:"3" value:30
@@ -1950,7 +1951,7 @@ describe('SSRM grand total row', () => {
 
         // bottom
         await new GridRows(api, 'bottom').check(unindentText`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:1 id:"1" value:10
             ├── LEAF id:2 id:"2" value:20
             ├── LEAF id:3 id:"3" value:30
@@ -1960,7 +1961,7 @@ describe('SSRM grand total row', () => {
         // bottom → top
         api.setGridOption('grandTotalRow', 'top');
         await new GridRows(api, 'top').check(unindentText`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├─ footer id:rowGroupFooter_ROOT_NODE_ID id:"rowGroupFooter_ROOT_NODE_ID" value:60
             ├── LEAF id:1 id:"1" value:10
             ├── LEAF id:2 id:"2" value:20
@@ -1970,7 +1971,7 @@ describe('SSRM grand total row', () => {
         // top → disabled
         api.setGridOption('grandTotalRow', undefined);
         await new GridRows(api, 'disabled').check(unindentText`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:1 id:"1" value:10
             ├── LEAF id:2 id:"2" value:20
             └── LEAF id:3 id:"3" value:30
@@ -1979,7 +1980,7 @@ describe('SSRM grand total row', () => {
         // disabled → bottom (re-enable from cached data)
         api.setGridOption('grandTotalRow', 'bottom');
         await new GridRows(api, 're-enabled bottom').check(unindentText`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:1 id:"1" value:10
             ├── LEAF id:2 id:"2" value:20
             ├── LEAF id:3 id:"3" value:30
@@ -1989,7 +1990,7 @@ describe('SSRM grand total row', () => {
         // bottom → disabled again
         api.setGridOption('grandTotalRow', undefined);
         await new GridRows(api, 'disabled again').check(unindentText`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:1 id:"1" value:10
             ├── LEAF id:2 id:"2" value:20
             └── LEAF id:3 id:"3" value:30
@@ -2022,7 +2023,7 @@ describe('SSRM grand total row', () => {
 
         const gridRows = new GridRows(api, 'no getRowId with grandTotalData');
         await gridRows.check(unindentText`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:0 id:"1" value:10
             ├── LEAF id:1 id:"2" value:20
             ├── LEAF id:2 id:"3" value:30
@@ -2060,7 +2061,7 @@ describe('SSRM grand total row', () => {
 
         const gridRows = new GridRows(api, 'after async grand total applied');
         await gridRows.check(unindentText`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:1 id:"1" value:10
             ├── LEAF id:2 id:"2" value:20
             ├── LEAF id:3 id:"3" value:30
@@ -2114,7 +2115,7 @@ describe('SSRM grand total row', () => {
             api,
             `async grand total via transaction: transaction remove sets needsGrandTotal=false setup`
         ).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── filler id:rowIndex:0
         `);
 
@@ -2133,7 +2134,7 @@ describe('SSRM grand total row', () => {
             api,
             `async grand total via transaction: transaction remove sets needsGrandTotal=false final state`
         ).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:0 id:"0" value:0
             ├── LEAF id:1 id:"1" value:1
             ├── LEAF id:2 id:"2" value:2
@@ -2366,7 +2367,7 @@ describe('SSRM grand total row', () => {
         expect(api.getPinnedBottomRow(0)?.data?.value).toBe(60);
 
         await new GridRows(api, 'pinnedBottom initial').check(unindentText`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:1 id:"1" value:10
             ├── LEAF id:2 id:"2" value:20
             └── LEAF id:3 id:"3" value:30
@@ -2381,7 +2382,7 @@ describe('SSRM grand total row', () => {
         expect(api.getPinnedBottomRowCount()).toBe(1);
 
         await new GridRows(api, 'pinnedBottom after filter').check(unindentText`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:2 id:"2" value:20
             └── LEAF id:3 id:"3" value:30
             PINNED_BOTTOM id:b-bottom-rowGroupFooter_ROOT_NODE_ID id:"rowGroupFooter_ROOT_NODE_ID" value:50
@@ -2416,7 +2417,7 @@ describe('SSRM grand total row', () => {
             `);
         await new GridRows(api, `pinnedTop grand total is replaced (not duplicated) after filter change setup`).check(
             `
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 └── filler id:rowIndex:0
             `
         );
@@ -2432,7 +2433,7 @@ describe('SSRM grand total row', () => {
             api,
             `pinnedTop grand total is replaced (not duplicated) after filter change after setFilterModel`
         ).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── filler id:rowIndex:0
         `);
         await waitForNoLoadingRows(api);
@@ -2475,7 +2476,7 @@ describe('SSRM grand total row', () => {
             └── value "Value" width:200
         `);
         await new GridRows(api, `pinnedBottom grand total survives repeated filter changes setup`).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── filler id:rowIndex:0
         `);
 
@@ -2495,7 +2496,7 @@ describe('SSRM grand total row', () => {
             expect(api.getPinnedBottomRow(0)?.data?.value).toBe(expectedValues[i]);
         }
         await new GridRows(api, `pinnedBottom grand total survives repeated filter changes final state`).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:2 id:"2" value:20
             └── LEAF id:3 id:"3" value:30
             PINNED_BOTTOM id:b-bottom-rowGroupFooter_ROOT_NODE_ID id:"rowGroupFooter_ROOT_NODE_ID" value:50
@@ -2519,7 +2520,7 @@ describe('SSRM grand total row', () => {
             `
         );
         await new GridRows(api, `pinnedBottom grand total is replaced after aggregation change setup`).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── filler id:rowIndex:0
         `);
 
@@ -2542,7 +2543,7 @@ describe('SSRM grand total row', () => {
         `);
         await new GridRows(api, `pinnedBottom grand total is replaced after aggregation change after setColumnAggFunc`)
             .check(`
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 └── filler id:rowIndex:0
             `);
         await waitForNoLoadingRows(api);
@@ -2578,7 +2579,7 @@ describe('SSRM grand total row', () => {
         `);
         await new GridRows(api, `pinnedBottom grand total is replaced after refreshServerSide({ purge: true }) setup`)
             .check(`
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 └── filler id:rowIndex:0
             `);
 
@@ -2598,7 +2599,7 @@ describe('SSRM grand total row', () => {
             api,
             `pinnedBottom grand total is replaced after refreshServerSide({ purge: true }) final state`
         ).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:1 id:"1" value:10
             ├── LEAF id:2 id:"2" value:20
             └── LEAF id:3 id:"3" value:30
@@ -2673,7 +2674,7 @@ describe('SSRM grand total row', () => {
                 └── value "Value" width:200 aggFunc:sum
             `);
         await new GridRows(api, `pinnedBottom grand total with grouped grid survives filter change setup`).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── LEAF_GROUP collapsed id:rowIndex:0
         `);
 
@@ -2688,7 +2689,7 @@ describe('SSRM grand total row', () => {
             api,
             `pinnedBottom grand total with grouped grid survives filter change after setFilterModel`
         ).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── LEAF_GROUP collapsed id:rowIndex:0
         `);
         await waitForNoLoadingRows(api);
@@ -2734,7 +2735,7 @@ describe('SSRM grand total row', () => {
         expect(api.getPinnedTopRowCount()).toBe(0);
 
         await new GridRows(api, 'after switch to inline bottom').check(unindentText`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:2 id:"2" value:20
             ├── LEAF id:3 id:"3" value:30
             └─ footer id:rowGroupFooter_ROOT_NODE_ID id:"rowGroupFooter_ROOT_NODE_ID" value:50
@@ -2916,7 +2917,7 @@ describe('SSRM grand total row', () => {
 
         const gridRows1 = new GridRows(api, 'initial');
         await gridRows1.check(unindentText`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:1 id:"1" value:10
             ├── LEAF id:2 id:"2" value:20
             ├── LEAF id:3 id:"3" value:30
@@ -2930,7 +2931,7 @@ describe('SSRM grand total row', () => {
 
         const gridRows2 = new GridRows(api, 'after filter');
         await gridRows2.check(unindentText`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:2 id:"2" value:20
             ├── LEAF id:3 id:"3" value:30
             └─ footer id:rowGroupFooter_ROOT_NODE_ID id:"rowGroupFooter_ROOT_NODE_ID" value:50

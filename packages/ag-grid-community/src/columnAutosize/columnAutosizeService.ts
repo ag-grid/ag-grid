@@ -86,6 +86,8 @@ export class ColumnAutosizeService extends BeanStub implements NamedBean {
     private continuousRetries = 0;
     private continuousRetryScheduled = false;
     private continuousEchoing = false;
+    /** The strategy's first pass is still to run: it sizes for the data loaded until then. */
+    private continuousFirstPassPending = false;
     private gridSizeSettling = false;
 
     private readonly runDebouncedContinuousAutoSize = _debounce(
@@ -118,6 +120,7 @@ export class ColumnAutosizeService extends BeanStub implements NamedBean {
             }
             if (autoSizeStrategy.continuous) {
                 this.initContinuousAutoSize(autoSizeStrategy);
+                this.continuousFirstPassPending = this.continuousStrategy !== null && shouldHideColumns;
             }
             if (shouldHideColumns) {
                 this.beans.colDelayRenderSvc?.hideColumns(type);
@@ -561,7 +564,7 @@ export class ColumnAutosizeService extends BeanStub implements NamedBean {
             }
             const type = autoSizeStrategy.type;
             if (this.continuousStrategy) {
-                this.runContinuousNow('dataChanged');
+                this.runContinuousFirstPass();
             } else if (type === 'fitGridWidth') {
                 const { columnLimits: propColumnLimits, defaultMinWidth, defaultMaxWidth } = autoSizeStrategy;
                 const columnLimits = propColumnLimits?.map(({ colId: key, minWidth, maxWidth }) => ({
@@ -584,7 +587,7 @@ export class ColumnAutosizeService extends BeanStub implements NamedBean {
     /**
      * `firstDataRendered` only fires once a row renders, so a model that settles with nothing to
      * display would otherwise leave the columns hidden forever. Reveal without auto-sizing: there is
-     * nothing to measure, and `onFirstDataRendered` still sizes the columns if rows appear later.
+     * nothing to measure; rows appearing later are sized by `onFirstDataRendered`, or a continuous strategy's triggers.
      */
     private revealOnEmptyModel(): void {
         const [removeListener] = this.addManagedEventListeners({
@@ -593,6 +596,7 @@ export class ColumnAutosizeService extends BeanStub implements NamedBean {
                     return;
                 }
                 removeListener?.();
+                this.continuousFirstPassPending = false;
                 this.beans.colDelayRenderSvc?.revealColumns('fitCellContents');
             },
         });
@@ -608,7 +612,7 @@ export class ColumnAutosizeService extends BeanStub implements NamedBean {
             const source = 'autosizeColumns';
 
             if (this.continuousStrategy) {
-                this.runContinuousNow('dataChanged');
+                this.runContinuousFirstPass();
             } else if (colKeys) {
                 this.autoSizeCols({ ...params, source, colKeys });
             } else {
@@ -704,19 +708,40 @@ export class ColumnAutosizeService extends BeanStub implements NamedBean {
         if (reason === 'gridSizeChanged') {
             this.gridSizeSettling = true;
         }
-        (this.pendingReasons ??= new Set()).add(reason);
+        this.addPendingReason(reason);
         this.runDebouncedContinuousAutoSize();
+    }
+
+    private addPendingReason(reason: AutoSizeReason): void {
+        const pendingReasons = this.pendingReasons;
+        if (pendingReasons) {
+            pendingReasons.add(reason);
+        } else {
+            this.pendingReasons = new Set([reason]);
+        }
     }
 
     private isContinuousEcho(): boolean {
         return this.continuousRunning || this.continuousEchoing;
     }
 
+    /** The strategy's first pass sizes for every change since the grid started, so the triggers queued before it go. */
+    private runContinuousFirstPass(): void {
+        if (!this.continuousFirstPassPending) {
+            return; // triggers never held back have sized the first rows already
+        }
+        this.continuousFirstPassPending = false;
+        this.pendingReasons = null;
+        this.runContinuousNow('dataChanged');
+    }
+
     /** Coalesces every trigger in the current frame into at most one evaluation. */
     private scheduleContinuousAutoSize(reason?: AutoSizeReason): void {
-        const pendingReasons = (this.pendingReasons ??= new Set());
+        if (this.continuousFirstPassPending) {
+            return;
+        }
         if (reason) {
-            pendingReasons.add(reason);
+            this.addPendingReason(reason);
         }
 
         // a run in flight picks these up on completion, so no nested run may start

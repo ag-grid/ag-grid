@@ -1,6 +1,7 @@
 import type { ColumnState } from '../columns/columnStateUtils';
 import type { AgColumn } from '../entities/agColumn';
 import type { ColAggFunc } from '../entities/colDef';
+import type { ShowValuesAs } from '../entities/colDef-showValuesAs';
 import type { ColumnEventType } from '../events';
 import type { SortDef, SortDirection } from '../interfaces/iSort';
 
@@ -22,6 +23,7 @@ export interface IColumnStateUpdateStrategy {
     getValueColumns(deferMode: boolean): AgColumn[];
     setColumnAggFunc(deferMode: boolean, column: AgColumn, aggFunc: ColAggFunc, eventType: ColumnEventType): void;
     getColumnAggFunc(deferMode: boolean, column: AgColumn): ColAggFunc;
+    getColumnShowValuesAs(deferMode: boolean, column: AgColumn): ShowValuesAs | null;
     setPivotColumns(deferMode: boolean, columns: AgColumn[], eventType: ColumnEventType): void;
     removePivotColumns(deferMode: boolean, columns: AgColumn[], eventType: ColumnEventType): void;
     getPivotColumns(deferMode: boolean): AgColumn[];

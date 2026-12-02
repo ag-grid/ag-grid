@@ -1,5 +1,6 @@
 import { findByTestId, waitFor } from '@testing-library/dom';
 import { ALL_SEVERITIES, GridRows, LEGACY_FILTER_WARNING_IDS, TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
+import type { MockInstance } from 'vitest';
 
 import type { ColDef, GridApi, GridOptions, IMultiFilterDef } from 'ag-grid-community';
 import {
@@ -13,6 +14,14 @@ import {
     setupAgTestIds,
 } from 'ag-grid-community';
 import { ColumnMenuModule, MultiFilterModule, SetFilterModule } from 'ag-grid-enterprise';
+
+/** Asserts AG Grid logged warning `#id`, its message containing `phrase`, to the silenced `console.warn`. */
+const expectWarned = (warnSpy: MockInstance, id: number, phrase: string): void =>
+    expect(warnSpy).toHaveBeenCalledWith(
+        `AG Grid: warning #${id}`,
+        expect.stringContaining(phrase),
+        expect.any(String)
+    );
 
 interface Row {
     name?: string;
@@ -36,7 +45,10 @@ describe('Multi Filter floating filter keystroke race', () => {
     });
 
     beforeAll(() => setupAgTestIds());
-    afterEach(() => gridsManager.reset());
+    afterEach(() => {
+        gridsManager.reset();
+        vi.restoreAllMocks();
+    });
 
     async function createGrid(overrides?: Partial<GridOptions<Row>>): Promise<GridApi<Row>> {
         return gridsManager.createGridAndWait('grid1', {
@@ -83,8 +95,18 @@ describe('Multi Filter floating filter keystroke race', () => {
     }
 
     describe.each([false, true])('enableFilterHandlers: %s', (enableFilterHandlers) => {
+        let warnSpy: MockInstance | undefined;
+
         beforeEach(() => {
             enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [348] });
+            // Every test here builds a grid with the deprecated `enableFilterHandlers: false`, so each warns #348.
+            warnSpy = enableFilterHandlers ? undefined : vi.spyOn(console, 'warn').mockImplementation(() => {});
+        });
+
+        afterEach(() => {
+            if (warnSpy) {
+                expectWarned(warnSpy, 348, '`enableFilterHandlers: false` is deprecated');
+            }
         });
 
         test('typed character is not clobbered by an interleaving non-floating filter-changed cycle', async () => {
@@ -252,6 +274,7 @@ describe('Multi Filter floating filter keystroke race', () => {
 
     test('before rows load, an input in a floating filter showing none of a held model keeps all of it', async () => {
         enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: LEGACY_FILTER_WARNING_IDS });
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
         const onFilterModified = vi.fn();
         const api = gridsManager.createGrid('grid1', {
             columnDefs: [
@@ -283,10 +306,12 @@ describe('Multi Filter floating filter keystroke race', () => {
         input.dispatchEvent(new Event('input', { bubbles: true }));
         await waitFor(() => expect(onFilterModified).toHaveBeenCalled());
         expect(api.getFilterModel()).toEqual({ name: held });
+        expectWarned(warnSpy, 345, 'The `filterModified` event is listened to without `enableFilterHandlers` set');
     });
 
     test('a floating filter input that leaves the text unchanged applies nothing', async () => {
         enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: LEGACY_FILTER_WARNING_IDS });
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
         const onFilterChanged = vi.fn();
         const onFilterModified = vi.fn();
         const api = await createGrid({ onFilterChanged, onFilterModified });
@@ -304,6 +329,7 @@ describe('Multi Filter floating filter keystroke race', () => {
 
         await waitFor(() => expect(api.getDisplayedRowCount()).toBe(2));
         expect(onFilterChanged).toHaveBeenCalledTimes(2);
+        expectWarned(warnSpy, 345, 'The `filterModified` event is listened to without `enableFilterHandlers` set');
     });
 });
 
@@ -336,10 +362,10 @@ describe("Multi Filter floating filter — a child's params", () => {
         });
         const gridDiv = getGridElement(api)! as HTMLElement;
         // The first child's floating filter is the one shown, before any child is active.
-        const disabled = (colId: string) =>
+        const readOnly = (colId: string) =>
             gridDiv.querySelector<HTMLInputElement>(`.ag-header-cell.ag-floating-filter[col-id="${colId}"] input`)!
-                .disabled;
+                .readOnly;
 
-        expect([disabled('object'), disabled('function'), disabled('sibling')]).toEqual([true, true, false]);
+        expect([readOnly('object'), readOnly('function'), readOnly('sibling')]).toEqual([true, true, false]);
     });
 });

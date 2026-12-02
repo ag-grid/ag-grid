@@ -14,7 +14,14 @@ import {
 } from 'ag-grid-enterprise';
 
 import type { Zone } from './dropZoneMoveMenuHarness';
-import { menuEntries, open, pill, setupDropZoneMoveMenuSuite, toolPanelDropZone } from './dropZoneMoveMenuHarness';
+import {
+    menuEntries,
+    open,
+    openSubMenu,
+    pill,
+    setupDropZoneMoveMenuSuite,
+    toolPanelDropZone,
+} from './dropZoneMoveMenuHarness';
 
 const queryMenu = (api: Parameters<typeof getGridElement>[0]) =>
     queryByRole(getGridElement(api) as HTMLElement, 'menu');
@@ -67,6 +74,8 @@ describe('drop zone chip menu callback, modules and refresh', () => {
             defaultItems: [
                 'sortAscending',
                 'sortDescending',
+                'separator',
+                'valueAggSubMenu',
                 'separator',
                 'moveToRowGroups',
                 'separator',
@@ -172,13 +181,13 @@ describe('drop zone chip menu callback, modules and refresh', () => {
         }
     );
 
-    test('aria-haspopup follows functionsReadOnly, and read-only chips keep their default menu', async () => {
+    test('aria-haspopup stays set under functionsReadOnly, and read-only chips keep their default menu', async () => {
         const api = await create('rowGroup', { getColumnDropZoneMenuItems: () => ['moveToValues'] });
         expect(pill(api, 'rowGroup').getAttribute('aria-haspopup')).toBe('menu');
 
         api.setGridOption('functionsReadOnly', true);
         const chip = pill(api, 'rowGroup');
-        expect(chip.hasAttribute('aria-haspopup')).toBe(false);
+        expect(chip.getAttribute('aria-haspopup')).toBe('menu');
         fireEvent.contextMenu(chip);
         expect(queryMenu(api)).toBeNull();
 
@@ -213,11 +222,20 @@ describe('drop zone chip menu callback, modules and refresh', () => {
         expect(api.getColumnState().find(({ colId }) => colId === 'b')!.sort).toBe('asc');
     });
 
+    test('Values chips offer Value Aggregation without the column and context menu modules', async () => {
+        const api = await create('aggregation', {}, minimalGrids);
+        const subMenu = await openSubMenu(await open(api, 'aggregation'), 'Value Aggregation');
+        await userEvent.click(getByRole(subMenu, 'menuitemradio', { name: 'Average' }));
+        expect(api.getColumn('b')!.getAggFunc()).toBe('avg');
+    });
+
     test('Values chip items follow pivot mode', async () => {
         const api = await create('aggregation');
         const nonPivotItems = [
             'Sort Ascending',
             'Sort Descending',
+            'separator',
+            'Value Aggregation',
             'separator',
             'Move to Row Groups',
             'separator',
@@ -231,6 +249,8 @@ describe('drop zone chip menu callback, modules and refresh', () => {
 
         api.setGridOption('pivotMode', true);
         expect(menuEntries(await open(api, 'aggregation'))).toEqual([
+            'Value Aggregation',
+            'separator',
             'Move to Row Groups',
             'Move to Column Labels',
             'separator',

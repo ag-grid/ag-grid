@@ -1,8 +1,7 @@
-import { RefPlaceholder, _addManagedElementListeners, _translateTokens } from 'ag-stack';
+import { RefPlaceholder, _translateTokens } from 'ag-stack';
 
 import type {
     AgColumn,
-    ColAggFunc,
     DragAndDropIcon,
     DragItem,
     DropTarget,
@@ -14,10 +13,10 @@ import type {
     TooltipLocation,
 } from 'ag-grid-community';
 import {
-    Component,
     DragSourceType,
     KeyCode,
-    _createElement,
+    _createIconNoSpan,
+    _isLegacyMenuEnabled,
     _resolveHeaderTooltip,
     _resolvePivotSort,
 } from 'ag-grid-community';
@@ -26,26 +25,27 @@ import { _getAggFuncColumnName } from '../../aggregation/aggColumnNameService';
 import type { ColumnToolPanelChildParams } from '../../columnToolPanel/columnToolPanel';
 import { isDeferredMode, refreshDeferredToolPanelUi } from '../../columnToolPanel/toolPanelDeferredUiUtils';
 import { PillDragComp } from '../../widgets/pillDragComp';
-import { VirtualList } from '../../widgets/virtualList';
 import { isRowGroupColLocked } from '../rowGroupingUtils';
 import type { TDropZone } from './baseDropZonePanel';
 
+const OPEN_MENU_CLASS = 'ag-has-menu-open';
+
 export class DropZoneColumnComp extends PillDragComp<AgColumn> {
     private readonly eSortIndicator: SortIndicatorComp = RefPlaceholder;
+    private readonly eMenuButton?: HTMLElement = RefPlaceholder;
     private readonly deferApply: boolean;
 
     private displayName: string | null;
-    private popupShowing = false;
 
     constructor(
         private readonly column: AgColumn,
         dragSourceDropTarget: DropTarget,
-        ghost: boolean,
+        private readonly isGhost: boolean,
         private readonly dropZonePurpose: TDropZone,
         horizontal: boolean,
         private readonly updateParams?: ColumnToolPanelChildParams
     ) {
-        super(dragSourceDropTarget, ghost, horizontal);
+        super(dragSourceDropTarget, isGhost, horizontal);
         this.deferApply = isDeferredMode(updateParams);
     }
 
@@ -63,7 +63,14 @@ export class DropZoneColumnComp extends PillDragComp<AgColumn> {
                 },
                 { tag: 'span', ref: 'eText', cls: 'ag-column-drop-cell-text', attrs: { 'aria-hidden': 'true' } },
                 sortSvc ? { tag: 'ag-sort-indicator', ref: 'eSortIndicator' } : undefined,
-                { tag: 'span', ref: 'eButton', cls: 'ag-column-drop-cell-button', role: 'presentation' },
+                this.isGhost
+                    ? undefined
+                    : {
+                          tag: 'span',
+                          ref: 'eMenuButton',
+                          cls: 'ag-column-drop-cell-menu-button',
+                          attrs: { 'aria-hidden': 'true' },
+                      },
             ],
         };
         if (sortSvc) {
@@ -77,6 +84,8 @@ export class DropZoneColumnComp extends PillDragComp<AgColumn> {
         if (this.deferApply) {
             this.eDragHandle.dataset.columnToolPanelDeferred = '';
         }
+
+        this.setupMenuButton();
 
         // A rename leaves the drop zone's column lists unchanged, so the panel won't rebuild this pill.
         this.addManagedListeners(this.column, {
@@ -109,6 +118,25 @@ export class DropZoneColumnComp extends PillDragComp<AgColumn> {
         return this.column;
     }
 
+    /** The button that opens the chip's menu; ghost chips have none. */
+    public getMenuButton(): HTMLElement | undefined {
+        return this.eMenuButton;
+    }
+
+    /** Marks the menu button as having its menu open. */
+    public setMenuOpen(open: boolean): void {
+        this.eMenuButton?.classList.toggle(OPEN_MENU_CLASS, open);
+    }
+
+    private setupMenuButton(): void {
+        const { eMenuButton, beans } = this;
+        if (!eMenuButton) {
+            return;
+        }
+        const iconName = _isLegacyMenuEnabled(this.gos) ? 'menu' : 'menuAlt';
+        eMenuButton.appendChild(_createIconNoSpan(iconName, beans, this.column)!);
+    }
+
     protected getDisplayName(): string {
         return this.displayName!;
     }
@@ -136,28 +164,24 @@ export class DropZoneColumnComp extends PillDragComp<AgColumn> {
         };
     }
 
+    protected override hasRemoveButton(): boolean {
+        return false;
+    }
+
     protected override addAdditionalAriaInstructions(
         ariaInstructions: string[],
         translate: (key: string, defaultValue: string) => string
     ): void {
-        const isFunctionsReadOnly = this.gos.get('functionsReadOnly');
-        if (this.isAggregationZone() && !isFunctionsReadOnly) {
-            const aggregationMenuAria = translate(
-                'ariaDropZoneColumnValueItemDescription',
-                'Press ENTER to change the aggregation type'
-            );
-            ariaInstructions.push(aggregationMenuAria);
+        const phrases: string[] = [];
+        if (this.isSortOnClick()) {
+            phrases.push(translate('ariaDropZoneColumnSortInstruction', 'press ENTER to sort'));
         }
-
-        const isSortable = this.column.isSortable();
-        const isGroupSortable = isSortable && this.isGroupingZone() && !this.gos.get('rowGroupPanelSuppressSort');
-        const isPivotSortable = isSortable && this.isPivotZone() && !this.gos.get('pivotPanelSuppressSort');
-        if (isGroupSortable || isPivotSortable) {
-            const sortProgressAria = translate('ariaDropZoneColumnGroupItemDescription', 'Press ENTER to sort');
-            ariaInstructions.push(sortProgressAria);
+        phrases.push(translate('ariaDropZoneColumnMenuInstruction', 'press ALT+DOWN to open menu'));
+        if (this.isRemovable()) {
+            phrases.push(translate('ariaDropZoneColumnRemoveInstruction', 'press DELETE to remove'));
         }
-
-        super.addAdditionalAriaInstructions(ariaInstructions, translate);
+        const instructions = phrases.join(translate('ariaDropZoneColumnInstructionSeparator', ', '));
+        ariaInstructions.push(instructions.charAt(0).toLocaleUpperCase() + instructions.slice(1));
     }
 
     public override isMovable(): boolean {
@@ -198,23 +222,14 @@ export class DropZoneColumnComp extends PillDragComp<AgColumn> {
     protected getAriaDisplayName(): string {
         const translate = this.getLocaleTextFunc();
 
-        const { name, aggFuncName } = this.getColumnAndAggFuncName();
-        const aggSeparator = translate('ariaDropZoneColumnComponentAggFuncSeparator', ' of ');
+        // WCAG 2.5.3 Label in Name: the accessible name must start with the visible text.
+        const label = this.isAggregationZone() ? this.getDisplayValue() : (this.displayName as string);
         const sortDirection = {
             asc: translate('ariaDropZoneColumnComponentSortAscending', 'ascending'),
             desc: translate('ariaDropZoneColumnComponentSortDescending', 'descending'),
         };
-        const columnSort = this.getCurrentSortDirection(this.column);
-        const isGroupSortShown = this.isGroupingZone() && !this.gos.get('rowGroupPanelSuppressSort');
-        // Built from the existing separator so a localeText without this key reads as before.
-        const label = aggFuncName
-            ? _translateTokens(translate, 'ariaDropZoneColumnAggFunc', `\${aggFunc}${aggSeparator}\${column}`, {
-                  aggFunc: aggFuncName,
-                  column: name,
-              })
-            : name;
-        const isSortShown = isGroupSortShown || (this.isAggregationZone() && this.isValueSortShown());
-        const sort = isSortShown && columnSort ? sortDirection[columnSort] : null;
+        const columnSort = this.isSortOnClick() ? this.getSortDirection() : null;
+        const sort = columnSort ? sortDirection[columnSort] : null;
         return sort
             ? _translateTokens(translate, 'ariaDropZoneColumnSorted', '${column}, ${sort}', { column: label, sort })
             : label;
@@ -236,42 +251,35 @@ export class DropZoneColumnComp extends PillDragComp<AgColumn> {
     }
 
     private setupSort(): void {
-        if (!this.column.isSortable()) {
+        if (!this.isSortOnClick()) {
             return;
         }
-        if (this.isGroupingZone()) {
-            this.setupGroupSort();
-        } else if (this.isPivotZone()) {
+        if (this.isPivotZone()) {
             this.setupPivotSort();
-        } else if (this.isAggregationZone() && this.isValueSortShown()) {
-            // Not `bindSort`: click and ENTER on a Values chip open the aggregation function popup.
-            this.eSortIndicator.setupSort(
-                this.column,
-                true,
-                this.getSortDefOverride.bind(this),
-                this.getTooltipLocation()
+        } else {
+            this.bindSort(this.getSortDefOverride.bind(this), (column, event) =>
+                this.beans.columnStateUpdateStrategy.progressSortFromEvent(this.deferApply, column, event)
             );
         }
     }
 
-    private isValueSortShown(): boolean {
-        const { sortSvc, columnStateUpdateStrategy } = this.beans;
-        return !!sortSvc && this.column.isSortable() && !columnStateUpdateStrategy.getPivotMode(this.deferApply);
-    }
-
-    private setupGroupSort(): void {
-        if (this.gos.get('rowGroupPanelSuppressSort')) {
-            return;
+    /** Whether click and ENTER on the chip progress its sort. */
+    private isSortOnClick(): boolean {
+        const { beans, gos, column } = this;
+        if (!beans.sortSvc || !column.isSortable()) {
+            return false;
         }
-        this.bindSort(this.getSortDefOverride.bind(this), (column, event) =>
-            this.beans.columnStateUpdateStrategy.progressSortFromEvent(this.deferApply, column, event)
-        );
+        switch (this.dropZonePurpose) {
+            case 'rowGroup':
+                return !gos.get('rowGroupPanelSuppressSort');
+            case 'pivot':
+                return !gos.get('pivotPanelSuppressSort');
+            case 'aggregation':
+                return !beans.columnStateUpdateStrategy.getPivotMode(this.deferApply);
+        }
     }
 
     private setupPivotSort(): void {
-        if (this.gos.get('pivotPanelSuppressSort')) {
-            return;
-        }
         this.bindSort(this.getPivotSortDefOverride.bind(this), (column) =>
             this.beans.columnStateUpdateStrategy.progressPivotSortFromEvent(this.deferApply, column)
         );
@@ -354,156 +362,9 @@ export class DropZoneColumnComp extends PillDragComp<AgColumn> {
         };
     }
 
-    protected override setupComponents(): void {
-        super.setupComponents();
-
-        if (this.isAggregationZone() && !this.gos.get('functionsReadOnly')) {
-            this.addGuiEventListener('click', this.onShowAggFuncSelection.bind(this));
-        }
-    }
-
-    protected override onKeyDown(e: KeyboardEvent): void {
-        super.onKeyDown(e);
-
-        const isEnter = e.key === KeyCode.ENTER;
-        if (isEnter && this.isAggregationZone() && !this.gos.get('functionsReadOnly')) {
-            e.preventDefault();
-            this.onShowAggFuncSelection();
-        }
-    }
-
     protected override getDisplayValue(): string {
         const { name, aggFuncName } = this.getColumnAndAggFuncName();
         return this.isAggregationZone() ? _getAggFuncColumnName(this.getLocaleTextFunc(), aggFuncName, name) : name;
-    }
-
-    private onShowAggFuncSelection(): void {
-        if (this.popupShowing) {
-            return;
-        }
-
-        this.popupShowing = true;
-
-        const { aggFuncSvc, popupSvc } = this.beans;
-
-        const virtualList = new VirtualList({ cssIdentifier: 'select-agg-func' });
-        const rows = aggFuncSvc!.getFuncNames(this.column);
-        const eGui = this.getGui();
-        const virtualListGui = virtualList.getGui();
-
-        virtualList.setModel({
-            getRow: function (index: number) {
-                return rows[index];
-            },
-            getRowCount: function () {
-                return rows.length;
-            },
-        });
-
-        this.createBean(virtualList);
-
-        const ePopup = _createElement({ tag: 'div', cls: 'ag-select-agg-func-popup' });
-        ePopup.style.top = '0px';
-        ePopup.style.left = '0px';
-        ePopup.appendChild(virtualListGui);
-        ePopup.style.width = `${eGui.clientWidth}px`;
-
-        const [focusoutListener] = _addManagedElementListeners(this, ePopup, {
-            focusout: (e: FocusEvent) => {
-                if (!ePopup.contains(e.relatedTarget as HTMLElement) && addPopupRes) {
-                    addPopupRes.hideFunc();
-                }
-            },
-        });
-
-        const popupHiddenFunc = (callbackEvent?: KeyboardEvent) => {
-            this.destroyBean(virtualList);
-            this.popupShowing = false;
-
-            if (callbackEvent?.key === 'Escape') {
-                eGui.focus();
-            }
-
-            if (focusoutListener) {
-                focusoutListener();
-            }
-        };
-
-        const translate = this.getLocaleTextFunc();
-
-        const addPopupRes = popupSvc!.addPopup({
-            modal: true,
-            eChild: ePopup,
-            closeOnEsc: true,
-            closedCallback: popupHiddenFunc,
-            ariaLabel: translate('ariaLabelAggregationFunction', 'Aggregation Function'),
-        });
-
-        if (addPopupRes) {
-            virtualList.setComponentCreator(this.createAggSelect.bind(this, addPopupRes.hideFunc));
-        }
-
-        virtualList.addGuiEventListener('keydown', (e: KeyboardEvent) => {
-            if (e.key === KeyCode.ENTER || e.key === KeyCode.SPACE) {
-                const row = virtualList.getLastFocusedRow();
-
-                if (row == null) {
-                    return;
-                }
-
-                const comp = virtualList.getComponentAt(row) as AggItemComp;
-
-                if (comp) {
-                    comp.selectItem();
-                }
-            }
-        });
-
-        popupSvc!.positionPopupByComponent({
-            type: 'aggFuncSelect',
-            eventSource: eGui,
-            ePopup: ePopup,
-            keepWithinBounds: true,
-            additionalParams: {
-                column: this.column,
-            },
-            position: 'under',
-        });
-
-        virtualList.refresh();
-
-        const currentAggFunc = this.beans.columnStateUpdateStrategy.getColumnAggFunc(this.deferApply, this.column);
-        let rowToFocus = rows.findIndex((r) => r === currentAggFunc);
-        if (rowToFocus === -1) {
-            rowToFocus = 0;
-        }
-
-        virtualList.focusRow(rowToFocus);
-    }
-
-    private createAggSelect(hidePopup: () => void, value: ColAggFunc): Component {
-        const itemSelected = () => {
-            hidePopup();
-            this.getGui().focus();
-            this.beans.columnStateUpdateStrategy.setColumnAggFunc(
-                this.deferApply,
-                this.column,
-                value,
-                'toolPanelDragAndDrop'
-            );
-            // In synchronous mode, setColumnAggFunc dispatches events that can destroy this component, nulling this.column
-            if (this.column) {
-                this.refreshDisplay();
-            }
-            refreshDeferredToolPanelUi(this.beans, this.updateParams);
-        };
-
-        const localeTextFunc = this.getLocaleTextFunc();
-        const aggFuncString = (value || '').toString();
-        const aggFuncStringTranslated = localeTextFunc(aggFuncString, aggFuncString);
-        const comp = new AggItemComp(itemSelected, aggFuncStringTranslated);
-
-        return comp;
     }
 
     private isGroupingAndLocked(): boolean {
@@ -536,15 +397,5 @@ export class DropZoneColumnComp extends PillDragComp<AgColumn> {
     public override destroy(): void {
         super.destroy();
         (this.column as any) = null;
-    }
-}
-
-class AggItemComp extends Component {
-    public selectItem: () => void;
-
-    constructor(itemSelected: () => void, value: string) {
-        super({ tag: 'div', cls: 'ag-select-agg-func-item', children: value });
-        this.selectItem = itemSelected;
-        this.addGuiEventListener('click', this.selectItem);
     }
 }

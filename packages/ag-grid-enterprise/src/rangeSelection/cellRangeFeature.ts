@@ -1,7 +1,6 @@
 import { _last, _missing, _requestAnimationFrame, _setAriaSelected } from 'ag-stack';
 
 import type {
-    AgColumn,
     BeanCollection,
     CellCtrl,
     CellRange,
@@ -9,7 +8,7 @@ import type {
     ICellComp,
     ICellRangeFeature,
 } from 'ag-grid-community';
-import { CellRangeType, _isSameRow } from 'ag-grid-community';
+import { CellRangeType } from 'ag-grid-community';
 
 import { SelectionHandleType } from './abstractSelectionHandle';
 import type { AgFillHandle } from './agFillHandle';
@@ -21,10 +20,6 @@ const CSS_CELL_RANGE_CHART = 'ag-cell-range-chart';
 const CSS_CELL_RANGE_SINGLE_CELL = 'ag-cell-range-single-cell';
 const CSS_CELL_RANGE_CHART_CATEGORY = 'ag-cell-range-chart-category';
 const CSS_CELL_RANGE_HANDLE = 'ag-cell-range-handle';
-const CSS_CELL_RANGE_TOP = 'ag-cell-range-top';
-const CSS_CELL_RANGE_RIGHT = 'ag-cell-range-right';
-const CSS_CELL_RANGE_BOTTOM = 'ag-cell-range-bottom';
-const CSS_CELL_RANGE_LEFT = 'ag-cell-range-left';
 
 function _isRangeHandleEnabled(gos: GridOptionsService): boolean {
     const selection = gos.get('cellSelection');
@@ -69,7 +64,7 @@ export class CellRangeFeature implements ICellRangeFeature {
         this.cellComp = cellComp;
         this.eGui = this.cellCtrl.eGui;
         this.onCellSelectionChanged();
-        this.rangeSvc.activeFillHandle?.onCellMounted(this.cellCtrl);
+        this.rangeSvc.rowOverlays.onRowMounted(this.cellCtrl.rowCtrl);
     }
 
     public unsetComp(): void {
@@ -86,6 +81,9 @@ export class CellRangeFeature implements ICellRangeFeature {
         const { rangeSvc, cellCtrl, eGui } = this;
 
         const rangeCount = rangeSvc.getCellRangeCount(cellCtrl.cellPosition);
+        if (rangeCount || this.rangeCount) {
+            rangeSvc.rowOverlays.markDirty(cellCtrl.rowCtrl);
+        }
         this.rangeCount = rangeCount;
         const hasChartRange = this.getHasChartRange();
         this.hasChartRange = hasChartRange;
@@ -100,24 +98,7 @@ export class CellRangeFeature implements ICellRangeFeature {
         _setAriaSelected(eGui, rangeCount > 0 ? true : undefined);
         cellComp.toggleCss(CSS_CELL_RANGE_SINGLE_CELL, this.isSingleCell());
 
-        this.updateRangeBorders();
-
         this.refreshRangeStyleAndHandle();
-    }
-
-    private updateRangeBorders(): void {
-        const rangeBorders = this.getRangeBorders();
-        const isSingleCell = this.isSingleCell();
-        const isTop = !isSingleCell && rangeBorders.top;
-        const isRight = !isSingleCell && rangeBorders.right;
-        const isBottom = !isSingleCell && rangeBorders.bottom;
-        const isLeft = !isSingleCell && rangeBorders.left;
-
-        const cellComp = this.cellComp;
-        cellComp.toggleCss(CSS_CELL_RANGE_TOP, isTop);
-        cellComp.toggleCss(CSS_CELL_RANGE_RIGHT, isRight);
-        cellComp.toggleCss(CSS_CELL_RANGE_BOTTOM, isBottom);
-        cellComp.toggleCss(CSS_CELL_RANGE_LEFT, isLeft);
     }
 
     private isSingleCell(): boolean {
@@ -140,87 +121,12 @@ export class CellRangeFeature implements ICellRangeFeature {
         );
     }
 
-    /** A cell's side borders depend on its displayed neighbours. */
+    /** The row's range edges depend on the displayed column order. */
     public onDisplayedColumnsChanged(): void {
         if (this.rangeCount > 0) {
-            this.updateRangeBorders();
+            this.rangeSvc.rowOverlays.markDirty(this.cellCtrl.rowCtrl);
             this.refreshRangeStyleAndHandle();
         }
-    }
-
-    private getRangeBorders(): {
-        top: boolean;
-        right: boolean;
-        bottom: boolean;
-        left: boolean;
-    } {
-        const isRtl = this.beans.gos.get('enableRtl');
-
-        let top = false;
-        let right = false;
-        let bottom = false;
-        let left = false;
-
-        const {
-            rangeSvc,
-            beans: { visibleCols },
-            cellCtrl: { cellPosition },
-        } = this;
-        const thisCol = cellPosition.column as AgColumn;
-
-        const ranges = rangeSvc.getCellRanges().filter((range) => rangeSvc.isCellInSpecificRange(cellPosition, range));
-        if (!ranges.length) {
-            return { top, right, bottom, left };
-        }
-
-        let leftCol: AgColumn | null;
-        let rightCol: AgColumn | null;
-
-        if (isRtl) {
-            leftCol = visibleCols.getColAfter(thisCol);
-            rightCol = visibleCols.getColBefore(thisCol);
-        } else {
-            leftCol = visibleCols.getColBefore(thisCol);
-            rightCol = visibleCols.getColAfter(thisCol);
-        }
-
-        // this means we are the first column in the grid
-        if (!leftCol) {
-            left = true;
-        }
-
-        // this means we are the last column in the grid
-        if (!rightCol) {
-            right = true;
-        }
-
-        for (let i = 0; i < ranges.length; i++) {
-            if (top && right && bottom && left) {
-                break;
-            }
-
-            const range = ranges[i];
-            const startRow = rangeSvc.getRangeStartRow(range);
-            const endRow = rangeSvc.getRangeEndRow(range);
-
-            if (!top && _isSameRow(startRow, cellPosition)) {
-                top = true;
-            }
-
-            if (!bottom && _isSameRow(endRow, cellPosition)) {
-                bottom = true;
-            }
-
-            if (!left && leftCol && range.columns.indexOf(leftCol) < 0) {
-                left = true;
-            }
-
-            if (!right && rightCol && range.columns.indexOf(rightCol) < 0) {
-                right = true;
-            }
-        }
-
-        return { top, right, bottom, left };
     }
 
     private refreshRangeStyleAndHandle(): void {

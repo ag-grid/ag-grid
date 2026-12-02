@@ -1,204 +1,206 @@
 {
-    "lastUpdated": "2026-11-04",
-    "introTitle": "Q3 2026 focus",
-    "introText": "Our Q3 2026 focus expands AG Grid across export, filtering, and developer tooling. PDF export joins CSV and Excel, Set Filter conditions work inside Advanced Filter expressions, and column widths stay accurate as data updates. Documentation now ships in Markdown alongside an installable AI coding skill. Planned items reflect current intent — timing may shift as priorities evolve.",
+    "lastUpdated": "2026-12-09",
+    "introTitle": "Our 2027 roadmap",
+    "introText": "In 2027 we're focused on faster rendering and more confident editing, a single React rendering path, mobile-friendly layouts, deeper customisation and export, and richer analysis on large and nested data. Planned items reflect current intent, and timing may shift as priorities evolve.",
     "items": [
         {
-            "id": "AG-14571",
-            "title": "Relative date range filtering",
+            "id": "AG-16962",
+            "title": "Unified React Rendering for Menus and Panels",
             "q": 1,
-            "status": "shipped",
-            "why": "Supports common time-based filtering tasks that users expect from spreadsheet and BI tools.",
-            "desc": "Filter dates using built-in ranges like Today, This Week, Last Quarter, and Year to Date, without writing custom comparator logic.",
-            "link": "./filter-date/#built-in-named--relative-date-ranges"
-        },
-        {
-            "id": "AG-16430",
-            "title": "Formula editor",
-            "q": 1,
-            "status": "shipped",
-            "why": "Brings familiar spreadsheet workflows directly into calculation-heavy grid applications.",
-            "desc": "Enter spreadsheet-style formulas into grid cells, with cell references, functions, and an autocomplete-enabled editor.",
-            "link": "./formulas/"
-        },
-        {
-            "id": "AG-3373",
-            "title": "Editing of Aggregated Values",
-            "q": 1,
-            "status": "shipped",
-            "why": "Supports top-down editing workflows common in budgeting and planning applications.",
-            "desc": "Edit a group or total row's aggregated value directly, automatically distributing the change across its children.",
-            "link": "./grouping-edit/"
-        },
-        {
-            "id": "AG-1190",
-            "title": "Keep Row Group State and Compact Mode",
-            "q": 1,
-            "status": "shipped",
-            "why": "Maintains user context after data refreshes while keeping multi-level grouping views uncluttered.",
-            "desc": "Preserve expanded row groups across grid updates, and hide group columns for levels that haven't been expanded yet.",
-            "link": "./grouping-multiple-group-columns/#hiding-group-columns-until-expanded"
-        },
-        {
-            "id": "AG-3471",
-            "title": "Deferred updates to Columns Tool Panel",
-            "q": 1,
-            "status": "shipped",
-            "why": "Avoids unnecessary recomputation and server requests when making several changes at once.",
-            "desc": "Stage multiple column, group, and pivot changes in the Columns Tool Panel and commit them together with an Apply action.",
-            "link": "./tool-panel-columns-deferred-updates/#deferred-updates"
-        },
-        {
-            "id": "AG-17395",
-            "title": "Quick Access Toolbar",
-            "q": 2,
-            "status": "shipped",
-            "why": "Gives users faster access to common grid actions without opening a menu or side bar.",
-            "desc": "A configurable toolbar above the grid for quick filter, find, export menus, and custom actions.",
-            "link": "./toolbar/"
-        },
-        {
-            "id": "AG-8439",
-            "title": "Grand Total Row for Server-side Row Model",
-            "q": 2,
-            "status": "shipped",
-            "why": "Extends grand total reporting to large, server-backed datasets that can't be loaded entirely client-side.",
-            "desc": "Display an always-visible grand total row across the full server-side dataset, supplied and updated by the server.",
-            "link": "./server-side-model-aggregation/#grand-total-row"
-        },
-        {
-            "id": "AG-3773",
-            "title": "Adding Notes to Grid Cells",
-            "q": 2,
-            "status": "shipped",
-            "why": "Supports collaborative review and annotation workflows directly inside the grid.",
-            "desc": "Attach comments to individual cells, viewable on hover or click, without storing note text in row data.",
-            "link": "./notes/"
-        },
-        {
-            "id": "AG-6841",
-            "title": "Add Calculated Columns",
-            "q": 2,
-            "status": "shipped",
-            "why": "Enables ad-hoc analysis without requiring changes to the underlying data or application code.",
-            "desc": "Let users add new read-only columns computed from other columns using expressions, directly from the column menu.",
-            "link": "./calculated-columns/"
-        },
-        {
-            "id": "AG-17235",
-            "title": "Automatic Column Generation",
-            "q": 2,
-            "status": "shipped",
-            "why": "Brings zero-configuration setup to grids with dynamic or unknown schemas.",
-            "desc": "Enable automatic column definition generation from row data.",
-            "link": "./auto-generate-columns/"
-        },
-        {
-            "id": "AG-16590",
-            "title": "Improved Option Validation",
-            "q": 2,
-            "status": "shipped",
-            "why": "Reduces setup mistakes and speeds up debugging during development.",
-            "desc": "Clearer, more detailed warnings when grid options or column definitions are misconfigured.",
-            "link": "./dev-validation/"
-        },
-        {
-            "id": "AG-9850",
-            "title": "Aggregated Value Transformations",
-            "q": 2,
-            "status": "shipped",
-            "why": "Supports relative comparisons alongside absolute totals in grouped and pivoted views.",
-            "desc": "Display an aggregated value as a percentage of its grand, column, row, or parent group total.",
-            "link": "./aggregation-show-values-as/"
-        },
-        {
-            "id": "AG-17063",
-            "title": "Markdown versions of documentation",
-            "q": 3,
-            "status": "shipped",
-            "why": "Makes docs easier for AI coding assistants and LLM-based tools to consume accurately.",
-            "desc": "Publish documentation pages in Markdown alongside the standard HTML format.",
+            "year": 2027,
+            "status": "planned",
+            "why": "Replaces duplicate DOM and React code paths, reducing bundle size and making these elements easier to customise with React.",
+            "desc": "Render the UI around the cells, such as menus, tool panels, the side bar, overlays and the status bar, as React components in React applications.",
             "link": null
         },
         {
-            "id": "AG-115",
-            "title": "Column Header Editing",
-            "q": 3,
-            "status": "shipped",
-            "why": "Supports spreadsheet-like customisation for end users managing their own views.",
-            "desc": "Let users rename a column's header text directly in the grid, without changing the column definition in code.",
-            "link": "./column-headers/#editable-header-name"
-        },
-        {
-            "id": "AG-12609",
-            "title": "Custom context menu in Columns Tool Panel",
-            "q": 3,
-            "status": "shipped",
-            "why": "Gives developers the same control over this menu as they already have over the grid's main context menu.",
-            "desc": "Customise the items shown in the Columns Tool Panel's right-click context menu.",
-            "link": "./tool-panel-columns-customising/#custom-menu-items"
-        },
-        {
-            "id": "AG-8950",
-            "title": "Set Filter Support in Advanced Filtering",
-            "q": 3,
-            "status": "shipped",
-            "why": "Simplifies building complex filters that would otherwise need many chained OR conditions.",
-            "desc": "Reference Set Filter-style multi-value lists as a single condition inside Advanced Filter expressions.",
-            "link": "./filter-advanced-columns/#set-filters"
-        },
-        {
-            "id": "AG-17948",
-            "title": "AI Coding Skill",
-            "q": 3,
-            "status": "shipped",
-            "why": "Keeps AI-generated grid code aligned with current APIs instead of outdated training data.",
-            "desc": "An installable skill package that gives AI coding assistants up-to-date, official guidance for building AG Grid applications.",
-            "link": "./skills/"
-        },
-        {
-            "id": "AG-902",
-            "title": "PDF Export",
-            "q": 3,
-            "status": "shipped",
-            "why": "Supports sharing and printing grid data in a fixed, presentation-ready format.",
-            "desc": "Export grid data directly to PDF, alongside the existing CSV and Excel export options.",
-            "link": "./pdf-export/"
-        },
-        {
-            "id": "AG-4093",
-            "title": "Continuous Column Auto-sizing",
-            "q": 3,
-            "status": "shipped",
-            "why": "Keeps column widths accurate in grids with changing or incrementally loaded data.",
-            "desc": "Keep columns auto-sized as data updates and new rows scroll into view, rather than sizing once.",
-            "link": "./column-sizing/#continuous-auto-sizing"
-        },
-        {
-            "id": "AG-6770",
-            "title": "Multiple Aggregations per Column",
-            "q": 4,
+            "id": "AG-4007",
+            "title": "Floating Filter Conditions",
+            "q": 1,
+            "year": 2027,
             "status": "planned",
-            "why": "Supports richer summary views without duplicating columns for each aggregation function.",
-            "desc": "Show more than one aggregation result, such as sum and average, for the same value column at once.",
+            "why": "Makes the active filter clear at a glance, where today a value of 30 looks the same for equals, greater than or less than.",
+            "desc": "Show the selected filter operator, such as Greater Than or Contains, and every applied condition in the floating filter, with a button to clear it.",
             "link": null
         },
         {
-            "id": "AG-2784",
-            "title": "Persistent Set Filter Selections",
-            "q": 4,
-            "status": "shipped",
-            "why": "Prevents rows from silently disappearing after data updates change the available filter values.",
-            "desc": "Keep a user's Set Filter selections intact when new distinct values appear in the data.",
-            "link": "./filter-set-data-updates/#preserving-previous-values"
+            "id": "AG-18741",
+            "title": "Add New Row",
+            "q": 1,
+            "year": 2027,
+            "status": "planned",
+            "why": "Replaces the pinned-row workaround applications build themselves today for in-grid data entry.",
+            "desc": "A built-in empty row at the top or bottom of the grid that users fill in to add a record, using each column's editor and validation.",
+            "link": null
         },
         {
-            "id": "AG-9368",
-            "title": "Accessibility for Tooltips",
-            "q": 4,
+            "id": "AG-16693",
+            "title": "Rendering Performance Improvements",
+            "q": 1,
+            "year": 2027,
             "status": "planned",
-            "why": "Closes a known accessibility gap so tooltip content is available to assistive technology users.",
-            "desc": "Add tooltips on built-in buttons across the grid UI.",
+            "why": "Keeps applications responsive on low-end hardware and on pages with many grids.",
+            "desc": "Faster grid initialisation, redraws and scrolling, especially for large, dense grids with frequent updates.",
+            "link": null
+        },
+        {
+            "id": "AG-5286",
+            "title": "Persistent Undo/Redo",
+            "q": 1,
+            "year": 2027,
+            "status": "planned",
+            "why": "Today these actions clear the history, so users lose the ability to reverse earlier edits.",
+            "desc": "Keep the undo/redo history of cell edits when users sort, filter, group, move columns or expand and collapse rows.",
+            "link": null
+        },
+        {
+            "id": "AG-10642",
+            "title": "List View for Mobile",
+            "q": 2,
+            "year": 2027,
+            "status": "planned",
+            "why": "Makes grids usable on phones without building a separate mobile view.",
+            "desc": "Display each row as a stacked record of field labels and values on narrow screens, instead of a horizontally scrolling table.",
+            "link": null
+        },
+        {
+            "id": "AG-16962",
+            "title": "Unified React Rendering for Core Grid",
+            "q": 2,
+            "year": 2027,
+            "status": "planned",
+            "why": "Lets React developers customise any part of the grid with React, and removes duplicate rendering code from the bundle.",
+            "desc": "Render headers, rows and cells as React components in React applications, so the whole grid uses one React rendering path.",
+            "link": null
+        },
+        {
+            "id": "AG-11185",
+            "title": "Conditional Formatting",
+            "q": 2,
+            "year": 2027,
+            "status": "planned",
+            "why": "Brings Excel-style conditional formatting to end users without developers coding each rule.",
+            "desc": "Let end users create rules from the grid UI that style rows and cells by value, such as highlighting negative numbers or overdue dates.",
+            "link": null
+        },
+        {
+            "id": "AG-9488",
+            "title": "Save and Cancel for Full-Row Editing",
+            "q": 2,
+            "year": 2027,
+            "status": "planned",
+            "why": "Prevents accidental saves when users click away mid-edit, matching familiar data-entry form patterns.",
+            "desc": "Show Save and Cancel buttons for the row being edited, keeping its editors open until the user confirms or cancels.",
+            "link": null
+        },
+        {
+            "id": "AG-18096",
+            "title": "Columns Configurator",
+            "q": 3,
+            "year": 2027,
+            "status": "planned",
+            "why": "Gives users one place to manage column customisations that otherwise live in separate menus and dialogs.",
+            "desc": "A tool panel where end users adjust column settings, such as header names, calculated columns and conditional formatting, in one place.",
+            "link": null
+        },
+        {
+            "id": "AG-15672, AG-2342",
+            "title": "Faster Export with Merged Spans",
+            "q": 3,
+            "year": 2027,
+            "status": "planned",
+            "why": "Large exports finish without freezing the browser, and exported files match the layout users see in the grid.",
+            "desc": "Faster Excel export for large datasets, with row spans and spanning column headers exported as merged cells, and row spans preserved in PDF.",
+            "link": null
+        },
+        {
+            "id": "AG-13837",
+            "title": "Dependent Editors in Full-Row Editing",
+            "q": 3,
+            "year": 2027,
+            "status": "planned",
+            "why": "Prevents users saving stale values, such as a price that no longer matches the selected model.",
+            "desc": "Update the other open editors in a row when a value changes during full-row editing, for dependent columns and cascading dropdowns.",
+            "link": null
+        },
+        {
+            "id": "AG-6028",
+            "title": "Custom React and Vue Icons",
+            "q": 3,
+            "year": 2027,
+            "status": "planned",
+            "why": "Lets teams use their framework's icon library directly, keeping grid icons consistent with the rest of the application.",
+            "desc": "Use your own React or Vue components wherever the grid shows an icon.",
+            "link": null
+        },
+        {
+            "id": "AG-13826, AG-2949",
+            "title": "Flexible Borders and Selection Outlines",
+            "q": 3,
+            "year": 2027,
+            "status": "planned",
+            "why": "Unlocks frequently requested designs that today's cell-border rendering can't produce cleanly.",
+            "desc": "Draw borders and selection outlines separately from cells, enabling unbroken vertical lines between columns and column groups, gaps between rows and rounded row corners.",
+            "link": null
+        },
+        {
+            "id": "AG-4651",
+            "title": "Excel-style Color Scales",
+            "q": 4,
+            "year": 2027,
+            "status": "planned",
+            "why": "Makes highs, lows and outliers visible at a glance, as Excel's color scales do.",
+            "desc": "Color each cell's background by where its value falls in the column's range, set from the column menu or the API.",
+            "link": null
+        },
+        {
+            "id": "AG-17312",
+            "title": "Quick Filter in the Server-side Row Model",
+            "q": 4,
+            "year": 2027,
+            "status": "planned",
+            "why": "Brings search-everything filtering to server-backed grids without custom request code.",
+            "desc": "Send the Quick Filter text to the server so it can filter the full dataset across all columns.",
+            "link": null
+        },
+        {
+            "id": "AG-18187",
+            "title": "Templating Built-in Components",
+            "q": 4,
+            "year": 2027,
+            "status": "planned",
+            "why": "Avoids reimplementing keyboard navigation, editing and accessibility just to change how a component looks.",
+            "desc": "Customise the content of built-in components, such as cell renderers, with a template or inner component while keeping their built-in behaviour.",
+            "link": null
+        },
+        {
+            "id": "AG-5671",
+            "title": "Client-side Filtering in the Server-side Row Model",
+            "q": 4,
+            "year": 2027,
+            "status": "planned",
+            "why": "Makes filtering faster and reduces server load, matching the existing client-side sorting option.",
+            "desc": "Filter rows the grid has already loaded without a server request, wherever a group's rows are fully loaded.",
+            "link": null
+        },
+        {
+            "id": "AG-14657",
+            "title": "Quick Filter in Master/Detail",
+            "q": 4,
+            "year": 2027,
+            "status": "planned",
+            "why": "Finds matches that exist only in detail rows, which today hide every master row.",
+            "desc": "Search master and detail rows together, showing a master row when it or any of its detail rows match.",
+            "link": null
+        },
+        {
+            "id": "AG-8675",
+            "title": "Drill-through when Pivoting",
+            "q": 4,
+            "year": 2027,
+            "status": "planned",
+            "why": "Supports a standard reporting workflow: clicking a total to see the records behind it.",
+            "desc": "Retrieve the underlying rows behind any aggregated pivot cell, to show the records that make up a value.",
             "link": null
         }
     ]

@@ -659,7 +659,7 @@ describe('SortService', () => {
             `);
         });
 
-        test('an auto group column initialSort lands on the row group column, unless the auto column has data of its own', async () => {
+        test('an auto group column initialSort sorts the group column and its row grouped column, as its sort does', async () => {
             const createGrid = (autoGroupColumnDef: GridOptions['autoGroupColumnDef']) =>
                 gridMgr.createGridAndWait('g', {
                     columnDefs: [{ field: 'country', rowGroup: true, hide: true }, { field: 'athlete' }],
@@ -686,7 +686,7 @@ describe('SortService', () => {
                     country: sortOf(api, 'country'),
                     auto: sortOf(api, 'ag-Grid-AutoColumn'),
                     groups: groupKeys(api),
-                }).toEqual({ country: 'desc', auto: null, groups: ['C', 'B', 'A'] })
+                }).toEqual({ country: 'desc', auto: 'desc', groups: ['C', 'B', 'A'] })
             );
             gridMgr.reset();
 
@@ -2958,7 +2958,7 @@ describe('SortService', () => {
             ).not.toBeNull();
         });
 
-        test('the auto group column is mixed while its row group columns are not all sorted in its direction, across group, sort and combined changes', async () => {
+        test("the auto group column's sorted classes follow its row group columns' displayed sort, across group, sort and combined changes", async () => {
             const api = gridMgr.createGrid('g', {
                 columnDefs: [
                     { colId: 'country', field: 'country', rowGroup: true, hide: true },
@@ -2982,19 +2982,23 @@ describe('SortService', () => {
             });
             await expectClasses(api, headers(none, none));
 
-            // a sorted source column, the auto column itself unsorted
+            // a sorted source column, the auto column itself unsorted: it shows its one row group's sort
             api.applyColumnState({ state: [{ colId: 'country', sort: 'asc' }], defaultState: { sort: null } });
-            await expectClasses(api, headers(classes('none', 'mixed'), none));
+            await expectClasses(api, headers(classes('asc'), none));
 
-            // group by both: still mixed; group by the unsorted one only: not mixed; back to the sorted one: mixed
+            // grouped by the sorted and the unsorted one: mixed, by either alone: that one's sort
             api.setRowGroupColumns(['country', 'sport']);
-            await expectClasses(api, headers(classes('none', 'mixed'), none));
+            await expectClasses(api, headers(classes('mixed'), none));
+            api.setRowGroupColumns(['country']);
+            await expectClasses(api, headers(classes('asc'), none));
+            api.setRowGroupColumns(['country', 'sport']);
+            await expectClasses(api, headers(classes('mixed'), none));
             api.setRowGroupColumns(['sport']);
             await expectClasses(api, headers(none, none));
-            api.setRowGroupColumns(['country']);
-            await expectClasses(api, headers(classes('none', 'mixed'), none));
+            api.setRowGroupColumns(['country', 'sport']);
+            await expectClasses(api, headers(classes('mixed'), none));
 
-            // sort cleared: not mixed
+            // sort cleared: unsorted
             api.applyColumnState({ defaultState: { sort: null } });
             await expectClasses(api, headers(none, none));
 
@@ -3007,7 +3011,7 @@ describe('SortService', () => {
                 ],
                 defaultState: { sort: null },
             });
-            await expectClasses(api, headers(classes('none', 'mixed'), classes('desc')));
+            await expectClasses(api, headers(classes('mixed'), classes('desc')));
             expect(
                 TestGridsManager.getHTMLElement(api)!.querySelector(
                     '.ag-grid-pinned-left-cells .ag-header-cell[col-id="year"]'

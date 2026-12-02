@@ -11,7 +11,7 @@ import { CellComp } from '../cell/cellComp';
 import type { CellCtrl } from '../cell/cellCtrl';
 import type { ICellRendererComp, ICellRendererParams } from '../cellRenderers/iCellRenderer';
 import { NO_CELLS } from './normalRowFeature';
-import type { IRowComp, MappedPinnedCellGroupWidths, RowCtrl } from './rowCtrl';
+import type { IRowComp, MappedPinnedCellGroupWidths, RowCtrl, RowOverlay, RowOverlays } from './rowCtrl';
 
 const LEAF_RENDERER_TAGS = new Set(['CANVAS', 'IMG', 'SVG', 'VIDEO', 'AUDIO', 'INPUT', 'IFRAME', 'PICTURE']);
 
@@ -31,6 +31,32 @@ const createCellSection = (sectionClass: string, pinned: boolean): { container: 
     });
     container.appendChild(wrapper);
     return { container, wrapper };
+};
+
+/** Updates the lane's overlay elements in place, adding or removing elements only as their number changes. */
+const drawOverlays = (
+    eLane: HTMLElement | undefined,
+    els: HTMLElement[],
+    overlays: readonly RowOverlay[] | undefined
+): void => {
+    const len = eLane && overlays ? overlays.length : 0;
+    for (let i = 0; i < len; ++i) {
+        const overlay = overlays![i];
+        let el = els[i];
+        if (!el) {
+            el = _createElement({ tag: 'div' });
+            eLane!.appendChild(el);
+            els[i] = el;
+        }
+        el.className = overlay.className;
+        const style = el.style;
+        style.insetInlineStart = `${overlay.start}px`;
+        style.width = `${overlay.width}px`;
+    }
+    for (let i = len, elsLen = els.length; i < elsLen; ++i) {
+        els[i].remove();
+    }
+    els.length = len;
 };
 
 export class RowComp extends Component {
@@ -56,6 +82,7 @@ export class RowComp extends Component {
     private drawnCenter: CellCtrl[] = NO_CELLS;
     private drawnRight: CellCtrl[] = NO_CELLS;
     private cellsPass = 0;
+    private readonly overlayEls: HTMLElement[][] = [[], [], []];
 
     constructor(ctrl: RowCtrl, beans: BeanCollection) {
         super();
@@ -91,6 +118,7 @@ export class RowComp extends Component {
             getPinnedLeftRowElement: () => this.ePinnedLeftCells,
             getScrollingRowElement: () => this.eScrollingCells,
             getPinnedRightRowElement: () => this.ePinnedRightCells,
+            setOverlays: (overlays) => this.setOverlays(overlays),
             refreshPinnedSections: () => this.refreshPinnedSections(),
             showFullWidth: (compDetails) => this.showFullWidth(compDetails),
             showEmbeddedFullWidth: (compDetails) => this.showEmbeddedFullWidth(compDetails),
@@ -117,6 +145,13 @@ export class RowComp extends Component {
         this.addDestroyFunc(() => {
             ctrl.unsetComp();
         });
+    }
+
+    private setOverlays(overlays: RowOverlays): void {
+        const overlayEls = this.overlayEls;
+        drawOverlays(this.ePinnedLeftCells, overlayEls[0], overlays?.[0]);
+        drawOverlays(this.eScrollingCells, overlayEls[1], overlays?.[1]);
+        drawOverlays(this.ePinnedRightCells, overlayEls[2], overlays?.[2]);
     }
 
     private refreshPinnedSections(): void {

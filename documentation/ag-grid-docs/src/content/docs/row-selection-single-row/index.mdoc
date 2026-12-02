@@ -21,7 +21,7 @@ The example below uses this configuration to restrict selection to a single row
 
 {% gridExampleRunner title="Enabling Row Selection" name="enabling-row-selection" /%}
 
-Deselect a row by clicking its checkbox. Alternatively, you can do this via the keyboard by focusing the row and pressing the {% kbd "␣ Space" /%} key.
+Deselect a row by clicking its checkbox. Alternatively, you can do this via the keyboard by focusing the checkbox cell and pressing the {% kbd "␣ Space" /%} key.
 
 ## Removing Selection Checkboxes
 
@@ -136,7 +136,7 @@ The checkbox column is sized statically, and is therefore not affected by [Auto-
 
 ## Enable Click Selection & Deselection
 
-The `rowSelection.enableClickSelection` property configures whether a row's selection state will be impacted when the row is clicked.
+The `rowSelection.enableClickSelection` property configures whether a row's selection state will be impacted when the row is clicked, or when {% kbd "␣ Space" /%} is pressed on a cell without a selection checkbox. {% kbd "␣ Space" /%} on a selection checkbox cell always acts as clicking the checkbox.
 
 {% interfaceDocumentation interfaceName="SingleRowSelectionOptions" names=["enableClickSelection"] config={"description": ""}/%}
 
@@ -152,12 +152,12 @@ const gridOptions = {
 }
 ```
 
-The example below demonstrates the three possible configurations for this property, as well as the behaviour when it is disabled. Click a row to select it, or {% kbd "^ Ctrl" /%}-click a row to deselect it. Use the select element to switch between modes.
+The example below demonstrates the three possible configurations for this property, as well as the behaviour when it is disabled. Click a row to select it, and click it again or {% kbd "^ Ctrl" /%}-click it to deselect it. Use the select element to switch between modes.
 
 {% gridExampleRunner title="Disable Click Selection" name="suppress-click-selection" /%}
 
 {% note %}
-Note that deselection is still possible using the {% kbd "␣ Space" /%} key or when checkboxes are enabled by clicking a selected checkbox.
+Note that deselection is still possible when checkboxes are enabled by clicking a selected checkbox.
 {% /note %}
 
 ## API Reference

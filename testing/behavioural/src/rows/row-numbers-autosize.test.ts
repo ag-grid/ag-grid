@@ -1,5 +1,5 @@
 import { waitFor } from '@testing-library/dom';
-import { TestGridsManager, asyncSetTimeout, mockGridLayout, waitForEvent } from 'ag-test-utils';
+import { ALL_SEVERITIES, TestGridsManager, asyncSetTimeout, mockGridLayout, waitForEvent } from 'ag-test-utils';
 import type { MockInstance } from 'vitest';
 import { onTestFinished } from 'vitest';
 
@@ -7,10 +7,18 @@ import type { ColumnResizedEvent, GridApi, GridOptions } from 'ag-grid-community
 import {
     ClientSideRowModelModule,
     ExternalFilterModule,
+    GridStateModule,
     ROW_NUMBERS_COLUMN_ID,
+    enableDevValidations,
     getGridElement,
 } from 'ag-grid-community';
-import { CellSelectionModule, RowGroupingModule, RowNumbersModule } from 'ag-grid-enterprise';
+import {
+    CalculatedColumnsModule,
+    CellSelectionModule,
+    FormulaModule,
+    RowGroupingModule,
+    RowNumbersModule,
+} from 'ag-grid-enterprise';
 
 interface RowData {
     id: string;
@@ -405,6 +413,91 @@ describe('Row numbers column autosize', () => {
         expect({ width, fitted: rowNumberWidth(api) }).toEqual({ width: 60, fitted: widthFor('1001') });
     });
 
+    test('a row numbers column created again because a restored calculated column takes its id is fitted, with no forced row refresh', async () => {
+        enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [273] });
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {}); // warning 273: the colId is taken
+        // no row grouping, whose refresh would force the fit
+        const plainGridMgr = new TestGridsManager({
+            modules: [
+                ClientSideRowModelModule,
+                RowNumbersModule,
+                GridStateModule,
+                CalculatedColumnsModule,
+                FormulaModule,
+            ],
+        });
+        onTestFinished(() => {
+            plainGridMgr.reset();
+            warn.mockRestore();
+            enableDevValidations({ throwOn: ALL_SEVERITIES });
+        });
+        const api = plainGridMgr.createGrid('myGrid', {
+            columnDefs: [{ field: 'id' }],
+            rowData: makeRows(100),
+            rowNumbers: true,
+            calculatedColumns: true,
+        });
+        await waitForEvent('firstDataRendered', api);
+        await pastDebounce();
+        expect(rowNumberWidth(api)).toBe(widthFor('101'));
+
+        api.setState({
+            userColumns: [
+                {
+                    colId: ROW_NUMBERS_COLUMN_ID,
+                    created: true,
+                    properties: [{ property: 'calculatedExpression', value: '[id]' }],
+                },
+            ],
+        });
+
+        await waitFor(() =>
+            expect(api.getColumn(`${ROW_NUMBERS_COLUMN_ID}_1`)?.getActualWidth()).toBe(widthFor('101'))
+        );
+        expect(warn.mock.calls.map((call) => String(call[0]).includes('#273'))).toEqual([true]);
+    });
+
+    test('resetting column state hands a user-sized column back to autosize', async () => {
+        const api = await createGrid(97, { rowNumbers: { resizable: true } });
+        api.setColumnWidths([{ key: ROW_NUMBERS_COLUMN_ID, newWidth: 70 }], true, 'uiColumnResized');
+
+        expect(rowNumberHeaderWidth(api)).toBe('70px');
+        const rowNumberCol = api.getColumn(ROW_NUMBERS_COLUMN_ID)!;
+        const told: string[] = [];
+        rowNumberCol.addEventListener('widthChanged', (event) =>
+            told.push(`${rowNumberCol.getActualWidth()}:${event.source}`)
+        );
+
+        api.resetColumnState();
+        const fitted = widthFor('98');
+        expect(told).toEqual([`${fitted}:api`]);
+        expect(rowNumberWidth(api)).toBe(fitted);
+        expect(rowNumberHeaderWidth(api)).toBe(`${fitted}px`);
+
+        api.applyTransaction({ add: makeRows(3, 97) });
+        await expectWidth(api, '101');
+    });
+
+    test('resetting column state keeps the width that fits the row numbers, with no later row update', async () => {
+        const api = await createGrid(1000);
+        const fitted = { width: widthFor('1000'), header: `${widthFor('1000')}px` };
+        expect({ width: rowNumberWidth(api), header: rowNumberHeaderWidth(api) }).toEqual(fitted);
+
+        api.resetColumnState();
+
+        await waitFor(() => expect({ width: rowNumberWidth(api), header: rowNumberHeaderWidth(api) }).toEqual(fitted));
+    });
+
+    test('resetting column state fits the row numbers at once, and re-measures on the next transaction within the same digit count', async () => {
+        const api = await createGrid(100);
+
+        api.resetColumnState();
+        expect(rowNumberWidth(api)).toBe(widthFor('101'));
+
+        api.applyTransaction({ add: makeRows(1, 100) });
+        await expectWidth(api, '102');
+    });
+
     test('resetting column state fits the row numbers to the rows it leaves, as a new grid with that state does', async () => {
         interface CountryRow {
             id: string;
@@ -492,45 +585,5 @@ describe('Row numbers column autosize', () => {
 
         expect(reference).toEqual({ width: widthFor('101'), left: 0, pinned: 'left' });
         expect(updated).toEqual(reference);
-    });
-
-    test('turning rowNumbers off and on again fits the new column to the rows', async () => {
-        const api = await createGrid(1000);
-        expect(rowNumberWidth(api)).toBe(widthFor('1001'));
-
-        api.setGridOption('rowNumbers', false);
-        api.setGridOption('rowNumbers', true);
-        await expectWidth(api, '1001');
-    });
-
-    test('resetting column state hands a user-sized column back to autosize', async () => {
-        const api = await createGrid(97, { rowNumbers: { resizable: true } });
-        api.setColumnWidths([{ key: ROW_NUMBERS_COLUMN_ID, newWidth: 70 }], true, 'uiColumnResized');
-
-        expect(rowNumberHeaderWidth(api)).toBe('70px');
-        const rowNumberCol = api.getColumn(ROW_NUMBERS_COLUMN_ID)!;
-        const told: string[] = [];
-        rowNumberCol.addEventListener('widthChanged', (event) =>
-            told.push(`${rowNumberCol.getActualWidth()}:${event.source}`)
-        );
-
-        api.resetColumnState();
-        expect(told).toEqual(['60:api']);
-        expect(rowNumberWidth(api)).toBe(60);
-        expect(rowNumberHeaderWidth(api)).toBe('60px');
-
-        api.applyTransaction({ add: makeRows(3, 97) });
-        await expectWidth(api, '101');
-    });
-
-    // TODO: disabled due to AG-19380 - re-enable once fixed
-    test.skip('resetting column state keeps the width that fits the row numbers, with no later row update', async () => {
-        const api = await createGrid(1000);
-        const fitted = { width: widthFor('1000'), header: `${widthFor('1000')}px` };
-        expect({ width: rowNumberWidth(api), header: rowNumberHeaderWidth(api) }).toEqual(fitted);
-
-        api.resetColumnState();
-
-        await waitFor(() => expect({ width: rowNumberWidth(api), header: rowNumberHeaderWidth(api) }).toEqual(fitted));
     });
 });

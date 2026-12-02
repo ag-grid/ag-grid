@@ -2,7 +2,6 @@ import type { BeanCollection } from '../context/context';
 import { AgColumn } from '../entities/agColumn';
 import type { ColDef } from '../entities/colDef';
 import { DefaultColumnTypes } from '../entities/defaultColumnTypes';
-import { _isColumnsSortingCoupledToGroup } from '../gridOptionsUtils';
 import { _mergeDeep } from '../utils/mergeDeep';
 import { convertColumnTypes } from './columnUtils';
 
@@ -19,6 +18,7 @@ export function _createUserColumn(
     const merged = _addColumnDefaultAndTypes(beans, userColDef, colId);
     const column = new AgColumn(merged, userColDef, colId, isPrimary, 'user');
     column.buildToken = buildToken;
+    column.createdBuildToken = buildToken;
     beans.context.createBean(column);
     return column;
 }
@@ -52,17 +52,7 @@ export function _addColumnDefaultAndTypes(
         res.cellDataType = cellDataType;
     }
 
-    const autoGroupColDef = gos.get('autoGroupColumnDef');
-    if (autoGroupColDef && colDef.rowGroup && _isColumnsSortingCoupledToGroup(gos)) {
-        _mergeDeep(
-            res,
-            { sort: autoGroupColDef.sort, initialSort: autoGroupColDef.initialSort } satisfies Partial<ColDef>,
-            false,
-            true
-        );
-    }
-
-    dataTypeSvc?.postProcess(res);
+    dataTypeSvc?.postProcess(res, colId);
     dataTypeSvc?.validateColDef(res, colDef, defaultColDef, colId);
     gos.validateColDef(res, colId, isAutoCol);
 

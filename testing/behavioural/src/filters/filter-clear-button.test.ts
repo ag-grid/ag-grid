@@ -32,7 +32,10 @@ describe('Filter input clear button', () => {
         installFilterLayoutMock();
     });
     afterAll(() => uninstallFilterLayoutMock());
-    afterEach(() => gridsManager.reset());
+    afterEach(() => {
+        gridsManager.reset();
+        vi.restoreAllMocks();
+    });
 
     test('with an apply button, clearing updates the UI but does not apply the model', async () => {
         const api: GridApi = await gridsManager.createGridAndWait('grid1', {
@@ -81,7 +84,13 @@ describe('Filter input clear button', () => {
 
         let filterModifiedCount = 0;
         let filterChangedCount = 0;
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
         api.addEventListener('filterModified', () => ++filterModifiedCount);
+        expect(warnSpy).toHaveBeenCalledWith(
+            'AG Grid: warning #345',
+            expect.stringContaining('The `filterModified` event is listened to without `enableFilterHandlers` set'),
+            expect.any(String)
+        );
         api.addEventListener('filterChanged', () => ++filterChangedCount);
         const input = harness.input('text');
         const clearButton = input.parentElement!.querySelector<HTMLButtonElement>('.ag-input-field-clear-button')!;
@@ -118,6 +127,22 @@ describe('Filter input clear button', () => {
         expect(document.activeElement).toBe(input);
         expect(clearButton.classList.contains('ag-hidden')).toBe(true);
         expect(api.getColumnFilterModel('age')).toBeNull();
+    });
+
+    test('a readOnly filter input shows no clear button', async () => {
+        const api: GridApi = await gridsManager.createGridAndWait('grid1', {
+            columnDefs: [{ field: 'country', filter: 'agTextColumnFilter', filterParams: { readOnly: true } }],
+            rowData: ROW_DATA,
+        });
+        await api.setColumnFilterModel('country', { filterType: 'text', type: 'contains', filter: 'Italy' });
+        api.onFilterChanged();
+
+        const harness = await ColumnFilterHarness.open(api, 'country');
+        const input = harness.input('text');
+        const clearButton = input.parentElement!.querySelector<HTMLButtonElement>('.ag-input-field-clear-button');
+
+        expect({ value: input.value, disabled: input.disabled }).toEqual({ value: 'Italy', disabled: true });
+        expect(clearButton == null || clearButton.classList.contains('ag-hidden')).toBe(true);
     });
 
     test('mini filter clear applies immediately rather than waiting for the typing debounce', async () => {

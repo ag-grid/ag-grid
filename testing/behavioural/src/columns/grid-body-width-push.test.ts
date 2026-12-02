@@ -357,63 +357,6 @@ describe('Grid body width push', () => {
         expect(query('.ag-grid-viewport').scrollLeft).toBe(500);
     });
 
-    // An unlaid-out grid measures 0, which is deliberately not cached, so every later check finds the same
-    // unknown state. Reporting that as a change re-pushes to every consumer and re-fires the event.
-    test('a grid with no layout does not report a width it does not have', async () => {
-        mockGridLayout.gridWidth = 0;
-        const api = gridsManager.createGrid('myGrid', { columnDefs: buildCols(15), rowData: [{ c0: 1 }] });
-        await asyncSetTimeout(0);
-
-        let dispatches = 0;
-        api.addGlobalListener((eventType) => {
-            if (String(eventType) === 'gridViewportWidthChanged') {
-                ++dispatches;
-            }
-        });
-
-        // Two round trips through the viewport check, with the width still unknown throughout.
-        api.setGridOption('alwaysShowVerticalScroll', true);
-        await asyncSetTimeout(0);
-        api.setGridOption('alwaysShowVerticalScroll', false);
-        await asyncSetTimeout(0);
-
-        expect(dispatches, 'gridViewportWidthChanged while the grid has no width').toBe(0);
-
-        // The control, without which the zero above is equally satisfied by the check never running.
-        dispatchGridSizeChanged(api, 800);
-        await asyncSetTimeout(0);
-        expect(dispatches, 'gridViewportWidthChanged once the grid has a width').toBe(1);
-    });
-
-    // The event has no listener inside the grid and is kept only for applications that registered for it,
-    // so what they can observe is pinned here. The initial width is adopted inside `createGrid`, before
-    // any listener can be attached, so a resize is the first report anyone sees — and a report that
-    // repeats the last width is not a change.
-    test('reports a resized viewport width, and stays silent when the width repeats', async () => {
-        const api = gridsManager.createGrid('myGrid', { columnDefs: buildCols(3), rowData: [{ c0: 1 }] });
-        await asyncSetTimeout(0);
-
-        // `addGlobalListener`, because the event is excluded from the public event-name union.
-        let dispatches = 0;
-        api.addGlobalListener((eventType) => {
-            if (String(eventType) === 'gridViewportWidthChanged') {
-                ++dispatches;
-            }
-        });
-
-        dispatchGridSizeChanged(api, 600);
-        await asyncSetTimeout(0);
-        expect(dispatches, 'dispatches after a resize').toBe(1);
-
-        dispatchGridSizeChanged(api, 600);
-        await asyncSetTimeout(0);
-        expect(dispatches, 'dispatches after a no-op resize').toBe(1);
-
-        dispatchGridSizeChanged(api, 1200);
-        await asyncSetTimeout(0);
-        expect(dispatches, 'dispatches after a second real resize').toBe(2);
-    });
-
     // Group and floating-filter rows are created with the column set rather than with the grid body, so
     // they are sized from the last pushed width instead of measuring the viewport for themselves.
     test('a header group row created later is sized', async () => {

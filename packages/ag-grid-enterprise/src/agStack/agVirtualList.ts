@@ -13,7 +13,6 @@ import {
     AgTabGuardComp,
     RefPlaceholder,
     _createAgElement,
-    _getAriaPosInSet,
     _observeResize,
     _requestAnimationFrame,
     _setAriaLabel,
@@ -190,7 +189,13 @@ export class AgVirtualList<
         const target = e.target as HTMLElement;
 
         if (target.classList.contains('ag-virtual-list-item')) {
-            this.lastFocusedRowIndex = _getAriaPosInSet(target) - 1;
+            // Tree items expose sibling positions, which can differ from their flat row indexes.
+            for (const [rowIndex, row] of this.renderedRows) {
+                if (row.eDiv === target) {
+                    this.lastFocusedRowIndex = rowIndex;
+                    break;
+                }
+            }
         }
     }
 

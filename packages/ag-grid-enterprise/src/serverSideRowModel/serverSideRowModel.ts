@@ -433,6 +433,7 @@ export class ServerSideRowModel extends BeanStub implements NamedBean, IServerSi
         this.destroyRootStore();
 
         this.rootNode = new RowNode(this.beans);
+        this.rootNode.id = ROOT_NODE_ID;
         this.rootNode.group = true;
         this.rootNode.level = -1;
         this.beans.selectionSvc?.syncInRowNode(this.rootNode);
@@ -766,7 +767,7 @@ export class ServerSideRowModel extends BeanStub implements NamedBean, IServerSi
                 result = rowNode.detailNode;
             }
         });
-        // a data row is free to carry this id, and it wins over the synthetic root, as client-side
+        // the root is not in its stores, so it is looked up last, letting a data row with this id win, as client-side
         if (!result && id === ROOT_NODE_ID) {
             return this.rootNode;
         }

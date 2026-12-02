@@ -33,18 +33,6 @@
     flex-grow: 1;
 }
 
-.ag-select-agg-func-item {
-    position: relative;
-    align-items: center;
-    display: flex;
-    flex-flow: row nowrap;
-    height: 100%;
-    flex: 1 1 auto;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
 .ag-tool-panel-horizontal-resize {
     cursor: ew-resize;
     height: 100%;
