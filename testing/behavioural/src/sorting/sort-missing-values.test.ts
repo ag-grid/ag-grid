@@ -165,6 +165,36 @@ describe('Sorting missing values and NaN', () => {
             expect(keys).toEqual(['C', 'A', 'B']);
         });
 
+        test('changing an auto group column with a comparator to a different sortMissingValues sorts again', () => {
+            const comparator = (a: number, b: number) => a - b;
+            const autoGroupColumnDef = (sortMissingValues: SortMissingValues): ColDef => ({
+                field: 'value',
+                comparator,
+                sortMissingValues,
+            });
+            const api = createGrid('auto-group-comparator-runtime', {
+                columnDefs: [{ field: 'label' }],
+                autoGroupColumnDef: autoGroupColumnDef('first'),
+                treeData: true,
+                getDataPath: (data) => data.path,
+                rowData: [
+                    { path: ['A'], value: 2 },
+                    { path: ['B'], value: null },
+                    { path: ['C'], value: 1 },
+                ],
+            });
+            const keys = () => {
+                const result: string[] = [];
+                api.forEachNodeAfterFilterAndSort((node) => result.push(node.key!));
+                return result;
+            };
+            api.applyColumnState({ state: [{ colId: 'ag-Grid-AutoColumn', sort: 'asc' }] });
+            expect(keys()).toEqual(['B', 'C', 'A']);
+
+            api.setGridOption('autoGroupColumnDef', autoGroupColumnDef('last'));
+            expect(keys()).toEqual(['C', 'A', 'B']);
+        });
+
         test('places the blanks row group last when set on the row group column', async () => {
             const api = createGrid('row-group-blanks', {
                 columnDefs: [
@@ -521,5 +551,29 @@ describe('Sorting missing values with the Server-Side Row Model client-side sort
 
         expect(ids()).toEqual(['1', '3', '0', '4', '2']);
         expect(getRowsSpy).not.toHaveBeenCalled();
+    });
+
+    test('changing sortMissingValues on a column with a comparator sorts the loaded rows again', async () => {
+        const rows = [3, null, 1, undefined, 2].map((value, i) => ({ id: String(i), value }));
+        const comparator = (a: number, b: number) => a - b;
+        const api = gridMgr.createGrid('ssrm-comparator-runtime', {
+            columnDefs: [{ field: 'value', sort: 'asc', comparator, sortMissingValues: 'first' }],
+            rowModelType: 'serverSide',
+            serverSideEnableClientSideSort: true,
+            getRowId: (params) => params.data.id,
+            serverSideDatasource: { getRows: (params) => params.success({ rowData: rows, rowCount: rows.length }) },
+        });
+        await waitForNoLoadingRows(api);
+        const ids = () => {
+            const result: string[] = [];
+            api.forEachNode((node) => result.push(node.id!));
+            return result;
+        };
+        expect(ids()).toEqual(['1', '3', '2', '4', '0']);
+
+        api.setGridOption('columnDefs', [{ field: 'value', sort: 'asc', comparator, sortMissingValues: 'last' }]);
+        await waitForNoLoadingRows(api);
+
+        expect(ids()).toEqual(['2', '4', '0', '1', '3']);
     });
 });
