@@ -1,16 +1,26 @@
 name: claude-security-review
-description: Run a Claude security review over selected source directories and report the findings privately to Slack - no findings appear in workflow logs
+description: Run a Claude security review over selected source directories, track the findings as issues in a private repo and report changes to Slack - no findings appear in workflow logs
 #
 # Flow Overview:
 #
 # 1. CHECK AUTH: Fail when the Anthropic API key or Slack token is missing, so a removed or rotated
 #    secret can't turn the scheduled scan into a silent green run
 # 2. SETUP: Install the Claude Code CLI
-# 3. REVIEW: For each shard in the shards file, run Claude Code headless over the shard's paths with
-#    only the read-only Read, Grep and Glob tools (several shards at once, see parallel-shards),
-#    writing structured findings (findings.schema.json) to $RUNNER_TEMP
-# 4. REPORT: Post a summary message to Slack, with each finding as a threaded reply
-# 5. CLEANUP: Remove the findings, prompts and Claude session files from the runner
+# 3. SCOPE: Pick a full review, or only the files changed since the last complete review
+#    (resolve-base.sh, see review-mode)
+# 4. KNOWN ISSUES: Load this repo's tracked findings from the findings repo (load-known-issues.mjs)
+# 5. REVIEW: Split the shards into reviews of at most chunk-max-files files (plan-reviews.mjs), and
+#    run Claude Code headless over each with only the read-only Read, Grep and Glob tools (several
+#    at once, see parallel-shards), writing structured findings (findings.schema.json) to $RUNNER_TEMP.
+#    Each review is told the open and "wont do" issues on its files, and judges whether each open
+#    one is fixed.
+# 6. SYNC: Open, reopen and close issues in the findings repo (sync-issues.mjs)
+# 7. REPORT: Post to Slack what changed: new, reopened and closed issues. Without a findings repo,
+#    or if the sync fails, every finding is posted instead so none is lost.
+# 8. CLEANUP: Remove the findings, prompts and Claude session files from the runner
+#
+# The findings repo should be private: issues are undisclosed vulnerabilities. Its token needs Issues
+# read and write there. Labelling an issue "wont do" stops reviews reporting that finding again.
 #
 # Log hygiene: consumer repos may be public, so their workflow logs, job summaries, artifacts and
 # caches are public too. Nothing from Claude is printed or uploaded: stdout and stderr go to files
@@ -57,10 +67,38 @@ inputs:
         description: 'Time limit for each shard review'
         required: false
         default: '45'
-    parallel-shards:
-        description: 'How many shards to review at once. Reviews mostly wait on the Anthropic API; keep it low enough to stay inside the API rate limits.'
+    review-mode:
+        description: 'full (every file), changed (files changed since the last complete review, see resolve-base.sh) or auto (changed for scheduled runs, full otherwise)'
         required: false
-        default: '2'
+        default: 'auto'
+    full-run-name:
+        description: 'Run name of a manual full review of every shard. The consumer workflow must set run-name to this for such runs, so they count as a complete review for review-mode changed.'
+        required: false
+        default: 'Security Review (full)'
+    github-token:
+        description: 'Token with actions: read on this repo, to find the last complete review'
+        required: false
+        default: ${{ github.token }}
+    findings-repo:
+        description: 'Private owner/name repo where findings are tracked as issues. Empty posts every finding to Slack instead.'
+        required: false
+        default: ''
+    findings-token:
+        description: 'Token with Issues read and write on findings-repo'
+        required: false
+        default: ''
+    chunk-max-files:
+        description: 'Most files in one review session. Larger shards are split into several reviews.'
+        required: false
+        default: '40'
+    chunk-max-lines:
+        description: 'Most lines of code in one review session'
+        required: false
+        default: '8000'
+    parallel-shards:
+        description: 'How many reviews to run at once. Reviews mostly wait on the Anthropic API; keep it low enough to stay inside the API rate limits.'
+        required: false
+        default: '3'
     rate-limit-retries:
         description: 'How many times to retry a shard that the Anthropic API rate-limits (429) or reports overloaded (529), waiting 60s, 120s, 240s... between attempts.'
         required: false
@@ -98,6 +136,8 @@ runs:
           env:
               ANTHROPIC_API_KEY: ${{ inputs.anthropic-api-key }}
               SLACK_BOT_OAUTH_TOKEN: ${{ inputs.slack-bot-oauth-token }}
+              FINDINGS_REPO: ${{ inputs.findings-repo }}
+              FINDINGS_TOKEN: ${{ inputs.findings-token }}
           run: |
               # This only runs where the secret should exist, so a missing key is always a fault
               if [ -z "${ANTHROPIC_API_KEY:-}" ]; then
@@ -109,12 +149,37 @@ runs:
                 echo "::error::No Slack token configured (set SLACK_BOT_OAUTH_TOKEN secret) - the findings would have nowhere to go"
                 exit 1
               fi
+              if [ -n "${FINDINGS_REPO}" ] && [ -z "${FINDINGS_TOKEN:-}" ]; then
+                echo "::error::findings-repo is set but findings-token is empty"
+                exit 1
+              fi
 
         - name: Install Claude Code CLI
           shell: bash
           env:
               CLAUDE_CODE_VERSION: ${{ inputs.claude-code-version }}
           run: npm install -g "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}"
+
+        - name: Choose Review Scope
+          id: scope
+          shell: bash
+          env:
+              REVIEW_MODE: ${{ inputs.review-mode }}
+              FULL_RUN_NAME: ${{ inputs.full-run-name }}
+              GH_TOKEN: ${{ inputs.github-token }}
+              DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          run: '"$GITHUB_ACTION_PATH/resolve-base.sh"'
+
+        - name: Load Known Issues
+          if: inputs.findings-repo != ''
+          shell: bash
+          env:
+              FINDINGS_REPO: ${{ inputs.findings-repo }}
+              FINDINGS_TOKEN: ${{ inputs.findings-token }}
+              OUT_DIR: ${{ runner.temp }}/claude-security-review
+          run: |
+              mkdir -p "$OUT_DIR"
+              node "$GITHUB_ACTION_PATH/load-known-issues.mjs"
 
         - name: Run Claude Security Review
           id: review
@@ -127,6 +192,10 @@ runs:
               SHARD_FILTER: ${{ inputs.shard }}
               PROMPT_FILE: ${{ inputs.prompt-file || format('{0}/prompt.md', github.action_path) }}
               SCHEMA_FILE: ${{ github.action_path }}/findings.schema.json
+              PLAN_SCRIPT: ${{ github.action_path }}/plan-reviews.mjs
+              BASE_SHA: ${{ steps.scope.outputs.base_sha }}
+              CHUNK_MAX_FILES: ${{ inputs.chunk-max-files }}
+              CHUNK_MAX_LINES: ${{ inputs.chunk-max-lines }}
               MODEL: ${{ inputs.model }}
               EFFORT: ${{ inputs.effort }}
               SHARD_BUDGET_USD: ${{ inputs.shard-budget-usd }}
@@ -135,6 +204,21 @@ runs:
               PARALLEL_SHARDS: ${{ inputs.parallel-shards }}
               RATE_LIMIT_RETRIES: ${{ inputs.rate-limit-retries }}
           run: '"$GITHUB_ACTION_PATH/run-shards.sh"'
+
+        - name: Update Findings Repo
+          id: sync
+          # Only after the reviews ran: an earlier failure has nothing to sync, and must not close issues
+          if: ${{ !cancelled() && inputs.findings-repo != '' && steps.review.outcome != 'skipped' && steps.review.outcome != '' }}
+          continue-on-error: true
+          shell: bash
+          env:
+              FINDINGS_REPO: ${{ inputs.findings-repo }}
+              FINDINGS_TOKEN: ${{ inputs.findings-token }}
+              MIN_SEVERITY: ${{ inputs.min-severity }}
+              DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+              OUT_DIR: ${{ runner.temp }}/claude-security-review
+              RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          run: node "$GITHUB_ACTION_PATH/sync-issues.mjs"
 
         - name: Report to Slack
           # Runs after earlier failures too (missing API key, configuration errors), so they reach
@@ -146,6 +230,8 @@ runs:
               SLACK_CHANNEL: ${{ inputs.slack-channel }}
               PRODUCT_NAME: ${{ inputs.product-name }}
               MIN_SEVERITY: ${{ inputs.min-severity }}
+              FINDINGS_REPO: ${{ inputs.findings-repo }}
+              SYNC_OUTCOME: ${{ steps.sync.outcome }}
               OUT_DIR: ${{ runner.temp }}/claude-security-review
               RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           run: node "$GITHUB_ACTION_PATH/report-to-slack.mjs"
@@ -155,11 +241,19 @@ runs:
           shell: bash
           run: rm -rf "$RUNNER_TEMP/claude-security-review" "$RUNNER_TEMP/claude-home"
 
-        - name: Fail If Any Shard Failed
-          if: steps.review.outputs.failed_shards != ''
+        # A failed run is never used as the base of a changed-files review (resolve-base.sh), so its
+        # files are reviewed again next time
+        - name: Fail If Any Review or the Sync Failed
+          if: steps.review.outputs.failed_shards != '' || steps.sync.outcome == 'failure'
           shell: bash
           env:
               FAILED_SHARDS: ${{ steps.review.outputs.failed_shards }}
+              SYNC_OUTCOME: ${{ steps.sync.outcome }}
           run: |
-              echo "::error::Security review failed for: ${FAILED_SHARDS}"
+              if [ -n "${FAILED_SHARDS}" ]; then
+                echo "::error::Security review failed for: ${FAILED_SHARDS}"
+              fi
+              if [ "${SYNC_OUTCOME}" = failure ]; then
+                echo "::error::Updating the findings repo failed"
+              fi
               exit 1

@@ -1,0 +1,122 @@
+// Splits the shards in SHARDS_FILE into reviews small enough for one Claude session to read in full.
+//
+//   node plan-reviews.mjs > reviews.json
+//
+// 1. Lists each shard's source files with `git ls-files`, keeping reviewable source and dropping
+//    tests, type declarations, docs examples and build output (see isReviewable).
+// 2. Gives every file to one shard only: when two shards cover it (e.g. `src/browser` and
+//    `src/browser/ai`), the shard with the longer, more specific path wins.
+// 3. When BASE_SHA is set, keeps only files changed since that commit (`git diff BASE_SHA..HEAD`;
+//    the checkout needs history back to it). An empty BASE_SHA reviews every file.
+// 4. Packs each shard's files, in path order so a directory stays together, into reviews of at most
+//    CHUNK_MAX_FILES files and CHUNK_MAX_LINES lines. A file over the line limit is a review of its own.
+//
+// Prints {"mode", "baseSha", "totalFiles", "reviews": [{"name", "shard", "focus", "files"}]}.
+// Review names are <shard>-<n>. Prints only paths and counts, never file contents.
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+
+const { SHARDS_FILE, SHARD_FILTER = '', BASE_SHA = '' } = process.env;
+const CHUNK_MAX_FILES = Number(process.env.CHUNK_MAX_FILES || 40);
+const CHUNK_MAX_LINES = Number(process.env.CHUNK_MAX_LINES || 8000);
+
+const fail = (message) => {
+    console.error(`::error::${message}`);
+    process.exit(1);
+};
+
+if (BASE_SHA && !/^[0-9a-f]{40}$/.test(BASE_SHA)) {
+    fail(`BASE_SHA must be a full commit SHA, got [${BASE_SHA}]`);
+}
+for (const [name, value] of Object.entries({ CHUNK_MAX_FILES, CHUNK_MAX_LINES })) {
+    if (!Number.isInteger(value) || value < 1) {
+        fail(`${name} must be a positive integer, got [${value}]`);
+    }
+}
+
+const SOURCE_EXTENSIONS = /\.(ts|tsx|js|jsx|mjs|cjs|vue|astro|svelte|html|php|py|sh|ya?ml)$/;
+const NOT_REVIEWED = [
+    /\.d\.ts$/,
+    /\.(spec|test)\.[^/]+$/,
+    /(^|\/)(__tests__|tests?|e2e|fixtures|__snapshots__|dist|build|node_modules)\//,
+    /(^|\/)_examples\//,
+    /\.min\.js$/,
+];
+const isReviewable = (file) => SOURCE_EXTENSIONS.test(file) && !NOT_REVIEWED.some((pattern) => pattern.test(file));
+
+const git = (...args) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+const normalise = (path) => path.replace(/^\.\//, '').replace(/\/+$/, '');
+
+const { shards } = JSON.parse(readFileSync(SHARDS_FILE, 'utf8'));
+if (SHARD_FILTER && !shards.some((s) => s.name === SHARD_FILTER)) {
+    fail(`No shard named [${SHARD_FILTER}] in ${SHARDS_FILE}. Shards: ${shards.map((s) => s.name).join(' ')}`);
+}
+
+// Every file goes to the shard whose matching path is longest
+const owner = new Map();
+for (const shard of shards) {
+    for (const path of shard.paths.map(normalise)) {
+        const files = git('ls-files', '-z', '--', path).split('\0').filter(Boolean);
+        if (files.length === 0) {
+            console.error(`::warning::Shard [${shard.name}]: path ${path} has no tracked files - skipping it`);
+        }
+        for (const file of files.filter(isReviewable)) {
+            const current = owner.get(file);
+            if (!current || path.length > current.path.length) {
+                owner.set(file, { shard: shard.name, path });
+            }
+        }
+    }
+}
+
+// Added, modified and renamed files only: a deleted file has nothing left to review
+const changed = BASE_SHA
+    ? new Set(git('diff', '--name-only', '-z', '--diff-filter=AMR', `${BASE_SHA}..HEAD`).split('\0').filter(Boolean))
+    : undefined;
+
+const lineCount = (file) => {
+    try {
+        return readFileSync(file, 'utf8').split('\n').length;
+    } catch {
+        return 0;
+    }
+};
+
+const reviews = [];
+let totalFiles = 0;
+for (const shard of shards) {
+    if (SHARD_FILTER && shard.name !== SHARD_FILTER) {
+        continue;
+    }
+    const files = [...owner]
+        .filter(([file, o]) => o.shard === shard.name && (!changed || changed.has(file)))
+        .map(([file]) => file)
+        .sort();
+    totalFiles += files.length;
+
+    let chunk = [];
+    let lines = 0;
+    const flush = () => {
+        if (chunk.length > 0) {
+            reviews.push({
+                name: `${shard.name}-${reviews.filter((r) => r.shard === shard.name).length + 1}`,
+                shard: shard.name,
+                focus: shard.focus ?? '',
+                files: chunk,
+            });
+        }
+        chunk = [];
+        lines = 0;
+    };
+    for (const file of files) {
+        const n = lineCount(file);
+        if (chunk.length > 0 && (chunk.length >= CHUNK_MAX_FILES || lines + n > CHUNK_MAX_LINES)) {
+            flush();
+        }
+        chunk.push(file);
+        lines += n;
+    }
+    flush();
+}
+
+process.stdout.write(JSON.stringify({ mode: BASE_SHA ? 'changed' : 'full', baseSha: BASE_SHA, totalFiles, reviews }));

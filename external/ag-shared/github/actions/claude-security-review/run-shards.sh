@@ -1,40 +1,46 @@
 #!/usr/bin/env bash
 
 ##########################################################################################
-## Runs one read-only Claude security review per shard in $SHARDS_FILE.
+## Runs read-only Claude security reviews over the shards in $SHARDS_FILE.
 ##
-## For each shard it writes, under $OUT_DIR:
-##   <shard>.json   the findings, matching findings.schema.json (only when the review succeeds)
-##   status.jsonl   one {"shard", "status", "paths"} line per shard
+## plan-reviews.mjs first splits the shards into reviews small enough for one session to read in
+## full (at most $CHUNK_MAX_FILES files / $CHUNK_MAX_LINES lines each, named <shard>-<n>). With
+## $BASE_SHA set, only files changed since that commit are reviewed. The plan is $OUT_DIR/plan.json.
+##
+## For each review it writes, under $OUT_DIR:
+##   <review>.json  the findings, matching findings.schema.json (only when the review succeeds)
+##   status.jsonl   one {"shard", "status", "paths"} line per review, where "shard" is the review
+##                  name and "paths" its files
 ##                  (status: ok | failed | timeout | invalid-output | out-of-time)
 ##
 ## Each review is Claude Code in headless mode (`claude -p`) with only the Read, Grep and Glob
 ## tools: no shell, no edits, no network. `--bare` skips the repo's CLAUDE.md, hooks, plugins and
 ## MCP servers, so nothing in the reviewed repo configures or runs inside the review.
 ##
-## Up to $PARALLEL_SHARDS shards run at once. Each review mostly waits on the Anthropic API, so
-## this cuts the run to roughly the slowest shards rather than the sum of all of them.
+## Up to $PARALLEL_SHARDS reviews run at once. Each mostly waits on the Anthropic API, so this cuts
+## the run to roughly the slowest reviews rather than the sum of all of them.
 ##
-## A shard that the API rate-limits (429) or reports overloaded (529) is retried up to
+## A review that the API rate-limits (429) or reports overloaded (529) is retried up to
 ## $RATE_LIMIT_RETRIES times, waiting $RATE_LIMIT_BACKOFF_SECONDS, then twice that, and so on
-## (plus up to 30s of jitter so retrying shards don't line up again).
+## (plus up to 30s of jitter so retrying reviews don't line up again).
 ##
-## All shards share a budget of $REVIEW_BUDGET_MINUTES, so the job still has time to report what
-## finished before it hits its own timeout. Each shard gets at most $SHARD_TIMEOUT_MINUTES or what
-## is left of the budget, and shards with less than 5 minutes left are not started (out-of-time).
+## All reviews share a budget of $REVIEW_BUDGET_MINUTES, so the job still has time to report what
+## finished before it hits its own timeout. Each review gets at most $SHARD_TIMEOUT_MINUTES or what
+## is left of the budget, and reviews with less than 5 minutes left are not started (out-of-time).
 ##
 ## Nothing Claude produces is printed: the repo may be public, and so is this log. stdout and
-## stderr go to files under $OUT_DIR, and on failure only a canned classification is printed.
+## stderr go to files under $OUT_DIR, and only file paths, counts, costs and canned error
+## classifications reach the log.
 ##
-## Exits non-zero only for configuration errors. Failed shards are listed in the
+## Exits non-zero only for configuration errors. Failed reviews are listed in the
 ## failed_shards step output so the report still runs and the action fails afterwards.
 ##########################################################################################
 
 set -euo pipefail
 
-: "${SHARDS_FILE:?}" "${PROMPT_FILE:?}" "${SCHEMA_FILE:?}" "${OUT_DIR:?}" "${CLAUDE_HOME:?}" "${MODEL:?}"
+: "${SHARDS_FILE:?}" "${PROMPT_FILE:?}" "${SCHEMA_FILE:?}" "${OUT_DIR:?}" "${CLAUDE_HOME:?}" "${MODEL:?}" "${PLAN_SCRIPT:?}"
 
-for f in "$SHARDS_FILE" "$PROMPT_FILE" "$SCHEMA_FILE"
+for f in "$SHARDS_FILE" "$PROMPT_FILE" "$SCHEMA_FILE" "$PLAN_SCRIPT"
 do
     if [ ! -f "$f" ]
     then
@@ -46,15 +52,6 @@ done
 mkdir -p "$OUT_DIR" "$CLAUDE_HOME"
 : > "$OUT_DIR/status.jsonl"
 
-CONTEXT=$(jq -r '.context // ""' "$SHARDS_FILE")
-SHARD_NAMES=$(jq -r '.shards[].name' "$SHARDS_FILE")
-
-if [ -n "${SHARD_FILTER:-}" ] && ! grep -qxF "$SHARD_FILTER" <<< "$SHARD_NAMES"
-then
-    echo "::error::No shard named [$SHARD_FILTER] in $SHARDS_FILE. Shards: $(echo $SHARD_NAMES)"
-    exit 1
-fi
-
 SHARD_BUDGET_USD=${SHARD_BUDGET_USD:-25}
 if ! [[ "$SHARD_BUDGET_USD" =~ ^[0-9]+(\.[0-9]+)?$ ]]
 then
@@ -62,35 +59,13 @@ then
     exit 1
 fi
 
-READ_ONLY_TOOLS=Read,Grep,Glob
-CLAUDE_ARGS=(
-    -p
-    --bare
-    --model "$MODEL"
-    --tools "$READ_ONLY_TOOLS"
-    --allowedTools "$READ_ONLY_TOOLS"
-    --permission-mode dontAsk
-    --strict-mcp-config
-    --no-session-persistence
-    --effort "${EFFORT:-xhigh}"
-    --max-budget-usd "$SHARD_BUDGET_USD"
-    # stream-json, so the runner can count the files Claude actually read (see review_shard)
-    --output-format stream-json
-    --verbose
-    --json-schema "$(jq -c . "$SCHEMA_FILE")"
-)
-
-# Each shard writes its own status file, since shards finish in any order. They are combined into
-# status.jsonl in shard order at the end.
-record_status() {
-    jq -cn --arg shard "$1" --arg status "$2" --argjson paths "$3" '{shard: $shard, status: $status, paths: $paths}' > "$OUT_DIR/$1.status.json"
-}
-
 SHARD_TIMEOUT_MINUTES=${SHARD_TIMEOUT_MINUTES:-45}
 REVIEW_BUDGET_MINUTES=${REVIEW_BUDGET_MINUTES:-300}
-PARALLEL_SHARDS=${PARALLEL_SHARDS:-2}
+PARALLEL_SHARDS=${PARALLEL_SHARDS:-3}
 RATE_LIMIT_RETRIES=${RATE_LIMIT_RETRIES:-3}
 RATE_LIMIT_BACKOFF_SECONDS=${RATE_LIMIT_BACKOFF_SECONDS:-60}
+# Written by load-known-issues.mjs when a findings repo is configured; absent otherwise
+KNOWN_ISSUES_FILE=${KNOWN_ISSUES_FILE:-$OUT_DIR/known-issues.json}
 MIN_SHARD_MINUTES=5
 
 # A zero, negative or non-numeric value would hang the scheduler or break the time budget
@@ -111,37 +86,88 @@ do
     fi
 done
 
+PLAN="$OUT_DIR/plan.json"
+node "$PLAN_SCRIPT" > "$PLAN"
+if [ -n "${BASE_SHA:-}" ]
+then
+    echo "Reviewing files changed since ${BASE_SHA}: $(jq -r '"\(.totalFiles) files in \(.reviews | length) reviews"' "$PLAN")"
+else
+    echo "Reviewing every file in scope: $(jq -r '"\(.totalFiles) files in \(.reviews | length) reviews"' "$PLAN")"
+fi
+REVIEW_NAMES=$(jq -r '.reviews[].name' "$PLAN")
+if [ -z "$REVIEW_NAMES" ]
+then
+    echo "failed_shards=" >> "$GITHUB_OUTPUT"
+    exit 0
+fi
+
+CONTEXT=$(jq -r '.context // ""' "$SHARDS_FILE")
+
+READ_ONLY_TOOLS=Read,Grep,Glob
+CLAUDE_ARGS=(
+    -p
+    --bare
+    --model "$MODEL"
+    --tools "$READ_ONLY_TOOLS"
+    --allowedTools "$READ_ONLY_TOOLS"
+    --permission-mode dontAsk
+    --strict-mcp-config
+    --no-session-persistence
+    --effort "${EFFORT:-xhigh}"
+    --max-budget-usd "$SHARD_BUDGET_USD"
+    # stream-json, so the runner can count the files Claude actually read (see review_part)
+    --output-format stream-json
+    --verbose
+    --json-schema "$(jq -c . "$SCHEMA_FILE")"
+)
+
+# Each review writes its own status file, since reviews finish in any order. They are combined into
+# status.jsonl in plan order at the end.
+record_status() {
+    jq -cn --arg shard "$1" --arg status "$2" --argjson paths "$3" '{shard: $shard, status: $status, paths: $paths}' > "$OUT_DIR/$1.status.json"
+}
+
 # The HTTP status of the API error that ended a run, or empty. Read from the CLI's JSON result,
 # never printed beyond the number.
 api_error_status() { jq -r '.api_error_status // empty | tostring' "$1" 2> /dev/null || true; }
 
-# Reviews one shard. Runs in the background, so it reports only through its status file.
-review_shard() {
-    local name=$1 shard focus p paths paths_json prompt_file output_file result_file stream_file log_file remaining shard_minutes start exit_code duration api_status subtype
+# The tracked issues on a review's files (see load-known-issues.mjs), for the prompt's "Known issues"
+# section: open ones need a verdict, "wont do" ones must not be reported again
+known_issues_section() {
+    local list='def entry: "- #\(.number): \(.category) in `\(.file)`, `\(.symbol)`: \(.title)";
+        [.[] | select(.file as $f | any($files[]; . == $f))]'
+    local open accepted
+    open=$(jq -r --argjson files "$1" "$list"' | .[] | select(.state == "open" and (.wontDo | not)) | entry' "$KNOWN_ISSUES_FILE")
+    accepted=$(jq -r --argjson files "$1" "$list"' | .[] | select(.wontDo) | entry' "$KNOWN_ISSUES_FILE")
+    if [ -n "$open" ]
+    then
+        echo
+        echo "## Known issues: open"
+        echo
+        echo "Return a \`known_issues\` verdict for each of these:"
+        echo
+        echo "$open"
+    fi
+    if [ -n "$accepted" ]
+    then
+        echo
+        echo "## Known issues: accepted"
+        echo
+        echo "The team has accepted these. Do not report them again:"
+        echo
+        echo "$accepted"
+    fi
+}
+
+# Runs one review. Runs in the background, so it reports only through its status file.
+review_part() {
+    local name=$1 review focus files_json file_count prompt_file output_file result_file stream_file log_file remaining shard_minutes start exit_code duration api_status subtype
     local attempt=0 delay files_read
 
-    shard=$(jq -c --arg name "$name" '.shards[] | select(.name == $name)' "$SHARDS_FILE")
-    focus=$(jq -r '.focus // ""' <<< "$shard")
-
-    # Only review paths that exist on this branch
-    paths=()
-    while IFS= read -r p
-    do
-        if [ -e "$p" ]
-        then
-            paths+=("$p")
-        else
-            echo "::warning::Shard [$name]: path $p does not exist - skipping it"
-        fi
-    done < <(jq -r '.paths[]' <<< "$shard")
-
-    if [ "${#paths[@]}" -eq 0 ]
-    then
-        echo "::error::Shard [$name] has no existing paths"
-        record_status "$name" failed '[]'
-        return
-    fi
-    paths_json=$(printf '%s\n' "${paths[@]}" | jq -R . | jq -cs .)
+    review=$(jq -c --arg name "$name" '.reviews[] | select(.name == $name)' "$PLAN")
+    focus=$(jq -r '.focus' <<< "$review")
+    files_json=$(jq -c '.files' <<< "$review")
+    file_count=$(jq 'length' <<< "$files_json")
 
     prompt_file="$OUT_DIR/$name.prompt.md"
     output_file="$OUT_DIR/$name.json"
@@ -158,27 +184,31 @@ review_shard() {
         echo
         echo "## Scope for this review"
         echo
-        echo "Review only these paths (relative to the repository root, which is your working directory):"
+        echo "Review these ${file_count} files (relative to the repository root, which is your working directory). Read every one of them:"
         echo
-        printf -- '- `%s`\n' "${paths[@]}"
+        jq -r '.[] | "- `\(.)`"' <<< "$files_json"
         if [ -n "$focus" ]
         then
             echo
             echo "Additional focus for this area: $focus"
+        fi
+        if [ -s "$KNOWN_ISSUES_FILE" ]
+        then
+            known_issues_section "$files_json"
         fi
     } > "$prompt_file"
 
     remaining=$(( REVIEW_BUDGET_MINUTES - SECONDS / 60 ))
     if [ "$remaining" -lt "$MIN_SHARD_MINUTES" ]
     then
-        echo "::error::Shard [$name] not started: the ${REVIEW_BUDGET_MINUTES}-minute review budget is used up"
-        record_status "$name" out-of-time "$paths_json"
+        echo "::error::Review [$name] not started: the ${REVIEW_BUDGET_MINUTES}-minute review budget is used up"
+        record_status "$name" out-of-time "$files_json"
         return
     fi
 
-    echo "Reviewing shard [$name]: ${paths[*]}"
+    echo "Reviewing [$name]: ${file_count} files, $(jq -r 'first' <<< "$files_json") to $(jq -r 'last' <<< "$files_json")"
     start=$SECONDS
-    # Own config directory per shard, so concurrent sessions don't share state
+    # Own config directory per review, so concurrent sessions don't share state
     mkdir -p "$CLAUDE_HOME/$name"
 
     while true
@@ -208,7 +238,7 @@ review_shard() {
             if [ $(( REVIEW_BUDGET_MINUTES - (SECONDS + delay) / 60 )) -ge "$MIN_SHARD_MINUTES" ]
             then
                 attempt=$(( attempt + 1 ))
-                echo "::warning::Shard [$name] got API status ${api_status} - retrying in ${delay}s (retry ${attempt} of ${RATE_LIMIT_RETRIES})"
+                echo "::warning::Review [$name] got API status ${api_status} - retrying in ${delay}s (retry ${attempt} of ${RATE_LIMIT_RETRIES})"
                 sleep "$delay"
                 continue
             fi
@@ -221,8 +251,8 @@ review_shard() {
     # 124: stopped at the limit; 137: killed after ignoring the stop
     if [ "$exit_code" -eq 124 ] || [ "$exit_code" -eq 137 ]
     then
-        echo "::error::Shard [$name] timed out after ${shard_minutes} minutes"
-        record_status "$name" timeout "$paths_json"
+        echo "::error::Review [$name] timed out after ${shard_minutes} minutes"
+        record_status "$name" timeout "$files_json"
         return
     fi
 
@@ -243,61 +273,53 @@ review_shard() {
     # Not `.is_error // true`: jq's // treats false as missing. A missing or unreadable result is a failure.
     if [ "$exit_code" -ne 0 ] || [ "$(jq -r '.is_error' "$result_file" 2> /dev/null)" != false ]
     then
-        echo "::error::Shard [$name] failed: Claude exited with code ${exit_code} after ${duration}m${subtype}"
+        echo "::error::Review [$name] failed: Claude exited with code ${exit_code} after ${duration}m${subtype}"
         case "$api_status" in
             401 | 403)
-                echo "::error::Shard [$name]: authentication failure - the ANTHROPIC_API_KEY secret is likely invalid or revoked"
+                echo "::error::Review [$name]: authentication failure - the ANTHROPIC_API_KEY secret is likely invalid or revoked"
                 ;;
             429 | 529)
-                echo "::error::Shard [$name]: the Anthropic API was still rate limited or overloaded (${api_status}) after ${attempt} retries"
+                echo "::error::Review [$name]: the Anthropic API was still rate limited or overloaded (${api_status}) after ${attempt} retries"
                 ;;
             '')
                 ;;
             *)
-                echo "::error::Shard [$name]: the Anthropic API returned status ${api_status}"
+                echo "::error::Review [$name]: the Anthropic API returned status ${api_status}"
                 ;;
         esac
-        record_status "$name" failed "$paths_json"
+        record_status "$name" failed "$files_json"
     elif ! jq -e '.structured_output.findings | type == "array"' "$result_file" > /dev/null 2>&1
     then
-        echo "::error::Shard [$name] produced output that does not match the findings schema"
-        record_status "$name" invalid-output "$paths_json"
+        echo "::error::Review [$name] produced output that does not match the findings schema"
+        record_status "$name" invalid-output "$files_json"
     else
         jq '.structured_output' "$result_file" > "$output_file"
-        # Counts and cost are numbers, safe to print, and show how much reviewing the shard did
-        files_read=$(jq -r 'select(.type == "assistant") | .message.content[]? | select(.type == "tool_use" and .name == "Read") | .input.file_path' "$stream_file" 2> /dev/null | sort -u | wc -l | tr -d ' ')
-        echo "Shard [$name] completed in ${duration}m: ${files_read} files read, $(jq -r '"\(.num_turns // "?") turns, $\(.total_cost_usd // 0 | . * 100 | round / 100)"' "$result_file")"
-        record_status "$name" ok "$paths_json"
+        # Counts and cost are numbers, safe to print, and show how much of its scope the review read
+        files_read=$(jq -r --argjson scope "$files_json" 'select(.type == "assistant") | .message.content[]? | select(.type == "tool_use" and .name == "Read") | .input.file_path | sub("^\\./"; "") | select(. as $f | $scope | any(. as $s | $f == $s or ($f | endswith("/" + $s))))' "$stream_file" 2> /dev/null | sort -u | wc -l | tr -d ' ')
+        echo "Review [$name] completed in ${duration}m: read ${files_read} of ${file_count} files, $(jq -r '"\(.num_turns // "?") turns, $\(.total_cost_usd // 0 | . * 100 | round / 100)"' "$result_file")"
+        record_status "$name" ok "$files_json"
     fi
 }
 
 while IFS= read -r name
 do
-    if [ -n "${SHARD_FILTER:-}" ] && [ "$name" != "$SHARD_FILTER" ]
-    then
-        continue
-    fi
     # Wait for a free slot
     while [ "$(jobs -rp | wc -l)" -ge "$PARALLEL_SHARDS" ]
     do
         wait -n || true
     done
-    review_shard "$name" < /dev/null &
-done <<< "$SHARD_NAMES"
+    review_part "$name" < /dev/null &
+done <<< "$REVIEW_NAMES"
 wait
 
 FAILED=()
 while IFS= read -r name
 do
     status_file="$OUT_DIR/$name.status.json"
-    if [ -n "${SHARD_FILTER:-}" ] && [ "$name" != "$SHARD_FILTER" ]
-    then
-        continue
-    fi
     if [ ! -f "$status_file" ]
     then
-        # The shard's subshell died before recording a result
-        echo "::error::Shard [$name] ended without a result"
+        # The review's subshell died before recording a result
+        echo "::error::Review [$name] ended without a result"
         record_status "$name" failed '[]'
     fi
     cat "$status_file" >> "$OUT_DIR/status.jsonl"
@@ -305,6 +327,6 @@ do
     then
         FAILED+=("$name")
     fi
-done <<< "$SHARD_NAMES"
+done <<< "$REVIEW_NAMES"
 
 echo "failed_shards=${FAILED[*]:-}" >> "$GITHUB_OUTPUT"

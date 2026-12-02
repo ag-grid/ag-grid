@@ -1,7 +1,7 @@
 {
     "type": "object",
     "additionalProperties": false,
-    "required": ["summary", "findings"],
+    "required": ["summary", "findings", "known_issues"],
     "properties": {
         "summary": {
             "type": "string",
@@ -9,6 +9,7 @@
         },
         "findings": {
             "type": "array",
+            "description": "New vulnerabilities only. Never repeat a known issue listed in the prompt.",
             "items": {
                 "type": "object",
                 "additionalProperties": false,
@@ -16,6 +17,7 @@
                     "severity",
                     "confidence",
                     "category",
+                    "symbol",
                     "title",
                     "file",
                     "line",
@@ -28,7 +30,30 @@
                     "confidence": { "type": "string", "enum": ["high", "medium"] },
                     "category": {
                         "type": "string",
-                        "description": "Short vulnerability class, e.g. XSS, prototype pollution, command injection, workflow injection, ReDoS"
+                        "enum": [
+                            "xss",
+                            "prototype-pollution",
+                            "code-execution",
+                            "command-injection",
+                            "workflow-injection",
+                            "secret-exposure",
+                            "path-traversal",
+                            "ssrf",
+                            "open-redirect",
+                            "redos",
+                            "export-injection",
+                            "cross-origin-messaging",
+                            "auth",
+                            "deserialization",
+                            "resource-exhaustion",
+                            "supply-chain",
+                            "other"
+                        ],
+                        "description": "Vulnerability class. export-injection covers CSV/Excel formula and XML/HTML injection in generated files; supply-chain covers unpinned actions and downloads run without integrity checks."
+                    },
+                    "symbol": {
+                        "type": "string",
+                        "description": "The function, method or class holding the vulnerable code, as it is named in the source (e.g. `TooltipComp.setTooltipText`); for a workflow, `<job>.<step id or name>`; `<module>` for top-level code. Used to recognise the same finding in later reviews, so name it the same way every time."
                     },
                     "title": { "type": "string", "description": "One-line summary of the vulnerability" },
                     "file": { "type": "string", "description": "Path relative to the repository root" },
@@ -46,6 +71,27 @@
                         "type": "array",
                         "items": { "type": "string" },
                         "description": "The specific changes that fix it, one per item"
+                    }
+                }
+            }
+        },
+        "known_issues": {
+            "type": "array",
+            "description": "One verdict for every open known issue listed in the prompt. Empty when none are listed.",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["issue", "verdict", "reason"],
+                "properties": {
+                    "issue": { "type": "integer", "description": "The known issue's number, as listed in the prompt" },
+                    "verdict": {
+                        "type": "string",
+                        "enum": ["still_present", "fixed"],
+                        "description": "fixed only when the current code no longer has the vulnerability; still_present when it does, or when you cannot tell"
+                    },
+                    "reason": {
+                        "type": "string",
+                        "description": "One short sentence on what in the current code shows the verdict"
                     }
                 }
             }

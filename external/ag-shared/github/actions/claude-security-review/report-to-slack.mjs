@@ -1,20 +1,39 @@
-// Posts the Claude security review results to Slack: one summary message, with every finding
-// (at or above MIN_SEVERITY) as a threaded reply.
+// Posts the Claude security review results to Slack: one summary message, with threaded replies.
 //
-// Reads OUT_DIR/status.jsonl and OUT_DIR/<shard>.json written by run-shards.sh.
+// With a findings repo that was updated (SYNC_OUTCOME success), only changes are posted: each new
+// or reopened issue as a reply, and the closed issues in one reply, all linked to their issues.
+// Without one, or when the sync failed, every finding (at or above MIN_SEVERITY) is posted, since
+// the findings are deleted from the runner afterwards.
+//
+// Reads OUT_DIR/plan.json, status.jsonl and <review>.json written by run-shards.sh, and
+// changes.json written by sync-issues.mjs.
 // Never prints findings - the workflow log may be public. Slack errors are reported by error code only.
-
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { sendSlackMessage } from '../../../scripts/slack/send-slack-message.mjs';
 
-const { SLACK_BOT_OAUTH_TOKEN, SLACK_CHANNEL, PRODUCT_NAME, OUT_DIR, RUN_URL, GITHUB_REPOSITORY, GITHUB_SHA, GITHUB_REF_NAME } =
-    process.env;
+const {
+    SLACK_BOT_OAUTH_TOKEN,
+    SLACK_CHANNEL,
+    PRODUCT_NAME,
+    OUT_DIR,
+    RUN_URL,
+    GITHUB_REPOSITORY,
+    GITHUB_SHA,
+    GITHUB_REF_NAME,
+    FINDINGS_REPO,
+    SYNC_OUTCOME,
+} = process.env;
 const MIN_SEVERITY = process.env.MIN_SEVERITY || 'medium';
 
 const SEVERITIES = ['critical', 'high', 'medium', 'low'];
-const SEVERITY_EMOJI = { critical: ':red_circle:', high: ':large_orange_circle:', medium: ':large_yellow_circle:', low: ':white_circle:' };
+const SEVERITY_EMOJI = {
+    critical: ':red_circle:',
+    high: ':large_orange_circle:',
+    medium: ':large_yellow_circle:',
+    low: ':white_circle:',
+};
 // Slack allows about one message per second per channel, so posts are spaced out. Rate limits and
 // transient failures (network errors, Slack outages) are retried. Findings are deleted from the
 // runner after this step, so one finding that can't be posted must not stop the others.
@@ -50,7 +69,14 @@ async function post(text, threadTs, blocks) {
 
         const result = await sendSlackMessage({
             authToken: SLACK_BOT_OAUTH_TOKEN,
-            data: { channel: SLACK_CHANNEL, text, blocks, thread_ts: threadTs, unfurl_links: false, unfurl_media: false },
+            data: {
+                channel: SLACK_CHANNEL,
+                text,
+                blocks,
+                thread_ts: threadTs,
+                unfurl_links: false,
+                unfurl_media: false,
+            },
         });
         if (result.ok) {
             return result.ts;
@@ -59,7 +85,9 @@ async function post(text, threadTs, blocks) {
         const transient = TRANSIENT_ERRORS.has(error) || error.startsWith('Failed to send Slack message');
         if ((error === 'ratelimited' || transient) && attempt < MAX_RETRIES) {
             const backoff = error === 'ratelimited' ? RATE_LIMIT_BACKOFF_MS : TRANSIENT_BACKOFF_MS;
-            console.log(`Slack post failed (${transient ? 'transient error' : error}) - retrying in ${backoff / 1000}s`);
+            console.log(
+                `Slack post failed (${transient ? 'transient error' : error}) - retrying in ${backoff / 1000}s`
+            );
             await sleep(backoff);
             continue;
         }
@@ -76,51 +104,96 @@ const statuses = existsSync(statusFile)
           .map((line) => JSON.parse(line))
     : [];
 
+const readJson = (file) => {
+    const path = join(OUT_DIR, file);
+    return existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : undefined;
+};
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
 const findings = [];
 for (const { shard, status } of statuses) {
     if (status !== 'ok') {
         continue;
     }
-    const result = JSON.parse(readFileSync(join(OUT_DIR, `${shard}.json`), 'utf8'));
-    for (const finding of result.findings) {
+    const result = readJson(`${shard}.json`);
+    for (const finding of result?.findings ?? []) {
         findings.push({ ...finding, shard });
     }
 }
 
-const reportable = findings
-    .filter((f) => SEVERITIES.indexOf(f.severity) <= SEVERITIES.indexOf(MIN_SEVERITY))
-    .sort((a, b) => SEVERITIES.indexOf(a.severity) - SEVERITIES.indexOf(b.severity));
+const bySeverity = (a, b) => SEVERITIES.indexOf(a.severity) - SEVERITIES.indexOf(b.severity);
+const countsOf = (list) =>
+    SEVERITIES.map((s) => [s, list.filter((f) => f.severity === s).length])
+        .filter(([, n]) => n > 0)
+        .map(([s, n]) => `${n} ${s}`)
+        .join(', ');
 
-const counts = SEVERITIES.map((s) => [s, reportable.filter((f) => f.severity === s).length])
-    .filter(([, n]) => n > 0)
-    .map(([s, n]) => `${n} ${s}`)
-    .join(', ');
+// Tracked: the findings repo was updated, so only what changed there is news
+const changes = FINDINGS_REPO && SYNC_OUTCOME === 'success' ? readJson('changes.json') : undefined;
+const reportable = changes
+    ? [
+          ...changes.created.map((f) => ({ ...f, change: 'new' })),
+          ...changes.reopened.map((f) => ({ ...f, change: 'reopened' })),
+      ].sort(bySeverity)
+    : findings.filter((f) => SEVERITIES.indexOf(f.severity) <= SEVERITIES.indexOf(MIN_SEVERITY)).sort(bySeverity);
+const closed = changes?.closed ?? [];
+
 const failed = statuses.filter((s) => s.status !== 'ok');
 const shortSha = (GITHUB_SHA || '').slice(0, 10);
 const commitUrl = `https://github.com/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA}`;
 
-let headline;
-if (statuses.length === 0) {
-    headline = ':x: The review did not run - see the workflow run.';
-} else if (failed.length > 0) {
-    // Never a tick here: a failed shard (expired key, used-up quota, timeout) is not a clean result
-    headline =
-        `:warning: *Incomplete review* - ${failed.length} of ${statuses.length} shard${statuses.length === 1 ? '' : 's'} failed, so findings may be missing. ` +
-        (reportable.length === 0
-            ? `No findings at ${MIN_SEVERITY} severity or above from the shards that ran.`
-            : `*${reportable.length} finding${reportable.length === 1 ? '' : 's'}* (${counts}) from the shards that ran - details in the thread.`);
-} else if (reportable.length === 0) {
-    headline = `:white_check_mark: No findings at ${MIN_SEVERITY} severity or above.`;
-} else {
-    headline = `*${reportable.length} finding${reportable.length === 1 ? '' : 's'}* (${counts}) - details in the thread.`;
+const plan = readJson('plan.json');
+let scope;
+if (plan?.mode === 'changed') {
+    scope = `Files changed since <https://github.com/${GITHUB_REPOSITORY}/commit/${plan.baseSha}|${plan.baseSha.slice(0, 10)}>: ${plural(plan.totalFiles, 'file')} in ${plural(plan.reviews.length, 'review')}`;
+} else if (plan) {
+    scope = `Full review: ${plural(plan.totalFiles, 'file')} in ${plural(plan.reviews.length, 'review')}`;
 }
 
+let result;
+if (changes) {
+    const parts = [
+        reportable.length
+            ? `*${reportable.length} new or reopened* at ${MIN_SEVERITY} severity or above (${countsOf(reportable)})`
+            : `No new findings at ${MIN_SEVERITY} severity or above`,
+        closed.length ? `${closed.length} closed` : undefined,
+        `${changes.stillOpen} found again and still open`,
+        changes.suppressed ? `${changes.suppressed} ignored as wont do` : undefined,
+    ].filter(Boolean);
+    result = `${parts.join(' · ')}.${reportable.length || closed.length ? ' Details in the thread.' : ''}`;
+} else if (reportable.length === 0) {
+    result = `No findings at ${MIN_SEVERITY} severity or above${failed.length ? ' from the reviews that ran' : ''}.`;
+} else {
+    result = `*${plural(reportable.length, 'finding')}* (${countsOf(reportable)})${failed.length ? ' from the reviews that ran' : ''} - details in the thread.`;
+}
+
+let headline;
+if (statuses.length === 0 && !plan) {
+    headline = ':x: The review did not run - see the workflow run.';
+} else if (failed.length > 0) {
+    // Never a tick here: a failed review (expired key, used-up quota, timeout) is not a clean result
+    headline = `:warning: *Incomplete review* - ${failed.length} of ${plural(statuses.length, 'review')} failed, so findings may be missing. ${result}`;
+} else if (!changes && reportable.length === 0) {
+    headline = `:white_check_mark: ${result}`;
+} else {
+    headline = result;
+}
+
+const findingsRepoUrl = FINDINGS_REPO
+    ? `https://github.com/${FINDINGS_REPO}/issues?q=${encodeURIComponent(`is:issue is:open label:"repo:${GITHUB_REPOSITORY.split('/')[1]}"`)}`
+    : undefined;
 const summary = [
     `:shield: *${escape(PRODUCT_NAME)} Claude security review* on \`${escape(GITHUB_REF_NAME)}\` @ <${commitUrl}|${shortSha}>`,
+    ...(scope ? [scope] : []),
     headline,
     // Only failures are worth a line: the headline already says whether the review was complete
-    ...(failed.length ? [`Failed shards: ${failed.map((s) => `${escape(s.shard)} (${s.status})`).join(', ')}`] : []),
-    `<${RUN_URL}|Workflow run>`,
+    ...(failed.length ? [`Failed reviews: ${failed.map((s) => `${escape(s.shard)} (${s.status})`).join(', ')}`] : []),
+    ...(FINDINGS_REPO && !changes
+        ? [
+              `:warning: The findings repo was not updated, so every finding is posted below. It will catch up on the next successful run.`,
+          ]
+        : []),
+    [`<${RUN_URL}|Workflow run>`, ...(findingsRepoUrl ? [`<${findingsRepoUrl}|Open issues>`] : [])].join(' · '),
 ].join('\n');
 
 // Without the summary there is no thread to post findings into, so this failure ends the step
@@ -134,13 +207,15 @@ try {
 
 let unsent = 0;
 // Older output, or a model that ignores the schema, may give a string instead of a list
-const asList = (value) => (Array.isArray(value) ? value : [value]).map((item) => String(item ?? '').trim()).filter(Boolean);
+const asList = (value) =>
+    (Array.isArray(value) ? value : [value]).map((item) => String(item ?? '').trim()).filter(Boolean);
 const section = (text) => ({ type: 'section', text: { type: 'mrkdwn', text } });
 
 // Each finding is a header, a context line and one section per part, so it reads at a glance
 function findingBlocks(f, file, fileUrl) {
     // Headers are plain text, so backticks would show literally
-    const title = `${SEVERITY_EMOJI[f.severity]} ${String(f.title ?? '').replace(/`/g, '')}`;
+    const marker = f.change === 'reopened' ? 'Reopened: ' : '';
+    const title = `${SEVERITY_EMOJI[f.severity]} ${marker}${String(f.title ?? '').replace(/`/g, '')}`;
     return [
         {
             type: 'header',
@@ -155,13 +230,25 @@ function findingBlocks(f, file, fileUrl) {
             elements: [
                 {
                     type: 'mrkdwn',
-                    text: `*${f.severity.toUpperCase()}* · ${escape(f.confidence)} confidence · ${field(f.category)} · <${fileUrl}|${escape(file)}:${f.line}> · shard ${escape(f.shard)}`,
+                    text: `*${f.severity.toUpperCase()}* · ${escape(f.confidence)} confidence · ${field(f.category)} · <${fileUrl}|${escape(file)}:${f.line}> · shard ${escape(f.shard)}${f.url ? ` · <${f.url}|issue #${f.number}>` : ''}`,
                 },
             ],
         },
         section(`*What*\n${field(f.description)}`),
-        section(`*Exploit*\n${field(asList(f.exploit_scenario).map((step, i) => `${i + 1}. ${step}`).join('\n'))}`),
-        section(`*Fix*\n${field(asList(f.recommendation).map((change) => `• ${change}`).join('\n'))}`),
+        section(
+            `*Exploit*\n${field(
+                asList(f.exploit_scenario)
+                    .map((step, i) => `${i + 1}. ${step}`)
+                    .join('\n')
+            )}`
+        ),
+        section(
+            `*Fix*\n${field(
+                asList(f.recommendation)
+                    .map((change) => `• ${change}`)
+                    .join('\n')
+            )}`
+        ),
     ];
 }
 
@@ -178,6 +265,26 @@ for (const f of reportable) {
     } catch (error) {
         unsent++;
         console.log(`::error::Could not post a finding to Slack: ${error.message}`);
+    }
+}
+
+if (closed.length > 0) {
+    const lines = closed.map(
+        (c) =>
+            `• <${c.url}|#${c.number}> ${field(c.title)}${c.severity ? ` (${c.severity})` : ''} - ${c.reason === 'deleted' ? 'file deleted' : 'fixed'}`
+    );
+    try {
+        await post(`:white_check_mark: Closed ${plural(closed.length, 'issue')}`, threadTs, [
+            section(
+                `:white_check_mark: *Closed ${plural(closed.length, 'issue')}*\n${lines.join('\n')}`.slice(
+                    0,
+                    MAX_FIELD_LENGTH
+                )
+            ),
+        ]);
+    } catch (error) {
+        unsent++;
+        console.log(`::error::Could not post the closed issues to Slack: ${error.message}`);
     }
 }
 

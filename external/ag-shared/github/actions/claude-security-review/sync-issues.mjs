@@ -1,0 +1,271 @@
+// Brings the findings repo's issues in line with this run's reviews.
+//
+//   1. New finding (at or above MIN_SEVERITY) with no issue for its fingerprint: open an issue.
+//   2. Finding whose issue is open: keep it open, and update its severity label if that changed.
+//   3. Finding whose issue was closed: reopen it as a regression.
+//   4. Finding whose issue is labelled "wont do", open or closed: ignore it, now and in every later run.
+//   5. Open issue that a review judged `fixed`: close it as completed. A review that also reported the
+//      same fingerprint as a finding wins, and the issue stays open.
+//   6. Open issue whose file no longer exists: close it as completed.
+//
+// Only reviews that completed (status ok) count: a failed review closes nothing. Closing and
+// reopening happen only on DEFAULT_BRANCH, so a test run from a branch can't close issues for code
+// that is still on the default branch; elsewhere they are counted as skipped.
+//
+// Reads OUT_DIR/plan.json, status.jsonl, <review>.json and known-issues.json. Writes
+// OUT_DIR/changes.json for the Slack report. Prints only counts and error codes.
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import {
+    SEVERITIES,
+    WONT_DO_LABEL,
+    createClient,
+    fingerprintOf,
+    metadataComment,
+    normaliseFile,
+} from './findings-repo.mjs';
+
+const {
+    FINDINGS_REPO,
+    FINDINGS_TOKEN,
+    GITHUB_REPOSITORY,
+    GITHUB_SHA,
+    GITHUB_REF_NAME,
+    DEFAULT_BRANCH,
+    OUT_DIR,
+    RUN_URL,
+} = process.env;
+const MIN_SEVERITY = process.env.MIN_SEVERITY || 'medium';
+const repoName = GITHUB_REPOSITORY.split('/')[1];
+const canClose = Boolean(DEFAULT_BRANCH) && GITHUB_REF_NAME === DEFAULT_BRANCH;
+const shortSha = (GITHUB_SHA ?? '').slice(0, 10);
+const commitLink = `[${shortSha}](https://github.com/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA})`;
+
+const LABEL_COLOURS = { critical: 'b60205', high: 'd93f0b', medium: 'fbca04', low: 'c5def5' };
+
+const readJson = (file, fallback) =>
+    existsSync(join(OUT_DIR, file)) ? JSON.parse(readFileSync(join(OUT_DIR, file), 'utf8')) : fallback;
+const asList = (value) =>
+    (Array.isArray(value) ? value : [value]).map((item) => String(item ?? '').trim()).filter(Boolean);
+// Findings text goes into issues, where an @name would notify that person
+const quiet = (text) => String(text ?? '').replace(/@(?=[A-Za-z0-9])/g, '@​');
+
+const plan = readJson('plan.json', { reviews: [] });
+const known = readJson('known-issues.json', undefined);
+if (!known) {
+    console.log('::error::No known issues were loaded, so the findings repo cannot be updated');
+    process.exit(1);
+}
+const statuses = existsSync(join(OUT_DIR, 'status.jsonl'))
+    ? readFileSync(join(OUT_DIR, 'status.jsonl'), 'utf8')
+          .split('\n')
+          .filter(Boolean)
+          .map((line) => JSON.parse(line))
+    : [];
+const completed = statuses.filter((s) => s.status === 'ok').map((s) => s.shard);
+const reviewsByName = new Map(plan.reviews.map((r) => [r.name, r]));
+
+const client = createClient({ token: FINDINGS_TOKEN, repo: FINDINGS_REPO });
+
+// Several issues can share a fingerprint (e.g. one filed by hand). "wont do" wins, then open, then newest.
+const issueFor = new Map();
+for (const issue of [...known].sort((a, b) => a.number - b.number)) {
+    const current = issueFor.get(issue.fingerprint);
+    const rank = (i) => (i.wontDo ? 2 : i.state === 'open' ? 1 : 0);
+    if (!current || rank(issue) >= rank(current)) {
+        issueFor.set(issue.fingerprint, issue);
+    }
+}
+const issueByNumber = new Map(known.map((k) => [k.number, k]));
+
+const changes = { created: [], reopened: [], closed: [], updated: 0, suppressed: 0, stillOpen: 0, skippedClosing: 0 };
+let errors = 0;
+
+async function attempt(description, action) {
+    try {
+        await action();
+        return true;
+    } catch (error) {
+        errors++;
+        console.log(`::error::Could not ${description}: ${error.message}`);
+        return false;
+    }
+}
+
+// Created up front, so "wont do" exists for people to apply even before the first finding
+async function ensureLabels(shards) {
+    const wanted = [
+        ...SEVERITIES.map((s) => [`severity:${s}`, LABEL_COLOURS[s], `${s} severity security finding`]),
+        [`repo:${repoName}`, '0e8a16', `Found in ag-grid/${repoName}`],
+        ...shards.map((shard) => [`shard:${shard}`, 'ededed', `Found by the ${shard} review shard`]),
+        [WONT_DO_LABEL, '000000', 'Accepted risk: security reviews will not report this finding again'],
+    ];
+    for (const [name, colour, description] of wanted) {
+        await client.ensureLabel(name, colour, description);
+    }
+}
+await attempt('create the labels', () => ensureLabels([...new Set(plan.reviews.map((r) => r.shard))]));
+
+function issueBody(f) {
+    const file = normaliseFile(f.file);
+    const fileUrl = `https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_SHA}/${encodeURI(file)}#L${f.line}`;
+    return [
+        `**Severity:** ${f.severity} · **Confidence:** ${f.confidence} · **Category:** ${f.category}`,
+        `**Location:** [${file}:${f.line}](${fileUrl}) in \`${quiet(f.symbol).replace(/`/g, '')}\``,
+        `**Found by:** [security review run](${RUN_URL}) at ${commitLink}, shard \`${f.shard}\``,
+        '',
+        '### What',
+        quiet(f.description),
+        '',
+        '### Exploit',
+        ...asList(f.exploit_scenario).map((step, i) => `${i + 1}. ${quiet(step)}`),
+        '',
+        '### Fix',
+        ...asList(f.recommendation).map((change) => `- ${quiet(change)}`),
+        '',
+        '---',
+        `Close this issue when it is fixed; later reviews also close it once the code no longer has the vulnerability. To accept the risk instead, add the \`${WONT_DO_LABEL}\` label: reviews will then never report this finding again for this file and \`symbol\`.`,
+        '',
+        metadataComment({
+            fingerprint: f.fingerprint,
+            repo: repoName,
+            file,
+            category: f.category,
+            symbol: f.symbol,
+        }),
+    ].join('\n');
+}
+
+const issueLabels = (f, existing = []) => [
+    ...existing.filter((l) => !/^(severity|shard|repo):/.test(l)),
+    `severity:${f.severity}`,
+    `repo:${repoName}`,
+    `shard:${f.shard}`,
+];
+
+// 1-4: findings
+const seen = new Set();
+for (const name of completed) {
+    const review = reviewsByName.get(name);
+    const result = readJson(`${name}.json`, { findings: [] });
+    for (const raw of result.findings ?? []) {
+        if (SEVERITIES.indexOf(raw.severity) > SEVERITIES.indexOf(MIN_SEVERITY)) {
+            continue;
+        }
+        const f = { ...raw, file: normaliseFile(raw.file), shard: review?.shard ?? name };
+        f.fingerprint = fingerprintOf(repoName, f);
+        if (seen.has(f.fingerprint)) {
+            continue;
+        }
+        seen.add(f.fingerprint);
+
+        const existing = issueFor.get(f.fingerprint);
+        if (existing?.wontDo) {
+            changes.suppressed++;
+            continue;
+        }
+        if (existing?.state === 'open') {
+            changes.stillOpen++;
+            if (existing.severity !== f.severity) {
+                if (
+                    await attempt(`update the severity of #${existing.number}`, () =>
+                        client.setLabels(existing.number, issueLabels(f, existing.labels))
+                    )
+                ) {
+                    changes.updated++;
+                }
+            }
+            continue;
+        }
+        if (existing) {
+            if (!canClose) {
+                changes.skippedClosing++;
+                continue;
+            }
+            await attempt(`reopen #${existing.number}`, async () => {
+                await client.updateIssue(existing.number, { state: 'open' });
+                await client.setLabels(existing.number, issueLabels(f, existing.labels));
+                await client.comment(
+                    existing.number,
+                    `Found again by the [security review](${RUN_URL}) at ${commitLink}, so this has been reopened. Current location: \`${f.file}:${f.line}\`, ${f.severity} severity.`
+                );
+                changes.reopened.push({ ...f, number: existing.number, url: existing.url });
+            });
+            continue;
+        }
+        await attempt('open an issue for a new finding', async () => {
+            const issue = await client.createIssue({
+                title: `[${repoName}] ${quiet(String(f.title ?? '').trim()).slice(0, 200)}`,
+                body: issueBody(f),
+                labels: issueLabels(f),
+            });
+            changes.created.push({ ...f, number: issue.number, url: issue.html_url });
+        });
+    }
+}
+
+async function close(issue, reason, comment) {
+    if (!canClose) {
+        changes.skippedClosing++;
+        return;
+    }
+    await attempt(`close #${issue.number}`, async () => {
+        await client.comment(issue.number, comment);
+        await client.updateIssue(issue.number, { state: 'closed', state_reason: 'completed' });
+        changes.closed.push({
+            number: issue.number,
+            url: issue.url,
+            title: issue.title,
+            severity: issue.severity,
+            reason,
+        });
+    });
+}
+
+// 5: verdicts on open issues. Only for an issue whose file was in that review.
+const closedNumbers = new Set();
+for (const name of completed) {
+    const review = reviewsByName.get(name);
+    const files = new Set(review?.files ?? []);
+    const result = readJson(`${name}.json`, { known_issues: [] });
+    for (const verdict of result.known_issues ?? []) {
+        const issue = issueByNumber.get(verdict.issue);
+        if (
+            verdict.verdict !== 'fixed' ||
+            !issue ||
+            issue.state !== 'open' ||
+            issue.wontDo ||
+            !files.has(issue.file) ||
+            seen.has(issue.fingerprint) ||
+            closedNumbers.has(issue.number)
+        ) {
+            continue;
+        }
+        closedNumbers.add(issue.number);
+        await close(
+            issue,
+            'fixed',
+            `The [security review](${RUN_URL}) at ${commitLink} found this fixed, so it has been closed: ${quiet(verdict.reason)}`
+        );
+    }
+}
+
+// 6: open issues on files that no longer exist
+for (const issue of known) {
+    if (issue.state === 'open' && !issue.wontDo && !closedNumbers.has(issue.number) && !existsSync(issue.file)) {
+        closedNumbers.add(issue.number);
+        await close(issue, 'deleted', `\`${issue.file}\` no longer exists at ${commitLink}, so this has been closed.`);
+    }
+}
+
+writeFileSync(join(OUT_DIR, 'changes.json'), JSON.stringify(changes));
+console.log(
+    `Findings repo: ${changes.created.length} opened, ${changes.reopened.length} reopened, ${changes.closed.length} closed, ` +
+        `${changes.stillOpen} still open, ${changes.suppressed} suppressed by "${WONT_DO_LABEL}"` +
+        (changes.skippedClosing ? `, ${changes.skippedClosing} closes/reopens skipped off ${DEFAULT_BRANCH}` : '')
+);
+if (errors > 0) {
+    console.log(`::error::${errors} findings repo updates failed`);
+    process.exit(1);
+}
