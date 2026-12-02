@@ -1088,6 +1088,7 @@ export interface ColDef<TData = any, TValue = any> extends AbstractColDef<TData,
      *
      * Missing values are equal to each other, so they keep their original order.
      * Has no effect when the column has a `comparator`, which then receives missing values and places them.
+     * Applies when the grid sorts the rows; when the server sorts them, it applies its own rules.
      * @default 'inOrder'
      */
     sortMissingValues?: SortMissingValues;

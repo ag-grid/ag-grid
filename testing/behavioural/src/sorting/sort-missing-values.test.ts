@@ -142,6 +142,19 @@ describe('Sorting missing values and NaN', () => {
             expect(sortedLabels(api, 'value', 'desc')).toEqual(['10', '2', '-5', 'null', 'undefined']);
         });
 
+        test("another bigint column's own comparator does not replace the built-in one", () => {
+            const api = createGrid('bigint-shared', {
+                columnDefs: [
+                    { field: 'other', cellDataType: 'bigint', comparator: { absolute: () => 0 } },
+                    ...valueColumn('last', { cellDataType: 'bigint' }),
+                ],
+                rowData: [BigInt(-7), null, BigInt(3), BigInt(-1)].map(row),
+            });
+
+            api.applyColumnState({ state: [{ colId: 'value', sort: 'asc', sortType: 'absolute' }] });
+            expect(displayedLabels(api)).toEqual(['-1', '3', '-7', 'null']);
+        });
+
         test('applies to the built-in object comparator', () => {
             const api = createGrid('object', {
                 columnDefs: valueColumn('last', {
