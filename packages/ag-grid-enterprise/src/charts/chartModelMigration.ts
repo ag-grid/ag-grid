@@ -4,6 +4,7 @@ import type { ChartModel } from 'ag-grid-community';
 import { _errorToThrowWithoutAttribution } from 'ag-grid-community';
 
 import { VERSION } from '../version';
+import { migrateThemeName } from './chartComp/chartProxies/chartTheme';
 import { ALL_AXIS_TYPES, getLegacyAxisType } from './chartComp/utils/axisTypeMapper';
 import { extractPaired } from './chartComp/utils/pairedUtils';
 import { getSeriesType, isPieChartSeries } from './chartComp/utils/seriesTypeMapper';
@@ -384,6 +385,10 @@ function migrateV37(model: ChartModel): ChartModel {
     // Models saved from v26.2.0 may use the legacy 'doughnut' name, which migrateV26_2 does not reach.
     if ((model.chartType as string) === 'doughnut') {
         model = { ...model, chartType: 'donut' };
+    }
+
+    if (model.chartThemeName != null) {
+        model = { ...model, chartThemeName: migrateThemeName(model.chartThemeName) };
     }
 
     // AG Charts replaced the shadow `color` with `fill`, which wins when both are set.

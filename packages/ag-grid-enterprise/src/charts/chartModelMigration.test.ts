@@ -107,6 +107,36 @@ describe('chartModelMigration', () => {
         });
     });
 
+    describe('chart theme name', () => {
+        function upgradeThemeName(chartThemeName: string) {
+            const chartModel: ChartModel = {
+                version: '36.3.0',
+                modelType: 'range',
+                chartId: 'id-1',
+                chartType: 'groupedColumn',
+                cellRange: { rowStartIndex: null, rowEndIndex: null, columns: [] },
+                chartThemeName,
+                chartOptions: {},
+            };
+
+            return upgradeChartModel(chartModel).chartThemeName;
+        }
+
+        it.each([
+            ['ag-accessible', 'ag-opal'],
+            ['ag-accessible-dark', 'ag-opal-dark'],
+            ['ag-accessible-financial', 'ag-opal-financial'],
+            ['ag-accessible-financial-dark', 'ag-opal-financial-dark'],
+        ])('renames the stock theme %s to %s', (oldName, newName) => {
+            expect(upgradeThemeName(oldName)).toEqual(newName);
+        });
+
+        it('keeps other theme names', () => {
+            expect(upgradeThemeName('ag-vivid-dark')).toEqual('ag-vivid-dark');
+            expect(upgradeThemeName('my-custom')).toEqual('my-custom');
+        });
+    });
+
     describe('shadow colour', () => {
         /** A shadow as saved before AG Charts removed the deprecated `color` in favour of `fill`. */
         function upgradeShadow(shadow: AgDropShadowOptions & { color?: string }) {
