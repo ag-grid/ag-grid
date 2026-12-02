@@ -1,4 +1,4 @@
-import { _parseDateTimeFromString, _serialiseDate } from 'ag-stack';
+import { _getActiveDomElement, _parseDateTimeFromString, _serialiseDate } from 'ag-stack';
 
 import { _addGridCommonParams } from '../../../gridOptionsUtils';
 import type { IDateParams } from '../../../interfaces/dateComponent';
@@ -127,7 +127,12 @@ export class DateFilter extends SimpleFilter<DateFilterModel, Date, DateCompWrap
                 filterParams: params as any,
                 location: 'filter',
             }),
-            element
+            element,
+            () => {
+                if (this.isAlive() && _getActiveDomElement(beans) === this.getGui()) {
+                    this.focusFirstElement();
+                }
+            }
         );
     }
 
