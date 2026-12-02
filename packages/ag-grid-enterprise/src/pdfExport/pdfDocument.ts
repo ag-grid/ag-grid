@@ -139,7 +139,17 @@ export function createPdfDocument(rows: PdfRow[], columnsToExport: AgColumn[], p
         ? getAutoColumnWidths(rows, sizingLayout, bodyFont, headerFont, styleColors, autoWidthColumns)
         : undefined;
     const columnWidths = getColumnWidths(columnsToExport, columnCount, availableWidth, requestedWidths, autoWidths);
-    const layout: LayoutOptions = { ...sizingLayout, columnWidths };
+    let contentWidth = 0;
+    for (const width of columnWidths) {
+        contentWidth += width;
+    }
+    const remainingWidth = availableWidth - contentWidth;
+    const layout: LayoutOptions = {
+        ...sizingLayout,
+        columnWidths,
+        // ignore floating-point residue after scaling columns to the printable width.
+        remainingWidth: remainingWidth < 0.01 ? 0 : remainingWidth,
+    };
 
     const measuredRows: MeasuredRow[] = [];
     const measuredHeaderRows: MeasuredRow[] = [];

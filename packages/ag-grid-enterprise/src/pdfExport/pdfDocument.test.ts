@@ -44,6 +44,116 @@ const assertRowRectanglesRespectBottomMargin = (pdf: string, bottomMargin: numbe
 };
 
 describe('createPdfDocument', () => {
+    it.each(['ltr', 'rtl'] as const)('extends row decoration without stretching %s cells', (direction) => {
+        const rows: PdfRow[] = [
+            { type: 'HEADER', cells: [{ value: 'Header' }] },
+            { type: 'BODY', cells: [{ value: 'First' }] },
+            { type: 'BODY', cells: [{ value: 'Second' }] },
+            {
+                type: 'BODY',
+                style: { backgroundColor: '#00ff00', borderColor: '#0000ff', borderWidth: 2 },
+                cells: [{ value: 'Styled' }],
+            },
+            { type: 'CUSTOM', cells: [{ value: 'Custom', style: { backgroundColor: '#ff0000' } }] },
+        ];
+        const pdf = createPdfDocument(rows, [stubColumn(100)], {
+            direction,
+            page: { size: { width: 300, height: 200 }, margin: 10 },
+            rowHeight: 20,
+            headerRowHeight: 20,
+            colors: { headerBackgroundColor: '#cccccc', oddRowBackgroundColor: '#eeeeee' },
+            defaultCellStyle: { backgroundColor: '#ff0000', borderColor: '#ff0000' },
+            defaultHeaderStyle: { backgroundColor: '#ff0000', borderColor: '#ff0000' },
+        });
+        const cellX = direction === 'rtl' ? 190 : 10;
+        const extensionX = direction === 'rtl' ? 10 : 110;
+        const extensionRight = extensionX + 180;
+
+        expect(parseRectangles(pdf).map(({ x, width }) => ({ x, width }))).toEqual(
+            rows.map(() => ({ x: cellX, width: 100 }))
+        );
+        expect(pdf).toContain(`0.800 0.800 0.800 rg\n${extensionX} 170 180 20 re f`);
+        expect(pdf).toContain(`1.000 1.000 1.000 rg\n${extensionX} 150 180 20 re f`);
+        expect(pdf).toContain(`0.933 0.933 0.933 rg\n${extensionX} 130 180 20 re f`);
+        expect(pdf).toContain(`0.000 1.000 0.000 rg\n${extensionX} 110 180 20 re f`);
+        expect(pdf).toContain(`1.000 1.000 1.000 rg\n${extensionX} 90 180 20 re f`);
+        expect(pdf).toContain(
+            `2 w\n0.000 0.000 1.000 RG\n${extensionX} 130 m ${extensionRight} 130 l\n${extensionX} 110 m ${extensionRight} 110 l S`
+        );
+        expect(pdf).not.toContain(`1.000 0.000 0.000 rg\n${extensionX} `);
+    });
+
+    it.each([280, 400])('does not add an extension when columns fill the page (width %s)', (width) => {
+        const pdf = createPdfDocument(createRows(), [stubColumn(width)], {
+            page: { size: { width: 300, height: 200 }, margin: 10 },
+        });
+        expect(parseRectangles(pdf).map((rect) => rect.width)).toEqual([280, 280]);
+        expect(pdf).not.toContain(' l S');
+    });
+
+    it('moves RTL images and hyperlink annotations with their cells', () => {
+        const rows: PdfRow[] = [
+            {
+                type: 'BODY',
+                cells: [
+                    {
+                        value: 'Link',
+                        hyperlink: 'https://example.com',
+                        image: { id: 'pixel', base64: redPixelPng, imageType: 'png', width: 10, height: 10 },
+                    },
+                ],
+            },
+        ];
+        const params: PdfExportParams = { page: { size: { width: 300, height: 200 }, margin: 10 } };
+        const rtlPdf = createPdfDocument(rows, [stubColumn(100)], { ...params, direction: 'rtl' });
+        const shiftedPdf = createPdfDocument(rows, [stubColumn(100)], {
+            ...params,
+            direction: 'rtl',
+            page: { ...params.page, margin: { top: 10, right: 10, bottom: 10, left: 190 } },
+        });
+        expect(rtlPdf.match(/\/Rect \[[^\]]+\]/g)).toEqual(shiftedPdf.match(/\/Rect \[[^\]]+\]/g));
+        const imageCommands = rtlPdf.split('\n').filter((line) => line.includes(' cm /Im'));
+        expect(imageCommands).toHaveLength(1);
+        expect(imageCommands).toEqual(shiftedPdf.split('\n').filter((line) => line.includes(' cm /Im')));
+        expect(rtlPdf).toContain('/Subtype /Link');
+        expect(rtlPdf).toContain('/Subtype /Image');
+    });
+
+    it.each([{ drawCellBorders: false }, { colors: { borderColor: 'transparent' } }])(
+        'does not draw extension borders when borders are disabled: %j',
+        (params) => {
+            const pdf = createPdfDocument(createRows(), [stubColumn(100)], params);
+            expect(pdf).not.toContain(' re S');
+            expect(pdf).not.toContain(' l S');
+        }
+    );
+
+    it('extends each fragment and repeated header without changing pagination or spanning header boxes', () => {
+        const rows: PdfRow[] = [
+            { type: 'HEADER_GROUPING', cells: [{ value: 'Header', mergeDown: 1 }] },
+            { type: 'HEADER', cells: [{ value: '', covered: true }] },
+            {
+                type: 'BODY',
+                cells: [
+                    { value: Array.from({ length: 20 }, (_, i) => `line${i}`).join('\n'), style: { wrapText: true } },
+                ],
+            },
+        ];
+        const pdf = createPdfDocument(rows, [stubColumn(100)], {
+            page: { size: { width: 300, height: 160 }, margin: 10 },
+            headerRowHeight: 20,
+        });
+        const pages = countOccurrences(pdf, '/Type /Page /Parent');
+        expect(pages).toBeGreaterThan(1);
+        expect(countOccurrences(pdf, '(Header) Tj')).toBe(pages);
+        expect(parseRectangles(pdf).filter((rect) => rect.height === 40)).toHaveLength(pages);
+        expect([...pdf.matchAll(/110 [\d.]+ 180 [\d.]+ re f/g)]).toHaveLength(pages * 3);
+        for (let i = 0; i < 20; i++) {
+            expect(countOccurrences(pdf, `(line${i}) Tj`)).toBe(1);
+        }
+        assertRowRectanglesRespectBottomMargin(pdf, 10);
+    });
+
     it('resolves the rendered height of vertically spanning header cells', () => {
         const layout: LayoutOptions = {
             columnCount: 1,
@@ -1147,7 +1257,8 @@ describe('createPdfDocument', () => {
 
         const pdf = createPdfDocument(rows, columns, params);
 
-        expect(pdf).not.toContain('1.000 0.000 0.000 rg');
-        expect(pdf).not.toContain('0.000 1.000 0.000 RG');
+        expect(pdf).not.toMatch(/36 [\d.]+ 100 [\d.]+ re [fS]/);
+        expect(pdf).toMatch(/1.000 0.000 0.000 rg\n136 [\d.]+ 669.89 [\d.]+ re f/);
+        expect(pdf).toContain('0.000 1.000 0.000 RG');
     });
 });

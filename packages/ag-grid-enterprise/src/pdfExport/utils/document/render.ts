@@ -245,8 +245,9 @@ export function renderRowFragment(
 ): number {
     const row = fragment.row;
     const rowBottom = cursorY - fragment.height;
+    const remainingWidth = layout.remainingWidth ?? 0;
     let currentLineWidth = 0.5;
-    let x = layout.margin.left;
+    let x = layout.margin.left + (layout.direction === 'rtl' ? remainingWidth : 0);
     let columnIndex = 0;
 
     for (const cell of fragment.cells) {
@@ -320,7 +321,58 @@ export function renderRowFragment(
     if (currentLineWidth !== 0.5) {
         pageParts.push('0.5 w');
     }
+    if (remainingWidth > 0) {
+        renderRowExtension(
+            pageParts,
+            layout.direction === 'rtl' ? layout.margin.left : x,
+            rowBottom,
+            remainingWidth,
+            fragment.height,
+            row.rowStyle,
+            layout.drawCellBorders
+        );
+    }
     return rowBottom;
+}
+
+/**
+ * Extend row decoration into unused page width without creating another cell.
+ * @param pageParts - Mutable page content buffer.
+ * @param x - Left edge of the unused strip.
+ * @param bottom - Bottom of the rendered row fragment.
+ * @param width - Unused printable width.
+ * @param height - Rendered fragment height.
+ * @param style - Row decoration, excluding cell-level overrides.
+ * @param drawBorders - Whether exported borders are enabled.
+ */
+function renderRowExtension(
+    pageParts: string[],
+    x: number,
+    bottom: number,
+    width: number,
+    height: number,
+    style: MeasuredRow['rowStyle'],
+    drawBorders: boolean
+): void {
+    // painting only the unused strip preserves vertically spanning headers and transparent cells.
+    pageParts.push('q');
+    if (style.backgroundColor) {
+        pageParts.push(
+            `${formatColor(style.backgroundColor)} rg`,
+            `${fmt(x)} ${fmt(bottom)} ${fmt(width)} ${fmt(height)} re f`
+        );
+    }
+    if (drawBorders && style.borderColor && style.borderWidth > 0) {
+        const right = x + width;
+        const top = bottom + height;
+        pageParts.push(
+            `${fmt(style.borderWidth)} w`,
+            `${formatColor(style.borderColor)} RG`,
+            `${fmt(x)} ${fmt(top)} m ${fmt(right)} ${fmt(top)} l`,
+            `${fmt(x)} ${fmt(bottom)} m ${fmt(right)} ${fmt(bottom)} l S`
+        );
+    }
+    pageParts.push('Q');
 }
 
 function renderCellBox(
