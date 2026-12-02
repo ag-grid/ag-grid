@@ -145,7 +145,7 @@ describe('csv exports for server-side grouping', () => {
 
         const gridRows = new GridRows(api, 'ssrm grouping state');
         await gridRows.check(unindentText`
-            ROOT id:<no-id> ag-Grid-AutoColumn-country:null ag-Grid-AutoColumn-year:null
+            ROOT id:ROOT_NODE_ID ag-Grid-AutoColumn-country:null ag-Grid-AutoColumn-year:null
             ├─┬ GROUP id:"country:Ireland" ag-Grid-AutoColumn-country:"Ireland" ag-Grid-AutoColumn-year:null country:"Ireland"
             │ ├─┬ GROUP-leafGroup id:"Ireland|year:2000" ag-Grid-AutoColumn-country:"Ireland" ag-Grid-AutoColumn-year:"2000" year:"2000"
             │ │ ├── LEAF id:ie-2000-1 ag-Grid-AutoColumn-country:"Ireland" ag-Grid-AutoColumn-year:"2000" country:"Ireland" year:"2000" medals:2
@@ -244,7 +244,7 @@ describe('csv exports for server-side grouping', () => {
 
         const gridRows = new GridRows(api, 'ssrm grouping state');
         await gridRows.check(unindentText`
-            ROOT id:<no-id> ag-Grid-AutoColumn-country:null ag-Grid-AutoColumn-year:null
+            ROOT id:ROOT_NODE_ID ag-Grid-AutoColumn-country:null ag-Grid-AutoColumn-year:null
             ├── LEAF id:ie-2000-1 ag-Grid-AutoColumn-country:"Ireland" ag-Grid-AutoColumn-year:"2000" country:"Ireland" year:"2000" medals:2
             ├── LEAF id:ie-2000-2 ag-Grid-AutoColumn-country:"Ireland" ag-Grid-AutoColumn-year:"2000" country:"Ireland" year:"2000" medals:3
             ├─ footer collapsed id:"rowGroupFooter_Ireland|year:2000" ag-Grid-AutoColumn-country:"Ireland" ag-Grid-AutoColumn-year:"Total 2000" year:"2000" medals:5
@@ -312,7 +312,7 @@ describe('csv exports for server-side grouping', () => {
 
         const gridRows = new GridRows(api, 'ssrm grouping state');
         await gridRows.check(unindentText`
-            ROOT id:<no-id> ag-Grid-AutoColumn-country:null ag-Grid-AutoColumn-year:null
+            ROOT id:ROOT_NODE_ID ag-Grid-AutoColumn-country:null ag-Grid-AutoColumn-year:null
             ├─┬ GROUP id:"country:Ireland" ag-Grid-AutoColumn-country:"Ireland" ag-Grid-AutoColumn-year:null country:"Ireland"
             │ ├─┬ GROUP-leafGroup id:"Ireland|year:2000" ag-Grid-AutoColumn-country:"Ireland" ag-Grid-AutoColumn-year:"2000" year:"2000"
             │ │ ├── LEAF id:ie-2000-1 ag-Grid-AutoColumn-country:"Ireland" ag-Grid-AutoColumn-year:"2000" country:"Ireland" year:"2000" medals:2
@@ -434,7 +434,7 @@ describe('SSRM footer mirrors the group field value', () => {
 
         // Footer's 'grp' mirrors the group's `country` ('Ireland'), not the column's own `meta.label`.
         await new GridRows(api, 'ssrm footer mirrors group field').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └─┬ GROUP-leafGroup id:g-Ireland countryCol:"Ireland"
             · ├── LEAF id:ie-1 countryCol:"Ireland" grp:"meta-IE" sales:10
             · ├── LEAF id:ie-2 countryCol:"Ireland" grp:"meta-IE" sales:20

@@ -166,7 +166,7 @@ describe('SSRM sort/filter refresh-scope characterisation', () => {
         expect(routes(requests)).toEqual(['UK/Cycling']);
 
         await new GridRows(api, 'sortAllLevels-false after sort').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├─┬ GROUP id:g-UK ag-Grid-AutoColumn:"UK" country:"UK"
             │ ├─┬ GROUP-leafGroup id:g-UK-Cycling ag-Grid-AutoColumn:"Cycling" country:"UK" sport:"Cycling"
             │ │ ├── LEAF id:leaf-UK-Cycling-Alice ag-Grid-AutoColumn:"Alice" country:"UK" sport:"Cycling" athlete:"Alice" score:30 gold:3
