@@ -19,6 +19,7 @@ import { ThemeImpl, uninstallLegacyCSS } from '../theming/themeImpl';
 import type { _ThemeChartThemeResolution } from '../theming/themeImpl';
 import type { ParamType } from '../theming/themeTypeUtils';
 import { paramToVariableName } from '../theming/themeUtils';
+import { _getDocument } from '../utils/document';
 import { _createAgElement, _observeResize } from '../utils/dom';
 import { AgAbstractBean } from './agAbstractBean';
 
@@ -54,6 +55,7 @@ export abstract class BaseEnvironment<
     public cssLayer: string | undefined;
     public styleNonce: string | undefined;
     private mutationObserver: MutationObserver;
+    private themeMode: string;
     private readonly sizeEls = new Map<CssVariable<TChangeKeys>, HTMLElement>();
     private readonly lastKnownValues = new Map<CssVariable<TChangeKeys>, number>();
     private eMeasurementContainer: HTMLElement | undefined;
@@ -120,6 +122,11 @@ export abstract class BaseEnvironment<
             this.fireStylesChangedEvent('theme');
         });
         this.addDestroyFunc(() => this.mutationObserver.disconnect());
+
+        this.themeMode = this.getThemeMode();
+        this.addDestroyFunc(
+            observeThemeModeAttributes(_getDocument(this.beans), this.onThemeModeAttributeChanged.bind(this))
+        );
 
         this.initStyledRoot();
         this.getSizeEl(LIST_ITEM_HEIGHT);
@@ -206,6 +213,15 @@ export abstract class BaseEnvironment<
             element = element.parentElement;
         }
         return defaultModeName;
+    }
+
+    private onThemeModeAttributeChanged(): void {
+        const previousThemeMode = this.themeMode;
+        this.themeMode = this.getThemeMode();
+        if (!this.theme || this.themeMode === previousThemeMode) {
+            return;
+        }
+        this.fireStylesChangedEvent('theme');
     }
 
     public addGlobalCSS(css: string, debugId: string): void {
@@ -410,6 +426,42 @@ export interface BaseCssChangeKeys {
 }
 
 const NO_VALUE_SENTINEL = 15538;
+
+interface ThemeModeObservation {
+    observer: MutationObserver;
+    listeners: Set<() => void>;
+}
+
+const themeModeObservations = new Map<Document, ThemeModeObservation>();
+
+// OPTIMIZATION: one observer per document, so each attribute mutation checks a single registration
+function observeThemeModeAttributes(eDocument: Document, listener: () => void): () => void {
+    let observation = themeModeObservations.get(eDocument);
+    if (!observation) {
+        const listeners = new Set<() => void>();
+        const observer = new MutationObserver(function notifyThemeModeListeners() {
+            for (const themeModeListener of listeners) {
+                themeModeListener();
+            }
+        });
+        observer.observe(eDocument.documentElement, {
+            attributes: true,
+            attributeFilter: ['data-ag-theme-mode'],
+            subtree: true,
+        });
+        observation = { observer, listeners };
+        themeModeObservations.set(eDocument, observation);
+    }
+    const { observer, listeners } = observation;
+    listeners.add(listener);
+    return () => {
+        listeners.delete(listener);
+        if (listeners.size === 0) {
+            observer.disconnect();
+            themeModeObservations.delete(eDocument);
+        }
+    };
+}
 
 const warnOnAttachToShadowRoot = (
     el: HTMLElement,

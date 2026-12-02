@@ -140,6 +140,6 @@ const myTheme = themeQuartz
     );
 ```
 
-Integrated Charts use the dark chart theme in the `dark` and `dark-blue` modes. The mode is read when a chart is created and when the grid's `theme` option changes, so an open chart does not follow a later change to `data-ag-theme-mode`. To set a chart theme for one mode only, pass the mode as the second argument to `withChartTheme`, e.g. `theme.withChartTheme('ag-vivid', 'dark')`. See [Chart Theme](./theming-api/#chart-theme).
+Integrated Charts use the dark chart theme in the `dark` and `dark-blue` modes, and open charts update when `data-ag-theme-mode` changes. To set a chart theme for one mode only, pass the mode as the second argument to `withChartTheme`, e.g. `theme.withChartTheme('ag-vivid', 'dark')`. See [Chart Theme](./theming-api/#chart-theme).
 
 {% gridExampleRunner title="Theme Mode" name="theme-mode" /%}

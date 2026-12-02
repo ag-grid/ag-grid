@@ -118,6 +118,19 @@ describe('integrated charts default theme from the grid theme', () => {
         expect(themeName(api)).toBe('ag-default-dark');
     });
 
+    test('an open chart follows changes to the theme mode attribute', async () => {
+        const api = await createChart({ theme: themeQuartz });
+        expect(themeName(api)).toBe('ag-default');
+
+        document.documentElement.setAttribute('data-ag-theme-mode', 'dark-blue');
+        await waitFor(() => expect(renderedBaseTheme(api)).toBe('ag-default-dark'));
+        expect(themeName(api)).toBe('ag-default-dark');
+
+        document.body.setAttribute('data-ag-theme-mode', 'light');
+        await waitFor(() => expect(renderedBaseTheme(api)).toBe('ag-default'));
+        expect(themeName(api)).toBe('ag-default');
+    });
+
     test('replacing the grid theme chart theme object re-renders the chart with the new palette', async () => {
         const withPalette = (fill: string) =>
             themeQuartz.withChartTheme({ baseTheme: 'ag-vivid', palette: { fills: [fill], strokes: ['blue'] } });
