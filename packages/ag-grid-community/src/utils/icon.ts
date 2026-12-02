@@ -6,7 +6,7 @@ import type { AgColumn } from '../entities/agColumn';
 import { _createElement } from './element';
 import { ICON_NAME_TO_VALUE } from './iconNameToValue';
 
-// Every name here must also be listed under "Icon Names" on the custom-icons docs page;
+// Every non-deprecated name here must also be listed under "Icon Names" on the custom-icons docs page;
 // documentation/ag-grid-docs/src/utils/customIconsDocs.test.ts fails until it is.
 export type IconName =
     | 'menuMoveLeft'
