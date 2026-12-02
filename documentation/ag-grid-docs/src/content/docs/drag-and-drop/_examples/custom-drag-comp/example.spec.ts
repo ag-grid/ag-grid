@@ -1,4 +1,11 @@
-import { ensureGridReady, expect, test, waitForGridContent, waitForRowAnimations } from '@utils/grid/test-utils';
+import {
+    clickHeaderToSort,
+    ensureGridReady,
+    expect,
+    test,
+    waitForGridContent,
+    waitForRowAnimations,
+} from '@utils/grid/test-utils';
 
 test.agExample(import.meta, () => {
     test.eachFramework('Custom drag cell renderer and data render', async ({ agIdFor, page }) => {
@@ -21,11 +28,11 @@ test.agExample(import.meta, () => {
         const firstRow = agIdFor.rowNode('0'); // id 100, the minimum
         await expect(firstRow).toHaveAttribute('row-index', '0');
 
-        await agIdFor.headerCell('id').click(); // ascending: 100 stays on top
+        await clickHeaderToSort(agIdFor.headerCell('id')); // ascending: 100 stays on top
         await waitForRowAnimations(page);
         await expect(firstRow).toHaveAttribute('row-index', '0');
 
-        await agIdFor.headerCell('id').click(); // descending: 100 sinks to the bottom
+        await clickHeaderToSort(agIdFor.headerCell('id')); // descending: 100 sinks to the bottom
         await waitForRowAnimations(page);
         await expect(firstRow).toHaveAttribute('row-index', '8');
     });

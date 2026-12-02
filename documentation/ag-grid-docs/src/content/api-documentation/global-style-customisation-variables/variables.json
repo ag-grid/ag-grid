@@ -169,6 +169,10 @@
             "description": "Border style for range selections, e.g. `solid` or `dashed`. Do not set to `none`, if you need to hide the border set the color to transparent",
             "type": "a CSS border style (e.g. `dotted`, `solid` or `dashed`)"
         },
+        "--ag-range-selection-border-width": {
+            "description": "Width of the border around range selections, the focused cell and cells being edited. Borders wider than 1px grow into the cells so that cell content does not move.",
+            "type": "a CSS length (e.g. `0`, `4px` or `50%`)"
+        },
         "--ag-range-selection-background-color": {
             "description": "Background colour of selected cell ranges.",
             "type": "CSS color (e.g. `red` or `#fff`)"
@@ -286,7 +290,7 @@
             "type": "CSS color (e.g. `red` or `#fff`)"
         },
         "--ag-cell-horizontal-border": {
-            "description": "Default border for cells. This can be used to specify the border-style and border-color properties e.g. `dashed red` but the border-width is fixed at 1px. Set to `solid transparent` to show no border.",
+            "description": "Default border for cells. This can be used to specify the border-style and border-color properties e.g. `dashed red` but the border-width is fixed at 1px. Defaults to `none`, which shows no border.",
             "type": "a CSS border style and colour (e.g. `solid red`)"
         },
         "--ag-borders-input": {
@@ -452,6 +456,10 @@
         "--ag-list-item-height": {
             "description": "Height of items in lists (example of lists are dropdown select inputs and column menu set filters)",
             "type": "CSS length (e.g. `0` or `4px`)"
+        },
+        "--ag-list-item-focus-shadow": {
+            "description": "Focus ring for the keyboard-focused item in select dropdowns, Set Filter and Columns Tool Panel lists.",
+            "type": "CSS box-shadow value (e.g. `0 0 0 2px red`)"
         },
         "--ag-pagination-panel-height": {
             "description": "Height of the pagination panel at the bottom of the grid. Defaults to the header height.",

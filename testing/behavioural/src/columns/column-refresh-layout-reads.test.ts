@@ -18,6 +18,11 @@ const buildCols = (count: number): ColDef[] => {
     return cols;
 };
 
+/** A frame and a turn on a faked clock: well inside a column slide's 200ms. */
+const SETTLE_FRAME_MS = 50;
+/** Past every timer a column change starts: the slide's end at 200ms and the scrollbar re-check at 500ms. */
+const DRAIN_MS = 1000;
+
 /** These counts are exact, so work queued either side of the window has to be finished before it opens
  *  and before it closes. happy-dom schedules `requestAnimationFrame` on `setImmediate`, which a
  *  `setTimeout(0)` does not reliably drain — under load the frame lands inside the count instead. */
@@ -30,7 +35,9 @@ const settle = async (): Promise<void> => {
 const countPropertyReads = async (
     el: Element,
     prop: 'clientHeight' | 'scrollLeft',
-    act: () => void
+    act: () => void,
+    settleAfter = true,
+    settleWith = settle
 ): Promise<number> => {
     let owner = Object.getPrototypeOf(el);
     let descriptor = Object.getOwnPropertyDescriptor(owner, prop);
@@ -40,7 +47,7 @@ const countPropertyReads = async (
     }
     expect(descriptor?.get, `${prop} should be readable`).toBeDefined();
 
-    await settle();
+    await settleWith();
 
     const original = descriptor!;
     let reads = 0;
@@ -56,7 +63,9 @@ const countPropertyReads = async (
 
     try {
         act();
-        await settle();
+        if (settleAfter) {
+            await settleWith();
+        }
     } finally {
         Object.defineProperty(owner, prop, original);
     }
@@ -274,8 +283,8 @@ describe('Column refresh layout reads', () => {
         expect(api.getPinnedTopRowCount(), 'the pinned-row change this counted must have landed').toBe(2);
     });
 
-    // A scroll handler already holds the position it just read and clamped, so the consumers it drives
-    // should be handed it rather than reading it back out of the DOM.
+    // The scroll handler hands its consumers the position it read and clamped, inside the call; a resize
+    // observer's layout check a frame later reads it for its own reason, so only the call's reads count.
     test('a horizontal scroll reads the scroll position exactly three times', async () => {
         const api = gridsManager.createGrid('myGrid', { columnDefs: buildCols(200), rowData: [{ c0: 1 }] });
         await asyncSetTimeout(0);
@@ -285,7 +294,7 @@ describe('Column refresh layout reads', () => {
         const viewport = document.querySelector<HTMLElement>('.ag-grid-viewport')!;
         expect(viewport, 'grid viewport should be rendered').not.toBeNull();
 
-        const reads = await countPropertyReads(viewport, 'scrollLeft', () => api.ensureColumnVisible('c120'));
+        const reads = await countPropertyReads(viewport, 'scrollLeft', () => api.ensureColumnVisible('c120'), false);
 
         expect(reads, 'grid viewport scrollLeft reads').toBe(3);
         expect(viewport.scrollLeft, 'the scroll this counted must have moved').toBeGreaterThan(0);
@@ -377,21 +386,39 @@ describe('Column refresh layout reads', () => {
         }
     });
 
+    // A fake clock closes each count a frame after the call, before the slide's end reads the position for itself.
     test('a column refresh reads the scroll position once per reported change', async () => {
+        vi.useFakeTimers();
+        const settleFrame = async () => {
+            await vi.advanceTimersByTimeAsync(SETTLE_FRAME_MS);
+        };
         const api = gridsManager.createGrid('myGrid', {
             columnDefs: buildCols(50),
             rowData: [{ c0: 1 }],
         });
-        await asyncSetTimeout(0);
+        await vi.advanceTimersByTimeAsync(DRAIN_MS);
 
-        const viewport = document.querySelector('.ag-grid-viewport') as HTMLElement;
+        const viewport = document.querySelector<HTMLElement>('.ag-grid-viewport')!;
         expect(viewport, 'grid viewport should be rendered').not.toBeNull();
 
-        const onMove = await countPropertyReads(viewport, 'scrollLeft', () => api.moveColumnByIndex(0, 10));
+        const onMove = await countPropertyReads(
+            viewport,
+            'scrollLeft',
+            () => api.moveColumnByIndex(0, 10),
+            true,
+            settleFrame
+        );
         expect(onMove, 'scrollLeft reads on a column move').toBe(1);
 
+        await vi.advanceTimersByTimeAsync(DRAIN_MS);
         const ids = api.getAllGridColumns().map((col) => col.getColId());
-        const onHide = await countPropertyReads(viewport, 'scrollLeft', () => api.setColumnsVisible(ids, false));
+        const onHide = await countPropertyReads(
+            viewport,
+            'scrollLeft',
+            () => api.setColumnsVisible(ids, false),
+            true,
+            settleFrame
+        );
         expect(onHide, 'scrollLeft reads on hiding every column').toBe(2);
     });
 });

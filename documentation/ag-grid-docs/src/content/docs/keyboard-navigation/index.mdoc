@@ -39,6 +39,10 @@ Type to move to an option in the filter operator dropdown, the [Select Cell Edit
 
 Matching ignores case and accents. Typing only moves the highlight: press {% kbd "↵ Enter" /%} to select the highlighted option.
 
+## Column Filters
+
+Opening a Text, Number or Date Filter focuses its filter operator dropdown. Press {% kbd "⇥ Tab" /%} to move to the value input. This also applies when expanding a filter in the Filters Tool Panel. When the operator is hidden or disabled, focus moves to the first available control instead.
+
 ## Suppress Focus
 
 If you want keyboard navigation turned off, there are two properties that need to be turned off.
@@ -93,6 +97,17 @@ Regular Column Headers may have selection checkboxes, sorting functions and menu
 ### Floating Filter Headers
 
 While navigating the Floating Filter Columns Headers with the keyboard, pressing {% kbd "←" /%} {% kbd "→" /%} will move focus from one Column Header to the next. If you wish to navigate within the Floating Filter Cell, press {% kbd "↵ Enter" /%} to focus the first enabled element within the current Floating Filter Cell, and press {% kbd "⎋ Esc" /%} to return focus to the Floating Filter Column Header.
+
+## Column Drop Zone Pills
+
+The pills in the Row Groups, Values and Column Labels sections of the [Columns Tool Panel](./tool-panel-columns/), and in a [Row Group Panel](./grouping-group-panel/) or [Pivot Panel](./pivoting/#enabling-the-pivot-panel), can be used with the keyboard. When a pill is focused, you can do the following:
+
+- Press {% kbd "↵ Enter" /%} to toggle the sorting state of that column. Values pills in pivot mode do not sort.
+- Press {% kbd "⌥ Alt" /%}+{% kbd "↓" /%} to open the [pill menu](./tool-panel-columns-customising/#drop-zone-menus). {% kbd "⇧ Shift" /%}+{% kbd "F10" /%} or the context-menu key opens it too.
+- Press {% kbd "Delete" /%} to remove the column from the section.
+- Press the arrow keys to move focus between pills: {% kbd "↑" /%} / {% kbd "↓" /%} in vertical sections, and {% kbd "←" /%} / {% kbd "→" /%} in horizontal panels.
+- Press {% kbd "⇧ Shift" /%} + the same arrow keys to move the pill within its section.
+- When the menu is open, press {% kbd "⎋ Esc" /%} to close it and the focus will return to the pill.
 
 ## Example
 

@@ -77,6 +77,7 @@
         --ag-column-drag-indicator-width: 2px;
 
         --ag-range-selection-border-style: solid;
+        --ag-range-selection-border-width: 1px;
 
         --ag-range-selection-background-color: rgba(0, 0, 0, 0.2);
 
@@ -141,7 +142,10 @@
         --ag-row-border-color: var(--ag-secondary-border-color);
         --ag-row-border-width: 1px;
 
-        --ag-cell-horizontal-border: solid transparent;
+        --ag-cell-horizontal-border: none;
+        // read by the grid to measure the borders drawn between columns; the column border is always 1px when shown
+        --ag-column-border: 1px var(--ag-cell-horizontal-border);
+        --ag-pinned-column-border: var(--ag-borders-critical) var(--ag-border-color);
 
         --ag-borders-input: var(--ag-borders-secondary);
 
@@ -195,6 +199,7 @@
         --ag-toggle-button-width: calc(var(--ag-toggle-button-height) * 2);
 
         --ag-input-focus-box-shadow: none;
+        --ag-list-item-focus-shadow: var(--ag-input-focus-box-shadow);
         --ag-input-error-focus-box-shadow: none;
         --ag-input-focus-border-color: none;
 

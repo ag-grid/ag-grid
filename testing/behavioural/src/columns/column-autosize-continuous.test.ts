@@ -810,6 +810,73 @@ describe('Continuous Column Autosize', () => {
             expect(['dataChanged', 'columnsChanged', 'viewportChanged', 'gridSizeChanged']).toContain(last.reason);
         });
 
+        test.each(['fitCellContents', 'fitGridWidth'] as const)(
+            'a %s grid created with rowData asks once for its first data, and once more for the next',
+            async (type) => {
+                vi.useFakeTimers();
+                const reasons: string[] = [];
+                const api = createGrid({
+                    columnDefs: [
+                        { colId: 'a', field: 'pinned' },
+                        { colId: 'b', field: 'eligible' },
+                    ],
+                    autoSizeStrategy: {
+                        type,
+                        continuous: true,
+                        shouldAutoSizeColumns: (params) => {
+                            reasons.push(params.reason);
+                            return true;
+                        },
+                    },
+                });
+                await settleOnFakeClock();
+                const atStartup = [...reasons];
+
+                api.setGridOption('rowData', LONGER_DATA);
+                await settleOnFakeClock();
+
+                expect({ atStartup, afterNewData: reasons }).toEqual({
+                    atStartup: ['dataChanged'],
+                    afterNewData: ['dataChanged', 'dataChanged'],
+                });
+            }
+        );
+
+        test('a fitCellContents grid created without rowData asks once for the first rows set later, and once more for the next', async () => {
+            vi.useFakeTimers();
+            const reasons: string[] = [];
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [
+                    { colId: 'a', field: 'pinned' },
+                    { colId: 'b', field: 'eligible' },
+                ],
+                autoSizeStrategy: {
+                    type: 'fitCellContents',
+                    continuous: true,
+                    shouldAutoSizeColumns: (params) => {
+                        reasons.push(params.reason);
+                        return true;
+                    },
+                },
+            });
+            await settleOnFakeClock();
+            const beforeRows = reasons.splice(0);
+
+            api.setGridOption('rowData', [{ pinned: 'a', eligible: 'b' }]);
+            await settleOnFakeClock();
+            const firstRows = reasons.splice(0);
+
+            api.setGridOption('rowData', LONGER_DATA);
+            await settleOnFakeClock();
+
+            // the first rows are sized once; a scrollbar appearing after them is a trigger of its own
+            expect({ beforeRows, firstRows, nextRows: reasons }).toEqual({
+                beforeRows: ['columnsChanged'],
+                firstRows: ['dataChanged', 'gridSizeChanged'],
+                nextRows: ['dataChanged'],
+            });
+        });
+
         test('returning false suppresses the resize', async () => {
             let calls = 0;
             const api = createGrid({

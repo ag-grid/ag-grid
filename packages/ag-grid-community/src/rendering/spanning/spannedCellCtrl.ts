@@ -27,6 +27,12 @@ export class SpannedCellCtrl extends CellCtrl {
             paginationChanged: refreshSpan,
             recalculateRowBounds: refreshSpan,
             pinnedHeightChanged: refreshSpan,
+            scrollGapChanged: refreshSpan,
+            stylesChanged: (event) => {
+                if (event.rowBorderWidthChanged) {
+                    refreshSpan();
+                }
+            },
         });
     }
 
@@ -65,8 +71,32 @@ export class SpannedCellCtrl extends CellCtrl {
             return;
         }
         const cellSpan = this.cellSpan;
-        eGui.style.height = `${cellSpan.getCellHeight()}px`;
+        // stop short of the last row's border, as the cells of that row do
+        const height = cellSpan.getRowsHeight() - this.getLastRowBorderWidth();
+        eGui.style.height = `${height}px`;
         _setAriaRowSpan(eGui, cellSpan.spannedNodes.size);
+    }
+
+    private getLastRowBorderWidth(): number {
+        const { environment, pinnedRowModel, pageBounds, scrollVisibleSvc } = this.beans;
+        const { rowPinned, rowIndex } = this.cellSpan.getLastNode();
+        if (rowPinned) {
+            const rowCount =
+                rowPinned === 'top'
+                    ? pinnedRowModel?.getPinnedTopRowCount()
+                    : pinnedRowModel?.getPinnedBottomRowCount();
+            if (rowCount != null && rowIndex === rowCount - 1) {
+                return 0;
+            }
+        } else if (
+            rowIndex === pageBounds.getLastRow() &&
+            pinnedRowModel?.isRowsToRender('bottom') &&
+            !scrollVisibleSvc.verticalScrollGap
+        ) {
+            // The last body row has no border where it meets the pinned-bottom section.
+            return 0;
+        }
+        return environment.getRowBorderWidth();
     }
 
     // not ideal, for tabbing need to force the focused position

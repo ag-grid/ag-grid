@@ -27,6 +27,8 @@ const HEADER_HEIGHT = cssVariable('headerHeight', 'length', 48);
 const ROW_BORDER_WIDTH = cssVariable('rowBorderWidth', 'border', 1);
 const PINNED_BORDER_WIDTH = cssVariable('pinnedRowBorderWidth', 'border', 1);
 const HEADER_ROW_BORDER_WIDTH = cssVariable('headerRowBorderWidth', 'border', 1);
+const COLUMN_BORDER_WIDTH = cssVariable('columnBorderWidth', 'border', 0);
+const PINNED_COLUMN_BORDER_WIDTH = cssVariable('pinnedColumnBorderWidth', 'border', 1);
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export function _addAdditionalCss(cssMap: Map<string, string[]>, modules: Module[]): void {
@@ -58,6 +60,8 @@ export class Environment
 
         this.getSizeEl(ROW_BORDER_WIDTH);
         this.getSizeEl(PINNED_BORDER_WIDTH);
+        this.getSizeEl(COLUMN_BORDER_WIDTH);
+        this.getSizeEl(PINNED_COLUMN_BORDER_WIDTH);
         this.refreshRowBorderWidthVariable();
     }
 
@@ -67,6 +71,14 @@ export class Environment
 
     public getRowBorderWidth(): number {
         return this.getCSSVariablePixelValue(ROW_BORDER_WIDTH);
+    }
+
+    public getColumnBorderWidth(): number {
+        return this.getCSSVariablePixelValue(COLUMN_BORDER_WIDTH);
+    }
+
+    public getPinnedColumnBorderWidth(): number {
+        return this.getCSSVariablePixelValue(PINNED_COLUMN_BORDER_WIDTH);
     }
 
     public getHeaderRowBorderWidth(): number {
@@ -193,5 +205,7 @@ interface CssChangeKeys extends BaseCssChangeKeys {
     rowHeight: true;
     rowBorderWidth: true;
     pinnedRowBorderWidth: true;
+    columnBorderWidth: true;
+    pinnedColumnBorderWidth: true;
     cellHorizontalPadding: true;
 }

@@ -194,7 +194,7 @@ export class FormulaService extends BeanStub implements IFormulaService, NamedBe
                 this.warn(295, { blockedService: 'Row Groups' });
                 return false;
             }
-            if (col.isAllowValue() || col.isValueActive() || col.aggFunc) {
+            if (col.isAllowValue() || col.isValueActive()) {
                 this.warn(295, { blockedService: 'Value Aggregation' });
                 return false;
             }

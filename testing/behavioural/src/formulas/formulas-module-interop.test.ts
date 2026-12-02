@@ -225,6 +225,78 @@ describe('ag-grid formulas module interop', () => {
         );
     });
 
+    test('a column state turning value aggregation off again turns formulas back on', async () => {
+        // Asserts the blocker warning (#295) fires; suppress only that id so any other still throws.
+        enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [295] });
+        const api = gridsManager.createGrid('formulas-interop-agg-state-off', {
+            columnDefs: [{ field: 'a', allowFormula: true }, { field: 'b' }],
+            rowData: [{ a: '=1+2', b: 1 }],
+        });
+        await asyncSetTimeout(rowNumberRefreshBufferMs);
+
+        const read = () => ({
+            valueColumns: api.getValueColumns().map((col) => col.getColId()),
+            value: api.getCellValue({ rowNode: api.getDisplayedRowAtIndex(0)!, colKey: 'a' }),
+            text: getGridElement(api)!.querySelector('.ag-row[row-index="0"] [col-id="a"]')!.textContent,
+        });
+
+        api.applyColumnState({ state: [{ colId: 'b', aggFunc: 'sum' }] });
+        await waitFor(() => expect(read()).toEqual({ valueColumns: ['b'], value: '=1+2', text: '=1+2' }), {
+            timeout: 500,
+        });
+
+        api.applyColumnState({ state: [{ colId: 'b', aggFunc: null }] });
+        await waitFor(() => expect(read()).toEqual({ valueColumns: [], value: 3, text: '3' }), { timeout: 500 });
+    });
+
+    test('setValueColumns([]) or removeValueColumns turning value aggregation off turns formulas back on, after a column state or addValueColumns turned it on', async () => {
+        // Asserts the blocker warning (#295) fires; suppress only that id so any other still throws.
+        enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [295] });
+        const api = gridsManager.createGrid('formulas-interop-agg-set-value-cols', {
+            columnDefs: [{ field: 'a', allowFormula: true }, { field: 'b' }],
+            rowData: [{ a: '=1+2', b: 1 }],
+        });
+        await asyncSetTimeout(rowNumberRefreshBufferMs);
+
+        const read = () => ({
+            valueColumns: api.getValueColumns().map((col) => col.getColId()),
+            value: api.getCellValue({ rowNode: api.getDisplayedRowAtIndex(0)!, colKey: 'a' }),
+            text: getGridElement(api)!.querySelector('.ag-row[row-index="0"] [col-id="a"]')!.textContent,
+        });
+        const formulasOff = { valueColumns: ['b'], value: '=1+2', text: '=1+2' };
+        const formulasOn = { valueColumns: [], value: 3, text: '3' };
+
+        api.applyColumnState({ state: [{ colId: 'b', aggFunc: 'sum' }] });
+        await waitFor(() => expect(read()).toEqual(formulasOff), { timeout: 500 });
+        api.setValueColumns([]);
+        await waitFor(
+            () => expect({ after: 'column state', ...read() }).toEqual({ after: 'column state', ...formulasOn }),
+            {
+                timeout: 500,
+            }
+        );
+
+        api.addValueColumns(['b']);
+        await waitFor(() => expect(read()).toEqual(formulasOff), { timeout: 500 });
+        api.setValueColumns([]);
+        await waitFor(
+            () => expect({ after: 'addValueColumns', ...read() }).toEqual({ after: 'addValueColumns', ...formulasOn }),
+            { timeout: 500 }
+        );
+
+        api.addValueColumns(['b']);
+        await waitFor(() => expect(read()).toEqual(formulasOff), { timeout: 500 });
+        api.removeValueColumns(['b']);
+        await waitFor(
+            () =>
+                expect({ after: 'removeValueColumns', ...read() }).toEqual({
+                    after: 'removeValueColumns',
+                    ...formulasOn,
+                }),
+            { timeout: 500 }
+        );
+    });
+
     test('a column with enableValue keeps formulas off while no value aggregation is in use', async () => {
         // A blocker warning (#295) may fire; suppress only that id so any other still throws.
         enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [295] });

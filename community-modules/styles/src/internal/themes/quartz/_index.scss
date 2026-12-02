@@ -487,7 +487,8 @@
     .ag-floating-filter-button-button,
     .ag-filter-toolpanel-expand,
     .ag-panel-title-bar-button-icon,
-    .ag-chart-menu-icon {
+    .ag-chart-menu-icon,
+    .ag-column-drop-cell-menu-button {
         --ag-quartz-icon-hover-color: color-mix(in srgb, transparent, var(--ag-foreground-color) 10%);
 
         &:hover,

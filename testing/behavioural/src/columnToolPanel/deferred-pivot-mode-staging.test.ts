@@ -1,5 +1,6 @@
 import { waitFor } from '@testing-library/dom';
 import { ALL_SEVERITIES, GridColumns, GridRows, asyncSetTimeout, waitForNoLoadingRows } from 'ag-test-utils';
+import { onTestFinished } from 'vitest';
 
 import { DragSourceType, enableDevValidations, getGridElement } from 'ag-grid-community';
 import type { AgColumn, GridApi } from 'ag-grid-community';
@@ -26,6 +27,18 @@ import {
     rowData,
     setupDeferredPivotModeSuite,
 } from './deferredPivotModeHarness';
+
+/** Silences `console.warn` for the running test, restored after it; reads each warning printed, as one line. */
+function captureWarnings(): () => string[] {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    onTestFinished(() => warnSpy.mockRestore());
+    return () => warnSpy.mock.calls.map((args) => args.join(' '));
+}
+
+/** Deprecation #306 for listening to `columnEverythingChanged`. */
+const COLUMN_EVERYTHING_CHANGED_DEPRECATED = expect.stringMatching(
+    /warning #306 .*`columnEverythingChanged` is deprecated/
+);
 
 /** happy-dom gives the virtual list no height, so it needs one before it renders every column. */
 async function renderWholeColumnList(toolPanelGui: HTMLElement, count: number): Promise<void> {
@@ -398,6 +411,7 @@ describe('deferred column tool panel pivot mode - staging changes and committing
     });
 
     test('commit should call exactly one state-application path', async () => {
+        const warnings = captureWarnings();
         const { gridApi, toolPanel } = await createDeferredPivotModeGrid();
 
         // Observe the public batch signal: a single batched state application fires exactly one
@@ -418,6 +432,7 @@ describe('deferred column tool panel pivot mode - staging changes and committing
         // Turning pivot off applies state in a single batch — exactly one `columnEverythingChanged`.
         expect(everythingChangedCount).toBe(1);
         expect(gridApi.isPivotMode()).toBe(false);
+        expect(warnings()).toEqual([COLUMN_EVERYTHING_CHANGED_DEPRECATED]);
     });
 
     test('commit raises displayedColumnsChanged and each granular pivot event once', async () => {

@@ -24,6 +24,8 @@ export class HeaderRowContainerCtrl extends BeanStub implements ScrollPartner {
     private includeFloatingFilter: boolean = false;
 
     private filtersRowCtrl: HeaderRowCtrl | undefined;
+    /** Whether the column headers show their formula reference: a formula cell is being edited. Read by new cells. */
+    public formulaRefsShown = false;
     private columnsRowCtrl: HeaderRowCtrl | undefined;
     private groupsRowCtrls: HeaderRowCtrl[] = [];
     /** The last width pushed here, so a group or floating-filter row arriving later can size itself from
@@ -50,6 +52,21 @@ export class HeaderRowContainerCtrl extends BeanStub implements ScrollPartner {
         if (colModel.ready) {
             this.refresh();
         }
+    }
+
+    /** A cell edit started or stopped: column headers show their formula reference while a formula cell is edited. */
+    public onCellEditingChanged(started: boolean): void {
+        const shown =
+            started &&
+            !!this.beans.editModelSvc
+                ?.getEditPositions()
+                ?.some((position) => (position.column as AgColumn).allowFormula);
+        // the cells are walked only when the answer flips: an edit of a plain cell walks none
+        if (shown === this.formulaRefsShown) {
+            return;
+        }
+        this.formulaRefsShown = shown;
+        this.columnsRowCtrl?.setFormulaRefsShown(shown);
     }
 
     /** Pushed by `GridBodyCtrl.updateWidths`. Walks the fields rather than `getAllCtrls`, which

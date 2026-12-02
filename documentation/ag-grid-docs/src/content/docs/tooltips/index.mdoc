@@ -18,7 +18,7 @@ Control when tooltips appear with [Show and Hide Delay](./tooltips-show-hide/) a
 
 ## Truncated Text
 
-With `TooltipModule`, truncated grid-rendered text automatically shows its full value by default. This includes cells, headers, Set Filter items, tool panel labels and drop-zone pills. See [Tooltips for Truncated Text](./tooltips-columns/#tooltips-for-truncated-text) for configuration and opt-outs.
+Register `TooltipModule` and set `tooltipShowMode: 'auto'` to show the full value of truncated grid-rendered text. This includes cells, headers, Set Filter items, tool panel labels, drop-zone pills and floating-filter values. The default mode, `'standard'`, shows only configured tooltips. See [Tooltips for Truncated Text](./tooltips-columns/#tooltips-for-truncated-text).
 
 ## Positioning
 
@@ -30,11 +30,11 @@ Supply a [Custom Tooltip Component](./component-tooltip/) to change what a toolt
 
 ## Built-in Control Tooltips
 
-The grid's own controls, such as pagination, the column menu and the side bar, show [Built-in Control Tooltips](./tooltips-built-in/), which can be suppressed or customised.
+Set `enableControlTooltips: true` to show action hints on supported controls, such as pagination and column-menu buttons. Registering `TooltipModule` alone does not enable these hints. See [Built-in Control Tooltips](./tooltips-built-in/) for the supported controls and custom rendering.
 
 ## Opting Out of Grid Tooltips {% #browser-tooltip %}
 
-Set `enableBrowserTooltips: true` to use the browser's native tooltips instead of the grid's. Custom components, delays, positioning and the immediate-focus behaviour do not apply, and built-in controls fall back to native `title` hints.
+Set `enableBrowserTooltips: true` to use the browser's native tooltips instead of the grid's. Custom components, delays, positioning and the immediate-focus behaviour do not apply, and enabled control tooltips use native `title` hints.
 
 ```{% frameworkTransform=true %}
 const gridOptions = {

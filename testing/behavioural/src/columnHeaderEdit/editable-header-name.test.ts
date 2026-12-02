@@ -3,7 +3,14 @@ import userEvent from '@testing-library/user-event';
 import { TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
 import { onTestFinished } from 'vitest';
 
-import type { AgColumn, ColDef, ColGroupDef, GridApi, HeaderValueGetterParams } from 'ag-grid-community';
+import type {
+    AgColumn,
+    ColDef,
+    ColGroupDef,
+    GridApi,
+    HeaderValueGetterParams,
+    IColumnToolPanel,
+} from 'ag-grid-community';
 import { getGridElement } from 'ag-grid-community';
 import { AllEnterpriseModule } from 'ag-grid-enterprise';
 
@@ -29,7 +36,7 @@ describe('Editable header name', () => {
     async function createGrid(
         columnDefs: (ColDef | ColGroupDef)[],
         extraOptions?: Record<string, any>
-    ): Promise<{ api: GridApi; gridDiv: HTMLElement; toolPanel: any }> {
+    ): Promise<{ api: GridApi; gridDiv: HTMLElement; toolPanel: IColumnToolPanel }> {
         const api = await gridMgr.createGridAndWait('myGrid', {
             columnDefs,
             rowData,
@@ -50,9 +57,9 @@ describe('Editable header name', () => {
         });
         // The tool panel component is attached from a promise, so it is not available synchronously.
         const toolPanel = await waitFor(() => {
-            const instance = api.getToolPanelInstance('columns') as any;
+            const instance = api.getToolPanelInstance('columns');
             expect(instance).toBeTruthy();
-            return instance;
+            return instance!;
         });
         return {
             api,
@@ -71,6 +78,15 @@ describe('Editable header name', () => {
         return Array.from(gridDiv.querySelectorAll<HTMLElement>('.ag-column-select-list .ag-virtual-list-item'));
     }
     const entryLabel = (entry: HTMLElement) => entry.querySelector('.ag-column-select-column-label')?.textContent;
+    /** The labels of the rendered entries, columns and groups, in list order. */
+    const toolPanelLabels = (gridDiv: HTMLElement) => toolPanelEntries(gridDiv).map(entryLabel);
+
+    /** Type `text` into the columns tool panel's search box. */
+    async function searchToolPanel(gridDiv: HTMLElement, text: string): Promise<void> {
+        const searchBox = gridDiv.querySelector<HTMLInputElement>('.ag-column-select-header-filter-wrapper input');
+        expect(searchBox).toBeInstanceOf(HTMLInputElement);
+        await userEvent.type(searchBox!, text);
+    }
 
     /** Dispatch a real `contextmenu` event on the rendered tool-panel entry labelled `label`. */
     async function openContextMenu(gridDiv: HTMLElement, label: string): Promise<void> {
@@ -337,6 +353,24 @@ describe('Editable header name', () => {
         await waitFor(() => expect(input.value).toBe('Layout Only'));
     });
 
+    test('renaming a row group column while the editor is open on its group column refreshes the input', async () => {
+        const { api, gridDiv } = await createGrid([{ field: 'athlete', rowGroup: true }, { field: 'age' }], {
+            groupDisplayType: 'multipleColumns',
+            autoGroupColumnDef: { headerNameEditable: true },
+        });
+        api.showColumnMenu('ag-Grid-AutoColumn-athlete');
+        await userEvent.click(await findByText(gridDiv, 'Edit Column Name'));
+        const input = await waitFor(() => {
+            const el = document.querySelector<HTMLInputElement>('.ag-column-header-edit-popup-editor input');
+            expect(el?.value).toBe('Athlete');
+            return el!;
+        });
+
+        api.applyColumnState({ state: [{ colId: 'athlete', headerName: 'Competitor' }] });
+
+        await waitFor(() => expect(input.value).toBe('Competitor'));
+    });
+
     test('renaming a row group column from the editor renames its group column', async () => {
         const { api, gridDiv } = await createGrid(
             [{ field: 'athlete', rowGroup: true, headerNameEditable: true }, { field: 'age' }],
@@ -587,42 +621,30 @@ describe('Editable header name', () => {
     });
 
     test('the tool-panel search box matches a name edited before the search text is set', async () => {
-        const { api, gridDiv, toolPanel } = await createGrid([{ field: 'athlete' }, { field: 'age' }]);
+        const { api, gridDiv } = await createGrid([{ field: 'athlete' }, { field: 'age' }]);
 
         const labels = () =>
             Array.from(gridDiv.querySelectorAll('.ag-column-select-column-label')).map((el) => el.textContent);
         await waitFor(() => expect(labels()).toContain('Athlete'));
 
         api.applyColumnState({ state: [{ colId: 'athlete', headerName: 'Renamed' }] });
-
-        const listPanel = toolPanel.primaryColsPanel.primaryColsListPanel;
-        listPanel.setFilterText('Renamed');
+        await searchToolPanel(gridDiv, 'Renamed');
 
         await waitFor(() => expect(labels()).toEqual(['Renamed']));
     });
 
     test('the tool-panel search box matches a virtualised column that has never been rendered', async () => {
         const manyCols = Array.from({ length: 80 }, (_, i) => ({ field: `col${i}`, headerName: `Col ${i}` }));
-        const { api, toolPanel } = await createGrid(manyCols);
+        const { api, gridDiv } = await createGrid(manyCols);
 
-        const listPanel = toolPanel.primaryColsPanel.primaryColsListPanel;
-        const targetIndex = await waitFor(() => {
-            const index = (listPanel.getDisplayedColsList() as any[]).findIndex(
-                (item) => item.column?.getColId() === 'col79'
-            );
-            expect(index).toBeGreaterThan(-1);
-            return index;
-        });
-
-        // Non-vacuous: the search below has to reach an item the virtual list never materialised.
-        expect(listPanel['virtualList'].getComponentAt(targetIndex)).toBeFalsy();
+        // Non-vacuous: the virtual list renders its first entries only, so the search has to reach an unrendered one.
+        await waitFor(() => expect(toolPanelLabels(gridDiv)).toContain('Col 0'));
+        expect(toolPanelLabels(gridDiv)).not.toContain('Col 79');
 
         api.applyColumnState({ state: [{ colId: 'col79', headerName: 'Renamed' }] });
-        listPanel.setFilterText('Renamed');
+        await searchToolPanel(gridDiv, 'Renamed');
 
-        await waitFor(() =>
-            expect((listPanel.getDisplayedColsList() as any[]).map((item) => item.displayName)).toEqual(['Renamed'])
-        );
+        await waitFor(() => expect(toolPanelLabels(gridDiv)).toEqual(['Renamed']));
     });
 
     test('the tool panel resolves an unrendered group name only when something reads it', async () => {
@@ -635,7 +657,7 @@ describe('Editable header name', () => {
                 children: [
                     {
                         groupId: 'innerGroup',
-                        headerValueGetter: (params: any) => {
+                        headerValueGetter: (params: HeaderValueGetterParams) => {
                             // The grid header and rendered rows re-resolve names on any rename, so the
                             // group is collapsed out of view below and only the tool panel's own
                             // resolutions are counted.
@@ -647,7 +669,7 @@ describe('Editable header name', () => {
                         children: [{ field: 'age' }],
                     },
                 ],
-            } as any,
+            },
         ]);
 
         toolPanel.collapseColumnGroups();
@@ -664,13 +686,11 @@ describe('Editable header name', () => {
 
         expect(innerGroupToolPanelCalls).toBe(callsBeforeEdit);
 
-        // Non-vacuous: the counter does fire through the panel's own model item, so the assertion
+        // Non-vacuous: rendering the group in the panel does resolve its name once, so the assertion
         // above is about the rename doing no work, not about the getter being unreachable.
-        const listPanel = toolPanel.primaryColsPanel.primaryColsListPanel;
-        const innerItem = listPanel['allColsTree'][1].children.find(
-            (item: any) => item.columnGroup?.groupId === 'innerGroup'
-        );
-        expect(innerItem.displayName).toBe('Inner');
+        expect(toolPanelLabels(gridDiv)).not.toContain('Inner');
+        toolPanel.expandColumnGroups();
+        await waitFor(() => expect(toolPanelLabels(gridDiv)).toContain('Inner'));
         expect(innerGroupToolPanelCalls).toBe(callsBeforeEdit + 1);
     });
 
@@ -845,6 +865,26 @@ describe('Editable header name', () => {
             return input;
         });
     }
+
+    test('editing a group name from the columns tool panel highlights only that group header and clears it on close', async () => {
+        const gridDiv = (await createGrid(twoEditableGroups())).gridDiv;
+        expect({ cells: groupHeaderNames(), highlighted: highlightedGroupNames() }).toEqual({
+            cells: ['Age Group', 'Athlete Group'],
+            highlighted: [],
+        });
+
+        const athleteInput = await openEditor(gridDiv, 'Athlete Group');
+        await waitFor(() => expect(highlightedGroupNames()).toEqual(['Athlete Group']));
+        pressEscape(athleteInput);
+        await waitForEditorClosed();
+        await waitFor(() => expect(highlightedGroupNames()).toEqual([]));
+
+        const ageInput = await openEditor(gridDiv, 'Age Group');
+        await waitFor(() => expect(highlightedGroupNames()).toEqual(['Age Group']));
+        pressEscape(ageInput);
+        await waitForEditorClosed();
+        await waitFor(() => expect(highlightedGroupNames()).toEqual([]));
+    });
 
     test('editing a group name from its header menu highlights only that group header and clears it on close', async () => {
         await createGrid(twoEditableGroups());

@@ -279,6 +279,7 @@ export {
     _findTabbableParent,
     _focusInto,
     _focusIntoTabbableFirst,
+    _getTabOrderedElements,
     _isKeyboardMode,
     _registerKeyboardFocusEvents,
     _resetKeyboardMode,
@@ -288,6 +289,7 @@ export { _debounce } from './utils/debounce';
 export { _throwErrors } from './utils/error';
 export { _batchCall, _doOnce, _throttle } from './utils/function';
 export { _fuzzySuggestions } from './utils/fuzzyMatch';
+export { AgTypeAhead } from './utils/typeAhead';
 export {
     _defaultComparator,
     _exists,
@@ -299,7 +301,7 @@ export {
     _toStringOrNull,
 } from './utils/generic';
 export type { StringComparator } from './utils/generic';
-export { _isEventFromPrintableCharacter } from './utils/keyboard';
+export { _SpaceKeyAction, _addSpaceKeyAction, _isEventFromPrintableCharacter } from './utils/keyboard';
 export {
     _fillLocaleTokens,
     _getLocaleTextFromFunc,

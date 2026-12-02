@@ -10,9 +10,10 @@ import {
     uninstallFilterLayoutMock,
 } from 'ag-test-utils';
 import { waitForNoLoadingRows } from 'ag-test-utils/ssrm-test-utils';
+import type { MockInstance } from 'vitest';
 import { vi } from 'vitest';
 
-import type { GridApi, GridOptions, IRowNode, ValueGetterParams } from 'ag-grid-community';
+import type { ColumnState, GridApi, GridOptions, IRowNode, ValueGetterParams } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     DateFilterModule,
@@ -33,6 +34,14 @@ import {
     SetFilterModule,
     TreeDataModule,
 } from 'ag-grid-enterprise';
+
+/** Asserts AG Grid logged warning `#id`, its message containing `phrase`, to the silenced `console.warn`. */
+const expectWarned = (warnSpy: MockInstance, id: number, phrase: string): void =>
+    expect(warnSpy).toHaveBeenCalledWith(
+        `AG Grid: warning #${id}`,
+        expect.stringContaining(phrase),
+        expect.any(String)
+    );
 
 /**
  * Black-box coverage for how column filters compose with OTHER grid features (sort, pagination, row
@@ -59,7 +68,10 @@ describe('Filter + feature interaction', () => {
         installFilterLayoutMock();
     });
     afterAll(() => uninstallFilterLayoutMock());
-    afterEach(() => gridsManager.reset());
+    afterEach(() => {
+        gridsManager.reset();
+        vi.restoreAllMocks();
+    });
 
     test('filter + sort: the filtered set stays sorted and changing the sort keeps the filter', async () => {
         const api: GridApi = await gridsManager.createGridAndWait('grid1', {
@@ -353,6 +365,7 @@ describe('Filter + feature interaction', () => {
 
     test("filter + tree data: a Multi Filter's Set child lists the rows its sibling shows, a match's relatives included", async () => {
         enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [348] });
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
         const listed: Record<string, string[]> = {};
         for (const enableFilterHandlers of [false, true]) {
             for (const excludeChildrenWhenTreeDataFiltering of [false, true]) {
@@ -398,11 +411,13 @@ describe('Filter + feature interaction', () => {
             'handlers true, exclude false': ['(Select All)', 'A', 'B', 'C'],
             'handlers true, exclude true': ['(Select All)', 'A'],
         });
+        expectWarned(warnSpy, 348, '`enableFilterHandlers: false` is deprecated');
     });
 
     /** Filters a column, then the auto group column, each given new filterParams while filtered. */
     const refiltersOnNewFilterParams = async (enableFilterHandlers: boolean) => {
         enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [348] });
+        const warnSpy = enableFilterHandlers ? undefined : vi.spyOn(console, 'warn').mockImplementation(() => {});
         const textFilter = (caseSensitive: boolean) => ({
             filter: 'agTextColumnFilter',
             filterParams: { caseSensitive },
@@ -456,6 +471,9 @@ describe('Filter + feature interaction', () => {
 
         await redefine('n', () => api.setGridOption('columnDefs', [{ field: 'n', ...textFilter(false) }]));
         await redefine('ag-Grid-AutoColumn', () => api.setGridOption('autoGroupColumnDef', textFilter(false)));
+        if (warnSpy) {
+            expectWarned(warnSpy, 348, '`enableFilterHandlers: false` is deprecated');
+        }
     };
 
     test('with enableFilterHandlers false, new filterParams on a filtered column, then on the filtered auto group column, re-filter the rows once each, raising no filterChanged', () =>
@@ -748,6 +766,7 @@ describe('Filter + feature interaction', () => {
 
     test('with a filtered auto group column, filterParams changed only through columnTypes re-filter the rows once, raising no filterChanged', async () => {
         enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [348] });
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
         const textFilter = (caseSensitive: boolean) => ({
             filter: 'agTextColumnFilter',
             filterParams: { caseSensitive },
@@ -790,6 +809,7 @@ describe('Filter + feature interaction', () => {
         expect(api.getFilterModel()).toEqual(model);
         expect(displayed).toEqual(['A', 'B']);
         expect(counts).toEqual({ modelUpdated: 1, filterChanged: 0 });
+        expectWarned(warnSpy, 348, '`enableFilterHandlers: false` is deprecated');
     });
 
     test('with the server-side row model, a comparator changed only through columnTypes on a sorted auto group column requests nothing from the server', async () => {
@@ -978,8 +998,7 @@ describe('Filter + feature interaction', () => {
             expect(withoutComparator.getColumnState().find((state) => state.colId === 'ag-Grid-AutoColumn')?.sort).toBe(
                 'asc'
             );
-            const defaultOrder = groups(withoutComparator);
-            expect(defaultOrder).not.toEqual(['C', 'B', 'A']);
+            expect(groups(withoutComparator)).toEqual(['A', 'B', 'C']);
 
             withoutComparator.setGridOption('autoGroupColumnDef', { comparator: reversed });
             await asyncSetTimeout(0);
@@ -998,8 +1017,10 @@ describe('Filter + feature interaction', () => {
 
             api.setGridOption('autoGroupColumnDef', {});
             await asyncSetTimeout(0);
-            expect({ groups: groups(api), ...autoColumn() }).toEqual({
-                groups: defaultOrder,
+            // removing the comparator links the group column, whose sort then sorts the country column
+            expect({ groups: groups(api), country: api.getColumn('country')?.getSort(), ...autoColumn() }).toEqual({
+                groups: ['A', 'B', 'C'],
+                country: 'asc',
                 sort: 'asc',
                 comparator: undefined,
             });
@@ -1011,6 +1032,205 @@ describe('Filter + feature interaction', () => {
                 sort: 'asc',
                 comparator: reversed,
             });
+        });
+
+        test('a group column sorted while a comparator or tree data unlinked it gives its sort, once linked, to its row grouped columns without one', async () => {
+            const rowData = [
+                { country: 'B', year: 1 },
+                { country: 'A', year: 2 },
+                { country: 'C', year: 1 },
+            ];
+            const sorts = (api: GridApi) =>
+                api
+                    .getColumnState()
+                    .filter((state) => state.sort)
+                    .map((state) => state.colId + ' ' + state.sort);
+            // sortChanged lists the columns whose sort or sort priority changed; a group column ranks after its sources
+            const linkAfterSort = async (
+                gridOptions: GridOptions,
+                state: ColumnState[],
+                link: Partial<GridOptions>
+            ) => {
+                let modelUpdated = 0;
+                const sortChanged: string[][] = [];
+                const api: GridApi = await gridsManager.createGridAndWait('grid1', {
+                    rowData,
+                    onModelUpdated: () => ++modelUpdated,
+                    onSortChanged: (event) =>
+                        sortChanged.push((event.columns ?? []).map((column) => column.getColId())),
+                    ...gridOptions,
+                });
+                api.applyColumnState({ state });
+                await asyncSetTimeout(0);
+                modelUpdated = 0;
+                sortChanged.length = 0;
+                api.updateGridOptions(link);
+                await asyncSetTimeout(0);
+                const result = { groups: groups(api), sorts: sorts(api), modelUpdated, sortChanged };
+                gridsManager.reset();
+                return result;
+            };
+
+            expect(
+                await linkAfterSort(
+                    {
+                        columnDefs: [{ field: 'country', rowGroup: true, hide: true }],
+                        groupDisplayType: 'multipleColumns',
+                        autoGroupColumnDef: { comparator: reversed },
+                    },
+                    [{ colId: 'ag-Grid-AutoColumn-country', sort: 'asc' }],
+                    { autoGroupColumnDef: {} }
+                )
+            ).toEqual({
+                groups: ['A', 'B', 'C'],
+                sorts: ['ag-Grid-AutoColumn-country asc', 'country asc'],
+                modelUpdated: 1,
+                sortChanged: [['ag-Grid-AutoColumn-country', 'country']],
+            });
+
+            expect(
+                await linkAfterSort(
+                    {
+                        columnDefs: [
+                            { colId: 'group', showRowGroup: 'country', cellRenderer: 'agGroupCellRenderer' },
+                            { field: 'country', rowGroup: true, hide: true },
+                        ],
+                        groupDisplayType: 'custom',
+                        autoGroupColumnDef: { comparator: reversed },
+                    },
+                    [{ colId: 'group', sort: 'desc' }],
+                    { autoGroupColumnDef: {} }
+                )
+            ).toEqual({
+                groups: ['C', 'B', 'A'],
+                sorts: ['group desc', 'country desc'],
+                modelUpdated: 1,
+                sortChanged: [['group', 'country']],
+            });
+
+            expect(
+                await linkAfterSort(
+                    {
+                        columnDefs: [{ field: 'country', rowGroup: true, hide: true }],
+                        treeData: true,
+                        getDataPath: (data) => [data.country],
+                    },
+                    [{ colId: 'ag-Grid-AutoColumn', sort: 'asc' }],
+                    { treeData: false }
+                )
+            ).toEqual({
+                groups: ['A', 'B', 'C'],
+                sorts: ['ag-Grid-AutoColumn asc', 'country asc'],
+                modelUpdated: 1,
+                sortChanged: [['ag-Grid-AutoColumn', 'country']],
+            });
+
+            // a row grouped column sorted while unlinked keeps its own sort, and the one without takes the group column's
+            expect(
+                await linkAfterSort(
+                    {
+                        columnDefs: [
+                            { field: 'country', rowGroup: true, hide: true },
+                            { field: 'year', rowGroup: true, hide: true },
+                        ],
+                        autoGroupColumnDef: { comparator: reversed },
+                    },
+                    [
+                        { colId: 'ag-Grid-AutoColumn', sort: 'asc' },
+                        { colId: 'year', sort: 'desc' },
+                    ],
+                    { autoGroupColumnDef: {} }
+                )
+            ).toEqual({
+                groups: ['A', 'B', 'C'],
+                sorts: ['ag-Grid-AutoColumn asc', 'country asc', 'year desc'],
+                modelUpdated: 1,
+                // year keeps its priority (1), behind country, which takes the group column's sort just before it
+                sortChanged: [['ag-Grid-AutoColumn', 'country']],
+            });
+
+            // the comparator removed with new column definitions, whose rebuild links the group column first
+            expect(
+                await linkAfterSort(
+                    {
+                        columnDefs: [{ field: 'country', rowGroup: true, hide: true }],
+                        autoGroupColumnDef: { comparator: reversed },
+                    },
+                    [{ colId: 'ag-Grid-AutoColumn', sort: 'asc' }],
+                    {
+                        columnDefs: [{ field: 'country', rowGroup: true, hide: true }, { field: 'year' }],
+                        autoGroupColumnDef: {},
+                    }
+                )
+            ).toEqual({
+                groups: ['A', 'B', 'C'],
+                sorts: ['ag-Grid-AutoColumn asc', 'country asc'],
+                modelUpdated: 1,
+                sortChanged: [['ag-Grid-AutoColumn', 'country']],
+            });
+
+            // a sort the new autoGroupColumnDef gives the group column reaches its row grouped columns too
+            expect(
+                await linkAfterSort(
+                    {
+                        columnDefs: [{ field: 'country', rowGroup: true, hide: true }],
+                        autoGroupColumnDef: { comparator: reversed },
+                    },
+                    [{ colId: 'ag-Grid-AutoColumn', sort: 'asc' }],
+                    { autoGroupColumnDef: { sort: 'desc' } }
+                )
+            ).toMatchObject({ groups: ['C', 'B', 'A'], sorts: ['ag-Grid-AutoColumn desc', 'country desc'] });
+
+            // as does the link with a new sort priority, which re-sorts the rows before the link
+            expect(
+                await linkAfterSort(
+                    {
+                        columnDefs: [{ field: 'country', rowGroup: true, hide: true }],
+                        autoGroupColumnDef: { comparator: reversed },
+                    },
+                    [{ colId: 'ag-Grid-AutoColumn', sort: 'asc' }],
+                    { autoGroupColumnDef: { sortIndex: 5 } }
+                )
+            ).toMatchObject({ groups: ['A', 'B', 'C'], sorts: ['ag-Grid-AutoColumn asc', 'country asc'] });
+        });
+
+        test('a column update while the group column stays linked leaves its row grouped columns sorts as they are', async () => {
+            const api: GridApi = await gridsManager.createGridAndWait('grid1', {
+                columnDefs: [
+                    { field: 'country', rowGroup: true, hide: true },
+                    { field: 'year', rowGroup: true, hide: true },
+                ],
+                rowData: [
+                    { country: 'B', year: 1 },
+                    { country: 'A', year: 2 },
+                ],
+            });
+            const sorts = () =>
+                api
+                    .getColumnState()
+                    .filter((state) => state.sort)
+                    .map((state) => state.colId + ' ' + state.sort);
+            const unsortYearAndUpdateColumns = async () => {
+                api.applyColumnState({ state: [{ colId: 'year', sort: null }] });
+                api.setGridOption('columnDefs', [
+                    { field: 'country', rowGroup: true, hide: true },
+                    { field: 'year', rowGroup: true, hide: true },
+                    { field: 'extra' },
+                ]);
+                await asyncSetTimeout(0);
+                return sorts();
+            };
+
+            api.applyColumnState({ state: [{ colId: 'ag-Grid-AutoColumn', sort: 'asc' }] });
+            await asyncSetTimeout(0);
+            expect(await unsortYearAndUpdateColumns()).toEqual(['ag-Grid-AutoColumn asc', 'country asc']);
+
+            // linked again after a comparator: the link gives the sort once, later updates leave it
+            api.setGridOption('autoGroupColumnDef', { comparator: reversed });
+            api.setGridOption('autoGroupColumnDef', {});
+            await asyncSetTimeout(0);
+            expect(sorts()).toEqual(['ag-Grid-AutoColumn asc', 'country asc', 'year asc']);
+            expect(await unsortYearAndUpdateColumns()).toEqual(['ag-Grid-AutoColumn asc', 'country asc']);
         });
 
         test('a comparator added or removed while the row group column is sorted gives the groups a grid created with that option gives', async () => {

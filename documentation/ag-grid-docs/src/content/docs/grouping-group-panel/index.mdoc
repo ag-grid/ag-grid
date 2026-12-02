@@ -58,9 +58,9 @@ const gridOptions = {
 
 ## Reordering Columns
 
-Right-click a pill and choose **Move Left** or **Move Right** to change the grouping order. Vertical panels use **Move Up** and **Move Down**. With a pill focused, {% kbd "⇧ Shift" /%}+{% kbd "F10" /%} or the context-menu key opens the same menu.
+Click the menu button of a pill, or right-click it, and choose **Move Left** or **Move Right** to change the grouping order. Vertical panels use **Move Up** and **Move Down**. With a pill focused, {% kbd "⌥ Alt" /%}+{% kbd "↓" /%}, {% kbd "⇧ Shift" /%}+{% kbd "F10" /%} or the context-menu key opens the same menu.
 
-See [Drop Zone Menus](./tool-panel-columns-customising/#drop-zone-menus) for availability and customisation. This panel uses `source: 'rowGroup'` in `getColumnDropZoneMenuItems`.
+The menu also offers sort, **Move to** and **Remove Field** items. Use **Remove Field**, or press {% kbd "Delete" /%} on a focused pill, to remove a column from the panel. See [Drop Zone Menus](./tool-panel-columns-customising/#drop-zone-menus) for availability and customisation. This panel uses `source: 'rowGroup'` in `getColumnDropZoneMenuItems`.
 
 ## Prevent User Grouping from Hiding Columns
 
@@ -89,7 +89,7 @@ const gridOptions = {
 
 ## Prevent Sorting
 
-The panel displays sort indicators, and the column pills can be clicked to change their sort. This behaviour can be prevented by setting the
+The panel displays sort indicators, and the column pills can be clicked, or have {% kbd "↵ Enter" /%} pressed on them, to change their sort. This behaviour can be prevented by setting the
 `rowGroupPanelSuppressSort` property to `true`.
 
 {% gridExampleRunner title="Prevent Panel Sorting" name="prevent-panel-sorting" /%}
@@ -104,7 +104,7 @@ const gridOptions = {
 
 ## Prevent Changes to Group Order
 
-The panel can be used to reorder or remove row grouping from columns. To prevent this, `groupLockGroupColumns` can be set to prevent
+The panel can be used to reorder or remove row grouping from columns, using the pill menu or the {% kbd "Delete" /%} key. To prevent this, `groupLockGroupColumns` can be set to prevent
 removing or reordering columns. Providing `-1` will lock all columns, or provide a number representing the number of columns to lock.
 
 {% gridExampleRunner title="Prevent Group Order Changes" name="prevent-group-order-changes" /%}
