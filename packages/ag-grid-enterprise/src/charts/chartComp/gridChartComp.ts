@@ -40,7 +40,12 @@ import { BarChartProxy } from './chartProxies/cartesian/barChartProxy';
 import { LineChartProxy } from './chartProxies/cartesian/lineChartProxy';
 import { ScatterChartProxy } from './chartProxies/cartesian/scatterChartProxy';
 import type { ChartProxy, ChartProxyParams } from './chartProxies/chartProxy';
-import { getAvailableChartThemes, getGridThemeChartTheme, resolveChartThemeName } from './chartProxies/chartTheme';
+import {
+    getAvailableChartThemes,
+    getGridThemeChartTheme,
+    getGridThemeChartThemeBase,
+    resolveChartThemeName,
+} from './chartProxies/chartTheme';
 import { ComboChartProxy } from './chartProxies/combo/comboChartProxy';
 import type { EnterpriseChartProxyFactory } from './chartProxies/enterpriseChartProxyFactory';
 import { PieChartProxy } from './chartProxies/pie/pieChartProxy';
@@ -118,6 +123,8 @@ export class GridChartComp extends Component {
     private availableChartThemes: string[];
     /** The chart theme set by `withChartTheme` on the grid theme when `availableChartThemes` was read. */
     private explicitGridChartTheme: unknown;
+    /** The base theme of the grid theme's chart theme when `availableChartThemes` was read. */
+    private gridChartThemeBase: string | undefined;
 
     // function to clean up the 'color-scheme-change' event listener
     private readonly onDestroyColorSchemeChangeListener: () => void;
@@ -561,6 +568,7 @@ export class GridChartComp extends Component {
 
         this.availableChartThemes = availableChartThemes;
         this.explicitGridChartTheme = this.getExplicitGridChartTheme();
+        this.gridChartThemeBase = getGridThemeChartThemeBase(this.beans);
         return resolveChartThemeName(this.params.chartThemeName, availableChartThemes);
     }
 
@@ -592,10 +600,12 @@ export class GridChartComp extends Component {
         const { chartController, availableChartThemes: previousChartThemes } = this;
         const availableChartThemes = this.getChartThemes();
         const explicitGridChartTheme = this.getExplicitGridChartTheme();
-        // Chart theme objects with the same base theme share a name, so compare the carried value too
+        const gridChartThemeBase = getGridThemeChartThemeBase(this.beans);
+        // Chart theme objects share a name, so compare the carried value and its light or dark base too
         if (
             _areEqual(availableChartThemes, previousChartThemes) &&
-            explicitGridChartTheme === this.explicitGridChartTheme
+            explicitGridChartTheme === this.explicitGridChartTheme &&
+            gridChartThemeBase === this.gridChartThemeBase
         ) {
             return;
         }
@@ -606,6 +616,7 @@ export class GridChartComp extends Component {
                 : resolveChartThemeName(previousThemeName, availableChartThemes);
         this.availableChartThemes = availableChartThemes;
         this.explicitGridChartTheme = explicitGridChartTheme;
+        this.gridChartThemeBase = gridChartThemeBase;
         chartController.setChartThemeName(themeName);
         chartController.raiseChartApiUpdateEvent();
     }

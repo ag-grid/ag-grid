@@ -9,7 +9,6 @@ import {
     _isStyleInjectionDisabled,
     _unregisterInstanceUsingThemingAPI,
 } from '../theming/inject';
-import { defaultModeName } from '../theming/partImpl';
 import type { StaticCssTheme } from '../theming/staticCssThemeTypes';
 import { _isStaticCssTheme } from '../theming/staticCssThemeTypes';
 import { _initStyledRootFromInnerOfThreeElements } from '../theming/styledRoot';
@@ -19,6 +18,7 @@ import { ThemeImpl, uninstallLegacyCSS } from '../theming/themeImpl';
 import type { _ThemeChartThemeResolution } from '../theming/themeImpl';
 import type { ParamType } from '../theming/themeTypeUtils';
 import { paramToVariableName } from '../theming/themeUtils';
+import { _areEqual } from '../utils/array';
 import { _getDocument } from '../utils/document';
 import { _createAgElement, _observeResize } from '../utils/dom';
 import { AgAbstractBean } from './agAbstractBean';
@@ -55,7 +55,7 @@ export abstract class BaseEnvironment<
     public cssLayer: string | undefined;
     public styleNonce: string | undefined;
     private mutationObserver: MutationObserver;
-    private themeMode: string;
+    private ancestorThemeModes: string[];
     private readonly sizeEls = new Map<CssVariable<TChangeKeys>, HTMLElement>();
     private readonly lastKnownValues = new Map<CssVariable<TChangeKeys>, number>();
     private eMeasurementContainer: HTMLElement | undefined;
@@ -124,6 +124,7 @@ export abstract class BaseEnvironment<
         this.addDestroyFunc(() => this.mutationObserver.disconnect());
 
         // Theme mode selectors cannot reach across a shadow boundary, so only the grid's own tree can set its mode
+        this.ancestorThemeModes = this.getAncestorThemeModes();
         const themeModeRoot = isShadowRoot ? eRootDiv.getRootNode() : _getDocument(this.beans).documentElement;
         this.addDestroyFunc(observeThemeModeAttributes(themeModeRoot, this.onThemeModeAttributeChanged.bind(this)));
 
@@ -195,14 +196,14 @@ export abstract class BaseEnvironment<
         return () => this.eventSvc.removeListener('stylesChanged', listener);
     }
 
-    /** The chart themes the grid theme carries for the active theme mode, or undefined for legacy and static CSS themes. */
+    /** The chart themes the grid theme carries for the active theme modes, or undefined for legacy and static CSS themes. */
     public getThemeChartTheme(): _ThemeChartThemeResolution | undefined {
         const { theme } = this;
-        return theme instanceof ThemeImpl ? theme._getChartTheme(this.getThemeMode()) : undefined;
+        return theme instanceof ThemeImpl ? theme._getChartTheme(this.getAncestorThemeModes()) : undefined;
     }
 
-    // Matches the elements the theme mode CSS selectors read `data-ag-theme-mode` from
-    private getThemeMode(): string {
+    // Matches the elements the theme mode CSS selectors read `data-ag-theme-mode` from, nearest first
+    private getAncestorThemeModes(): string[] {
         const ancestorModes: string[] = [];
         let element: HTMLElement | null = this.eRootDiv;
         while (element) {
@@ -212,16 +213,13 @@ export abstract class BaseEnvironment<
             }
             element = element.parentElement;
         }
-        const { theme } = this;
-        return theme instanceof ThemeImpl
-            ? theme._getEffectiveMode(ancestorModes)
-            : (ancestorModes[0] ?? defaultModeName);
+        return ancestorModes;
     }
 
     private onThemeModeAttributeChanged(): void {
-        const previousThemeMode = this.themeMode;
-        this.themeMode = this.getThemeMode();
-        if (!this.theme || this.themeMode === previousThemeMode) {
+        const previousThemeModes = this.ancestorThemeModes;
+        this.ancestorThemeModes = this.getAncestorThemeModes();
+        if (!this.theme || _areEqual(this.ancestorThemeModes, previousThemeModes)) {
             return;
         }
         this.fireStylesChangedEvent('theme');
@@ -348,7 +346,6 @@ export abstract class BaseEnvironment<
         if (newTheme !== this.theme) {
             this.handleNewTheme(newTheme);
         }
-        this.themeMode = this.getThemeMode();
         this.postProcessThemeChange(newTheme, this.gos.get('theme'));
     }
 

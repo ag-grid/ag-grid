@@ -89,37 +89,37 @@ export class ThemeImpl implements _ThemeHooks {
         return this.withPart(part);
     }
 
-    _getChartTheme(mode: string): _ThemeChartThemeResolution {
+    /** The chart themes for a grid whose ancestors set `ancestorModes`, nearest first. */
+    _getChartTheme(ancestorModes: readonly string[]): _ThemeChartThemeResolution {
         const { parts } = this;
         const explicit = mergeChartThemes(parts.filter((part) => part.explicitChartTheme));
         const scheme = mergeChartThemes(deduplicatePartsByFeature(parts).filter((part) => !part.explicitChartTheme));
-        const explicitForMode = explicit[mode];
+        const explicitMode = this.getApplicableMode(ancestorModes, explicit);
         return {
-            explicit: explicitForMode ?? explicit[defaultModeName],
-            // With no active mode the lookup hits the mode-less value itself
-            explicitAllModes: explicitForMode === undefined || mode === defaultModeName,
-            scheme: scheme[mode] ?? scheme[defaultModeName],
+            explicit: explicit[explicitMode] ?? explicit[defaultModeName],
+            explicitAllModes: explicitMode === defaultModeName,
+            scheme: scheme[this.getApplicableMode(ancestorModes, scheme)] ?? scheme[defaultModeName],
         };
     }
 
     /**
-     * The theme mode whose CSS applies when every mode in `ancestorModes` (nearest first) is set on the grid's
-     * ancestors: the mode CSS rules are equally specific, so the last one generated wins.
+     * Of the ancestor modes that `values` has an entry for, the one whose entry applies: the one generated last in
+     * the theme CSS, as its equally specific mode rules let the last one win, or else the nearest.
      */
-    _getEffectiveMode(ancestorModes: readonly string[]): string {
+    private getApplicableMode(ancestorModes: readonly string[], values: Record<string, unknown>): string {
         const cssModes = Object.keys(this._getModeParams());
-        let effectiveMode = ancestorModes[0] ?? defaultModeName;
-        let effectiveIndex = -1;
+        let applicableMode = defaultModeName;
+        let applicableIndex = -2;
         for (let i = 0, len = ancestorModes.length; i < len; ++i) {
             const mode = ancestorModes[i];
             const index = cssModes.indexOf(mode);
-            if (index <= effectiveIndex) {
+            if (!Object.prototype.hasOwnProperty.call(values, mode) || index <= applicableIndex) {
                 continue;
             }
-            effectiveMode = mode;
-            effectiveIndex = index;
+            applicableMode = mode;
+            applicableIndex = index;
         }
-        return effectiveMode;
+        return applicableMode;
     }
 
     _startUse({ environment, styleContainer, cssLayer, nonce, loadThemeGoogleFonts }: _ThemeUseContext): void {

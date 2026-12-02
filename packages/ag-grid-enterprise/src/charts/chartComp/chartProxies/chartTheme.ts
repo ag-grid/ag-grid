@@ -336,6 +336,11 @@ export function getGridThemeChartTheme(beans: BeanCollection): GridThemeChartThe
     return explicitAllModes && typeof scheme === 'string' && isDarkThemeName(scheme) ? toDarkTheme(explicit) : explicit;
 }
 
+/** The base theme of the grid theme's chart theme for its active modes, which tells its light and dark variants apart. */
+export function getGridThemeChartThemeBase(beans: BeanCollection): string | undefined {
+    return getInnermostThemeName(getGridThemeChartTheme(beans));
+}
+
 /** The chart themes the user can pick from, the first being the default. */
 export function getAvailableChartThemes(beans: BeanCollection): string[] {
     const chartThemes = beans.gos.get('chartThemes');

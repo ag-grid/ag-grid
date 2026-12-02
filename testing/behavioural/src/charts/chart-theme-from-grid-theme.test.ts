@@ -137,6 +137,26 @@ describe('integrated charts default theme from the grid theme', () => {
         expect(themeName(await createChart({ theme: themeQuartz }))).toBe('ag-default-dark');
     });
 
+    test('a theme mode that sets no chart theme does not mask the colour scheme mode of another ancestor', async () => {
+        document.documentElement.setAttribute('data-ag-theme-mode', 'dark-blue');
+        document.body.setAttribute('data-ag-theme-mode', 'brand');
+        const theme = themeQuartz.withParams({ accentColor: 'red' }, 'brand');
+        expect(themeName(await createChart({ theme }))).toBe('ag-default-dark');
+    });
+
+    test('an open chart on an accessible chart theme object follows a switch to dark mode', async () => {
+        const theme = themeQuartz.withChartTheme({
+            baseTheme: 'ag-accessible',
+            palette: { fills: ['red'], strokes: ['blue'] },
+        });
+        const api = await createChart({ theme });
+        expect(renderedBaseTheme(api)).toBe('ag-accessible');
+
+        document.documentElement.setAttribute('data-ag-theme-mode', 'dark-blue');
+        await waitFor(() => expect(renderedBaseTheme(api)).toBe('ag-accessible-dark'));
+        expect(renderedFills(api)).toEqual(['red']);
+    });
+
     test('an open chart in a shadow root follows its ag-theme-mode ancestor', async () => {
         const host = document.createElement('div');
         document.body.appendChild(host);
