@@ -6,7 +6,7 @@ import type {
     StoreRefreshAfterParams,
     StringComparatorsChangedEvent,
 } from 'ag-grid-community';
-import { BeanStub, _getSortModel, _isServerSideRowModel } from 'ag-grid-community';
+import { BeanStub, _getSortModel, _isServerSideRowModel, _isUserSortComparator } from 'ag-grid-community';
 
 import type { ServerSideRowModel } from '../serverSideRowModel';
 import type { ListenerUtils } from './listenerUtils';
@@ -40,7 +40,7 @@ export class SortListener extends BeanStub implements NamedBean {
      * Client-side sorting re-sorts the loaded rows, as the sort model, and so `sortChanged`, stays the same.
      * Only when a sorted column's string comparator changed, from its own `accentedSort` or `caseInsensitiveSort` or the grid option it falls
      * back to, and the sort uses it. Also when a sorted column's `sortMissingValues` changed, or that of the column it shares a
-     * `field` with, as an auto group column takes it from its primary column.
+     * `field` with, as an auto group column takes it from its primary column, unless a user comparator orders the column.
      */
     private onStringComparatorsChanged({
         gridOption,
@@ -53,7 +53,10 @@ export class SortListener extends BeanStub implements NamedBean {
         const sortOptions = this.sortSvc.getSortOptions();
         const sortedColAffected =
             (missingValuesColumns.length > 0 &&
-                sortOptions.some(({ column }) => {
+                sortOptions.some(({ column, colComparator }) => {
+                    if (_isUserSortComparator(colComparator)) {
+                        return false; // a user comparator orders every row, so the setting has no effect
+                    }
                     const field = column.getColDef().field;
                     return missingValuesColumns.some(
                         (col) => col === column || (field && col.getColDef().field === field)

@@ -377,7 +377,7 @@ export type { IShowValuesAsService, ShowValuesAsMenuOverrides } from './interfac
 export type { ISideBar, ISideBarService } from './interfaces/iSideBar';
 export type { SortOption } from './interfaces/iSortOption';
 export { _getColumnStringComparator } from './sort/accentedSort';
-export { _resolveSortComparator, _resolveSortOptions } from './sort/sortOptionUtils';
+export { _isUserSortComparator, _resolveSortComparator, _resolveSortOptions } from './sort/sortOptionUtils';
 export type { IAutoCompleteComponentParams } from './interfaces/iAutoComplete';
 export type { IToolbarComp, IToolbarService } from './interfaces/iToolbar';
 export type { IStickyRowFeature, IStickyRowService } from './interfaces/iStickyRows';
