@@ -282,18 +282,26 @@ if (closed.length > 0) {
         (c) =>
             `• <${c.url}|#${c.number}> ${field(c.title)}${c.severity ? ` (${c.severity})` : ''} - ${c.reason === 'deleted' ? 'file deleted' : 'fixed'}`
     );
-    try {
-        await post(`:white_check_mark: Closed ${plural(closed.length, 'issue')}`, threadTs, [
-            section(
-                `:white_check_mark: *Closed ${plural(closed.length, 'issue')}*\n${lines.join('\n')}`.slice(
-                    0,
-                    MAX_FIELD_LENGTH
-                )
-            ),
-        ]);
-    } catch (error) {
-        unsent++;
-        console.log(`::error::Could not post the closed issues to Slack: ${error.message}`);
+    // As many messages as it takes to stay under Slack's section limit, so no closure is cut off
+    const chunks = [];
+    for (const line of lines) {
+        const last = chunks.at(-1);
+        if (last && last.join('\n').length + line.length + 1 <= MAX_FIELD_LENGTH - 60) {
+            last.push(line);
+        } else {
+            chunks.push([line]);
+        }
+    }
+    for (const [i, chunk] of chunks.entries()) {
+        const heading = `:white_check_mark: *Closed ${plural(closed.length, 'issue')}*${chunks.length > 1 ? ` (${i + 1} of ${chunks.length})` : ''}`;
+        try {
+            await post(`:white_check_mark: Closed ${plural(closed.length, 'issue')}`, threadTs, [
+                section(`${heading}\n${chunk.join('\n')}`),
+            ]);
+        } catch (error) {
+            unsent++;
+            console.log(`::error::Could not post the closed issues to Slack: ${error.message}`);
+        }
     }
 }
 

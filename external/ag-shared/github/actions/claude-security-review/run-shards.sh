@@ -103,7 +103,7 @@ fi
 
 CONTEXT=$(jq -r '.context // ""' "$SHARDS_FILE")
 
-FILES_READ_JQ="$(dirname "$0")/files-read.jq"
+FILES_COVERED_JQ="$(dirname "$0")/files-covered.jq"
 # The repository root as Claude may write it in absolute paths, with and without symlinks resolved
 REPO_ROOTS=$(jq -cn --arg a "$PWD/" --arg b "$(pwd -P)/" '[$a, $b] | unique')
 
@@ -199,7 +199,7 @@ known_issues_section() {
 # Runs one review. Runs in the background, so it reports only through its status file.
 review_part() {
     local name=$1 review focus files_json file_count prompt_file output_file result_file stream_file log_file remaining shard_minutes start exit_code duration api_status subtype
-    local attempt=0 delay files_read missing_verdicts
+    local attempt=0 delay files_read missing_verdicts line_counts
 
     review=$(jq -c --arg name "$name" '.reviews[] | select(.name == $name)' "$PLAN")
     focus=$(jq -r '.focus' <<< "$review")
@@ -332,9 +332,10 @@ review_part() {
     else
         jq '.structured_output' "$result_file" > "$output_file"
         # Counts and cost are numbers, safe to print, and show how much of its scope the review read
-        # Distinct planned files read successfully (files-read.jq): a failed or denied read doesn't count,
-        # and a file read by both its relative and absolute path counts once
-        files_read=$(jq -s --argjson scope "$files_json" --argjson roots "$REPO_ROOTS" -f "$FILES_READ_JQ" "$stream_file" 2> /dev/null | jq 'length' 2> /dev/null || echo 0)
+        # Planned files read in full (files-covered.jq): the returned line numbers must cover every line,
+        # so a failed read, or only the first page of a long file, doesn't count
+        line_counts=$(jq -r '.[]' <<< "$files_json" | while IFS= read -r f; do printf '%s\t%s\n' "$f" "$(awk 'END { print NR }' "$f" 2> /dev/null || echo 0)"; done | jq -Rn '[inputs | split("\t") | {key: .[0], value: (.[1] | tonumber)}] | from_entries')
+        files_read=$(jq -s --argjson scope "$files_json" --argjson roots "$REPO_ROOTS" --argjson lines "$line_counts" -f "$FILES_COVERED_JQ" "$stream_file" 2> /dev/null | jq 'length' 2> /dev/null || echo 0)
         echo "Review [$name] completed in ${duration}m: read ${files_read} of ${file_count} files, $(jq -r '"\(.num_turns // "?") turns, $\(.total_cost_usd // 0 | . * 100 | round / 100)"' "$result_file")"
         # A review that skipped files must not count as complete: the run would become the base of
         # the next changed-files review, and the unread files would not be reviewed again until they change
@@ -342,7 +343,7 @@ review_part() {
         missing_verdicts=$(jq --argjson expected "$(open_issue_numbers "$files_json")" '[.known_issues[]?.issue] as $got | $expected - $got | length' "$output_file")
         if [ "$files_read" -lt "$file_count" ]
         then
-            echo "::error::Review [$name] read only ${files_read} of ${file_count} files - treating it as incomplete"
+            echo "::error::Review [$name] read only ${files_read} of ${file_count} files in full - treating it as incomplete"
             record_status "$name" incomplete "$files_json"
         elif [ "$missing_verdicts" -gt 0 ]
         then

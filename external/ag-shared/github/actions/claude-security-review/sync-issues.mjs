@@ -73,7 +73,9 @@ const toRepoPath = (file) => {
     return normaliseFile(root ? path.slice(root.length) : path);
 };
 // A repository path: no Markdown, HTML or backticks, and no way out of the checkout
-const isSafePath = (file) => /^[A-Za-z0-9_@+./-]+$/.test(file) && !file.split('/').includes('..');
+// Brackets and parentheses are allowed for route files such as `src/pages/[framework]/[page].astro`;
+// where a path goes into Markdown it is escaped for that context
+const isSafePath = (file) => /^[A-Za-z0-9_@+.,=~()[\]/-]+$/.test(file) && !file.split('/').includes('..');
 
 const plan = readJson('plan.json', { reviews: [] });
 const statuses = existsSync(join(OUT_DIR, 'status.jsonl'))
@@ -143,10 +145,10 @@ await attempt('create the labels', () => ensureLabels([...new Set(plan.reviews.m
 
 function issueBody(f) {
     const file = normaliseFile(f.file);
-    const fileUrl = `https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_SHA}/${encodeURI(file)}#L${f.line}`;
+    const fileUrl = `https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_SHA}/${file.split('/').map(encodeURIComponent).join('/')}#L${f.line}`;
     return [
         `**Severity:** ${f.severity} · **Confidence:** ${f.confidence} · **Category:** ${f.category}`,
-        `**Location:** [${file}:${f.line}](${fileUrl}) in \`${String(f.symbol ?? '').replace(/[`\r\n]/g, '')}\``,
+        `**Location:** [${safe(file)}:${f.line}](${fileUrl}) in \`${String(f.symbol ?? '').replace(/[`\r\n]/g, '')}\``,
         `**Found by:** [security review run](${RUN_URL}) at ${commitLink}, shard \`${f.shard}\``,
         '',
         '### What',
@@ -276,6 +278,18 @@ for (const name of completed) {
     const result = readJson(`${name}.json`, { known_issues: [] });
     for (const verdict of result.known_issues ?? []) {
         const issue = issueByNumber.get(verdict.issue);
+        // A confirmed open issue counts towards "found again and still open", once
+        if (
+            verdict.verdict === 'still_present' &&
+            issue?.state === 'open' &&
+            !issue.wontDo &&
+            files.has(issue.file) &&
+            !seen.has(issue.fingerprint)
+        ) {
+            seen.add(issue.fingerprint);
+            changes.stillOpen++;
+            continue;
+        }
         if (
             verdict.verdict !== 'fixed' ||
             !issue ||
