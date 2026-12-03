@@ -77,6 +77,12 @@ class PanelBetweenInputsFilter extends StaticPanelFilter {
     }
 }
 
+class PanelOnlyFilter extends StaticPanelFilter {
+    protected override createChildren(): HTMLElement[] {
+        return [createStaticPanel()];
+    }
+}
+
 class PanelBeforeInputFilter extends StaticPanelFilter {
     protected override createChildren(): HTMLElement[] {
         return [createStaticPanel(), createInput('test-filter-input')];
@@ -279,6 +285,26 @@ describe('Filter menu focus trap', () => {
         // nothing tabbable after the panel: native Tab would escape the menu, so the trap must wrap
         await user.tab();
         expect(input).toHaveFocus();
+    });
+
+    test('Tab and Shift+Tab keep focus in place when the menu has nothing tabbable', async () => {
+        const api = await gridsManager.createGridAndWait('nothingTabbableFilter', {
+            columnDefs: [{ field: 'a', filter: PanelOnlyFilter }],
+            rowData: [{ a: 1 }],
+        });
+        api.showColumnFilter('a');
+        const panel = await waitFor(() => {
+            const panel = document.querySelector<HTMLElement>('.ag-filter-menu .test-static-panel');
+            expect(panel).not.toBeNull();
+            return panel!;
+        });
+        const user = userEvent.setup();
+        panel.focus();
+
+        await user.tab();
+        expect(panel).toHaveFocus();
+        await user.tab({ shift: true });
+        expect(panel).toHaveFocus();
     });
 
     test('the tab flow moves around a tabindex="-1" element between tabbable elements', async () => {

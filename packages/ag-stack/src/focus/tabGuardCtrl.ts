@@ -249,7 +249,12 @@ export class AgTabGuardCtrl<
         if (index >= 0) {
             nextIndex = (index + (backwards ? -1 : 1) + elements.length) % elements.length;
         }
-        elements[nextIndex]?.focus({ preventScroll: true });
+        if (elements.length) {
+            elements[nextIndex].focus({ preventScroll: true });
+        } else if (previous && root.contains(previous)) {
+            // Nothing to cycle to (e.g. a read-only filter): keep focus where it was rather than on a hidden guard.
+            previous.focus({ preventScroll: true });
+        }
     }
 
     private findNextElementOutsideAndFocus(up: boolean, excludeElements?: HTMLElement[]): boolean {
