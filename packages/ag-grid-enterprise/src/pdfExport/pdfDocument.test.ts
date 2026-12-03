@@ -89,6 +89,8 @@ describe('createPdfDocument', () => {
             });
             const cellX = direction === 'rtl' ? 180 : 20;
             const extensionX = direction === 'rtl' ? 20 : 120;
+            const innerX = direction === 'rtl' ? 180 : 120;
+            const outerX = direction === 'rtl' ? 20 : 280;
             const streams = [...pdf.matchAll(/stream\n([\s\S]*?)\nendstream/g)].map((match) => match[1]);
             expect(streams).toHaveLength(3);
             for (const stream of streams) {
@@ -102,6 +104,9 @@ describe('createPdfDocument', () => {
                 expect(secondExtension).toBeGreaterThan(firstExtension);
                 expect(bodyExtension).toBeGreaterThan(secondExtension);
                 expect(border).toBeGreaterThan(bodyExtension);
+                for (const bottom of [90, 60, 20]) {
+                    expect(stream).toContain(`${outerX} ${bottom} l ${innerX} ${bottom} l S`);
+                }
             }
         }
     );
@@ -130,6 +135,8 @@ describe('createPdfDocument', () => {
         const cellX = direction === 'rtl' ? 190 : 10;
         const extensionX = direction === 'rtl' ? 10 : 110;
         const extensionRight = extensionX + 180;
+        const innerX = direction === 'rtl' ? extensionRight : extensionX;
+        const outerX = direction === 'rtl' ? extensionX : extensionRight;
 
         expect(parseRectangles(pdf).map(({ x, width }) => ({ x, width }))).toEqual(
             rows.map(() => ({ x: cellX, width: 100 }))
@@ -140,8 +147,11 @@ describe('createPdfDocument', () => {
         expect(pdf).toContain(`0.000 1.000 0.000 rg\n${extensionX} 110 180 20 re f`);
         expect(pdf).toContain(`1.000 1.000 1.000 rg\n${extensionX} 90 180 20 re f`);
         expect(pdf).toContain(
-            `2 w\n0.000 0.000 1.000 RG\n${extensionX} 130 m ${extensionRight} 130 l\n${extensionX} 110 m ${extensionRight} 110 l S`
+            `2 w\n0.000 0.000 1.000 RG\n${innerX} 130 m ${outerX} 130 l\n${outerX} 110 l ${innerX} 110 l S`
         );
+        for (const bottom of [170, 150, 130, 110, 90]) {
+            expect(pdf).toContain(`${outerX} ${bottom} l ${innerX} ${bottom} l S`);
+        }
         expect(pdf).not.toContain(`1.000 0.000 0.000 rg\n${extensionX} `);
     });
 
