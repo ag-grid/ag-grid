@@ -170,4 +170,24 @@ describe('column tool panel test IDs with virtualization', () => {
             `
         );
     });
+
+    it('keeps checkbox test IDs on the column name while the label shows the aggregation function', async () => {
+        const api = gridMgr.createGrid('myGrid', {
+            columnDefs: [
+                { field: 'country', rowGroup: true },
+                { field: 'gold', aggFunc: 'sum' },
+            ],
+            rowData: [{ country: 'USA', gold: 1 }],
+            sideBar: { toolPanels: ['columns'], defaultToolPanel: 'columns' },
+        });
+        await waitFor(() => forceVirtualListRender(api));
+
+        await waitFor(() => {
+            expect(getVisibleItemLabels(api)).toEqual(['Country Column', 'sum(Gold) Column']);
+            expect(getVisibleCheckboxTestIds(api)).toEqual([
+                agTestIdFor.columnSelectListItemCheckbox('Country Column'),
+                agTestIdFor.columnSelectListItemCheckbox('Gold Column'),
+            ]);
+        });
+    });
 });

@@ -41,7 +41,14 @@ export class ColumnModelItem implements IEventEmitter<ColumnModelItemEvent> {
     // OPTIMIZATION: resolved on read so a name change is picked up without rebuilding the tree, but
     // memoised against its only two inputs so a user `headerValueGetter` runs once per change rather
     // than once per read - search filtering and row recycling both read this for every item.
+    // The aggregation decoration (e.g. `sum(Gold)`) is applied per read: the memo key does not track its inputs.
     public get displayName(): string | null {
+        const name = this.nameWithoutAggFunc;
+        const aggColNameSvc = this.beans.aggColNameSvc;
+        return aggColNameSvc && !this.group ? aggColNameSvc.getHeaderName(this.column, name) : name;
+    }
+
+    public get nameWithoutAggFunc(): string | null {
         const { beans, group, columnGroup, column } = this;
         const { colNames, colModel } = beans;
         const version = colModel.colDefsVersion;
