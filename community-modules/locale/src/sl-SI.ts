@@ -947,6 +947,8 @@ export const AG_GRID_LOCALE_SL_SI = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: 'Polje za izbiro logičnega operatorja graditelja naprednega filtra',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'Spremeni velikost plošče ${panelName}',
+    ariaValueToolPanelWidth: '${width} slikovnih pik',
     ariaColumnPanelList: 'Seznam stolpcev',
     ariaFilterPanelList: 'Seznam filtrov',
     ariaColumnPanelListCount: 'Seznam stolpcev, število stolpcev: ${count}',

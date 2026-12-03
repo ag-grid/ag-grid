@@ -947,6 +947,8 @@ export const AG_GRID_LOCALE_ET_EE = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: 'Täpsema filtri koostaja ühendusoperaatori valikuväli',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'Muuda paneeli ${panelName} suurust',
+    ariaValueToolPanelWidth: '${width} pikslit',
     ariaColumnPanelList: 'Veergude loend',
     ariaFilterPanelList: 'Filtrite loend',
     ariaColumnPanelListCount: 'Veergude loend, veerge: ${count}',

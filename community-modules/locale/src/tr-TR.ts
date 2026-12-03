@@ -927,6 +927,8 @@ export const AG_GRID_LOCALE_TR_TR = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: 'Gelişmiş Filtre Oluşturucu Birleştirme Operatörü Seçim Alanı',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: '${panelName} panelini yeniden boyutlandır',
+    ariaValueToolPanelWidth: '${width} piksel',
     ariaColumnPanelList: 'Kolon Listesi',
     ariaFilterPanelList: 'Filtre Listesi',
     ariaColumnPanelListCount: 'Kolon Listesi ${count} Sütun',

@@ -923,6 +923,8 @@ export const AG_GRID_LOCALE_UR_PK = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: 'اعلی فلٹر بلڈر جوائن آپریٹر منتخب فیلڈ',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: '${panelName} پینل کا سائز تبدیل کریں',
+    ariaValueToolPanelWidth: '${width} پکسلز',
     ariaColumnPanelList: 'کالم کی فہرست',
     ariaFilterPanelList: 'فلٹر کی فہرست',
     ariaColumnPanelListCount: 'کالم کی فہرست ${count} کالمز',

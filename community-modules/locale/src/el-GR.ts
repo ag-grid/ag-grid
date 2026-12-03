@@ -928,6 +928,8 @@ export const AG_GRID_LOCALE_EL_GR = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: 'Επιλογή Τελεστή Σύνδεσης Δημιουργού Προχωρημένου Φίλτρου',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'Αλλαγή μεγέθους του πίνακα ${panelName}',
+    ariaValueToolPanelWidth: '${width} εικονοστοιχεία',
     ariaColumnPanelList: 'Λίστα Στηλών',
     ariaFilterPanelList: 'Λίστα Φίλτρων',
     ariaColumnPanelListCount: 'Λίστα Στηλών ${count} Στήλες',

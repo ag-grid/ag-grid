@@ -924,6 +924,8 @@ export const AG_GRID_LOCALE_NB_NO = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: 'Byggeverktøy for avansert filter sammenføyingsoperator velger felt',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'Endre størrelsen på panelet ${panelName}',
+    ariaValueToolPanelWidth: '${width} piksler',
     ariaColumnPanelList: 'Kolonneliste',
     ariaFilterPanelList: 'Filterliste',
     ariaColumnPanelListCount: 'Kolonneliste, ${count} kolonner',

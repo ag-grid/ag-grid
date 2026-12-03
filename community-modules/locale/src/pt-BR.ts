@@ -929,6 +929,8 @@ export const AG_GRID_LOCALE_PT_BR = {
         'Selecionar Campo do Operador de Junção no Construtor de Filtro Avançado',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'Redimensionar o painel ${panelName}',
+    ariaValueToolPanelWidth: '${width} pixels',
     ariaColumnPanelList: 'Lista de Colunas',
     ariaFilterPanelList: 'Lista de Filtros',
     ariaColumnPanelListCount: 'Lista de Colunas, ${count} colunas',

@@ -946,6 +946,8 @@ export const AG_GRID_LOCALE_TH_TH = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: 'ฟิลด์เลือกตัวดำเนินการเชื่อมในตัวสร้างตัวกรองขั้นสูง',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'ปรับขนาดแผง ${panelName}',
+    ariaValueToolPanelWidth: '${width} พิกเซล',
     ariaColumnPanelList: 'รายการคอลัมน์',
     ariaFilterPanelList: 'รายการตัวกรอง',
     ariaColumnPanelListCount: 'รายการคอลัมน์ ${count} คอลัมน์',

@@ -1,7 +1,7 @@
 import { fireEvent, waitFor } from '@testing-library/dom';
 import { TestGridsManager } from 'ag-test-utils';
 
-import type { GridSizeChangedEvent, ToolPanelDef } from 'ag-grid-community';
+import type { GetLocaleTextParams, GridOptions, GridSizeChangedEvent, ToolPanelDef } from 'ag-grid-community';
 import { getGridElement } from 'ag-grid-community';
 import { AllEnterpriseModule } from 'ag-grid-enterprise';
 
@@ -22,7 +22,7 @@ describe('tool panel splitter accessibility', () => {
 
     afterEach(() => gridsManager.reset());
 
-    async function createGrid() {
+    async function createGrid(localisation: Pick<GridOptions, 'localeText' | 'getLocaleText'> = {}) {
         const definition: ToolPanelDef = {
             id: 'custom',
             labelKey: 'customPanel',
@@ -35,6 +35,7 @@ describe('tool panel splitter accessibility', () => {
             columnDefs: [{ field: 'name' }],
             rowData: [{ name: 'Alice' }],
             localeText: { customPanel: 'Painel personalizado', renamedPanel: 'Painel atualizado' },
+            ...localisation,
             sideBar: { toolPanels: [definition], defaultToolPanel: 'custom' },
         });
         const grid = getGridElement(api)!;
@@ -69,12 +70,33 @@ describe('tool panel splitter accessibility', () => {
 
         expect(splitter.getAttribute('role')).toBe('separator');
         expect(splitter.getAttribute('aria-orientation')).toBe('vertical');
-        expect(splitter.getAttribute('aria-label')).toBe('Painel personalizado');
+        expect(splitter.getAttribute('aria-label')).toBe('Resize Painel personalizado panel');
         expect(splitter.getAttribute('aria-controls')).toBe(panel.id);
         expect(splitter.tabIndex).toBe(0);
         await waitFor(() => expect(splitter.getAttribute('aria-valuenow')).toBe('250'));
+        expect(splitter.getAttribute('aria-valuetext')).toBe('250 pixels');
         expect(splitter.getAttribute('aria-valuemin')).toBe('100');
         expect(splitter.getAttribute('aria-valuemax')).toBe('766');
+    });
+
+    test.each(['localeText', 'getLocaleText'])('localises the resize name and width through %s', async (source) => {
+        const translations: Record<string, string> = {
+            customPanel: 'Colonnes',
+            ariaLabelToolPanelResize: 'Panneau ${panelName} : redimensionner',
+            ariaValueToolPanelWidth: '${width} pixels de largeur',
+        };
+        const localisation =
+            source === 'localeText'
+                ? { localeText: translations }
+                : { getLocaleText: ({ key, defaultValue }: GetLocaleTextParams) => translations[key] ?? defaultValue };
+        const { splitter } = await createGrid(localisation);
+
+        await waitFor(() => expect(splitter.getAttribute('aria-valuetext')).toBe('250 pixels de largeur'));
+        expect(splitter.getAttribute('aria-label')).toBe('Panneau Colonnes : redimensionner');
+        splitter.focus();
+        fireEvent.keyDown(splitter, { key: 'ArrowLeft' });
+        expect(splitter.getAttribute('aria-valuenow')).toBe('260');
+        expect(splitter.getAttribute('aria-valuetext')).toBe('260 pixels de largeur');
     });
 
     test('returns the panel to its preferred width when grid space returns', async () => {
@@ -119,14 +141,16 @@ describe('tool panel splitter accessibility', () => {
         });
 
         expect(api.getToolPanelInstance('custom')).toBe(instance);
-        await waitFor(() => expect(splitter.getAttribute('aria-label')).toBe('Painel atualizado'));
+        await waitFor(() => expect(splitter.getAttribute('aria-label')).toBe('Resize Painel atualizado panel'));
         expect(splitter.getAttribute('aria-valuemin')).toBe('240');
         expect(splitter.getAttribute('aria-valuemax')).toBe('255');
         splitter.focus();
         fireEvent.keyDown(splitter, { key: 'ArrowLeft' });
         expect(splitter.getAttribute('aria-valuenow')).toBe('255');
+        expect(splitter.getAttribute('aria-valuetext')).toBe('255 pixels');
         fireEvent.keyDown(splitter, { key: 'ArrowRight' });
         fireEvent.keyDown(splitter, { key: 'ArrowRight' });
         expect(splitter.getAttribute('aria-valuenow')).toBe('240');
+        expect(splitter.getAttribute('aria-valuetext')).toBe('240 pixels');
     });
 });

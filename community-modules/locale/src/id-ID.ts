@@ -949,6 +949,8 @@ export const AG_GRID_LOCALE_ID_ID = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: 'Bidang Pilih Operator Penggabung Pembuat Filter Lanjutan',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'Ubah ukuran panel ${panelName}',
+    ariaValueToolPanelWidth: '${width} piksel',
     ariaColumnPanelList: 'Daftar Kolom',
     ariaFilterPanelList: 'Daftar Filter',
     ariaColumnPanelListCount: 'Daftar Kolom ${count} Kolom',

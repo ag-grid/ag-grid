@@ -951,6 +951,8 @@ export const AG_GRID_LOCALE_MS_MY = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: 'Medan Pilihan Operator Gabungan Pembina Penapis Lanjutan',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'Ubah saiz panel ${panelName}',
+    ariaValueToolPanelWidth: '${width} piksel',
     ariaColumnPanelList: 'Senarai Lajur',
     ariaFilterPanelList: 'Senarai Penapis',
     ariaColumnPanelListCount: 'Senarai Lajur ${count} Lajur',
