@@ -90,7 +90,11 @@ export function findTooltipPosition(
     };
 }
 
-/** Keeps a tooltip beside its source where it fits, so it does not cover the source's neighbours. */
+/**
+ * @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time.
+ *
+ * Keeps a tooltip beside its source where it fits, so it does not cover the source's neighbours.
+ */
 export interface TooltipSidePlacement {
     /** The widest the tooltip may grow. */
     maxWidth: number;
