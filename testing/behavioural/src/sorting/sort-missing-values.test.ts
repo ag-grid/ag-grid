@@ -1,9 +1,16 @@
-import { GridRows, TestGridsManager, waitForEvent } from 'ag-test-utils';
+import { GridRows, TestGridsManager, asyncSetTimeout, waitForEvent } from 'ag-test-utils';
 import { waitForNoLoadingRows } from 'ag-test-utils/ssrm-test-utils';
 
 import type { ColDef, GridApi, GridOptions, IServerSideGetRowsParams, SortMissingValues } from 'ag-grid-community';
 import { ClientSideRowModelModule, CsvExportModule } from 'ag-grid-community';
-import { FormulaModule, RowGroupingModule, ServerSideRowModelModule, TreeDataModule } from 'ag-grid-enterprise';
+import {
+    FormulaModule,
+    RowGroupingModule,
+    ServerSideRowModelModule,
+    SetFilterModule,
+    TreeDataModule,
+} from 'ag-grid-enterprise';
+import type { SetFilter } from 'ag-grid-enterprise';
 
 describe('Sorting missing values and NaN', () => {
     const gridMgr = new TestGridsManager({
@@ -452,6 +459,27 @@ describe('Sorting missing values and NaN', () => {
             api.applyColumnState({ state: [{ colId: 'value', sort: 'asc', sortType: 'absolute' }] });
             expect(displayedLabels(api)).toEqual(['2', '-3', 'NaN']);
         });
+    });
+});
+
+describe('Sorting NaN in the Set Filter list', () => {
+    const gridMgr = new TestGridsManager({ modules: [ClientSideRowModelModule, SetFilterModule] });
+
+    afterEach(() => {
+        gridMgr.reset();
+    });
+
+    test('NaN is listed after the numbers of a number column', async () => {
+        const api = gridMgr.createGrid('set-filter-nan', {
+            columnDefs: [{ field: 'value', filter: 'agSetColumnFilter' }],
+            rowData: [3, NaN, 1, 2].map((value) => ({ value })),
+        });
+
+        const setFilter = await api.getColumnFilterInstance<SetFilter>('value');
+        api.showColumnFilter('value');
+        await asyncSetTimeout(0);
+
+        expect((setFilter as any).displayValueModel.getDisplayedKeys()).toEqual(['1', '2', '3', 'NaN']);
     });
 });
 

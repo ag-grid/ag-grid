@@ -82,22 +82,9 @@ export class RowNodeSorter extends BeanStub implements NamedBean {
                 }
             }
 
-            let result: number;
-            if (comparator) {
-                result = comparator(valueA, valueB, nodeA, nodeB, descending);
-            } else {
-                if (sortOption.formulaErrors) {
-                    valueA = this.formulaErrorToNaN(column, nodeA, valueA);
-                    valueB = this.formulaErrorToNaN(column, nodeB, valueB);
-                }
-                result = sortOption.absolute
-                    ? _defaultComparator(
-                          absoluteValueTransformer(valueA),
-                          absoluteValueTransformer(valueB),
-                          sortOption.stringComparator
-                      )
-                    : _defaultComparator(valueA, valueB, sortOption.stringComparator);
-            }
+            const result = comparator
+                ? comparator(valueA, valueB, nodeA, nodeB, descending)
+                : this.compareWithDefault(sortOption, nodeA, nodeB, valueA, valueB);
 
             // user comparators can return NaN for unhandled undefined values; NaN is falsy → treated as equal.
             if (result) {
@@ -106,6 +93,30 @@ export class RowNodeSorter extends BeanStub implements NamedBean {
         }
 
         return 0;
+    }
+
+    /** Compares the values with the grid's default comparator, for the option's sort type and string comparator. */
+    private compareWithDefault(
+        sortOption: SortOption,
+        nodeA: RowNode,
+        nodeB: RowNode,
+        valueA: any,
+        valueB: any
+    ): number {
+        const { formulaErrors, absolute, stringComparator } = sortOption;
+        if (formulaErrors) {
+            const column = sortOption.column as AgColumn;
+            valueA = this.formulaErrorToNaN(column, nodeA, valueA);
+            valueB = this.formulaErrorToNaN(column, nodeB, valueB);
+        }
+        if (absolute) {
+            return _defaultComparator(
+                absoluteValueTransformer(valueA),
+                absoluteValueTransformer(valueB),
+                stringComparator
+            );
+        }
+        return _defaultComparator(valueA, valueB, stringComparator);
     }
 
     /** Formula error values (e.g. `#REF!`) sort like `NaN`: equal to each other, after all other values ascending. */

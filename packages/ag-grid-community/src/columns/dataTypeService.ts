@@ -690,7 +690,7 @@ export class DataTypeService extends BeanStub implements NamedBean {
             const errorA = isError(column, a, nodeA);
             const errorB = isError(column, b, nodeB);
             if (errorA || errorB) {
-                return errorA === errorB ? 0 : errorA ? 1 : -1;
+                return Number(errorA) - Number(errorB);
             }
             const valA = a == null ? '' : formatValue({ column, node: null, value: a });
             const valB = b == null ? '' : formatValue({ column, node: null, value: b });
