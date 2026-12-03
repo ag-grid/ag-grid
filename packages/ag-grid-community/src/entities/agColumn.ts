@@ -736,12 +736,12 @@ export class AgColumn<TValue = any>
         return this.colDef.sortable ?? true;
     }
 
-    /** @deprecated v32 use col.getSort() === 'asc */
+    /** @deprecated v32 use col.getSort() === 'asc' */
     public isSortAscending(): boolean {
         return this.getSort() === 'asc';
     }
 
-    /** @deprecated v32 use col.getSort() === 'desc */
+    /** @deprecated v32 use col.getSort() === 'desc' */
     public isSortDescending(): boolean {
         return this.getSort() === 'desc';
     }
