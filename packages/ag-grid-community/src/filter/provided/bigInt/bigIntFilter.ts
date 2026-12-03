@@ -78,9 +78,9 @@ export class BigIntFilter extends TextInputSimpleFilter<
             }
         }
 
-        target.setCustomValidity(validityMessage);
+        this.setInputValidity(target, validityMessage);
         if (!otherInvalid) {
-            other.setCustomValidity('');
+            this.setInputValidity(other, '');
         }
         if (validityMessage.length > 0) {
             this.beans.ariaAnnounce.announceValue(validityMessage, 'filterValidation');

@@ -1,9 +1,11 @@
+import { waitFor } from '@testing-library/dom';
 import {
     ColumnFilterHarness,
     FilterDom,
     GridRows,
     TestGridsManager,
     asyncSetTimeout,
+    getVisibleTooltips,
     installFilterLayoutMock,
     uninstallFilterLayoutMock,
 } from 'ag-test-utils';
@@ -142,6 +144,40 @@ describe('BigInt Range Filter', () => {
                 input [1]: "16"
                 model: null
             `);
+    });
+
+    test('range and parse errors show in a validation tooltip, not a native bubble', async () => {
+        const reportSpy = vi.spyOn(HTMLInputElement.prototype, 'reportValidity');
+        try {
+            const { api, filter } = await openRangeFilter('grid1');
+            api.setGridOption('tooltipShowDelay', 0);
+            api.setGridOption('tooltipSwitchShowDelay', 0);
+
+            await filter.setText('255', 0);
+            await filter.setText('16', 1);
+            filter.input('text', 1).focus();
+            await waitFor(() =>
+                expect(getVisibleTooltips().map((tooltip) => tooltip.textContent)).toEqual(['Must be greater than 255'])
+            );
+            expect(getVisibleTooltips()[0].classList).toContain('ag-filter-validation-tooltip');
+
+            await filter.setText('abc', 1);
+            await waitFor(() =>
+                expect(getVisibleTooltips().map((tooltip) => tooltip.textContent)).toEqual(['Invalid BigInt'])
+            );
+
+            await filter.setText('300', 1);
+            await waitFor(() => expect(getVisibleTooltips()).toHaveLength(0));
+
+            await filter.setText('16', 1);
+            await waitFor(() => expect(getVisibleTooltips()).toHaveLength(1));
+            api.hideColumnFilter();
+            await waitFor(() => expect(getVisibleTooltips()).toHaveLength(0));
+
+            expect(reportSpy).not.toHaveBeenCalled();
+        } finally {
+            reportSpy.mockRestore();
+        }
     });
 
     test('a from value equal to the to value is invalid', async () => {

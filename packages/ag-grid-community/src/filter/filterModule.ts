@@ -126,7 +126,7 @@ export const TextFilterModule: _ModuleWithoutApi = {
 export const NumberFilterModule: _ModuleWithoutApi = {
     moduleName: 'NumberFilter',
     version: VERSION,
-    dependsOn: [ColumnFilterModule],
+    dependsOn: [ColumnFilterModule, TooltipModule],
     userComponents: {
         agNumberColumnFilter: {
             classImp: NumberFilter,
@@ -147,7 +147,7 @@ export const NumberFilterModule: _ModuleWithoutApi = {
 export const BigIntFilterModule: _ModuleWithoutApi = {
     moduleName: 'BigIntFilter',
     version: VERSION,
-    dependsOn: [ColumnFilterModule],
+    dependsOn: [ColumnFilterModule, TooltipModule],
     userComponents: {
         agBigIntColumnFilter: {
             classImp: BigIntFilter,
