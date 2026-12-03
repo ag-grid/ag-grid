@@ -357,7 +357,8 @@ export const AG_GRID_ERRORS = {
     41: () =>
         "Browser did not allow `document.execCommand('copy')`. Ensure `api.copySelectedRowsToClipboard()` is invoked via a user event, i.e. button click, otherwise the browser will prevent it for security reasons." as const,
     42: () => "Browser does not support `document.execCommand('copy')` for clipboard operations" as const,
-    // 43: retired (deprecated icon name warning)
+    43: ({ iconName }: { iconName: string }) =>
+        `As of v33, icon \`${iconName}\` is deprecated. Use the icon CSS name instead.` as const,
     44: () =>
         'Data type definition hierarchies (via the `extendsDataType` property) cannot contain circular references.' as const,
     45: ({ parentCellDataType }: { parentCellDataType: string }) =>
@@ -783,7 +784,12 @@ export const AG_GRID_ERRORS = {
             usesAgGridProvider,
         }),
     261: () => 'As of v33, `column.isHovered()` is deprecated. Use `api.isColumnHovered(column)` instead.' as const,
-    // 262-264: retired (deprecated icon key warnings)
+    262: () =>
+        'As of v33, icon key `smallDown` is deprecated. Use `advancedFilterBuilderSelectOpen` for Advanced Filter Builder dropdown, `selectOpen` for Select cell editor and dropdowns (e.g. Integrated Charts menu), `richSelectOpen` for Rich Select cell editor.' as const,
+    263: () =>
+        'As of v33, icon key `smallLeft` is deprecated. Use `panelDelimiterRtl` for Row Group Panel / Pivot Panel, `subMenuOpenRtl` for sub-menus.' as const,
+    264: () =>
+        'As of v33, icon key `smallRight` is deprecated. Use `panelDelimiter` for Row Group Panel / Pivot Panel, `subMenuOpen` for sub-menus.' as const,
     265: ({ colId }: { colId: string }) =>
         `Unable to infer chart data type for column \`${colId}\` if first data entry is null. Please specify \`chartDataType\`, or a \`cellDataType\` in the column definition. For more information, see ${getValidationDocLink()}/integrated-charts-range-chart#coldefchartdatatype .` as const,
     // 266: retired (Rich Select `keyCreator` warning)
@@ -970,7 +976,8 @@ export const AG_GRID_ERRORS = {
     332: ({ replacements }: { replacements: string[] }) =>
         `Legacy theme CSS variables are set on the grid, but Theming API themes (including static CSS themes) ignore them, so they have no effect: ${(replacements ?? []).join(', ')}. Set the equivalent Theming API variable where there is one. See the migration guide: ${getValidationDocLink()}/theming-migration/` as const,
     333: ({ callback, error }: { callback: string; error: unknown }) => [`\`${callback}\` threw:`, error],
-    // 334: retired (`GridChartsModule` warning)
+    334: () =>
+        `\`GridChartsModule\` was deprecated in v33 — use \`IntegratedChartsModule\` instead.\n\n${missingChartsWithModule('IntegratedChartsModule')}` as const,
     335: ({ colId }: { colId: string }) =>
         `Column \`${colId}\` sets \`filter.handler\` or \`filter.doesFilterPass\`, which need \`enableFilterHandlers\`, so the default filter is used, as \`filter: true\` does.` as const,
     336: ({ colId, properties }: { colId: string; properties: string[] }) =>
@@ -1025,6 +1032,9 @@ export const AG_GRID_ERRORS = {
         removedFilterInstanceMethod('isFilterActive', `\`${removedFilterModelReplacement(params)} != null\``, params),
     358: (params: RemovedFilterInstanceMethodParams) =>
         removedFilterInstanceMethod('doesFilterPass', removedDoesFilterPassReplacement(params), params),
+    359: () =>
+        'The grid was destroyed before the export ran, so no file was produced. Await the export call before destroying the grid.' as const,
+    360: ({ e }: { e: unknown }) => ['Export failed', e] as const,
     // When adding a code above this line, raise `MAX_ERROR_ID` below to match.
 };
 
@@ -1040,7 +1050,7 @@ export type ErrorId = keyof ErrorMap;
  *
  * @knipIgnore Read by the docs site's error-page route
  */
-export const MAX_ERROR_ID = 358;
+export const MAX_ERROR_ID = 360;
 
 type ErrorValue<TId extends ErrorId | null> = TId extends ErrorId ? ErrorMap[TId] : never;
 export type GetErrorParams<TId extends ErrorId> =

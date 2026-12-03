@@ -80,6 +80,17 @@
         &:invalid {
             border: var(--ag-borders-input-invalid) var(--ag-input-border-color-invalid);
         }
+
+        :where(.ag-floating-filter-input) &[readonly] {
+            color: var(--ag-input-read-only-text-color);
+            background-color: var(--ag-input-read-only-background-color);
+            caret-color: transparent;
+            cursor: default;
+
+            &:not(:focus) {
+                border-color: var(--ag-input-read-only-border-color);
+            }
+        }
     }
 
     .ag-input-field-clear-button {
@@ -173,6 +184,20 @@
 
     @include ag.keyboard-focus((ag-virtual-list-item), 4px);
 
+    .ag-filter-virtual-list-item:focus-visible,
+    .ag-column-select-virtual-list-item:focus-visible {
+        box-shadow: inset var(--ag-list-item-focus-shadow);
+
+        &::after {
+            content: none;
+        }
+
+        @media (forced-colors: active) {
+            outline: 2px solid CanvasText;
+            outline-offset: -2px;
+        }
+    }
+
     .ag-select-list {
         background-color: var(--ag-background-color);
         overflow-y: auto;
@@ -188,8 +213,25 @@
         overflow: hidden;
         text-overflow: ellipsis;
 
+        &.ag-selected-item {
+            background-color: var(--ag-selected-row-background-color);
+
+            @media (forced-colors: active) {
+                background-color: SelectedItem;
+            }
+        }
+
+        &:where(:not(.ag-selected-item)):hover {
+            background-image: linear-gradient(var(--ag-row-hover-color), var(--ag-row-hover-color));
+        }
+
         &.ag-active-item {
-            background-color: var(--ag-row-hover-color);
+            box-shadow: inset var(--ag-list-item-focus-shadow);
+
+            @media (forced-colors: active) {
+                outline: 2px solid CanvasText;
+                outline-offset: -2px;
+            }
         }
     }
 
@@ -674,11 +716,23 @@
 
     .ag-rich-select-row-selected {
         background-color: var(--ag-selected-row-background-color);
+
+        @media (forced-colors: active) {
+            background-color: SelectedItem;
+        }
     }
 
-    .ag-rich-select-row:hover,
-    .ag-rich-select-row-highlighted {
+    .ag-rich-select-row:where(:not(.ag-rich-select-row-selected)):hover {
         background-image: linear-gradient(var(--ag-row-hover-color), var(--ag-row-hover-color));
+    }
+
+    .ag-rich-select-row-highlighted {
+        box-shadow: inset var(--ag-list-item-focus-shadow);
+
+        @media (forced-colors: active) {
+            outline: 2px solid CanvasText;
+            outline-offset: -2px;
+        }
     }
 
     .ag-rich-select-row-text-highlight {
@@ -1127,6 +1181,7 @@
         white-space: normal;
 
         &.ag-cell-editor-tooltip,
+        &.ag-filter-validation-tooltip,
         &.ag-cell-formula-tooltip,
         &.ag-calculated-column-expression-tooltip {
             background-color: var(--ag-tooltip-error-background-color);
@@ -1170,7 +1225,7 @@
     .ag-column-select-checkbox,
     .ag-column-select-column-drag-handle,
     .ag-column-select-column-group-drag-handle,
-    .ag-column-select-column-label {
+    .ag-column-select-column-label:not(.ag-column-indicator-name) {
         &:not(:last-child) {
             @include ag.unthemed-rtl(
                 (
@@ -1179,8 +1234,6 @@
             );
         }
     }
-
-    @include ag.keyboard-focus((ag-column-select-virtual-list-item), 1px);
 
     .ag-column-select-column-group,
     .ag-column-select-column {

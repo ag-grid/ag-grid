@@ -270,7 +270,7 @@ describe('SSRM cache config', () => {
         // pre-load model shape via GridRows — which retries internally, so no sleep
         // is needed for the grid to reach the pre-load state.
         await new GridRows(api, 'ssrm initial row count before load').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── filler id:rowIndex:0
             ├── filler id:rowIndex:1
             └── filler id:rowIndex:2

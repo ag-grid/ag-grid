@@ -15,6 +15,7 @@ export interface ISideBar {
     setDisplayed(show: boolean): void;
     setSideBarPosition(position?: 'left' | 'right'): void;
     getSideBarPosition(): 'left' | 'right';
+    isDrawnOnLeft(): boolean;
     isToolPanelShowing(): boolean;
     openToolPanel(
         key: string,
@@ -44,11 +45,11 @@ export interface ToolPanelDef {
     /** The default tooltip when `tooltipKey` is omitted or has no translation. */
     tooltipDefault?: string;
     /**
-     * The min width of the tool panel.
+     * The minimum width of the tool panel, reduced if its container has less available space.
      * @default 100
      */
     minWidth?: number;
-    /** The max width of the tool panel. */
+    /** The maximum width of the tool panel, capped by the available space in its container. */
     maxWidth?: number;
     /**
      * The initial width of the tool panel.

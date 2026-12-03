@@ -89,7 +89,7 @@ describe('colDef.aggValueGetter with the Server-Side Row Model', () => {
         expect(params.aggValue).toBeUndefined();
 
         await new GridRows(api, 'ssrm group rows').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── GROUP-leafGroup collapsed id:4 ag-Grid-AutoColumn:4 gold:8 goldAgg:8
             ├── GROUP-leafGroup collapsed id:1 ag-Grid-AutoColumn:1 gold:1 goldAgg:1
             └─ footer id:rowGroupFooter_ROOT_NODE_ID ag-Grid-AutoColumn:"Total " gold:9 goldAgg:9

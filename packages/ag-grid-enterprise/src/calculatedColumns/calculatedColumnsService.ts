@@ -5,6 +5,7 @@ import {
     _isNothingFocused,
     _isStringLargerThan,
     _requestAnimationFrame,
+    _translateTokens,
 } from 'ag-stack';
 
 import type {
@@ -22,6 +23,7 @@ import type {
     ColKey,
     ColumnEventType,
     ColumnIdAllocator,
+    ColumnIndicatorIcon,
     ColumnState,
     ColumnTreeBuild,
     ColumnTreePadder,
@@ -180,6 +182,19 @@ type PendingLiveApplyUpdate = {
 export class CalculatedColumnsService extends BeanStub implements NamedBean, ICalculatedColumnsService {
     public readonly beanName = 'calculatedColsSvc' as const;
 
+    public readonly indicatorIcon: ColumnIndicatorIcon = {
+        iconName: 'calculatedColumnsHeader',
+        cls: 'ag-calculated-column-icon',
+        tooltipLocation: 'calculatedColumnIndicator',
+        // Browser tooltips are written on refresh, and the expression names the columns it references.
+        addRefreshListeners: (bean, column, refresh) => {
+            bean.addManagedListeners(column, { colDefChanged: refresh });
+            bean.addManagedEventListeners({ newColumnsLoaded: refresh, columnHeaderNameChanged: refresh });
+        },
+        refresh: (column) => column.isCalculatedCol,
+        getTooltip: (column) => (column.isCalculatedCol ? this.getExpressionTooltip(column) : null),
+    };
+
     /** Dynamic calc cols (API/dialog added), keyed by colId. Insertion order = tree append order. */
     private readonly dynamicColumns = new Map<string, DynamicCalculatedColumn>();
     /** Added cols parked by `resetColumnState` so a later `applyColumnState` can restore them, by colId. */
@@ -327,6 +342,17 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
      *  edit. Validation state events read the built expression instead, as that is the one the grid evaluates. */
     private getResolvedAuthoredColDef(column: AgColumn): ColDef {
         return this.dynamicColumns.get(column.colId)?.resolvedAuthoredColDef ?? column.colDef;
+    }
+
+    /** The expression as the dialog shows it, with references by header name, after the dialog's field label. */
+    private getExpressionTooltip(column: AgColumn): string {
+        const beans = this.beans;
+        const mapper = createCalculatedColumnReferenceMapper(beans, beans.colModel.colDefList, column.colId);
+        const localeTextFunc = this.getLocaleTextFunc();
+        return _translateTokens(localeTextFunc, 'calculatedColumnExpressionTooltip', '${label}: ${expression}', {
+            label: localeTextFunc('calculatedColumnExpression', 'Expression'),
+            expression: mapper.toDisplayExpression(this.getResolvedAuthoredColDef(column).calculatedExpression ?? ''),
+        });
     }
 
     public isHighlightedColumn(column: AgColumn | null): boolean {

@@ -3,7 +3,7 @@ import { GridColumns, GridRows, assertSelectedRowsByIndex, clipboardUtils, waitF
 import { waitForNoLoadingRows } from 'ag-test-utils/ssrm-test-utils';
 
 import type { GridApi, IRowNode, RowSelectedEvent } from 'ag-grid-community';
-import { TextEditorModule, _createInternalFeatureFlagsModule } from 'ag-grid-community';
+import { TextEditorModule } from 'ag-grid-community';
 import { CellSelectionModule, ClipboardModule } from 'ag-grid-enterprise';
 
 import {
@@ -12,8 +12,6 @@ import {
     rowData,
     setupServerSideRowSelectionSuite,
 } from './serverSideRowSelectionHarness';
-
-const clickToggleSelection = { modules: [_createInternalFeatureFlagsModule({ clickToggleSelection: true })] };
 
 describe('Row Selection Grid Options', () => {
     describe('User Interactions', () => {
@@ -37,7 +35,7 @@ describe('Row Selection Grid Options', () => {
                     └── sport "Sport" width:200
                 `);
                 await new GridRows(api, `un-selectable row cannot be selected setup`).check(`
-                    ROOT id:<no-id>
+                    ROOT id:ROOT_NODE_ID
                     ├── LEAF 🚫 id:0 sport:"football"
                     ├── LEAF id:1 sport:"rugby"
                     ├── LEAF id:2 sport:"tennis"
@@ -59,7 +57,7 @@ describe('Row Selection Grid Options', () => {
                 actions.toggleCheckboxByIndex(0, { shiftKey: true });
                 assertSelectedRowsByIndex([], api);
                 await new GridRows(api, `un-selectable row cannot be selected final state`).check(`
-                    ROOT id:<no-id>
+                    ROOT id:ROOT_NODE_ID
                     ├── LEAF 🚫 id:0 sport:"football"
                     ├── LEAF id:1 sport:"rugby"
                     ├── LEAF id:2 sport:"tennis"
@@ -460,7 +458,7 @@ describe('Row Selection Grid Options', () => {
                     },
                 });
                 await new GridRows(api, `row-clicks are ignored by default setup`).check(`
-                    ROOT id:<no-id>
+                    ROOT id:ROOT_NODE_ID
                     ├── LEAF id:0 sport:"football"
                     ├── LEAF id:1 sport:"rugby"
                     ├── LEAF id:2 sport:"tennis"
@@ -478,7 +476,7 @@ describe('Row Selection Grid Options', () => {
                 // Both rows should still be selected
                 assertSelectedRowsByIndex([2, 3], api);
                 await new GridRows(api, `row-clicks are ignored by default final state`).check(`
-                    ROOT id:<no-id>
+                    ROOT id:ROOT_NODE_ID
                     ├── LEAF id:0 sport:"football"
                     ├── LEAF id:1 sport:"rugby"
                     ├── LEAF selected id:2 sport:"tennis"
@@ -512,7 +510,7 @@ describe('Row Selection Grid Options', () => {
                 // Both rows should still be selected
                 assertSelectedRowsByIndex([3], api);
                 await new GridRows(api, `row-click on selected row clears previous selection final state`).check(`
-                    ROOT id:<no-id>
+                    ROOT id:ROOT_NODE_ID
                     ├── LEAF id:0 sport:"football"
                     ├── LEAF id:1 sport:"rugby"
                     ├── LEAF id:2 sport:"tennis"
@@ -546,7 +544,7 @@ describe('Row Selection Grid Options', () => {
                 // Both rows should still be selected
                 assertSelectedRowsByIndex([6], api);
                 await new GridRows(api, `row-click on unselected row clears previous selection final state`).check(`
-                    ROOT id:<no-id>
+                    ROOT id:ROOT_NODE_ID
                     ├── LEAF id:0 sport:"football"
                     ├── LEAF id:1 sport:"rugby"
                     ├── LEAF id:2 sport:"tennis"
@@ -557,23 +555,20 @@ describe('Row Selection Grid Options', () => {
                 `);
             });
 
-            test('with click toggle, clicking the only selected row deselects it', async () => {
-                const [api, actions] = await createGridAndWait(
-                    {
-                        columnDefs,
-                        rowModelType: 'serverSide',
-                        serverSideDatasource: {
-                            getRows(params) {
-                                return params.success({ rowData, rowCount: rowData.length });
-                            },
-                        },
-                        rowSelection: {
-                            mode: 'multiRow',
-                            enableClickSelection: true,
+            test('clicking the only selected row deselects it', async () => {
+                const [api, actions] = await createGridAndWait({
+                    columnDefs,
+                    rowModelType: 'serverSide',
+                    serverSideDatasource: {
+                        getRows(params) {
+                            return params.success({ rowData, rowCount: rowData.length });
                         },
                     },
-                    clickToggleSelection
-                );
+                    rowSelection: {
+                        mode: 'multiRow',
+                        enableClickSelection: true,
+                    },
+                });
 
                 actions.clickRowByIndex(3);
                 assertSelectedRowsByIndex([3], api);
@@ -582,33 +577,71 @@ describe('Row Selection Grid Options', () => {
                 assertSelectedRowsByIndex([], api);
             });
 
-            test('with click toggle, clicking a selected row still reduces a wider selection to it', async () => {
-                const [api, actions] = await createGridAndWait(
-                    {
-                        columnDefs,
-                        rowModelType: 'serverSide',
-                        serverSideDatasource: {
-                            getRows(params) {
-                                return params.success({ rowData, rowCount: rowData.length });
-                            },
-                        },
-                        rowSelection: {
-                            mode: 'multiRow',
-                            enableClickSelection: true,
+            test('double-clicking a row leaves it selected', async () => {
+                const [api, actions] = await createGridAndWait({
+                    columnDefs,
+                    rowModelType: 'serverSide',
+                    serverSideDatasource: {
+                        getRows(params) {
+                            return params.success({ rowData, rowCount: rowData.length });
                         },
                     },
-                    clickToggleSelection
-                );
+                    rowSelection: {
+                        mode: 'multiRow',
+                        enableClickSelection: true,
+                    },
+                });
+
+                actions.clickRowByIndex(3, { detail: 1 });
+                actions.clickRowByIndex(3, { detail: 2 });
+                assertSelectedRowsByIndex([3], api);
+            });
+
+            test('double-clicking the only selected row leaves it selected', async () => {
+                const [api, actions] = await createGridAndWait({
+                    columnDefs,
+                    rowModelType: 'serverSide',
+                    serverSideDatasource: {
+                        getRows(params) {
+                            return params.success({ rowData, rowCount: rowData.length });
+                        },
+                    },
+                    rowSelection: {
+                        mode: 'multiRow',
+                        enableClickSelection: true,
+                    },
+                });
+
+                actions.clickRowByIndex(3);
+                assertSelectedRowsByIndex([3], api);
+
+                actions.clickRowByIndex(3, { detail: 1 });
+                actions.clickRowByIndex(3, { detail: 2 });
+                assertSelectedRowsByIndex([3], api);
+            });
+
+            test('clicking a selected row still reduces a wider selection to it', async () => {
+                const [api, actions] = await createGridAndWait({
+                    columnDefs,
+                    rowModelType: 'serverSide',
+                    serverSideDatasource: {
+                        getRows(params) {
+                            return params.success({ rowData, rowCount: rowData.length });
+                        },
+                    },
+                    rowSelection: {
+                        mode: 'multiRow',
+                        enableClickSelection: true,
+                    },
+                });
 
                 actions.selectRowsByIndex([1, 3, 5], false);
 
                 actions.clickRowByIndex(3);
                 assertSelectedRowsByIndex([3], api);
-                await new GridRows(
-                    api,
-                    `with click toggle, clicking a selected row still reduces a wider selection to it after reducing`
-                ).check(`
-                    ROOT id:<no-id>
+                await new GridRows(api, `clicking a selected row still reduces a wider selection to it after reducing`)
+                    .check(`
+                    ROOT id:ROOT_NODE_ID
                     ├── LEAF id:0 sport:"football"
                     ├── LEAF id:1 sport:"rugby"
                     ├── LEAF id:2 sport:"tennis"
@@ -640,14 +673,11 @@ describe('Row Selection Grid Options', () => {
                 actions.clickRowByIndex(3);
                 assertSelectedRowsByIndex([3], api);
 
-                actions.clickRowByIndex(3);
-                assertSelectedRowsByIndex([3], api);
-
                 actions.clickRowByIndex(3, { ctrlKey: true });
                 assertSelectedRowsByIndex([], api);
                 await new GridRows(api, `must de-select with CTRL when _enableClickSelection: true_ final state`).check(
                     `
-                        ROOT id:<no-id>
+                        ROOT id:ROOT_NODE_ID
                         ├── LEAF id:0 sport:"football"
                         ├── LEAF id:1 sport:"rugby"
                         ├── LEAF id:2 sport:"tennis"
@@ -688,7 +718,7 @@ describe('Row Selection Grid Options', () => {
                     api,
                     `enableClickSelection="enableDeselection" deselects only the clicked row final state`
                 ).check(`
-                    ROOT id:<no-id>
+                    ROOT id:ROOT_NODE_ID
                     ├── LEAF id:0 sport:"football"
                     ├── LEAF id:1 sport:"rugby"
                     ├── LEAF id:2 sport:"tennis"
@@ -718,7 +748,7 @@ describe('Row Selection Grid Options', () => {
                     └── sport "Sport" width:200
                 `);
                 await new GridRows(api, `Select multiple rows without modifier keys setup`).check(`
-                    ROOT id:<no-id>
+                    ROOT id:ROOT_NODE_ID
                     ├── LEAF id:0 sport:"football"
                     ├── LEAF id:1 sport:"rugby"
                     ├── LEAF id:2 sport:"tennis"
@@ -734,7 +764,7 @@ describe('Row Selection Grid Options', () => {
 
                 assertSelectedRowsByIndex([2, 5, 3], api);
                 await new GridRows(api, `Select multiple rows without modifier keys final state`).check(`
-                    ROOT id:<no-id>
+                    ROOT id:ROOT_NODE_ID
                     ├── LEAF id:0 sport:"football"
                     ├── LEAF id:1 sport:"rugby"
                     ├── LEAF selected id:2 sport:"tennis"
@@ -763,7 +793,7 @@ describe('Row Selection Grid Options', () => {
 
                 assertSelectedRowsByIndex([1, 3], api);
                 await new GridRows(api, `De-select row with click final state`).check(`
-                    ROOT id:<no-id>
+                    ROOT id:ROOT_NODE_ID
                     ├── LEAF id:0 sport:"football"
                     ├── LEAF selected id:1 sport:"rugby"
                     ├── LEAF id:2 sport:"tennis"

@@ -29,7 +29,7 @@ describe('Row Selection Grid Options', () => {
                     └── sport "Sport" width:200
                 `);
                 await new GridRows(api, `Checkbox can be toggled on and off setup`).check(`
-                    ROOT id:<no-id>
+                    ROOT id:ROOT_NODE_ID
                     ├── LEAF id:0 sport:"football"
                     ├── LEAF id:1 sport:"rugby"
                     ├── LEAF id:2 sport:"tennis"
@@ -45,7 +45,7 @@ describe('Row Selection Grid Options', () => {
                 actions.toggleCheckboxByIndex(1);
                 assertSelectedRowsByIndex([], api);
                 await new GridRows(api, `Checkbox can be toggled on and off final state`).check(`
-                    ROOT id:<no-id>
+                    ROOT id:ROOT_NODE_ID
                     ├── LEAF id:0 sport:"football"
                     ├── LEAF id:1 sport:"rugby"
                     ├── LEAF id:2 sport:"tennis"
@@ -77,7 +77,7 @@ describe('Row Selection Grid Options', () => {
                     api,
                     `Multiple rows can be selected without modifier keys nor rowMultiSelectWithClick final state`
                 ).check(`
-                    ROOT id:<no-id>
+                    ROOT id:ROOT_NODE_ID
                     ├── LEAF id:0 sport:"football"
                     ├── LEAF selected id:1 sport:"rugby"
                     ├── LEAF selected id:2 sport:"tennis"
@@ -114,7 +114,7 @@ describe('Row Selection Grid Options', () => {
                 assertSelectedRowsByIndex([], api);
                 await new GridRows(api, `Clicking a row selects it when _enableClickSelection_ is true final state`)
                     .check(`
-                        ROOT id:<no-id>
+                        ROOT id:ROOT_NODE_ID
                         ├── LEAF id:0 sport:"football"
                         ├── LEAF id:1 sport:"rugby"
                         ├── LEAF id:2 sport:"tennis"
@@ -146,7 +146,7 @@ describe('Row Selection Grid Options', () => {
                 assertSelectedRowsByIndex([], api);
                 await new GridRows(api, `Clicking a row does nothing when _enableClickSelection_ is false final state`)
                     .check(`
-                        ROOT id:<no-id>
+                        ROOT id:ROOT_NODE_ID
                         ├── LEAF id:0 sport:"football"
                         ├── LEAF id:1 sport:"rugby"
                         ├── LEAF id:2 sport:"tennis"
@@ -173,7 +173,7 @@ describe('Row Selection Grid Options', () => {
                     },
                 });
                 await new GridRows(api, `Un-selectable checkboxes cannot be toggled setup`).check(`
-                    ROOT id:<no-id>
+                    ROOT id:ROOT_NODE_ID
                     ├── LEAF id:0 sport:"football"
                     ├── LEAF id:1 sport:"rugby"
                     ├── LEAF id:2 sport:"tennis"
@@ -190,7 +190,7 @@ describe('Row Selection Grid Options', () => {
                 actions.toggleCheckboxByIndex(5);
                 assertSelectedRowsByIndex([5], api);
                 await new GridRows(api, `Un-selectable checkboxes cannot be toggled final state`).check(`
-                    ROOT id:<no-id>
+                    ROOT id:ROOT_NODE_ID
                     ├── LEAF id:0 sport:"football"
                     ├── LEAF id:1 sport:"rugby"
                     ├── LEAF id:2 sport:"tennis"

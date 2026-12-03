@@ -798,7 +798,6 @@
         position: sticky;
         // pinned lanes must paint above the scrolling lane across all row types.
         z-index: 2;
-        overflow: hidden;
         flex: 0 0 auto;
     }
 
@@ -825,7 +824,6 @@
     .ag-spanning-container .ag-grid-pinned-right-cells {
         // pinned spanned cells must paint above both centre spans and regular pinned cells.
         z-index: 3;
-        overflow: visible;
     }
 
     .ag-spanning-container .ag-cell {
@@ -932,8 +930,8 @@
     }
 
     .ag-cell-inline-editing {
-        // inline cell editors should layer above non-editing cell content.
-        z-index: 1;
+        // above non-editing cells and the range overlays in its lane
+        z-index: 2;
 
         .ag-cell-wrapper,
         .ag-cell-edit-wrapper,
@@ -1038,10 +1036,6 @@
 
     .ag-date-floating-filter-wrapper {
         display: flex;
-    }
-
-    .ag-set-floating-filter-input input[disabled] {
-        pointer-events: none;
     }
 
     // /**
@@ -1949,6 +1943,29 @@
         white-space: nowrap;
     }
 
+    // Clipped sideways only: overflowing icons stay off the chip's menu button and tall custom labels keep their height.
+    .ag-column-indicator-label {
+        display: flex;
+        flex: 1 1 auto;
+        align-items: center;
+        min-width: 0;
+        overflow-x: clip;
+    }
+
+    // The name truncates so the indicator icons always show.
+    .ag-column-indicator-name {
+        flex: 0 1 auto;
+        min-width: 0;
+    }
+
+    :where(.ag-column-indicator-label) .ag-calculated-column-icon {
+        margin-inline-end: calc(var(--ag-grid-size) / 4);
+    }
+
+    :where(.ag-column-indicator-label) .ag-show-values-as-icon {
+        margin-inline-start: calc(var(--ag-grid-size) / 2);
+    }
+
     .ag-column-select-checkbox {
         display: flex;
     }
@@ -2038,12 +2055,15 @@
     // */
     .ag-side-bar {
         display: flex;
-        flex-direction: row-reverse;
+        flex-direction: row;
     }
 
     .ag-side-bar-left {
         order: -1;
-        flex-direction: row;
+    }
+
+    .ag-rtl .ag-side-bar {
+        flex-direction: row-reverse;
     }
 
     .ag-side-button-button {

@@ -37,10 +37,16 @@ To automate the upgrade, use the [`ag-update` AI skill](./skills), which reads t
 
 - The minimum TypeScript version is now 5.9.3.
 - Error ids for warnings retired in AG Grid 37 are no longer part of the `ErrorId` type. Remove them from any `suppress` list passed to `enableDevValidations()` or `ValidationModule.with()`.
+- `exportDataAsCsv`, `exportDataAsExcel`, `exportMultipleSheetsAsExcel` and `exportDataAsPdf` now return a `Promise<void>`, so an export can be awaited, and a failing export rejects the Promise instead of throwing. Lint rules such as `no-floating-promises` may flag existing calls. The new `exportStart` and `exportEnd` events report export progress.
 
 ### Filtering
 
 - `FilterChangedEventSourceType` now includes `'gridInitializing'`. Code that switches exhaustively over `FilterChangedEvent.source`, or maps every source value, must handle it.
+
+### Root Row Node
+
+- The root row node's `id` is `ROOT_NODE_ID` in every row model. In the Server-Side, Infinite and Viewport Row Models it was previously `undefined`. Code that detects the root by a missing `id` must check `rowNode.level === -1`, or compare the ID with `ROOT_NODE_ID`.
+- `api.getRowNode(ROOT_NODE_ID)` returns the root row node in every row model, and `api.setNodesSelected` can select it.
 
 ### Tooltip Positioning
 
@@ -71,8 +77,12 @@ This does not reproduce the exact previous appearance. Focus and built-in contro
 ### Filtering
 
 - Restoring column filters, the Advanced Filter or a toolbar-managed Quick Filter from `initialState` now fires `filterChanged` with `source: 'gridInitializing'`, instead of `'columnFilter'`, `'advancedFilter'` or `'quickFilter'`. Restoring with `api.setState()` still reports `'api'`. See [Grid State](./grid-state/).
+- Opening a Text, Number or Date Filter focuses the filter option dropdown before the value input. Press {% kbd "⇥ Tab" /%} to enter a value. If the dropdown is hidden or disabled, focus moves to the first available control. Set Filter and custom filter initial focus is unchanged.
 - With `caseSensitive: true`, the Set Filter Mini Filter search now ignores case. Values that differ only by case are still filtered separately, and listed separately except in a Tree List. Set `miniFilterCaseSensitive: true` to restore the case-sensitive search. See [Enabling Case-Sensitive Searches](./filter-set-mini-filter/#enabling-case-sensitive-searches).
 - Typing in the Advanced Filter Builder dropdowns now moves to the first value that starts with the typed text, instead of the closest fuzzy match.
+- The floating filter inputs of the Set Filter, of simple filters the floating filter can't edit (for example with two conditions), of filters with `readOnly: true` and of custom filters that implement `getModelAsString()` are now read-only instead of disabled. They can be focused, so the floating filter row has more {% kbd "⇥ Tab" /%} stops, and when a filter is applied they show a clear button, except for `readOnly: true` filters. See [Read-Only Floating Filters](./floating-filters/#read-only-floating-filters).
+- Clicking one of these read-only inputs now opens the filter popup instead of doing nothing, as clicking the Set Filter's input already did.
+- These read-only inputs no longer use the disabled input colours. If you styled them with the disabled input theme parameters (for example `inputDisabledTextColor`), use `inputReadOnlyTextColor`, `inputReadOnlyBackgroundColor` and `inputReadOnlyBorder` instead. With Legacy Themes, use `--ag-input-read-only-text-color`, `--ag-input-read-only-background-color` and `--ag-input-read-only-border-color`.
 
 ### Column Headers
 
@@ -86,7 +96,15 @@ This does not reproduce the exact previous appearance. Focus and built-in contro
 
 ### Keyboard Interaction
 
+- Dropdowns distinguish the selected value, keyboard-focused option and hovered option. Moving the pointer no longer moves keyboard focus; arrow keys continue from the keyboard-focused option. Only committed selections are marked with `aria-selected`. The selected background stays visible while focus moves.
+- The focus ring in select and rich select dropdowns, Set Filter lists and Columns Tool Panel lists uses the new `listItemFocusShadow` theme parameter (`--ag-list-item-focus-shadow` for legacy themes). Quartz and Material use a 2px ring; Alpine and Balham inherit `focusShadow`. See [Styling Widgets](./theming-widgets/).
 - {% kbd "␣ Space" /%} now selects, toggles and expands when released rather than when pressed, as native checkboxes and buttons do, so holding it no longer repeats the action. Tests that simulate {% kbd "␣ Space" /%} with only a `keydown` event must also dispatch `keyup`.
+
+### Row Selection
+
+- With `enableClickSelection: true` and `enableSelectionWithoutKeys` left `false`, clicking the only selected row now deselects it; a double-click leaves it selected. Clicking a selected row while other rows are selected still reduces the selection to that row. `'enableSelection'` prevents the deselection, and `'enableDeselection'` prevents the reselection, so a double-click leaves the row deselected.
+- {% kbd "␣ Space" /%} on a cell without a selection checkbox now follows `enableClickSelection`, and selects or deselects the row as clicking it would. With click selection disabled, the default, it no longer changes the selection, and neither does {% kbd "⇧ Shift" /%}+{% kbd "␣ Space" /%}, which selects a range of rows; on a selection checkbox cell both still work. Set `enableClickSelection: true` to select rows with {% kbd "␣ Space" /%} from any cell. See [Click Selection](./row-selection-multi-row/#enable-click-selection--deselection).
+- {% kbd "^ Ctrl" /%}+{% kbd "␣ Space" /%} on a cell now adds the row to or removes it from the selection, as {% kbd "^ Ctrl" /%}-click does.
 
 ### Validation
 
@@ -102,6 +120,15 @@ This does not reproduce the exact previous appearance. Focus and built-in contro
 - Row elements now always fill the full width of the grid, even if columns don't fill the full width. This covers row borders, odd-row backgrounds, hover and selection highlights, and styles from `rowStyle`, `getRowStyle`, `rowClass` and `rowClassRules`. Cell styles and column borders still stop at the last column.
 - The row border is now drawn on `.ag-row`, not on the `.ag-grid-pinned-left-cells`, `.ag-grid-scrolling-cells` and `.ag-grid-pinned-right-cells` elements inside it. Move any CSS that changes or removes row borders on those elements to `.ag-row`. A `border-bottom` set on `.ag-row`, for example through `rowStyle`, now replaces the theme's row border instead of adding a second border.
 - `.ag-grid-scrolling-cells` now grows to fill the width between the pinned columns, so it can be wider than its columns.
+
+### PDF Export
+
+- When exported columns are narrower than the printable page, row backgrounds and borders now extend across the remaining width. Columns retain their exported widths and cell styles stay inside their cells. Narrow RTL tables align to the right printable edge, with row decoration extending to the left. See [PDF Export - Columns](./pdf-export-columns/#column-widths).
+
+### Cell Styling
+
+- Cells no longer have a transparent 1px border. The focused cell border, cell selection borders and the fill handle preview are drawn over the cells, so they never move the cell content. A border that your CSS adds to `.ag-cell` now takes up space inside the cell. In legacy themes, `--ag-cell-horizontal-border` now defaults to `none`, so cells no longer have a transparent 1px border between columns.
+- The `.ag-cell-range-top`, `.ag-cell-range-right`, `.ag-cell-range-bottom`, `.ag-cell-range-left` and `.ag-selection-fill-*` CSS classes are removed. Use the `rangeSelectionBorderColor`, `rangeSelectionBorderStyle` and `rangeSelectionBorderWidth` [theme parameters](./theming-selections/#cell-selections) to style cell selection borders.
 
 ### Column Drop Zones
 
@@ -126,18 +153,8 @@ The following deprecated APIs have now been removed.
 
 {% expandingSection headerText="Removed Deprecated APIs" %}
 
-### Grid API
-
-- `getInfiniteRowCount()` - removed, use `getDisplayedRowCount()` instead.
-
 ### Grid Options
 
-- `groupRemoveSingleChildren` - removed, use `groupHideParentOfSingleChild: true` instead.
-- `groupRemoveLowestSingleChildren` - removed, use `groupHideParentOfSingleChild: 'leafGroupsOnly'` instead.
-- `suppressRowGroupHidesColumns` - removed, use `suppressGroupChangesColumnVisibility: 'suppressHideOnGroup'` instead.
-- `suppressMakeColumnVisibleAfterUnGroup` - removed, use `suppressGroupChangesColumnVisibility: 'suppressShowOnUngroup'` instead.
-- `sortingOrder` - removed, use `defaultColDef.sortingOrder` instead.
-- `unSortIcon` - removed, use `defaultColDef.unSortIcon` instead.
 - `suppressPropertyNamesCheck` - removed, put custom data in `context` instead.
 - `suppressBrowserResizeObserver` - removed, it had no effect as the grid always uses the browser's `ResizeObserver`.
 
@@ -206,33 +223,6 @@ In the Server-Side Row Model only `firstChild` was ever set, and it has no direc
 ### Events
 
 - Row node events `firstChildChanged`, `lastChildChanged` and `childIndexChanged` - removed. With the Client-Side Row Model, listen to the grid's `modelUpdated` event and read `rowNode.parent.childrenAfterSort` instead. The Server-Side Row Model only ever dispatched `firstChildChanged`; listen to the `modelUpdated` event instead.
-
-### Modules
-
-- `GridChartsModule` - removed, please use `IntegratedChartsModule` instead.
-- `ModuleRegistry.register(module)` - removed, use `ModuleRegistry.registerModules([module])` instead.
-
-### Icons
-
-The following icon keys have been removed. Setting them in the `icons` grid option or `colDef.icons` now has no effect.
-
-- `smallDown` - removed, use:
-    - `advancedFilterBuilderSelectOpen` for Advanced Filter Builder dropdown.
-    - `selectOpen` for Select cell editor and dropdowns (e.g., Integrated Charts menu).
-    - `richSelectOpen` for Rich Select cell editor.
-- `smallLeft` - removed, use:
-    - `panelDelimiterRtl` for Row Group Panel / Pivot Panel.
-    - `subMenuOpenRtl` for sub-menus.
-- `smallRight` - removed, use:
-    - `panelDelimiter` for Row Group Panel / Pivot Panel.
-    - `subMenuOpen` for sub-menus.
-- `smallUp` - removed, please use the icon CSS name `small-up` instead.
-- `colorPicker` - removed, please use the icon CSS name `color-picker` instead.
-- `checkboxChecked` - removed, please use the icon CSS name `checkbox-checked` instead.
-- `checkboxIndeterminate` - removed, please use the icon CSS name `checkbox-indeterminate` instead.
-- `checkboxUnchecked` - removed, please use the icon CSS name `checkbox-unchecked` instead.
-- `radioButtonOn` - removed, please use the icon CSS name `radio-button-on` instead.
-- `radioButtonOff` - removed, please use the icon CSS name `radio-button-off` instead.
 
 {% if isFramework("react") %}
 

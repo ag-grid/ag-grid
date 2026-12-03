@@ -1,5 +1,4 @@
-// With click toggle on, a click on the row that is the whole selection is a deselection, which means the
-// click path first asks `isSoleSelection`. That read is O(1) on a flat grid but walks the selected
+// A click on the row that is the whole selection is a deselection, which means the click path first asks `isSoleSelection`. That read is O(1) on a flat grid but walks the selected
 // nodes under `groupSelects: 'descendants'`, so both shapes are measured.
 //
 // Each iteration clicks the same row, so state alternates: select, then deselect. The measurement is
@@ -8,22 +7,12 @@
 import { suite } from 'vitest';
 
 import type { ColDef, GridApi, GridOptions } from 'ag-grid-community';
-import {
-    ClientSideRowModelModule,
-    RowSelectionModule,
-    _createInternalFeatureFlagsModule,
-    getGridElement,
-} from 'ag-grid-community';
+import { ClientSideRowModelModule, RowSelectionModule, getGridElement } from 'ag-grid-community';
 import { RowGroupingModule } from 'ag-grid-enterprise';
 
 import { BenchGridsManager, bench } from './bench-utils';
 
-const modules = [
-    ClientSideRowModelModule,
-    RowSelectionModule,
-    RowGroupingModule,
-    _createInternalFeatureFlagsModule({ clickToggleSelection: true }),
-];
+const modules = [ClientSideRowModelModule, RowSelectionModule, RowGroupingModule];
 
 const ROW_COUNT = 20_000;
 

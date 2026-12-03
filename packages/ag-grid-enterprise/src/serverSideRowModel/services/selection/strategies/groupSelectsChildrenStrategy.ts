@@ -8,7 +8,6 @@ import type {
     IServerSideSelectionState,
     ISetNodesSelectedParams,
     RowNode,
-    RowRangeSelectionContext,
 } from 'ag-grid-community';
 import { BeanStub, ROOT_NODE_ID, _isMultiRowSelection } from 'ag-grid-community';
 
@@ -34,15 +33,8 @@ export class GroupSelectsChildrenStrategy extends BeanStub implements ISelection
     }
 
     private selectedState: SelectionState = { selectAllChildren: false, toggledNodes: new Map() };
-    /**
-     * The root has no route of its own, so its selection is held apart from the tree rather than keyed
-     * into it, where a data row carrying `ROOT_NODE_ID` would share the slot.
-     */
+    /** The root has no route in the tree, and selecting it means the whole tree, so its selection is held apart. */
     private rootSelected = false;
-
-    constructor(private readonly selectionCtx: RowRangeSelectionContext) {
-        super();
-    }
 
     public postConstruct(): void {
         this.addManagedEventListeners({
@@ -183,7 +175,7 @@ export class GroupSelectsChildrenStrategy extends BeanStub implements ISelection
         return anyStateChanged;
     }
 
-    public setNodesSelected({ nodes, newValue, clearSelection, source }: ISetNodesSelectedParams): number {
+    public setNodesSelected({ nodes, newValue, clearSelection }: ISetNodesSelectedParams): number {
         if (nodes.length === 0) {
             return 0;
         }
@@ -196,7 +188,7 @@ export class GroupSelectsChildrenStrategy extends BeanStub implements ISelection
             }
             const node = nodes[0].primaryRow;
             // the resolved row is what selection acts on, so a request it cannot take is dropped, not cleared
-            if ((node.id === undefined && node.level !== -1) || (newValue && !node.selectable)) {
+            if (node.id === undefined || (newValue && !node.selectable)) {
                 return 0;
             }
             this.deselectAllRowNodes();
@@ -226,11 +218,6 @@ export class GroupSelectsChildrenStrategy extends BeanStub implements ISelection
         }
 
         this.removeRedundantState();
-        // the anchor is stored by row id, and the root has none
-        const anchor = nodes.length === 1 && source === 'api' ? nodes[0].primaryRow : undefined;
-        if (anchor?.id !== undefined) {
-            this.selectionCtx.setRoot(anchor);
-        }
         return updatedCount;
     }
 

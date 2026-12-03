@@ -23,6 +23,12 @@
     padding-left: calc(var(--ag-spacing) * 0.75);
     border: var(--ag-column-drop-cell-border);
 
+    /* clip the menu button's hover background spread to the pill's rounded border */
+    overflow: hidden;
+
+    /* overflow: hidden drops the flex min-size to 0, so pills would squash instead of the list scrolling */
+    flex: none;
+
     &:focus-visible {
         box-shadow: var(--ag-focus-shadow);
     }
@@ -38,6 +44,15 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     margin: 0 var(--ag-spacing);
+}
+
+:where(.ag-column-drop-cell) .ag-column-indicator-label {
+    margin: 0 var(--ag-spacing);
+}
+
+:where(.ag-column-drop-cell) .ag-column-indicator-name {
+    flex-grow: 0;
+    margin: 0;
 }
 
 .ag-column-drop-vertical {

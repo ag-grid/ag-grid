@@ -7,6 +7,7 @@ import type { ColDef, ColKey } from '../entities/colDef';
 import type { CalculatedColumnExpressionValidation, ColumnEventType } from '../events';
 import type { UserColumnState } from './gridState';
 import type { Column } from './iColumn';
+import type { ColumnIndicatorIcon } from './iColumnIndicatorIcon';
 import type { AgGridCommon } from './iCommon';
 import type { HeaderPosition } from './iHeaderPosition';
 
@@ -239,4 +240,6 @@ export interface ICalculatedColumnsService extends Bean {
     isEnabled(): boolean;
     isHighlightedColumn(column: AgColumn | null): boolean;
     getExpressionError(column: AgColumn): CalculatedExpressionError | undefined;
+    /** The ƒx icon shown before the column name outside the header. */
+    readonly indicatorIcon: ColumnIndicatorIcon;
 }

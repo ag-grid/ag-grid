@@ -568,6 +568,25 @@ describe('SSRM viewSubscription', () => {
         }
     });
 
+    test('throttleMs counts only calls to the handlers', async () => {
+        const api = await createFlatGrid();
+        const recorder = createRecorder();
+        subscribe(api, recorder, { debounceMs: 50, throttleMs: 250 });
+        vi.useFakeTimers();
+        try {
+            await vi.advanceTimersByTimeAsync(300);
+            api.applyServerSideTransaction({ update: [{ id: '0', value: -1 }] });
+            await vi.advanceTimersByTimeAsync(100);
+
+            api.ensureIndexVisible(30, 'top');
+            await vi.advanceTimersByTimeAsync(50);
+            expect(recorder.ids()).toEqual(range(30, 35));
+            expect(recorder.violations).toEqual([]);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     test('throttleMs defaults to 250', async () => {
         const api = await createFlatGrid();
         const recorder = createRecorder();

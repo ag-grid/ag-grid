@@ -42,6 +42,14 @@ The header selection checkbox describes its current action and the scope of `row
 | Filtered rows   | Select all filtered rows / Deselect all filtered rows         | `tooltipSelectAllFilteredRows` / `tooltipDeselectAllFilteredRows` |
 | Current page    | Select all rows on this page / Deselect all rows on this page | `tooltipSelectAllPageRows` / `tooltipDeselectAllPageRows`         |
 
+### Drop Zone Pills
+
+| Control          | Tooltip text | Locale key        |
+| ---------------- | ------------ | ----------------- |
+| Pill menu button | Open menu    | `tooltipOpenMenu` |
+
+This applies to the Row Group and Pivot panels, including toolbar panels, and the Row Groups, Values and Column Labels sections of the Columns Tool Panel. The hint stays hidden while the pill menu is open.
+
 ### Find
 
 | Control        | Tooltip text         | Locale key                 |
@@ -49,7 +57,7 @@ The header selection checkbox describes its current action and the scope of `row
 | Previous match | Go to previous match | `tooltipFindPreviousMatch` |
 | Next match     | Go to next match     | `tooltipFindNextMatch`     |
 
-Other controls, including row checkboxes, resize and drag handles, clear buttons and tool panel controls, do not show built-in action hints. Side Bar tabs can show explicitly configured tooltips; see [Side Bar Tabs](#side-bar-tabs).
+Other controls, including row checkboxes, resize and drag handles, clear buttons, and tool panel checkboxes and group chevrons, do not show built-in action hints. Side Bar tabs can show explicitly configured tooltips; see [Side Bar Tabs](#side-bar-tabs).
 
 ### Changing Tooltip Text
 
@@ -73,7 +81,7 @@ Hover the pagination buttons, the explicitly configured Columns tab or the Athle
 
 ## Hover, Focus and Placement
 
-Enabled control tooltips use the configured hover delays and show immediately when a focusable control has visible keyboard focus (`:focus-visible`), independently of `tooltipTrigger`. Non-focusable header icons show their hints on hover only. Focusing an enclosing header retains its text-tooltip behaviour.
+Enabled control tooltips use the configured hover delays and show immediately when a focusable control has visible keyboard focus (`:focus-visible`), independently of `tooltipTrigger`. Non-focusable header icons and pill menu buttons show their hints on hover only. Focusing an enclosing header or pill retains its text-tooltip behaviour. Keyboard users open a focused pill's menu with {% kbd "⌥ Alt" /%}+{% kbd "↓" /%}, as its screen-reader instructions announce.
 
 Clicking a control dismisses its hint. It stays closed until the pointer leaves and re-enters or the control receives a new visible-focus event. See [Tooltip Show and Hide](./tooltips-show-hide/) for other dismissal and interaction behaviour.
 

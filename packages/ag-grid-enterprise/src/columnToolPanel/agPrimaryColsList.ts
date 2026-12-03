@@ -1,4 +1,13 @@
-import { _exists, _getActiveDomElement, _getDocument, _setAriaLabel, _setAriaLevel, _translateTokens } from 'ag-stack';
+import {
+    _exists,
+    _getActiveDomElement,
+    _getDocument,
+    _setAriaLabel,
+    _setAriaLevel,
+    _setAriaPosInSet,
+    _setAriaSetSize,
+    _translateTokens,
+} from 'ag-stack';
 
 import type {
     AbstractColDef,
@@ -152,6 +161,8 @@ export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
 
         virtualList.setComponentCreator((item: ColumnModelItem, listItemElement: HTMLElement) => {
             _setAriaLevel(listItemElement, item.depth + 1);
+            _setAriaPosInSet(listItemElement, item.ariaPosInSet);
+            _setAriaSetSize(listItemElement, item.ariaSetSize);
             return this.createComponentFromItem(item, listItemElement);
         });
 
@@ -553,24 +564,32 @@ export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
     private flattenAndFilterModel(fromSearchInput = false): void {
         this.displayedColsList = [];
 
-        const recursiveFunc = (item: ColumnModelItem) => {
-            if (!item.passesFilter) {
-                return;
+        const addSiblings = (items: ColumnModelItem[]) => {
+            let setSize = 0;
+            for (let i = 0, len = items.length; i < len; ++i) {
+                if (items[i].passesFilter) {
+                    ++setSize;
+                }
             }
-            this.displayedColsList.push(item);
-            if (item.group && item.expanded) {
-                const children = item.children;
-                for (let i = 0, len = children.length; i < len; ++i) {
-                    recursiveFunc(children[i]);
+
+            let posInSet = 0;
+            for (let i = 0, len = items.length; i < len; ++i) {
+                const item = items[i];
+                if (!item.passesFilter) {
+                    continue;
+                }
+                ++posInSet;
+                item.ariaPosInSet = posInSet;
+                item.ariaSetSize = setSize;
+                this.displayedColsList.push(item);
+                if (item.group && item.expanded) {
+                    addSiblings(item.children);
                 }
             }
         };
 
         const virtualList = this.virtualList;
-        const allColsTree = this.allColsTree;
-        for (let i = 0, len = allColsTree.length; i < len; ++i) {
-            recursiveFunc(allColsTree[i]);
-        }
+        addSiblings(this.allColsTree);
         virtualList.setModel(new UIColumnModel(this.displayedColsList));
 
         const noMatches = this.filterText != null && this.displayedColsList.length === 0;

@@ -228,14 +228,14 @@ describe('SSRM block loading', () => {
         const api = gridsManager.createGrid(null, gridOptions);
 
         await new GridRows(api, 'ssrm block loading before load').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── filler id:rowIndex:0
         `);
 
         await waitForEvent('firstDataRendered', api);
 
         await new GridRows(api, 'ssrm block loading after load').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:0 id:0 value:"Row 0"
             ├── LEAF id:1 id:1 value:"Row 1"
             └── LEAF id:2 id:2 value:"Row 2"

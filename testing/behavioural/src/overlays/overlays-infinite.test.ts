@@ -80,7 +80,7 @@ describe('ag-grid overlays state for Infinite Row Model', () => {
                 └── athlete "Athlete" width:200
             `);
         await new GridRows(api, `should show loading and no rows overlay, also when changing columns setup`).check(`
-            [no root row]
+            ROOT id:ROOT_NODE_ID 0:"ROOT_NODE_ID"
             └── filler id:rowIndex:0
         `);
 
@@ -106,7 +106,7 @@ describe('ag-grid overlays state for Infinite Row Model', () => {
             api,
             `should show loading and no rows overlay, also when changing columns after setGridOption columnDefs`
         ).check(`
-            [no root row]
+            ROOT id:ROOT_NODE_ID
         `);
         expect(hasNoRowsOverlay()).toBe(true);
 
@@ -149,7 +149,7 @@ describe('ag-grid overlays state for Infinite Row Model', () => {
                 └── athlete "Athlete" width:200
             `);
         await new GridRows(api, `should show no rows and no matching rows when applying a filter setup`).check(`
-            [no root row]
+            ROOT id:ROOT_NODE_ID
             └── filler id:rowIndex:0
         `);
 
@@ -176,7 +176,7 @@ describe('ag-grid overlays state for Infinite Row Model', () => {
         });
         await new GridRows(api, `should show no rows and no matching rows when applying a filter after setFilterModel`)
             .check(`
-                [no root row]
+                ROOT id:ROOT_NODE_ID
                 └── filler id:rowIndex:0
             `);
 
@@ -191,7 +191,7 @@ describe('ag-grid overlays state for Infinite Row Model', () => {
             api,
             `should show no rows and no matching rows when applying a filter after setFilterModel #2`
         ).check(`
-            [no root row]
+            ROOT id:ROOT_NODE_ID
             └── filler id:rowIndex:0
         `);
 

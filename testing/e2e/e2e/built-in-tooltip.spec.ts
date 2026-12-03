@@ -298,6 +298,67 @@ for (const focused of [false, true]) {
     });
 }
 
+for (const horizontal of [false, true]) {
+    test(`pill menu hints hand over from text and stay hidden over the menu (horizontal: ${horizontal})`, async ({
+        page,
+    }) => {
+        const { grid } = await mountGrid(page, {
+            enterprise: true,
+            options: () => ({
+                columnDefs: [{ field: 'country', rowGroup: true, headerTooltip: 'Country details' }],
+                rowData: [{ country: 'Ireland' }],
+                rowGroupPanelShow: 'always',
+                sideBar: 'columns',
+                enableControlTooltips: true,
+                tooltipShowDelay: 0,
+                tooltipSwitchShowDelay: 0,
+            }),
+        });
+        const pill = grid.locator(
+            `.ag-column-drop-${horizontal ? 'horizontal' : 'vertical'}.ag-column-drop-rowgroup .ag-column-drop-cell`
+        );
+        const button = pill.locator('.ag-column-drop-cell-menu-button');
+        const label = pill.locator('.ag-column-drop-cell-text');
+        const tooltip = page.getByRole('tooltip');
+
+        // Direct entry must choose the nested hint even when the pill has its own text tooltip.
+        await button.hover();
+        await expect(tooltip).toHaveText('Open menu');
+        const source = (await button.boundingBox())!;
+        const popup = (await tooltip.boundingBox())!;
+        expect(popup.x + popup.width / 2).toBeGreaterThanOrEqual(source.x);
+        expect(popup.x + popup.width / 2).toBeLessThanOrEqual(source.x + source.width);
+        await label.hover();
+        await expect(tooltip).toHaveText('Country details');
+        await button.hover();
+        await expect(tooltip).toHaveText('Open menu');
+
+        await button.click();
+        await expect(grid.getByRole('menu')).toBeVisible();
+        await expect(tooltip).toHaveCount(0);
+        await page.mouse.move(10, 490);
+        await button.hover();
+        // The pill's ordinary text tooltip remains independent and consumes the first Escape.
+        await expect(tooltip).toHaveText('Country details');
+        await page.keyboard.press('Escape');
+        await expect(tooltip).toHaveCount(0);
+        await page.keyboard.press('Escape');
+        await expect(grid.getByRole('menu')).toHaveCount(0);
+        await expect(tooltip).toHaveCount(0);
+
+        await page.mouse.move(10, 490);
+        await button.hover();
+        await expect(tooltip).toHaveText('Open menu');
+        await page.keyboard.press('Escape');
+        await page.mouse.move(10, 490);
+        await pill.focus();
+        await page.keyboard.press('Alt+ArrowDown');
+        await expect(grid.getByRole('menu')).toBeVisible();
+        await button.hover();
+        await expect(tooltip).toHaveText('Country details');
+    });
+}
+
 for (const custom of [false, true]) {
     test(`${custom ? 'custom' : 'default'} built-in tooltips stay target-anchored with arrows despite pointer tracking`, async ({
         page,

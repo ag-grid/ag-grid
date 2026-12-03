@@ -578,7 +578,7 @@ describe('Built-in control tooltips', () => {
     });
 
     test.each([0, 1000])(
-        'the drop zone chip menu button has no control hint before or after opening its menu, tooltipShowDelay=%i',
+        'the drop zone chip menu hint is suppressed while its menu is open, tooltipShowDelay=%i',
         async (tooltipShowDelay) => {
             const api = await grids.createGridAndWait(
                 'chipMenuButton',
@@ -598,7 +598,7 @@ describe('Built-in control tooltips', () => {
             await user.hover(button.closest<HTMLElement>('.ag-column-drop-cell')!);
             await user.hover(button);
             await vi.advanceTimersByTimeAsync(0);
-            expect(tooltipTexts()).toEqual([]);
+            expect(tooltipTexts()).toEqual(tooltipShowDelay ? [] : ['Open menu']);
 
             await user.click(button);
             await vi.advanceTimersByTimeAsync(2000);

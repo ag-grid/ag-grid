@@ -2,6 +2,7 @@ import type { AgCartesianAxisOptions, AgTimeAxisFormattableLabelFormat } from 'a
 import { RefPlaceholder, _removeFromParent, _setDisplayed } from 'ag-stack';
 
 import type {
+    AgCheckboxParams,
     AgComponentSelectorType,
     AgSelectParams,
     BeanCollection,
@@ -19,6 +20,7 @@ import type {
     GroupComponent,
     GroupComponentParams,
 } from '../../../../../widgets/gridEnterpriseWidgetTypes';
+import type { AgAngleSelectParams } from '../../../../widgets/agAngleSelect';
 import { AgAngleSelect } from '../../../../widgets/agAngleSelect';
 import type { ColorPickerParams } from '../../../../widgets/colorPicker';
 import { ColorPickerSelector } from '../../../../widgets/colorPicker';
@@ -33,6 +35,13 @@ import { AxisTicksPanel } from './axisTicksPanel';
 import { GridLinePanel } from './gridLinePanel';
 
 const DEFAULT_TIME_AXIS_FORMAT = '%d %B %Y';
+const DEFAULT_AUTO_ROTATION = [0, 335];
+
+type LabelRotation = number | number[];
+
+function fixedRotation(rotation: LabelRotation | undefined): number {
+    return typeof rotation === 'number' ? rotation : 0;
+}
 
 export class CartesianAxisPanel extends Component {
     private readonly axisGroup: GroupComponent = RefPlaceholder;
@@ -53,6 +62,7 @@ export class CartesianAxisPanel extends Component {
     private readonly updateFuncs: ((...args: any[]) => any)[] = [];
 
     private prevRotation: number | undefined;
+    private prevAutoRotation: number[] | undefined;
 
     constructor(
         private readonly axisType: 'xAxis' | 'yAxis',
@@ -399,45 +409,26 @@ export class CartesianAxisPanel extends Component {
 
     private initLabelRotation(rotationComp: AgAngleSelect, chartAxisThemeOverrides: ChartMenuParamsFactory) {
         const chartOptions = chartAxisThemeOverrides.getChartOptions();
+        const getRotation = () => chartOptions.getValue<LabelRotation | undefined>('label.rotation');
 
-        const getLabelRotationValue = (): number | undefined => {
-            return chartOptions.getValue<number | undefined>('label.rotation');
-        };
-        const getLabelAutoRotateValue = (): boolean => {
-            return chartOptions.getValue<boolean>('label.autoRotate');
-        };
-
-        const updateAutoRotate = (autoRotate: boolean) => {
-            // Remember the existing rotation before we clear it from the options
-            if (autoRotate) {
-                this.prevRotation = getLabelRotationValue();
+        // A rotation list is what makes AG Charts pick the first angle at which the labels fit.
+        const params = chartAxisThemeOverrides.addValueParams<AgCheckboxParams<AgComponentSelectorType>>(
+            'label.rotation',
+            { label: this.translate('autoRotate') },
+            {
+                formatInputValue: (rotation: LabelRotation | undefined) => Array.isArray(rotation),
+                parseInputValue: (autoRotate: boolean) => this.toggleAutoRotation(autoRotate, getRotation()),
             }
+        );
+        const autoRotateCheckbox = this.createBean<GridCheckbox>(new AgCheckbox(params));
+        autoRotateCheckbox.onValueChange((autoRotate) => rotationComp.setDisplayed(!autoRotate));
 
-            // For the autoRotate option to take effect, we need to additionally clear the rotation option value
-            chartOptions.setValues<boolean | number | undefined>([
-                { expression: 'label.autoRotate', value: autoRotate },
-                // Clear the rotation option when activating auto-rotate, reinstate the previous value when deactivating
-                { expression: 'label.rotation', value: autoRotate ? undefined : this.prevRotation },
-            ]);
-
+        const autoRotateUpdateFn = () => {
+            const autoRotate = Array.isArray(getRotation());
+            autoRotateCheckbox.setValue(autoRotate, true);
+            autoRotateCheckbox.setDisplayed(this.isGroupedCategoryAxis());
             rotationComp.setDisplayed(!autoRotate);
         };
-
-        const rotation = getLabelRotationValue();
-        const autoRotate = typeof rotation === 'number' ? false : getLabelAutoRotateValue();
-
-        const autoRotateCheckbox = this.createBean<GridCheckbox>(
-            new AgCheckbox({
-                label: this.translate('autoRotate'),
-                value: autoRotate,
-                onValueChange: updateAutoRotate,
-            })
-        );
-
-        // init rotation comp state
-        rotationComp.setDisplayed(!autoRotate);
-
-        const autoRotateUpdateFn = () => autoRotateCheckbox.setDisplayed(this.isGroupedCategoryAxis());
 
         this.updateFuncs.push(autoRotateUpdateFn);
 
@@ -446,29 +437,34 @@ export class CartesianAxisPanel extends Component {
         return autoRotateCheckbox;
     }
 
+    private toggleAutoRotation(autoRotate: boolean, rotation: LabelRotation | undefined): LabelRotation {
+        if (Array.isArray(rotation)) {
+            this.prevAutoRotation = rotation;
+        } else if (typeof rotation === 'number') {
+            this.prevRotation = rotation;
+        }
+        return autoRotate ? (this.prevAutoRotation ?? DEFAULT_AUTO_ROTATION) : (this.prevRotation ?? 0);
+    }
+
     private createRotationWidget(labelKey: ChartTranslationKey, chartAxisThemeOverrides: ChartMenuParamsFactory) {
         const chartOptions = chartAxisThemeOverrides.getChartOptions();
-
-        const getLabelRotationValue = (): number | undefined => {
-            return chartOptions.getValue<number | undefined>('label.rotation');
-        };
-        const setLabelRotationValue = (value: number | undefined): void => {
-            return chartOptions.setValue<number | undefined>('label.rotation', value);
-        };
 
         const label = this.chartTranslation.translate('labelInDegrees', {
             label: this.chartTranslation.translate(labelKey),
         });
-        const angleSelect = new AgAngleSelect({
-            label,
-            labelWidth: 'flex',
-            value: getLabelRotationValue() ?? 0,
-            onValueChange: setLabelRotationValue,
-        });
+        const angleSelect = new AgAngleSelect(
+            chartAxisThemeOverrides.addValueParams<AgAngleSelectParams>(
+                'label.rotation',
+                { label, labelWidth: 'flex' },
+                { formatInputValue: fixedRotation }
+            )
+        );
 
         // the axis label rotation needs to be updated when the default category changes in the data panel
         this.updateFuncs.push(() => {
-            angleSelect.setValue(getLabelRotationValue() ?? 0);
+            const rotation = chartOptions.getValue<LabelRotation | undefined>('label.rotation');
+            // Silent: a refresh must not write the hidden angle back over an auto-rotation list.
+            angleSelect.setValue(fixedRotation(rotation), false, true);
         });
 
         return this.createBean(angleSelect);

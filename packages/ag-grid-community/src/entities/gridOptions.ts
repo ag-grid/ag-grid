@@ -65,6 +65,8 @@ import type {
     DragStartedEvent,
     DragStoppedEvent,
     ExpandOrCollapseAllEvent,
+    ExportEndEvent,
+    ExportStartEvent,
     FillEndEvent,
     FillStartEvent,
     FilterChangedEvent,
@@ -200,7 +202,7 @@ import type { RowModelType } from '../interfaces/iRowModel';
 import type { IRowNode, RowPinnedType } from '../interfaces/iRowNode';
 import type { IServerSideDatasource } from '../interfaces/iServerSideDatasource';
 import type { SideBarDef } from '../interfaces/iSideBar';
-import type { AccentedSortOptions } from '../interfaces/iSort';
+import type { AccentedSortOptions, SortDirection } from '../interfaces/iSort';
 import type { StatusBar } from '../interfaces/iStatusPanel';
 import type { Toolbar } from '../interfaces/iToolbar';
 import type { ViewSubscriptionOptions } from '../interfaces/iViewSubscription';
@@ -582,6 +584,20 @@ export interface GridOptions<TData = any> {
      * @default false
      */
     suppressGroupChangesColumnVisibility?: boolean | 'suppressHideOnGroup' | 'suppressShowOnUngroup';
+
+    /**
+     * By default, when a column is un-grouped, i.e. using the Row Group Panel, it is made visible in the grid. This property stops the column becoming visible again when un-grouping.
+     * @default false
+     * @deprecated v33.0.0 - Use `suppressGroupChangesColumnVisibility: 'suppressShowOnUngroup'` instead.
+     */
+    suppressMakeColumnVisibleAfterUnGroup?: boolean;
+
+    /**
+     * If `true`, when you drag a column into a row group panel the column is not hidden.
+     * @default false
+     * @deprecated v33.0.0 - Use `suppressGroupChangesColumnVisibility: 'suppressHideOnGroup'` instead.
+     */
+    suppressRowGroupHidesColumns?: boolean;
 
     // *** Column Sizing *** //
     /**
@@ -1665,6 +1681,18 @@ export interface GridOptions<TData = any> {
      */
     groupHideParentOfSingleChild?: boolean | 'leafGroupsOnly';
     /**
+     * Set to `true` to collapse groups that only have one child.
+     * @default false
+     * @deprecated v33.0.0 - use `groupHideParentOfSingleChild` instead.
+     */
+    groupRemoveSingleChildren?: boolean;
+    /**
+     * Set to `true` to collapse lowest level groups that only have one child.
+     * @default false
+     * @deprecated v33.0.0 - use `groupHideParentOfSingleChild: 'leafGroupsOnly'` instead.
+     */
+    groupRemoveLowestSingleChildren?: boolean;
+    /**
      * Set to `true` to hide parents that are open. When used with multiple columns for showing groups, it can give a more pleasing user experience.
      * @default false
      * @agModule `RowGroupingModule`
@@ -2132,6 +2160,12 @@ export interface GridOptions<TData = any> {
 
     // *** Sorting *** //
     /**
+     * Array defining the order in which sorting occurs (if sorting is enabled). Values can be `'asc'`, `'desc'` or `null`. For example: `sortingOrder: ['asc', 'desc']`.
+     * @default ['asc', 'desc', null]
+     * @deprecated v33 Use `defaultColDef.sortingOrder` instead
+     */
+    sortingOrder?: SortDirection[];
+    /**
      * Set to `true` to sort strings using locale-specific rules, so accented characters are taken into account. If this feature is turned on the sort will be slower.
      *
      * Provide an object to sort using a specific locale and collator options, such as `{ locales: 'de', options: { sensitivity: 'accent' } }`.
@@ -2141,6 +2175,12 @@ export interface GridOptions<TData = any> {
      * @default false
      */
     accentedSort?: boolean | AccentedSortOptions;
+    /**
+     * Set to `true` to show the 'no sort' icon.
+     * @default false
+     * @deprecated v33 Use `defaultColDef.unSortIcon` instead
+     */
+    unSortIcon?: boolean;
     /**
      * Set to `true` to suppress multi-sort when the user shift-clicks a column header.
      * @default false
@@ -2693,6 +2733,16 @@ export interface GridOptions<TData = any> {
      * Paste operation has ended.
      */
     onPasteEnd?(event: PasteEndEvent<TData>): void;
+
+    // *** Export *** //
+    /**
+     * A CSV, Excel or PDF export has started. Not fired when the export is suppressed.
+     */
+    onExportStart?(event: ExportStartEvent<TData>): void;
+    /**
+     * A CSV, Excel or PDF export has ended, successfully or not.
+     */
+    onExportEnd?(event: ExportEndEvent<TData>): void;
 
     // *** Calculated Columns *** //
     /**
@@ -3426,11 +3476,11 @@ export type RowSelectionOptions<TData = any, TValue = any, TContext = any> =
 
 interface CommonRowSelectionOptions<TData = any, TValue = any, TContext = any> {
     /**
-     * Modifies the selection behaviour when clicking a row.
+     * Modifies the selection behaviour when clicking a row, or pressing Space on a cell without a selection checkbox.
      *
      * Choosing `'enableSelection'` allows selection of a row by clicking the row itself.
-     * Choosing `'enableDeselection'` allows deselection of a row by CTRL-clicking the row itself.
-     * Choosing `true` allows both selection of a row by clicking and deselection of a row by CTRL-clicking.
+     * Choosing `'enableDeselection'` allows deselection of a row by CTRL-clicking it, or by clicking it when it is the only selected row.
+     * Choosing `true` allows both selection and deselection of a row by clicking.
      * Choosing `false` prevents rows from being selected or deselected by clicking.
      *
      * @default false
