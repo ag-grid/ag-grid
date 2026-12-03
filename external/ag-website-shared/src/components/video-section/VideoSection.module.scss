@@ -29,8 +29,9 @@
         bottom: 0;
         width: 24px;
         height: 24px;
-        background-color: white; // Set the background color to white
-        z-index: 0; // Ensures the background is behind the SVG
+        background-color: white;
+        // Paint the white play-icon backing above the thumbnail but below the later positioned SVG.
+        z-index: 0;
     }
 }
 

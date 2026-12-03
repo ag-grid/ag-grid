@@ -21,6 +21,7 @@
     width: 97.5%;
     height: 62.5%;
     background: linear-gradient(0deg, #dde9f9 -61.34%, #ffffff 89.79%);
+    // Place the decorative gradient behind the hero content and demo.
     z-index: -999;
     border-radius: 8px;
     border-left: 1px solid linear-gradient(0deg, #dde9f9 -61.34%, #0e449126 89.79%);
@@ -38,6 +39,7 @@
         width: 100%;
         height: 100%;
         background: linear-gradient(0deg, #dde9f9 -61.34%, #ffffff 89.79%);
+        // Keep the mobile gradient behind the hero content, as in the desktop layout.
         z-index: -999;
         border-radius: 8px;
         border: none;

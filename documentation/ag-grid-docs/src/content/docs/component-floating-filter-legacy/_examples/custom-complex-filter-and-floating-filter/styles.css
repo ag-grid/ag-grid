@@ -1,3 +1,4 @@
 .ui-slider-handle {
+    /* Lower the jQuery UI slider handle so it does not paint over neighbouring grid header controls. */
     z-index: 0 !important;
 }

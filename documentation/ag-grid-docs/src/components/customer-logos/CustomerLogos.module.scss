@@ -13,6 +13,7 @@
         height: 100%;
         width: var(--overflow-width, 10vw);
         pointer-events: none;
+        // Paint the edge fades over the moving logo strip.
         z-index: 1;
     }
 

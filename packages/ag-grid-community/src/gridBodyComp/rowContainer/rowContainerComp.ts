@@ -161,18 +161,12 @@ export class RowContainerComp extends Component {
             const rowComp = prevRowCtrls[i].drawnRowComp;
             if (rowComp !== undefined && rowComp.drawnInPass < pass) {
                 rowComp.getGui().remove();
+                rowComp.detachPinnedSections();
             }
         }
 
         if (rowsToPlace !== null) {
-            for (let i = 0, len = rowsToPlace.length; i < len; ++i) {
-                const eGui = rowsToPlace[i].getGui();
-                if (domOrder) {
-                    this.ensureDomOrder(eGui, container);
-                } else {
-                    container.appendChild(eGui);
-                }
-            }
+            this.placeRowComps(rowsToPlace, container, domOrder);
         }
 
         // Last, as a destroy runs user code that can lay this list out again: a row a later layout kept is newer.
@@ -183,6 +177,20 @@ export class RowContainerComp extends Component {
                 rowCtrl.drawnRowComp = undefined;
                 rowComp.destroy();
             }
+        }
+    }
+
+    private placeRowComps(rows: RowComp[], container: HTMLElement, domOrder: boolean): void {
+        const previousPinnedRows = domOrder ? {} : undefined;
+        for (let i = 0, len = rows.length; i < len; ++i) {
+            const row = rows[i];
+            const eGui = row.getGui();
+            if (domOrder) {
+                this.ensureDomOrder(eGui, container);
+            } else {
+                container.appendChild(eGui);
+            }
+            row.attachPinnedSections(previousPinnedRows);
         }
     }
 

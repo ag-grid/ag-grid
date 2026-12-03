@@ -46,7 +46,8 @@
 }
 
 .ag-aria-description-container {
-    /* keep the live-region in the top layer so screen readers always receive updates. */
+    /* Places the visually clipped ARIA descriptions above ordinary grid content in the paint order.
+       The need for this level is undocumented. */
     z-index: 9999;
     border: 0;
     clip-path: inset(50%);

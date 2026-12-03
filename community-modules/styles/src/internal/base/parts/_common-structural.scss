@@ -18,7 +18,8 @@
 
     // ARIA
     .ag-aria-description-container {
-        // keep the live-region in the top layer so screen readers always receive updates.
+        // Keep the visually clipped ARIA descriptions above ordinary grid content in the paint order.
+        // The need for this level is undocumented.
         z-index: 9999;
         border: 0px;
         clip: rect(1px, 1px, 1px, 1px);
@@ -316,6 +317,7 @@
         &.ag-scrollbar-invisible {
             position: absolute;
             bottom: 0;
+            // Keep on-demand scrollbars above the rows they overlay so their thumbs remain interactive.
             z-index: 2;
             &.ag-apple-scrollbar {
                 opacity: 0;
@@ -785,7 +787,7 @@
     .ag-grid-scrolling-cells {
         // grow past the columns' width so row styles fill the viewport, pushing pinned-right to the edge
         flex: 1 0 auto;
-        // create a base stacking context for center cells so pinned lanes can always layer above.
+        // Create a stacking context for centre cells so pinned cells can layer above them.
         z-index: 0;
     }
 
@@ -809,8 +811,8 @@
         right: var(--ag-internal-pinned-right-sticky-offset, 0px);
     }
 
-    .ag-rtl .ag-row .ag-grid-scrolling-cells,
-    .ag-rtl .ag-spanned-row .ag-grid-scrolling-cells {
+    .ag-rtl .ag-row .ag-grid-scrolling-cells:not(.ag-grid-scrolling-cells-with-pinned),
+    .ag-rtl .ag-spanned-row .ag-grid-scrolling-cells:not(.ag-grid-scrolling-cells-with-pinned) {
         // when scrollable, offset for the vertical scrollbar on the left in rtl.
         margin-left: var(--ag-internal-pinned-left-sticky-offset, 0px);
     }
@@ -830,6 +832,59 @@
         pointer-events: auto;
     }
 
+    .ag-row-pinned-section:where(.ag-row-position-transform) {
+        // Isolate layout only where transforms already isolate stacking, so legacy spans can escape their rows.
+        contain: size layout;
+    }
+
+    .ag-pinned-left-rows,
+    .ag-pinned-right-rows {
+        position: sticky;
+        height: 0;
+        flex: 0 0 auto;
+        // Keep shared pinned rows above scrolling rows, including dragged centre rows.
+        z-index: 5;
+    }
+
+    .ag-pinned-left-rows {
+        width: var(--ag-internal-pinned-left-width, 0px);
+        left: var(--ag-internal-pinned-left-sticky-offset, 0px);
+        margin-left: 0;
+        margin-right: auto;
+    }
+
+    .ag-pinned-right-rows {
+        width: var(--ag-internal-pinned-right-width, 0px);
+        right: var(--ag-internal-pinned-right-sticky-offset, 0px);
+        margin-left: auto;
+        margin-right: 0;
+    }
+
+    :where(.ag-spanning-container) .ag-pinned-left-rows,
+    :where(.ag-spanning-container) .ag-pinned-right-rows {
+        // Keep spanned pinned cells above regular pinned cells in the same row band.
+        z-index: 6;
+    }
+
+    :where(.ag-row-pinned-section) > .ag-grid-pinned-left-cells,
+    :where(.ag-row-pinned-section) > .ag-grid-pinned-right-cells {
+        position: relative;
+        left: auto;
+        right: auto;
+        // Let the shared sticky container set the stacking order for pinned row fragments.
+        z-index: auto;
+    }
+
+    .ag-grid-scrolling-cells-with-pinned {
+        // Reserve the shared pinned lanes without adding spacer boxes to every row's flex layout.
+        // rtl:ignore
+        margin-left: calc(
+            var(--ag-internal-pinned-left-width, 0px) + var(--ag-internal-pinned-left-sticky-offset, 0px)
+        );
+        // rtl:ignore
+        margin-right: var(--ag-internal-pinned-right-width, 0px);
+    }
+
     .ag-row-position-absolute {
         position: absolute;
     }
@@ -844,9 +899,13 @@
     }
 
     .ag-row-dragging {
-        // dragged rows overlap their neighbours mid-animation, so they must sit above every cell lane:
-        // centre 0, centre spans 1, pinned 2, pinned spans 3.
+        // Lift dragged rows above overlapping neighbours while keeping pinned columns above the dragged centre.
         z-index: 4;
+    }
+
+    .ag-row-dragging:where(.ag-full-width-row) {
+        // Keep a dragged full-width row above both shared pinned column layers.
+        z-index: 7;
     }
 
     .ag-stub-cell {
@@ -1425,6 +1484,7 @@
 
     .ag-grid-pinned-top-rows-container {
         display: flex;
+        // Keep pinned rows above sticky rows as they scroll through the pinned top section.
         z-index: 1;
     }
 

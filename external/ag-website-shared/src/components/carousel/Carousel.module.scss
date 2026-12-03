@@ -59,6 +59,7 @@
 
     position: absolute;
     top: 50%;
+    // Keep the arrow buttons above the scrolling slides and edge fades.
     z-index: 1;
     display: flex;
     align-items: center;

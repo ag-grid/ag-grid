@@ -2950,7 +2950,7 @@ describe('Column Features', () => {
             }
 
             // c3 swallows c4 in the spanning row only, so the two rows must not render the same columns.
-            const rows = Array.from(gridRoot(api).querySelectorAll<HTMLElement>('.ag-row'));
+            const rows = Array.from(gridRoot(api).querySelectorAll<HTMLElement>('.ag-row[role="row"]'));
             const colIdsOf = (row: HTMLElement): string[] =>
                 Array.from(row.querySelectorAll<HTMLElement>('.ag-cell')).map((cell) => cell.getAttribute('col-id')!);
             expect(rows.length).toBe(2);
@@ -2990,7 +2990,11 @@ describe('Column Features', () => {
             api.moveColumns(['c1'], 0);
             await asyncSetTimeout(0);
 
-            expect(renderedColIds(api).slice(0, 2)).toEqual(['c1', 'c0']);
+            expect(
+                Array.from(gridRoot(api).querySelectorAll('.ag-pinned-left-rows .ag-cell'), (cell) =>
+                    cell.getAttribute('col-id')
+                )
+            ).toEqual(['c1', 'c0']);
             expect(cellFor(api, 'c0')).toBe(c0);
             expect(cellFor(api, 'c1')).toBe(c1);
         });

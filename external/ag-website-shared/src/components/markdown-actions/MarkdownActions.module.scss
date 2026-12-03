@@ -87,6 +87,7 @@
     box-shadow:
         0px 10px 38px -10px rgba(22, 23, 24, 0.35),
         0px 10px 20px -15px rgba(22, 23, 24, 0.2);
+    // Radix copies this level to the positioning wrapper so the menu can cover the article.
     z-index: 1000;
 
     #{$selector-darkmode} & {

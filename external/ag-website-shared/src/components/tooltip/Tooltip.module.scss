@@ -22,6 +22,7 @@
     transition:
         opacity 0.165s ease-in,
         transform 0.165s ease-in;
+    // Keep the tooltip visible over neighbouring controls.
     z-index: 1;
 
     &::before {
@@ -36,6 +37,7 @@
         bottom: -7px;
         left: calc(50% - $pointer-size);
         border-radius: 3px;
+        // Keep the rotated pointer behind the tooltip text within the bubble's stack.
         z-index: -1;
     }
 
@@ -90,6 +92,7 @@
 .popover {
     position: absolute;
     top: 100%;
+    // Keep the popover above the surrounding content when rendered.
     z-index: 1000;
     margin-top: $spacing-size-2;
     background-color: var(--color-bg-primary);

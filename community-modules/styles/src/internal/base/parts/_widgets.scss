@@ -854,6 +854,7 @@
         overflow: hidden;
         pointer-events: none;
         user-select: none;
+        // Paint the mirrored text over the textarea so its syntax colours are visible.
         z-index: 1;
     }
 

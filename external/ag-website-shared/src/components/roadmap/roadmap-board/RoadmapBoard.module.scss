@@ -54,6 +54,7 @@
             &::after {
                 content: '';
                 position: sticky;
+                // Paint the right edge fade over the scrolling swimlanes.
                 z-index: 2;
                 width: var(--scroll-gradient-width);
                 height: 100%;

@@ -10,6 +10,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
+    // Dim the page content while the sticky site header and banner keep their higher layers.
     z-index: 9999;
     padding: $spacing-size-4;
 

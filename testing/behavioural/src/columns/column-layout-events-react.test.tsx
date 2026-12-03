@@ -13,7 +13,7 @@ import { AgGridReact } from 'ag-grid-react';
 const renderedCells = () => {
     const rows: Record<string, Record<string, string[]>> = {};
     for (const row of document.querySelectorAll<HTMLElement>('.ag-row[row-index]')) {
-        const sections: Record<string, string[]> = {};
+        const sections = rows[row.getAttribute('row-index')!] ?? {};
         for (const section of ['pinned-left', 'scrolling', 'pinned-right']) {
             const cells = row.querySelectorAll(`:scope > .ag-grid-${section}-cells .ag-cell`);
             if (cells.length > 0) {

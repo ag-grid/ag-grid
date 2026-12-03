@@ -65,6 +65,7 @@
     margin-top: 0;
     margin-bottom: 0;
     list-style: none;
+    // Lower the heading list below other navigation content; the need for a negative level is undocumented.
     z-index: -2;
 
     #{$selector-darkmode} & {

@@ -131,6 +131,7 @@
     position: sticky;
     top: $spacing-size-32;
     align-self: flex-start;
+    // Keep the sticky history introduction above the scrolling timeline.
     z-index: 2;
 
     p {
@@ -209,6 +210,7 @@
     padding: $spacing-size-3;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
     position: relative;
+    // Cover the connecting timeline line with each milestone icon.
     z-index: 1;
 
     path {
@@ -238,6 +240,7 @@
     height: calc(100% - 100px);
     background: var(--color-button-tertiary-border);
     opacity: 0.2;
+    // Keep the connecting line below the milestone icons at level 1.
     z-index: 0;
     transform: translateX(-50%);
 
@@ -303,6 +306,7 @@
     position: sticky;
     top: $spacing-size-32;
     align-self: flex-start;
+    // Keep the sticky introduction above the scrolling principle cards.
     z-index: 2;
 
     p {
@@ -412,6 +416,7 @@
     position: sticky;
     top: $spacing-size-32;
     align-self: flex-start;
+    // Keep the sticky leadership introduction above the scrolling profile cards.
     z-index: 2;
 
     p {
@@ -582,6 +587,7 @@
         transform: translateX(-50%);
         width: 120%;
         height: 100%;
+        // Explicit base layer for the glow; transform and opacity already create the same stacking context.
         z-index: 0;
         pointer-events: none;
         background: radial-gradient(circle at 50% 100%, #0e44917d 0%, var(--color-bg-primary) 50%);
@@ -863,6 +869,7 @@
     top: 0;
     width: 220px;
     height: 100%;
+    // Paint the edge fades over the moving carousel images.
     z-index: 2;
     pointer-events: none;
 

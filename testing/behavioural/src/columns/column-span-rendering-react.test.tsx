@@ -30,8 +30,13 @@ const columnDefs: ColDef<PriceRow>[] = [
 ];
 
 const renderedRow = (api: GridApi, rowIndex: number) => {
-    const row = getGridElement(api)!.querySelector(`.ag-row[row-index="${rowIndex}"]`);
-    const cells = Array.from(row?.querySelectorAll<HTMLElement>('.ag-cell') ?? []);
+    const cells = ['pinned-left', 'scrolling', 'pinned-right'].flatMap((section) =>
+        Array.from(
+            getGridElement(api)!.querySelectorAll<HTMLElement>(
+                `.ag-row[row-index="${rowIndex}"] > .ag-grid-${section}-cells .ag-cell`
+            )
+        )
+    );
     return cells.map((cell) => `${cell.getAttribute('col-id')}:${cell.style.width}`).join(' ');
 };
 

@@ -26,8 +26,12 @@ interface RowData {
 
 /** The row's drawn cells, as `colId:width`. */
 const renderedRow = (api: GridApi, rowIndex: number | string) => {
-    const cells = Array.from(
-        getGridElement(api)!.querySelectorAll<HTMLElement>(`.ag-row[row-index="${rowIndex}"] .ag-cell`)
+    const cells = ['pinned-left', 'scrolling', 'pinned-right'].flatMap((section) =>
+        Array.from(
+            getGridElement(api)!.querySelectorAll<HTMLElement>(
+                `.ag-row[row-index="${rowIndex}"] > .ag-grid-${section}-cells .ag-cell`
+            )
+        )
     );
     return cells.map((cell) => `${cell.getAttribute('col-id')}:${cell.style.width}`).join(' ');
 };
@@ -354,14 +358,13 @@ describe('Legacy colSpan rendering', () => {
         `);
 
         const gridEl = getGridElement(api)!;
-        const row0 = gridEl.querySelector('[row-index="0"]')!;
-        expect((row0.querySelector('[col-id="p1"]') as HTMLElement).style.width).toBe('200px');
-        expect((row0.querySelector('[col-id="p3"]') as HTMLElement).style.width).toBe('300px');
-        expect(row0.querySelector('[col-id="p2"]')).toBeNull();
-        expect(row0.querySelector('[col-id="p4"]')).toBeNull();
-        expect(row0.querySelector('[col-id="p5"]')).toBeNull();
+        expect((gridEl.querySelector('[row-index="0"] ' + '[col-id="p1"]') as HTMLElement).style.width).toBe('200px');
+        expect((gridEl.querySelector('[row-index="0"] ' + '[col-id="p3"]') as HTMLElement).style.width).toBe('300px');
+        expect(gridEl.querySelector('[row-index="0"] ' + '[col-id="p2"]')).toBeNull();
+        expect(gridEl.querySelector('[row-index="0"] ' + '[col-id="p4"]')).toBeNull();
+        expect(gridEl.querySelector('[row-index="0"] ' + '[col-id="p5"]')).toBeNull();
         // The centre column is in a different section, so no run in the pinned one may reach it.
-        expect((row0.querySelector('[col-id="c1"]') as HTMLElement).style.width).toBe('100px');
+        expect((gridEl.querySelector('[row-index="0"] ' + '[col-id="c1"]') as HTMLElement).style.width).toBe('100px');
     });
 });
 

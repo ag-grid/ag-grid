@@ -487,6 +487,7 @@
         top: 0;
         border-top: var(--ag-borders-critical) var(--ag-border-color);
         pointer-events: none;
+        // Raise the separator above the centre cells at the top of the bottom-pinned section.
         z-index: 3;
     }
 

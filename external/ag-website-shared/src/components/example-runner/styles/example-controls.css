@@ -407,6 +407,7 @@ body > #highlighter {
 
 .example-controls .button-group input[type='radio']:checked + label {
     position: relative;
+    /* Let the selected segment's border cover the overlapping borders of its neighbours. */
     z-index: 1;
     background-color: var(--button-active-bg);
     border-color: var(--button-active-border);
@@ -419,6 +420,7 @@ body > #highlighter {
 
 .example-controls .button-group input[type='radio']:focus-visible + label {
     position: relative;
+    /* Keep the keyboard focus border visible even beside a selected segment. */
     z-index: 2;
     border-color: var(--input-focus-border);
     box-shadow:

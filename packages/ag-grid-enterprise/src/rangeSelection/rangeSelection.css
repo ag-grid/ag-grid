@@ -77,7 +77,7 @@
     top: 0;
     bottom: calc(-1 * var(--ag-internal-row-border-width, 0px));
 
-    /* "range-overlay" level of the body stacking order, see the table at the top of theming/core/css/_general.css */
+    /* The "range-overlay" level keeps range edges above cell content and below inline editors. */
     z-index: 1;
     border: 0 var(--ag-range-selection-border-style) var(--ag-range-selection-border-color);
     pointer-events: none;

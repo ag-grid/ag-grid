@@ -36,11 +36,14 @@ const setIndicator = (page: Page, rowIndex: number, position: 'above' | 'below')
 const measureDropLine = (page: Page, rowIndex: number) =>
     page.evaluate((index) => {
         const root = document.querySelector('.ag-root-wrapper');
-        const row = Array.from(document.querySelectorAll<HTMLElement>(`.ag-row[row-index="${index}"]`)).find(
+        const rows = Array.from(document.querySelectorAll<HTMLElement>(`.ag-row[row-index="${index}"]`)).filter(
             (element) => element.closest('.ag-root-wrapper') === root
-        )!;
+        );
+        const row = rows.find((element) => element.getAttribute('role') === 'row')!;
         const anchor = row.querySelector<HTMLElement>(':scope > .ag-full-width-anchor');
-        const parts = anchor ? [anchor] : Array.from(row.querySelectorAll<HTMLElement>(':scope > [class*="-cells"]'));
+        const parts = anchor
+            ? [anchor]
+            : rows.flatMap((row) => Array.from(row.querySelectorAll<HTMLElement>(':scope > [class*="-cells"]')));
         const lines: Record<string, number> = {};
         let label: { part: string; offset: number } | null = null;
         for (const part of parts) {
@@ -57,7 +60,7 @@ const measureDropLine = (page: Page, rowIndex: number) =>
             lines[name] = Math.round(rtl ? part.clientWidth - lineLeft - parseFloat(after.width) : lineLeft);
             const ownLabel = Array.from(part.querySelectorAll('.ag-group-value')).find(
                 (element) =>
-                    element.closest('.ag-row') === row &&
+                    rows.includes(element.closest('.ag-row') as HTMLElement) &&
                     element.textContent !== '' &&
                     !element.closest('.ag-cell:not([col-id="ag-Grid-AutoColumn"])')
             );

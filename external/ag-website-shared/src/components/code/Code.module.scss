@@ -10,6 +10,7 @@
     top: $spacing-size-1;
     right: $spacing-size-1;
     opacity: 0;
+    // Keep the copy button clickable over the code lines.
     z-index: 2;
     transition: opacity 0.33s ease-in-out;
 

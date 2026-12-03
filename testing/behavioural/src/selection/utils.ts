@@ -3,7 +3,7 @@ import { assertSelectedRowsById, assertSelectedRowsByIndex } from 'ag-test-utils
 import { waitForEvent } from 'ag-test-utils/test-utils-events';
 
 import type { GridApi } from 'ag-grid-community';
-import { KeyCode } from 'ag-grid-community';
+import { KeyCode, getGridElement } from 'ag-grid-community';
 
 export class GridActions {
     private parent: HTMLElement;
@@ -12,7 +12,7 @@ export class GridActions {
         private api: GridApi,
         parentSelector = '#myGrid'
     ) {
-        this.parent = document.querySelector(parentSelector)!;
+        this.parent = getGridElement(api) as HTMLElement;
         if (!this.parent) {
             throw new Error(`${parentSelector} not found.`);
         }
@@ -27,17 +27,19 @@ export class GridActions {
     }
 
     getCellByPosition(rowIndex: number, colId: string): HTMLElement | null {
-        return this.getRowByIndex(rowIndex)?.querySelector(`[col-id="${colId}"]`) ?? null;
+        return this.parent.querySelector(`[row-index="${rowIndex}"] [col-id="${colId}"]`);
     }
 
     getCheckboxByIndex(index: number): HTMLElement | null {
-        return (
-            this.getRowByIndex(index)?.querySelector<HTMLElement>('.ag-selection-checkbox input[type=checkbox]') ?? null
+        return this.parent.querySelector<HTMLElement>(
+            `[row-index="${index}"] .ag-selection-checkbox input[type=checkbox]`
         );
     }
 
     getCheckboxById(id: string): HTMLElement | null {
-        return this.getRowById(id)?.querySelector<HTMLElement>('.ag-selection-checkbox input[type=checkbox]') ?? null;
+        return this.parent.querySelector<HTMLElement>(
+            `[row-id="${escapeQuotes(id)}"] .ag-selection-checkbox input[type=checkbox]`
+        );
     }
 
     getHeaderCheckboxByIndex(index: number): HTMLElement | null {

@@ -87,6 +87,7 @@
         content: '';
         position: absolute;
         inset: 0;
+        // Draw the focus or single-cell range border above cell content.
         z-index: 1;
         border: var(--ag-range-selection-border-width) var(--ag-range-selection-border-style)
             var(--ag-range-selection-border-color);
@@ -166,6 +167,7 @@
             content: '';
             position: absolute;
             inset: 0;
+            // Draw the editing border above the editor content.
             z-index: 1;
             border: var(--ag-range-selection-border-width) solid var(--ag-border-color);
             border-color: var(--ag-input-focus-border-color);

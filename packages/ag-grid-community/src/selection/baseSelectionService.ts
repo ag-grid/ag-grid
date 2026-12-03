@@ -130,7 +130,7 @@ export abstract class BaseSelectionService extends BeanStub {
     }
 
     private isRowCtrlFocused(rowCtrl: RowCtrl): boolean {
-        return !!rowCtrl.getGui()?.element.contains(_getActiveDomElement(this.beans));
+        return rowCtrl.containsElement(_getActiveDomElement(this.beans));
     }
 
     public announceAriaRowSelection(rowNode: RowNode, column: AgColumn | undefined): void {

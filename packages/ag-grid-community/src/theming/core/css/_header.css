@@ -273,7 +273,7 @@
     content: '';
     position: absolute;
 
-    /* render separators above header backgrounds and below interactive controls. */
+    /* Keep separators above the hover and move backgrounds and below resize handles. */
     z-index: 1;
     height: var(--ag-header-column-border-height);
     top: calc(50% - var(--ag-header-column-border-height) * 0.5);

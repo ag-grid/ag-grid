@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import type { IRowContainerComp, RowContainerName, RowCtrl } from 'ag-grid-community';
 import {
@@ -42,6 +42,17 @@ const RowContainerComp = ({
 
     const domOrderRef = useRef<boolean>(false);
     const rowContainerCtrlRef = useRef<RowContainerCtrl>();
+
+    useLayoutEffect(() => {
+        if (domOrderRef.current) {
+            for (const rows of [rowCtrlsOrdered, spannedRowCtrlsOrdered]) {
+                const previous = {};
+                for (const row of rows) {
+                    row.ensurePinnedDomOrder(previous);
+                }
+            }
+        }
+    }, [rowCtrlsOrdered, spannedRowCtrlsOrdered]);
 
     const containerClasses = useMemo(
         () => classesList(_getRowContainerClass(name), hidden ? 'ag-hidden' : null, extraClassName),
@@ -158,12 +169,15 @@ const RowContainerComp = ({
     const buildSpanContainer = () => (
         <div className={spanClasses} ref={setSpanContainerRef} role={'presentation'}>
             {spannedRowCtrlsOrdered.map((rowCtrl) => (
-                <RowComp rowCtrl={rowCtrl} key={rowCtrl.instanceId}></RowComp>
+                <RowComp rowCtrl={rowCtrl} rowContainer={eSpanContainer.current!} key={rowCtrl.instanceId}></RowComp>
             ))}
         </div>
     );
 
-    const rows = rowCtrlsOrdered.map((rowCtrl) => <RowComp rowCtrl={rowCtrl} key={rowCtrl.instanceId}></RowComp>);
+    // Row controllers are supplied after the container ref is attached.
+    const rows = rowCtrlsOrdered.map((rowCtrl) => (
+        <RowComp rowCtrl={rowCtrl} rowContainer={eContainer.current!} key={rowCtrl.instanceId}></RowComp>
+    ));
 
     return (
         <div className={containerClasses} ref={setContainerRef} role={'presentation'}>

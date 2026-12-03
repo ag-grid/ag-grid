@@ -419,6 +419,7 @@ export {
     _suppressCellMouseEvent,
 } from './rendering/renderUtils';
 export type { RowAutoHeightService } from './rendering/row/rowAutoHeightService';
+export { PinnedRowSections } from './rendering/row/pinnedRowSections';
 export type { FullWidthTarget } from './rendering/row/iRowModeFeature';
 export type {
     IRowComp,

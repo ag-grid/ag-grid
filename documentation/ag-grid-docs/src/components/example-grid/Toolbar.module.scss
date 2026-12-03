@@ -66,6 +66,7 @@
 .toolbarNav {
     position: sticky;
     top: var(--header-nav-height);
+    // If rendered, keep the sticky navigation above the example content scrolling underneath.
     z-index: 2;
 
     ul {

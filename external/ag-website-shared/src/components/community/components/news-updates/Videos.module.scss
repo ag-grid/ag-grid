@@ -62,6 +62,7 @@
         top: 0;
         bottom: 0;
         width: var(--scroll-indicator-width);
+        // Fade the edges of the scrolling thumbnails beneath the first video.
         z-index: 1;
     }
 
@@ -91,6 +92,7 @@
 
     &:first-child {
         position: relative;
+        // Keep the first thumbnail clear of the edge fades.
         z-index: 2;
     }
 }

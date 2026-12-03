@@ -65,6 +65,9 @@ export class SpannedRowCtrl extends RowCtrl {
     protected override addHoverFunctionality() {
         // no hover functionality for spanned rows
     }
+    protected override addHoverListeners(): (() => null)[] {
+        return [];
+    }
     public override resetHoveredStatus() {
         // no hover functionality for spanned rows
     }

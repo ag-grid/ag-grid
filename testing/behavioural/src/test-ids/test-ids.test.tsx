@@ -100,4 +100,22 @@ describe('Test Ids', () => {
         ).toBeVisible();
         expect(await rendered.findByTestId(agTestIdFor.cell('0', 'athlete'))).toBeVisible();
     });
+
+    test('keeps row test IDs unique while identifying cells in both pinned sections', async () => {
+        const rendered = render(
+            <AgGridReact
+                getRowId={({ data }) => data.id}
+                rowData={[{ id: 'a', left: 'Left', centre: 'Centre', right: 'Right' }]}
+                columnDefs={[
+                    { field: 'left', pinned: 'left' },
+                    { field: 'centre' },
+                    { field: 'right', pinned: 'right' },
+                ]}
+            />
+        );
+        expect(await rendered.findByTestId(agTestIdFor.rowNode('a'))).toHaveAttribute('role', 'row');
+        for (const colId of ['left', 'centre', 'right']) {
+            expect(await rendered.findByTestId(agTestIdFor.cell('a', colId))).toBeVisible();
+        }
+    });
 });

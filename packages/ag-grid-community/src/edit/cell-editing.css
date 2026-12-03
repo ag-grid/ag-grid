@@ -5,7 +5,7 @@
 }
 
 .ag-cell-inline-editing {
-    /* "editing-cell" level of the body stacking order, see the table at the top of theming/core/css/_general.css */
+    /* The "editing-cell" level keeps the inline editor above other cells and range outlines in its lane. */
     z-index: 2;
     border-radius: var(--ag-border-radius);
     padding: 0;
@@ -39,6 +39,8 @@
     content: '';
     position: absolute;
     inset: 0;
+
+    /* The "cell-border-overlay" level draws the editing border above the editor content. */
     z-index: 1;
     border: var(--ag-cell-editing-border);
     border-radius: inherit;
