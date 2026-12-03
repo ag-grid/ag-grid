@@ -42,7 +42,7 @@ The request object sent to the server contains sort metadata in the `sortModel` 
 Notice in the snippet above that the `sortModel` contains an array of models for each column that has active sorts in
 the grid. The column ID and sort type can then be used by the server to perform the actual sorting.
 
-The server must also decide where missing values and `NaN` values go. The `sortModel` does not include the column's [sortMissingValues](./row-sorting/#missing-values), so to match client-side sorting, the server should apply the same rules.
+The server also decides where missing values and `NaN` values go, as the `sortModel` does not include the column's [sortMissingValues](./row-sorting/#missing-values). The grid only applies `sortMissingValues` itself when [Client-side Sorting](#client-side-sorting) is enabled.
 
 The example below demonstrates sorting using the SSRM. Note the following:
 
