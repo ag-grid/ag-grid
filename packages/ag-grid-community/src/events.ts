@@ -1017,7 +1017,7 @@ export interface StringComparatorsChangedEvent extends AgEvent<'stringComparator
     gridOption: boolean;
     /** The columns whose colDef `accentedSort` or `caseInsensitiveSort` changed. */
     columns: Column[];
-    /** The columns whose colDef `sortMissingValues` changed. It also applies with the grid's built-in data type comparators. */
+    /** The columns whose colDef `sortMissingValues` changed. */
     missingValuesColumns: Column[];
 }
 

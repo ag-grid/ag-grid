@@ -4,7 +4,7 @@ import { _normalizeSortType } from '../entities/agColumn';
 import type { SortComparatorFn } from '../entities/colDef';
 import type { GridOptionsService } from '../gridOptionsService';
 import { _isColumnsSortingCoupledToGroup } from '../gridOptionsUtils';
-import type { SortType } from '../interfaces/iSort';
+import type { SortMissingValues, SortType } from '../interfaces/iSort';
 import type { SortOption } from '../interfaces/iSortOption';
 import { _getColumnStringComparator } from './accentedSort';
 
@@ -26,6 +26,31 @@ export const _isUserSortComparator = (comparator: SortComparatorFn | undefined):
 
 const missingValuesFor = (missingValues: number, comparator: SortComparatorFn | undefined): number =>
     _isUserSortComparator(comparator) ? 0 : missingValues;
+
+/** `sortMissingValues` as the result for a missing value against a present one. */
+const MISSING_VALUES_RESULTS: Record<SortMissingValues, number> = { first: -1, last: 1, inOrder: 0 };
+
+const getPrimaryColumn = (column: AgColumn, colModel: ColumnModel): AgColumn | undefined => {
+    const field = column.field;
+    return field ? colModel.getNonPivotCol(field) : undefined;
+};
+
+/**
+ * The column whose `sortMissingValues` applies when sorting the column: the column itself, or, for a row group
+ * display column that does not set its own, the column it shares a `field` with, unless a user comparator orders
+ * that column.
+ * @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time.
+ */
+export const _getSortMissingValuesColumn = (column: AgColumn, type: SortType, colModel: ColumnModel): AgColumn => {
+    if (!column.showRowGroup || column.colDef.sortMissingValues) {
+        return column;
+    }
+    const primaryColumn = getPrimaryColumn(column, colModel);
+    if (!primaryColumn || _isUserSortComparator(_resolveSortComparator(primaryColumn.colDef.comparator, type))) {
+        return column;
+    }
+    return primaryColumn;
+};
 
 /**
  * Pick the comparator for the sort type: a bare function applies to all types; a dict selects by type.
@@ -62,29 +87,20 @@ export const _resolveSortOptions = (options: SortOption[], colModel: ColumnModel
         // comparator on col gets preference over everything else
         const colComparator = _resolveSortComparator(column.colDef.comparator, type);
         let leafComparator: SortComparatorFn | undefined;
-        let sortMissingValues = column.colDef.sortMissingValues;
         // if a 'field' is supplied on the autoGroupColumnDef we need to use the associated column comparator
-        // and, unless the auto group column sets its own, the associated column's `sortMissingValues`,
-        // which has no effect when that column has a user comparator
-        if (column.showRowGroup && (!colComparator || !sortMissingValues)) {
-            const field = column.field;
-            const primaryColumn = field ? colModel.getNonPivotCol(field) : null;
+        if (!colComparator && column.showRowGroup) {
+            const primaryColumn = getPrimaryColumn(column, colModel);
             if (primaryColumn) {
-                const primaryComparator = _resolveSortComparator(primaryColumn.colDef.comparator, type);
-                if (!colComparator) {
-                    leafComparator = primaryComparator;
-                }
-                if (!_isUserSortComparator(primaryComparator)) {
-                    sortMissingValues ??= primaryColumn.colDef.sortMissingValues;
-                }
+                leafComparator = _resolveSortComparator(primaryColumn.colDef.comparator, type);
             }
         }
+        const { sortMissingValues } = _getSortMissingValuesColumn(column, type, colModel).colDef;
         sortOption.colComparator = colComparator;
         sortOption.leafComparator = leafComparator;
         sortOption.descending = sortOption.sort === 'desc';
         sortOption.absolute = type === 'absolute';
         const missingValues = missingValuesFor(
-            sortMissingValues === 'first' ? -1 : sortMissingValues === 'last' ? 1 : 0,
+            (sortMissingValues && MISSING_VALUES_RESULTS[sortMissingValues]) || 0,
             colComparator
         );
         sortOption.missingValues = missingValues;
