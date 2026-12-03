@@ -70,15 +70,12 @@ export class AgHorizontalResize extends Component {
         if (!this.isAlive() || !this.panelDisplayed || !element.isConnected || element.closest('.ag-hidden')) {
             return;
         }
-        const container =
-            element.closest<HTMLElement>('.ag-side-bar')?.parentElement ??
-            element.closest<HTMLElement>('.ag-tool-panel-external');
+        const sideBar = element.closest<HTMLElement>('.ag-side-bar');
+        const container = sideBar?.parentElement ?? element.closest<HTMLElement>('.ag-tool-panel-external');
         if (container !== this.resizeContainer) {
             this.stopObservingContainer?.();
             this.resizeContainer = container;
-            this.stopObservingContainer = container
-                ? _observeResize(this.beans, container, () => this.refreshWidth())
-                : undefined;
+            this.stopObservingContainer = container ? this.observeContainer(container, sideBar) : undefined;
         }
         if (!container?.clientWidth) {
             return;
@@ -97,6 +94,18 @@ export class AgHorizontalResize extends Component {
         } else {
             this.refreshAria(width, min, max);
         }
+    }
+
+    private observeContainer(container: HTMLElement, sideBar: HTMLElement | null): () => void {
+        const refresh = () => this.refreshWidth();
+        const stopObservingContainer = _observeResize(this.beans, container, refresh);
+        // The side bar buttons count against the available width, and can widen without resizing the
+        // panel or the container (e.g. once a web font loads), so watch the side bar as well.
+        const stopObservingSideBar = sideBar ? _observeResize(this.beans, sideBar, refresh) : undefined;
+        return () => {
+            stopObservingContainer();
+            stopObservingSideBar?.();
+        };
     }
 
     private getWidthLimits(): { min: number; max: number } {
