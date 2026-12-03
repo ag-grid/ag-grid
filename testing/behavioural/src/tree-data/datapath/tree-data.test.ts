@@ -9,6 +9,7 @@ import {
     setRowDataChecked,
 } from 'ag-test-utils';
 import type { RowSnapshot } from 'ag-test-utils';
+import { test } from 'vitest';
 import type { MockInstance } from 'vitest';
 
 import { ClientSideRowModelModule } from 'ag-grid-community';
@@ -443,6 +444,24 @@ describe('ag-grid tree data', () => {
             · · └─┬ G GROUP id:G ag-Grid-AutoColumn:7 x:"e-f-g" id:"G" z:7
             · · · └── H LEAF id:H ag-Grid-AutoColumn:8 x:"e-f-g-h" id:"H" z:8
         `);
+    });
+
+    test.skip('new column definitions read no data path again', async () => {
+        const readPath = vi.fn(getDataPath);
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: [{ field: 'x' }],
+            treeData: true,
+            groupDefaultExpanded: -1,
+            getDataPath: readPath,
+            rowData: [
+                { orgHierarchy: ['A'], x: 1 },
+                { orgHierarchy: ['A', 'B'], x: 2 },
+            ],
+        });
+        readPath.mockClear();
+        api.setGridOption('columnDefs', [{ field: 'x' }, { field: 'y' }]);
+        await asyncSetTimeout(0);
+        expect([readPath.mock.calls.length, api.getDisplayedRowCount()]).toEqual([0, 2]);
     });
 });
 

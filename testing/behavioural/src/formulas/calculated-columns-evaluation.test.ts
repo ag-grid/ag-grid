@@ -10,9 +10,9 @@ import {
     nextAnimationFrame,
     waitForEvent,
 } from 'ag-test-utils';
-import { vi } from 'vitest';
+import { test, vi } from 'vitest';
 
-import type { ColDef, ColGroupDef } from 'ag-grid-community';
+import type { ColDef, ColGroupDef, GetRowIdFunc } from 'ag-grid-community';
 import { enableDevValidations, getGridElement } from 'ag-grid-community';
 
 import {
@@ -774,6 +774,91 @@ describe('ag-grid calculated columns', () => {
         expect(sourceCell).toHaveClass(flashCssClass);
     });
 
+    test('a server-side calculated column shows the new results after a refresh that reloads its rows in place', async () => {
+        let rowData = [
+            { id: 'r1', revenue: 10, cost: 3 },
+            { id: 'r2', revenue: 20, cost: 8 },
+        ];
+        const api = createGrid('calculated-ssrm-refresh-in-place', {
+            rowModelType: 'serverSide',
+            getRowId: (params) => params.data.id,
+            serverSideDatasource: {
+                getRows: (params: any) => {
+                    params.success({
+                        rowData: rowData.slice(params.request.startRow, params.request.endRow),
+                        rowCount: rowData.length,
+                    });
+                },
+            },
+            columnDefs: [
+                { field: 'revenue' },
+                { field: 'cost' },
+                { colId: 'profit', calculatedExpression: '[revenue] - [cost]', cellDataType: 'number' },
+            ],
+        });
+        await waitForFirstRow(api);
+        const profits = () =>
+            [0, 1].map((i) =>
+                api.getCellValue({ rowNode: api.getDisplayedRowAtIndex(i)!, colKey: 'profit', useFormatter: false })
+            );
+        expect(profits()).toEqual([7, 12]);
+
+        rowData = [
+            { id: 'r1', revenue: 15, cost: 3 },
+            { id: 'r2', revenue: 20, cost: 10 },
+        ];
+        api.refreshServerSide();
+
+        await waitFor(() => expect(profits()).toEqual([12, 10]));
+    });
+
+    test.skip('a server-side refresh reloading its rows in place refreshes each drawn cell once for its calculated columns', async () => {
+        let rowData = [
+            { id: 'r1', revenue: 10, cost: 3 },
+            { id: 'r2', revenue: 20, cost: 8 },
+            { id: 'r3', revenue: 30, cost: 9 },
+        ];
+        const reads: string[] = [];
+        const api = createGrid('calculated-ssrm-reload-reads', {
+            rowModelType: 'serverSide',
+            getRowId: (params) => params.data.id,
+            serverSideDatasource: {
+                getRows: (params: any) => {
+                    params.success({
+                        rowData: rowData.slice(params.request.startRow, params.request.endRow),
+                        rowCount: rowData.length,
+                    });
+                },
+            },
+            columnDefs: [
+                {
+                    colId: 'label',
+                    valueGetter: (params) => {
+                        const data = params.data;
+                        if (data) {
+                            reads.push(data.id);
+                        }
+                        return data?.id;
+                    },
+                },
+                { field: 'revenue' },
+                { field: 'cost' },
+                { colId: 'profit', calculatedExpression: '[revenue] - [cost]', cellDataType: 'number' },
+            ],
+        });
+        await waitForFirstRow(api);
+        await asyncSetTimeout(0);
+        reads.length = 0;
+
+        rowData = rowData.map((row) => ({ ...row, revenue: row.revenue + 1 }));
+        api.refreshServerSide();
+        await waitFor(() => expect(api.getCellValue({ rowNode: api.getRowNode('r3')!, colKey: 'profit' })).toBe(22));
+        await asyncSetTimeout(0);
+
+        // each row's own data refresh, then the store update's: the formulas invalidated and the rows written told once
+        expect(reads.sort()).toEqual(['r1', 'r1', 'r1', 'r2', 'r2', 'r2', 'r3', 'r3', 'r3']);
+    });
+
     test('live apply typing does not refetch server-side rows', async () => {
         const rowData = [
             { id: 'r1', revenue: 10, cost: 3 },
@@ -949,6 +1034,122 @@ describe('ag-grid calculated columns', () => {
         await waitFor(() =>
             expect(api.getCellValue({ rowNode: api.getRowNode('r1')!, colKey: 'profit', useFormatter: false })).toBe(7)
         );
+    });
+
+    test.skip('reordering columns through a columnDefs update re-renders as many cells as applying the same columnDefs in the same order', async () => {
+        let formatterCalls = 0;
+        const valueFormatter = () => {
+            ++formatterCalls;
+            return 'x';
+        };
+        const makeDefs = (order: string[]): ColDef[] => {
+            const defs: Record<string, ColDef> = {
+                a: { field: 'a', valueFormatter },
+                b: { field: 'b', valueFormatter },
+                g: { field: 'g', valueFormatter },
+                calc: { colId: 'calc', calculatedExpression: '[a] + [b]', valueFormatter },
+            };
+            return order.map((id) => defs[id]);
+        };
+        const api = createGrid('calculated-reorder-refresh-count', {
+            columnDefs: makeDefs(['a', 'b', 'g', 'calc']),
+            rowData: [
+                { id: 'r1', a: 1, b: 2, g: 'x' },
+                { id: 'r2', a: 3, b: 4, g: 'y' },
+            ],
+        });
+        await asyncSetTimeout(0);
+        const columnIds = () => api.getColumns()!.map((column) => column.getColId());
+        expect(columnIds()).toEqual(['a', 'b', 'g', 'calc']);
+
+        formatterCalls = 0;
+        api.updateGridOptions({ columnDefs: makeDefs(['a', 'b', 'g', 'calc']) });
+        await asyncSetTimeout(0);
+        const sameOrder = formatterCalls;
+        expect(columnIds()).toEqual(['a', 'b', 'g', 'calc']);
+
+        formatterCalls = 0;
+        api.updateGridOptions({ columnDefs: makeDefs(['b', 'a', 'g', 'calc']) });
+        await asyncSetTimeout(0);
+        const reorder = formatterCalls;
+        expect(columnIds()).toEqual(['b', 'a', 'g', 'calc']);
+
+        // positive control: the same-order update does re-render the visible cells
+        expect(sameOrder).toBeGreaterThan(0);
+        expect({ reorderEqualsSameOrder: reorder === sameOrder, sameOrder, reorder }).toEqual({
+            reorderEqualsSameOrder: true,
+            sameOrder,
+            reorder: sameOrder,
+        });
+    });
+
+    test.skip('a columnDefs and row data update in one call reads a redefined value getter on the new rows only', async () => {
+        const run = async (getRowId: GetRowIdFunc | undefined) => {
+            const oldRows = [
+                { id: 'r1', a: { x: 1 } },
+                { id: 'r2', a: { x: 2 } },
+            ];
+            const newRows = [
+                { id: 'r1', b: { y: 10 } },
+                { id: 'r2', b: { y: 20 } },
+            ];
+            const oldPinned = [
+                { id: 'p1', a: { x: 100 } },
+                { id: 'p2', a: { x: 200 } },
+            ];
+            const newPinned = [
+                { id: 'p1', b: { y: 1000 } },
+                { id: 'p2', b: { y: 2000 } },
+            ];
+            const calc: ColDef = { colId: 'calc', calculatedExpression: '[v] * 2', cellDataType: 'number' };
+            const api = createGrid('calculated-combined-update', {
+                getRowId,
+                rowData: oldRows,
+                pinnedTopRowData: [oldPinned[0]],
+                pinnedBottomRowData: [oldPinned[1]],
+                columnDefs: [{ colId: 'v', valueGetter: (params) => params.data?.a.x }, calc],
+            });
+            await asyncSetTimeout(0);
+            const read: unknown[] = [];
+            // the pinned options either side of columnDefs
+            api.updateGridOptions({
+                pinnedTopRowData: [newPinned[0]],
+                columnDefs: [
+                    {
+                        colId: 'v',
+                        valueGetter: (params) => {
+                            read.push(params.data);
+                            return params.data?.b?.y;
+                        },
+                    },
+                    calc,
+                ],
+                rowData: newRows,
+                pinnedBottomRowData: [newPinned[1]],
+            });
+            await asyncSetTimeout(0);
+            const cells = (colId: string) =>
+                Array.from(
+                    getGridElement(api)!.querySelectorAll(`.ag-cell[col-id="${colId}"]`),
+                    (cell) => cell.textContent
+                );
+            const result = {
+                oldRowsRead: read.filter((data) => [...oldRows, ...oldPinned].some((row) => row === data)).length,
+                newRowsRead: [...newRows, ...newPinned].every((row) => read.includes(row)),
+                v: cells('v'),
+                calc: cells('calc'),
+            };
+            api.destroy();
+            return result;
+        };
+        const expected = {
+            oldRowsRead: 0,
+            newRowsRead: true,
+            v: ['1000', '10', '20', '2000'],
+            calc: ['2000', '20', '40', '4000'],
+        };
+
+        expect([await run(undefined), await run((params) => params.data.id)]).toEqual([expected, expected]);
     });
 
     test('a columnDefs and rowData update in one call flashes every changed calculated cell', async () => {

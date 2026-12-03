@@ -1,0 +1,504 @@
+import { waitFor } from '@testing-library/dom';
+import { TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
+import { test } from 'vitest';
+
+import type { GridApi, GridOptions, SpanRowsParams } from 'ag-grid-community';
+import {
+    CellSpanModule,
+    ClientSideRowModelApiModule,
+    ClientSideRowModelModule,
+    ColumnApiModule,
+    HighlightChangesModule,
+    PinnedRowModule,
+    RowApiModule,
+    RowSelectionModule,
+    ScrollApiModule,
+    TextFilterModule,
+} from 'ag-grid-community';
+import { FindModule } from 'ag-grid-enterprise';
+
+/** The spanned cells shown, each `column:value:rows`, in DOM order. */
+function shownSpans(api: GridApi): string[] {
+    const cells = TestGridsManager.getHTMLElement(api)!.querySelectorAll<HTMLElement>('.ag-spanned-cell');
+    return Array.from(
+        cells,
+        (cell) => `${cell.getAttribute('col-id')}:${cell.textContent!.trim()}:${cell.getAttribute('aria-rowspan')}`
+    );
+}
+
+describe('row spans follow the data that changes them', () => {
+    const gridsManager = new TestGridsManager({
+        modules: [
+            ClientSideRowModelModule,
+            ClientSideRowModelApiModule,
+            CellSpanModule,
+            PinnedRowModule,
+            RowApiModule,
+            RowSelectionModule,
+            FindModule,
+            HighlightChangesModule,
+            ColumnApiModule,
+        ],
+    });
+
+    beforeEach(() => gridsManager.reset());
+    afterEach(() => gridsManager.reset());
+
+    let spanRowsCalls = 0;
+    function createGrid(options: GridOptions): GridApi {
+        spanRowsCalls = 0;
+        const spanRows = ({ valueA, valueB }: SpanRowsParams) => {
+            ++spanRowsCalls;
+            return valueA === valueB;
+        };
+        return gridsManager.createGrid('myGrid', {
+            enableCellSpan: true,
+            getRowId: (p) => p.data.id,
+            columnDefs: [{ field: 'a', spanRows }],
+            rowData: [
+                { id: '1', a: 'X' },
+                { id: '2', a: 'X' },
+                { id: '3', a: 'Y' },
+                { id: '4', a: 'Y' },
+            ],
+            ...options,
+        });
+    }
+
+    // fresh each time: a cell value change writes into the row's data
+    const pinnedRowData = () => [
+        { id: 't1', a: 'A' },
+        { id: 't2', a: 'B' },
+        { id: 't3', a: 'C' },
+    ];
+
+    test.skip('a row set by a callback an options call runs re-spans the rows as the call ends', async () => {
+        const api = createGrid({ rowSelection: { mode: 'multiRow' } });
+        await waitFor(() => expect(shownSpans(api)).toEqual(['a:X:2', 'a:Y:2']));
+        let setOnce = false;
+
+        api.setGridOption('rowSelection', {
+            mode: 'multiRow',
+            isRowSelectable: () => {
+                if (!setOnce) {
+                    setOnce = true;
+                    api.getRowNode('3')!.setData({ id: '3', a: 'X' });
+                }
+                return true;
+            },
+        });
+
+        // drawn by the call, no later task needed
+        expect({ setOnce, spans: shownSpans(api) }).toEqual({ setOnce: true, spans: ['a:X:3'] });
+    });
+
+    test('a pinned row set through its node re-spans the pinned rows', async () => {
+        const api = createGrid({ pinnedTopRowData: pinnedRowData() });
+        await waitFor(() => expect(shownSpans(api)).toEqual(['a:X:2', 'a:Y:2']));
+
+        api.getPinnedTopRow(1)!.setData({ id: 't2', a: 'A' });
+
+        await waitFor(() => expect(shownSpans(api)).toEqual(['a:A:2', 'a:X:2', 'a:Y:2']));
+    });
+
+    test('body cell values changed in one task re-span the body rows once, and again in a later task', async () => {
+        const api = createGrid({ pinnedTopRowData: pinnedRowData() });
+        await waitFor(() => expect(shownSpans(api)).toEqual(['a:X:2', 'a:Y:2']));
+        spanRowsCalls = 0;
+
+        api.getRowNode('1')!.setDataValue('a', 'Z');
+        api.getRowNode('2')!.setDataValue('a', 'Y');
+
+        await waitFor(() => expect(shownSpans(api)).toEqual(['a:Y:3']));
+        await asyncSetTimeout(0);
+        // one pass over the 4 body rows compares 3 neighbours; the pinned rows are not compared
+        expect(spanRowsCalls).toBe(3);
+
+        api.getRowNode('2')!.setDataValue('a', 'W');
+        await waitFor(() => expect(shownSpans(api)).toEqual(['a:Y:2']));
+    });
+
+    test.skip.each(['top', 'bottom'] as const)(
+        'a %s-pinned cell value change re-spans the pinned rows only; with a body change, both once',
+        async (rowPinned) => {
+            const top = rowPinned === 'top';
+            const api = createGrid(
+                top ? { pinnedTopRowData: pinnedRowData() } : { pinnedBottomRowData: pinnedRowData() }
+            );
+            const getPinnedRow = (index: number) => (top ? api.getPinnedTopRow(index) : api.getPinnedBottomRow(index))!;
+            await waitFor(() => expect(shownSpans(api)).toEqual(['a:X:2', 'a:Y:2']));
+            spanRowsCalls = 0;
+
+            getPinnedRow(1).setDataValue('a', 'C');
+            await waitFor(() => expect(shownSpans(api).sort()).toEqual(['a:C:2', 'a:X:2', 'a:Y:2']));
+            await asyncSetTimeout(0);
+            // 2 neighbours compared among the 3 pinned rows
+            expect(spanRowsCalls).toBe(2);
+            spanRowsCalls = 0;
+
+            getPinnedRow(0).setDataValue('a', 'Z');
+            api.getRowNode('2')!.setDataValue('a', 'Y');
+            await waitFor(() => expect(shownSpans(api).sort()).toEqual(['a:C:2', 'a:Y:3']));
+            await asyncSetTimeout(0);
+            expect(spanRowsCalls).toBe(2 + 3);
+        }
+    );
+
+    test.each([false, true])(
+        'a transaction updating a row re-spans the rows, suppressModelUpdateAfterUpdateTransaction %s',
+        async (suppressModelUpdateAfterUpdateTransaction) => {
+            const api = createGrid({ suppressModelUpdateAfterUpdateTransaction });
+            await waitFor(() => expect(shownSpans(api)).toEqual(['a:X:2', 'a:Y:2']));
+
+            api.applyTransaction({ update: [{ id: '2', a: 'Y' }] });
+
+            await waitFor(() => expect(shownSpans(api)).toEqual(['a:Y:3']));
+        }
+    );
+
+    test.each([
+        ['a transaction', false],
+        ['a transaction', true],
+        ['row data by id', false],
+        ['row data by id', true],
+    ] as const)(
+        '%s updating several rows re-spans the body once, and the pinned copies once, pinned %s',
+        async (via, pinned) => {
+            const api = createGrid({
+                enableRowPinning: true,
+                isRowPinned: pinned
+                    ? (node) => (node.data?.id === '3' || node.data?.id === '4' ? 'top' : null)
+                    : undefined,
+            });
+            await waitFor(() =>
+                expect(shownSpans(api)).toEqual(pinned ? ['a:Y:2', 'a:X:2', 'a:Y:2'] : ['a:X:2', 'a:Y:2'])
+            );
+            spanRowsCalls = 0;
+
+            const updated = [
+                { id: '1', a: 'X' },
+                { id: '2', a: 'Z' },
+                { id: '3', a: 'Z' },
+                { id: '4', a: 'W' },
+            ];
+            if (via === 'a transaction') {
+                api.applyTransaction({ update: updated.slice(1) });
+            } else {
+                api.setGridOption('rowData', updated);
+            }
+
+            await waitFor(() => expect(shownSpans(api)).toEqual(['a:Z:2']));
+            // one pass over the 4 body rows, and one over the 2 pinned copies
+            expect(spanRowsCalls).toBe(pinned ? 3 + 1 : 3);
+        }
+    );
+
+    test.each(['a transaction', 'row data by id'] as const)(
+        '%s updating only unpinned rows re-spans the body once, and not the pinned copies',
+        async (via) => {
+            const api = createGrid({
+                enableRowPinning: true,
+                isRowPinned: (node) => (node.data?.id === '3' || node.data?.id === '4' ? 'top' : null),
+            });
+            await waitFor(() => expect(shownSpans(api)).toEqual(['a:Y:2', 'a:X:2', 'a:Y:2']));
+            spanRowsCalls = 0;
+
+            const changed = { id: '2', a: 'Y' };
+            if (via === 'a transaction') {
+                api.applyTransaction({ update: [changed] });
+            } else {
+                const kept = (id: string) => api.getRowNode(id)!.data;
+                api.setGridOption('rowData', [kept('1'), changed, kept('3'), kept('4')]);
+            }
+
+            await waitFor(() => expect(shownSpans(api)).toEqual(['a:Y:2', 'a:Y:3']));
+            await asyncSetTimeout(0);
+            // one pass over the 4 body rows
+            expect(spanRowsCalls).toBe(3);
+        }
+    );
+
+    test('find highlights its match inside a span a cell value change formed', async () => {
+        const api = createGrid({ findSearchValue: 'Y' });
+        await waitFor(() => expect(api.findGetTotalMatches()).toBe(1));
+
+        api.getRowNode('2')!.setDataValue('a', 'Y');
+
+        await waitFor(() => {
+            expect(shownSpans(api)).toEqual(['a:Y:3']);
+            const marks = TestGridsManager.getHTMLElement(api)!.querySelectorAll('.ag-spanned-cell mark.ag-find-match');
+            expect(marks.length).toBe(1);
+        });
+        expect(api.findGetTotalMatches()).toBe(1);
+    });
+
+    test.skip.each([
+        ['body', 'grows', 3, 'X', 4],
+        ['body', 'shrinks', 2, 'Y', 2],
+        ['top', 'grows', 3, 'X', 4],
+        ['top', 'shrinks', 2, 'Y', 2],
+        ['bottom', 'grows', 3, 'X', 4],
+        ['bottom', 'shrinks', 2, 'Y', 2],
+    ] as const)(
+        'a %s span a cell value change %s keeps its cell sized over and announcing its rows',
+        async (rows, _change, rowIndex, value, spanned) => {
+            const data = [
+                { id: '1', a: 'X' },
+                { id: '2', a: 'X' },
+                { id: '3', a: 'X' },
+                { id: '4', a: 'Y' },
+                { id: '5', a: 'Z' },
+            ];
+            const unspanned = data.map((row) => ({ id: row.id, a: row.id }));
+            const api = createGrid({
+                rowData: rows === 'body' ? data : unspanned,
+                pinnedTopRowData: rows === 'top' ? data : undefined,
+                pinnedBottomRowData: rows === 'bottom' ? data : undefined,
+            });
+            const getRow = (index: number) => {
+                if (rows === 'top') {
+                    return api.getPinnedTopRow(index)!;
+                }
+                if (rows === 'bottom') {
+                    return api.getPinnedBottomRow(index)!;
+                }
+                return api.getDisplayedRowAtIndex(index)!;
+            };
+            const spannedX = () => {
+                const cells = TestGridsManager.getHTMLElement(api)!.querySelectorAll<HTMLElement>('.ag-spanned-cell');
+                const cell = Array.from(cells).find((c) => c.textContent!.trim() === 'X');
+                return `${cell?.getAttribute('aria-rowspan')}:${cell?.style.height}`;
+            };
+            const rowHeight = getRow(0).rowHeight!;
+            await waitFor(() => expect(spannedX()).toBe(`3:${rowHeight * 3 - 1}px`));
+
+            getRow(rowIndex).setDataValue('a', value);
+
+            await waitFor(() => expect(shownSpans(api)).toContain(`a:X:${spanned}`));
+            await asyncSetTimeout(0);
+            // the X span keeps its first row, so its cell is kept: it must be re-laid over the rows it now covers
+            expect(spannedX()).toBe(`${spanned}:${rowHeight * spanned - 1}px`);
+        }
+    );
+
+    test('a span kept through a body draw is sized again, though its rows stay the same', async () => {
+        const api = createGrid({
+            rowData: [
+                { id: '1', a: 'Y' },
+                { id: '2', a: 'X' },
+                { id: '3', a: 'X' },
+            ],
+            pinnedBottomRowData: [{ id: 'b1', a: 'B' }],
+        });
+        const rowHeight = api.getDisplayedRowAtIndex(0)!.rowHeight!;
+        const spannedHeight = () =>
+            TestGridsManager.getHTMLElement(api)!.querySelector<HTMLElement>('.ag-spanned-cell')?.style.height;
+        // the last body row has no bottom border against the pinned-bottom rows
+        await waitFor(() => expect(spannedHeight()).toBe(`${rowHeight * 2}px`));
+
+        api.applyTransaction({ add: [{ id: '4', a: 'Z' }] });
+
+        await waitFor(() => expect(spannedHeight()).toBe(`${rowHeight * 2 - 1}px`));
+    });
+
+    test('a column turning spanRows on spans its rows, and off unspans them', async () => {
+        const api = createGrid({});
+        await waitFor(() => expect(shownSpans(api)).toEqual(['a:X:2', 'a:Y:2']));
+
+        api.setGridOption('columnDefs', [{ field: 'a' }]);
+        await waitFor(() => expect(shownSpans(api)).toEqual([]));
+
+        api.setGridOption('columnDefs', [{ field: 'a', spanRows: true }]);
+        await waitFor(() => expect(shownSpans(api)).toEqual(['a:X:2', 'a:Y:2']));
+    });
+    // a cell a span stops covering shows a value of its own: it flashes when that differs from the span's
+    test.skip.each([
+        [
+            'a transaction',
+            (api: GridApi, id: string, data: object) => api.applyTransaction({ update: [{ id, ...data }] }),
+        ],
+        [
+            'setDataValue',
+            (api: GridApi, id: string, data: Record<string, string>) => {
+                for (const [field, value] of Object.entries(data)) {
+                    api.getRowNode(id)!.setDataValue(field, value);
+                }
+            },
+        ],
+    ] as const)(
+        'an update by %s splitting a span flashes the cells whose shown value changed',
+        async (_name, update) => {
+            const flashed = () =>
+                Array.from(
+                    TestGridsManager.getHTMLElement(api)!.querySelectorAll('.ag-cell-data-changed'),
+                    (cell) => `${cell.closest('[row-id]')!.getAttribute('row-id')}:${cell.getAttribute('col-id')}`
+                ).sort();
+            const api = gridsManager.createGrid('myGrid', {
+                enableCellSpan: true,
+                getRowId: (p) => p.data.id,
+                cellFlashDuration: 60000,
+                defaultColDef: { enableCellChangeFlash: true },
+                columnDefs: [
+                    { field: 'b' },
+                    { field: 'a', spanRows: true, equals: (x: string, y: string) => x === y },
+                    // spans as the column before it, and does not flash its changes
+                    { colId: 'c', field: 'a', spanRows: true, enableCellChangeFlash: false },
+                    { colId: 'd', field: 'b', hide: true },
+                ],
+                rowData: [
+                    { id: '1', a: 'X', b: 'p' },
+                    { id: '2', a: 'X', b: 'q' },
+                    { id: '3', a: 'Y', b: 'r' },
+                    { id: '4', a: 'Y', b: 's' },
+                ],
+            });
+            await waitFor(() => expect(shownSpans(api)).toEqual(['a:X:2', 'c:X:2', 'a:Y:2', 'c:Y:2']));
+
+            // the last row of a span: its own cell flashes, the first row's own cell keeps the value the span showed
+            update(api, '2', { a: 'Z', b: 'q2' });
+            await waitFor(() => expect(flashed()).toEqual(['2:a', '2:b']));
+            await waitFor(() => expect(shownSpans(api)).toEqual(['a:Y:2', 'c:Y:2']));
+
+            // a cell made for another reason in a row the update split does not flash
+            api.setColumnsVisible(['d'], true);
+            await waitFor(() =>
+                expect(TestGridsManager.getHTMLElement(api)!.querySelectorAll('[col-id="d"].ag-cell')).toHaveLength(4)
+            );
+            expect(flashed()).toEqual(['2:a', '2:b']);
+
+            update(api, '4', { a: 'W', b: 's' });
+            await waitFor(() => expect(flashed()).toEqual(['2:a', '2:b', '4:a']));
+            await waitFor(() => expect(shownSpans(api)).toEqual([]));
+        }
+    );
+
+    test('a row a kept span stops covering flashes only if its value differs from the one the span showed before', async () => {
+        const flashed = () =>
+            Array.from(
+                TestGridsManager.getHTMLElement(api)!.querySelectorAll('.ag-cell-data-changed'),
+                (cell) => `${cell.closest('[row-id]')!.getAttribute('row-id')}:${cell.getAttribute('col-id')}`
+            ).sort();
+        const api = gridsManager.createGrid('myGrid', {
+            enableCellSpan: true,
+            getRowId: (p) => p.data.id,
+            cellFlashDuration: 60000,
+            columnDefs: [{ field: 'a', spanRows: true, enableCellChangeFlash: true }],
+            rowData: [
+                { id: '1', a: 'X' },
+                { id: '2', a: 'X' },
+                { id: '3', a: 'X' },
+            ],
+        });
+        await waitFor(() => expect(shownSpans(api)).toEqual(['a:X:3']));
+
+        // the span keeps its first row and shows the new value; the third row still shows the old one
+        api.applyTransaction({
+            update: [
+                { id: '1', a: 'V' },
+                { id: '2', a: 'V' },
+            ],
+        });
+        await waitFor(() => expect(shownSpans(api)).toEqual(['a:V:2']));
+        await waitFor(() =>
+            expect(
+                TestGridsManager.getHTMLElement(api)!.querySelector(
+                    '.ag-row:not(.ag-spanned-row)[row-id="3"] [col-id="a"]'
+                )
+            ).not.toBeNull()
+        );
+        expect(flashed()).toEqual(['1:a']);
+    });
+
+    test('a row a filter change takes out of a span does not flash, as the filtered cells do not', async () => {
+        const flashed = () =>
+            Array.from(
+                TestGridsManager.getHTMLElement(api)!.querySelectorAll('.ag-cell-data-changed'),
+                (cell) => `${cell.closest('[row-id]')!.getAttribute('row-id')}:${cell.getAttribute('col-id')}`
+            ).sort();
+        const ownCell = (id: string) =>
+            TestGridsManager.getHTMLElement(api)!.querySelector(
+                `.ag-row:not(.ag-spanned-row)[row-id="${id}"] [col-id="a"]`
+            );
+        const api = gridsManager.createGrid(
+            'myGrid',
+            {
+                enableCellSpan: true,
+                getRowId: (p) => p.data.id,
+                cellFlashDuration: 60000,
+                columnDefs: [
+                    { field: 'g', filter: 'agTextColumnFilter' },
+                    {
+                        field: 'a',
+                        enableCellChangeFlash: true,
+                        spanRows: ({ valueA, valueB }: SpanRowsParams) => valueA[0] === valueB[0],
+                    },
+                ],
+                rowData: [
+                    { id: '1', g: 'k', a: 'A1' },
+                    { id: '2', g: 'x', a: 'X' },
+                    { id: '3', g: 'k', a: 'A2' },
+                ],
+            },
+            { modules: [TextFilterModule] }
+        );
+        await waitFor(() => expect(ownCell('3')).not.toBeNull());
+        api.setFilterModel({ g: { filterType: 'text', type: 'equals', filter: 'k' } });
+        await waitFor(() => expect(shownSpans(api)).toEqual(['a:A1:2']));
+        await waitFor(() => expect(ownCell('3')).toBeNull());
+
+        // the third row shows its own value again, which the span did not
+        api.setFilterModel(null);
+        await waitFor(() => expect(ownCell('3')).not.toBeNull());
+        expect(shownSpans(api)).toEqual([]);
+        expect(flashed()).toEqual([]);
+
+        // the same split by an update flashes
+        api.setFilterModel({ g: { filterType: 'text', type: 'equals', filter: 'k' } });
+        await waitFor(() => expect(shownSpans(api)).toEqual(['a:A1:2']));
+        api.applyTransaction({ update: [{ id: '3', g: 'k', a: 'B2' }] });
+        await waitFor(() => expect(flashed()).toEqual(['3:a']));
+    });
+
+    test.skip('a row drawn after the build that took it out of a span does not flash', async () => {
+        const flashed = () =>
+            Array.from(
+                TestGridsManager.getHTMLElement(api)!.querySelectorAll('.ag-cell-data-changed'),
+                (cell) => `${cell.closest('[row-id]')!.getAttribute('row-id')}:${cell.getAttribute('col-id')}`
+            ).sort();
+        const rendered = () => api.getRenderedNodes().map((node) => node.id);
+        const api = gridsManager.createGrid(
+            'myGrid',
+            {
+                enableCellSpan: true,
+                suppressRowVirtualisation: false,
+                getRowId: (p) => p.data.id,
+                cellFlashDuration: 60000,
+                columnDefs: [{ field: 'a', spanRows: true, enableCellChangeFlash: true }],
+                rowData: Array.from({ length: 100 }, (_, i) => ({ id: String(i), a: 'v' + Math.floor(i / 2) })),
+            },
+            { modules: [ScrollApiModule] }
+        );
+        await waitFor(() => expect(shownSpans(api)).toContain('a:v0:2'));
+        expect(rendered()).not.toContain('91');
+
+        // the first change splits a drawn span, the second one not drawn
+        api.applyTransaction({
+            update: [
+                { id: '1', a: 'w' },
+                { id: '91', a: 'w' },
+            ],
+        });
+        await waitFor(() => expect(flashed()).toEqual(['1:a']));
+        api.ensureIndexVisible(91);
+        await waitFor(() => expect(rendered()).toContain('91'));
+        await waitFor(() =>
+            expect(
+                TestGridsManager.getHTMLElement(api)!.querySelector(
+                    '.ag-row:not(.ag-spanned-row)[row-id="91"] [col-id="a"]'
+                )
+            ).not.toBeNull()
+        );
+        // the first row scrolled out, and the row scrolled in shows its new value as made
+        expect(flashed()).toEqual([]);
+    });
+});

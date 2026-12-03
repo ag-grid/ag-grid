@@ -1,4 +1,4 @@
-import { findByRole, getByRole } from '@testing-library/dom';
+import { getByRole } from '@testing-library/dom';
 import userEvent from '@testing-library/user-event';
 
 import type {
@@ -15,6 +15,7 @@ import {
     chips,
     defaultMenuEntries,
     disabledEntries,
+    findMenu,
     menuEntries,
     open,
     openSubMenu,
@@ -272,15 +273,17 @@ describe('Values chip menu', () => {
             expect(button(api, 'Apply').disabled).toBe(false);
 
             api.showColumnMenu('b');
-            const columnMenu = await findByRole(getGridElement(api) as HTMLElement, 'menu');
+            const columnMenu = await findMenu(api);
             await userEvent.click(
                 getByRole(await openSubMenu(columnMenu, 'Show Values As'), 'menuitemradio', {
                     name: '% of Column Total',
                 })
             );
-            expect(button(api, 'Apply').disabled).toBe(true);
-            expect(await checked(api, 'Show Values As')).toEqual(['% of Column Total']);
-            expect(columnState(api, 'b').showValuesAs).toBe('percentOfColumnTotal');
+            expect({
+                applyDisabled: button(api, 'Apply').disabled,
+                checked: await checked(api, 'Show Values As'),
+                mode: columnState(api, 'b').showValuesAs,
+            }).toEqual({ applyDisabled: true, checked: ['% of Column Total'], mode: 'percentOfColumnTotal' });
         });
 
         test('stages None over a live Show Values As mode until Apply', async () => {

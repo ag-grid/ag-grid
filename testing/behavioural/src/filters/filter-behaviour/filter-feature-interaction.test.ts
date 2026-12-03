@@ -11,7 +11,7 @@ import {
 } from 'ag-test-utils';
 import { waitForNoLoadingRows } from 'ag-test-utils/ssrm-test-utils';
 import type { MockInstance } from 'vitest';
-import { vi } from 'vitest';
+import { onTestFinished, test, vi } from 'vitest';
 
 import type { ColumnState, GridApi, GridOptions, IRowNode, ValueGetterParams } from 'ag-grid-community';
 import {
@@ -28,6 +28,8 @@ import {
 } from 'ag-grid-community';
 import {
     AggregationModule,
+    FormulaModule,
+    MasterDetailModule,
     MultiFilterModule,
     RowGroupingModule,
     ServerSideRowModelModule,
@@ -414,7 +416,6 @@ describe('Filter + feature interaction', () => {
         expectWarned(warnSpy, 348, '`enableFilterHandlers: false` is deprecated');
     });
 
-    /** Filters a column, then the auto group column, each given new filterParams while filtered. */
     const refiltersOnNewFilterParams = async (enableFilterHandlers: boolean) => {
         enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [348] });
         const warnSpy = enableFilterHandlers ? undefined : vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -1233,6 +1234,131 @@ describe('Filter + feature interaction', () => {
             expect(await unsortYearAndUpdateColumns()).toEqual(['ag-Grid-AutoColumn asc', 'country asc']);
         });
 
+        test.skip('a comparator given with masterDetail in one updateGridOptions call re-sorts the groups whatever the key order, and the formula column is refused once per service', async () => {
+            const forward = (valueA: string, valueB: string) => valueA.localeCompare(valueB);
+            const update = (comparator: typeof forward, masterDetailFirst: boolean) =>
+                masterDetailFirst
+                    ? { masterDetail: true, autoGroupColumnDef: { comparator } }
+                    : { autoGroupColumnDef: { comparator }, masterDetail: true };
+            enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [295] });
+            const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            onTestFinished(() => {
+                vi.restoreAllMocks();
+            });
+            const results = new Map<string, (string | null | undefined)[]>();
+            for (const order of ['masterDetail first', 'autoGroupColumnDef first']) {
+                const api: GridApi = await gridsManager.createGridAndWait(
+                    'grid1',
+                    {
+                        columnDefs: [
+                            { field: 'country', rowGroup: true, hide: true },
+                            { field: 'v', allowFormula: true },
+                        ],
+                        autoGroupColumnDef: { comparator: forward },
+                        rowData: [
+                            { country: 'B', v: 1 },
+                            { country: 'A', v: 2 },
+                            { country: 'C', v: 3 },
+                        ],
+                    },
+                    { modules: [FormulaModule, MasterDetailModule] }
+                );
+                api.applyColumnState({ state: [{ colId: 'ag-Grid-AutoColumn', sort: 'asc' }] });
+                await asyncSetTimeout(0);
+                expect(groups(api)).toEqual(['A', 'B', 'C']);
+
+                api.updateGridOptions(update(reversed, order === 'masterDetail first'));
+                await asyncSetTimeout(0);
+                results.set(order, groups(api));
+                gridsManager.reset();
+            }
+            expect([...results]).toEqual([
+                ['masterDetail first', ['C', 'B', 'A']],
+                ['autoGroupColumnDef first', ['C', 'B', 'A']],
+            ]);
+            // a formula column is refused by each service the grid has, once per grid, and nothing else is logged
+            const refused = (service: string) => [
+                'AG Grid: warning #295',
+                `\`colDef.allowFormula\` is not supported with ${service}. Formulas has been turned off.`,
+            ];
+            expect(warnSpy.mock.calls.map((call) => call.slice(0, 2))).toEqual([
+                refused('Row Groups'),
+                refused('Master Detail'),
+                refused('Row Groups'),
+                refused('Master Detail'),
+            ]);
+        });
+
+        test.skip('filterParams given with masterDetail in one updateGridOptions call re-filter the rows whatever the key order, and the formula column is refused once per service', async () => {
+            enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [295] });
+            const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            onTestFinished(() => {
+                vi.restoreAllMocks();
+            });
+            const textFilter = (caseSensitive: boolean) => ({
+                filter: 'agTextColumnFilter',
+                filterParams: { caseSensitive },
+            });
+            const results = new Map<string, (string | undefined)[]>();
+            for (const order of ['masterDetail first', 'autoGroupColumnDef first']) {
+                const api: GridApi = await gridsManager.createGridAndWait(
+                    'grid1',
+                    {
+                        columnDefs: [{ field: 'n', allowFormula: true }],
+                        autoGroupColumnDef: textFilter(true),
+                        treeData: true,
+                        groupDefaultExpanded: -1,
+                        rowData: [
+                            { id: 'A', n: 'A' },
+                            { id: 'B', parentId: 'A', n: 'B' },
+                            { id: 'D', n: 'D' },
+                        ],
+                        getRowId: (params) => params.data.id,
+                        treeDataParentIdField: 'parentId',
+                        detailCellRendererParams: {
+                            detailGridOptions: { columnDefs: [{ field: 'x' }] },
+                            getDetailRowData: (params: any) => params.successCallback([]),
+                        },
+                    },
+                    { modules: [FormulaModule, MasterDetailModule] }
+                );
+                api.setFilterModel({ 'ag-Grid-AutoColumn': { filterType: 'text', type: 'equals', filter: 'a' } });
+                await asyncSetTimeout(0);
+                expect(api.getDisplayedRowCount()).toBe(0);
+
+                api.updateGridOptions(
+                    order === 'masterDetail first'
+                        ? { masterDetail: true, autoGroupColumnDef: textFilter(false) }
+                        : { autoGroupColumnDef: textFilter(false), masterDetail: true }
+                );
+                await asyncSetTimeout(0);
+                const displayed: (string | undefined)[] = [];
+                for (let i = 0; i < api.getDisplayedRowCount(); ++i) {
+                    const node = api.getDisplayedRowAtIndex(i);
+                    if (!node?.detail) {
+                        displayed.push(node?.id);
+                    }
+                }
+                results.set(order, displayed);
+                gridsManager.reset();
+            }
+            expect([...results]).toEqual([
+                ['masterDetail first', ['A', 'B']],
+                ['autoGroupColumnDef first', ['A', 'B']],
+            ]);
+            // a formula column is refused by each service the grid has, once per grid, and nothing else is logged
+            const refused = (service: string) => [
+                'AG Grid: warning #295',
+                `\`colDef.allowFormula\` is not supported with ${service}. Formulas has been turned off.`,
+            ];
+            expect(warnSpy.mock.calls.map((call) => call.slice(0, 2))).toEqual([
+                refused('Tree Data'),
+                refused('Master Detail'),
+                refused('Tree Data'),
+                refused('Master Detail'),
+            ]);
+        });
+
         test('a comparator added or removed while the row group column is sorted gives the groups a grid created with that option gives', async () => {
             const sortCountry = async (api: GridApi) => {
                 api.applyColumnState({ state: [{ colId: 'country', sort: 'desc' }] });
@@ -1430,6 +1556,7 @@ describe('Filter + feature interaction', () => {
             counts.sortChanged = 0;
             counts.filterChanged = 0;
         };
+        beforeEach(resetCounts);
         const listeners: GridOptions = {
             onModelUpdated: () => ++counts.modelUpdated,
             onSortChanged: () => ++counts.sortChanged,
@@ -1479,77 +1606,6 @@ describe('Filter + feature interaction', () => {
             return ids;
         };
         const equalsA = { filterType: 'text', type: 'equals', filter: 'a' };
-
-        test('on a group column that sorts or filters the rows, a new field or valueGetter re-sorts them and a new filterValueGetter re-filters them, once, raising no sortChanged or filterChanged', async () => {
-            const sortedApi: GridApi = await gridsManager.createGridAndWait('grid1', {
-                columnDefs: [{ field: 'g', rowGroup: true, hide: true }, { field: 'a' }, { field: 'b' }],
-                autoGroupColumnDef: { field: 'a' },
-                groupDefaultExpanded: -1,
-                rowData: [
-                    { g: 'X', a: 1, b: 3 },
-                    { g: 'X', a: 2, b: 2 },
-                    { g: 'X', a: 3, b: 1 },
-                ],
-                ...listeners,
-            });
-            const leafA = () => {
-                const values: number[] = [];
-                sortedApi.forEachNodeAfterFilterAndSort((node) => {
-                    if (node.data) {
-                        values.push(node.data.a);
-                    }
-                });
-                return values;
-            };
-            sortedApi.applyColumnState({ state: [{ colId: GROUP_COL, sort: 'desc' }] });
-            await asyncSetTimeout(0);
-            expect(leafA()).toEqual([3, 2, 1]);
-
-            resetCounts();
-            sortedApi.setGridOption('autoGroupColumnDef', { field: 'b' });
-            await asyncSetTimeout(0);
-            expect({ leaves: leafA(), counts: { ...counts } }).toEqual({
-                leaves: [1, 2, 3],
-                counts: { modelUpdated: 1, sortChanged: 0, filterChanged: 0 },
-            });
-
-            resetCounts();
-            sortedApi.setGridOption('autoGroupColumnDef', { valueGetter: (params) => params.data?.a });
-            await asyncSetTimeout(0);
-            expect({ leaves: leafA(), counts: { ...counts } }).toEqual({
-                leaves: [3, 2, 1],
-                counts: { modelUpdated: 1, sortChanged: 0, filterChanged: 0 },
-            });
-            gridsManager.reset();
-
-            const byKey = (key: 'p' | 'q') => ({
-                filter: 'agTextColumnFilter',
-                filterValueGetter: (params: { data?: Record<string, string> }) => params.data?.[key],
-            });
-            const filteredApi: GridApi = await gridsManager.createGridAndWait('grid1', {
-                columnDefs: [{ field: 'n' }],
-                autoGroupColumnDef: byKey('p'),
-                treeData: true,
-                rowData: [
-                    { id: 'A', n: 'A', p: 'x', q: 'y' },
-                    { id: 'B', n: 'B', p: 'y', q: 'x' },
-                ],
-                getRowId: (params) => params.data.id,
-                treeDataParentIdField: 'parentId',
-                ...listeners,
-            });
-            filteredApi.setFilterModel({ [GROUP_COL]: { filterType: 'text', type: 'equals', filter: 'x' } });
-            await asyncSetTimeout(0);
-            expect(displayedIds(filteredApi)).toEqual(['A']);
-
-            resetCounts();
-            filteredApi.setGridOption('autoGroupColumnDef', byKey('q'));
-            await asyncSetTimeout(0);
-            expect({ rows: displayedIds(filteredApi), counts: { ...counts } }).toEqual({
-                rows: ['B'],
-                counts: { modelUpdated: 1, sortChanged: 0, filterChanged: 0 },
-            });
-        });
 
         test('on a sorted group column, a new definition with the same comparator or another header re-sorts nothing, one with a new comparator re-sorts once', async () => {
             const api: GridApi = await createGroupedGrid({
@@ -1783,6 +1839,77 @@ describe('Filter + feature interaction', () => {
             await asyncSetTimeout(0);
             expect({ groups: groupKeys(api), counts: { ...counts } }).toEqual({
                 groups: ['C', 'B', 'A'],
+                counts: { modelUpdated: 1, sortChanged: 0, filterChanged: 0 },
+            });
+        });
+
+        test('on a group column that sorts or filters the rows, a new field or valueGetter re-sorts them and a new filterValueGetter re-filters them, once, raising no sortChanged or filterChanged', async () => {
+            const sortedApi: GridApi = await gridsManager.createGridAndWait('grid1', {
+                columnDefs: [{ field: 'g', rowGroup: true, hide: true }, { field: 'a' }, { field: 'b' }],
+                autoGroupColumnDef: { field: 'a' },
+                groupDefaultExpanded: -1,
+                rowData: [
+                    { g: 'X', a: 1, b: 3 },
+                    { g: 'X', a: 2, b: 2 },
+                    { g: 'X', a: 3, b: 1 },
+                ],
+                ...listeners,
+            });
+            const leafA = () => {
+                const values: number[] = [];
+                sortedApi.forEachNodeAfterFilterAndSort((node) => {
+                    if (node.data) {
+                        values.push(node.data.a);
+                    }
+                });
+                return values;
+            };
+            sortedApi.applyColumnState({ state: [{ colId: GROUP_COL, sort: 'desc' }] });
+            await asyncSetTimeout(0);
+            expect(leafA()).toEqual([3, 2, 1]);
+
+            resetCounts();
+            sortedApi.setGridOption('autoGroupColumnDef', { field: 'b' });
+            await asyncSetTimeout(0);
+            expect({ leaves: leafA(), counts: { ...counts } }).toEqual({
+                leaves: [1, 2, 3],
+                counts: { modelUpdated: 1, sortChanged: 0, filterChanged: 0 },
+            });
+
+            resetCounts();
+            sortedApi.setGridOption('autoGroupColumnDef', { valueGetter: (params) => params.data?.a });
+            await asyncSetTimeout(0);
+            expect({ leaves: leafA(), counts: { ...counts } }).toEqual({
+                leaves: [3, 2, 1],
+                counts: { modelUpdated: 1, sortChanged: 0, filterChanged: 0 },
+            });
+            gridsManager.reset();
+
+            const byKey = (key: 'p' | 'q') => ({
+                filter: 'agTextColumnFilter',
+                filterValueGetter: (params: { data?: Record<string, string> }) => params.data?.[key],
+            });
+            const filteredApi: GridApi = await gridsManager.createGridAndWait('grid1', {
+                columnDefs: [{ field: 'n' }],
+                autoGroupColumnDef: byKey('p'),
+                treeData: true,
+                rowData: [
+                    { id: 'A', n: 'A', p: 'x', q: 'y' },
+                    { id: 'B', n: 'B', p: 'y', q: 'x' },
+                ],
+                getRowId: (params) => params.data.id,
+                treeDataParentIdField: 'parentId',
+                ...listeners,
+            });
+            filteredApi.setFilterModel({ [GROUP_COL]: { filterType: 'text', type: 'equals', filter: 'x' } });
+            await asyncSetTimeout(0);
+            expect(displayedIds(filteredApi)).toEqual(['A']);
+
+            resetCounts();
+            filteredApi.setGridOption('autoGroupColumnDef', byKey('q'));
+            await asyncSetTimeout(0);
+            expect({ rows: displayedIds(filteredApi), counts: { ...counts } }).toEqual({
+                rows: ['B'],
                 counts: { modelUpdated: 1, sortChanged: 0, filterChanged: 0 },
             });
         });

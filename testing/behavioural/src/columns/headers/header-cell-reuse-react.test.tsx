@@ -20,6 +20,7 @@ import {
     PivotModule,
     RowGroupingModule,
     SideBarModule,
+    TreeDataModule,
 } from 'ag-grid-enterprise';
 import { AgGridReact } from 'ag-grid-react';
 import type { CustomInnerHeaderGroupProps, CustomInnerHeaderProps } from 'ag-grid-react';
@@ -464,6 +465,78 @@ describe('React header cell reuse', () => {
         await waitFor(() => expect(sortedClasses()).toEqual(sorted('none', 'asc', 'none')));
     });
 
+    it("a group column's header shows its row groups' sort in its sort classes and icons: mixed, both asc, desc again, one row group", async () => {
+        const apiRef: { current?: GridApi } = {};
+        render(
+            <AgGridReact
+                rowData={[{ country: 'IE', sport: 's' }]}
+                columnDefs={[
+                    { colId: 'country', field: 'country', rowGroup: true, sort: 'asc', hide: true },
+                    { colId: 'sport', field: 'sport', rowGroup: true, sort: 'desc', hide: true },
+                    { colId: 'g', headerName: 'G', showRowGroup: true, cellRenderer: 'agGroupCellRenderer' },
+                ]}
+                groupDisplayType="custom"
+                modules={[AllCommunityModule, RowGroupingModule]}
+                onGridReady={(e: GridReadyEvent) => {
+                    apiRef.current = e.api;
+                }}
+            />
+        );
+        const iconNames = ['ascending', 'descending', 'mixed'];
+        const shown = (step: string) => {
+            const header = document.querySelector<HTMLElement>('.ag-header-cell[col-id="g"]');
+            return {
+                step,
+                icons: iconNames.filter(
+                    (name) => header?.querySelector(`.ag-sort-${name}-icon`)?.classList.contains('ag-hidden') === false
+                ),
+                classes: Array.from(header?.querySelector('.ag-cell-label-container')?.classList ?? [])
+                    .filter((c) => c.startsWith('ag-header-cell-sorted-'))
+                    .sort(),
+            };
+        };
+        await waitFor(() =>
+            expect(shown('asc and desc')).toEqual({
+                step: 'asc and desc',
+                icons: ['mixed'],
+                classes: ['ag-header-cell-sorted-mixed'],
+            })
+        );
+
+        act(() => {
+            apiRef.current!.applyColumnState({ state: [{ colId: 'sport', sort: 'asc' }] });
+        });
+        await waitFor(() =>
+            expect(shown('both asc')).toEqual({
+                step: 'both asc',
+                icons: ['ascending'],
+                classes: ['ag-header-cell-sorted-asc'],
+            })
+        );
+
+        act(() => {
+            apiRef.current!.applyColumnState({ state: [{ colId: 'sport', sort: 'desc' }] });
+        });
+        await waitFor(() =>
+            expect(shown('desc again')).toEqual({
+                step: 'desc again',
+                icons: ['mixed'],
+                classes: ['ag-header-cell-sorted-mixed'],
+            })
+        );
+
+        act(() => {
+            apiRef.current!.applyColumnState({ state: [{ colId: 'country', rowGroup: false }] });
+        });
+        await waitFor(() =>
+            expect(shown('one row group')).toEqual({
+                step: 'one row group',
+                icons: ['descending'],
+                classes: ['ag-header-cell-sorted-desc'],
+            })
+        );
+    });
+
     it("a value column's header names its aggregation function, and follows a change of it", async () => {
         const apiRef: { current?: GridApi } = {};
         render(
@@ -493,6 +566,33 @@ describe('React header cell reuse', () => {
         await waitFor(() => expect(headerText()).toBe('avg(Gold)'));
     });
 
+    it.skip("a value column's header names its aggregation function once tree data is turned on, and drops it when turned off", async () => {
+        const apiRef: { current?: GridApi } = {};
+        render(
+            <AgGridReact
+                rowData={[
+                    { path: ['a'], amount: 1 },
+                    { path: ['a', 'b'], amount: 2 },
+                ]}
+                columnDefs={[{ field: 'amount', aggFunc: 'sum' }]}
+                getDataPath={(data: { path: string[] }) => data.path}
+                modules={[AllCommunityModule, RowGroupingModule, TreeDataModule]}
+                onGridReady={(e: GridReadyEvent) => {
+                    apiRef.current = e.api;
+                }}
+            />
+        );
+        const headerText = () =>
+            document.querySelector('.ag-header-cell[col-id="amount"] .ag-header-cell-text')?.textContent;
+        await waitFor(() => expect(headerText()).toBe('Amount'));
+
+        act(() => apiRef.current!.setGridOption('treeData', true));
+        await waitFor(() => expect(headerText()).toBe('sum(Amount)'));
+
+        act(() => apiRef.current!.setGridOption('treeData', false));
+        await waitFor(() => expect(headerText()).toBe('Amount'));
+    });
+
     it('the header rows and cells leave the tab order while an exclusive overlay is shown, and return after', async () => {
         const apiRef: { current?: GridApi } = {};
         render(
@@ -516,6 +616,37 @@ describe('React header cell reuse', () => {
 
         act(() => apiRef.current!.setGridOption('loading', false));
         await waitFor(() => expect(tabIndexes()).toEqual({ rows: ['0'], cells: ['-1', '-1'] }));
+    });
+
+    it.skip("a column's own listeners find its header redrawn, also ones added before its header cell was drawn", async () => {
+        const apiRef: { current?: GridApi } = {};
+        render(
+            <AgGridReact
+                rowData={rowData}
+                columnDefs={[{ colId: 'a', headerName: 'One', hide: true }, { colId: 'b' }]}
+                modules={[AllCommunityModule]}
+                onGridReady={(e: GridReadyEvent) => {
+                    apiRef.current = e.api;
+                }}
+            />
+        );
+        await waitFor(() => expect(apiRef.current?.getColumn('a')?.getColId()).toBe('a'));
+        const api = apiRef.current!;
+        const headerText = () =>
+            document.querySelector('.ag-header-cell[col-id="a"] .ag-header-cell-text')?.textContent;
+        const seen: (string | null | undefined)[] = [];
+        const a = api.getColumn('a')!;
+        a.addEventListener('colDefChanged', () => seen.push(headerText()));
+        a.addEventListener('headerNameChanged', () => seen.push(headerText()));
+        act(() => api.setColumnsVisible(['a'], true));
+        await waitFor(() => expect(headerText()).toBe('One'));
+
+        act(() => api.setGridOption('columnDefs', [{ colId: 'a', headerName: 'Two' }, { colId: 'b' }]));
+        act(() => {
+            api.applyColumnState({ state: [{ colId: 'a', headerName: 'Three' }] });
+        });
+
+        expect(seen).toEqual(['Two', 'Three']);
     });
 
     it('a column shown and redefined before its header cell mounts shows the new definition', async () => {
@@ -812,78 +943,6 @@ describe('React header cell reuse', () => {
             expect({ texts: Array.from(inner(), (el) => el.textContent), kept: inner()[0] === before }).toEqual({
                 texts: ['Name > Renamed'],
                 kept: true,
-            })
-        );
-    });
-
-    it("a group column's header shows its row groups' sort in its sort classes and icons: mixed, both asc, desc again, one row group", async () => {
-        const apiRef: { current?: GridApi } = {};
-        render(
-            <AgGridReact
-                rowData={[{ country: 'IE', sport: 's' }]}
-                columnDefs={[
-                    { colId: 'country', field: 'country', rowGroup: true, sort: 'asc', hide: true },
-                    { colId: 'sport', field: 'sport', rowGroup: true, sort: 'desc', hide: true },
-                    { colId: 'g', headerName: 'G', showRowGroup: true, cellRenderer: 'agGroupCellRenderer' },
-                ]}
-                groupDisplayType="custom"
-                modules={[AllCommunityModule, RowGroupingModule]}
-                onGridReady={(e: GridReadyEvent) => {
-                    apiRef.current = e.api;
-                }}
-            />
-        );
-        const iconNames = ['ascending', 'descending', 'mixed'];
-        const shown = (step: string) => {
-            const header = document.querySelector<HTMLElement>('.ag-header-cell[col-id="g"]');
-            return {
-                step,
-                icons: iconNames.filter(
-                    (name) => header?.querySelector(`.ag-sort-${name}-icon`)?.classList.contains('ag-hidden') === false
-                ),
-                classes: Array.from(header?.querySelector('.ag-cell-label-container')?.classList ?? [])
-                    .filter((c) => c.startsWith('ag-header-cell-sorted-'))
-                    .sort(),
-            };
-        };
-        await waitFor(() =>
-            expect(shown('asc and desc')).toEqual({
-                step: 'asc and desc',
-                icons: ['mixed'],
-                classes: ['ag-header-cell-sorted-mixed'],
-            })
-        );
-
-        act(() => {
-            apiRef.current!.applyColumnState({ state: [{ colId: 'sport', sort: 'asc' }] });
-        });
-        await waitFor(() =>
-            expect(shown('both asc')).toEqual({
-                step: 'both asc',
-                icons: ['ascending'],
-                classes: ['ag-header-cell-sorted-asc'],
-            })
-        );
-
-        act(() => {
-            apiRef.current!.applyColumnState({ state: [{ colId: 'sport', sort: 'desc' }] });
-        });
-        await waitFor(() =>
-            expect(shown('desc again')).toEqual({
-                step: 'desc again',
-                icons: ['mixed'],
-                classes: ['ag-header-cell-sorted-mixed'],
-            })
-        );
-
-        act(() => {
-            apiRef.current!.applyColumnState({ state: [{ colId: 'country', rowGroup: false }] });
-        });
-        await waitFor(() =>
-            expect(shown('one row group')).toEqual({
-                step: 'one row group',
-                icons: ['descending'],
-                classes: ['ag-header-cell-sorted-desc'],
             })
         );
     });
