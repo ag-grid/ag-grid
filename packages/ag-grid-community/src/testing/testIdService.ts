@@ -4,7 +4,6 @@ import { getGridId } from '../api/coreApi';
 import type { NamedBean } from '../context/bean';
 import { BeanStub } from '../context/beanStub';
 import type { BeanName } from '../context/context';
-import { _getDomData } from '../gridOptionsUtils';
 import type { ITestIdService } from '../interfaces/iTestIdService';
 import type { ColumnFilterSpec, FilterSpec } from './testIdUtils';
 import { agTestIdFor } from './testIdUtils';
@@ -291,7 +290,7 @@ export class TestIdService extends BeanStub implements NamedBean, ITestIdService
 
                 panel.querySelectorAll('.ag-column-select-list').forEach((list) => {
                     list.querySelectorAll('.ag-column-select-virtual-list-item').forEach((item) => {
-                        const label = this.getColumnSelectItemLabel(item);
+                        const label = item.getAttribute('aria-label');
 
                         setTestId(
                             item.querySelector('.ag-column-group-closed-icon'),
@@ -466,7 +465,7 @@ export class TestIdService extends BeanStub implements NamedBean, ITestIdService
             );
             panel.querySelectorAll('.ag-column-select-list').forEach((list) => {
                 list.querySelectorAll('.ag-column-select-virtual-list-item').forEach((item) => {
-                    const label = this.getColumnSelectItemLabel(item);
+                    const label = item.getAttribute('aria-label');
                     setTestId(
                         item.querySelector('.ag-column-group-closed-icon'),
                         agTestIdFor.columnChooserListItemGroupClosedIcon(label)
@@ -495,11 +494,6 @@ export class TestIdService extends BeanStub implements NamedBean, ITestIdService
         if (rowGroupPanelWrapper) {
             this.setupColumnDropArea(rowGroupPanelWrapper, 'panel');
         }
-    }
-
-    /** Column items store a label without the aggregation function, so their ids stay stable as it changes. */
-    private getColumnSelectItemLabel(item: Element): string | null {
-        return _getDomData(this.gos, item, 'testIdLabel') ?? item.getAttribute('aria-label');
     }
 
     private setupFilterInstance(filterRoot: Element | null, spec: FilterSpec): void {

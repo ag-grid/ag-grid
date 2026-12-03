@@ -257,7 +257,6 @@ export function _getDomData(gos: GridOptionsService, element: Node | null, key: 
     return domData ? domData[key] : undefined;
 }
 
-/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export function _setDomData(gos: GridOptionsService, element: Element, key: string, value: any): any {
     const domDataKey = gos.getDomDataKey();
     let domData = (element as any)[domDataKey];

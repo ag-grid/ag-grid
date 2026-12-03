@@ -268,7 +268,6 @@ export {
     _isUsingNewCellSelectionAPI,
     _isUsingNewRowSelectionAPI,
     _processOnChange,
-    _setDomData,
     _shouldUpdateColVisibilityAfterGroup,
 } from './gridOptionsUtils';
 export type {

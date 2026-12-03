@@ -31,7 +31,6 @@ import {
     _createIconNoSpan,
     _getToolPanelClassesFromColDef,
     _resolveHeaderTooltip,
-    _setDomData,
 } from 'ag-grid-community';
 
 import { ColumnIndicatorIconsFeature } from '../widgets/columnIndicatorIconsFeature';
@@ -317,17 +316,17 @@ export class ToolPanelColumnComp extends Component {
     }
 
     private refreshAriaLabel(): void {
-        const { cbSelect, focusWrapper, displayName, gos } = this;
+        const { cbSelect, focusWrapper, displayName } = this;
         const translate = this.getLocaleTextFunc();
         const columnLabel = translate('ariaColumn', 'Column');
         const state = cbSelect.getValue() ? translate('ariaVisible', 'visible') : translate('ariaHidden', 'hidden');
         const visibilityLabel = translate('ariaToggleVisibility', 'Press SPACE to toggle visibility');
 
-        // Built from the existing word so a localeText without this key reads as before.
-        const itemLabel = (name: string | null) =>
-            _translateTokens(translate, 'ariaColumnItem', `\${name} ${columnLabel}`, { name: name ?? '' });
-        _setAriaLabel(focusWrapper, itemLabel(displayName));
-        _setDomData(gos, focusWrapper, 'testIdLabel', itemLabel(this.modelItem.nameWithoutAggFunc));
+        _setAriaLabel(
+            focusWrapper,
+            // Built from the existing word so a localeText without this key reads as before.
+            _translateTokens(translate, 'ariaColumnItem', `\${name} ${columnLabel}`, { name: displayName ?? '' })
+        );
         this.cbSelect.setInputAriaLabel(_getAriaLabelWithState(translate, visibilityLabel, state));
         _setAriaDescribedBy(focusWrapper, cbSelect.getInputElement().id);
     }

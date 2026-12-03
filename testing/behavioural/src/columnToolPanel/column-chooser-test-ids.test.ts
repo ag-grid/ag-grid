@@ -171,7 +171,7 @@ describe('column tool panel test IDs with virtualization', () => {
         );
     });
 
-    it('keeps checkbox test IDs on the column name while the label shows the aggregation function', async () => {
+    it('derives checkbox test IDs from the label, which shows the aggregation function', async () => {
         const api = gridMgr.createGrid('myGrid', {
             columnDefs: [
                 { field: 'country', rowGroup: true },
@@ -186,7 +186,7 @@ describe('column tool panel test IDs with virtualization', () => {
             expect(getVisibleItemLabels(api)).toEqual(['Country Column', 'sum(Gold) Column']);
             expect(getVisibleCheckboxTestIds(api)).toEqual([
                 agTestIdFor.columnSelectListItemCheckbox('Country Column'),
-                agTestIdFor.columnSelectListItemCheckbox('Gold Column'),
+                agTestIdFor.columnSelectListItemCheckbox('sum(Gold) Column'),
             ]);
         });
     });
