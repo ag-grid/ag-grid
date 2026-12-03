@@ -1,6 +1,5 @@
-import type { IComponent } from 'ag-stack';
+import type { IComponent, TooltipSidePlacement } from 'ag-stack';
 import { BaseTooltipStateManager, _isTooltipPosition } from 'ag-stack';
-import type { TooltipSidePlacement } from 'ag-stack';
 
 import { _getBuiltInTooltipCompDetails, _getTooltipCompDetails } from '../components/framework/userCompUtils';
 import type { BeanCollection } from '../context/context';
