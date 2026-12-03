@@ -287,19 +287,21 @@ for (const legacy of [false, true]) {
             const row = page.locator('.ag-column-select-column:has(.ag-show-values-as-icon:not(.ag-hidden))');
             await expect(row).toHaveClass(/ag-column-select-column-readonly/);
 
-            // the opacity each element renders at: its own multiplied by every ancestor's
+            // how faint each element renders: its colour's alpha times its own and every ancestor's opacity, as the
+            // Theming API fades a read-only row with opacity and the legacy themes with a translucent colour
             const { name, fx, sva } = await row.evaluate((el) => {
-                const opacity = (start: Element): number => {
-                    let result = 1;
+                const faintness = (start: Element): number => {
+                    const alpha = /(?:rgba\(.*,|\/)\s*([\d.]+)\)$/.exec(getComputedStyle(start).color);
+                    let result = alpha ? Number(alpha[1]) : 1;
                     for (let node: Element | null = start; node; node = node.parentElement) {
                         result *= Number(getComputedStyle(node).opacity);
                     }
                     return result;
                 };
                 return {
-                    name: opacity(el.querySelector('.ag-column-indicator-name')!),
-                    fx: opacity(el.querySelector('.ag-calculated-column-icon .ag-icon')!),
-                    sva: opacity(el.querySelector('.ag-show-values-as-icon .ag-icon')!),
+                    name: faintness(el.querySelector('.ag-column-indicator-name')!),
+                    fx: faintness(el.querySelector('.ag-calculated-column-icon .ag-icon')!),
+                    sva: faintness(el.querySelector('.ag-show-values-as-icon .ag-icon')!),
                 };
             });
             expect(fx).toBeCloseTo(name, 2);
