@@ -19,8 +19,6 @@
             bottom: 0;
             width: 2px;
             pointer-events: none;
-            // The checked colour follows each legacy theme's accent.
-            background-color: color-mix(in srgb, var(--ag-checkbox-checked-color), var(--ag-foreground-color) 15%);
 
             @media (forced-colors: active) {
                 background-color: Highlight;

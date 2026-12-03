@@ -72,9 +72,7 @@
     bottom: 0;
     width: 2px;
     pointer-events: none;
-
-    /* Strengthen the accent against panel backgrounds in both light and dark themes. */
-    background-color: color-mix(in srgb, var(--ag-accent-color), var(--ag-foreground-color) 15%);
+    background-color: var(--ag-accent-color);
 
     @media (forced-colors: active) {
         background-color: Highlight;
