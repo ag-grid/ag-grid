@@ -10,7 +10,7 @@ import {
     installFilterLayoutMock,
     uninstallFilterLayoutMock,
 } from 'ag-test-utils';
-import { onTestFinished, test } from 'vitest';
+import { onTestFinished } from 'vitest';
 
 import type { AdvancedFilterModel, ColumnAdvancedFilterModel, GridApi, GridOptions } from 'ag-grid-community';
 import {
@@ -1421,7 +1421,7 @@ describe('Advanced Filter', () => {
             expect(getDisplayedAthletes(api)).toEqual(ALL_ATHLETES);
         });
 
-        test.skip('several models apply the last once rows arrive, told by one filterChanged reading it', async () => {
+        test('several models apply the last once rows arrive, told by one filterChanged reading it', async () => {
             const changes: unknown[] = [];
             const api: GridApi<TestRow> = gridsManager.createGrid('grid1', {
                 ...EMPTY_OPTIONS,

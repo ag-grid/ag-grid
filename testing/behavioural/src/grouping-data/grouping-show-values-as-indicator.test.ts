@@ -1,8 +1,7 @@
 import { waitFor } from '@testing-library/dom';
 import { GridColumns, GridRows, TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
-import { test } from 'vitest';
 
-import type { IHeaderParams } from 'ag-grid-community';
+import type { ColDef, IHeaderParams } from 'ag-grid-community';
 import { ClientSideRowModelModule } from 'ag-grid-community';
 import { PivotModule, RowGroupingModule, ShowValuesAsModule, TreeDataModule } from 'ag-grid-enterprise';
 
@@ -229,7 +228,7 @@ describe('showValuesAs header indicator', () => {
         expect(ariaText()).not.toContain('Showing Values As');
     });
 
-    test.skip('a grid created grouped shows its parent-total indicator as applying, and announces the mode', async () => {
+    test('a grid created grouped shows its parent-total indicator as applying, and announces the mode', async () => {
         const api = await gridMgr.createGridAndWait('sva-indicator-created-grouped', {
             columnDefs: [
                 { field: 'country', rowGroup: true },
@@ -248,7 +247,7 @@ describe('showValuesAs header indicator', () => {
         await waitFor(() => expect(ariaText()).toContain('Showing Values As'));
     });
 
-    test.skip('a grid created with tree data shows its parent-total indicator as applying, and announces the mode', async () => {
+    test('a grid created with tree data shows its parent-total indicator as applying, and announces the mode', async () => {
         const api = await gridMgr.createGridAndWait('sva-indicator-created-tree', {
             treeData: true,
             columnDefs: [{ field: 'amount', aggFunc: 'sum', showValuesAs: 'percentOfParentRowTotal' }],
@@ -267,7 +266,7 @@ describe('showValuesAs header indicator', () => {
         await waitFor(() => expect(ariaText()).toContain('Showing Values As'));
     });
 
-    test.skip("focusing the header announces a mode only while the grid's grouping, pivot or tree data lets it apply", async () => {
+    test("focusing the header announces a mode only while the grid's grouping, pivot or tree data lets it apply", async () => {
         const api = await gridMgr.createGridAndWait('sva-indicator-aria-hierarchy', {
             // the header name then never changes with the grouping, so only the show-values state can refresh the text
             suppressAggFuncInHeader: true,
@@ -293,10 +292,7 @@ describe('showValuesAs header indicator', () => {
                 const text = ariaText();
                 // the amount header's own description (its sort instruction) is the positive signal for absence
                 expect(text).toContain('sort');
-                expect({ step, announced: text.includes('Showing Values As') }).toEqual({
-                    step,
-                    announced: applies,
-                });
+                expect({ step, announced: text.includes('Showing Values As') }).toEqual({ step, announced: applies });
             });
             expect({ step, dormant: isDormant('amount') }).toEqual({ step, dormant: !applies });
         };
@@ -386,6 +382,65 @@ describe('showValuesAs header indicator', () => {
                 units: { shown: false, dormant: false },
             })
         );
+    });
+
+    test("a column's indicator renders its tooltip again when that column's mode or definition changes, and every indicator when the grouping changes", async () => {
+        const described: string[] = [];
+        const description = (colId: string) => () => {
+            described.push(colId);
+            return `share of ${colId}`;
+        };
+        const amountDescription = description('amount');
+        const unitsDescription = description('units');
+        const plainDescription = description('plain');
+        const defs = (amountName: string): ColDef[] => [
+            {
+                field: 'amount',
+                headerName: amountName,
+                aggFunc: 'sum',
+                showValuesAs: 'percentOfGrandTotal',
+                showValuesAsDef: { modes: { percentOfGrandTotal: { description: amountDescription } } },
+            },
+            {
+                field: 'units',
+                aggFunc: 'sum',
+                showValuesAs: 'percentOfGrandTotal',
+                showValuesAsDef: { modes: { percentOfGrandTotal: { description: unitsDescription } } },
+            },
+            {
+                field: 'plain',
+                aggFunc: 'sum',
+                showValuesAsDef: { modes: { percentOfGrandTotal: { description: plainDescription } } },
+            },
+            { field: 'country' },
+        ];
+        const api = await gridMgr.createGridAndWait('sva-indicator-renders', {
+            columnDefs: defs('Amount'),
+            rowData: [
+                { amount: 25, units: 4, plain: 1, country: 'x' },
+                { amount: 75, units: 6, plain: 2, country: 'y' },
+            ],
+        });
+        const describedBy = async (update: () => void) => {
+            described.length = 0;
+            update();
+            await asyncSetTimeout(0);
+            return described.slice().sort();
+        };
+
+        expect({
+            modeSet: await describedBy(() =>
+                api.applyColumnState({ state: [{ colId: 'plain', showValuesAs: 'percentOfGrandTotal' }] })
+            ),
+            sameDefs: await describedBy(() => api.setGridOption('columnDefs', defs('Amount'))),
+            renamed: await describedBy(() => api.setGridOption('columnDefs', defs('Amount renamed'))),
+            grouped: await describedBy(() => api.setRowGroupColumns(['country'])),
+        }).toEqual({
+            modeSet: ['plain'],
+            sameDefs: [],
+            renamed: ['amount'],
+            grouped: ['amount', 'plain', 'units'],
+        });
     });
 
     test('a custom header component keeps its own DOM through sort, grouping, value, show-values and pin changes', async () => {

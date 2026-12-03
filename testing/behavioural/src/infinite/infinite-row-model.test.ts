@@ -1,6 +1,5 @@
 import { waitFor } from '@testing-library/dom';
 import { TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
-import { test } from 'vitest';
 
 import type { IDatasource, IGetRowsParams } from 'ag-grid-community';
 import { InfiniteRowModelModule, ROOT_NODE_ID, RowSelectionModule } from 'ag-grid-community';
@@ -107,7 +106,7 @@ describe('infinite row model', () => {
         await waitFor(() => expect(state()).toEqual({ sortModels: ['b:asc', '', 'a:desc'], selected: [] }));
     });
 
-    test.skip.each([
+    test.each([
         ['alone', {}],
         ['with a column option', { columnDefs: [{ field: 'a', headerName: 'A2' }] }],
     ])(

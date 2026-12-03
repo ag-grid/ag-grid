@@ -6,7 +6,6 @@ import {
     cachedJSONObjects,
     setRowDataChecked,
 } from 'ag-test-utils';
-import { test } from 'vitest';
 
 import type { InitialGroupOrderComparatorParams } from 'ag-grid-community';
 import { ClientSideRowModelModule } from 'ag-grid-community';
@@ -334,7 +333,7 @@ describe('ag-grid initialGroupOrderComparator', () => {
         `);
     });
 
-    test.skip('new column definitions order the groups again only when they change the row groups', async () => {
+    test('new column definitions order the groups again only when they change the row groups', async () => {
         let compared = 0;
         const columnDefs = [{ field: 'country', rowGroup: true, hide: true }, { field: 'sport' }, { field: 'athlete' }];
         const api = gridsManager.createGrid('myGrid', {

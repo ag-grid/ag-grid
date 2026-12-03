@@ -1,5 +1,4 @@
 import { GridColumns, GridRows, assertSelectedRowsByIndex, asyncSetTimeout } from 'ag-test-utils';
-import { test } from 'vitest';
 
 import { LocaleModule } from 'ag-grid-community';
 
@@ -247,7 +246,7 @@ describe('Row Selection Grid Options', () => {
                 `);
             });
 
-            test.skip('header checkbox is refreshed once per rows refresh, page change and selection change', () => {
+            test('header checkbox is refreshed once per rows refresh, page change and selection change', () => {
                 let refreshes = 0;
                 const [api] = createGrid(
                     {

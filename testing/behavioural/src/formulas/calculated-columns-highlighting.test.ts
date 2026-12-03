@@ -1,7 +1,7 @@
 import { waitFor } from '@testing-library/dom';
 import '@testing-library/jest-dom/vitest';
 import { ALL_SEVERITIES, asyncSetTimeout, clickMenuOption } from 'ag-test-utils';
-import { test, vi } from 'vitest';
+import { vi } from 'vitest';
 
 import type { ColDef, IHeaderComp, IHeaderParams } from 'ag-grid-community';
 import { enableDevValidations } from 'ag-grid-community';
@@ -496,7 +496,7 @@ describe('ag-grid calculated columns', () => {
     const columnHeaderCells = (gridDiv: Element) =>
         Array.from(gridDiv.querySelectorAll<HTMLElement>('.ag-header-cell[col-id]:not(.ag-floating-filter)'));
 
-    test.skip('the edit dialog highlights its column header and floating filter cells, and closing it removes both, keeping every header component', async () => {
+    test('the edit dialog highlights its column header and floating filter cells, and closing it removes both, keeping every header component', async () => {
         const counter = { inits: 0 };
         const api = createGrid('calculated-column-highlight-header-kept', {
             defaultColDef: {
@@ -523,10 +523,9 @@ describe('ag-grid calculated columns', () => {
         await waitFor(() =>
             expect(highlightedHeaderCells(gridDiv)).toEqual(['profit:header', 'profit:floating filter'])
         );
-        expect({
-            inits: counter.inits,
-            kept: columnHeaderCells(gridDiv).map((cell, i) => cell === before[i]),
-        }).toEqual({ inits: 0, kept: [true, true, true] });
+        expect({ inits: counter.inits, kept: columnHeaderCells(gridDiv).map((cell, i) => cell === before[i]) }).toEqual(
+            { inits: 0, kept: [true, true, true] }
+        );
 
         closeDialog();
         await waitFor(() =>
@@ -536,10 +535,9 @@ describe('ag-grid calculated columns', () => {
             }).toEqual({ dialogs: 0, highlighted: [] })
         );
         await asyncSetTimeout(0);
-        expect({
-            inits: counter.inits,
-            kept: columnHeaderCells(gridDiv).map((cell, i) => cell === before[i]),
-        }).toEqual({ inits: 0, kept: [true, true, true] });
+        expect({ inits: counter.inits, kept: columnHeaderCells(gridDiv).map((cell, i) => cell === before[i]) }).toEqual(
+            { inits: 0, kept: [true, true, true] }
+        );
     });
 
     test('closing the edit dialog after the column definitions are set again removes the highlight from the column header and floating filter cells', async () => {

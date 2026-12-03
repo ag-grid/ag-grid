@@ -9,7 +9,6 @@ import {
     setRowDataChecked,
 } from 'ag-test-utils';
 import type { RowSnapshot } from 'ag-test-utils';
-import { test } from 'vitest';
 import type { MockInstance } from 'vitest';
 
 import { ClientSideRowModelModule } from 'ag-grid-community';
@@ -446,7 +445,7 @@ describe('ag-grid tree data', () => {
         `);
     });
 
-    test.skip('new column definitions read no data path again', async () => {
+    test('new column definitions read no data path again', async () => {
         const readPath = vi.fn(getDataPath);
         const api = gridsManager.createGrid('myGrid', {
             columnDefs: [{ field: 'x' }],

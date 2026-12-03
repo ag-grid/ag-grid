@@ -10,7 +10,7 @@ import {
     nextAnimationFrame,
     waitForEvent,
 } from 'ag-test-utils';
-import { test, vi } from 'vitest';
+import { vi } from 'vitest';
 
 import type { ColDef, ColGroupDef, GetRowIdFunc } from 'ag-grid-community';
 import { enableDevValidations, getGridElement } from 'ag-grid-community';
@@ -812,7 +812,7 @@ describe('ag-grid calculated columns', () => {
         await waitFor(() => expect(profits()).toEqual([12, 10]));
     });
 
-    test.skip('a server-side refresh reloading its rows in place refreshes each drawn cell once for its calculated columns', async () => {
+    test('a server-side refresh reloading its rows in place refreshes each drawn cell once for its calculated columns', async () => {
         let rowData = [
             { id: 'r1', revenue: 10, cost: 3 },
             { id: 'r2', revenue: 20, cost: 8 },
@@ -1036,7 +1036,7 @@ describe('ag-grid calculated columns', () => {
         );
     });
 
-    test.skip('reordering columns through a columnDefs update re-renders as many cells as applying the same columnDefs in the same order', async () => {
+    test('reordering columns through a columnDefs update re-renders as many cells as applying the same columnDefs in the same order', async () => {
         let formatterCalls = 0;
         const valueFormatter = () => {
             ++formatterCalls;
@@ -1083,7 +1083,7 @@ describe('ag-grid calculated columns', () => {
         });
     });
 
-    test.skip('a columnDefs and row data update in one call reads a redefined value getter on the new rows only', async () => {
+    test('a columnDefs and row data update in one call reads a redefined value getter on the new rows only', async () => {
         const run = async (getRowId: GetRowIdFunc | undefined) => {
             const oldRows = [
                 { id: 'r1', a: { x: 1 } },

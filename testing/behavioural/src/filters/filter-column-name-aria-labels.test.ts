@@ -6,7 +6,6 @@ import {
     installFilterLayoutMock,
     uninstallFilterLayoutMock,
 } from 'ag-test-utils';
-import { test } from 'vitest';
 
 import type { ColDef, GridApi } from 'ag-grid-community';
 import {
@@ -320,7 +319,7 @@ describe('Filter controls name their column', () => {
         { a: 'q', n: 2 },
     ];
 
-    test.skip('labels follow the aggregation function, suppressAggFuncInHeader and the grouping going', async () => {
+    test('labels follow the aggregation function, suppressAggFuncInHeader and the grouping going', async () => {
         const api = await gridsManager.createGridAndWait('grid1', {
             columnDefs: [
                 { field: 'a', rowGroup: true, hide: true },
@@ -368,7 +367,7 @@ describe('Filter controls name their column', () => {
         await expectLabels('N');
     });
 
-    test.skip('an open filter popup and its labels after a reopen follow the aggregation function, a rename, suppressAggFuncInHeader and the grouping going', async () => {
+    test('an open filter popup and its labels after a reopen follow the aggregation function, a rename, suppressAggFuncInHeader and the grouping going', async () => {
         const api = await gridsManager.createGridAndWait('grid1', {
             columnDefs: [
                 { field: 'a', rowGroup: true, hide: true },
@@ -413,7 +412,7 @@ describe('Filter controls name their column', () => {
         expect(popupLabels(harness)).toEqual(labelsNamed('Revenue'));
     });
 
-    test.skip('inputs follow the aggregation function and suppressAggFuncInHeader under a button label without the column name', async () => {
+    test('inputs follow the aggregation function and suppressAggFuncInHeader under a button label without the column name', async () => {
         const api = await gridsManager.createGridAndWait('grid1', {
             columnDefs: [
                 { field: 'a', rowGroup: true, hide: true },
@@ -440,7 +439,7 @@ describe('Filter controls name their column', () => {
         await expectInput('N');
     });
 
-    test.skip('a custom floating filter is built again once by a change of its own column name, and not by a change leaving the name or changing another column', async () => {
+    test('a custom floating filter is built again once by a change of its own column name, and not by a change leaving the name or changing another column', async () => {
         const counts: Record<string, { built: number; destroyed: number; refreshes: number }> = {
             n: { built: 0, destroyed: 0, refreshes: 0 },
             m: { built: 0, destroyed: 0, refreshes: 0 },
@@ -517,7 +516,7 @@ describe('Filter controls name their column', () => {
         );
     });
 
-    test.skip('a custom floating filter is built again once when one call renames its column and changes its aggregation function, and not by a rename alone, whatever else its call or a later one changes', async () => {
+    test('a custom floating filter is built again once when one call renames its column and changes its aggregation function, and not by a rename alone, whatever else its call or a later one changes', async () => {
         const counts: Record<string, { built: number; destroyed: number }> = {
             n: { built: 0, destroyed: 0 },
             m: { built: 0, destroyed: 0 },
@@ -671,7 +670,7 @@ describe('Filter controls name their column', () => {
         expect(lifecycle).toEqual({ ...before, refreshes: before.refreshes + 2 });
     });
 
-    test.skip('a floating filter showing a read-only model stays read-only when its column name changes', async () => {
+    test('a floating filter showing a read-only model stays read-only when its column name changes', async () => {
         const api = await gridsManager.createGridAndWait('grid1', {
             columnDefs: [
                 { field: 'a', rowGroup: true, hide: true },
@@ -758,7 +757,7 @@ describe('Filter controls name their column', () => {
         expect(harness.input('text').getAttribute('aria-label')).toBe('Filter Value');
     });
 
-    test.skip('a custom floating filter built again as suppressAggFuncInHeader changes its column name opens its column filter', async () => {
+    test('a custom floating filter built again as suppressAggFuncInHeader changes its column name opens its column filter', async () => {
         const built: { showParentFilter: () => void }[] = [];
         class FloatingFilter {
             private readonly eGui = document.createElement('div');

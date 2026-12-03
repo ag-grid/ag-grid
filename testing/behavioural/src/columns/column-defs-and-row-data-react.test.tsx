@@ -33,7 +33,7 @@ describe('columnDefs and rowData changed in one React render', () => {
         cleanup();
     });
 
-    test.skip('one click setting both props, in either prop order, adds a column reading the new rows and refreshes the rows once', async () => {
+    test('one click setting both props, in either prop order, adds a column reading the new rows and refreshes the rows once', async () => {
         const withoutNc: string[] = [];
         const apis: Record<'columnDefs first' | 'rowData first', GridApi | undefined> = {
             'columnDefs first': undefined,
@@ -125,4 +125,71 @@ describe('columnDefs and rowData changed in one React render', () => {
             heard: { 'columnDefs first': ['modelUpdated'], 'rowData first': ['modelUpdated'] },
         });
     });
+
+    test.each(['the columnDefs prop', 'setGridOption'] as const)(
+        'a hidden column shown by setColumnsVisible and redefined by %s in the same click draws its new values',
+        async (redefinedBy) => {
+            const rowData = [
+                { athlete: 'Michael Phelps', country: 'United States', year: 2008 },
+                { athlete: 'Usain Bolt', country: 'Jamaica', year: 2008 },
+            ];
+            const initialDefs: ColDef[] = [
+                { field: 'athlete' },
+                { colId: 'country', hide: true, valueGetter: (params) => params.data.country },
+                { colId: 'year', valueGetter: (params) => params.data.year },
+            ];
+            const redefinedDefs: ColDef[] = [
+                { field: 'athlete' },
+                { colId: 'country', hide: false, valueGetter: (params) => params.data.country.toUpperCase() },
+                { colId: 'year', valueGetter: (params) => `in ${params.data.year}` },
+            ];
+            let api: GridApi | undefined;
+
+            const GridExample = () => {
+                const [columnDefs, setColumnDefs] = useState<ColDef[]>(initialDefs);
+                const showAndRedefine = () => {
+                    api!.setColumnsVisible(['country'], true);
+                    if (redefinedBy === 'setGridOption') {
+                        api!.setGridOption('columnDefs', redefinedDefs);
+                    } else {
+                        setColumnDefs(redefinedDefs);
+                    }
+                };
+
+                return (
+                    <>
+                        <button type="button" onClick={showAndRedefine}>
+                            Show and redefine
+                        </button>
+                        <AgGridReact
+                            columnDefs={columnDefs}
+                            rowData={rowData}
+                            onGridReady={(event) => (api = event.api)}
+                        />
+                    </>
+                );
+            };
+            const view = render(
+                <StrictMode>
+                    <GridExample />
+                </StrictMode>
+            );
+            const cells = (colId: string) =>
+                Array.from(
+                    view.container.querySelectorAll(`.ag-row[row-id] .ag-cell[col-id="${colId}"]`),
+                    (cell) => cell.textContent
+                );
+            await waitFor(() => expect(cells('year')).toEqual(['2008', '2008']));
+            expect(cells('country')).toEqual([]);
+
+            await userEvent.click(view.getByText('Show and redefine'));
+
+            await waitFor(() =>
+                expect({ country: cells('country'), year: cells('year') }).toEqual({
+                    country: ['UNITED STATES', 'JAMAICA'],
+                    year: ['in 2008', 'in 2008'],
+                })
+            );
+        }
+    );
 });

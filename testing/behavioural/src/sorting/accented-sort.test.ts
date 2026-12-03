@@ -1,5 +1,4 @@
 import { ALL_SEVERITIES, GridRows, TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
-import { test } from 'vitest';
 
 import type { AccentedSortOptions, ColDef, GridApi, GridOptions } from 'ag-grid-community';
 import { ClientSideRowModelModule, enableDevValidations } from 'ag-grid-community';
@@ -207,7 +206,7 @@ describe('accentedSort locale and collator options', () => {
         expect(displayed()).toEqual(['Anna', 'Ola', 'Zoe', 'Åsa', 'Örjan']);
     });
 
-    test.skip('a new accentedSort, of the autoGroupColumnDef or the grid, re-sorts tree data once and animated like a sort change', async () => {
+    test('a new accentedSort, of the autoGroupColumnDef or the grid, re-sorts tree data once and animated like a sort change', async () => {
         let sorts = 0;
         const animated: boolean[] = [];
         const api = createGrid('accented-tree-auto-col', {
@@ -263,7 +262,7 @@ describe('accentedSort locale and collator options', () => {
         });
     });
 
-    test.skip('a new accentedSort, of the autoGroupColumnDef or the grid, refreshes no rows of tree data while nothing is sorted', async () => {
+    test('a new accentedSort, of the autoGroupColumnDef or the grid, refreshes no rows of tree data while nothing is sorted', async () => {
         let sorts = 0;
         let modelUpdates = 0;
         const api = createGrid('accented-tree-unsorted', {
@@ -305,7 +304,7 @@ describe('accentedSort locale and collator options', () => {
         ).toEqual({ keys: ['e', 'é', 'f', 'z'], sorts: 1, modelUpdates: 1 });
     });
 
-    test.skip('without row grouping, a new accentedSort grid option refreshes no rows while nothing is sorted, and re-sorts a sorted grid once, animated like a sort change, unless the value is equal', async () => {
+    test('without row grouping, a new accentedSort grid option refreshes no rows while nothing is sorted, and re-sorts a sorted grid once, animated like a sort change, unless the value is equal', async () => {
         let sorts = 0;
         const animated: boolean[] = [];
         const api = communityGridMgr.createGrid('accented-community-option', {

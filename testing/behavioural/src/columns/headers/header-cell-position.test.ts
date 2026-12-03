@@ -14,6 +14,7 @@ import type { GridApi } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ColumnApiModule,
+    RenderApiModule,
     ScrollApiModule,
     TextFilterModule,
     getGridElement,
@@ -47,7 +48,7 @@ const useFakeClock = () => {
 
 describe('header cell positions', () => {
     const gridsManager = new TestGridsManager({
-        modules: [ClientSideRowModelModule, ColumnApiModule, ScrollApiModule, TextFilterModule],
+        modules: [ClientSideRowModelModule, ColumnApiModule, RenderApiModule, ScrollApiModule, TextFilterModule],
     });
 
     afterEach(() => {
@@ -515,7 +516,7 @@ describe('header cell positions', () => {
         expect(api.getColumn('a')!.getAutoHeaderHeight()).toBeNull();
     });
 
-    test.skip('a group header row keeps its measured auto height when the header is refreshed', async () => {
+    test('a group header row keeps its measured auto height when the header is refreshed', async () => {
         // the outer group's header wraps to 90px; every other header keeps its default height
         mockGridLayout.useRealOffsetDimensions = true;
         mockGridLayout.elementHeightOverride = (el) =>

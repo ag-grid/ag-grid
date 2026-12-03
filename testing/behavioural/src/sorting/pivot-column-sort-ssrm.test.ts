@@ -1,6 +1,6 @@
 import { waitFor } from '@testing-library/dom';
 import { ALL_SEVERITIES, TestGridsManager, asyncSetTimeout, runToIdle, waitForNoLoadingRows } from 'ag-test-utils';
-import { onTestFinished, test, vi } from 'vitest';
+import { onTestFinished, vi } from 'vitest';
 
 import type {
     AutoGroupColumnDef,
@@ -593,7 +593,7 @@ describe('SSRM: interactive pivot column sorting (pivotSort)', () => {
         await waitFor(() => expect(pivots()).toEqual(['total_gold', '2000_gold', '2004_gold']));
     });
 
-    test.skip('a pivotSort call raises its cause events, then gridColumnsChanged, then the layout events, last columnEverythingChanged', async () => {
+    test('a pivotSort call raises its cause events, then gridColumnsChanged, then the layout events, last columnEverythingChanged', async () => {
         enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [306] });
         const api = await gridsManager.createGridAndWait('ssrmEventOrder', {
             columnDefs: [
@@ -656,7 +656,7 @@ describe('SSRM: interactive pivot column sorting (pivotSort)', () => {
         });
     });
 
-    test.skip('turning pivot mode on with new columnDefs in one call tells the columns change before the rows refresh, then loads the rows once', async () => {
+    test('turning pivot mode on with new columnDefs in one call tells the columns change before the rows refresh, then loads the rows once', async () => {
         let getRowsCalls = 0;
         const columnDefs: ColDef[] = [
             { colId: 'a', field: 'a', rowGroup: true },

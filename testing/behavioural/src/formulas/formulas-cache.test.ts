@@ -1,5 +1,5 @@
 import { GridColumns, GridRows, TestGridsManager, applyTransactionChecked, asyncSetTimeout } from 'ag-test-utils';
-import { test, vi } from 'vitest';
+import { vi } from 'vitest';
 
 import type { FormulaFunctionParams, GridOptions } from 'ag-grid-community';
 import {
@@ -278,7 +278,7 @@ describe('ag-grid formulas cache behaviour', () => {
         expect(depCell().matches('.ag-cell-data-changed, .ag-cell-data-changed-animation')).toBe(true);
     });
 
-    test.skip('a formula reading two rows updated by row id is evaluated once', async () => {
+    test('a formula reading two rows updated by row id is evaluated once', async () => {
         const spy = createSpy('TRACE');
         const dependent = '=TRACE(REF(COLUMN("value"),ROW("a"))+REF(COLUMN("value"),ROW("b")))';
         const gridOptions: GridOptions = {
@@ -624,7 +624,7 @@ describe('ag-grid formulas cache behaviour', () => {
             └── LEAF id:z row-number:"3" a:3 g:30
         `);
     });
-    test.skip.each(['row data by id', 'a transaction'] as const)(
+    test.each(['row data by id', 'a transaction'] as const)(
         'updating rows through %s refreshes each drawn cell once',
         async (via) => {
             const reads: string[] = [];

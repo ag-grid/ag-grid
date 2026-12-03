@@ -9,7 +9,7 @@ import {
     applyTransactionChecked,
     asyncSetTimeout,
 } from 'ag-test-utils';
-import { onTestFinished, test, vi } from 'vitest';
+import { onTestFinished, vi } from 'vitest';
 
 import type {
     AggValueGetterFunc,
@@ -848,7 +848,7 @@ describe('pivot column identity across columnDefs updates', () => {
         expect(width()).toBe(333);
     });
 
-    test.skip('a sort a pivot result column takes as pivot mode turns on is told by one sortChanged, before the rows it sorts', async () => {
+    test('a sort a pivot result column takes as pivot mode turns on is told by one sortChanged, before the rows it sorts', async () => {
         const defs = (gold: ColDef): ColDef[] => [
             { field: 'country', rowGroup: true },
             { field: 'sport', pivot: true },
@@ -1451,8 +1451,9 @@ describe('pivot column identity across columnDefs updates', () => {
         { id: 'pivotGroup_sport-year_Swimming-2012', path: 'Swimming > 2012', open: true, expandable: false },
     ];
 
-    test.each<{ keys: string; first: 'pivotMode' | 'pivotDefaultExpanded' }>([
-        { keys: 'pivotDefaultExpanded first', first: 'pivotDefaultExpanded' },
+    test.each([
+        { keys: 'pivotMode first', first: 'pivotMode' as const },
+        { keys: 'pivotDefaultExpanded first', first: 'pivotDefaultExpanded' as const },
     ])(
         'one update turning pivot mode on and setting pivotDefaultExpanded to -1 opens every pivot result column group ($keys)',
         async (row) => {
@@ -1477,26 +1478,6 @@ describe('pivot column identity across columnDefs updates', () => {
             expect(pivotGroups(api)).toEqual(allOpen);
         }
     );
-
-    test('one update setting pivotDefaultExpanded to -1, then turning pivot mode on, opens every pivot result column group', async () => {
-        const api = gridsManager.createGrid('myGrid', {
-            columnDefs: [
-                { field: 'country', rowGroup: true, hide: true },
-                { field: 'sport', pivot: true, hide: true },
-                { field: 'year', pivot: true, hide: true },
-                { field: 'gold', aggFunc: 'sum' },
-            ],
-            pivotDefaultExpanded: 0,
-            rowData: olympicLikeRows,
-        });
-
-        api.updateGridOptions({ pivotDefaultExpanded: -1, pivotMode: true });
-
-        expect(api.isPivotMode()).toBe(true);
-        expect(pivotGroups(api)).toEqual(allOpen);
-        await asyncSetTimeout(0);
-        expect(pivotGroups(api)).toEqual(allOpen);
-    });
 
     test('an update giving columnDefs undefined beside pivotMode true or an autoGroupColumnDef acts as the update without columnDefs', () => {
         const createGrid = () =>
@@ -1569,7 +1550,7 @@ describe('pivot column identity across columnDefs updates', () => {
         }).toEqual({ pivotMode: true, quickFilterText: 'x', fields: ['a', 'b', 'c'] });
     });
 
-    test.skip('quickFilterText given with pivotMode in one call applies in pivot mode and never reads the column outside it, in either key order', () => {
+    test('quickFilterText given with pivotMode in one call applies in pivot mode and never reads the column outside it, in either key order', () => {
         const results = new Map<string, { quickFilterPresent: boolean; pivotModeAtRead: boolean[] }>();
         for (const order of ['quickFilterText first', 'pivotMode first', 'quickFilterText alone']) {
             // the pivot mode each read of the column's quick filter text saw
@@ -1805,7 +1786,7 @@ describe('pivot column identity across columnDefs updates', () => {
         expect({ builtForOption, builtByRefresh: built }).toEqual({ builtForOption: 3, builtByRefresh: 0 });
     });
 
-    test.skip('pivotRowTotals set while the rows regroup adds the row total columns in that refresh', async () => {
+    test('pivotRowTotals set while the rows regroup adds the row total columns in that refresh', async () => {
         let setTotals = false;
         const api = gridsManager.createGrid('myGrid', {
             columnDefs: [
@@ -1922,7 +1903,7 @@ describe('pivot column identity across columnDefs updates', () => {
     );
 
     const aggregatedValue: AggValueGetterFunc = (params) => params.value;
-    test.skip.each([
+    test.each([
         ['an aggFunc', { aggFunc: 'sum' }, {}],
         ['an initialAggFunc', { initialAggFunc: 'sum' }, {}],
         ['an aggFunc and pivot column group totals', { aggFunc: 'sum' }, { pivotColumnGroupTotals: 'after' as const }],
@@ -1959,7 +1940,7 @@ describe('pivot column identity across columnDefs updates', () => {
         }
     );
 
-    test.skip('a calculated value column given a new hide, then a new pivot key, redefines no pivot result column', async () => {
+    test('a calculated value column given a new hide, then a new pivot key, redefines no pivot result column', async () => {
         const calcGridsManager = new TestGridsManager({
             modules: [ClientSideRowModelModule, RowGroupingModule, PivotModule, CalculatedColumnsModule],
         });
@@ -1998,7 +1979,7 @@ describe('pivot column identity across columnDefs updates', () => {
         expect(colDefChanges).toEqual([0, 0]);
     });
 
-    test.skip('a row adding a pivot key leaves the definitions of the other pivot result columns unchanged', async () => {
+    test('a row adding a pivot key leaves the definitions of the other pivot result columns unchanged', async () => {
         const api = gridsManager.createGrid('myGrid', {
             columnDefs: [
                 { field: 'country', rowGroup: true },
@@ -2025,7 +2006,7 @@ describe('pivot column identity across columnDefs updates', () => {
         expect(colDefChanges).toBe(0);
     });
 
-    test.skip('a kept pivot result column gives its filter the redefined column definition in the same update', async () => {
+    test('a kept pivot result column gives its filter the redefined column definition in the same update', async () => {
         enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: LEGACY_FILTER_WARNING_IDS });
         const warned = captureWarnings();
         const refreshes: { instance: IFilterComp; headerName: unknown }[] = [];
@@ -2126,7 +2107,7 @@ describe('pivot column identity across columnDefs updates', () => {
     const sameInstances = (now: Column[] | null, before: Column[]) =>
         (now ?? []).map((col, i) => col === before[i]).concat(before.length === (now ?? []).length ? [] : [false]);
 
-    test.skip('renaming a value column with applyColumnState renames every pivot result header in the same call as a grid named so from the start, keeping the columns and a width the user set', async () => {
+    test('renaming a value column with applyColumnState renames every pivot result header in the same call as a grid named so from the start, keeping the columns and a width the user set', async () => {
         const defs = (gold: ColDef): ColDef[] => [
             { field: 'country', pivot: true },
             { field: 'sport', rowGroup: true },
@@ -2169,7 +2150,7 @@ describe('pivot column identity across columnDefs updates', () => {
         expect(afterState).toEqual({ same: [true, true], widths: widthsBefore });
     });
 
-    test.skip('renaming a value column renames the pivot total columns too and does not call a custom aggFunc', async () => {
+    test('renaming a value column renames the pivot total columns too and does not call a custom aggFunc', async () => {
         const calls = { n: 0 };
         const countingSum = (params: IAggFuncParams) => {
             ++calls.n;
@@ -2289,7 +2270,7 @@ describe('pivot column identity across columnDefs updates', () => {
         expect(after.names).not.toEqual(before.names);
     });
 
-    test.skip('renaming the value column from the columns tool panel renames every pivot result header as a grid named so from the start, each pivot result column reporting a colDefChanged from uiColumnHeaderEdit', async () => {
+    test('renaming the value column from the columns tool panel renames every pivot result header as a grid named so from the start, each pivot result column reporting a colDefChanged from uiColumnHeaderEdit', async () => {
         const uiGridsManager = new TestGridsManager({
             modules: [
                 ClientSideRowModelModule,
@@ -2341,7 +2322,8 @@ describe('pivot column identity across columnDefs updates', () => {
             col.addEventListener('colDefChanged', (event) => sources.get(col.getColId())!.push(event.source));
         }
 
-        await openToolPanelContextMenu(toolPanel, gridDiv, 'Gold');
+        // the panel names a value column with its aggregation function, as the column header does
+        await openToolPanelContextMenu(toolPanel, gridDiv, 'sum(Gold)');
         await userEvent.click(await findByText(gridDiv, 'Edit Column Name'));
         const input = await waitFor(() => {
             const el = document.querySelector<HTMLInputElement>('.ag-column-header-edit-popup-editor input');
@@ -2812,7 +2794,7 @@ describe('pivot result column definitions written again for a value column chang
         },
     ];
 
-    test.skip.each(cases)(
+    test.each(cases)(
         'a pivot result column shows the definition and the aggregated cells of a grid created with the final options through value column changes and a new pivot key, and raises colDefChanged only for a real change, with $name',
         async ({ options, valueColDef, otherColDefs = [], decided, formulaRefused }) => {
             enableDevValidations({ suppress: [295] });

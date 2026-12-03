@@ -1901,6 +1901,7 @@ describe('group header resize handle', () => {
                 control: true,
             });
 
+            // a resize bar a hide leaves behind keeps the listeners it added to the handle
             const bar = handle(cycled)!;
             let listenersLeft = 0;
             const add = bar.addEventListener.bind(bar);

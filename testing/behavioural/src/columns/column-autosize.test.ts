@@ -25,7 +25,6 @@ import {
     asyncSetTimeout,
     mockGridLayout,
 } from 'ag-test-utils';
-import { test } from 'vitest';
 
 import type { ColDef, GridApi } from 'ag-grid-community';
 import { ClientSideRowModelModule, ColumnAutoSizeModule, enableDevValidations } from 'ag-grid-community';
@@ -404,7 +403,7 @@ describe('Column Autosize', () => {
             }
         });
 
-        test.skip('an auto-size tells each column its width once, with its final width, with and without scale-up', async () => {
+        test('an auto-size tells each column its width once, with its final width, with and without scale-up', async () => {
             const run = async (scaleUpToFitGridWidth: boolean) => {
                 const api = gridsManager.createGrid('myGrid', {
                     columnDefs: [{ colId: 'a' }, { colId: 'b' }],
@@ -981,7 +980,7 @@ describe('Column Autosize', () => {
             }
         });
 
-        test.skip('animateColumnResizing: an autosize waiting for its data animates nothing while it waits', async () => {
+        test('animateColumnResizing: an autosize waiting for its data animates nothing while it waits', async () => {
             const api = gridsManager.createGrid('myGrid', {
                 columnDefs: [{ field: 'a', width: 300 }],
                 // a type override makes the autosize wait for the row data its types are inferred from
@@ -1002,7 +1001,7 @@ describe('Column Autosize', () => {
             expect([api.getColumn('a')!.getActualWidth() < 300, animating()]).toEqual([true, true]);
         });
 
-        test.skip('animateColumnResizing switched off while an autosize animates ends the animation, and a width set next applies at once', async () => {
+        test('animateColumnResizing switched off while an autosize animates ends the animation, and a width set next applies at once', async () => {
             const api = gridsManager.createGrid('myGrid', {
                 columnDefs: [
                     { colId: 'a', width: 300 },
@@ -1025,7 +1024,7 @@ describe('Column Autosize', () => {
             });
         });
 
-        test.skip('setColumnWidths ends a running autosize animation unless it refuses the widths', async () => {
+        test('setColumnWidths ends a running autosize animation unless it refuses the widths', async () => {
             const api = gridsManager.createGrid('myGrid', {
                 columnDefs: [
                     { colId: 'a', width: 300 },

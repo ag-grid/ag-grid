@@ -9,7 +9,6 @@ import {
 } from 'ag-test-utils';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { test } from 'vitest';
 
 import {
     ClientSideRowModelModule,
@@ -881,7 +880,7 @@ describe('Pinned rows', () => {
         await waitFor(() => expect(api.paginationGetPageSize()).toBe(pageSize));
     });
 
-    test.skip('pinned row data set in one call is told before modelUpdated, with columnDefs or rowData, whatever the key order', async () => {
+    test('pinned row data set in one call is told before modelUpdated, with columnDefs or rowData, whatever the key order', async () => {
         const api = gridsManager.createGrid('pinnedRowDataOrder', { columnDefs, rowData: [] });
         const events: string[] = [];
         for (const type of ['modelUpdated', 'pinnedRowDataChanged'] as const) {
@@ -915,7 +914,7 @@ describe('Pinned rows', () => {
         });
     });
 
-    test.skip('top and bottom pinned row data set in one call are told once, with both sections in place', async () => {
+    test('top and bottom pinned row data set in one call are told once, with both sections in place', async () => {
         const api = gridsManager.createGrid('pinnedRowDataOnce', { columnDefs, rowData: [] });
         const told: string[] = [];
         api.addEventListener('pinnedRowDataChanged', () =>

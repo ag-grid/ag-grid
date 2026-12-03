@@ -1,5 +1,6 @@
 import { fireEvent, waitFor } from '@testing-library/dom';
 import { TestGridsManager, getVisibleTooltips } from 'ag-test-utils';
+import { onTestFinished } from 'vitest';
 
 import type { ColDef, GridApi, GridOptions } from 'ag-grid-community';
 import { ClientSideRowModelModule, enableDevValidations, getGridElement } from 'ag-grid-community';
@@ -228,11 +229,18 @@ describe('column indicator icons in the Columns Tool Panel and chips', () => {
 
         // Turning the option off leaves `calculatedExpression` on the colDef, which warns.
         enableDevValidations({ suppress: [319] });
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        onTestFinished(() => warnSpy.mockRestore());
         api.setGridOption('calculatedColumns', false);
         await waitFor(() => {
             expect(calcIcon(listItem(api, 'Profit'))).toBeNull();
             expect(calcIcon(chipIn(api, 'toolPanel', 'sum(Profit)'))).toBeNull();
         });
+        expect(warnSpy.mock.calls.map((args) => args.join(' '))).toEqual([
+            expect.stringContaining(
+                'warning #319 `colDef.calculatedExpression` requires `gridOptions.calculatedColumns`'
+            ),
+        ]);
     });
 
     const tooltipColDefs: ColDef[] = [

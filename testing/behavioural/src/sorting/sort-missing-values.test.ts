@@ -301,6 +301,36 @@ describe('Sorting missing values and NaN', () => {
             expect(groupKeys('desc')).toEqual(['A', 'C', 'B']);
         });
 
+        test('on an auto group column over a user comparator, it places groups and follows changes, leaving leaves to the comparator', () => {
+            // the comparator places missing values first ascending
+            const comparator = (a: any, b: any) => (a ?? -Infinity) - (b ?? -Infinity);
+            const api = createGrid('auto-group-own-over-comparator', {
+                columnDefs: [{ field: 'value', comparator }],
+                autoGroupColumnDef: { field: 'value', sortMissingValues: 'last' },
+                treeData: true,
+                getDataPath: (data) => data.path,
+                rowData: [
+                    { path: ['A'], value: 2 },
+                    { path: ['A', 'a1'], value: null },
+                    { path: ['A', 'a2'], value: 1 },
+                    { path: ['B'], value: null },
+                    { path: ['B', 'b'], value: 1 },
+                    { path: ['C'], value: 1 },
+                    { path: ['C', 'c'], value: 1 },
+                ],
+            });
+            const keys = () => {
+                const result: string[] = [];
+                api.forEachNodeAfterFilterAndSort((node) => result.push(node.key!));
+                return result;
+            };
+            api.applyColumnState({ state: [{ colId: 'ag-Grid-AutoColumn', sort: 'asc' }] });
+            expect(keys()).toEqual(['C', 'c', 'A', 'a1', 'a2', 'B', 'b']);
+
+            api.setGridOption('autoGroupColumnDef', { field: 'value', sortMissingValues: 'first' });
+            expect(keys()).toEqual(['B', 'b', 'C', 'c', 'A', 'a1', 'a2']);
+        });
+
         test('an auto group column does not inherit the setting from a primary column with a user comparator', () => {
             const comparator = vi.fn((a: any, b: any) => (a ?? -Infinity) - (b ?? -Infinity));
             const api = createGrid('auto-group-field-comparator-inherit', {

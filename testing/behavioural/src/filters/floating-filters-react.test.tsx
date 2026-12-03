@@ -2,7 +2,6 @@ import { act, cleanup, render, waitFor } from '@testing-library/react';
 import { _doOnce } from 'ag-stack';
 import { ALL_SEVERITIES } from 'ag-test-utils';
 import React from 'react';
-import { test } from 'vitest';
 import type { MockInstance } from 'vitest';
 
 import type {
@@ -249,7 +248,7 @@ describe('Floating Filters (React)', () => {
         await waitFor(() => expect(labels(colIds)).toEqual(expected(colIds, 'avg(N)')));
     });
 
-    test.skip('a floating filter input follows the aggregation function under a button label without the column name', async () => {
+    test('a floating filter input follows the aggregation function under a button label without the column name', async () => {
         let api: GridApi | undefined;
         const container = render(
             <React.StrictMode>

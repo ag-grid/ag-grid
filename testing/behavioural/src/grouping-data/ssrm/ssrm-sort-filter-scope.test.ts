@@ -1,6 +1,5 @@
 import { GridRows, TestGridsManager, runToIdle, waitForEvent } from 'ag-test-utils';
 import { waitForNoLoadingRows } from 'ag-test-utils/ssrm-test-utils';
-import { test } from 'vitest';
 
 import type {
     AdvancedFilterModel,
@@ -179,7 +178,7 @@ describe('SSRM sort/filter refresh-scope characterisation', () => {
         `);
     });
 
-    test.skip('reversing the sort of a group column, or changing only its sort type, re-requests the level it groups', async () => {
+    test('reversing the sort of a group column, or changing only its sort type, re-requests the level it groups', async () => {
         const requests: Request[] = [];
         const api = gridsManager.createGrid(null, createGroupedGridOptions(requests));
         await waitForEvent('firstDataRendered', api);
@@ -192,11 +191,7 @@ describe('SSRM sort/filter refresh-scope characterisation', () => {
         await waitForNoLoadingRows(api);
 
         expect(requests).toEqual([
-            {
-                groupKeys: [],
-                sort: [{ colId: 'country', sort: 'desc', type: 'default' }],
-                filter: expect.anything(),
-            },
+            { groupKeys: [], sort: [{ colId: 'country', sort: 'desc', type: 'default' }], filter: expect.anything() },
         ]);
         requests.length = 0;
 
@@ -204,11 +199,7 @@ describe('SSRM sort/filter refresh-scope characterisation', () => {
         await waitForNoLoadingRows(api);
 
         expect(requests).toEqual([
-            {
-                groupKeys: [],
-                sort: [{ colId: 'country', sort: 'desc', type: 'absolute' }],
-                filter: expect.anything(),
-            },
+            { groupKeys: [], sort: [{ colId: 'country', sort: 'desc', type: 'absolute' }], filter: expect.anything() },
         ]);
     });
 
@@ -452,7 +443,7 @@ describe('SSRM sort/filter refresh-scope characterisation', () => {
         ]);
     });
 
-    test.skip.each([
+    test.each([
         { toggle: 'on', from: 'a column filter' },
         { toggle: 'off', from: 'an advanced filter' },
     ])(
@@ -674,7 +665,7 @@ describe('SSRM sort/filter refresh-scope characterisation', () => {
         filterModel: { gold: { filterType: 'number', type: 'greaterThan', filter: 0 } },
     };
 
-    test.skip('a state adding a sort to a filter raises as many modelUpdated as the filter alone', async () => {
+    test('a state adding a sort to a filter raises as many modelUpdated as the filter alone', async () => {
         const filterOnly = await modelUpdatedBy({ filter: goldFilter });
         const both = await modelUpdatedBy({
             filter: goldFilter,
@@ -685,7 +676,7 @@ describe('SSRM sort/filter refresh-scope characterisation', () => {
         expect(both).toBe(filterOnly);
     });
 
-    test.skip.each([
+    test.each([
         { title: 'the row groups', state: { rowGroup: { groupColIds: ['country'] } } },
         { title: 'the pivot columns', state: { pivot: { pivotMode: false, pivotColIds: ['athlete'] } } },
     ] satisfies { title: string; state: GridState }[])(

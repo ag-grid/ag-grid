@@ -1,9 +1,9 @@
 import { waitFor } from '@testing-library/dom';
 import { TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
-import { test } from 'vitest';
 
 import type {
     ColDef,
+    GridApi,
     GridOptions,
     ICellRendererComp,
     ICellRendererParams,
@@ -30,6 +30,30 @@ describe('options set with rows or columns in one call apply before the rows ref
             setTimeout(() => p.successCallback(rowData.slice(p.startRow, p.endRow), rowData.length), 0);
         },
     });
+
+    for (const order of ['datasource first', 'columnDefs first']) {
+        test(
+            'infinite: a datasource replaced with a sort loads each block once from the new one (' + order + ')',
+            async () => {
+                const calls: string[] = [];
+                const api = gridMgr.createGrid('options-first-inf-' + order, {
+                    columnDefs: [{ field: 'sport' }, { field: 'gold' }],
+                    rowModelType: 'infinite',
+                    getRowId: (p) => p.data.id,
+                    datasource: infiniteDs(calls, 'old'),
+                    cacheBlockSize: 20,
+                });
+                await waitFor(() => expect(calls).toEqual(['old 0 ', 'old 20 ']));
+                calls.length = 0;
+                const datasource = infiniteDs(calls, 'new');
+                const columnDefs = [{ field: 'sport' }, { field: 'gold', sort: 'desc' as const }];
+                api.updateGridOptions(
+                    order === 'datasource first' ? { datasource, columnDefs } : { columnDefs, datasource }
+                );
+                await waitFor(() => expect(calls).toEqual(['new 0 gold:desc', 'new 20 gold:desc']));
+            }
+        );
+    }
 
     // the blocks a datasource is asked for, as 'name start-end sort|filtered columns'
     const blockDs = (calls: string[], name: string, destroyed?: string[]): IDatasource => ({
@@ -168,31 +192,7 @@ describe('options set with rows or columns in one call apply before the rows ref
         });
     });
 
-    for (const order of ['datasource first', 'columnDefs first']) {
-        test.skip(
-            'infinite: a datasource replaced with a sort loads each block once from the new one (' + order + ')',
-            async () => {
-                const calls: string[] = [];
-                const api = gridMgr.createGrid('options-first-inf-' + order, {
-                    columnDefs: [{ field: 'sport' }, { field: 'gold' }],
-                    rowModelType: 'infinite',
-                    getRowId: (p) => p.data.id,
-                    datasource: infiniteDs(calls, 'old'),
-                    cacheBlockSize: 20,
-                });
-                await waitFor(() => expect(calls).toEqual(['old 0 ', 'old 20 ']));
-                calls.length = 0;
-                const datasource = infiniteDs(calls, 'new');
-                const columnDefs = [{ field: 'sport' }, { field: 'gold', sort: 'desc' as const }];
-                api.updateGridOptions(
-                    order === 'datasource first' ? { datasource, columnDefs } : { columnDefs, datasource }
-                );
-                await waitFor(() => expect(calls).toEqual(['new 0 gold:desc', 'new 20 gold:desc']));
-            }
-        );
-    }
-
-    test.skip('infinite: replacing the datasource in one call with a sort refreshes the grid as often as replacing it alone', async () => {
+    test('infinite: replacing the datasource in one call with a sort refreshes the grid as often as replacing it alone', async () => {
         const modelUpdated = async (options: GridOptions) => {
             let count = 0;
             const calls: string[] = [];
@@ -210,7 +210,7 @@ describe('options set with rows or columns in one call apply before the rows ref
     });
 
     for (const order of ['datasource first', 'block size first', 'columnDefs first']) {
-        test.skip(`infinite: a datasource, a block size and a sort in one call load each block once from the new datasource (${order})`, async () => {
+        test(`infinite: a datasource, a block size and a sort in one call load each block once from the new datasource (${order})`, async () => {
             const calls: string[] = [];
             const api = infiniteGrid('options-infinite-all', calls);
             await tick();
@@ -229,7 +229,7 @@ describe('options set with rows or columns in one call apply before the rows ref
         });
     }
 
-    for (const order of ['rowSelection first']) {
+    for (const order of ['rowSelection first', 'rowData first']) {
         test('a replaced rowSelection.isRowSelectable is not called again (' + order + ')', async () => {
             let oldCalls = 0;
             const api = gridMgr.createGrid('options-first-sel-' + order, {
@@ -259,6 +259,136 @@ describe('options set with rows or columns in one call apply before the rows ref
         });
     }
 
+    // isRowSelectable reads a field only the new rows carry: asked on a row the call drops, it throws
+    const permRows = [
+        { id: '3', gold: 1, perm: { select: true } },
+        { id: '4', gold: 2, perm: { select: false } },
+    ];
+    for (const initial of ['no selection', 'multiRow'] as const) {
+        for (const order of ['rowSelection first', 'rowData first'] as const) {
+            test(`a new isRowSelectable set with rowData asks only the new rows, once each (${initial}, ${order})`, async () => {
+                const api = gridMgr.createGrid('sel-new-rows', {
+                    columnDefs: [{ field: 'id' }],
+                    rowData: [{ id: '1' }, { id: '2' }],
+                    rowSelection: initial === 'multiRow' ? { mode: 'multiRow' } : undefined,
+                });
+                await tick();
+                const asked: string[] = [];
+                const rowSelection: GridOptions['rowSelection'] = {
+                    mode: 'multiRow',
+                    isRowSelectable: (n) => {
+                        asked.push(n.data!.id);
+                        return n.data!.perm.select;
+                    },
+                };
+                api.updateGridOptions(
+                    order === 'rowSelection first'
+                        ? { rowSelection, rowData: permRows }
+                        : { rowData: permRows, rowSelection }
+                );
+                await tick();
+                const selectable: string[] = [];
+                api.forEachNode((n) => selectable.push(n.data.id + ':' + n.selectable));
+                expect({ asked: asked.sort(), selectable }).toEqual({
+                    asked: ['3', '4'],
+                    selectable: ['3:true', '4:false'],
+                });
+            });
+        }
+    }
+
+    test('a new isRowSelectable set with rowData by row id asks each row the call keeps or adds once, unchanged ones too', async () => {
+        const kept = { id: '1', perm: { select: false } };
+        const dropped = { id: '2', perm: { select: true } };
+        const api = gridMgr.createGrid('sel-rows-by-id', {
+            columnDefs: [{ field: 'id' }],
+            rowData: [kept, dropped],
+            getRowId: (p) => p.data.id,
+            rowSelection: { mode: 'multiRow' },
+        });
+        await tick();
+        const set = async (rows: (typeof kept)[]) => {
+            const asked: string[] = [];
+            api.updateGridOptions({
+                rowData: rows,
+                rowSelection: {
+                    mode: 'multiRow',
+                    isRowSelectable: (n) => {
+                        asked.push(n.data!.id);
+                        return n.data!.perm.select;
+                    },
+                },
+            });
+            await tick();
+            const selectable: string[] = [];
+            api.forEachNode((n) => selectable.push(n.data.id + ':' + n.selectable));
+            return { asked: asked.sort(), selectable };
+        };
+        // the same rows: no row changes, so no rows refresh asks them
+        const same = await set([kept, dropped]);
+        const keptAndAdded = await set([kept, permRows[0]]);
+        expect({ same, keptAndAdded }).toEqual({
+            same: { asked: ['1', '2'], selectable: ['1:false', '2:true'] },
+            keptAndAdded: { asked: ['1', '3'], selectable: ['1:false', '3:true'] },
+        });
+    });
+
+    test('isRowSelectable removed with rowData by row id makes a kept row it rejected selectable', async () => {
+        const kept = { id: '1', ok: false };
+        const api = gridMgr.createGrid('sel-callback-removed', {
+            columnDefs: [{ field: 'id' }],
+            rowData: [kept, { id: '2', ok: true }],
+            getRowId: (p) => p.data.id,
+            rowSelection: { mode: 'multiRow', isRowSelectable: (n) => n.data.ok },
+        });
+        await tick();
+        const before: string[] = [];
+        api.forEachNode((n) => before.push(n.data.id + ':' + n.selectable));
+        api.updateGridOptions({ rowSelection: { mode: 'multiRow' }, rowData: [kept, { id: '3', ok: false }] });
+        await tick();
+        const after: string[] = [];
+        api.forEachNode((n) => after.push(n.data.id + ':' + n.selectable));
+        expect({ before, after }).toEqual({ before: ['1:false', '2:true'], after: ['1:true', '3:true'] });
+    });
+
+    test('a new isRowSelectable set with rowData asks each new group once, on its final totals', async () => {
+        const api = gridMgr.createGrid('sel-group-totals', {
+            columnDefs: [
+                { field: 'country', rowGroup: true, hide: true },
+                { field: 'gold', aggFunc: 'sum' },
+            ],
+            rowData: [{ country: 'A', gold: 1 }],
+            rowSelection: { mode: 'multiRow' },
+        });
+        await tick();
+        const asked: string[] = [];
+        api.updateGridOptions({
+            rowSelection: {
+                mode: 'multiRow',
+                isRowSelectable: (n) => {
+                    asked.push(n.group ? n.key + ' ' + n.aggData.gold : String(n.data!.gold));
+                    return n.group ? n.aggData.gold > 5 : true;
+                },
+            },
+            rowData: [
+                { country: 'X', gold: 2 },
+                { country: 'X', gold: 4 },
+                { country: 'Y', gold: 3 },
+            ],
+        });
+        await tick();
+        const groups: string[] = [];
+        api.forEachNode((n) => {
+            if (n.group) {
+                groups.push(n.key + ':' + n.selectable);
+            }
+        });
+        expect({ asked: asked.sort(), groups }).toEqual({
+            asked: ['2', '3', '4', 'X 6', 'Y 3'],
+            groups: ['X:true', 'Y:false'],
+        });
+    });
+
     test('pagination turned on with a page size and the page size selector off raises no warning', async () => {
         const api = gridMgr.createGrid('options-first-selector', {
             columnDefs: [{ field: 'sport' }, { field: 'gold' }],
@@ -272,21 +402,13 @@ describe('options set with rows or columns in one call apply before the rows ref
     });
 
     // the cell renderer runs once per row the new page newly shows: a kept row is not drawn again
-    const PAGE_CASES: {
-        name: string;
-        init: GridOptions;
-        set: GridOptions;
-        pages: number;
-        draws: number;
-        optionFirst: boolean[];
-    }[] = [
+    const PAGE_CASES: { name: string; init: GridOptions; set: GridOptions; pages: number; draws: number }[] = [
         {
             name: 'pagination on with a sort draws no kept row again',
             init: {},
             set: { pagination: true },
             pages: 3,
             draws: 0,
-            optionFirst: [false],
         },
         {
             name: 'pagination off with a sort draws only the rows the page hid',
@@ -294,11 +416,10 @@ describe('options set with rows or columns in one call apply before the rows ref
             set: { pagination: false },
             pages: 1,
             draws: 20,
-            optionFirst: [true],
         },
     ];
     for (const c of PAGE_CASES) {
-        for (const optionFirst of c.optionFirst) {
+        for (const optionFirst of [true, false]) {
             test(c.name + ' (' + (optionFirst ? 'option first' : 'columnDefs first') + ')', async () => {
                 let draws = 0;
                 const renderer = (p: any) => {
@@ -342,7 +463,7 @@ describe('options set with rows or columns in one call apply before the rows ref
         },
     ];
     for (const c of DATA_CASES) {
-        for (const optionFirst of [true]) {
+        for (const optionFirst of [true, false]) {
             test(c.name + ' (' + (optionFirst ? 'option first' : 'rowData first') + ')', async () => {
                 let draws = 0;
                 const api = gridMgr.createGrid('rows-first-page', {
@@ -372,7 +493,7 @@ describe('options set with rows or columns in one call apply before the rows ref
         }
     }
 
-    test.skip.each(['applyTransaction', 'applyTransactionAsync'] as const)(
+    test.each(['applyTransaction', 'applyTransactionAsync'] as const)(
         '%s sorting every shown row off the page draws only the rows it brings',
         async (apply) => {
             let draws = 0;
@@ -409,7 +530,7 @@ describe('options set with rows or columns in one call apply before the rows ref
         }
     );
 
-    test.skip('one flush of two transactions refreshes a row once on its last data, and no row it filters out', async () => {
+    test('one flush of two transactions refreshes a row once on its last data, and no row it filters out', async () => {
         const redraws: string[] = [];
         class Cell implements ICellRendererComp {
             private readonly eGui = document.createElement('span');
@@ -474,7 +595,7 @@ describe('options set with rows or columns in one call apply before the rows ref
         });
     });
 
-    test.skip('rowData, a sort and a hidden column in one call redraw each shown changed cell and header once', async () => {
+    test('rowData, a sort and a hidden column in one call redraw each shown changed cell and header once', async () => {
         const redraws: string[] = [];
         class Cell implements ICellRendererComp {
             private readonly eGui = document.createElement('span');
@@ -505,12 +626,7 @@ describe('options set with rows or columns in one call apply before the rows ref
         }
         const columnDefs = (sort: ColDef['sort'], hideGold: boolean): ColDef[] => [
             { field: 'id', cellRenderer: Cell, headerComponent: Header, sort },
-            {
-                field: 'sport',
-                cellRenderer: Cell,
-                headerComponent: Header,
-                headerName: hideGold ? 'Sport' : undefined,
-            },
+            { field: 'sport', cellRenderer: Cell, headerComponent: Header, headerName: hideGold ? 'Sport' : undefined },
             { field: 'gold', cellRenderer: Cell, headerComponent: Header, hide: hideGold },
         ];
         const few = rowData.slice(0, 3);
@@ -591,7 +707,7 @@ describe('options set with rows or columns in one call apply before the rows ref
         });
     });
 
-    test.skip('unchanged rowData with an option changing the group totals sorts the groups by their new totals', async () => {
+    test('unchanged rowData with an option changing the group totals sorts the groups by their new totals', async () => {
         // each group's filtered-out row outweighs its shown one, so counting every row reverses the order
         const rows = ['A', 'B', 'C', 'D', 'E', 'F'].flatMap((country, i) => [
             { id: country + '1', country, year: 2000, gold: i + 1 },
@@ -625,7 +741,7 @@ describe('options set with rows or columns in one call apply before the rows ref
     });
 
     for (const rowHeightFirst of [true, false]) {
-        test.skip(`rowHeight and rowData in one call refresh the rows once (${rowHeightFirst ? 'rowHeight' : 'rowData'} first)`, async () => {
+        test(`rowHeight and rowData in one call refresh the rows once (${rowHeightFirst ? 'rowHeight' : 'rowData'} first)`, async () => {
             const events: object[] = [];
             const api = gridMgr.createGrid('row-height-with-rows', {
                 columnDefs: [{ field: 'sport' }, { field: 'gold' }],
@@ -692,5 +808,141 @@ describe('options set with rows or columns in one call apply before the rows ref
         expect(calls).toEqual(['ds 0 ', 'ds 20 ']);
         const row = api.getDisplayedRowAtIndex(2)!;
         expect([row.rowTop, row.rowHeight]).toEqual([100, 50]);
+    });
+});
+
+describe('an options call one of whose callbacks throws leaves the headers to follow its options', () => {
+    const gridMgr = new TestGridsManager({ modules: [AllEnterpriseModule] });
+    afterEach(() => gridMgr.reset());
+
+    const rows = [
+        { id: '1', country: 'IT', gold: 1 },
+        { id: '2', country: 'UK', gold: 2 },
+        { id: '3', country: 'IT', gold: 3 },
+    ];
+    const header = (api: GridApi, colId: string) =>
+        getGridElement(api)!.querySelector(`.ag-header-cell[col-id="${colId}"] .ag-header-cell-text`)?.textContent;
+
+    test('suppressAggFuncInHeader set with rowData whose getRowId throws takes the aggregation out of the header by the next call', () => {
+        let failing = false;
+        const api = gridMgr.createGrid('header-rowdata-throws', {
+            columnDefs: [
+                { field: 'country', rowGroup: true },
+                { field: 'gold', aggFunc: 'sum' },
+            ],
+            rowData: rows,
+            getRowId: (params) => {
+                if (failing) {
+                    throw new Error('getRowId failed');
+                }
+                return params.data.id;
+            },
+        });
+        expect(header(api, 'gold')).toBe('sum(Gold)');
+        failing = true;
+
+        expect(() =>
+            api.updateGridOptions({ suppressAggFuncInHeader: true, rowData: [{ id: '9', country: 'FR', gold: 5 }] })
+        ).toThrow('getRowId failed');
+        failing = false;
+        api.setColumnWidths([{ key: 'country', newWidth: 150 }]);
+
+        expect(header(api, 'gold')).toBe('Gold');
+    });
+
+    test('suppressAggFuncInHeader set with columnDefs whose headerValueGetter throws once takes the aggregation out of every header', () => {
+        const api = gridMgr.createGrid('header-coldefs-throws', {
+            columnDefs: [
+                { field: 'country', rowGroup: true },
+                { field: 'gold', aggFunc: 'sum' },
+                { field: 'silver', aggFunc: 'sum' },
+            ],
+            rowData: rows,
+        });
+        expect([header(api, 'gold'), header(api, 'silver')]).toEqual(['sum(Gold)', 'sum(Silver)']);
+        let calls = 0;
+
+        expect(() =>
+            api.updateGridOptions({
+                suppressAggFuncInHeader: true,
+                columnDefs: [
+                    { field: 'country', rowGroup: true },
+                    {
+                        field: 'gold',
+                        aggFunc: 'sum',
+                        headerValueGetter: () => {
+                            if (calls++ === 0) {
+                                throw new Error('headerValueGetter failed');
+                            }
+                            return 'Medals';
+                        },
+                    },
+                    { field: 'silver', aggFunc: 'sum' },
+                ],
+            })
+        ).toThrow('headerValueGetter failed');
+
+        expect([header(api, 'gold'), header(api, 'silver')]).toEqual(['Medals', 'Silver']);
+    });
+
+    test('suppressAggFuncInHeader set alone while a headerValueGetter throws once takes the aggregation out of every header by the next call', () => {
+        let armed = false;
+        const api = gridMgr.createGrid('header-option-throws', {
+            columnDefs: [
+                { field: 'country', rowGroup: true },
+                {
+                    field: 'gold',
+                    aggFunc: 'sum',
+                    headerValueGetter: () => {
+                        if (armed) {
+                            armed = false;
+                            throw new Error('headerValueGetter failed');
+                        }
+                        return 'Medals';
+                    },
+                },
+                { field: 'silver', aggFunc: 'sum' },
+            ],
+            rowData: rows,
+        });
+        expect([header(api, 'gold'), header(api, 'silver')]).toEqual(['sum(Medals)', 'sum(Silver)']);
+        armed = true;
+
+        expect(() => api.setGridOption('suppressAggFuncInHeader', true)).toThrow('headerValueGetter failed');
+        api.setColumnWidths([{ key: 'country', newWidth: 150 }]);
+
+        expect([header(api, 'gold'), header(api, 'silver')]).toEqual(['Medals', 'Silver']);
+    });
+
+    test('suppressAggFuncInHeader set alone while a filtered column headerValueGetter throws once takes the aggregation out of every header by the next call', async () => {
+        let armed = false;
+        const api = gridMgr.createGrid('header-option-filter-throws', {
+            columnDefs: [
+                { field: 'country', rowGroup: true },
+                {
+                    field: 'gold',
+                    aggFunc: 'sum',
+                    filter: 'agNumberColumnFilter',
+                    headerValueGetter: () => {
+                        if (armed) {
+                            armed = false;
+                            throw new Error('headerValueGetter failed');
+                        }
+                        return 'Medals';
+                    },
+                },
+                { field: 'silver', aggFunc: 'sum' },
+            ],
+            rowData: rows,
+        });
+        // the filter reads its column's name before the header cells do
+        expect(await api.getColumnFilterInstance('gold')).toEqual(expect.any(Object));
+        expect([header(api, 'gold'), header(api, 'silver')]).toEqual(['sum(Medals)', 'sum(Silver)']);
+        armed = true;
+
+        expect(() => api.setGridOption('suppressAggFuncInHeader', true)).toThrow('headerValueGetter failed');
+        api.setColumnWidths([{ key: 'country', newWidth: 150 }]);
+
+        expect([header(api, 'gold'), header(api, 'silver')]).toEqual(['Medals', 'Silver']);
     });
 });

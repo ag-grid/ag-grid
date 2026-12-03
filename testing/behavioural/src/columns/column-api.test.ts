@@ -1,6 +1,5 @@
 import { waitFor } from '@testing-library/dom';
 import { ALL_SEVERITIES, GridColumns, GridRows, TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
-import { test } from 'vitest';
 
 import type { ColDef, Column, ColumnState } from 'ag-grid-community';
 import {
@@ -836,7 +835,7 @@ describe('Column API', () => {
             expect([cellFor('a'), cellFor('b'), cellFor('c')]).toEqual(before);
         });
 
-        test.skip('suppressColumnMoveAnimation turned on while columns slide makes the next move jump, and turned off again lets the move after slide', async () => {
+        test('suppressColumnMoveAnimation turned on while columns slide makes the next move jump, and turned off again lets the move after slide', async () => {
             const api = gridsManager.createGrid('myGrid', {
                 columnDefs: [{ colId: 'a' }, { colId: 'b' }, { colId: 'c' }],
             });
@@ -854,7 +853,7 @@ describe('Column API', () => {
             expect(document.querySelector('.ag-column-moving')).not.toBeNull();
         });
 
-        test.skip('turning suppressColumnMoveAnimation on while columns slide ends the slide at once and no later column change slides', async () => {
+        test('turning suppressColumnMoveAnimation on while columns slide ends the slide at once and no later column change slides', async () => {
             const api = gridsManager.createGrid('myGrid', {
                 columnDefs: [{ colId: 'a' }, { colId: 'b' }, { colId: 'c' }, { colId: 'd' }],
                 rowData: [{ a: 1, b: 2, c: 3, d: 4 }],
@@ -912,7 +911,7 @@ describe('Column API', () => {
             });
         });
 
-        test.skip('a slide ended by destroying the grid or by turning suppressColumnMoveAnimation on leaves no timer of its own pending', async () => {
+        test('a slide ended by destroying the grid or by turning suppressColumnMoveAnimation on leaves no timer of its own pending', async () => {
             const createAbcd = (gridId: string) =>
                 gridsManager.createGrid(gridId, { columnDefs: [{ colId: 'a' }, { colId: 'b' }, { colId: 'c' }] });
             const destroyed = createAbcd('destroyed');
@@ -959,6 +958,22 @@ describe('Column API', () => {
             } finally {
                 vi.useRealTimers();
             }
+        });
+
+        test('a move after suppressColumnMoveAnimation is turned on and off again while columns slide slides', async () => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [{ colId: 'a' }, { colId: 'b' }, { colId: 'c' }],
+            });
+            await asyncSetTimeout(0);
+            api.moveColumns(['a'], 2);
+            expect(document.querySelector('.ag-column-moving')).not.toBeNull();
+
+            api.setGridOption('suppressColumnMoveAnimation', true);
+            api.moveColumns(['b'], 2);
+
+            api.setGridOption('suppressColumnMoveAnimation', false);
+            api.moveColumns(['c'], 2);
+            expect(document.querySelector('.ag-column-moving')).not.toBeNull();
         });
 
         describe('moveColumns with repeated, unknown and out-of-range keys', () => {
@@ -1065,22 +1080,6 @@ describe('Column API', () => {
                     warnSpy.mockRestore();
                 }
             });
-        });
-
-        test('a move after suppressColumnMoveAnimation is turned on and off again while columns slide slides', async () => {
-            const api = gridsManager.createGrid('myGrid', {
-                columnDefs: [{ colId: 'a' }, { colId: 'b' }, { colId: 'c' }],
-            });
-            await asyncSetTimeout(0);
-            api.moveColumns(['a'], 2);
-            expect(document.querySelector('.ag-column-moving')).not.toBeNull();
-
-            api.setGridOption('suppressColumnMoveAnimation', true);
-            api.moveColumns(['b'], 2);
-
-            api.setGridOption('suppressColumnMoveAnimation', false);
-            api.moveColumns(['c'], 2);
-            expect(document.querySelector('.ag-column-moving')).not.toBeNull();
         });
     });
 

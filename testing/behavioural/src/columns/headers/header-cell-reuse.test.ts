@@ -1,6 +1,6 @@
 import { waitFor } from '@testing-library/dom';
 import { DragEventDispatcher, GridColumns, TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
-import { afterEach, assert, describe, expect, test } from 'vitest';
+import { afterEach, assert, describe, expect, onTestFinished, test } from 'vitest';
 
 import type {
     ColDef,
@@ -17,7 +17,9 @@ import {
     AllCommunityModule,
     ClientSideRowModelModule,
     ColumnApiModule,
+    RowSelectionModule,
     TextFilterModule,
+    enableDevValidations,
     getGridElement,
 } from 'ag-grid-community';
 import {
@@ -207,7 +209,7 @@ describe('header cell reuse', () => {
         expectGroupStyles(['']);
     });
 
-    test.skip('a pin restyles the group headers whose section changes, and none staying in its section', async () => {
+    test('a pin restyles the group headers whose section changes, and none staying in its section', async () => {
         const styledFor: string[] = [];
         const api = await gridsManager.createGridAndWait('reuse', {
             columnDefs: [
@@ -233,7 +235,7 @@ describe('header cell reuse', () => {
         expect(styledFor).toEqual(['null']);
     });
 
-    test.skip('a header created for a pinned column or a column group asks its headerStyle once', async () => {
+    test('a header created for a pinned column or a column group asks its headerStyle once', async () => {
         const calls = new Map<string, number>();
         const count = (id: string) => {
             calls.set(id, (calls.get(id) ?? 0) + 1);
@@ -490,7 +492,7 @@ describe('header cell reuse', () => {
         expect(api.getColumn('b')!.getPinned()).toBe('left');
     });
 
-    test.skip('a value column header kept across a tree data change names its aggregation function as a new grid does', async () => {
+    test('a value column header kept across a tree data change names its aggregation function as a new grid does', async () => {
         const options = (treeData: boolean) => ({
             treeData,
             columnDefs: [{ field: 'name' }, { field: 'amount', aggFunc: 'sum' }],
@@ -520,7 +522,7 @@ describe('header cell reuse', () => {
         expect(headerCell(document.getElementById('reuse')!, 'amount') === header).toBe(true);
     });
 
-    test.skip('a tree data change redraws only the headers whose name changes: a custom header component on an unchanged name is neither refreshed nor created again', async () => {
+    test('a tree data change redraws only the headers whose name changes: a custom header component on an unchanged name is neither refreshed nor created again', async () => {
         const calls = { inits: 0, refreshes: 0 };
         class Header implements IHeaderComp {
             private readonly eGui = document.createElement('div');
@@ -638,7 +640,7 @@ describe('header cell reuse', () => {
     const headerText = (root: HTMLElement, colId: string) =>
         headerCell(root, colId)?.querySelector('.ag-header-cell-text')?.textContent;
 
-    test.skip("a column's own listeners find its header redrawn, also ones added before its header cell was drawn", async () => {
+    test("a column's own listeners find its header redrawn, also ones added before its header cell was drawn", async () => {
         const api = gridsManager.createGrid('reuse', {
             columnDefs: [{ colId: 'a', headerName: 'One', hide: true }, { colId: 'b' }],
             rowData: [{}],
@@ -713,7 +715,7 @@ describe('header cell reuse', () => {
         expect(refreshes).toEqual(['a:A2', 'b:B2']);
     });
 
-    test.skip('an options change redefining a column and changing a header option refreshes each header component once', async () => {
+    test('an options change redefining a column and changing a header option refreshes each header component once', async () => {
         const refreshes: string[] = [];
         class Header implements IHeaderComp {
             private readonly eGui = document.createElement('div');
@@ -821,6 +823,8 @@ describe('header cell reuse', () => {
         ['suppressMovableColumns', true, false],
         ['suppressMenuHide', true, false],
         ['suppressMenuHide', false, true],
+        ['suppressAggFuncInHeader', false, true],
+        ['suppressAggFuncInHeader', true, false],
         ['enableAdvancedFilter', false, true],
         ['enableAdvancedFilter', true, false],
         ['cellSelection', false, { enableColumnSelection: true }],
@@ -1067,6 +1071,30 @@ describe('header cell reuse', () => {
                     { field: 'b', allowFormula: true },
                     { field: 'a', allowFormula: true },
                 ],
+            },
+        ],
+        [
+            'another sort and a name without its aggregation function',
+            {
+                columnDefs: [
+                    { field: 'c', rowGroup: true, hide: true },
+                    { field: 'a', aggFunc: 'sum', sort: 'asc' },
+                ],
+            },
+            (api) =>
+                api.updateGridOptions({
+                    columnDefs: [
+                        { field: 'c', rowGroup: true, hide: true },
+                        { field: 'a', aggFunc: 'sum', sort: 'desc' },
+                    ],
+                    suppressAggFuncInHeader: true,
+                }),
+            {
+                columnDefs: [
+                    { field: 'c', rowGroup: true, hide: true },
+                    { field: 'a', aggFunc: 'sum', sort: 'desc' },
+                ],
+                suppressAggFuncInHeader: true,
             },
         ],
     ])('a header updated to %s shows the header of a grid created with it', async (_, before, update, after) => {
@@ -1326,7 +1354,7 @@ describe('header cell reuse', () => {
         await waitFor(() => expect(shown()).toEqual({ mixedIcon: false, classes: ['ag-header-cell-sorted-asc'] }));
     });
 
-    test.skip.each([
+    test.each([
         { name: 'a sorted row group, decoupled', country: 'desc', from: 'coupled' },
         { name: 'a sorted row group, coupled', country: 'desc', from: 'decoupled' },
         { name: 'an unsortable row group, decoupled', country: 'unsortable', from: 'coupled' },
@@ -1422,7 +1450,9 @@ describe('header cell reuse', () => {
 
     test.each<['on' | 'off', 'enableAdvancedFilter' | 'suppressMenuHide']>([
         ['on', 'enableAdvancedFilter'],
+        ['on', 'suppressMenuHide'],
         ['off', 'enableAdvancedFilter'],
+        ['off', 'suppressMenuHide'],
     ])(
         'one update turning the advanced filter %s and changing a header option, %s given first, shows the header of a new grid and redraws each header component once',
         async (advancedFilter, firstKey) => {
@@ -1469,7 +1499,7 @@ describe('header cell reuse', () => {
         }
     );
 
-    test.skip('one update redefining a column and changing the advanced filter, in either key order, redraws that column header component once with its new name', async () => {
+    test('one update redefining a column and changing the advanced filter, in either key order, redraws that column header component once with its new name', async () => {
         const refreshes: HeaderRefresh[] = [];
         const Header = recordingHeader(refreshes);
         const columnDefs = (headerName: string): ColDef[] => [
@@ -1717,7 +1747,7 @@ describe('header cell reuse', () => {
         expect(withSideBar).toEqual(withoutSideBar);
     });
 
-    test.skip.each([
+    test.each([
         ['immediate', columnsToolPanel],
         ['deferred', deferredColumnsToolPanel],
     ] as const)(
@@ -2156,5 +2186,135 @@ describe('header cell reuse', () => {
                 expect(ghost).toBeNull();
             }
         );
+    });
+
+    test('a kept header shows the unsort icon as a column update or the grid option turns it on and off', async () => {
+        enableDevValidations({ suppress: [306] }); // the deprecated unSortIcon grid option still works
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        onTestFinished(() => warnSpy.mockRestore());
+        const columnDefs = (unSortIcon: boolean): ColDef[] => [{ field: 'a', unSortIcon }];
+        const api = gridsManager.createGrid('reuse', { columnDefs: columnDefs(false), rowData: [{ a: 1 }] });
+        const root = document.getElementById('reuse')!;
+        await waitFor(() => expect(headerCell(root, 'a')).not.toBeNull());
+        const cellBefore = headerCell(root, 'a');
+        const unsortShown = () =>
+            !headerCell(root, 'a')!.querySelector('.ag-sort-none-icon')!.classList.contains('ag-hidden');
+        const shown: boolean[] = [unsortShown()];
+        const step = async (action: () => void) => {
+            action();
+            await asyncSetTimeout(0);
+            shown.push(unsortShown());
+        };
+
+        await step(() => api.setGridOption('columnDefs', columnDefs(true)));
+        await step(() => api.setGridOption('columnDefs', columnDefs(false)));
+        await step(() => api.setGridOption('unSortIcon', true));
+        await step(() => api.setGridOption('unSortIcon', false));
+
+        expect({
+            kept: headerCell(root, 'a') === cellBefore,
+            shown,
+            warned: warnSpy.mock.calls.map((args) => args.join(' ')),
+        }).toEqual({
+            kept: true,
+            shown: [false, true, false, true, false],
+            warned: [expect.stringContaining('warning #306 As of v33, `unSortIcon` is deprecated')],
+        });
+    });
+
+    test('a kept header hides and shows its select-all checkbox as a column update or the default column turns it off and on', async () => {
+        enableDevValidations({ suppress: [306] }); // the colDef checkbox reads only the legacy selection options
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        onTestFinished(() => warnSpy.mockRestore());
+        const columnDefs = (headerCheckboxSelection: boolean): ColDef[] => [{ field: 'a', headerCheckboxSelection }];
+        const api = gridsManager.createGrid(
+            'reuse',
+            { columnDefs: columnDefs(true), rowData: [{ a: 1 }], rowSelection: 'multiple' },
+            { modules: [RowSelectionModule] }
+        );
+        const root = document.getElementById('reuse')!;
+        await waitFor(() => expect(headerCell(root, 'a')).not.toBeNull());
+        const cellBefore = headerCell(root, 'a');
+        const selectAllShown = () => {
+            const box = headerCell(root, 'a')!.querySelector('.ag-header-select-all');
+            return !!box && !box.classList.contains('ag-hidden');
+        };
+        const shown: boolean[] = [selectAllShown()];
+
+        api.setGridOption('columnDefs', columnDefs(false));
+        await asyncSetTimeout(0);
+        shown.push(selectAllShown());
+        api.setGridOption('columnDefs', columnDefs(true));
+        await asyncSetTimeout(0);
+        shown.push(selectAllShown());
+        // the default column decides once the column leaves it unset
+        api.updateGridOptions({ columnDefs: [{ field: 'a' }], defaultColDef: { headerCheckboxSelection: false } });
+        await asyncSetTimeout(0);
+        shown.push(selectAllShown());
+        api.setGridOption('defaultColDef', { headerCheckboxSelection: true });
+        await asyncSetTimeout(0);
+        shown.push(selectAllShown());
+        api.setGridOption('defaultColDef', {});
+        await asyncSetTimeout(0);
+        shown.push(selectAllShown());
+
+        expect({
+            kept: headerCell(root, 'a') === cellBefore,
+            shown,
+            warned: warnSpy.mock.calls.map((args) => args.join(' ')),
+        }).toEqual({
+            kept: true,
+            shown: [true, false, true, false, true, false],
+            warned: [
+                expect.stringContaining(
+                    'warning #306 As of v32.2.1, `using `rowSelection` with the values "single" or "multiple"` is deprecated'
+                ),
+                expect.stringContaining('warning #306 As of v32.2, `headerCheckboxSelection` is deprecated'),
+            ],
+        });
+    });
+
+    test('a select-all checkbox shown only on the first displayed column hides as a move takes its column away', async () => {
+        enableDevValidations({ suppress: [306] }); // the colDef checkbox reads only the legacy selection options
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        onTestFinished(() => warnSpy.mockRestore());
+        const defaultColDef: ColDef = {
+            headerCheckboxSelection: ({ api, column }) => api.getAllDisplayedColumns()[0] === column,
+        };
+        const api = gridsManager.createGrid(
+            'reuse',
+            {
+                defaultColDef,
+                columnDefs: [{ field: 'a' }, { field: 'b' }],
+                rowData: [{ a: 1, b: 2 }],
+                rowSelection: 'multiple',
+            },
+            { modules: [RowSelectionModule] }
+        );
+        const root = document.getElementById('reuse')!;
+        await waitFor(() => expect(headerCell(root, 'b')).not.toBeNull());
+        const shownOn = () =>
+            ['a', 'b'].filter((colId) => {
+                const box = headerCell(root, colId)!.querySelector('.ag-header-select-all');
+                return !!box && !box.classList.contains('ag-hidden');
+            });
+        const shown: string[][] = [shownOn()];
+
+        api.moveColumns(['b'], 0);
+        await asyncSetTimeout(0);
+        shown.push(shownOn());
+        api.moveColumns(['a'], 0);
+        await asyncSetTimeout(0);
+        shown.push(shownOn());
+
+        expect({ shown, warned: warnSpy.mock.calls.map((args) => args.join(' ')) }).toEqual({
+            shown: [['a'], [], ['a']],
+            warned: [
+                expect.stringContaining(
+                    'warning #306 As of v32.2.1, `using `rowSelection` with the values "single" or "multiple"` is deprecated'
+                ),
+                expect.stringContaining('warning #306 As of v32.2, `headerCheckboxSelection` is deprecated'),
+            ],
+        });
     });
 });

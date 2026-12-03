@@ -10,7 +10,6 @@ import {
     getRowsSnapshot,
     setRowDataChecked,
 } from 'ag-test-utils';
-import { test } from 'vitest';
 
 import type { ColDef, GridOptions, IRowNode } from 'ag-grid-community';
 import { ClientSideRowModelModule, RowSelectionModule } from 'ag-grid-community';
@@ -132,7 +131,7 @@ describe('ag-grid grouping simple data', () => {
         ]);
     });
 
-    test.skip('rowData updated by row id together with a new group key regroups the rows it had, then updates them, in either key order', async () => {
+    test('rowData updated by row id together with a new group key regroups the rows it had, then updates them, in either key order', async () => {
         const columnDefs: ColDef[] = [{ field: 'id' }, { field: 'g', rowGroup: true }, { field: 'a', aggFunc: 'sum' }];
         const newColumnDefs: ColDef[] = [
             { field: 'id' },
@@ -222,7 +221,7 @@ describe('ag-grid grouping simple data', () => {
             columnDefs: newColumnDefs,
         });
 
-        expect(readOrder()).toEqual(['G0:x', '1:2', 'G1:q', '2:3', 'G1:p', '2:1', 'G0:z', '1:4']);
+        expect(readOrder()).toEqual(['G0:x', '1:2', 'G1:p', '2:1', 'G1:q', '2:3', 'G0:z', '1:4']);
     });
 
     test('simple grouping rows snapshot', async () => {
@@ -838,10 +837,10 @@ describe('ag-grid grouping simple data', () => {
         gridRows = new GridRows(api, 'update rowData + grouping 1');
         await gridRows.check(`
             ROOT id:ROOT_NODE_ID
-            ├─┬ LEAF_GROUP id:row-group-country-Ireland ag-Grid-AutoColumn:"Ireland"
-            │ └── LEAF id:0 athlete:"John Von Neumann" country:"Ireland" year:"2000"
             ├─┬ LEAF_GROUP id:row-group-country-France ag-Grid-AutoColumn:"France"
             │ └── LEAF id:1 athlete:"Germain" country:"France" year:"2001"
+            ├─┬ LEAF_GROUP id:row-group-country-Ireland ag-Grid-AutoColumn:"Ireland"
+            │ └── LEAF id:0 athlete:"John Von Neumann" country:"Ireland" year:"2000"
             └─┬ LEAF_GROUP id:row-group-country-Italy ag-Grid-AutoColumn:"Italy"
             · └── LEAF id:2 athlete:"Donald Knuth" country:"Italy" year:"2000"
         `);

@@ -21,7 +21,7 @@ describe('row spans follow the data that changes them (React)', () => {
         cleanup();
     });
 
-    test.skip.each([
+    test.each([
         [
             'a transaction',
             (api: GridApi, updates: { id: string; a: string }[]) => api.applyTransaction({ update: updates }),

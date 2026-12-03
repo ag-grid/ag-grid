@@ -11,7 +11,7 @@ import {
 } from 'ag-test-utils';
 import { mockGridLayout } from 'ag-test-utils/polyfills/mockGridLayout';
 import type { MockInstance } from 'vitest';
-import { onTestFinished, test, vi } from 'vitest';
+import { onTestFinished, vi } from 'vitest';
 
 import type {
     FullWidthNotesDataSource,
@@ -76,7 +76,7 @@ describe('ag-grid master detail', () => {
         `);
     });
 
-    test.skip('a transaction isRowMaster applies while the rows refresh removes its master with the detail row, and its added row is a master', async () => {
+    test('a transaction isRowMaster applies while the rows refresh removes its master with the detail row, and its added row is a master', async () => {
         let armed = false;
         const rowData = [
             { k: '1', records: [{ x: 'a' }] },

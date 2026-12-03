@@ -1,5 +1,4 @@
 import { TestGridsManager, clickMenuOption } from 'ag-test-utils';
-import { test } from 'vitest';
 
 import type { ColDef, GridApi, GridOptions } from 'ag-grid-community';
 import { ClientSideRowModelModule, ColumnApiModule } from 'ag-grid-community';
@@ -54,7 +53,7 @@ describe('custom group column naming its grouped column', () => {
         return rows;
     };
 
-    test.skip('a group column naming the grouped column by field shows, totals and sorts its groups', () => {
+    test('a group column naming the grouped column by field shows, totals and sorts its groups', () => {
         const api = createGrid({
             columnDefs: [groupCol('country'), countryCol, { field: 'gold', aggFunc: 'sum' }],
             groupTotalRow: 'bottom',
@@ -83,7 +82,7 @@ describe('custom group column naming its grouped column', () => {
         ]);
     });
 
-    test.skip('a group column naming the grouped column by field shows the opened group on its leaf rows', () => {
+    test('a group column naming the grouped column by field shows the opened group on its leaf rows', () => {
         const api = createGrid({
             columnDefs: [groupCol('country'), countryCol, { field: 'year' }],
             showOpenedGroup: true,
@@ -147,7 +146,7 @@ describe('custom group column naming its grouped column', () => {
         ]);
     });
 
-    test.skip('the group column follows the field of the grouped column as column definitions change it', () => {
+    test('the group column follows the field of the grouped column as column definitions change it', () => {
         const api = createGrid({ columnDefs: [groupCol('country'), countryCol] });
 
         expect(displayed(api)).toEqual(['row-group-cc-Spain Spain', '1', '3', 'row-group-cc-Italy Italy', '2']);

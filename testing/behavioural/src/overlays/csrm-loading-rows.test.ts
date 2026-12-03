@@ -1,6 +1,5 @@
 import { waitFor } from '@testing-library/dom';
 import { ALL_SEVERITIES, TestGridsManager, asyncSetTimeout, isAgHtmlElementVisible } from 'ag-test-utils';
-import { test } from 'vitest';
 
 import type { ColDef, GridApi, GridOptions } from 'ag-grid-community';
 import {
@@ -549,7 +548,7 @@ describe('CSRM loading rows', () => {
             }
         );
 
-        test.skip.each([true, false])(
+        test.each([true, false])(
             'loading changed in one call with rowData by id raises one modelUpdated, neither kept nor animated (rowData first: %s)',
             async (rowDataFirst) => {
                 const updates: string[] = [];
@@ -589,7 +588,10 @@ describe('CSRM loading rows', () => {
             }
         );
 
-        test.each([['on', false, { count: 3, stub: true, first: undefined, overlay: false }]])(
+        test.each([
+            ['on', false, { count: 3, stub: true, first: undefined, overlay: false }],
+            ['off', true, { count: 2, stub: false, first: 'Usain Bolt', overlay: false }],
+        ])(
             'loading turned %s with rowData in one call made while the rows refresh takes effect as that refresh ends',
             async (_, loadingBefore, expected) => {
                 let armed = false;
@@ -625,7 +627,7 @@ describe('CSRM loading rows', () => {
             }
         );
 
-        test.skip('loading turned off, then rowData updated by id, in two calls made while the rows refresh load once as it ends, neither keeping nor animating the rows', async () => {
+        test('loading turned off, then rowData updated by id, in two calls made while the rows refresh load once as it ends, neither keeping nor animating the rows', async () => {
             let armed = false;
             const updates: string[] = [];
             const byId = (suffix: string) =>
@@ -666,6 +668,32 @@ describe('CSRM loading rows', () => {
 
             expect(updates).toEqual([...filterAlone, 'animate:false keep:false']);
             expect(api.getDisplayedRowAtIndex(0)?.data.country).toBe(rowData[0].country + '2');
+        });
+
+        test('a sort option with the same rows by id, then rowData again, in two calls made while the rows refresh both apply as it ends', async () => {
+            let armed = false;
+            const rows = ['a', 'b', 'c'].map((id) => ({ id, athlete: id, country: 'X' }));
+            const api: GridApi = gridsManager.createGrid('myGrid', {
+                columnDefs,
+                rowData: [...rows],
+                getRowId: (params) => params.data.id,
+                // runs in the sort stage, so the calls' new sort applies only by the load they owe
+                postSortRows: () => {
+                    if (armed) {
+                        armed = false;
+                        api.updateGridOptions({ rowData: [...rows], postSortRows: (params) => params.nodes.reverse() });
+                        api.setGridOption('rowData', [...rows]);
+                    }
+                },
+            });
+            await asyncSetTimeout(0);
+            armed = true;
+            api.refreshClientSideRowModel('sort');
+            await asyncSetTimeout(0);
+
+            const ids: (string | undefined)[] = [];
+            api.forEachNodeAfterFilterAndSort((node) => ids.push(node.id));
+            expect(ids).toEqual(['c', 'b', 'a']);
         });
 
         test('loadingRows changed while not loading raises no modelUpdated and keeps every rendered row', async () => {
