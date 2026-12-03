@@ -90,4 +90,26 @@ describe('column width animation (React)', () => {
         });
         expect(animating()).toBe(false);
     });
+
+    test.skip('a fit to the width the columns already fill leaves column width changes unanimated', async () => {
+        const api = await renderGrid({
+            columnDefs: [
+                { colId: 'a', width: 300 },
+                { colId: 'b', width: 300 },
+            ],
+            animateColumnResizing: true,
+        });
+        expect(animating()).toBe(false);
+
+        act(() => {
+            api.sizeColumnsToFit(600);
+        });
+
+        expect(api.getAllDisplayedColumns().map((col) => col.getActualWidth())).toEqual([300, 300]);
+        expect(animating()).toBe(false);
+        await act(async () => {
+            await asyncSetTimeout(0);
+        });
+        expect(animating()).toBe(false);
+    });
 });

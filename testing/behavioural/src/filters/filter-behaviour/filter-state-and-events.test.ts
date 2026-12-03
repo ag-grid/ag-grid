@@ -10,6 +10,7 @@ import {
     installFilterLayoutMock,
     uninstallFilterLayoutMock,
 } from 'ag-test-utils';
+import { test } from 'vitest';
 
 import type {
     FilterChangedEvent,
@@ -17,6 +18,7 @@ import type {
     FilterHandlerParams,
     FilterModifiedEvent,
     GridApi,
+    GridOptions,
     GridState,
     IDoesFilterPassParams,
     IFilterComp,
@@ -30,11 +32,13 @@ import {
     ExternalFilterModule,
     GridStateModule,
     NumberFilterModule,
+    PinnedRowModule,
+    QuickFilterModule,
     TextFilterModule,
     enableDevValidations,
     setupAgTestIds,
 } from 'ag-grid-community';
-import { FiltersToolPanelModule, SetFilterModule } from 'ag-grid-enterprise';
+import { AdvancedFilterModule, FiltersToolPanelModule, SetFilterModule } from 'ag-grid-enterprise';
 
 import { FILTERS_SIDEBAR, openFiltersPanel } from './toolPanelHarness';
 
@@ -996,4 +1000,248 @@ describe('Filter State & Events', () => {
         const filter = await ColumnFilterHarness.open(api, 'athlete');
         await waitFor(() => expect(filter.setFilterItemLabels()).toEqual(LI_MATCHES));
     });
+});
+
+describe('filter options changed with row or column options in one call', () => {
+    interface Animal {
+        name: string;
+        habitat: string;
+        lifespan: number;
+    }
+    const ANIMALS: Animal[] = [
+        { name: 'Tiger', habitat: 'Jungle', lifespan: 20 },
+        { name: 'Shark', habitat: 'Ocean', lifespan: 70 },
+        { name: 'Camel', habitat: 'Desert', lifespan: 40 },
+    ];
+    const gridsManager = new TestGridsManager({
+        modules: [
+            ClientSideRowModelModule,
+            QuickFilterModule,
+            ExternalFilterModule,
+            PinnedRowModule,
+            TextFilterModule,
+            NumberFilterModule,
+            AdvancedFilterModule,
+        ],
+    });
+    afterEach(() => gridsManager.reset());
+
+    const columnDefs = (hideHabitat: boolean, withLifespan: boolean) => [
+        { field: 'name' as const, filter: true },
+        { field: 'habitat' as const, filter: true, hide: hideHabitat },
+        ...(withLifespan ? [{ field: 'lifespan' as const, filter: true }] : []),
+    ];
+
+    const habitatIsOcean = { filterType: 'text', colId: 'habitat', type: 'equals', filter: 'Ocean' } as const;
+
+    // each option group with the initial options it acts on, the rows the grid then shows and its filterChanged source
+    const cases: [string, GridOptions<Animal>, Partial<GridOptions<Animal>>, string[], string?][] = [
+        ['quickFilterText', {}, { quickFilterText: 'Ocean' }, ['Shark'], 'quickFilter'],
+        [
+            'includeHiddenColumnsInQuickFilter',
+            { quickFilterText: 'Ocean', includeHiddenColumnsInQuickFilter: true },
+            { includeHiddenColumnsInQuickFilter: false },
+            [],
+            'quickFilter',
+        ],
+        [
+            'applyQuickFilterBeforePivotOrAgg',
+            { quickFilterText: 'Ocean' },
+            { applyQuickFilterBeforePivotOrAgg: true },
+            ['Shark'],
+            'quickFilter',
+        ],
+        [
+            'quickFilterParser',
+            { quickFilterText: 'Ocean' },
+            { quickFilterParser: () => ['TIGER'] },
+            ['Tiger'],
+            'quickFilter',
+        ],
+        [
+            'quickFilterMatcher',
+            { quickFilterText: 'Ocean' },
+            { quickFilterMatcher: (_parts, text) => text.includes('CAMEL') },
+            ['Camel'],
+            'quickFilter',
+        ],
+        [
+            'isExternalFilterPresent and doesExternalFilterPass',
+            {},
+            { isExternalFilterPresent: () => true, doesExternalFilterPass: (node) => node.data!.name === 'Shark' },
+            ['Shark'],
+            'api',
+        ],
+        // no filter is set, so every row shows
+        ['groupAggFiltering', {}, { groupAggFiltering: true }, ['Tiger', 'Shark', 'Camel']],
+        [
+            'alwaysPassFilter',
+            { quickFilterText: 'Ocean' },
+            { alwaysPassFilter: (node) => node.data!.name === 'Tiger' },
+            ['Tiger', 'Shark'],
+            'api',
+        ],
+        [
+            'includeHiddenColumnsInAdvancedFilter',
+            { enableAdvancedFilter: true, includeHiddenColumnsInAdvancedFilter: true },
+            { includeHiddenColumnsInAdvancedFilter: false },
+            ['Tiger', 'Shark', 'Camel'],
+            'advancedFilter',
+        ],
+    ];
+
+    test.skip.each(cases)(
+        'columnDefs with %s refresh the rows once, after the filter changes and the column events, in either key order',
+        async (name, initial, option, shown, source) => {
+            const hideHabitat = name.startsWith('includeHidden');
+            const results = new Map<string, { events: string[]; shown: string[] }>();
+            for (const order of ['columnDefs first', 'option first']) {
+                const api: GridApi<Animal> = gridsManager.createGrid('grid1', {
+                    columnDefs: columnDefs(hideHabitat, false),
+                    rowData: ANIMALS,
+                    ...initial,
+                });
+                await asyncSetTimeout(0);
+                if (initial.enableAdvancedFilter) {
+                    api.setAdvancedFilterModel(habitatIsOcean);
+                    await asyncSetTimeout(0);
+                }
+                const events: string[] = [];
+                api.addEventListener('filterChanged', (event) => events.push(`filterChanged ${event.source}`));
+                for (const type of ['modelUpdated', 'displayedColumnsChanged'] as const) {
+                    api.addEventListener(type, () => events.push(type));
+                }
+                const newColumnDefs = columnDefs(hideHabitat, true);
+                api.updateGridOptions(
+                    order === 'columnDefs first'
+                        ? { columnDefs: newColumnDefs, ...option }
+                        : { ...option, columnDefs: newColumnDefs }
+                );
+                await asyncSetTimeout(0);
+                const names: string[] = [];
+                api.forEachNodeAfterFilter((node) => names.push(node.data!.name));
+                results.set(order, { events, shown: names });
+                gridsManager.reset();
+            }
+            const expected = { events: [`filterChanged ${source}`, 'displayedColumnsChanged', 'modelUpdated'], shown };
+            expect([...results]).toEqual([
+                ['columnDefs first', expected],
+                ['option first', expected],
+            ]);
+        }
+    );
+
+    test.skip.each<[string, GridOptions<Animal>, 'rowDataUpdated' | 'pinnedRowDataChanged', string[], number]>([
+        [
+            'rowData',
+            { rowData: [...ANIMALS, { name: 'Whale', habitat: 'Ocean', lifespan: 90 }] },
+            'rowDataUpdated',
+            ['Shark', 'Whale'],
+            0,
+        ],
+        [
+            'pinnedTopRowData',
+            { pinnedTopRowData: [{ name: 'Pinned', habitat: 'Ocean', lifespan: 1 }] },
+            'pinnedRowDataChanged',
+            ['Shark'],
+            1,
+        ],
+    ])(
+        '%s with quickFilterText and no column option refresh the rows once, the filter told right before it, in either key order',
+        async (_name, option, rowEvent, shown, pinned) => {
+            const results = new Map<string, { events: string[]; shown: string[]; pinned: number }>();
+            for (const order of ['option first', 'quickFilterText first']) {
+                const api: GridApi<Animal> = gridsManager.createGrid('grid1', {
+                    columnDefs: columnDefs(false, false),
+                    rowData: ANIMALS,
+                });
+                await asyncSetTimeout(0);
+                const events: string[] = [];
+                for (const type of ['filterChanged', rowEvent, 'modelUpdated'] as const) {
+                    api.addEventListener(type, () => events.push(type));
+                }
+                api.updateGridOptions(
+                    order === 'option first'
+                        ? { ...option, quickFilterText: 'Ocean' }
+                        : { quickFilterText: 'Ocean', ...option }
+                );
+                await asyncSetTimeout(0);
+                const names: string[] = [];
+                api.forEachNodeAfterFilter((node) => names.push(node.data!.name));
+                results.set(order, { events, shown: names, pinned: api.getPinnedTopRowCount() });
+                gridsManager.reset();
+            }
+            const expected = { events: [rowEvent, 'filterChanged', 'modelUpdated'], shown, pinned };
+            expect([...results]).toEqual([
+                ['option first', expected],
+                ['quickFilterText first', expected],
+            ]);
+        }
+    );
+
+    test.each<[string, Partial<GridOptions<Animal>>, string[]]>([
+        [
+            'and groupAggFiltering between them raise filterChanged with the source of each, in option order',
+            { groupAggFiltering: true },
+            [
+                'filterChanged api',
+                'modelUpdated',
+                'filterChanged undefined',
+                'modelUpdated',
+                'filterChanged api',
+                'modelUpdated',
+            ],
+        ],
+    ])('an external filter and alwaysPassFilter set in one call %s', async (_title, extra, expected) => {
+        const api: GridApi<Animal> = gridsManager.createGrid('grid1', {
+            columnDefs: columnDefs(false, false),
+            rowData: ANIMALS,
+        });
+        await asyncSetTimeout(0);
+        const events: string[] = [];
+        api.addEventListener('filterChanged', (event) => events.push(`filterChanged ${event.source}`));
+        api.addEventListener('modelUpdated', () => events.push('modelUpdated'));
+        api.updateGridOptions({
+            isExternalFilterPresent: () => true,
+            doesExternalFilterPass: (node) => node.data!.name === 'Shark',
+            ...extra,
+            alwaysPassFilter: (node) => node.data!.name === 'Camel',
+        });
+        await asyncSetTimeout(0);
+        const names: string[] = [];
+        api.forEachNodeAfterFilter((node) => names.push(node.data!.name));
+        expect({ events, names }).toEqual({ events: expected, names: ['Shark', 'Camel'] });
+    });
+});
+
+describe('column filter events', () => {
+    const gridMgr = new TestGridsManager({ modules: [ClientSideRowModelModule, TextFilterModule] });
+    afterEach(() => gridMgr.reset());
+
+    const ROWS = Array.from({ length: 8 }, (_, i) => ({ sport: 'S' + (i % 4), gold: i }));
+
+    test.each(['setFilterModel', 'setColumnFilterModel then onFilterChanged'] as const)(
+        "a column's filter events reach its listeners before the rows are filtered: %s",
+        async (how) => {
+            const api = gridMgr.createGrid('colFilterEvents', {
+                columnDefs: [{ field: 'sport', filter: 'agTextColumnFilter' }, { field: 'gold' }],
+                rowData: ROWS,
+            });
+            const seen: string[] = [];
+            const col = api.getColumn('sport')!;
+            col.addEventListener('filterActiveChanged', () =>
+                seen.push(`filterActiveChanged ${api.getDisplayedRowCount()}`)
+            );
+            col.addEventListener('filterChanged', () => seen.push(`filterChanged ${api.getDisplayedRowCount()}`));
+            const model = { filterType: 'text', type: 'equals', filter: 'S1' };
+            if (how === 'setFilterModel') {
+                api.setFilterModel({ sport: model });
+            } else {
+                await api.setColumnFilterModel('sport', model);
+                api.onFilterChanged();
+            }
+            seen.push(`after the call ${api.getDisplayedRowCount()}`);
+            expect(seen).toEqual(['filterActiveChanged 8', 'filterChanged 8', 'after the call 2']);
+        }
+    );
 });

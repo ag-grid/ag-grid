@@ -8,16 +8,20 @@ import {
     asyncSetTimeout,
     setRowDataChecked,
 } from 'ag-test-utils';
+import { test } from 'vitest';
+import * as XLSX from 'xlsx';
 
-import type { GridOptions } from 'ag-grid-community';
+import type { GridApi, GridOptions } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
+    CsvExportModule,
     GRAND_TOTAL_ROW_ID,
     NumberFilterModule,
+    PinnedRowModule,
     TextFilterModule,
     getGridElement,
 } from 'ag-grid-community';
-import { PivotModule, RowGroupingModule } from 'ag-grid-enterprise';
+import { ExcelExportModule, PivotModule, RowGroupingModule } from 'ag-grid-enterprise';
 
 describe('ag-grid grouping with pivot', () => {
     const gridsManager = new TestGridsManager({
@@ -976,6 +980,30 @@ describe('ag-grid grouping with pivot', () => {
         `);
     });
 
+    test('a filter on a pivot result column is told by filterChanged before the rows it filters', async () => {
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: [
+                { field: 'country', rowGroup: true },
+                { field: 'sport', pivot: true },
+                { field: 'gold', aggFunc: 'sum', filter: 'agNumberColumnFilter' },
+            ],
+            pivotMode: true,
+            rowData: [
+                { country: 'A', sport: 'x', gold: 1 },
+                { country: 'B', sport: 'x', gold: 5 },
+            ],
+        });
+        await asyncSetTimeout(0);
+        const heard: string[] = [];
+        api.addEventListener('filterChanged', () => heard.push('filterChanged'));
+        api.addEventListener('modelUpdated', () => heard.push(`modelUpdated:${api.getDisplayedRowCount()}`));
+
+        api.setFilterModel({ pivot_sport_x_gold: { filterType: 'number', type: 'greaterThan', filter: 2 } });
+        await asyncSetTimeout(0);
+
+        expect(heard).toEqual(['filterChanged', 'modelUpdated:1']);
+    });
+
     test('pivot with filtering on aggregated pivot result values', async () => {
         const gridOptions: GridOptions = {
             columnDefs: [
@@ -1529,5 +1557,186 @@ describe('ag-grid grouping with pivot', () => {
         });
         await waitFor(() => expect(renderedRowIds()).toEqual(['ROOT_NODE_ID']));
         expect(api.getRowNode(GRAND_TOTAL_ROW_ID)).toBeUndefined();
+    });
+});
+
+describe('pivot mode without row groups, while no row passes', () => {
+    const gridsManager = new TestGridsManager({
+        modules: [
+            ClientSideRowModelModule,
+            CsvExportModule,
+            ExcelExportModule,
+            NumberFilterModule,
+            PinnedRowModule,
+            PivotModule,
+            RowGroupingModule,
+            TextFilterModule,
+        ],
+    });
+
+    afterEach(() => {
+        gridsManager.reset();
+    });
+
+    const rowData = [
+        { id: 'a', country: 'Ireland', sales: 10 },
+        { id: 'b', country: 'Italy', sales: 20 },
+    ];
+    const pivotWithoutGroups = (options: GridOptions = {}): GridOptions => ({
+        columnDefs: [
+            { field: 'country', filter: 'agTextColumnFilter' },
+            { field: 'sales', aggFunc: 'sum' },
+        ],
+        pivotMode: true,
+        getRowId: (params) => params.data.id,
+        ...options,
+    });
+
+    const overlayShown = (eGrid: Element) => {
+        if (eGrid.querySelector('.ag-overlay-no-matching-rows-center')) {
+            return 'noMatchingRows';
+        }
+        return eGrid.querySelector('.ag-overlay-no-rows-center') ? 'noRows' : null;
+    };
+
+    /** What a user meets: the displayed rows, both exports, the rows drawn and the overlay. */
+    const shown = async (api: GridApi) => {
+        await asyncSetTimeout(0);
+        const displayed: string[] = [];
+        for (let i = 0, count = api.getDisplayedRowCount(); i < count; ++i) {
+            const node = api.getDisplayedRowAtIndex(i);
+            displayed.push(`${node?.id} ${node?.aggData?.sales}`);
+        }
+        const passing: (string | undefined)[] = [];
+        api.forEachNodeAfterFilterAndSort((node) => passing.push(node.id));
+        const excel = api.getDataAsExcel();
+        if (!(excel instanceof Blob)) {
+            throw new Error('Expected an Excel workbook');
+        }
+        const workbook = XLSX.read(new Uint8Array(await excel.arrayBuffer()), { type: 'array' });
+        const eGrid = getGridElement(api)!;
+        return {
+            displayed,
+            passing,
+            csv: api.getDataAsCsv(),
+            excel: XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { header: 1, blankrows: true }),
+            drawn: Array.from(eGrid.querySelectorAll('.ag-row[row-id]'), (row) => row.getAttribute('row-id')),
+            overlay: overlayShown(eGrid),
+            pinned: api.getPinnedTopRowCount() + api.getPinnedBottomRowCount(),
+            grandTotal: api.getRowNode(GRAND_TOTAL_ROW_ID)?.id,
+        };
+    };
+    const totalRowShown = {
+        displayed: ['ROOT_NODE_ID 30'],
+        passing: ['a', 'b'],
+        csv: '"sum(Sales)"\r\n"30"',
+        excel: [['sum(Sales)'], [30]],
+        drawn: ['ROOT_NODE_ID'],
+        overlay: null,
+        pinned: 0,
+        grandTotal: undefined,
+    };
+    const noRowShown = (overlay: 'noRows' | 'noMatchingRows') => ({
+        displayed: [],
+        passing: [],
+        csv: '"sum(Sales)"',
+        excel: [['sum(Sales)']],
+        drawn: [],
+        overlay,
+        pinned: 0,
+        grandTotal: undefined,
+    });
+
+    test.skip.each<GridOptions>([
+        {},
+        // the total row stands for the grand total row, so none is kept even while no row is shown
+        { grandTotalRow: 'bottom', alwaysShowGrandTotalRow: true },
+        { grandTotalRow: 'pinnedBottom', alwaysShowGrandTotalRow: true },
+    ])('a grid created empty displays, exports and draws no total row (%o)', async (options) => {
+        const api = gridsManager.createGrid('empty', pivotWithoutGroups({ rowData: [], ...options }));
+        expect(await shown(api)).toEqual(noRowShown('noRows'));
+        expect(api.getDataAsCsv({ exportedRows: 'all' })).toBe('"sum(Sales)"');
+
+        api.setGridOption('rowData', rowData);
+        expect(await shown(api)).toEqual(totalRowShown);
+    });
+
+    test.skip('rows all removed by a transaction leave it as a grid created empty, and come back with their total', async () => {
+        const api = gridsManager.createGrid('emptied', pivotWithoutGroups({ rowData }));
+        expect(await shown(api)).toEqual(totalRowShown);
+
+        applyTransactionChecked(api, { remove: rowData });
+        const createdEmpty = gridsManager.createGrid('createdEmpty', pivotWithoutGroups({ rowData: [] }));
+        expect(await shown(api)).toEqual(await shown(createdEmpty));
+        expect(await shown(api)).toEqual(noRowShown('noRows'));
+
+        applyTransactionChecked(api, { add: rowData });
+        expect(await shown(api)).toEqual(totalRowShown);
+    });
+
+    test.skip.each([false, true])(
+        'rows all filtered out show no total row, as grouped pivot shows no group (suppressAggFilteredOnly: %s)',
+        async (suppressAggFilteredOnly) => {
+            const api = gridsManager.createGrid('filtered', pivotWithoutGroups({ rowData, suppressAggFilteredOnly }));
+            api.setFilterModel({ country: { type: 'equals', filter: 'France' } });
+            expect(await shown(api)).toEqual(noRowShown('noMatchingRows'));
+            // all rows export the root, holding rows the filter hides, with its total as the grid aggregates it
+            expect(api.getDataAsCsv({ exportedRows: 'all' })).toBe(
+                `"sum(Sales)"\r\n"${suppressAggFilteredOnly ? 30 : ''}"`
+            );
+
+            api.setFilterModel({ country: { type: 'equals', filter: 'Italy' } });
+            expect(await shown(api)).toMatchObject({
+                displayed: [`ROOT_NODE_ID ${suppressAggFilteredOnly ? 30 : 20}`],
+                passing: ['b'],
+                drawn: ['ROOT_NODE_ID'],
+                overlay: null,
+            });
+
+            api.setFilterModel(null);
+            expect(await shown(api)).toEqual(totalRowShown);
+        }
+    );
+
+    test.skip.each<[string, GridOptions['groupAggFiltering'], string[]]>([
+        ['by default', undefined, ['a', 'b']],
+        ['with groupAggFiltering', true, ['a', 'b']],
+        ['with groupAggFiltering on rows alone', (params) => !params.node.group, ['b']],
+    ])(
+        'a value column filter shows the total row only while it passes, as grouped pivot shows a group (%s)',
+        async (_, groupAggFiltering, passing) => {
+            const api = gridsManager.createGrid(
+                'aggFiltered',
+                pivotWithoutGroups({
+                    rowData,
+                    groupAggFiltering,
+                    columnDefs: [
+                        { field: 'country' },
+                        { field: 'sales', aggFunc: 'sum', filter: 'agNumberColumnFilter' },
+                    ],
+                })
+            );
+            api.setFilterModel({ sales: { filterType: 'number', type: 'greaterThan', filter: 1000 } });
+            expect(await shown(api)).toEqual(noRowShown('noMatchingRows'));
+
+            api.setFilterModel({ sales: { filterType: 'number', type: 'greaterThan', filter: 15 } });
+            expect(await shown(api)).toEqual({ ...totalRowShown, passing });
+
+            api.setFilterModel(null);
+            expect(await shown(api)).toEqual(totalRowShown);
+        }
+    );
+
+    test.skip('a grand total row from grouping is dropped once the root stands for it, with or without values', async () => {
+        const api = gridsManager.createGrid('noValues', {
+            columnDefs: [{ field: 'country' }, { field: 'sales' }],
+            rowData,
+            grandTotalRow: 'bottom',
+            getRowId: (params) => params.data.id,
+        });
+        expect(api.getRowNode(GRAND_TOTAL_ROW_ID)?.displayed).toBe(true);
+
+        api.setGridOption('pivotMode', true);
+        expect(await shown(api)).toMatchObject({ displayed: [], drawn: [], grandTotal: undefined });
     });
 });

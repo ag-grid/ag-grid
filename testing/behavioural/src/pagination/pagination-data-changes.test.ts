@@ -2,7 +2,13 @@ import { waitFor } from '@testing-library/dom';
 import { GridColumns, GridRows, TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
 
 import type { GridOptions } from 'ag-grid-community';
-import { ClientSideRowModelModule, PaginationModule, TextFilterModule, getGridElement } from 'ag-grid-community';
+import {
+    CellSpanModule,
+    ClientSideRowModelModule,
+    PaginationModule,
+    TextFilterModule,
+    getGridElement,
+} from 'ag-grid-community';
 
 const COLUMN_DEFS = [{ field: 'name', filter: true }];
 
@@ -24,7 +30,7 @@ function createGrid(gridsManager: TestGridsManager, options: Partial<GridOptions
 
 describe('Pagination with Data Changes', () => {
     const gridsManager = new TestGridsManager({
-        modules: [ClientSideRowModelModule, PaginationModule, TextFilterModule],
+        modules: [CellSpanModule, ClientSideRowModelModule, PaginationModule, TextFilterModule],
     });
 
     beforeEach(() => {
@@ -1459,20 +1465,44 @@ describe('Pagination with Data Changes', () => {
             await asyncSetTimeout(0);
             expect(rowTops()).toEqual(['translateY(0px)', 'translateY(42px)']);
         });
+
+        test.each<[string, Partial<GridOptions>]>([
+            ['suppressRowTransform', { suppressRowTransform: true }],
+            ['enableCellSpan', { enableCellSpan: true }],
+        ])('with %s the rows of a later page are placed by their top from the page top', async (_, options) => {
+            const api = createGrid(gridsManager, options);
+            const rowPlaces = () =>
+                ['10', '11'].map((rowIndex) => {
+                    const style = getGridElement(api)!.querySelector<HTMLElement>(
+                        `.ag-row[row-index="${rowIndex}"]`
+                    )?.style;
+                    return style && [style.top, style.transform];
+                });
+            api.paginationGoToPage(1);
+
+            await waitFor(() =>
+                expect(rowPlaces()).toEqual([
+                    ['0px', ''],
+                    ['42px', ''],
+                ])
+            );
+        });
     });
 
     describe('first and last rows', () => {
-        test('a row kept through a model update that adds a row after it is no longer styled the last row', async () => {
+        test('rows kept through a model update that adds rows around them are no longer styled the first and last rows', async () => {
             const api = createGrid(gridsManager, { rowData: makeRowData(5) });
-            const lastRows = () =>
-                Array.from(getGridElement(api)!.querySelectorAll<HTMLElement>('.ag-row.ag-row-last')).map((row) =>
-                    row.getAttribute('row-id')
+            const edgeRows = () =>
+                ['ag-row-first', 'ag-row-last'].map((cls) =>
+                    Array.from(getGridElement(api)!.querySelectorAll<HTMLElement>('.ag-row.' + cls)).map((row) =>
+                        row.getAttribute('row-id')
+                    )
                 );
-            await waitFor(() => expect(lastRows()).toEqual(['4']));
+            await waitFor(() => expect(edgeRows()).toEqual([['0'], ['4']]));
 
-            api.setGridOption('rowData', makeRowData(6));
+            api.setGridOption('rowData', [{ id: 'new', name: 'New' }, ...makeRowData(6)]);
 
-            await waitFor(() => expect(lastRows()).toEqual(['5']));
+            await waitFor(() => expect(edgeRows()).toEqual([['new'], ['5']]));
         });
     });
 });

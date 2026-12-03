@@ -1,5 +1,6 @@
 import { waitFor } from '@testing-library/dom';
 import { TestGridsManager, applyTransactionChecked, asyncSetTimeout } from 'ag-test-utils';
+import { test } from 'vitest';
 
 import type { ColDef, GridApi, GridOptions } from 'ag-grid-community';
 import { ClientSideRowModelModule, GridStateModule } from 'ag-grid-community';
@@ -579,6 +580,26 @@ describe('pivot: interactive pivot column sorting (pivotSort)', () => {
             expect(api.getColumnState().find((s) => s.colId === 'year')!.pivotSort).toBeNull();
             expect(api.getState().pivot?.pivotSortModel).toEqual([{ colId: 'year', sort: null }]);
         });
+    });
+
+    test.skip('setState sizes the pivot result columns before it returns', async () => {
+        const api = createPivotGrid();
+        await waitFor(() => expect(getColumnOrder(api, 'all').filter((id) => id.startsWith('pivot_'))).toHaveLength(3));
+        const state = api.getState();
+        const resized = 'pivot_year_2021_sales';
+        const columnSizingModel = state.columnSizing!.columnSizingModel.map((size) =>
+            size.colId === resized ? { ...size, width: 333 } : size
+        );
+        api.setState({ ...state, pivot: { ...state.pivot!, pivotMode: false } });
+        // pivot mode turned on by the call, so the result columns it sizes are built inside it
+        api.setState({ ...state, columnSizing: { columnSizingModel } });
+        const width = () => [
+            api.getColumn(resized)!.getActualWidth(),
+            api.getState().columnSizing!.columnSizingModel.find((size) => size.colId === resized)!.width,
+        ];
+        expect(width()).toEqual([333, 333]);
+        await asyncSetTimeout(0);
+        expect(width()).toEqual([333, 333]);
     });
 
     test('setting colDef.sort does not affect pivotSort and vice versa', async () => {

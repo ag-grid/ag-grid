@@ -157,4 +157,60 @@ describe('cell selection borders', () => {
             });
         }
     });
+
+    test.each([false, true])(
+        'in the normal layout, a range outline starts at its first cell in each pinned section (RTL: %s)',
+        async (enableRtl) => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [
+                    { colId: 'a', pinned: 'left', width: 100 },
+                    { colId: 'b', width: 150 },
+                    { colId: 'c', width: 200 },
+                    { colId: 'd', pinned: 'right', width: 250 },
+                ],
+                rowData: [{}, {}],
+                cellSelection: true,
+                enableRtl,
+            });
+            await asyncSetTimeout(0);
+            const row = getGridElement(api)!.querySelector<HTMLElement>('.ag-row[row-index="0"]')!;
+            const lanes = ['.ag-grid-pinned-left-cells', '.ag-grid-scrolling-cells', '.ag-grid-pinned-right-cells'];
+            // a cell's offset from the section's start edge, which is the overlay's inset-inline-start
+            const startOf = (el: HTMLElement) => parseFloat(el.style.left || el.style.right);
+
+            for (const columns of [['a'], ['b'], ['c'], ['d'], ['c', 'd'], ['a', 'b', 'c', 'd']]) {
+                api.clearCellSelection();
+                api.addCellRange({ rowStartIndex: 0, rowEndIndex: 1, columns });
+                await waitFor(() => {
+                    // at a section's inner edge the outline may sit one border width inside its first cell
+                    const offBy: Record<string, number[]> = {};
+                    const expectedCount: Record<string, number> = {};
+                    const actualCount: Record<string, number> = {};
+                    for (const lane of lanes) {
+                        const laneEl = row.querySelector<HTMLElement>(lane)!;
+                        const cellStarts = columns
+                            .map((id) => laneEl.querySelector<HTMLElement>(`.ag-cell[col-id="${id}"]`))
+                            .filter((cell) => cell !== null)
+                            .map(startOf);
+                        const overlays = Array.from(laneEl.querySelectorAll<HTMLElement>('.ag-range-overlay'));
+                        expectedCount[lane] = cellStarts.length ? 1 : 0;
+                        actualCount[lane] = overlays.length;
+                        offBy[lane] = overlays.map((overlay) =>
+                            Math.abs(parseFloat(overlay.style.insetInlineStart) - Math.min(...cellStarts))
+                        );
+                    }
+                    expect({ columns, outlines: actualCount }).toEqual({ columns, outlines: expectedCount });
+                    for (const lane of lanes) {
+                        for (const distance of offBy[lane]) {
+                            expect({ columns, lane, withinBorder: distance <= 1 }).toEqual({
+                                columns,
+                                lane,
+                                withinBorder: true,
+                            });
+                        }
+                    }
+                });
+            }
+        }
+    );
 });

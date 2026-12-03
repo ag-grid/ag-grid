@@ -5,12 +5,5 @@
     align-items: center;
     min-width: 0;
     overflow-x: clip;
-}
-
-:where(.ag-column-indicator-label) .ag-calculated-column-icon {
-    margin-inline-end: calc(var(--ag-spacing) / 4);
-}
-
-:where(.ag-column-indicator-label) .ag-show-values-as-icon {
-    margin-inline-start: calc(var(--ag-spacing) / 2);
+    gap: 4px;
 }

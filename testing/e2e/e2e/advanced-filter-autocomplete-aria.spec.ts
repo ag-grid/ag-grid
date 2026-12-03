@@ -71,10 +71,8 @@ for (const placement of ['header', 'external', 'shadow'] as const) {
 
         await input.fill('a');
         const athlete = page.getByRole('option', { name: 'Athlete', exact: true });
-        await athlete.hover();
-        await expect.poll(() => activeOptionText(input)).toBe('Athlete');
-        await expect(input).toBeFocused();
         await athlete.click();
+        await expect(input).toBeFocused();
         await expect(input).toHaveValue('[Athlete] ');
         await expect.poll(() => activeOptionText(input)).toBe('contains');
     });
@@ -112,7 +110,9 @@ test('Advanced Filter omits cross-root references and restores them for a popup 
     await expect(input).toBeFocused();
 });
 
-test('Advanced Filter only updates input ARIA when the hovered suggestion changes', async ({ page }) => {
+test('Advanced Filter hovering a suggestion leaves the active suggestion and input ARIA unchanged', async ({
+    page,
+}) => {
     await mountGrid(page, {
         enterprise: true,
         options: () => ({
@@ -126,30 +126,28 @@ test('Advanced Filter only updates input ARIA when the hovered suggestion change
     });
     const input = page.getByRole('combobox', { name: 'Advanced Filter Input', exact: true });
     await input.fill('a');
-    const athlete = page.getByRole('option', { name: 'Athlete', exact: true });
-    await athlete.hover();
-    await expect.poll(() => activeOptionText(input)).toBe('Athlete');
+    await expect.poll(() => activeOptionText(input)).toBe('Age');
 
     const observation = await input.evaluateHandle((element) => {
         const mutations: string[] = [];
         const observer = new MutationObserver((records) => {
-            mutations.push(...records.map((record) => record.attributeName!));
+            for (const { attributeName, oldValue } of records) {
+                if (oldValue !== element.getAttribute(attributeName!)) {
+                    mutations.push(attributeName!);
+                }
+            }
         });
         observer.observe(element, {
+            attributeOldValue: true,
             attributes: true,
             attributeFilter: ['aria-expanded', 'aria-controls', 'aria-activedescendant'],
         });
         return { observer, mutations };
     });
     try {
-        await athlete.hover({ position: { x: 8, y: 8 } });
-        await athlete.hover({ position: { x: 16, y: 8 } });
+        await page.getByRole('option', { name: 'Athlete', exact: true }).hover();
         expect(await observation.evaluate(({ mutations }) => mutations)).toEqual([]);
-        await expect.poll(() => activeOptionText(input)).toBe('Athlete');
-
-        await page.getByRole('option', { name: 'Age', exact: true }).hover();
-        await expect.poll(() => activeOptionText(input)).toBe('Age');
-        expect(await observation.evaluate(({ mutations }) => mutations)).toContain('aria-activedescendant');
+        expect(await activeOptionText(input)).toBe('Age');
         await expect(input).toBeFocused();
     } finally {
         await observation.evaluate(({ observer }) => observer.disconnect());

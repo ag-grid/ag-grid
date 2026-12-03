@@ -21,10 +21,15 @@ import {
 } from '../button-style/button-styles';
 import type { CheckboxStyleParams } from '../checkbox-style/checkbox-styles';
 import { checkboxStyleDefault } from '../checkbox-style/checkbox-styles';
-import { colorSchemeVariable } from '../color-scheme/color-schemes';
+import {
+    colorSchemeOpalVariable,
+    colorSchemeVariable,
+    opalSeparatorColorPrimary,
+    opalSeparatorColorTertiary,
+} from '../color-scheme/color-schemes';
 import { columnDropStyleBordered, columnDropStylePlain } from '../column-drop-style/column-drop-styles';
 import { iconSetBalham } from '../icon-set/balham/icon-set-balham';
-import { iconSetAlpine, iconSetMaterial, iconSetQuartzRegular } from '../icon-set/icon-sets';
+import { iconSetAlpine, iconSetMaterial, iconSetOpal, iconSetQuartzRegular } from '../icon-set/icon-sets';
 import type { InputStyleParams } from '../input-style/input-styles';
 import { inputStyleBordered, inputStyleUnderlined } from '../input-style/input-styles';
 import type { TabStyleParams } from '../tab-style/tab-styles';
@@ -66,6 +71,105 @@ export const themeQuartz: Theme<ThemeDefaultParams> =
     /*#__PURE__*/
     makeThemeQuartzTreeShakeable();
 
+const themeOpalParams = () => ({
+    fontFamily: [{ googleFont: 'Atkinson Hyperlegible Next' }, ...defaultFontFamily()],
+    numericFontFamily: [{ googleFont: 'Atkinson Hyperlegible Mono' }, 'monospace'],
+    rowNumbersFontFamily: { ref: 'numericFontFamily' },
+    findMatchTextDecoration: { thickness: 2 },
+    findActiveMatchTextDecoration: { style: 'double', thickness: 2 },
+    fontSize: 16,
+    iconSize: 18,
+    headerFontWeight: 500,
+    headerFontSize: 14,
+    statusBarLabelFontWeight: 400,
+    statusBarValueFontWeight: 600,
+    statusBarFontSize: { calc: 'fontSize - 2px' },
+    paginationPanelFontSize: { calc: 'fontSize - 2px' },
+    rowVerticalPaddingScale: 30 / 26,
+    headerVerticalPaddingScale: 36 / 32,
+    listItemHeight: { calc: 'max(iconSize, dataFontSize) + widgetVerticalSpacing + 4px' },
+    inputHeight: { calc: 'max(iconSize, fontSize) + spacing * 2 + 4px' },
+    pickerFieldHeight: { calc: 'max(iconSize, fontSize) + spacing * 2 + 4px' },
+    buttonVerticalPadding: { calc: 'spacing + 2px' },
+    tabTopPadding: { calc: 'spacing + 2px' },
+    tabBottomPadding: { calc: 'spacing + 2px' },
+    tabFontSize: { calc: 'fontSize - 2px' },
+    toggleButtonHeight: 22,
+    toggleButtonWidth: 32,
+    columnDragIndicatorWidth: 3,
+    listDragIndicatorWidth: { ref: 'columnDragIndicatorWidth' },
+    noteIndicatorSize: 12,
+    menuItemVerticalPadding: { calc: 'spacing * 1.5' },
+    columnDropCellVerticalPadding: { calc: 'spacing * 0.5' },
+    columnDropHorizontalEmptyMessageFontSize: { calc: 'fontSize - 2px' },
+    columnDropVerticalEmptyMessageFontSize: { calc: 'fontSize - 2px' },
+    rangeSelectionHandleSize: 8,
+    checkboxSize: { calc: 'iconSize + checkboxBorderWidth' },
+    checkboxBorderWidth: 2,
+    checkboxCheckedFocusShadow: [
+        // a gap in the background colour keeps the ring distinct from the accent fill
+        { spread: 1, color: { ref: 'backgroundColor' } },
+        { spread: 4, color: { ref: 'accentColor', mix: 0.75 } },
+    ],
+    tabSelectedUnderlineWidth: 3,
+    tabSelectedFocusUnderlineInset: { ref: 'tabSelectedUnderlineWidth' },
+    sideButtonSelectedUnderlineWidth: 3,
+    sideButtonSelectedFocusUnderlineInset: { ref: 'sideButtonSelectedUnderlineWidth' },
+    listItemFocusShadow: { spread: 2, color: accentColor },
+    focusShadow: { spread: 3, color: { ref: 'accentColor', mix: 0.75 } },
+    focusErrorShadow: { spread: 3, color: { ref: 'invalidColor', mix: 0.75 } },
+    selectCellBorder: { width: 2, color: opalSeparatorColorPrimary },
+    columnDropCellBorder: { width: 2, color: opalSeparatorColorPrimary },
+    inputBorder: { width: 2, color: opalSeparatorColorPrimary },
+    inputFocusBorder: { width: 2, color: opalSeparatorColorPrimary },
+    inputInvalidBorder: { width: 2, color: { ref: 'invalidColor' } },
+    inputDisabledBorder: { width: 2, color: foregroundMix(0.2) },
+    pickerButtonBorder: { ref: 'inputBorder' },
+    buttonBorder: { width: 2, color: opalSeparatorColorPrimary },
+    buttonActiveBorder: { width: 2, color: accentColor },
+    dragAndDropImageBorder: { width: 2, color: opalSeparatorColorPrimary },
+    dragAndDropImageNotAllowedBorder: { width: 2, color: { ref: 'invalidColor' } },
+    rangeSelectionBorderWidth: 2,
+    rowBorder: { color: opalSeparatorColorTertiary },
+    selectedRowBorder: { color: accentColor },
+    cellBatchEditBorder: { style: 'dashed', width: 2, color: opalSeparatorColorPrimary },
+    // 3:1 against the background in both modes
+    rowLoadingSkeletonEffectBorder: { width: 2, color: foregroundBackgroundMix(0.42) },
+    menuBorder: { color: { ref: 'borderColor' } },
+    dialogBorder: { color: { ref: 'borderColor' } },
+    headerRowBorder: { color: { ref: 'borderColor' } },
+    footerRowBorder: { color: { ref: 'borderColor' } },
+    pinnedColumnBorder: { color: { ref: 'borderColor' } },
+    sidePanelBorder: { color: { ref: 'borderColor' } },
+    sideButtonSelectedBorder: { color: { ref: 'borderColor' } },
+    chartMenuPaletteDotBorder: { width: 2, color: opalSeparatorColorPrimary },
+    chartMenuThumbnailBorderRadius: 2,
+    sliderTrackBorderRadius: 0,
+    sliderThumbBorder: { width: 2, color: opalSeparatorColorPrimary },
+    sliderThumbFocusBorder: { width: 2, color: accentColor },
+    borderRadius: 0,
+    wrapperBorderRadius: 0,
+    iconButtonBorderRadius: 0,
+    colorPickerTrackBorderRadius: 0,
+    colorPickerColorBorderRadius: 0,
+    colorPickerDialogBorderRadius: 2,
+});
+
+const makeThemeOpalTreeShakeable = () =>
+    createTheme()
+        .withPart(buttonStyleQuartz)
+        .withPart(checkboxStyleDefault)
+        .withPart(colorSchemeOpalVariable)
+        .withPart(iconSetOpal)
+        .withPart(tabStyleQuartz)
+        .withPart(inputStyleBordered)
+        .withPart(columnDropStyleBordered)
+        .withParams({ ...themeQuartzParams(), ...themeOpalParams() });
+
+export const themeOpal: Theme<ThemeDefaultParams> =
+    /*#__PURE__*/
+    makeThemeOpalTreeShakeable();
+
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export const themeAlpineParams = () => ({
     accentColor: '#2196f3',
@@ -91,6 +195,7 @@ export const themeAlpineParams = () => ({
     tabSelectedUnderlineTransitionDuration: 0.3,
     sideButtonSelectedUnderlineColor: accentColor,
     sideButtonSelectedUnderlineWidth: 2,
+    sideButtonSelectedFocusUnderlineInset: { ref: 'sideButtonSelectedUnderlineWidth' },
     sideButtonSelectedUnderlineTransitionDuration: 0.3,
     sideButtonBorder: false,
     sideButtonSelectedBorder: false,
@@ -253,6 +358,7 @@ const makeStyleMaterialTreeShakeable = () => {
         statusBarLabelColor: foregroundMix(0.63),
         statusBarLabelFontWeight: 600,
         statusBarValueFontWeight: 600,
+        statusBarFontSize: { calc: 'fontSize - 1px' },
         valueChangeValueHighlightBackgroundColor: '#00acc1',
         panelTitleBarIconColor: foregroundColor,
         toolbarTextColor: foregroundColor,
@@ -334,6 +440,7 @@ export const themeMaterialParams = () => ({
     sidePanelBorder: false,
     sideButtonSelectedBorder: false,
     sideButtonSelectedUnderlineWidth: 2,
+    sideButtonSelectedFocusUnderlineInset: { ref: 'sideButtonSelectedUnderlineWidth' },
     sideButtonSelectedUnderlineTransitionDuration: 0.3,
     sideButtonBorder: false,
     buttonBorder: false,

@@ -31,6 +31,7 @@ import {
     _isGroupHideColumnsUntilExpanded,
     _isGroupMultiAutoColumn,
     _isGroupUseEntireRow,
+    _isUserSortComparator,
     _mergeDeep,
     _mergedEqual,
     _resolveGroupTooltipValue,
@@ -256,7 +257,11 @@ export class AutoColService extends BeanStub implements NamedBean, IAutoColServi
                         // its strings sort differently, unless the comparator for its sort type orders them
                         (sortDef &&
                             colModel.accentedSortChangedCols.includes(col) &&
-                            !_resolveSortComparator(colDef.comparator, sortDef.type)))
+                            !_resolveSortComparator(colDef.comparator, sortDef.type)) ||
+                        // no effect when a user comparator orders it; the grid's built-in data type comparators keep it
+                        (sortDef &&
+                            colModel.sortMissingValuesChangedCols.includes(col) &&
+                            !_isUserSortComparator(_resolveSortComparator(colDef.comparator, sortDef.type))))
                 ) {
                     rowsStep = 'sort';
                 }

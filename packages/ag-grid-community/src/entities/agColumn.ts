@@ -379,6 +379,9 @@ export class AgColumn<TValue = any>
             this.stringComparatorVersion = -1;
             colModel.accentedSortChangedCols.push(this);
         }
+        if (colDef.sortMissingValues !== oldColDef.sortMissingValues) {
+            colModel.sortMissingValuesChangedCols.push(this);
+        }
         showValuesAsSvc?.resolveColumn(this, false); // colDef change — `initialShowValuesAs` is create-only
         this.initMinAndMaxWidths();
         this.initDotNotation();

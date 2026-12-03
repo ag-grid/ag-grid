@@ -1,6 +1,7 @@
 import {
     KeyCode,
     _areEqual,
+    _defaultComparator,
     _isValidDate,
     _isValidDateTime,
     _parseBigIntOrNull,
@@ -34,6 +35,8 @@ import type { ColumnEventType } from '../events';
 import type { GridOptionsService } from '../gridOptionsService';
 import { _isClientSideRowModel } from '../gridOptionsUtils';
 import type { IClientSideRowModel } from '../interfaces/iClientSideRowModel';
+import type { IRowNode } from '../interfaces/iRowNode';
+import { _markBuiltInSortComparator } from '../sort/sortOptionUtils';
 import { _mergedEqual } from '../utils/mergeDeep';
 import { _getValueUsingDotPath, _isProtoField } from '../utils/value';
 import type { LogService } from '../validation/logService';
@@ -630,10 +633,8 @@ export class DataTypeService extends BeanStub implements NamedBean {
             }
             return {
                 cellEditor: 'agTextCellEditor',
-                comparator: {
-                    default: bigintComparator,
-                    absolute: bigintAbsoluteComparator,
-                },
+                // a copy, as the colDef merge writes a column's own comparator entries into it
+                comparator: { ...BIGINT_COMPARATORS },
             };
         },
         boolean() {
@@ -676,10 +677,20 @@ export class DataTypeService extends BeanStub implements NamedBean {
         if (kept != null && objectComparators.get(kept) === formatValue) {
             return kept as SortComparatorFn; // in the map only as made below
         }
-        const comparator: SortComparatorFn = (a, b) => {
+        const formula = this.beans.formula;
+        // as with the default comparator, `NaN` and formula errors are equal to each other and sort
+        // after all other values ascending, before them descending
+        const isError = (column: AgColumn, value: any, node: IRowNode | undefined) =>
+            Number.isNaN(value) || !!formula?.isFormulaErrorValue(column, node ?? null, value);
+        const comparator: SortComparatorFn = (a, b, nodeA, nodeB) => {
             const column = colModel.getNonPivotColById(colId);
             if (!column?.colDef) {
                 return 0;
+            }
+            const errorA = isError(column, a, nodeA);
+            const errorB = isError(column, b, nodeB);
+            if (errorA || errorB) {
+                return Number(errorA) - Number(errorB);
             }
             const valA = a == null ? '' : formatValue({ column, node: null, value: a });
             const valB = b == null ? '' : formatValue({ column, node: null, value: b });
@@ -689,7 +700,7 @@ export class DataTypeService extends BeanStub implements NamedBean {
             return valA > valB ? 1 : -1;
         };
         objectComparators.set(comparator, formatValue);
-        return comparator;
+        return _markBuiltInSortComparator(comparator);
     }
 
     private setColDefPropertiesForBaseDataType(
@@ -977,6 +988,11 @@ function suppressSpaceOnEditableCheckbox({ node, event, column }: SuppressKeyboa
     return event.key === KeyCode.SPACE && column.isCellEditable(node);
 }
 
+const BIGINT_COMPARATORS = {
+    default: _markBuiltInSortComparator(bigintComparator),
+    absolute: _markBuiltInSortComparator(bigintAbsoluteComparator),
+};
+
 function bigintComparator(valueA: any, valueB: any): number {
     if (valueA == null) {
         return valueB == null ? 0 : -1;
@@ -986,13 +1002,9 @@ function bigintComparator(valueA: any, valueB: any): number {
     }
     const bigA = _parseBigIntOrNull(valueA);
     const bigB = _parseBigIntOrNull(valueB);
-    if (bigA != null && bigB != null) {
-        if (bigA === bigB) {
-            return 0;
-        }
-        return bigA > bigB ? 1 : -1;
-    }
-    return 0;
+    // unparsable values (such as `NaN` or formula errors) become `NaN`, which the default comparator sorts after
+    // all other values ascending, before them descending
+    return _defaultComparator(bigA ?? Number.NaN, bigB ?? Number.NaN);
 }
 
 function bigintAbsoluteComparator(valueA: any, valueB: any): number {
@@ -1004,13 +1016,9 @@ function bigintAbsoluteComparator(valueA: any, valueB: any): number {
     }
     const bigA = toAbsoluteBigInt(valueA);
     const bigB = toAbsoluteBigInt(valueB);
-    if (bigA != null && bigB != null) {
-        if (bigA === bigB) {
-            return 0;
-        }
-        return bigA > bigB ? 1 : -1;
-    }
-    return 0;
+    // unparsable values (such as `NaN` or formula errors) become `NaN`, which the default comparator sorts after
+    // all other values ascending, before them descending
+    return _defaultComparator(bigA ?? Number.NaN, bigB ?? Number.NaN);
 }
 
 function toAbsoluteBigInt(value: any): bigint | null {

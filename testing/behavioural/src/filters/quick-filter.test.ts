@@ -1,5 +1,6 @@
 import { waitFor } from '@testing-library/dom';
 import { GridRows, TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
+import { test } from 'vitest';
 
 import type { ColDef, GetQuickFilterTextParams, GridApi } from 'ag-grid-community';
 import { ClientSideRowModelModule, QuickFilterModule } from 'ag-grid-community';
@@ -181,6 +182,36 @@ describe('QuickFilterService', () => {
         `);
     });
 
+    test.skip('rowData a getQuickFilterText callback sets while the rows filter loads after that filter, its rows filtered', async () => {
+        let armed = false;
+        const api: GridApi<Animal> = await gridsManager.createGridAndWait<Animal>('grid', {
+            columnDefs: [
+                {
+                    field: 'name',
+                    getQuickFilterText: (params: GetQuickFilterTextParams<Animal>) => {
+                        if (armed) {
+                            armed = false;
+                            api.setGridOption('rowData', [ROW_DATA[3], ROW_DATA[1]]);
+                        }
+                        return params.value;
+                    },
+                },
+                { field: 'habitat' },
+            ],
+            rowData: ROW_DATA,
+            getRowId: (params) => params.data.name,
+        });
+
+        armed = true;
+        api.setGridOption('quickFilterText', 'g');
+        await asyncSetTimeout(0);
+
+        await new GridRows(api, 'only the rows loaded, those matching "g"').check(`
+            ROOT id:ROOT_NODE_ID
+            └── LEAF id:Penguin name:"Penguin" habitat:"Antarctic"
+        `);
+    });
+
     test('includeHiddenColumnsInQuickFilter toggles hidden column participation', async () => {
         const api = await gridsManager.createGridAndWait<Animal>('grid', {
             columnDefs: [
@@ -294,6 +325,81 @@ describe('QuickFilterService', () => {
         expect(api.getGridOption('includeHiddenColumnsInQuickFilter')).toBe(true);
         api.setGridOption('quickFilterText', 'zzz');
         await waitFor(() => expect(displayedCountries()).toEqual(['Ireland', 'Spain', 'Italy']));
+    });
+
+    test.skip('rows follow a column being hidden or shown without another filter change, cached or not, unless hidden columns are included', async () => {
+        interface Result {
+            country: string;
+            year: number;
+        }
+        const rowData: Result[] = [
+            { country: 'Ireland', year: 2000 },
+            { country: 'Spain', year: 2004 },
+            { country: 'Italy', year: 2008 },
+        ];
+        const columnDefs = [{ field: 'country' }, { field: 'year' }];
+
+        const displayedCountries = (api: GridApi<Result>) => {
+            const countries: string[] = [];
+            api.forEachNodeAfterFilterAndSort((node) => {
+                if (!node.group) {
+                    countries.push(node.data!.country);
+                }
+            });
+            return countries;
+        };
+
+        // default: hidden columns are not matched, and the rows follow the visibility change
+        const api = await gridsManager.createGridAndWait<Result>('default', {
+            columnDefs,
+            rowData,
+            quickFilterText: '2004',
+        });
+        expect(displayedCountries(api)).toEqual(['Spain']);
+
+        api.setColumnsVisible(['year'], false);
+        expect(api.getColumn('year')!.isVisible()).toBe(false);
+        await waitFor(() => expect(displayedCountries(api)).toEqual([]));
+
+        api.setColumnsVisible(['year'], true);
+        expect(api.getColumn('year')!.isVisible()).toBe(true);
+        await waitFor(() => expect(displayedCountries(api)).toEqual(['Spain']));
+
+        // hidden or shown by a column state, the rows follow as well
+        api.applyColumnState({ state: [{ colId: 'year', hide: true }] });
+        await waitFor(() => expect(displayedCountries(api)).toEqual([]));
+        api.applyColumnState({ state: [{ colId: 'year', hide: false }] });
+        await waitFor(() => expect(displayedCountries(api)).toEqual(['Spain']));
+
+        // hidden columns included: hiding keeps the match
+        const includeApi = await gridsManager.createGridAndWait<Result>('include', {
+            columnDefs,
+            rowData,
+            includeHiddenColumnsInQuickFilter: true,
+            quickFilterText: '2004',
+        });
+        expect(displayedCountries(includeApi)).toEqual(['Spain']);
+
+        includeApi.setColumnsVisible(['year'], false);
+        expect(includeApi.getColumn('year')!.isVisible()).toBe(false);
+        await waitFor(() => expect(displayedCountries(includeApi)).toEqual(['Spain']));
+
+        // cached quick filter text follows the visibility change too
+        const cachedApi = await gridsManager.createGridAndWait<Result>('cached', {
+            columnDefs,
+            rowData,
+            cacheQuickFilter: true,
+            quickFilterText: '2004',
+        });
+        expect(displayedCountries(cachedApi)).toEqual(['Spain']);
+
+        cachedApi.setColumnsVisible(['year'], false);
+        expect(cachedApi.getColumn('year')!.isVisible()).toBe(false);
+        await waitFor(() => expect(displayedCountries(cachedApi)).toEqual([]));
+
+        cachedApi.setColumnsVisible(['year'], true);
+        expect(cachedApi.getColumn('year')!.isVisible()).toBe(true);
+        await waitFor(() => expect(displayedCountries(cachedApi)).toEqual(['Spain']));
     });
 
     test('with cacheQuickFilter, toggling includeHiddenColumnsInQuickFilter re-filters the rows with the quick filter text unchanged', async () => {
@@ -440,6 +546,32 @@ describe('QuickFilterService', () => {
 
             expect(displayedNames(api)).toEqual(['Shark']);
             expect(events).toEqual(['filterChanged', 'modelUpdated']);
+        });
+
+        test('one options call changing the text, the columns and the parser re-filters on each, every filterChanged from quickFilter', async () => {
+            const { api, events } = await createReadyGrid({ columnDefs, rowData: ANIMALS });
+            const sources: (string | undefined)[] = [];
+            api.addEventListener('filterChanged', (event) => sources.push(event.source));
+
+            // Shark shows only with all three: its hidden habitat read, and the parser keeping the first part alone
+            api.updateGridOptions({
+                quickFilterText: 'Ocean Tiger',
+                includeHiddenColumnsInQuickFilter: true,
+                quickFilterParser: (text) => [text.split(' ')[0]],
+            });
+            await asyncSetTimeout(0);
+            await asyncSetTimeout(0);
+
+            expect(displayedNames(api)).toEqual(['Shark']);
+            expect(sources).toEqual(['quickFilter', 'quickFilter', 'quickFilter']);
+            expect(events).toEqual([
+                'filterChanged',
+                'modelUpdated',
+                'filterChanged',
+                'modelUpdated',
+                'filterChanged',
+                'modelUpdated',
+            ]);
         });
 
         test('moving a column raises neither filterChanged nor modelUpdated', async () => {

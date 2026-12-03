@@ -15,13 +15,15 @@
     rows are positioned with top and are not stacking contexts, so all of these levels compete together, letting
     the lanes of spanned cells sit between the lanes of the rows they span.
         0     scrolling-lane          .ag-grid-scrolling-cells
-        1     spanned-scrolling-lane  .ag-spanning-container .ag-grid-scrolling-cells
-        1     editing-row             .ag-row-inline-editing
-        2     pinned-lane             .ag-grid-pinned-left-cells, .ag-grid-pinned-right-cells
-        2     grand-total-row         .ag-row-grand-total-border-* (aggregationModule.css)
-        3     spanned-pinned-lane     .ag-spanning-container .ag-grid-pinned-*-cells
-        3     grand-total-border      .ag-row-grand-total-border-*::before (aggregationModule.css)
-        4     dragging-row            .ag-row-dragging
+        1     selected-row-line       .ag-row-selected::after (_grid-layout.css)
+        2     spanned-scrolling-lane  .ag-spanning-container .ag-grid-scrolling-cells
+        2     selected-row            .ag-row-selected, when transformed
+        2     editing-row             .ag-row-inline-editing
+        3     pinned-lane             .ag-grid-pinned-left-cells, .ag-grid-pinned-right-cells
+        3     grand-total-row         .ag-row-grand-total-border-* (aggregationModule.css)
+        4     spanned-pinned-lane     .ag-spanning-container .ag-grid-pinned-*-cells
+        4     grand-total-border      .ag-row-grand-total-border-*::before (aggregationModule.css)
+        5     dragging-row            .ag-row-dragging
 */
 
 .ag-unselectable {
@@ -345,7 +347,7 @@
     position: sticky;
 
     /* "pinned-lane" level of the body stacking order, see the table at the top of theming/core/css/_general.css */
-    z-index: 2;
+    z-index: 3;
     flex: 0 0 auto;
 }
 
@@ -373,7 +375,7 @@
 /* stylelint-disable-next-line selector-max-specificity -- Justification comment missing as this disable comment was added before we required justifications - if you know why this was added, document it here. */
 .ag-spanning-container .ag-grid-scrolling-cells {
     /* "spanned-scrolling-lane" level of the body stacking order, see the table at the top of theming/core/css/_general.css */
-    z-index: 1;
+    z-index: 2;
 }
 
 /* stylelint-disable-next-line selector-max-specificity -- Justification comment missing as this disable comment was added before we required justifications - if you know why this was added, document it here. */
@@ -381,7 +383,7 @@
 /* stylelint-disable-next-line selector-max-specificity -- Justification comment missing as this disable comment was added before we required justifications - if you know why this was added, document it here. */
 .ag-spanning-container .ag-grid-pinned-right-cells {
     /* "spanned-pinned-lane" level of the body stacking order, see the table at the top of theming/core/css/_general.css */
-    z-index: 3;
+    z-index: 4;
 }
 
 .ag-row-position-absolute {
@@ -392,14 +394,20 @@
     position: relative;
 }
 
+/* selected row borders overlap the row above, so transformed rows (stacking contexts) must paint over it */
+.ag-row-selected:where(.ag-row:not(.ag-row-top-positioned)) {
+    /* "selected-row" level of the body stacking order, see the table at the top of theming/core/css/_general.css */
+    z-index: 2;
+}
+
 .ag-row-inline-editing {
     /* "editing-row" level of the body stacking order, see the table at the top of theming/core/css/_general.css */
-    z-index: 1;
+    z-index: 2;
 }
 
 .ag-row-dragging {
     /* "dragging-row" level of the body stacking order, see the table at the top of theming/core/css/_general.css */
-    z-index: 4;
+    z-index: 5;
 }
 
 .ag-stub-cell {

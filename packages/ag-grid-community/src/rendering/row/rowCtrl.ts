@@ -1130,6 +1130,10 @@ export class RowCtrl extends BeanStub<RowCtrlEvent> implements CompBeanOwner {
         // we use absolute position unless we are doing print layout
         classes.push(this.printLayout ? 'ag-row-position-relative' : 'ag-row-position-absolute');
 
+        if (this.useTopPositioning) {
+            classes.push('ag-row-top-positioned');
+        }
+
         if (this.isFirstRowOnPage()) {
             classes.push('ag-row-first');
         }

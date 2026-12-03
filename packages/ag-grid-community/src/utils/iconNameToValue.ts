@@ -90,7 +90,9 @@ export const ICON_NAME_TO_VALUE: Record<IconName, IconValue> = {
     /** @deprecated v33 */
     smallDown: 'small-down',
     selectOpen: 'small-down',
+    selectSelected: 'tick',
     richSelectOpen: 'small-down',
+    richSelectSelected: 'tick',
     richSelectRemove: 'cancel',
     richSelectLoading: 'loading',
     /** @deprecated v33 */

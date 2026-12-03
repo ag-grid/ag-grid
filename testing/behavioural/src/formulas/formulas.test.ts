@@ -1,5 +1,5 @@
 import { GridColumns, GridRows, TestGridsManager, applyTransactionChecked, asyncSetTimeout } from 'ag-test-utils';
-import { vi } from 'vitest';
+import { test, vi } from 'vitest';
 import type { MockInstance } from 'vitest';
 
 import type { GridOptions, ICellRendererComp, ICellRendererParams, Module } from 'ag-grid-community';
@@ -948,6 +948,115 @@ describe('ag-grid formulas general behaviour', () => {
         await asyncSetTimeout(rowNumberRefreshBufferMs);
 
         expect(letters()).toEqual(['ag-Grid-RowNumbersColumn ', 'b A', 'a B', 'out C']);
+    });
+
+    test.skip('columnDefs updates reordering the columns and changing a formula column, then changing what a formula reads, refresh each formula cell once, showing the new results before the changed column reports it', async () => {
+        const counts = { inits: 0, refreshes: 0 };
+        class CountingRenderer implements ICellRendererComp {
+            private readonly eGui = document.createElement('span');
+            public init(params: ICellRendererParams): void {
+                ++counts.inits;
+                this.eGui.textContent = String(params.value);
+            }
+            public getGui(): HTMLElement {
+                return this.eGui;
+            }
+            public refresh(params: ICellRendererParams): boolean {
+                ++counts.refreshes;
+                this.eGui.textContent = String(params.value);
+                return true;
+            }
+        }
+        const sum = (id: string) => `=REF(COLUMN("a"),ROW("${id}"))+REF(COLUMN("b"),ROW("${id}"))`;
+        const rowData = [
+            { id: 'r1', a: 1, b: 10, out: sum('r1') },
+            { id: 'r2', a: 2, b: 20, out: sum('r2') },
+            { id: 'r3', a: 3, b: 30, out: sum('r3') },
+        ];
+        const api = gridsManager.createGrid('formulas-columndefs-update-refresh-once', {
+            rowData,
+            getRowId: (params) => params.data.id,
+            columnDefs: [
+                { field: 'a' },
+                { field: 'b' },
+                { field: 'out', headerName: 'Out', allowFormula: true, cellRenderer: CountingRenderer },
+            ],
+        });
+        await asyncSetTimeout(rowNumberRefreshBufferMs);
+        const columnIds = () => api.getAllDisplayedColumns().map((col) => col.getColId());
+        const outHeader = () =>
+            getGridElement(api)!.querySelector('.ag-header-cell[col-id="out"] .ag-header-cell-text')!.textContent;
+        const outValues = () =>
+            rowData.map((row) => api.getCellValue({ rowNode: api.getRowNode(row.id)!, colKey: 'out' }));
+        const renderedOut = () =>
+            rowData.map(
+                (row) => getGridElement(api)!.querySelector(`.ag-row[row-id="${row.id}"] [col-id="out"]`)!.textContent
+            );
+
+        expect({
+            columnIds: columnIds(),
+            outHeader: outHeader(),
+            outValues: outValues(),
+            renderedOut: renderedOut(),
+            inits: counts.inits,
+        }).toEqual({
+            columnIds: ['ag-Grid-RowNumbersColumn', 'a', 'b', 'out'],
+            outHeader: 'Out',
+            outValues: [11, 22, 33],
+            renderedOut: ['11', '22', '33'],
+            inits: 3,
+        });
+        let refreshesBefore = counts.refreshes;
+        let initsBefore = counts.inits;
+
+        api.setGridOption('columnDefs', [
+            { field: 'out', headerName: 'Total', allowFormula: true, cellRenderer: CountingRenderer },
+            { field: 'b' },
+            { field: 'a' },
+        ]);
+        await asyncSetTimeout(rowNumberRefreshBufferMs);
+
+        expect({
+            columnIds: columnIds(),
+            outHeader: outHeader(),
+            outValues: outValues(),
+            renderedOut: renderedOut(),
+            newInits: counts.inits - initsBefore,
+            newRefreshes: counts.refreshes - refreshesBefore,
+        }).toEqual({
+            columnIds: ['ag-Grid-RowNumbersColumn', 'out', 'b', 'a'],
+            outHeader: 'Total',
+            outValues: [11, 22, 33],
+            renderedOut: ['11', '22', '33'],
+            newInits: 0,
+            newRefreshes: 3,
+        });
+        refreshesBefore = counts.refreshes;
+        initsBefore = counts.inits;
+        let renderedOutAtColDefChanged: (string | null)[] | undefined;
+        api.getColumn('a')!.addEventListener('colDefChanged', () => {
+            renderedOutAtColDefChanged = renderedOut();
+        });
+
+        api.setGridOption('columnDefs', [
+            { field: 'out', headerName: 'Total', allowFormula: true, cellRenderer: CountingRenderer },
+            { field: 'b' },
+            { field: 'a', valueGetter: (params) => params.data.a * 10 },
+        ]);
+        await asyncSetTimeout(rowNumberRefreshBufferMs);
+
+        expect(renderedOutAtColDefChanged).toEqual(['20', '40', '60']);
+        expect({
+            outValues: outValues(),
+            renderedOut: renderedOut(),
+            newInits: counts.inits - initsBefore,
+            newRefreshes: counts.refreshes - refreshesBefore,
+        }).toEqual({
+            outValues: [20, 40, 60],
+            renderedOut: ['20', '40', '60'],
+            newInits: 0,
+            newRefreshes: 3,
+        });
     });
 
     test('a column listener resetting the sort during a column update leaves the formula cells reading the new first row when the API call returns', () => {

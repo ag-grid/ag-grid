@@ -1950,20 +1950,13 @@
         align-items: center;
         min-width: 0;
         overflow-x: clip;
+        gap: 4px;
     }
 
     // The name truncates so the indicator icons always show.
     .ag-column-indicator-name {
         flex: 0 1 auto;
         min-width: 0;
-    }
-
-    :where(.ag-column-indicator-label) .ag-calculated-column-icon {
-        margin-inline-end: calc(var(--ag-grid-size) / 4);
-    }
-
-    :where(.ag-column-indicator-label) .ag-show-values-as-icon {
-        margin-inline-start: calc(var(--ag-grid-size) / 2);
     }
 
     .ag-column-select-checkbox {

@@ -10,6 +10,7 @@ import {
     getRowsSnapshot,
     setRowDataChecked,
 } from 'ag-test-utils';
+import { test } from 'vitest';
 
 import type { ColDef, GridOptions, IRowNode } from 'ag-grid-community';
 import { ClientSideRowModelModule, RowSelectionModule } from 'ag-grid-community';
@@ -129,6 +130,50 @@ describe('ag-grid grouping simple data', () => {
             { keyOrder: 'rowData first', sources: ['rowDataChanged'], selected: [] },
             { keyOrder: 'defaultColDef first', sources: ['rowDataChanged'], selected: [] },
         ]);
+    });
+
+    test.skip('rowData updated by row id together with a new group key regroups the rows it had, then updates them, in either key order', async () => {
+        const columnDefs: ColDef[] = [{ field: 'id' }, { field: 'g', rowGroup: true }, { field: 'a', aggFunc: 'sum' }];
+        const newColumnDefs: ColDef[] = [
+            { field: 'id' },
+            { field: 'g', rowGroup: true, keyCreator: (params) => String(params.value).toUpperCase() },
+            { field: 'a', aggFunc: 'sum' },
+        ];
+
+        for (const keyOrder of ['rowData first', 'columnDefs first']) {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs,
+                rowData: [
+                    { id: '5', g: 'x', a: 1 },
+                    { id: '4', g: 'z', a: 2 },
+                    { id: '3', g: 'x', a: 10 },
+                ],
+                getRowId: (params) => params.data.id,
+                groupDefaultExpanded: -1,
+            });
+            await asyncSetTimeout(0);
+
+            const row4 = api.getRowNode('4')?.data;
+            const row3 = api.getRowNode('3')?.data;
+            const newRows = [row4, { id: '5', g: 'x', a: 4 }, row3];
+
+            api.updateGridOptions(
+                keyOrder === 'rowData first'
+                    ? { rowData: newRows, columnDefs: newColumnDefs }
+                    : { columnDefs: newColumnDefs, rowData: newRows }
+            );
+
+            const rows: (string | undefined)[] = [];
+            api.forEachNode((node) => {
+                rows.push(node.group ? `G:${node.key}=${node.aggData?.a}` : node.id);
+            });
+            expect({ keyOrder, rows }).toEqual({
+                keyOrder,
+                rows: ['G:X=14', '5', '3', 'G:Z=2', '4'],
+            });
+
+            gridsManager.reset();
+        }
     });
 
     test("with groupAllowUnbalanced, rowData updated by row id together with a new group key keeps a group's own rows before its child groups", async () => {

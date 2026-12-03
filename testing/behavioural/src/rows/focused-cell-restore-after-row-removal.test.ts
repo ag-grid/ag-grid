@@ -1,7 +1,7 @@
 import { waitFor } from '@testing-library/dom';
 import { TestGridsManager } from 'ag-test-utils';
 
-import { ClientSideRowModelModule, ScrollApiModule } from 'ag-grid-community';
+import { ClientSideRowModelModule, ScrollApiModule, TextEditorModule } from 'ag-grid-community';
 import type { ColSpanParams, GridApi } from 'ag-grid-community';
 
 const ROW_COUNT = 100;
@@ -10,6 +10,7 @@ const COLS = Array.from({ length: 12 }, (_, i) => `col${i}`);
 const LAST_ROW = ROW_COUNT - 1;
 const LAST_COL = COLS[COLS.length - 1];
 const FALLBACK_ROW = LAST_ROW - REMOVE;
+const MID_ROW = 50;
 
 const buildRows = (count: number) =>
     Array.from({ length: count }, (_, r) => {
@@ -25,7 +26,7 @@ const cellSelector = (rowIndex: number, colId: string) =>
 
 describe('Focused cell restore after row removal', () => {
     const gridMgr = new TestGridsManager({
-        modules: [ClientSideRowModelModule, ScrollApiModule],
+        modules: [ClientSideRowModelModule, ScrollApiModule, TextEditorModule],
     });
 
     afterEach(() => {
@@ -175,4 +176,135 @@ describe('Focused cell restore after row removal', () => {
         // the rendered row has already read the span, so focusing it asks the callback again neither now nor on layout
         expect(colSpanCallsForRow()).toBe(callsBeforeFocus);
     });
+
+    /** Focuses `focusColId` of the middle row, then scrolls it out of view: only the focused row keeps a cell for it. */
+    async function createGridFocusedMidRow(colSpanColId?: string, editable = false) {
+        const focusColId = colSpanColId ?? LAST_COL;
+        const api = await gridMgr.createGridAndWait('keptCellRelease', {
+            rowData: buildRows(ROW_COUNT),
+            columnDefs: COLS.map((colId) => ({
+                colId,
+                field: colId,
+                width: 200,
+                colSpan: colId === colSpanColId ? () => 3 : undefined,
+                editable,
+            })),
+            getRowId: (p) => p.data.id,
+            rowHeight: 40,
+            suppressRowVirtualisation: false,
+            suppressColumnVirtualisation: false,
+        });
+        const gridDiv = TestGridsManager.getHTMLElement(api)!;
+        const rowSelector = (rowId: string) => `.ag-row[row-id="${rowId}"]`;
+        const rowEl = (rowId: string) => gridDiv.querySelector<HTMLElement>(rowSelector(rowId));
+        const cellEl = (rowId: string, colId: string) =>
+            gridDiv.querySelector<HTMLElement>(`${rowSelector(rowId)} .ag-cell[col-id="${colId}"]`);
+
+        api.ensureIndexVisible(MID_ROW, 'middle');
+        await waitFor(() => expect(cellEl(`row-${MID_ROW}`, 'col0')).not.toBeNull());
+        api.ensureColumnVisible(focusColId);
+        await waitFor(() => expect(cellEl(`row-${MID_ROW}`, focusColId)).not.toBeNull());
+        api.setFocusedCell(MID_ROW, focusColId);
+        await waitFor(() => expect(document.activeElement?.getAttribute('col-id')).toBe(focusColId));
+        api.ensureColumnVisible('col0');
+        await waitFor(() => expect(cellEl(`row-${MID_ROW + 1}`, 'col0')).not.toBeNull());
+
+        // preconditions: the focused column stays rendered only on the focused row, and its neighbour rows are rendered
+        expect(cellEl(`row-${MID_ROW}`, focusColId)).not.toBeNull();
+        expect(cellEl(`row-${MID_ROW + 1}`, focusColId)).toBeNull();
+        expect(rowEl(`row-${MID_ROW}`)!.getAttribute('row-index')).toBe(String(MID_ROW));
+
+        return { api, rowEl, cellEl, focusColId };
+    }
+
+    test.each([
+        ['alone', false],
+        ['with its data', true],
+    ])('a row whose index changes %s lets go of its focused cell outside the rendered columns', async (_, withData) => {
+        const { api, rowEl, cellEl, focusColId } = await createGridFocusedMidRow();
+
+        api.applyTransaction({
+            remove: [{ id: 'row-0' }],
+            update: withData ? [{ ...buildRows(ROW_COUNT)[MID_ROW], col0: 'changed' }] : [],
+        });
+
+        // the row moved up one place; the focus stayed on its row index, which the row below moved into
+        await waitFor(() => expect(rowEl(`row-${MID_ROW}`)!.getAttribute('row-index')).toBe(String(MID_ROW - 1)));
+        await waitFor(() =>
+            expect({
+                movedRowCell: cellEl(`row-${MID_ROW}`, focusColId) !== null,
+                col0: cellEl(`row-${MID_ROW}`, 'col0')!.textContent,
+                movedRowFocus: rowEl(`row-${MID_ROW}`)!.classList.contains('ag-row-focus'),
+                focusedRow: rowEl(`row-${MID_ROW + 1}`)!.classList.contains('ag-row-focus'),
+                focusedRowIndex: rowEl(`row-${MID_ROW + 1}`)!.getAttribute('row-index'),
+            }).toEqual({
+                movedRowCell: false,
+                col0: withData ? 'changed' : `col0-${MID_ROW}`,
+                movedRowFocus: false,
+                focusedRow: true,
+                focusedRowIndex: String(MID_ROW),
+            })
+        );
+    });
+
+    test.each([
+        ['alone', false],
+        ['with its data', true],
+    ])(
+        'a row whose index changes %s lets go of its edited cell outside the rendered columns once the edit stops',
+        async (_, withData) => {
+            const { api, rowEl, cellEl, focusColId } = await createGridFocusedMidRow(undefined, true);
+            api.startEditingCell({ rowIndex: MID_ROW, colKey: focusColId });
+            await waitFor(() => expect(api.getEditingCells().map((cell) => cell.rowIndex)).toEqual([MID_ROW]));
+            // starting the edit scrolled its column into view: scrolled out again, only the edited row keeps its cell
+            api.ensureColumnVisible('col0');
+            await waitFor(() => expect(cellEl(`row-${MID_ROW + 1}`, 'col0')).not.toBeNull());
+            expect({
+                edited: cellEl(`row-${MID_ROW}`, focusColId) !== null,
+                below: cellEl(`row-${MID_ROW + 1}`, focusColId) !== null,
+            }).toEqual({ edited: true, below: false });
+
+            api.applyTransaction({
+                remove: [{ id: 'row-0' }],
+                update: withData ? [{ ...buildRows(ROW_COUNT)[MID_ROW], col0: 'changed' }] : [],
+            });
+
+            // the edit moved up with its row, while the focus stayed on the row index the row below moved into
+            await waitFor(() => expect(rowEl(`row-${MID_ROW}`)!.getAttribute('row-index')).toBe(String(MID_ROW - 1)));
+            expect({
+                editing: api.getEditingCells().map((cell) => cell.rowIndex),
+                focused: api.getFocusedCell()?.rowIndex,
+                cell: cellEl(`row-${MID_ROW}`, focusColId) !== null,
+            }).toEqual({ editing: [MID_ROW - 1], focused: MID_ROW, cell: true });
+
+            api.stopEditing();
+
+            await waitFor(() => expect(cellEl(`row-${MID_ROW}`, focusColId)).toBeNull());
+            expect(api.getEditingCells()).toEqual([]);
+            expect(cellEl(`row-${MID_ROW}`, 'col0')!.textContent).toBe(withData ? 'changed' : `col0-${MID_ROW}`);
+        }
+    );
+
+    test.each([
+        ['alone', false],
+        ['with its data', true],
+    ])(
+        'a row whose index changes %s keeps a focused cell a colSpan covers until the columns are laid out again',
+        async (_, withData) => {
+            const { api, rowEl, cellEl } = await createGridFocusedMidRow('col9');
+
+            api.applyTransaction({
+                remove: [{ id: 'row-0' }],
+                update: withData ? [{ ...buildRows(ROW_COUNT)[MID_ROW], col0: 'changed' }] : [],
+            });
+
+            await waitFor(() => expect(rowEl(`row-${MID_ROW}`)!.getAttribute('row-index')).toBe(String(MID_ROW - 1)));
+            expect(cellEl(`row-${MID_ROW}`, 'col9')).not.toBeNull();
+
+            api.ensureColumnVisible(LAST_COL);
+            await waitFor(() => expect(cellEl(`row-${MID_ROW + 1}`, 'col9')).not.toBeNull());
+            api.ensureColumnVisible('col0');
+            await waitFor(() => expect(cellEl(`row-${MID_ROW}`, 'col9')).toBeNull());
+        }
+    );
 });

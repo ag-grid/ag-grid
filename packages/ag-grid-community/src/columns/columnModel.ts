@@ -85,6 +85,8 @@ export class ColumnModel extends BeanStub implements NamedBean {
     private gridAccentedSortChanged = false;
     /** The columns whose colDef `accentedSort` or `caseInsensitiveSort` changed since `stringComparatorsChanged` was last raised. */
     public accentedSortChangedCols: AgColumn[] = [];
+    /** The columns whose colDef `sortMissingValues` changed since `stringComparatorsChanged` was last raised. */
+    public sortMissingValuesChangedCols: AgColumn[] = [];
     /** >0 between {@link beginColUpdate} and {@link endColUpdate}, queueing the column events raised and deferring the
      *  role changes staged. */
     public colUpdateDepth = 0;
@@ -543,11 +545,21 @@ export class ColumnModel extends BeanStub implements NamedBean {
 
     /** Once per change, so client-side sorting can re-sort: the sort model, and so `sortChanged`, stays the same. */
     private raiseStringComparatorsChanged(): void {
-        const { gridAccentedSortChanged: gridOption, accentedSortChangedCols: columns } = this;
-        if (gridOption || columns.length) {
+        const {
+            gridAccentedSortChanged: gridOption,
+            accentedSortChangedCols: columns,
+            sortMissingValuesChangedCols: missingValuesColumns,
+        } = this;
+        if (gridOption || columns.length || missingValuesColumns.length) {
             this.gridAccentedSortChanged = false;
             this.accentedSortChangedCols = [];
-            this.eventSvc.dispatchEvent({ type: 'stringComparatorsChanged', gridOption, columns });
+            this.sortMissingValuesChangedCols = [];
+            this.eventSvc.dispatchEvent({
+                type: 'stringComparatorsChanged',
+                gridOption,
+                columns,
+                missingValuesColumns,
+            });
         }
     }
 

@@ -24,6 +24,7 @@ import { evalAst, formulaVisitorSetVisited, formulaVisitorSetVisiting, unresolve
 import SUPPORTED_FUNCTIONS from './functions/supportedFuncs';
 import { shiftNode } from './functions/utils';
 import type { FormulaErrorId, FormulaErrorType } from './i18n';
+import { isFormulaErrorType } from './i18n';
 import { isValidFunctionName } from './refUtils';
 
 /** Shared params object for `rowRenderer.refreshCells`, hoisted to avoid per-call allocation. */
@@ -618,7 +619,11 @@ export class FormulaService extends BeanStub implements IFormulaService, NamedBe
     }
 
     public isFormulaErrorValue(column: AgColumn, node: RowNode | null, value: unknown): boolean {
-        if (!(column.allowFormula || column.isCalculatedCol) || typeof value !== 'string' || !node) {
+        if (
+            !(column.allowFormula || column.isCalculatedCol) ||
+            !isFormulaErrorType(value) || // skips the cache lookups when sorting
+            !node
+        ) {
             return false;
         }
         const cell = this.cachedResult.get(node)?.get(column);

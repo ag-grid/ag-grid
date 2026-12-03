@@ -93,6 +93,7 @@ export abstract class AgPickerField<
 
     protected maxPickerHeight: string | undefined;
     protected variableWidth: boolean;
+    private readonly fitDropdownToContent: boolean;
     protected minPickerWidth: string | undefined;
     protected maxPickerWidth: string | undefined;
     protected override value: TValue;
@@ -117,6 +118,7 @@ export abstract class AgPickerField<
         this.registerCSS(agPickerFieldCSS);
 
         this.ariaRole = config?.ariaRole;
+        this.fitDropdownToContent = !!config?.fitDropdownToContent;
         this.onPickerFocusIn = this.onPickerFocusIn.bind(this);
         this.onPickerFocusOut = this.onPickerFocusOut.bind(this);
 
@@ -295,6 +297,7 @@ export abstract class AgPickerField<
             minPickerWidth,
             maxPickerWidth,
             variableWidth,
+            fitDropdownToContent,
             beans,
             eWrapper,
         } = this;
@@ -320,7 +323,12 @@ export abstract class AgPickerField<
         const popupSvc = beans.popupSvc!;
         const addPopupRes = popupSvc.addPopup(popupParams);
 
-        if (variableWidth) {
+        if (fitDropdownToContent) {
+            const { style } = ePicker;
+            style.minWidth = _formatSize(_getAbsoluteWidth(eWrapper));
+            style.width = 'max-content';
+            style.maxWidth = maxPickerWidth ?? '';
+        } else if (variableWidth) {
             if (minPickerWidth) {
                 ePicker.style.minWidth = minPickerWidth;
             }

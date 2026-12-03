@@ -205,4 +205,5 @@ const cssPropertyForParamType = {
     duration: 'transitionDuration',
     scrollbarWidth: 'scrollbarWidth',
     backdropFilter: 'backdropFilter',
+    textDecoration: 'textDecoration',
 } satisfies Record<ParamType, keyof CSSStyleDeclaration>;

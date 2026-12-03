@@ -1,5 +1,5 @@
 import { fireEvent, waitFor } from '@testing-library/dom';
-import { TestGridsManager } from 'ag-test-utils';
+import { TestGridsManager, triggerResizeObservers } from 'ag-test-utils';
 
 import type { GetLocaleTextParams, GridOptions, GridSizeChangedEvent, ToolPanelDef } from 'ag-grid-community';
 import { getGridElement } from 'ag-grid-community';
@@ -97,6 +97,21 @@ describe('tool panel splitter accessibility', () => {
         fireEvent.keyDown(splitter, { key: 'ArrowLeft' });
         expect(splitter.getAttribute('aria-valuenow')).toBe('260');
         expect(splitter.getAttribute('aria-valuetext')).toBe('260 pixels de largeur');
+    });
+
+    test('refreshes the width range when the side bar widens without the panel or grid resizing', async () => {
+        const { grid, panel, splitter } = await createGrid();
+        await waitFor(() => expect(splitter.getAttribute('aria-valuemax')).toBe('766'));
+        // Deliver every observer's pending first report, so only the side bar's change is reported below.
+        triggerResizeObservers();
+
+        // The side bar buttons widen, e.g. once a web font loads, while the panel and grid keep their size.
+        const sidebar = grid.querySelector<HTMLElement>('.ag-side-bar')!;
+        Object.defineProperty(sidebar, 'offsetWidth', { configurable: true, get: () => panel.offsetWidth + 36 });
+        triggerResizeObservers(sidebar);
+
+        await waitFor(() => expect(splitter.getAttribute('aria-valuemax')).toBe('764'));
+        expect(splitter.getAttribute('aria-valuenow')).toBe('250');
     });
 
     test('returns the panel to its preferred width when grid space returns', async () => {

@@ -1,14 +1,19 @@
 import { waitFor } from '@testing-library/dom';
 import { ALL_SEVERITIES, TestGridsManager, asyncSetTimeout, isAgHtmlElementVisible } from 'ag-test-utils';
+import { test } from 'vitest';
 
-import type { ColDef } from 'ag-grid-community';
+import type { ColDef, GridApi, GridOptions } from 'ag-grid-community';
 import {
     CellSpanModule,
     CellStyleModule,
     ClientSideRowModelModule,
+    ExternalFilterModule,
+    GridStateModule,
+    QuickFilterModule,
     RenderApiModule,
     RowAutoHeightModule,
     RowStyleModule,
+    TextFilterModule,
     enableDevValidations,
 } from 'ag-grid-community';
 
@@ -18,9 +23,12 @@ describe('CSRM loading rows', () => {
             ClientSideRowModelModule,
             CellSpanModule,
             CellStyleModule,
+            GridStateModule,
+            QuickFilterModule,
             RenderApiModule,
             RowAutoHeightModule,
             RowStyleModule,
+            TextFilterModule,
         ],
     });
     const columnDefs = [{ field: 'athlete' }, { field: 'country' }];
@@ -91,6 +99,36 @@ describe('CSRM loading rows', () => {
         expect(hasLoadingOverlay()).toBe(false);
         api.setGridOption('loading', true);
         await waitFor(() => expect(api.getDisplayedRowCount()).toBe(5));
+    });
+
+    test('loading and rowHeight set in one call lay the rows out at the new height', async () => {
+        const rowData = [
+            { athlete: 'Michael Phelps', country: 'United States' },
+            { athlete: 'Usain Bolt', country: 'Jamaica' },
+        ];
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs,
+            rowData,
+            loading: false,
+            loadingRows: { rowCount: 3 },
+        });
+        // each displayed row as loading or its athlete, with its top and height
+        const layout = (): string[] => {
+            const rows: string[] = [];
+            for (let i = 0, count = api.getDisplayedRowCount(); i < count; ++i) {
+                const node = api.getDisplayedRowAtIndex(i)!;
+                rows.push(`${node.data?.athlete ?? 'loading'} ${node.rowTop}/${node.rowHeight}`);
+            }
+            return rows;
+        };
+
+        api.updateGridOptions({ loading: true, rowHeight: 50 });
+        await waitFor(() => expect(api.getDisplayedRowCount()).toBe(3));
+        expect(layout()).toEqual(['loading 0/50', 'loading 50/50', 'loading 100/50']);
+
+        api.updateGridOptions({ loading: false, rowHeight: 40 });
+        await waitFor(() => expect(api.getDisplayedRowCount()).toBe(2));
+        expect(layout()).toEqual(['Michael Phelps 0/40', 'Usain Bolt 40/40']);
     });
 
     test('loading rows display ten skeleton rows instead of the loading overlay by default', async () => {
@@ -461,5 +499,241 @@ describe('CSRM loading rows', () => {
             expect(document.querySelectorAll('.ag-cell[col-id="athlete"] .ag-skeleton-effect')).toHaveLength(3)
         );
         expect(api.getDisplayedRowCount()).toBe(3);
+    });
+
+    describe('loading and rowData set in one call, in either key order', () => {
+        const rowData = [
+            { athlete: 'Usain Bolt', country: 'Jamaica' },
+            { athlete: 'Michael Phelps', country: 'United States' },
+        ];
+        const shown = (api: GridApi) => ({
+            count: api.getDisplayedRowCount(),
+            stub: !!api.getDisplayedRowAtIndex(0)?.stub,
+            first: api.getDisplayedRowAtIndex(0)?.data?.athlete,
+            overlay: hasLoadingOverlay(),
+        });
+
+        test.each([true, false])(
+            'loading rows replaced by the rows loaded with them (rowData first: %s)',
+            async (rowDataFirst) => {
+                const api = gridsManager.createGrid('myGrid', { columnDefs, loading: true, loadingRows: true });
+                await waitFor(() => expect(api.getDisplayedRowCount()).toBe(10));
+
+                api.updateGridOptions(rowDataFirst ? { rowData, loading: false } : { loading: false, rowData });
+                await asyncSetTimeout(0);
+
+                expect(shown(api)).toEqual({ count: 2, stub: false, first: 'Usain Bolt', overlay: false });
+            }
+        );
+
+        test.each([true, false])(
+            'loading rows shown over rows loaded with them, then the rows (rowData first: %s)',
+            async (rowDataFirst) => {
+                const api = gridsManager.createGrid('myGrid', {
+                    columnDefs,
+                    rowData: [{ athlete: 'A', country: 'B' }],
+                });
+                await asyncSetTimeout(0);
+
+                const loading = { loading: true, loadingRows: { rowCount: 3 } };
+                api.updateGridOptions(rowDataFirst ? { rowData, ...loading } : { ...loading, rowData });
+                await asyncSetTimeout(0);
+                const whileLoading = shown(api);
+                api.setGridOption('loading', false);
+                await asyncSetTimeout(0);
+
+                expect({ whileLoading, loaded: shown(api) }).toEqual({
+                    whileLoading: { count: 3, stub: true, first: undefined, overlay: false },
+                    loaded: { count: 2, stub: false, first: 'Usain Bolt', overlay: false },
+                });
+            }
+        );
+
+        test.skip.each([true, false])(
+            'loading changed in one call with rowData by id raises one modelUpdated, neither kept nor animated (rowData first: %s)',
+            async (rowDataFirst) => {
+                const updates: string[] = [];
+                const api = gridsManager.createGrid('myGrid', {
+                    columnDefs,
+                    rowData,
+                    getRowId: (p) => p.data.athlete,
+                    animateRows: true,
+                    ensureDomOrder: false, // the harness default, which would turn the animation off
+                    onModelUpdated: ({ animate, keepRenderedRows }) =>
+                        updates.push(`animate:${!!animate} keep:${!!keepRenderedRows}`),
+                });
+                await asyncSetTimeout(0);
+
+                const results: Record<string, string[]> = {};
+                const changed = (suffix: string) => rowData.map((r) => ({ ...r, country: r.country + suffix }));
+                const cases: Record<string, GridOptions> = {
+                    'rows only': { rowData: changed('1') },
+                    'loading on': { loading: true, loadingRows: { rowCount: 3 }, rowData: changed('2') },
+                    'loading off': { loading: false, rowData: changed('3') },
+                };
+                for (const [name, options] of Object.entries(cases)) {
+                    updates.length = 0;
+                    const entries = Object.entries(options);
+                    api.updateGridOptions(Object.fromEntries(rowDataFirst ? entries : entries.reverse()));
+                    await asyncSetTimeout(0);
+                    results[name] = [...updates];
+                }
+
+                // rows updated by id alone are kept and animated; loading shown or hidden with them is neither
+                const unkept = ['animate:false keep:false'];
+                expect(results).toEqual({
+                    'rows only': ['animate:true keep:true'],
+                    'loading on': unkept,
+                    'loading off': unkept,
+                });
+            }
+        );
+
+        test.each([['on', false, { count: 3, stub: true, first: undefined, overlay: false }]])(
+            'loading turned %s with rowData in one call made while the rows refresh takes effect as that refresh ends',
+            async (_, loadingBefore, expected) => {
+                let armed = false;
+                const api: GridApi = gridsManager.createGrid(
+                    'myGrid',
+                    {
+                        columnDefs,
+                        rowData: [{ athlete: 'A', country: 'B' }],
+                        loading: loadingBefore,
+                        loadingRows: { rowCount: 3 },
+                        isExternalFilterPresent: () => true,
+                        doesExternalFilterPass: () => {
+                            if (armed) {
+                                armed = false;
+                                api.updateGridOptions({ loading: !loadingBefore, rowData });
+                            }
+                            return true;
+                        },
+                    },
+                    { modules: [ExternalFilterModule] }
+                );
+                await asyncSetTimeout(0);
+                armed = true;
+
+                api.onFilterChanged();
+                expect(shown(api)).toEqual(expected);
+                await asyncSetTimeout(0);
+
+                expect(shown(api)).toEqual(expected);
+                api.setGridOption('loading', false);
+                await asyncSetTimeout(0);
+                expect(shown(api)).toEqual({ count: 2, stub: false, first: 'Usain Bolt', overlay: false });
+            }
+        );
+
+        test.skip('loading turned off, then rowData updated by id, in two calls made while the rows refresh load once as it ends, neither keeping nor animating the rows', async () => {
+            let armed = false;
+            const updates: string[] = [];
+            const byId = (suffix: string) =>
+                rowData.map((row, i) => ({ ...row, id: String(i), country: row.country + suffix }));
+            const api: GridApi = gridsManager.createGrid(
+                'myGrid',
+                {
+                    columnDefs,
+                    rowData: byId(''),
+                    getRowId: (params) => params.data.id,
+                    loading: true,
+                    loadingRows: { rowCount: 3 },
+                    isExternalFilterPresent: () => true,
+                    doesExternalFilterPass: () => {
+                        if (armed) {
+                            armed = false;
+                            api.updateGridOptions({ loading: false, rowData: byId('1') });
+                            api.setGridOption('rowData', byId('2'));
+                        }
+                        return true;
+                    },
+                    onModelUpdated: ({ animate, keepRenderedRows }) =>
+                        updates.push(`animate:${!!animate} keep:${!!keepRenderedRows}`),
+                },
+                { modules: [ExternalFilterModule] }
+            );
+            await asyncSetTimeout(0);
+            updates.length = 0;
+            api.onFilterChanged();
+            await asyncSetTimeout(0);
+            const filterAlone = [...updates];
+            expect(filterAlone.length).toBe(1);
+
+            updates.length = 0;
+            armed = true;
+            api.onFilterChanged();
+            await asyncSetTimeout(0);
+
+            expect(updates).toEqual([...filterAlone, 'animate:false keep:false']);
+            expect(api.getDisplayedRowAtIndex(0)?.data.country).toBe(rowData[0].country + '2');
+        });
+
+        test('loadingRows changed while not loading raises no modelUpdated and keeps every rendered row', async () => {
+            let updates = 0;
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs,
+                rowData,
+                loading: false,
+                loadingRows: true,
+                onModelUpdated: () => ++updates,
+            });
+            await asyncSetTimeout(0);
+            const rowsBefore = [...document.querySelectorAll('.ag-row')];
+            updates = 0;
+            api.setGridOption('loadingRows', { rowCount: 4 });
+            await asyncSetTimeout(0);
+            const rowsAfter = [...document.querySelectorAll('.ag-row')];
+
+            expect({
+                updates,
+                kept: rowsAfter.map((row, i) => row === rowsBefore[i]),
+                count: rowsAfter.length,
+            }).toEqual({
+                updates: 0,
+                kept: [true, true],
+                count: 2,
+            });
+        });
+
+        test.each([true, false])(
+            'the rows loaded as loading ends are filtered by the filter state given at creation (rowData first: %s)',
+            async (rowDataFirst) => {
+                const api = gridsManager.createGrid('myGrid', {
+                    columnDefs: [{ field: 'athlete', filter: 'agTextColumnFilter' }, { field: 'country' }],
+                    loading: true,
+                    loadingRows: true,
+                    initialState: {
+                        filter: { filterModel: { athlete: { filterType: 'text', type: 'contains', filter: 'Usain' } } },
+                    },
+                });
+                await waitFor(() => expect(api.getDisplayedRowCount()).toBe(10));
+                api.updateGridOptions(rowDataFirst ? { rowData, loading: false } : { loading: false, rowData });
+                await asyncSetTimeout(0);
+
+                expect(shown(api)).toEqual({ count: 1, stub: false, first: 'Usain Bolt', overlay: false });
+            }
+        );
+
+        test.each([true, false])(
+            'the loading overlay over rows loaded with it, then the rows (rowData first: %s)',
+            async (rowDataFirst) => {
+                const api = gridsManager.createGrid('myGrid', {
+                    columnDefs,
+                    rowData: [{ athlete: 'A', country: 'B' }],
+                });
+                await asyncSetTimeout(0);
+
+                api.updateGridOptions(rowDataFirst ? { rowData, loading: true } : { loading: true, rowData });
+                await asyncSetTimeout(0);
+                const whileLoading = shown(api);
+                api.setGridOption('loading', false);
+                await asyncSetTimeout(0);
+
+                expect({ whileLoading, loaded: shown(api) }).toEqual({
+                    whileLoading: { count: 2, stub: false, first: 'Usain Bolt', overlay: true },
+                    loaded: { count: 2, stub: false, first: 'Usain Bolt', overlay: false },
+                });
+            }
+        );
     });
 });

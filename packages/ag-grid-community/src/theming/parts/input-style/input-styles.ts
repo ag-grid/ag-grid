@@ -107,7 +107,7 @@ export type InputStyleParams = {
     inputPlaceholderTextColor: ColorValue;
 
     /**
-     * Color of search icon within search text inputs
+     * Color of icons within text inputs, such as the search icon in search inputs and the toolbar's Quick Filter and Find inputs
      */
     inputIconColor: ColorValue;
 
@@ -170,6 +170,56 @@ export type InputStyleParams = {
      * Border radius of selected/recent colors in color picker
      */
     colorPickerColorBorderRadius: LengthValue;
+
+    /**
+     * Border radius of the color picker popup
+     */
+    colorPickerDialogBorderRadius: LengthValue;
+
+    /**
+     * Height of the track of slider inputs, such as those in the integrated charts settings panel
+     */
+    sliderTrackSize: LengthValue;
+
+    /**
+     * Border radius of the track of slider inputs
+     */
+    sliderTrackBorderRadius: LengthValue;
+
+    /**
+     * Color of the track of slider inputs
+     */
+    sliderTrackColor: ColorValue;
+
+    /**
+     * Color of the track of slider inputs while the thumb is being dragged
+     */
+    sliderTrackActiveColor: ColorValue;
+
+    /**
+     * Size of the thumb (the draggable handle) of slider inputs
+     */
+    sliderThumbSize: LengthValue;
+
+    /**
+     * Background color of the thumb (the draggable handle) of slider inputs
+     */
+    sliderThumbBackgroundColor: ColorValue;
+
+    /**
+     * Border of the thumb (the draggable handle) of slider inputs
+     */
+    sliderThumbBorder: BorderValue;
+
+    /**
+     * Border of the thumb (the draggable handle) of slider inputs when focussed
+     */
+    sliderThumbFocusBorder: BorderValue;
+
+    /**
+     * Shadow around the thumb (the draggable handle) of slider inputs when focussed
+     */
+    sliderThumbFocusShadow: ShadowValue;
 };
 
 const baseParams: InputStyleParams = {
@@ -226,6 +276,7 @@ const baseParams: InputStyleParams = {
     },
     inputIconColor: {
         ref: 'inputTextColor',
+        mix: 0.5,
     },
     pickerButtonBorder: false,
     pickerButtonBorderRadius: { ref: 'borderRadius' },
@@ -239,6 +290,16 @@ const baseParams: InputStyleParams = {
     colorPickerThumbBorderWidth: 3,
     colorPickerTrackBorderRadius: 12,
     colorPickerColorBorderRadius: 4,
+    colorPickerDialogBorderRadius: 5,
+    sliderTrackSize: 3,
+    sliderTrackBorderRadius: 10,
+    sliderTrackColor: { ref: 'borderColor' },
+    sliderTrackActiveColor: accentColor,
+    sliderThumbSize: { ref: 'iconSize' },
+    sliderThumbBackgroundColor: backgroundColor,
+    sliderThumbBorder: true,
+    sliderThumbFocusBorder: { color: accentColor },
+    sliderThumbFocusShadow: { ref: 'focusShadow' },
 };
 
 const makeInputStyleBaseTreeShakeable = () =>
