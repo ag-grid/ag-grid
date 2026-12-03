@@ -184,10 +184,7 @@ const RowComp = ({ rowCtrl }: { rowCtrl: RowCtrl }) => {
                 pinnedSections?.setAttribute('row-business-key', value);
                 setRowBusinessKey(value);
             },
-            setUserStyles: (value) => {
-                pinnedSections?.setUserStyles(value);
-                setUserStyles(value);
-            },
+            setUserStyles,
             // if we don't maintain the order, then cols will be ripped out and into the dom
             // when cols reordered, which would stop the CSS transitions from working
             setCellCtrls: (left, center, right, useFlushSync, colsVersion) => {
@@ -439,6 +436,11 @@ const RowComp = ({ rowCtrl }: { rowCtrl: RowCtrl }) => {
             pinnedSections?.refresh(renderLeft, renderRight);
         }
     });
+
+    useLayoutEffect(() => {
+        // Copy after React has converted numeric values and removed styles absent from this commit.
+        pinnedSections?.copyStylesFromRow();
+    }, [pinnedSections, userStyles]);
 
     const reactFullWidthCellRendererStateless = useMemo(() => {
         const res =

@@ -7,6 +7,57 @@ import type { ICellRendererParams } from 'ag-grid-community';
 import { mountGrid } from '../src/mountGrid';
 
 test.describe('shared sticky pinned columns', () => {
+    // DOMTokenList in happy-dom accepts spaces in a token; browsers throw, so cover this here.
+    for (const source of [
+        'rowClass string',
+        'rowClass array',
+        'getRowClass string',
+        'getRowClass array',
+        'rowClassRules',
+    ]) {
+        test(`applies multiple classes to existing pinned sections from ${source}`, async ({ page }) => {
+            const { grid } = await mountGrid(page, {
+                options: () => ({
+                    columnDefs: [
+                        { field: 'left', pinned: 'left' },
+                        { field: 'centre' },
+                        { field: 'right', pinned: 'right' },
+                    ],
+                    rowData: [{ id: 'a', left: 'Left', centre: 'Centre', right: 'Right', active: true }],
+                    getRowId: ({ data }) => data.id,
+                }),
+            });
+            const rows = grid.locator('.ag-row');
+            await expect(rows).toHaveCount(3);
+            await page.evaluate((source) => {
+                const classes = ' first  second ';
+                if (source.startsWith('rowClass ')) {
+                    window.gridApi.setGridOption('rowClass', source.endsWith('array') ? [classes, ''] : classes);
+                } else if (source.startsWith('getRowClass ')) {
+                    window.gridApi.setGridOption('getRowClass', () =>
+                        source.endsWith('array') ? [classes, ''] : classes
+                    );
+                } else {
+                    window.gridApi.setGridOption('rowClassRules', {
+                        [classes]: ({ data }) => data.active,
+                        '': () => true,
+                    });
+                }
+            }, source);
+            await expect(grid.locator('.ag-row.first.second')).toHaveCount(3);
+            if (source === 'rowClassRules') {
+                for (const active of [false, true]) {
+                    await page.evaluate((active) => {
+                        const node = window.gridApi.getRowNode('a')!;
+                        node.setData({ ...node.data, active });
+                    }, active);
+                    await expect(grid.locator('.ag-row.first')).toHaveCount(active ? 3 : 0);
+                    await expect(grid.locator('.ag-row.second')).toHaveCount(active ? 3 : 0);
+                }
+            }
+        });
+    }
+
     for (const legacy of [false, true]) {
         test(`keeps pinned cells above a dragged centre row (${legacy ? 'legacy' : 'modern'})`, async ({ page }) => {
             const styles = path.join(__dirname, '../../../packages/ag-grid-community/styles');

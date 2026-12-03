@@ -2,12 +2,67 @@ import { act, cleanup, render, waitFor } from '@testing-library/react';
 import React, { StrictMode } from 'react';
 import { flushSync } from 'react-dom';
 
-import type { ColDef, GridApi } from 'ag-grid-community';
+import type { ColDef, GridApi, RowStyle } from 'ag-grid-community';
 import { AllCommunityModule, getGridElement } from 'ag-grid-community';
 import { AgGridReact } from 'ag-grid-react';
 
 describe('shared pinned row sections (React)', () => {
     afterEach(cleanup);
+
+    test.each(['rowStyle', 'getRowStyle'] as const)(
+        'keeps existing pinned sections consistent with React style updates from %s',
+        async (option) => {
+            let api: GridApi | undefined;
+            const styles = (value: RowStyle) =>
+                option === 'rowStyle' ? { rowStyle: value } : { getRowStyle: () => value };
+            render(
+                <StrictMode>
+                    <AgGridReact
+                        modules={[AllCommunityModule]}
+                        columnDefs={[
+                            { field: 'left', pinned: 'left' },
+                            { field: 'centre' },
+                            { field: 'right', pinned: 'right' },
+                        ]}
+                        rowData={[{ left: 'Left', centre: 'Centre', right: 'Right' }]}
+                        {...styles({ fontSize: 14, opacity: 0.5, fontWeight: 'bold', '--row-accent': 'red' })}
+                        onGridReady={(event) => (api = event.api)}
+                    />
+                </StrictMode>
+            );
+            await waitFor(() => expect(api?.getDisplayedRowCount()).toBe(1));
+            const root = getGridElement(api!)!;
+            const centre = root.querySelector<HTMLElement>('.ag-row[role="row"]')!;
+            const fragments = Array.from(root.querySelectorAll<HTMLElement>('.ag-row-pinned-section'));
+            expect(fragments).toHaveLength(2);
+            for (const row of [centre, ...fragments]) {
+                expect(row.style.fontSize).toBe('14px');
+                expect(row.style.fontWeight).toBe('bold');
+                expect(row.style.getPropertyValue('--row-accent')).toBe('red');
+            }
+
+            act(() => api!.updateGridOptions(styles({ fontSize: 20, opacity: 0.75 })));
+            await waitFor(() => {
+                for (const row of [centre, ...fragments]) {
+                    expect(row.isConnected).toBe(true);
+                    expect(row.style.fontSize).toBe('20px');
+                    expect(row.style.opacity).toBe('0.75');
+                    expect(row.style.fontWeight).toBe('');
+                    expect(row.style.getPropertyValue('--row-accent')).toBe('');
+                }
+            });
+
+            act(() => api!.updateGridOptions(styles({})));
+            await waitFor(() => {
+                for (const row of [centre, ...fragments]) {
+                    expect(row.style.fontSize).toBe('');
+                    expect(row.style.opacity).toBe('');
+                    expect(row.style.top).toBe(centre.style.top);
+                    expect(row.style.transform).toBe(centre.style.transform);
+                }
+            });
+        }
+    );
 
     test.each([false, true])(
         'initialises newly pinned sides from the committed row in a batch (suppressRowTransform=%s)',

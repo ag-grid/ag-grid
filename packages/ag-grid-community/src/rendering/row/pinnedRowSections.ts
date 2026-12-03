@@ -25,7 +25,8 @@ export class PinnedRowSections {
             row = this.rows[side] = _createElement({ tag: 'div', role: 'presentation' });
             row.id = `${this.id}-${side}`;
             this.copyRowState(row);
-            (this.pendingRows ??= []).push(row);
+            this.pendingRows ??= [];
+            this.pendingRows.push(row);
             if (this.initialised) {
                 this.setupRow(row);
             }
@@ -147,6 +148,17 @@ export class PinnedRowSections {
     }
 
     public toggleCss(name: string, on: boolean): void {
+        if (!name) {
+            return;
+        }
+        // Match CssClassManager without splitting the usual single-class updates.
+        if (name.includes(' ')) {
+            const names = name.split(' ');
+            for (let i = 0, len = names.length; i < len; ++i) {
+                this.toggleCss(names[i], on);
+            }
+            return;
+        }
         this.forEachRow((row) => row.classList.toggle(name, on));
     }
 
@@ -160,6 +172,18 @@ export class PinnedRowSections {
 
     public setUserStyles(styles: RowStyle | undefined): void {
         this.forEachRow((row) => _addStylesToElement(row, styles));
+    }
+
+    public copyStylesFromRow(): void {
+        if (!this.rows.left && !this.rows.right) {
+            return;
+        }
+        const styles = this.element?.style.cssText;
+        if (styles != null) {
+            this.forEachRow((row) => {
+                row.style.cssText = styles;
+            });
+        }
     }
 
     public forEachRow(callback: (row: HTMLElement) => void): void {
