@@ -19,7 +19,7 @@
     color: var(--ag-column-drop-cell-text-color);
     font-weight: normal;
     border-radius: 500px;
-    padding: calc(var(--ag-spacing) * 0.25);
+    padding: var(--ag-column-drop-cell-vertical-padding) calc(var(--ag-spacing) * 0.25);
     padding-left: calc(var(--ag-spacing) * 0.75);
     border: var(--ag-column-drop-cell-border);
 
@@ -84,15 +84,16 @@
     overflow: hidden;
 }
 
+.ag-column-drop-cell-button,
+.ag-column-drop-cell-menu-button {
+    /* the pill clips the hover background's right edge, so round corners would look lopsided */
+    border-radius: 0;
+}
+
 .ag-column-drop-cell-button {
     cursor: pointer;
     margin-right: calc(var(--ag-spacing) / 4);
     min-width: 0;
-    opacity: 0.75;
-}
-
-.ag-column-drop-cell-button:hover {
-    opacity: 1;
 }
 
 .ag-column-drop-cell-menu-button {
@@ -138,6 +139,11 @@
     gap: var(--ag-cell-widget-spacing);
     background-color: var(--ag-header-background-color);
     border-bottom: var(--ag-header-row-border);
+}
+
+.ag-column-drop-horizontal-empty-message {
+    color: var(--ag-column-drop-horizontal-empty-message-text-color);
+    font-size: var(--ag-column-drop-horizontal-empty-message-font-size);
 }
 
 .ag-column-drop-horizontal-list {

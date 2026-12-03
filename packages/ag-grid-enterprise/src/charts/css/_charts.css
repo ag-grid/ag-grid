@@ -120,22 +120,20 @@
 .ag-chart-settings-card-item {
     cursor: pointer;
     position: relative;
-    background-color: var(--ag-foreground-color);
+    background-color: var(--ag-chart-menu-palette-dot-color);
+    border: var(--ag-chart-menu-palette-dot-border);
     width: 8px;
     height: 8px;
     border-radius: 4px;
 
     &.ag-selected {
         background-color: var(--ag-accent-color);
+        border-color: var(--ag-accent-color);
     }
 
     @media not (forced-colors: active) {
-        &.ag-not-selected {
-            opacity: 0.2;
-        }
-
         &.ag-not-selected:hover {
-            opacity: 0.35;
+            background-color: var(--ag-chart-menu-palette-dot-hover-color);
         }
     }
 
@@ -218,12 +216,14 @@
 
 .ag-chart-mini-thumbnail {
     cursor: pointer;
-    border: solid var(--ag-border-width) var(--ag-border-color);
-    border-radius: 5px;
+    border: solid var(--ag-border-width) var(--ag-chart-menu-thumbnail-border-color);
+    border-radius: var(--ag-chart-menu-thumbnail-border-radius);
     padding: 1px;
+    background-color: var(--ag-chart-menu-thumbnail-background-color);
 
     &.ag-selected {
-        border-color: var(--ag-accent-color);
+        border-color: var(--ag-chart-menu-thumbnail-selected-border-color);
+        background-color: var(--ag-chart-menu-thumbnail-selected-background-color);
         border-width: calc(var(--ag-border-width) + 1px);
         padding: unset;
     }
@@ -306,7 +306,7 @@
     border: 0;
     background-color: unset;
     padding: 0 2px;
-    border-radius: 1px;
+    border-radius: var(--ag-icon-button-border-radius);
 }
 
 .ag-chart-data-column-drag-handle {

@@ -27,3 +27,16 @@
 .ag-list-item:where(:not(.ag-selected-item)):hover {
     background-image: linear-gradient(var(--ag-row-hover-color), var(--ag-row-hover-color));
 }
+
+.ag-list-item-tick {
+    display: flex;
+    margin-inline-start: auto;
+    padding-inline-end: var(--ag-spacing);
+    visibility: hidden;
+
+    --ag-icon-color: var(--ag-list-item-selected-icon-color);
+}
+
+:where(.ag-selected-item) .ag-list-item-tick {
+    visibility: visible;
+}

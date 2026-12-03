@@ -93,7 +93,9 @@ export type IconName =
     | 'pdfExport'
     | 'smallDown' // deprecated v33
     | 'selectOpen'
+    | 'selectSelected'
     | 'richSelectOpen'
+    | 'richSelectSelected'
     | 'richSelectRemove'
     | 'richSelectLoading'
     | 'smallLeft' // deprecated v33

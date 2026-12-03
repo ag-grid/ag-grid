@@ -93,11 +93,13 @@ This does not reproduce the exact previous appearance. Focus and built-in contro
 ### Cell Editing
 
 - When `allowTyping` is not enabled and no `searchType` is set, typing in the [Rich Select Cell Editor](./provided-cell-editors-rich-select-customisation/#search-values) now moves to the first value that starts with the typed text, instead of the closest fuzzy match. To keep the previous behaviour, set `searchType: 'fuzzy'` in `cellEditorParams`.
+- A cell being edited whose value fails validation now uses the new `cellEditingErrorBorder` [theme parameter](./theming-parameters/), a solid border in `invalidColor` as wide as `rangeSelectionBorderWidth`. Previously the error state kept the width and style of `cellEditingBorder` and only changed its colour. If you set the width or style of `cellEditingBorder`, set them on `cellEditingErrorBorder` too, for example `cellEditingErrorBorder: { width: 3, style: 'dashed', color: { ref: 'invalidColor' } }`.
 
 ### Keyboard Interaction
 
 - Dropdowns distinguish the selected value, keyboard-focused option and hovered option. Moving the pointer no longer moves keyboard focus; arrow keys continue from the keyboard-focused option. Only committed selections are marked with `aria-selected`. The selected background stays visible while focus moves.
 - The focus ring in select and rich select dropdowns, Set Filter lists and Columns Tool Panel lists uses the new `listItemFocusShadow` theme parameter (`--ag-list-item-focus-shadow` for legacy themes). Quartz and Material use a 2px ring; Alpine and Balham inherit `focusShadow`. See [Styling Widgets](./theming-widgets/).
+- Select dropdowns and the Rich Select Cell Editor show a tick on selected items. To change it, set the `selectSelected` and `richSelectSelected` [icons](./custom-icons/), or its colour with the `listItemSelectedIconColor` theme parameter. In the Rich Select, the tick is added after the content of a custom cell renderer.
 - {% kbd "␣ Space" /%} now selects, toggles and expands when released rather than when pressed, as native checkboxes and buttons do, so holding it no longer repeats the action. Tests that simulate {% kbd "␣ Space" /%} with only a `keydown` event must also dispatch `keyup`.
 
 ### Row Selection

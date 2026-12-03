@@ -1245,6 +1245,7 @@ export type {
     StaticCssTheme,
     StaticCssThemeName,
     StaticCssThemeOptions,
+    TextDecorationValue,
     Theme,
     WithParamTypes,
 } from 'ag-stack';
@@ -1265,6 +1266,9 @@ export {
     colorSchemeDark,
     colorSchemeDarkBlue,
     colorSchemeDarkWarm,
+    colorSchemeOpalDark,
+    colorSchemeOpalLight,
+    colorSchemeOpalVariable,
     colorSchemeLight,
     colorSchemeLightCold,
     colorSchemeLightWarm,
@@ -1276,6 +1280,7 @@ export {
     iconSetAlpine,
     iconSetBalham,
     iconSetMaterial,
+    iconSetOpal,
     iconSetQuartz,
     iconSetQuartzBold,
     iconSetQuartzLight,
@@ -1291,7 +1296,14 @@ export {
     tabStyleRolodex,
 } from './theming/parts/tab-style/tab-styles';
 export type { TabStyleParams } from './theming/parts/tab-style/tab-styles';
-export { styleMaterial, themeAlpine, themeBalham, themeMaterial, themeQuartz } from './theming/parts/theme/themes';
+export {
+    styleMaterial,
+    themeAlpine,
+    themeBalham,
+    themeOpal,
+    themeMaterial,
+    themeQuartz,
+} from './theming/parts/theme/themes';
 export type { StyleMaterialParams, ThemeDefaultParams } from './theming/parts/theme/themes';
 export type { IconKey, IconName, Icons } from './utils/icon';
 

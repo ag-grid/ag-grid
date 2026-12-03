@@ -26,9 +26,10 @@
 
     &.ag-cell-editing-error,
     &.ag-cell-editor-input-invalid {
+        --ag-cell-editing-border: var(--ag-cell-editing-error-border);
+
         /* forced colors has no error colour, so use Mark for the cell border, focus outline and the editor input */
         @media (forced-colors: active) {
-            --ag-invalid-color: Mark;
             --ag-internal-forced-colors-cell-focus-outline-color: Mark;
             --ag-input-invalid-border: 1px solid Mark;
         }
@@ -45,8 +46,10 @@
     pointer-events: none;
 }
 
-.ag-cell-inline-editing:where(.ag-cell-editing-error, .ag-cell-editor-input-invalid)::before {
-    border-color: var(--ag-invalid-color);
+@media (forced-colors: active) {
+    .ag-cell-inline-editing:where(.ag-cell-editing-error, .ag-cell-editor-input-invalid)::before {
+        border-color: Mark;
+    }
 }
 
 :where(.ag-popup-editor) .ag-large-text {

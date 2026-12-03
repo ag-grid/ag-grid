@@ -10,14 +10,13 @@ import {
     colorSchemeLightCold,
     colorSchemeLightWarm,
     colorSchemeVariable,
-    iconSetAlpine,
     iconSetMaterial,
+    iconSetOpal,
     iconSetQuartzBold,
     iconSetQuartzLight,
     iconSetQuartzRegular,
-    themeAlpine,
-    themeBalham,
     themeMaterial,
+    themeOpal,
     themeQuartz,
 } from 'ag-grid-community';
 import { AllEnterpriseModule } from 'ag-grid-enterprise';
@@ -25,8 +24,7 @@ import { AgGridProvider, AgGridReact } from 'ag-grid-react';
 
 const baseThemes = [
     { id: 'themeQuartz', value: themeQuartz },
-    { id: 'themeBalham', value: themeBalham },
-    { id: 'themeAlpine', value: themeAlpine },
+    { id: 'themeOpal', value: themeOpal },
     { id: 'themeMaterial', value: themeMaterial },
 ];
 
@@ -46,7 +44,7 @@ const iconSets = [
     { id: 'iconSetQuartzLight', value: iconSetQuartzLight },
     { id: 'iconSetQuartzRegular', value: iconSetQuartzRegular },
     { id: 'iconSetQuartzBold', value: iconSetQuartzBold },
-    { id: 'iconSetAlpine', value: iconSetAlpine },
+    { id: 'iconSetOpal', value: iconSetOpal },
     { id: 'iconSetMaterial', value: iconSetMaterial },
 ];
 
@@ -71,15 +69,8 @@ const GridExample = () => {
             <div className="example-wrapper">
                 <div className="example-controls">
                     <div className="controls-row">
-                        Theme:{' '}
-                        <PartSelector
-                            options={baseThemes}
-                            value={baseTheme}
-                            setValue={setBaseTheme}
-                            className="gap-right"
-                        />
-                        Icons:{' '}
-                        <PartSelector options={iconSets} value={iconSet} setValue={setIconSet} className="gap-right" />
+                        Theme: <PartSelector options={baseThemes} value={baseTheme} setValue={setBaseTheme} />
+                        Icons: <PartSelector options={iconSets} value={iconSet} setValue={setIconSet} />
                         Color scheme:{' '}
                         <PartSelector options={colorSchemes} value={colorScheme} setValue={setColorScheme} />
                     </div>
@@ -102,15 +93,10 @@ type PartSelectorProps<T extends { id: string } | null> = {
     options: T[];
     value: T;
     setValue: Dispatch<SetStateAction<T>>;
-    className?: string;
 };
 
-const PartSelector = <T extends { id: string }>({ options, value, setValue, className }: PartSelectorProps<T>) => (
-    <select
-        onChange={(e) => setValue(options.find((t) => t?.id === e.currentTarget.value)! || null)}
-        className={className}
-        value={value?.id}
-    >
+const PartSelector = <T extends { id: string }>({ options, value, setValue }: PartSelectorProps<T>) => (
+    <select onChange={(e) => setValue(options.find((t) => t?.id === e.currentTarget.value)! || null)} value={value?.id}>
         {options.map((option, i) => (
             <option key={i}>{option.id}</option>
         ))}

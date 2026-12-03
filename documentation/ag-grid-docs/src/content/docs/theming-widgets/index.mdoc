@@ -14,17 +14,6 @@ const myTheme = themeQuartz.withParams({
 });
 ```
 
-In select dropdowns, selected items keep their background highlight while keyboard focus moves. Hovering another item shows the hover background without moving keyboard focus or changing the selection. In forced colours mode, an outline marks the focused item.
-
-| Theme    | Default `listItemFocusShadow`                |
-| -------- | -------------------------------------------- |
-| Quartz   | 2px spread, accent colour at 50% opacity     |
-| Alpine   | Inherits `focusShadow`                       |
-| Balham   | Inherits `focusShadow`                       |
-| Material | 2px spread, foreground colour at 16% opacity |
-
-For legacy themes, customise the equivalent CSS variable, `--ag-list-item-focus-shadow`.
-
 ## Styling Text Inputs
 
 The grid exposes many theme parameters beginning `input*` for customising text input appearance. For the full list, see the [Inputs section](./theming-api/#reference-inputs) of the parameters reference.

@@ -1,14 +1,7 @@
 import { createApp, defineComponent, ref } from 'vue';
 
 import type { ColDef } from 'ag-grid-community';
-import {
-    ModuleRegistry,
-    enableDevValidations,
-    themeAlpine,
-    themeBalham,
-    themeMaterial,
-    themeQuartz,
-} from 'ag-grid-community';
+import { ModuleRegistry, enableDevValidations, themeMaterial, themeOpal, themeQuartz } from 'ag-grid-community';
 import { AllEnterpriseModule } from 'ag-grid-enterprise';
 import { AgGridVue } from 'ag-grid-vue3';
 
@@ -51,9 +44,8 @@ const VueExample = defineComponent({
             theme,
             themes: {
                 themeQuartz,
-                themeBalham,
                 themeMaterial,
-                themeAlpine,
+                themeOpal,
             },
 
             columnDefs: <ColDef[]>[{ field: 'make' }, { field: 'model' }, { field: 'price' }],

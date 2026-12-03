@@ -184,6 +184,20 @@
     box-shadow: inset var(--ag-focus-shadow);
 }
 
+/* the selected underline is painted over the button, so the ring is drawn inset past it */
+:where(.ag-side-button.ag-selected) .ag-side-button-button:focus-visible {
+    box-shadow: none;
+}
+
+:where(.ag-side-button.ag-selected) .ag-side-button-button:where(:focus-visible)::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline: var(--ag-side-button-selected-focus-underline-inset) 0;
+    box-shadow: inset var(--ag-focus-shadow);
+    pointer-events: none;
+}
+
 .ag-side-button-label {
     writing-mode: vertical-lr;
 }

@@ -37,6 +37,12 @@ const getAgListElement = <TComponentSelectorType extends string>(
             ref: 'eText',
             children: label,
         },
+        {
+            tag: 'span',
+            cls: 'ag-list-item-tick',
+            ref: 'eTick',
+            attrs: { 'aria-hidden': 'true' },
+        },
     ],
 });
 
@@ -58,6 +64,7 @@ export class AgListItem<
     HighlightTooltipEventType
 > {
     private readonly eText: HTMLElement = RefPlaceholder;
+    private readonly eTick: HTMLElement = RefPlaceholder;
     public tooltipFeature: ITooltipFeature;
 
     constructor(
@@ -70,6 +77,10 @@ export class AgListItem<
 
     public postConstruct() {
         this.getGui().id = `ag-${this.cssIdentifier}-list-item-${this.getCompId()}`;
+        const eIcon = this.beans.iconSvc.createIconNoSpan('selectSelected');
+        if (eIcon) {
+            this.eTick.appendChild(eIcon);
+        }
         this.createTooltip();
         this.addEventListeners();
     }
