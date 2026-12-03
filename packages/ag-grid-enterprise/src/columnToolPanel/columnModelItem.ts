@@ -43,12 +43,12 @@ export class ColumnModelItem implements IEventEmitter<ColumnModelItemEvent> {
     // than once per read - search filtering and row recycling both read this for every item.
     // The aggregation decoration (e.g. `sum(Gold)`) is applied per read: the memo key does not track its inputs.
     public get displayName(): string | null {
-        const name = this.columnName;
+        const name = this.nameWithoutAggFunc;
         const aggColNameSvc = this.beans.aggColNameSvc;
         return aggColNameSvc && !this.group ? aggColNameSvc.getHeaderName(this.column, name) : name;
     }
 
-    public get columnName(): string | null {
+    public get nameWithoutAggFunc(): string | null {
         const { beans, group, columnGroup, column } = this;
         const { colNames, colModel } = beans;
         const version = colModel.colDefsVersion;

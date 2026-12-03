@@ -795,7 +795,7 @@ export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
                 return true;
             }
 
-            const name = item.columnName;
+            const name = item.nameWithoutAggFunc;
 
             return name?.toLowerCase().indexOf(this.filterText) !== -1;
         };

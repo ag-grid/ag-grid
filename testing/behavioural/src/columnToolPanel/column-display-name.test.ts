@@ -242,6 +242,30 @@ describe('columns tool panel display name', () => {
             await expectLabels(gridElement, ['Country', 'Sport', 'Gold', 'Silver']);
         });
 
+        test('a renamed column keeps its aggregation function, and search matches the new name', async () => {
+            const api: GridApi = gridMgr.createGrid('columns-tool-panel-agg-func', {
+                columnDefs: groupedColumnDefs,
+                rowData,
+                sideBar,
+            });
+            const gridElement = getGridElement(api)!;
+
+            await expectLabels(gridElement, ['Country', 'Sport', 'sum(Gold)', 'avg(Silver)']);
+
+            api.applyColumnState({ state: [{ colId: 'gold', headerName: 'Medals' }] });
+            await expectLabels(gridElement, ['Country', 'Sport', 'sum(Medals)', 'avg(Silver)']);
+
+            await search(gridElement, 'medals');
+            await expectLabels(gridElement, ['sum(Medals)']);
+
+            await search(gridElement, 'gold');
+            await expectLabels(gridElement, []);
+
+            api.applyColumnState({ state: [{ colId: 'gold', headerName: null }] });
+            await search(gridElement, '');
+            await expectLabels(gridElement, ['Country', 'Sport', 'sum(Gold)', 'avg(Silver)']);
+        });
+
         test('pivot mode shows the aggregation function on value columns only', async () => {
             const api: GridApi = gridMgr.createGrid('columns-tool-panel-agg-func', {
                 columnDefs: [
