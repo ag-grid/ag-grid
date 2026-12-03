@@ -1,12 +1,5 @@
 import type { AgBeanCollection, AgComponentSelector, BaseEvents, BaseProperties, IPropertiesService } from 'ag-stack';
-import {
-    _addManagedElementListeners,
-    _createAgElement,
-    _exists,
-    _setAriaInvalid,
-    _setAriaLabel,
-    _setDisplayed,
-} from 'ag-stack';
+import { _addManagedElementListeners, _createAgElement, _exists, _setAriaLabel, _setDisplayed } from 'ag-stack';
 
 import type { AgAbstractInputFieldEvent } from './agAbstractInputField';
 import { AgAbstractInputField } from './agAbstractInputField';
@@ -139,20 +132,6 @@ export class AgInputTextField<
     /** Used to set an initial value into the input without necessarily setting `this.value` or triggering events (e.g. to set an invalid value) */
     public setStartValue(value?: string | null): void {
         this.setValue(value, true);
-    }
-
-    public setCustomValidity(message: string): void {
-        const eInput = this.eInput;
-        const isInvalid = message.length > 0;
-        eInput.setCustomValidity(message);
-
-        // Firefox automatically displays tooltips when inputs are invalid, but chrome and safari do not,
-        // so we need to call `reportValidity`.
-        if (isInvalid) {
-            eInput.reportValidity();
-        }
-
-        _setAriaInvalid(eInput, isInvalid);
     }
 
     private clearInput(): void {
