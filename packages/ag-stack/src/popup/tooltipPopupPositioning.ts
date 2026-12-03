@@ -36,7 +36,7 @@ export function positionPopupForTooltip<T>(
                 position,
                 offset: params.offset,
                 placement: sidePlacement,
-                measureWidth: (width) => measureTooltip(ePopup, params.position, width).width,
+                measureWidth: (width, placement) => measureTooltip(ePopup, placement, width).width,
             }
         ));
     }

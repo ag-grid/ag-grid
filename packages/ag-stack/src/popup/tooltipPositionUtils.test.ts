@@ -220,6 +220,24 @@ describe('tooltip side placement', () => {
         expect(place(from, 750, 300, 'left')).toEqual({ position: 'left', reference: from, maxWidth: 300 });
     });
 
+    test.each([
+        { boundsWidth: 1200, rightWidth: 400, leftWidth: 400, expectedPosition: 'right' },
+        { boundsWidth: 850, rightWidth: 280, leftWidth: 280, expectedPosition: 'left' },
+        { boundsWidth: 850, rightWidth: 400, leftWidth: 400, expectedPosition: 'top-start' },
+        { boundsWidth: 850, rightWidth: 280, leftWidth: 400, expectedPosition: 'top-start' },
+    ])(
+        'places a custom tooltip ($rightWidth right / $leftWidth left) at $expectedPosition within $boundsWidth',
+        ({ boundsWidth, rightWidth, leftWidth, expectedPosition }) => {
+            const result = findTooltipSidePlacement(from, group, boundsWidth, {
+                position: 'right',
+                offset: 6,
+                placement,
+                measureWidth: (_maxWidth, position) => (position === 'right' ? rightWidth : leftWidth),
+            });
+            expect(result.position).toBe(expectedPosition);
+        }
+    );
+
     test('falls back to the group edge nearest the source, keeping the arrow on the source', () => {
         const narrow = { top: 100, bottom: 130, left: 100, right: 300 };
         const narrowTo = { top: 140, bottom: 170, left: 100, right: 300 };

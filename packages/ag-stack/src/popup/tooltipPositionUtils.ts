@@ -117,17 +117,20 @@ export function findTooltipSidePlacement(
         position: 'left' | 'right';
         offset: BaseCoreProperties['tooltipOffset'];
         placement: Pick<TooltipSidePlacement, 'maxWidth' | 'minWidth'>;
-        measureWidth: (maxWidth: number) => number;
+        measureWidth: (maxWidth: number, position: TooltipPosition) => number;
     }
 ): { position: TooltipPosition; reference: Rect; maxWidth: number } {
     const { position, offset, placement, measureWidth } = options;
     const gap = normaliseOffset(typeof offset === 'object' && offset ? offset.horizontal : offset);
     const maxWidth = Math.min(placement.maxWidth, boundsWidth);
-    const naturalWidth = measureWidth(maxWidth);
     for (const side of [position, OPPOSITE[position]] as const) {
         const space = Math.floor((side === 'right' ? boundsWidth - reference.right : reference.left) - gap);
         const width = Math.min(maxWidth, space);
-        if (width > 0 && (naturalWidth <= width || width >= placement.minWidth)) {
+        if (
+            width > 0 &&
+            (width >= placement.minWidth || measureWidth(maxWidth, side) <= width) &&
+            measureWidth(width, side) <= space
+        ) {
             return { position: side, reference, maxWidth: width };
         }
     }

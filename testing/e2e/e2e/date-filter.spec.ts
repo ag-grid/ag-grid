@@ -104,14 +104,66 @@ test('date validation tooltip sits beside its input and leaves the other input c
     expect(tooltipBox.width).toBeLessThanOrEqual(300);
     await expectNoOverlap(tooltip, to);
 
-    // Hovering the tooltip keeps it open, so its text can be selected.
-    await tooltip.hover();
+    await tooltip.dblclick({ position: { x: 25, y: 20 } });
+    await expect(from).not.toBeFocused();
+    await expect
+        .poll(() =>
+            tooltip.evaluate((element) => {
+                const selection = element.ownerDocument.getSelection();
+                return (
+                    !!selection?.toString().trim() &&
+                    element.contains(selection.anchorNode) &&
+                    element.contains(selection.focusNode)
+                );
+            })
+        )
+        .toBe(true);
+    // Outwait the leave grace period: only hovering the tooltip keeps it open after the input loses focus.
+    await page.waitForTimeout(200);
     await expect(tooltip).toContainText('Date must be before');
 
     await to.click();
     await expect(to).toBeFocused();
     await expect(tooltip).toContainText('Date must be after');
     await expectNoOverlap(tooltip, from);
+});
+
+test('a fixed-width custom validation tooltip falls back without covering either date input', async ({ page }) => {
+    const { withApi } = await mountGrid(page, {
+        width: 600,
+        options: () => ({
+            columnDefs: [{ field: 'date', filter: 'agDateColumnFilter', filterParams: { defaultOption: 'inRange' } }],
+            rowData: [{ date: new Date(2026, 5, 10) }],
+            components: {
+                agTooltipComponent: class {
+                    private readonly gui = document.createElement('div');
+                    public init(params: { value: string }): void {
+                        this.gui.style.cssText = 'width: 400px; height: 100px; background: white;';
+                        this.gui.textContent = params.value;
+                    }
+                    public getGui(): HTMLElement {
+                        return this.gui;
+                    }
+                },
+            },
+        }),
+    });
+    await withApi((api) => api.showColumnFilter('date'));
+    const from = page.locator('.ag-filter-date-from input').first();
+    const to = page.locator('.ag-filter-date-to input').first();
+    const tooltip = page.getByRole('tooltip');
+    await from.fill('2026-06-10');
+    await to.fill('2000-11-11');
+    await from.focus();
+    await expect(tooltip).toContainText('Date must be before');
+    await expectNoOverlap(tooltip, from);
+    await expectNoOverlap(tooltip, to);
+
+    await to.click();
+    await expect(to).toBeFocused();
+    await expect(tooltip).toContainText('Date must be after');
+    await expectNoOverlap(tooltip, from);
+    await expectNoOverlap(tooltip, to);
 });
 
 test('date validation tooltip sits on the left of its input in RTL', async ({ page }) => {
