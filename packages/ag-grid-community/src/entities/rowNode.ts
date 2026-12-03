@@ -266,7 +266,7 @@ export class RowNode<TData = any>
     }
 
     /** @inheritDoc */
-    public sibling: RowNode;
+    public sibling: RowNode | undefined;
 
     /** The height, in pixels, of this row */
     public rowHeight: number | null | undefined;
@@ -625,11 +625,11 @@ export class RowNode<TData = any>
 
     public getDataValue<TValue = any>(
         colKey: ColKey<TData, TValue>,
-        from: 'value' | 'data-raw' | 'edit' | 'batch' | 'transformed'
+        from: 'value' | 'data-raw' | 'edit' | 'batch'
     ): TValue | null | undefined;
     public getDataValue<TValue = any>(
         colKey: ColKey<TData, TValue>,
-        from?: 'data'
+        from?: 'data' | 'transformed'
     ): TValue | IAggFuncResult<TValue> | null | undefined;
     public getDataValue<TValue = any>(
         colKey: ColKey<TData, TValue>,

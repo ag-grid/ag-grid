@@ -123,7 +123,7 @@ export class LazyStore extends BeanStub implements IServerSideStore {
     private destroyGrandTotalRow(): void {
         const grandTotalNode = this.getGrandTotalNode();
         if (grandTotalNode) {
-            this.parentRowNode.sibling = undefined as any;
+            this.parentRowNode.sibling = undefined;
             this.blockUtils.destroyRowNode(grandTotalNode);
         }
     }

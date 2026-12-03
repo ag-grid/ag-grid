@@ -39,6 +39,14 @@ To automate the upgrade, use the [`ag-update` AI skill](./skills), which reads t
 - Error ids for warnings retired in AG Grid 37 are no longer part of the `ErrorId` type. Remove them from any `suppress` list passed to `enableDevValidations()` or `ValidationModule.with()`.
 - `exportDataAsCsv`, `exportDataAsExcel`, `exportMultipleSheetsAsExcel` and `exportDataAsPdf` now return a `Promise<void>`, so an export can be awaited, and a failing export rejects the Promise instead of throwing. Lint rules such as `no-floating-promises` may flag existing calls. The new `exportStart` and `exportEnd` events report export progress.
 
+### TypeScript Type Corrections
+
+These types now match the values the grid already returns. Runtime behaviour is unchanged, but code written against the old types may need updating.
+
+- `IRowNode.sibling` is typed `IRowNode | undefined`, matching its value on rows with no group footer link. Check it before reading a property, for example `rowNode.sibling?.<property>`.
+- `Column.getPinned()` and `ColumnGroup.getPinned()` are typed `'left' | 'right' | null`, as they never returned a boolean or `undefined`. Comparisons such as `getPinned() === true` no longer compile: compare with `'left'`, or use `isPinnedLeft()`.
+- `Column.getSort()` is typed `'asc' | 'desc' | null`, as it never returned `undefined`. TypeScript does not flag `getSort() === undefined`, which is always `false`: replace it with `getSort() == null`.
+
 ### Filtering
 
 - `FilterChangedEventSourceType` now includes `'gridInitializing'`. Code that switches exhaustively over `FilterChangedEvent.source`, or maps every source value, must handle it.

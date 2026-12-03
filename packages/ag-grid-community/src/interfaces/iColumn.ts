@@ -46,8 +46,8 @@ interface IHeaderColumn<TValue, TEventType extends string> extends IEventEmitter
     /** Returns `true` while the column is being moved. */
     isMoving(): boolean;
 
-    /** Returns the pinned state of the column. */
-    getPinned(): ColumnPinnedType;
+    /** Returns the side the column is pinned to, or `null` when it is not pinned. */
+    getPinned(): ColumnPinnedSide;
 }
 
 interface IProvidedColumn {
@@ -67,7 +67,13 @@ interface IProvidedColumn {
     getId(): string;
 }
 
+/**
+ * A pinned value supplied to the grid, for example in `api.setColumnsPinned()`.
+ * `true` pins to `'left'`; `false`, `null` and `undefined` unpin. Read the pinned side with `getPinned()`, which returns `ColumnPinnedSide`.
+ */
 export type ColumnPinnedType = 'left' | 'right' | boolean | null | undefined;
+/** The side a column or column group is pinned to, or `null` when it is not pinned. */
+export type ColumnPinnedSide = 'left' | 'right' | null;
 export type ColumnEventName =
     | 'movingChanged'
     | 'leftChanged'
@@ -161,11 +167,11 @@ export interface Column<TValue = any>
     isMenuVisible(): boolean;
 
     /**
-     * If sorting is active, returns the sort direction e.g. `'asc'` or `'desc'`.
+     * If sorting is active, returns the sort direction e.g. `'asc'` or `'desc'`, otherwise `null`.
      *
      * -     **Prefer `getSortDef`**
      */
-    getSort(): SortDirection | undefined;
+    getSort(): SortDirection;
 
     /** If sorting is active, returns the sort definition. */
     getSortDef(): SortDef | null;
@@ -179,10 +185,10 @@ export interface Column<TValue = any>
     /** @deprecated v32 use col.getSort() === 'desc */
     isSortDescending(): boolean;
 
-    /** @deprecated v32 use col.getSort() === undefined */
+    /** @deprecated v32 use col.getSort() == null */
     isSortNone(): boolean;
 
-    /** @deprecated v32 use col.getSort() !== undefined */
+    /** @deprecated v32 use col.getSort() != null */
     isSorting(): boolean;
 
     /** Returns the sort index for this column. */

@@ -285,7 +285,7 @@ describe('Row rendering after an error while rows are drawn', () => {
         });
         const gridElement = TestGridsManager.getHTMLElement(api)!;
         const groupBX = api.getRowNode('row-group-g1-B-g2-X')!;
-        const footerBX = groupBX.sibling;
+        const footerBX = groupBX.sibling!;
         const stickyRow = (section: 'top' | 'bottom', id: string) =>
             gridElement.querySelector(`.ag-grid-sticky-${section}-rows-container .ag-row[row-id="${id}"]`);
         const removals = (id: string) => rows.removedRowIds.filter((removedId) => removedId === id);
@@ -340,7 +340,7 @@ describe('Row rendering after an error while rows are drawn', () => {
         const gridElement = TestGridsManager.getHTMLElement(api)!;
         const viewport = gridElement.querySelector<HTMLElement>('.ag-grid-viewport')!;
         const groupB = api.getRowNode('row-group-g1-B')!;
-        const footerBX = api.getRowNode('row-group-g1-B-g2-X')!.sibling;
+        const footerBX = api.getRowNode('row-group-g1-B-g2-X')!.sibling!;
         const stickyRow = (section: 'top' | 'bottom', id: string) =>
             gridElement.querySelector(`.ag-grid-sticky-${section}-rows-container .ag-row[row-id="${id}"]`);
         // a scroll is drawn in an animation frame, where its throw is caught to be asserted
