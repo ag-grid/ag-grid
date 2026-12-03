@@ -109,13 +109,15 @@ describe('ag-grid grouping display types and footers', () => {
     });
 
     test.each([
-        ['created in print layout', true],
-        ['switched to print layout', false],
-    ])('a group row %s shows its label once', async (_, startInPrint) => {
+        ['created in print layout', true, false],
+        ['switched to print layout', false, false],
+        ['created in RTL print layout', true, true],
+    ])('a group row %s shows its label once, in the centre', async (_, startInPrint, enableRtl) => {
         const api = gridsManager.createGrid('myGrid', {
+            enableRtl,
             columnDefs: [
                 { field: 'country', rowGroup: true, hide: true },
-                { field: 'athlete', pinned: 'left' },
+                { field: 'athlete', pinned: enableRtl ? 'right' : 'left' },
                 { field: 'sport' },
             ],
             rowData: [{ country: 'Ireland', athlete: 'John Smith', sport: 'Sailing' }],
@@ -127,10 +129,10 @@ describe('ag-grid grouping display types and footers', () => {
         }
         const labels = () =>
             Array.from(getGridElement(api)!.querySelectorAll('.ag-row[row-index="0"] .ag-group-value'))
-                .map((label) => label.textContent)
-                .filter(Boolean);
+                .filter((label) => label.textContent)
+                .map((label) => `${label.closest('[class*="-cells"]')?.classList[0]}:${label.textContent}`);
 
-        await waitFor(() => expect(labels()).toEqual(['Ireland']));
+        await waitFor(() => expect(labels()).toEqual(['ag-grid-scrolling-cells:Ireland']));
     });
 
     test('grouping with custom display type', async () => {

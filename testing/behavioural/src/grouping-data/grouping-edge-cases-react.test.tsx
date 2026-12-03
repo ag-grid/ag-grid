@@ -140,7 +140,7 @@ describe('React: group rows in print layout', () => {
         });
     });
 
-    test('a group row switched to print layout shows its label once', async () => {
+    test('a group row switched to print layout shows its label once, in the centre', async () => {
         let api!: GridApi<IRow>;
         const { container } = render(
             <div style={{ height: 400, width: 600 }}>
@@ -164,8 +164,8 @@ describe('React: group rows in print layout', () => {
         });
         const labels = () =>
             Array.from(container.querySelectorAll('.ag-row[row-index="0"] .ag-group-value'))
-                .map((label) => label.textContent)
-                .filter(Boolean);
-        await waitFor(() => expect(labels()).toEqual(['A']));
+                .filter((label) => label.textContent)
+                .map((label) => `${label.closest('[class*="-cells"]')?.classList[0]}:${label.textContent}`);
+        await waitFor(() => expect(labels()).toEqual(['ag-grid-scrolling-cells:A']));
     });
 });

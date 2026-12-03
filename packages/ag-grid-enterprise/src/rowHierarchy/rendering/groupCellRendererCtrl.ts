@@ -141,6 +141,7 @@ export class GroupCellRendererCtrl extends BeanStub implements IGroupCellRendere
      * Determines if this cell should be rendered, as when using embeddedFullWidthRows
      * or print layout only one group cell should be rendered.
      *
+     * in print layout only the center viewport has width, so all other cells are skipped
      * if [enableRTL] all but pinned right cells should be skipped if available
      * otherwise prioritise pinned left cell if available
      * otherwise center viewport.
@@ -148,16 +149,24 @@ export class GroupCellRendererCtrl extends BeanStub implements IGroupCellRendere
      * @returns whether the cell should be skipped due to embedded full width rows
      */
     private isEmbeddedRowMismatch(): boolean {
-        const { gos } = this;
-        if (!this.params.fullWidth || !(gos.get('embedFullWidthRows') || _isDomLayout(gos, 'print'))) {
+        const { gos, params } = this;
+        if (!params.fullWidth) {
+            return false;
+        }
+
+        const pinnedLeftCell = params.pinned === 'left';
+        const pinnedRightCell = params.pinned === 'right';
+        const bodyCell = !pinnedLeftCell && !pinnedRightCell;
+
+        if (_isDomLayout(gos, 'print')) {
+            return !bodyCell;
+        }
+
+        if (!gos.get('embedFullWidthRows')) {
             return false;
         }
 
         const { visibleCols } = this.beans;
-
-        const pinnedLeftCell = this.params.pinned === 'left';
-        const pinnedRightCell = this.params.pinned === 'right';
-        const bodyCell = !pinnedLeftCell && !pinnedRightCell;
 
         if (gos.get('enableRtl')) {
             if (visibleCols.rightCols.length > 0) {
