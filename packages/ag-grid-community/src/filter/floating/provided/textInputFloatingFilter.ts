@@ -43,7 +43,9 @@ export abstract class TextInputFloatingFilter<
 
     public postConstruct(): void {
         this.setTemplate(TextInputFloatingFilterElement);
-        _addReadOnlyFilterInputListeners(this, this.eFloatingFilterInputContainer, () => this.params.showParentFilter());
+        _addReadOnlyFilterInputListeners(this, this.eFloatingFilterInputContainer, () =>
+            this.params.showParentFilter()
+        );
     }
     protected override defaultDebounceMs: number = 500;
 
