@@ -1,5 +1,6 @@
 import { createAlternativePageSchema } from '@ag-website-shared/components/decision-pages/alternativePageSchema';
 import { createComparisonPageSchema } from '@ag-website-shared/components/decision-pages/comparisonPageSchema';
+import { createMigrationPageSchema } from '@ag-website-shared/components/decision-pages/migrationPageSchema';
 import { createProductAlternativePageSchema } from '@ag-website-shared/components/decision-pages/productAlternativePageSchema';
 import { createSolutionPageSchema } from '@ag-website-shared/components/decision-pages/solutionPageSchema';
 import type { IconName } from '@ag-website-shared/components/icon/Icon';
@@ -640,6 +641,15 @@ const solutionPages = defineCollection({
     schema: createSolutionPageSchema({ reviewerKeys: TECHNICAL_REVIEWER_KEYS }),
 });
 
+/**
+ * Migration pages at /migrate/{competitor}-to-ag-grid/, one per data grid teams move from. Each
+ * competitor API claim in the mapping carries its source, as the comparison pages' claims do.
+ */
+const migrationPages = defineCollection({
+    loader: glob({ base: './src/content/migrate', pattern: '*.json' }),
+    schema: createMigrationPageSchema({ reviewerKeys: TECHNICAL_REVIEWER_KEYS }),
+});
+
 export const collections = {
     docs,
     homepage,
@@ -665,4 +675,5 @@ export const collections = {
     alternativePages,
     productAlternativePages,
     solutionPages,
+    migrationPages,
 };

@@ -1,10 +1,15 @@
+import type { Framework } from '@ag-grid-types';
 import {
     type DecisionHubCard,
     type DecisionHubContent,
     sortHubCards,
 } from '@ag-website-shared/components/decision-pages/decisionHub';
 import { findStaleClaims } from '@ag-website-shared/components/decision-pages/decisionPageSchema';
-import { alternativePageName, toIsoDate } from '@ag-website-shared/components/decision-pages/decisionPageText';
+import {
+    alternativePageName,
+    migrationPageName,
+    toIsoDate,
+} from '@ag-website-shared/components/decision-pages/decisionPageText';
 import { resolveAlternativePage } from '@ag-website-shared/components/decision-pages/resolveAlternativePage';
 import type {
     AlternativePageSource,
@@ -12,6 +17,7 @@ import type {
     ComparisonPageContent,
     DecisionHubLink,
     DecisionPageSite,
+    MigrationPageContent,
     ProductAlternativePageContent,
     RelatedPageGroup,
     RelatedPageLink,
@@ -22,8 +28,8 @@ import agGridLogoMark from '@ag-website-shared/images/inline-svgs/ag-grid-logoma
 import { urlWithPrefix } from '@utils/urlWithPrefix';
 
 /**
- * AG Grid's binding of the shared decision page templates (comparison, alternative and solution
- * pages; the migration cluster joins when it is built). Kept free of
+ * AG Grid's binding of the shared decision page templates (comparison, alternative, solution and
+ * migration pages). Kept free of
  * `astro:content`, so the page and its `.md` twin take the same values and stay unit-testable.
  */
 
@@ -31,6 +37,16 @@ import { urlWithPrefix } from '@utils/urlWithPrefix';
 const DECISION_PAGE_FRAMEWORK = 'react';
 
 const EDITIONS_URL = './community-vs-enterprise/';
+
+/**
+ * The decision site with its docs links, getting-started link and Markdoc bound to `framework`: a
+ * migration page is written for the framework the competitor is used with.
+ */
+export const gridDecisionSiteFor = (framework: Framework): DecisionPageSite => ({
+    ...GRID_DECISION_SITE,
+    framework,
+    resolveUrl: (url) => urlWithPrefix({ url, framework }),
+});
 
 export const GRID_DECISION_SITE: DecisionPageSite = {
     productName: 'AG Grid',
@@ -55,9 +71,13 @@ export const GRID_DECISION_SITE: DecisionPageSite = {
 export const COMPARE_HUB_LINK: DecisionHubLink = { name: 'Compare', url: '/compare/' };
 export const ALTERNATIVES_HUB_LINK: DecisionHubLink = { name: 'Alternatives', url: '/alternatives/' };
 export const SOLUTIONS_HUB_LINK: DecisionHubLink = { name: 'Solutions', url: '/solutions/' };
+export const MIGRATE_HUB_LINK: DecisionHubLink = { name: 'Migrate', url: '/migrate/' };
 
 /** The related-pages group listing the solution pages. */
 const SOLUTIONS_RELATED_GROUP_NAME = 'Use cases';
+
+/** The related-pages group listing the migration pages. */
+const MIGRATION_RELATED_GROUP_NAME = 'Migration guides';
 
 export const COMPARE_HUB: DecisionHubContent = {
     title: 'Compare AG Grid with Other Data Grids',
@@ -89,6 +109,16 @@ export const SOLUTIONS_HUB: DecisionHubContent = {
     listHeading: 'Use cases',
 };
 
+export const MIGRATE_HUB: DecisionHubContent = {
+    title: 'Migrate to AG Grid: Step-by-Step Guides',
+    description:
+        'Step-by-step guides for moving to AG Grid from MUI X, KendoReact, Handsontable, DevExtreme, Angular Material, PrimeNG, DataTables, jqGrid and SlickGrid, with API mappings and before-and-after code.',
+    heading: 'Migrate to AG Grid',
+    subHeading:
+        'Step-by-step guides for moving from another data grid or table library to AG Grid, each with an API mapping and before-and-after code.',
+    listHeading: MIGRATION_RELATED_GROUP_NAME,
+};
+
 const { urls } = GRID_DECISION_SITE;
 
 /** AG Grid's own alternative page, served by its own route rather than the competitor alternatives route. */
@@ -97,6 +127,7 @@ export const PRODUCT_ALTERNATIVE_SLUG = 'ag-grid-alternative';
 export const comparePageUrl = (slug: string): string => `${COMPARE_HUB_LINK.url}${slug}/`;
 export const alternativePageUrl = (slug: string): string => `${ALTERNATIVES_HUB_LINK.url}${slug}/`;
 export const solutionPageUrl = (slug: string): string => `${SOLUTIONS_HUB_LINK.url}${slug}/`;
+export const migrationPageUrl = (slug: string): string => `${MIGRATE_HUB_LINK.url}${slug}/`;
 
 export const compareHubCard = (slug: string, content: ComparisonPageContent): DecisionHubCard => ({
     title: content.hero.heading,
@@ -128,6 +159,7 @@ export interface DecisionPageClusters {
     /** AG Grid's own alternative page, listed with the other alternatives. */
     productAlternatives: Array<DecisionPageEntry<ProductAlternativePageContent>>;
     solutions: Array<DecisionPageEntry<SolutionPageContent>>;
+    migrations: Array<DecisionPageEntry<MigrationPageContent>>;
 }
 
 /** The decision page content collections, as `getDecisionPageCollections` loads them. */
@@ -136,6 +168,7 @@ export interface DecisionPageCollections {
     alternativePages: Array<{ id: string; data: AlternativePageSource }>;
     productAlternativePages: Array<{ id: string; data: ProductAlternativePageContent }>;
     solutionPages: Array<{ id: string; data: SolutionPageContent }>;
+    migrationPages: Array<{ id: string; data: MigrationPageContent }>;
 }
 
 const comparisonLink = ({ slug, content }: DecisionPageEntry<ComparisonPageContent>): RelatedPageLink => ({
@@ -157,6 +190,23 @@ const solutionLink = ({ slug, content }: DecisionPageEntry<SolutionPageContent>)
     title: content.topic.name,
     url: solutionPageUrl(slug),
 });
+
+const migrationLink = ({ slug, content }: DecisionPageEntry<MigrationPageContent>): RelatedPageLink => ({
+    title: migrationPageName(content.competitor, GRID_DECISION_SITE.productName),
+    url: migrationPageUrl(slug),
+});
+
+/** The /migrate/ hub's cards, by title. */
+export const migrateHubCards = ({
+    migrationPages,
+}: Pick<DecisionPageCollections, 'migrationPages'>): DecisionHubCard[] =>
+    sortHubCards(
+        migrationPages.map(({ id, data }) => ({
+            title: migrationPageName(data.competitor, GRID_DECISION_SITE.productName),
+            description: data.meta.description,
+            url: migrationPageUrl(id),
+        }))
+    );
 
 /** The /solutions/ hub's cards, by title. */
 export const solutionsHubCards = ({
@@ -191,9 +241,8 @@ const PRODUCT_LINKS: RelatedPageGroup = {
 };
 
 /**
- * The related-page links shown at the end of a decision page: every comparison, alternative and
- * solution page except the current one, then where to go next on the site. The migration group
- * joins here when that cluster is built.
+ * The related-page links shown at the end of a decision page: every comparison, alternative,
+ * solution and migration page except the current one, then where to go next on the site.
  */
 export function decisionRelatedPages({
     current,
@@ -213,6 +262,7 @@ export function decisionRelatedPages({
             ]),
         },
         { name: SOLUTIONS_RELATED_GROUP_NAME, links: sortHubCards(clusters.solutions.map(solutionLink)) },
+        { name: MIGRATION_RELATED_GROUP_NAME, links: sortHubCards(clusters.migrations.map(migrationLink)) },
     ]
         .map((group) => ({ ...group, links: group.links.filter(({ url }) => url !== current) }))
         .filter((group) => group.links.length > 0);
@@ -228,6 +278,7 @@ const toClusters = (collections: DecisionPageCollections): DecisionPageClusters 
     alternatives: toEntries(collections.alternativePages),
     productAlternatives: toEntries(collections.productAlternativePages),
     solutions: toEntries(collections.solutionPages),
+    migrations: toEntries(collections.migrationPages),
 });
 
 /**
@@ -276,6 +327,29 @@ export function solutionPagePaths(collections: DecisionPageCollections) {
         params: { solutionPage: slug },
         props: { content, related: decisionRelatedPages({ current: solutionPageUrl(slug), clusters }) },
     }));
+}
+
+/**
+ * `getStaticPaths` for a migration page and its `.md` twin. Each page links to the comparison and
+ * alternative pages for the same competitor, where they exist.
+ */
+export function migrationPagePaths(collections: DecisionPageCollections) {
+    const clusters = toClusters(collections);
+    return clusters.migrations.map(({ slug, content }) => {
+        const isCompetitor = (page: { content: { competitor: { slug: string } } }) =>
+            page.content.competitor.slug === content.competitor.slug;
+        return {
+            params: { migrationPage: slug },
+            props: {
+                content,
+                seeAlso: [
+                    ...clusters.comparisons.filter(isCompetitor).map(comparisonLink),
+                    ...clusters.alternatives.filter(isCompetitor).map(alternativeLink),
+                ],
+                related: decisionRelatedPages({ current: migrationPageUrl(slug), clusters }),
+            },
+        };
+    });
 }
 
 /** The props for AG Grid's own alternative page and its `.md` twin, which share one content entry. */

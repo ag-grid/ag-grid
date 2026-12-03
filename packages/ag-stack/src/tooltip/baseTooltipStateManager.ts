@@ -28,6 +28,7 @@ interface TooltipOwner {
     hideTooltip(forceHide?: boolean): void;
     isTooltipFocused(): boolean;
     hasFocusedSourceWithin(element: HTMLElement): boolean;
+    hasHoveredSourceWithin(element: HTMLElement): boolean;
     isTooltipTriggeredByFocus(): boolean;
     isTooltipHoveredOrLeaving(): boolean;
     isPointerInGap(event: MouseEvent | Touch): boolean;
@@ -420,15 +421,16 @@ export abstract class BaseTooltipStateManager<
         window.clearTimeout(this.hoverGraceTimeout);
         this.hoverGraceTimeout = undefined;
         const owner = this.sharedState.owner;
+        const source = this.tooltipCtrl.getGui();
         // Empty nested hints must not displace their parent's tooltip; unrelated sources may still be mounting.
         if (
             owner &&
             owner !== this &&
             ((mouseEvent && owner.isPointerInGap(mouseEvent)) ||
                 owner.isTooltipFocused() ||
-                owner.hasFocusedSourceWithin(this.tooltipCtrl.getGui()) ||
-                ((this.tooltipCtrl.control || owner.containsSource(this.tooltipCtrl.getGui())) &&
-                    !this.canShowTooltip()))
+                owner.hasFocusedSourceWithin(source) ||
+                owner.hasHoveredSourceWithin(source) ||
+                ((this.tooltipCtrl.control || owner.containsSource(source)) && !this.canShowTooltip()))
         ) {
             return;
         }
@@ -717,6 +719,12 @@ export abstract class BaseTooltipStateManager<
     public hasFocusedSourceWithin(element: HTMLElement): boolean {
         const source = this.getFocusElement();
         return this.sourceFocused && source !== element && element.contains(source) && this.canShowTooltip();
+    }
+
+    /** A deferred attempt by a containing source must not displace a nested source the pointer has moved onto. */
+    public hasHoveredSourceWithin(element: HTMLElement): boolean {
+        const source = this.tooltipCtrl.getGui();
+        return this.sourceHovered && source !== element && element.contains(source) && this.canShowTooltip();
     }
 
     public isTooltipHoveredOrLeaving(): boolean {
