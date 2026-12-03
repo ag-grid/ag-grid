@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 import type { Locator } from '@playwright/test';
 
+import type { GridOptions } from 'ag-grid-community';
+
 import { mountGrid } from '../src/mountGrid';
 
 async function overlaps(a: Locator, b: Locator): Promise<boolean> {
@@ -15,7 +17,7 @@ async function overlaps(a: Locator, b: Locator): Promise<boolean> {
 }
 
 // `options` is serialised into the page, so each filter gets its own literal function rather than a closure.
-const FILTERS: [string, () => AgGrid.GridOptions][] = [
+const FILTERS: [string, () => GridOptions][] = [
     [
         'agNumberColumnFilter',
         () => ({
