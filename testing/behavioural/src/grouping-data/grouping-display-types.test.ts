@@ -108,6 +108,31 @@ describe('ag-grid grouping display types and footers', () => {
         }
     });
 
+    test.each([
+        ['created in print layout', true],
+        ['switched to print layout', false],
+    ])('a group row %s shows its label once', async (_, startInPrint) => {
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: [
+                { field: 'country', rowGroup: true, hide: true },
+                { field: 'athlete', pinned: 'left' },
+                { field: 'sport' },
+            ],
+            rowData: [{ country: 'Ireland', athlete: 'John Smith', sport: 'Sailing' }],
+            groupDisplayType: 'groupRows',
+            domLayout: startInPrint ? 'print' : undefined,
+        });
+        if (!startInPrint) {
+            api.setGridOption('domLayout', 'print');
+        }
+        const labels = () =>
+            Array.from(getGridElement(api)!.querySelectorAll('.ag-row[row-index="0"] .ag-group-value'))
+                .map((label) => label.textContent)
+                .filter(Boolean);
+
+        await waitFor(() => expect(labels()).toEqual(['Ireland']));
+    });
+
     test('grouping with custom display type', async () => {
         const rowData = cachedJSONObjects.array([
             { id: '1', country: 'Ireland', athlete: 'John Smith', sport: 'Sailing', gold: 1 },

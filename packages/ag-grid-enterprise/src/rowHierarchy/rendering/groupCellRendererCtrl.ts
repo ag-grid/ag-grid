@@ -18,6 +18,7 @@ import {
     _getCheckboxLocation,
     _getCheckboxes,
     _getInnerCellRendererDetails,
+    _isDomLayout,
     _isRowSelection,
     _isStopPropagationForAgGrid,
     _stopPropagationForAgGrid,
@@ -138,7 +139,7 @@ export class GroupCellRendererCtrl extends BeanStub implements IGroupCellRendere
 
     /**
      * Determines if this cell should be rendered, as when using embeddedFullWidthRows
-     * only one group cell should be rendered.
+     * or print layout only one group cell should be rendered.
      *
      * if [enableRTL] all but pinned right cells should be skipped if available
      * otherwise prioritise pinned left cell if available
@@ -147,7 +148,8 @@ export class GroupCellRendererCtrl extends BeanStub implements IGroupCellRendere
      * @returns whether the cell should be skipped due to embedded full width rows
      */
     private isEmbeddedRowMismatch(): boolean {
-        if (!this.params.fullWidth || !this.gos.get('embedFullWidthRows')) {
+        const { gos } = this;
+        if (!this.params.fullWidth || !(gos.get('embedFullWidthRows') || _isDomLayout(gos, 'print'))) {
             return false;
         }
 
@@ -157,7 +159,7 @@ export class GroupCellRendererCtrl extends BeanStub implements IGroupCellRendere
         const pinnedRightCell = this.params.pinned === 'right';
         const bodyCell = !pinnedLeftCell && !pinnedRightCell;
 
-        if (this.gos.get('enableRtl')) {
+        if (gos.get('enableRtl')) {
             if (visibleCols.rightCols.length > 0) {
                 return !pinnedRightCell;
             }
