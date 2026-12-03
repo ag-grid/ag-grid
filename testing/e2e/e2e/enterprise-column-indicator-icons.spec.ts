@@ -49,11 +49,12 @@ function readLayout(page: Page): Promise<Record<'header' | 'list' | 'chip', Host
             const name = host.querySelector<HTMLElement>(nameSelector)!;
             const nameText = document.createRange();
             nameText.selectNodeContents(name);
+            const nameTruncated = name.scrollWidth > name.clientWidth;
             return {
                 container: box(host),
-                // the rendered text, as the element itself can be wider
-                name: box(nameText),
-                nameTruncated: name.scrollWidth > name.clientWidth,
+                // the rendered text, as the element itself can be wider; a truncated text's range can overrun the element
+                name: box(nameTruncated ? name : nameText),
+                nameTruncated,
                 fx: box(host.querySelector('.ag-calculated-column-icon')!),
                 sva: box(host.querySelector('.ag-show-values-as-icon')!),
             };
