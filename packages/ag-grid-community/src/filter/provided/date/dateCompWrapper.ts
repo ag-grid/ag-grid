@@ -120,11 +120,15 @@ export class DateCompWrapper {
         const eInput = this.dateComp?.getGui().querySelector<HTMLInputElement>(CLASS_INPUT_FIELD);
 
         if (eInput && 'setCustomValidity' in eInput) {
-            this.validation ??= new FilterValidationTooltip(
-                this.beans,
-                eInput,
-                () => this.eParent.parentElement ?? undefined
-            );
+            // A custom date component can replace its input, so the helper follows the one it renders now.
+            if (this.validation?.eInput !== eInput) {
+                this.validation?.hide();
+                this.validation = new FilterValidationTooltip(
+                    this.beans,
+                    eInput,
+                    () => this.eParent.parentElement ?? undefined
+                );
+            }
             this.validation.setMessage(message);
         }
     }

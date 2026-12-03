@@ -12,7 +12,7 @@ export class FilterValidationTooltip {
 
     constructor(
         private readonly beans: BeanCollection,
-        private readonly eInput: HTMLInputElement,
+        public readonly eInput: HTMLInputElement,
         /** The inputs of the condition, which the tooltip avoids covering when there is no room beside the input. */
         private readonly getGroupElement: () => HTMLElement | undefined
     ) {}

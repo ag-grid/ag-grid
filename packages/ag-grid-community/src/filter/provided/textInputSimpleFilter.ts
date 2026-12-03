@@ -71,18 +71,22 @@ export abstract class TextInputSimpleFilter<
     }
 
     protected setInputValidity(element: E, message: string): void {
-        let validation = this.validationTooltips.get(element);
-        if (!validation) {
-            const newValidation = new FilterValidationTooltip(
-                this.beans,
-                element.getInputElement(),
-                () => element.getGui().parentElement ?? undefined
-            );
-            element.addDestroyFunc(() => newValidation.hide());
-            this.validationTooltips.set(element, newValidation);
-            validation = newValidation;
+        this.getValidation(element).setMessage(message);
+    }
+
+    private getValidation(element: E): FilterValidationTooltip {
+        const existing = this.validationTooltips.get(element);
+        if (existing) {
+            return existing;
         }
-        validation.setMessage(message);
+        const validation = new FilterValidationTooltip(
+            this.beans,
+            element.getInputElement(),
+            () => element.getGui().parentElement ?? undefined
+        );
+        element.addDestroyFunc(() => validation.hide());
+        this.validationTooltips.set(element, validation);
+        return validation;
     }
 
     private hideValidationTooltip(element: E): void {
