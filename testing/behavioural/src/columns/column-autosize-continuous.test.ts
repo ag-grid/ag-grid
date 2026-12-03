@@ -14,6 +14,7 @@
  */
 import { waitFor } from '@testing-library/dom';
 import { DragEventDispatcher, TestGridsManager, asyncSetTimeout, mockGridLayout } from 'ag-test-utils';
+import { test } from 'vitest';
 
 import type { AgEvent, AutoSizeColumnsTriggerParams, ColDef, GridApi, GridOptions } from 'ag-grid-community';
 import {
@@ -21,8 +22,9 @@ import {
     ClientSideRowModelModule,
     ColumnAutoSizeModule,
     PaginationModule,
+    QuickFilterModule,
 } from 'ag-grid-community';
-import { RowGroupingModule } from 'ag-grid-enterprise';
+import { RowGroupingModule, ServerSideRowModelApiModule, ServerSideRowModelModule } from 'ag-grid-enterprise';
 
 /** The width every eligible column lands on once measured: `minWidth` beats the 20px happy-dom measurement. */
 const MEASURED_WIDTH = 120;
@@ -62,8 +64,61 @@ describe('Continuous Column Autosize', () => {
         expect(thrown).toBe(1);
     });
 
+    test('a grid destroyed while a continuous re-size is running raises no columnResized and throws nothing', async () => {
+        vi.useFakeTimers();
+        const unhandled: unknown[] = [];
+        const onUnhandled = (reason: unknown) => unhandled.push(reason);
+        process.on('unhandledRejection', onUnhandled);
+        onTestFinished(() => void process.off('unhandledRejection', onUnhandled));
+
+        let destroyOnNextResize = false;
+        let asked = 0;
+        const api = createGrid({
+            autoSizeStrategy: {
+                type: 'fitCellContents',
+                continuous: true,
+                skipHeader: true,
+                shouldAutoSizeColumns: () => {
+                    ++asked;
+                    if (destroyOnNextResize) {
+                        queueMicrotask(() => api.destroy());
+                    }
+                    return true;
+                },
+            },
+        });
+        await settleOnFakeClock();
+        api.resetColumnState();
+        const resized: string[] = [];
+        api.addEventListener('columnResized', (event) => resized.push(event.source));
+        // a live grid reports the re-size, so the listener can see the event it must not see after destroy
+        api.setGridOption('rowData', LONGER_DATA);
+        await settleOnFakeClock();
+        expect(resized).toEqual(['autosizeColumns']);
+        resized.length = 0;
+        const askedBefore = asked;
+
+        destroyOnNextResize = true;
+        api.setGridOption('rowData', [{ pinned: 'another value', eligible: 'another value' }]);
+        await settleOnFakeClock();
+
+        expect({ asked: asked - askedBefore, destroyed: api.isDestroyed(), resized, unhandled }).toEqual({
+            asked: 1,
+            destroyed: true,
+            resized: [],
+            unhandled: [],
+        });
+    });
+
     const gridsManager = new TestGridsManager({
-        modules: [ClientSideRowModelModule, ColumnAutoSizeModule, AlignedGridsModule, PaginationModule],
+        modules: [
+            ClientSideRowModelModule,
+            ColumnAutoSizeModule,
+            AlignedGridsModule,
+            PaginationModule,
+            ServerSideRowModelModule,
+            ServerSideRowModelApiModule,
+        ],
     });
 
     afterEach(() => {
@@ -160,6 +215,39 @@ describe('Continuous Column Autosize', () => {
     };
 
     const LONGER_DATA = [{ pinned: 'a much longer value', eligible: 'b much longer value' }];
+
+    test.each(['fitCellContents', 'fitGridWidth'] as const)(
+        'a server-side transaction updating several rows asks %s for a re-size once, for changed data',
+        async (type) => {
+            vi.useFakeTimers();
+            const reasons: string[] = [];
+            const rows = ['1', '2', '3'].map((id) => ({ id, pinned: 'a', eligible: 'b' }));
+            const shouldAutoSizeColumns = (params: AutoSizeColumnsTriggerParams) => {
+                reasons.push(params.reason);
+                return true;
+            };
+            const api = createGrid({
+                rowData: undefined,
+                rowModelType: 'serverSide',
+                getRowId: (params) => params.data.id,
+                serverSideDatasource: { getRows: (params) => params.success({ rowData: rows, rowCount: rows.length }) },
+                autoSizeStrategy:
+                    type === 'fitCellContents'
+                        ? { type, continuous: true, skipHeader: true, shouldAutoSizeColumns }
+                        : { type, continuous: true, shouldAutoSizeColumns },
+            });
+            await settleOnFakeClock();
+            expect(api.getDisplayedRowCount()).toBe(3);
+            reasons.length = 0;
+
+            api.applyServerSideTransaction({
+                update: rows.map((row) => ({ ...row, eligible: 'b much longer value' })),
+            });
+            await settleOnFakeClock();
+
+            expect(reasons).toEqual(['dataChanged']);
+        }
+    );
 
     describe('ownership', () => {
         test('`initialWidth` is not owned, so a data change re-sizes the column', async () => {
@@ -415,6 +503,41 @@ describe('Continuous Column Autosize', () => {
 
             await expectWidth(api, 'eligible', MEASURED_WIDTH);
         });
+
+        test.each(['a transaction', 'row data by id'] as const)(
+            'an update through %s re-runs a width-distribution strategy, which its model refresh does not report',
+            async (via) => {
+                vi.useFakeTimers();
+                const reasons: string[] = [];
+                const api = createGrid({
+                    columnDefs: [
+                        { colId: 'a', field: 'a' },
+                        { colId: 'b', field: 'b' },
+                    ],
+                    rowData: [{ id: '1', a: 'x', b: 'y' }],
+                    getRowId: (params) => params.data.id,
+                    autoSizeStrategy: {
+                        type: 'fitGridWidth',
+                        continuous: true,
+                        shouldAutoSizeColumns: ({ reason }) => {
+                            reasons.push(reason);
+                            return true;
+                        },
+                    },
+                });
+                await settleOnFakeClock();
+                reasons.length = 0;
+
+                if (via === 'a transaction') {
+                    api.applyTransaction({ update: [{ id: '1', a: 'xx', b: 'yy' }] });
+                } else {
+                    api.setGridOption('rowData', [{ id: '1', a: 'xx', b: 'yy' }]);
+                }
+                await flushScheduledResize();
+
+                expect(reasons).toEqual(['dataChanged']);
+            }
+        );
 
         test('sorting is a data change for the content strategy, which re-measures what is rendered', async () => {
             const { api, reasons } = createGridRecordingReasons();
@@ -874,6 +997,43 @@ describe('Continuous Column Autosize', () => {
                 beforeRows: ['columnsChanged'],
                 firstRows: ['dataChanged', 'gridSizeChanged'],
                 nextRows: ['dataChanged'],
+            });
+        });
+
+        test.skip('a fitCellContents grid whose rows are all filtered out from the start is still asked on a column change', async () => {
+            vi.useFakeTimers();
+            const reasons: string[] = [];
+            const api = gridsManager.createGrid(
+                'myGrid',
+                {
+                    columnDefs: [
+                        { colId: 'a', field: 'pinned' },
+                        { colId: 'b', field: 'eligible' },
+                    ],
+                    rowData: [{ pinned: 'a', eligible: 'b' }],
+                    quickFilterText: 'matches no row',
+                    autoSizeStrategy: {
+                        type: 'fitCellContents',
+                        continuous: true,
+                        shouldAutoSizeColumns: (params) => {
+                            reasons.push(params.reason);
+                            return true;
+                        },
+                    },
+                },
+                { modules: [QuickFilterModule] }
+            );
+            await settleOnFakeClock();
+            const displayedRowsBefore = api.getDisplayedRowCount();
+            reasons.length = 0;
+
+            api.setColumnsVisible(['a'], false);
+            await settleOnFakeClock();
+
+            // hiding a column re-runs the quick filter, so the rows' refresh is the reason reported
+            expect({ displayedRowsBefore, afterColumnChange: reasons }).toEqual({
+                displayedRowsBefore: 0,
+                afterColumnChange: ['dataChanged'],
             });
         });
 

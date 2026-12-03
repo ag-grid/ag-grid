@@ -1,6 +1,7 @@
 import { waitFor } from '@testing-library/dom';
 import { userEvent } from '@testing-library/user-event';
 import { ALL_SEVERITIES, LEGACY_FILTER_WARNING_IDS, TestGridsManager, asyncSetTimeout, runToIdle } from 'ag-test-utils';
+import { test } from 'vitest';
 
 import type {
     AgEventType,
@@ -9,6 +10,7 @@ import type {
     ColumnGroup,
     ColumnStateUpdatedEvent,
     GridApi,
+    GridOptions,
     ICellRendererComp,
     ICellRendererParams,
     IFilterComp,
@@ -406,6 +408,34 @@ describe('column layout events', () => {
         expect(heard).toEqual(['displayedColumnsChanged']);
     });
 
+    test.skip('a sort or an equal columnDefs update leaves the rendered columns alone and reports no virtual columns change', async () => {
+        const columnDefs = (): ColDef[] => Array.from({ length: 30 }, (_, i) => ({ colId: `c${i}`, width: 100 }));
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: columnDefs(),
+            rowData: [{}],
+            suppressColumnVirtualisation: false,
+        });
+        await asyncSetTimeout(0);
+        const heard: string[] = [];
+        api.addEventListener('virtualColumnsChanged', () => heard.push('virtualColumnsChanged'));
+        api.addEventListener('displayedColumnsChanged', () => heard.push('displayedColumnsChanged'));
+
+        api.applyColumnState({ state: [{ colId: 'c0', sort: 'asc' }] });
+        await asyncSetTimeout(0);
+        api.setGridOption('columnDefs', columnDefs());
+        await asyncSetTimeout(0);
+        expect(heard).toEqual(['displayedColumnsChanged', 'displayedColumnsChanged']);
+
+        api.setColumnsVisible(['c0'], false);
+        await asyncSetTimeout(0);
+        expect(heard).toEqual([
+            'displayedColumnsChanged',
+            'displayedColumnsChanged',
+            'virtualColumnsChanged',
+            'displayedColumnsChanged',
+        ]);
+    });
+
     test('a horizontal scroll bringing new columns into view reports its virtual columns change as after a scroll', async () => {
         const api = gridsManager.createGrid(
             'myGrid',
@@ -424,44 +454,6 @@ describe('column layout events', () => {
         await asyncSetTimeout(0);
 
         expect(told).toEqual([true]);
-    });
-
-    test('a grid created without columns reports no virtual columns change until columns arrive', async () => {
-        let told = 0;
-        const api = gridsManager.createGrid('myGrid', {
-            columnDefs: [],
-            rowData: [{}],
-            onVirtualColumnsChanged: () => ++told,
-        });
-        await asyncSetTimeout(0);
-        const atCreation = told;
-
-        api.setGridOption('columnDefs', [{ colId: 'a' }]);
-        await asyncSetTimeout(0);
-
-        expect({ atCreation, told }).toEqual({ atCreation: 0, told: 1 });
-    });
-
-    test("a column's own listener told it was pinned finds its header in the left pinned section at left 0", async () => {
-        const api = gridsManager.createGrid('myGrid', {
-            columnDefs: [{ colId: 'a' }, { colId: 'b' }, { colId: 'c' }],
-            defaultColDef: { width: 100 },
-            rowData: [{}],
-        });
-        const root = getGridElement(api)!;
-        const header = () => root.querySelector<HTMLElement>('.ag-header-cell[col-id="b"]');
-        await waitFor(() => expect(header()).not.toBeNull());
-        const seen: { inPinnedSection: boolean | undefined; left: string | undefined }[] = [];
-        api.getColumn('b')!.addEventListener('columnStateUpdated', () =>
-            seen.push({
-                inPinnedSection: header()?.closest('.ag-header .ag-grid-pinned-left-cells') != null,
-                left: header()?.style.left,
-            })
-        );
-
-        api.setColumnsPinned(['b'], 'left');
-
-        expect(seen).toEqual([{ inPinnedSection: true, left: '0px' }]);
     });
 
     test('a refresh raises the grid events reporting it in a fixed order', async () => {
@@ -500,6 +492,174 @@ describe('column layout events', () => {
             ],
             onMove: ['virtualColumnsChanged', 'displayedColumnsChanged', 'columnMoved'],
         });
+    });
+
+    test.skip('a pin, hide or pinned resize raises its column events before the virtual and displayed columns change, and a print layout raises none of them', async () => {
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: [
+                { field: 'a', pinned: 'left' },
+                { field: 'b' },
+                { field: 'c' },
+                { field: 'd', pinned: 'right' },
+                { field: 'e', pinned: 'right' },
+            ],
+            defaultColDef: { width: 100 },
+            rowData: [{ a: 1, b: 2, c: 3, d: 4, e: 5 }],
+        });
+        await asyncSetTimeout(0);
+        const heard: string[] = [];
+        const types = [
+            'displayedColumnsChanged',
+            'columnPinned',
+            'columnResized',
+            'columnVisible',
+            'virtualColumnsChanged',
+        ] as const;
+        const anyEvents: AnyEventApi = api;
+        for (const type of types) {
+            anyEvents.addEventListener(type, () => heard.push(type));
+        }
+        const step = async (run: () => void) => {
+            run();
+            await asyncSetTimeout(0);
+            return heard.splice(0);
+        };
+
+        const onPin = await step(() => api.setColumnsPinned(['b'], 'left'));
+        const onUnpin = await step(() => api.setColumnsPinned(['b'], null));
+        const onHideRightPinned = await step(() => api.setColumnsVisible(['d'], false));
+        const onResizeLeftPinned = await step(() => api.setColumnWidths([{ key: 'a', newWidth: 150 }]));
+        const onPinAndWidth = await step(() =>
+            api.applyColumnState({ state: [{ colId: 'b', pinned: 'left', width: 120 }] })
+        );
+        const onPrint = await step(() => api.setGridOption('domLayout', 'print'));
+        const onNormal = await step(() => api.setGridOption('domLayout', 'normal'));
+
+        const layoutAfter = (cause: string[]) => [...cause, 'virtualColumnsChanged', 'displayedColumnsChanged'];
+        expect({
+            onPin,
+            onUnpin,
+            onHideRightPinned,
+            onResizeLeftPinned,
+            onPinAndWidth,
+            onPrint,
+            onNormal,
+        }).toEqual({
+            onPin: layoutAfter(['columnPinned']),
+            onUnpin: layoutAfter(['columnPinned']),
+            onHideRightPinned: layoutAfter(['columnVisible']),
+            onResizeLeftPinned: ['columnResized'],
+            onPinAndWidth: layoutAfter(['columnResized', 'columnPinned']),
+            onPrint: [],
+            onNormal: [],
+        });
+    });
+
+    test.skip('a columnDefs update raises the displayed and virtual columns changes, with columnEverythingChanged, after the events loading the new columns', async () => {
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: [{ colId: 'a' }, { colId: 'b' }],
+            rowData: [{}],
+        });
+        await asyncSetTimeout(0);
+        const heard: string[] = [];
+        const warned = captureWarnings();
+        for (const type of [
+            'columnEverythingChanged',
+            'newColumnsLoaded',
+            'modelUpdated',
+            'virtualColumnsChanged',
+            'displayedColumnsChanged',
+        ] as const) {
+            api.addEventListener(type, () => heard.push(type));
+        }
+        expect(warned(306)).toEqual([expect.stringContaining(EVERYTHING_CHANGED_DEPRECATED)]);
+
+        api.setGridOption('columnDefs', [{ colId: 'a' }, { colId: 'c' }, { colId: 'b' }]);
+        await asyncSetTimeout(0);
+
+        expect(heard).toEqual([
+            'newColumnsLoaded',
+            'virtualColumnsChanged',
+            'displayedColumnsChanged',
+            'columnEverythingChanged',
+            'modelUpdated',
+        ]);
+    });
+
+    test.skip('setColumnsVisible changing columns raises columnEverythingChanged once, after columnVisible and the displayed columns change, and one changing none raises nothing', async () => {
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: Array.from({ length: 30 }, (_, i) => ({ colId: `c${i}`, width: 100 })),
+            rowData: [{}],
+            suppressColumnVirtualisation: false,
+        });
+        await asyncSetTimeout(0);
+        const heard: string[] = [];
+        const warned = captureWarnings();
+        for (const type of [
+            'columnVisible',
+            'columnEverythingChanged',
+            'virtualColumnsChanged',
+            'displayedColumnsChanged',
+        ] as const) {
+            api.addEventListener(type, () => heard.push(type));
+        }
+        expect(warned(306)).toEqual([expect.stringContaining(EVERYTHING_CHANGED_DEPRECATED)]);
+        const sequence = [
+            'columnVisible',
+            'virtualColumnsChanged',
+            'displayedColumnsChanged',
+            'columnEverythingChanged',
+        ];
+
+        api.setColumnsVisible(['c1', 'c2'], false);
+        await asyncSetTimeout(0);
+        const onHide = heard.splice(0);
+        api.setColumnsVisible(['c1', 'c2'], false);
+        await asyncSetTimeout(0);
+        const onHideAgain = heard.splice(0);
+        api.setColumnsVisible(['c1', 'c2'], true);
+        await asyncSetTimeout(0);
+        const onShow = heard.splice(0);
+
+        expect({ onHide, onHideAgain, onShow }).toEqual({ onHide: sequence, onHideAgain: [], onShow: sequence });
+    });
+
+    test('a grid created without columns reports no virtual columns change until columns arrive', async () => {
+        let told = 0;
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: [],
+            rowData: [{}],
+            onVirtualColumnsChanged: () => ++told,
+        });
+        await asyncSetTimeout(0);
+        const atCreation = told;
+
+        api.setGridOption('columnDefs', [{ colId: 'a' }]);
+        await asyncSetTimeout(0);
+
+        expect({ atCreation, told }).toEqual({ atCreation: 0, told: 1 });
+    });
+
+    test("a column's own listener told it was pinned finds its header in the left pinned section at left 0", async () => {
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: [{ colId: 'a' }, { colId: 'b' }, { colId: 'c' }],
+            defaultColDef: { width: 100 },
+            rowData: [{}],
+        });
+        const root = getGridElement(api)!;
+        const header = () => root.querySelector<HTMLElement>('.ag-header-cell[col-id="b"]');
+        await waitFor(() => expect(header()).not.toBeNull());
+        const seen: { inPinnedSection: boolean | undefined; left: string | undefined }[] = [];
+        api.getColumn('b')!.addEventListener('columnStateUpdated', () =>
+            seen.push({
+                inPinnedSection: header()?.closest('.ag-header .ag-grid-pinned-left-cells') != null,
+                left: header()?.style.left,
+            })
+        );
+
+        api.setColumnsPinned(['b'], 'left');
+
+        expect(seen).toEqual([{ inPinnedSection: true, left: '0px' }]);
     });
 });
 
@@ -664,6 +824,22 @@ describe('the rows drawn for the columns', () => {
         expect(seen).toEqual(['a:100px b:100px c:100px', 'a:100px c:100px']);
     });
 
+    // TODO: disabled due to AG-18901 - re-enable once fixed
+    test.skip('a column listener told of a move reads the row as moved', async () => {
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: [{ field: 'a' }, { field: 'b' }, { field: 'c' }],
+            defaultColDef: { width: 100 },
+            rowData: [{}],
+        });
+        await waitFor(() => expect(drawnRow(api)).toBe('a:100px b:100px c:100px'));
+        const seen: string[] = [];
+        api.getColumn('b')!.addEventListener('leftChanged', () => seen.push(drawnRow(api)));
+
+        api.moveColumns(['a'], 2);
+
+        expect(seen).toEqual(['b:100px c:100px a:100px']);
+    });
+
     test('a column call keeps the cell of every column that stays rendered, and initialises only the cells that arrive', async () => {
         const inits: Record<string, number> = {};
         class CountingRenderer {
@@ -775,22 +951,6 @@ describe('the rows drawn for the columns', () => {
                 brought: bringsCells,
             });
         }
-    });
-
-    // TODO: disabled due to AG-18901 - re-enable once fixed
-    test.skip('a column listener told of a move reads the row as moved', async () => {
-        const api = gridsManager.createGrid('myGrid', {
-            columnDefs: [{ field: 'a' }, { field: 'b' }, { field: 'c' }],
-            defaultColDef: { width: 100 },
-            rowData: [{}],
-        });
-        await waitFor(() => expect(drawnRow(api)).toBe('a:100px b:100px c:100px'));
-        const seen: string[] = [];
-        api.getColumn('b')!.addEventListener('leftChanged', () => seen.push(drawnRow(api)));
-
-        api.moveColumns(['a'], 2);
-
-        expect(seen).toEqual(['b:100px c:100px a:100px']);
     });
 });
 
@@ -1008,6 +1168,20 @@ describe('a column update made from a layout event', () => {
         return seen;
     };
 
+    test.skip('a columnStateUpdated listener throwing during setColumnsPinned does not stop the columnPinned of the pin', async () => {
+        const api = createGrid();
+        const seen = listenToGridEvents(api);
+        api.getColumn('a')!.addEventListener('columnStateUpdated', () => {
+            throw new Error('listener boom');
+        });
+
+        expect(() => api.setColumnsPinned(['a'], 'left')).toThrow('listener boom');
+
+        await waitFor(() => expect(seen).toContain('displayedColumnsChanged'), { timeout: 500 });
+        expect(seen).toEqual(['columnPinned:a:left', 'virtualColumnsChanged', 'displayedColumnsChanged']);
+        expect(api.getDisplayedLeftColumns().map((column) => column.getColId())).toEqual(['p', 'a']);
+    });
+
     test.each([
         ['autoSizeColumns', (grid: GridApi) => grid.autoSizeColumns(['a', 'b']), 'a,b'],
         ['autoSizeAllColumns', (grid: GridApi) => grid.autoSizeAllColumns(), 'a,b,c'],
@@ -1164,6 +1338,82 @@ describe('the layout events of a primary column while pivoting', () => {
         gridsManager.reset();
     });
 
+    /** One update changing a column rebuild option and pivotMode, its keys in `order`; the grid events it raised in order. */
+    const pivotUpdateEvents = async (
+        order: 'rebuild first' | 'pivotMode first',
+        rebuild: Pick<GridOptions, 'columnTypes' | 'defaultColDef'>,
+        intoPivotMode: boolean,
+        extraOptions: Partial<GridOptions> = {}
+    ): Promise<string[]> => {
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: [
+                { field: 'a', rowGroup: true },
+                { field: 'b', pivot: true },
+                { field: 'c', aggFunc: 'sum', type: 't' },
+                { field: 'd' },
+            ],
+            columnTypes: { t: {} },
+            pivotMode: !intoPivotMode,
+            rowData: [
+                { a: 1, b: 'x', c: 3, d: 4 },
+                { a: 1, b: 'y', c: 5, d: 6 },
+            ],
+            ...extraOptions,
+        });
+        await asyncSetTimeout(0);
+        const heard: string[] = [];
+        for (const type of ['columnPivotModeChanged', 'newColumnsLoaded', 'displayedColumnsChanged'] as const) {
+            api.addEventListener(type, () => heard.push(type));
+        }
+        const pivotMode = { pivotMode: intoPivotMode };
+
+        api.updateGridOptions(order === 'rebuild first' ? { ...rebuild, ...pivotMode } : { ...pivotMode, ...rebuild });
+        await asyncSetTimeout(0);
+
+        expect(api.isPivotMode()).toBe(intoPivotMode);
+        gridsManager.reset();
+        return heard;
+    };
+
+    const expectPivotModeBeforeNewColumns = (heard: string[]) => {
+        const newColumns = heard.indexOf('newColumnsLoaded');
+        expect(newColumns).toBeGreaterThanOrEqual(0);
+        expect(heard.indexOf('columnPivotModeChanged')).toBeGreaterThanOrEqual(0);
+        expect(heard.indexOf('columnPivotModeChanged')).toBeLessThan(newColumns);
+    };
+
+    test.skip.each([
+        { direction: 'on', into: true, option: 'columnTypes' as const, rebuild: { columnTypes: { t: { width: 90 } } } },
+        {
+            direction: 'off',
+            into: false,
+            option: 'columnTypes' as const,
+            rebuild: { columnTypes: { t: { width: 90 } } },
+        },
+        { direction: 'on', into: true, option: 'defaultColDef' as const, rebuild: { defaultColDef: { width: 90 } } },
+        { direction: 'off', into: false, option: 'defaultColDef' as const, rebuild: { defaultColDef: { width: 90 } } },
+    ])(
+        'one update changing $option and switching pivot mode $direction raises the same grid events in either key order, the pivot mode change first',
+        async (row) => {
+            const rebuildFirst = await pivotUpdateEvents('rebuild first', row.rebuild, row.into);
+            const pivotModeFirst = await pivotUpdateEvents('pivotMode first', row.rebuild, row.into);
+
+            expect(rebuildFirst).toEqual(pivotModeFirst);
+            expectPivotModeBeforeNewColumns(rebuildFirst);
+        }
+    );
+
+    test.skip('one update changing columnTypes and switching pivot mode on raises the same grid events in either key order with row numbers', async () => {
+        const rebuild = { columnTypes: { t: { width: 90 } } };
+        const rowNumbers = { rowNumbers: true };
+
+        const rebuildFirst = await pivotUpdateEvents('rebuild first', rebuild, true, rowNumbers);
+        const pivotModeFirst = await pivotUpdateEvents('pivotMode first', rebuild, true, rowNumbers);
+
+        expect(rebuildFirst).toEqual(pivotModeFirst);
+        expectPivotModeBeforeNewColumns(rebuildFirst);
+    });
+
     test('a listener throwing while pivot mode is switched on leaves the grid told of the switch', async () => {
         const api = gridsManager.createGrid('myGrid', {
             columnDefs: [
@@ -1243,6 +1493,76 @@ describe('the layout events of a primary column while pivoting', () => {
         ]);
 
         expect(seen).toEqual(['x,y,z']);
+    });
+
+    test.skip('a pivot or row group column change made through the API raises one displayedColumnsChanged, of source api, holding the pivot result columns', async () => {
+        const heardFor = async (change: (api: GridApi) => void) => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [
+                    { field: 'a', rowGroup: true },
+                    { field: 'b' },
+                    { field: 'c', pivot: true },
+                    { field: 'd', aggFunc: 'sum' },
+                ],
+                pivotMode: true,
+                rowData: [
+                    { a: 'x', b: 'p', c: 1, d: 5 },
+                    { a: 'y', b: 'q', c: 2, d: 6 },
+                ],
+            });
+            await asyncSetTimeout(0);
+            const heard: { source: string; pivotResultShown: boolean }[] = [];
+            api.addEventListener('displayedColumnsChanged', (event) =>
+                heard.push({
+                    source: event.source,
+                    pivotResultShown: api
+                        .getAllDisplayedColumns()
+                        .some((column) => api.getPivotResultColumns()?.includes(column) ?? false),
+                })
+            );
+            change(api);
+            await asyncSetTimeout(0);
+            gridsManager.reset();
+            return heard;
+        };
+
+        expect({
+            setPivotColumns: await heardFor((api) => api.setPivotColumns(['b'])),
+            setRowGroupColumns: await heardFor((api) => api.setRowGroupColumns(['b'])),
+        }).toEqual({
+            setPivotColumns: [{ source: 'api', pivotResultShown: true }],
+            setRowGroupColumns: [{ source: 'api', pivotResultShown: true }],
+        });
+    });
+
+    test.skip('a pivot mode columnDefs update adding a value column raises one virtual and one displayed columns change', async () => {
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: [{ field: 'k', pivot: true }, { field: 'v', aggFunc: 'sum' }, { field: 'w' }],
+            pivotMode: true,
+            rowData: [
+                { k: 'A', v: 1, w: 2 },
+                { k: 'B', v: 3, w: 4 },
+            ],
+        });
+        await asyncSetTimeout(0);
+        const heard: string[] = [];
+        api.addEventListener('virtualColumnsChanged', () => heard.push('virtualColumnsChanged'));
+        api.addEventListener('displayedColumnsChanged', () =>
+            heard.push(
+                api
+                    .getAllDisplayedColumns()
+                    .map((c) => c.getColId())
+                    .join()
+            )
+        );
+
+        api.setGridOption('columnDefs', [
+            { field: 'k', pivot: true },
+            { field: 'v', aggFunc: 'sum' },
+            { field: 'w', aggFunc: 'sum' },
+        ]);
+        await asyncSetTimeout(0);
+        expect(heard).toEqual(['virtualColumnsChanged', 'pivot_k_A_v,pivot_k_A_w,pivot_k_B_v,pivot_k_B_w']);
     });
 });
 
@@ -1341,6 +1661,32 @@ describe('the column events of one call', () => {
         api.resetColumnState();
 
         expect(seen).toEqual(['a,b,c,d']);
+    });
+
+    test.skip('hiding every column, then showing them again, raises one virtual and one displayed columns change each time', async () => {
+        const api = createGrid();
+        await asyncSetTimeout(0);
+        const colIds = api.getColumns()!.map((column) => column.getColId());
+        expect(colIds).toEqual(['a', 'b', 'c', 'd']);
+        const heard = { virtual: 0, displayed: 0 };
+        api.addEventListener('virtualColumnsChanged', () => ++heard.virtual);
+        api.addEventListener('displayedColumnsChanged', () => ++heard.displayed);
+        const perCall: { virtual: number; displayed: number }[] = [];
+
+        for (const visible of [false, true]) {
+            heard.virtual = 0;
+            heard.displayed = 0;
+            api.setColumnsVisible(colIds, visible);
+            await waitFor(() => expect(heard.displayed).toBeGreaterThan(0), { timeout: 300 });
+            await asyncSetTimeout(0);
+            perCall.push({ virtual: heard.virtual, displayed: heard.displayed });
+        }
+
+        expect(perCall).toEqual([
+            { virtual: 1, displayed: 1 },
+            { virtual: 1, displayed: 1 },
+        ]);
+        expect(ids(api.getAllDisplayedColumns())).toBe('a,b,c,d');
     });
 
     test('a column a listener destroys is told nothing of the change queued for it', () => {
@@ -2208,6 +2554,45 @@ describe('the column events of one call', () => {
         expect(values).toEqual([1, 2]);
     });
 
+    test.skip('a column redefined with others is told once every one is redrawn with its new definition, in a call adding a column too', async () => {
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: [{ field: 'a' }, { field: 'b' }, { field: 'c' }],
+            rowData: [{ a: 1, b: 2, c: 3 }],
+        });
+        const cellText = (colId: string) =>
+            api.getGridElement()?.querySelector(`.ag-row[row-index="0"] [col-id="${colId}"]`)?.textContent;
+        const heard: { on: string; a: string | null | undefined; b: string | null | undefined }[] = [];
+        for (const on of ['a', 'b']) {
+            api.getColumn(on)!.addEventListener('colDefChanged', () =>
+                heard.push({ on, a: cellText('a'), b: cellText('b') })
+            );
+        }
+        expect({ a: cellText('a'), b: cellText('b') }).toEqual({ a: '1', b: '2' });
+        const redefine = (prefix: string, extraDefs: ColDef[]) =>
+            api.setGridOption('columnDefs', [
+                { field: 'a', valueFormatter: (p) => prefix + p.value },
+                { field: 'b', valueFormatter: (p) => prefix + p.value },
+                { field: 'c' },
+                ...extraDefs,
+            ]);
+
+        redefine('x', []);
+        await waitFor(() => expect(heard.length).toBeGreaterThanOrEqual(2), { timeout: 300 });
+        expect(heard).toEqual([
+            { on: 'a', a: 'x1', b: 'x2' },
+            { on: 'b', a: 'x1', b: 'x2' },
+        ]);
+
+        redefine('y', [{ field: 'd' }]);
+        await waitFor(() => expect(heard.length).toBeGreaterThanOrEqual(4), { timeout: 300 });
+        expect(heard).toEqual([
+            { on: 'a', a: 'x1', b: 'x2' },
+            { on: 'b', a: 'x1', b: 'x2' },
+            { on: 'a', a: 'y1', b: 'y2' },
+            { on: 'b', a: 'y1', b: 'y2' },
+        ]);
+    });
+
     test('a columnDefs update redefining two columns raises colDefChanged on them, in a call adding a column too', async () => {
         const api = gridsManager.createGrid('myGrid', {
             columnDefs: [{ field: 'a' }, { field: 'b' }, { field: 'c' }],
@@ -2459,7 +2844,7 @@ describe('the width events of a column resized from an aligned grid', () => {
         gridsManager.reset();
     });
 
-    test('a resize made in the other aligned grid raises the width events before columnResized, as a resize made in the grid itself', async () => {
+    test('a resize made in the other aligned grid raises the column width event before columnResized, as a resize made in the grid itself', async () => {
         const columnDefs: ColDef[] = [
             { colId: 'a', width: 100 },
             { colId: 'b', width: 100 },
@@ -2471,7 +2856,7 @@ describe('the width events of a column resized from an aligned grid', () => {
 
         const heard: string[] = [];
         const anyEvents: AnyEventApi = api2;
-        const widthEvents: AgEventType[] = ['displayedColumnsWidthChanged', 'columnResized'];
+        const widthEvents: AgEventType[] = ['columnResized'];
         for (const type of widthEvents) {
             anyEvents.addEventListener(type, () => heard.push(type));
         }
@@ -2490,8 +2875,7 @@ describe('the width events of a column resized from an aligned grid', () => {
         expect(api2.getColumn('a')!.getActualWidth()).toBe(170);
 
         expect(fromOtherGrid).toEqual(fromOwnGrid);
-        // the displayed-width event and the column's own come before columnResized, each once
-        expect(fromOtherGrid).toHaveLength(3);
-        expect(fromOtherGrid[2]).toBe('columnResized');
+        // the column's own width event comes before columnResized, each once
+        expect(fromOtherGrid).toEqual(['widthChanged', 'columnResized']);
     });
 });

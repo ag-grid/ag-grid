@@ -1,5 +1,6 @@
 import { waitFor } from '@testing-library/dom';
 import { ALL_SEVERITIES, GridColumns, GridRows, TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
+import { test } from 'vitest';
 
 import type { ColDef, Column, ColumnState } from 'ag-grid-community';
 import {
@@ -604,6 +605,22 @@ describe('Column API', () => {
             `);
         });
 
+        test.each(['ag-Grid-AutoColumn-total', 'ag-Grid-SelectionColumn-total'])(
+            'applyColumnState applies to a column whose colId %s starts like a grid column',
+            (colId) => {
+                const api = gridsManager.createGrid('myGrid', { columnDefs: [{ colId }, { colId: 'b' }] });
+
+                const success = api.applyColumnState({ state: [{ colId, width: 300, sort: 'asc' }] });
+
+                const state = api.getColumnState().find((s) => s.colId === colId);
+                expect({ success, width: state?.width, sort: state?.sort }).toEqual({
+                    success: true,
+                    width: 300,
+                    sort: 'asc',
+                });
+            }
+        );
+
         // Note: resetColumnState is tested more thoroughly in column-model.test.ts
         // with sort+pin+width modifications
 
@@ -627,22 +644,6 @@ describe('Column API', () => {
                 └── b width:200
             `);
         });
-
-        test.each(['ag-Grid-AutoColumn-total', 'ag-Grid-SelectionColumn-total'])(
-            'applyColumnState applies to a column whose colId %s starts like a grid column',
-            (colId) => {
-                const api = gridsManager.createGrid('myGrid', { columnDefs: [{ colId }, { colId: 'b' }] });
-
-                const success = api.applyColumnState({ state: [{ colId, width: 300, sort: 'asc' }] });
-
-                const state = api.getColumnState().find((s) => s.colId === colId);
-                expect({ success, width: state?.width, sort: state?.sort }).toEqual({
-                    success: true,
-                    width: 300,
-                    sort: 'asc',
-                });
-            }
-        );
     });
 
     describe('column visibility API', () => {
@@ -835,6 +836,42 @@ describe('Column API', () => {
             expect([cellFor('a'), cellFor('b'), cellFor('c')]).toEqual(before);
         });
 
+        test.skip('suppressColumnMoveAnimation turned on while columns slide makes the next move jump, and turned off again lets the move after slide', async () => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [{ colId: 'a' }, { colId: 'b' }, { colId: 'c' }],
+            });
+            await asyncSetTimeout(0);
+            api.moveColumns(['a'], 2);
+            expect(document.querySelector('.ag-column-moving')).not.toBeNull();
+
+            api.setGridOption('suppressColumnMoveAnimation', true);
+            api.moveColumns(['b'], 2);
+
+            expect(document.querySelector('.ag-column-moving')).toBeNull();
+
+            api.setGridOption('suppressColumnMoveAnimation', false);
+            api.moveColumns(['c'], 2);
+            expect(document.querySelector('.ag-column-moving')).not.toBeNull();
+        });
+
+        test.skip('turning suppressColumnMoveAnimation on while columns slide ends the slide at once and no later column change slides', async () => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [{ colId: 'a' }, { colId: 'b' }, { colId: 'c' }, { colId: 'd' }],
+                rowData: [{ a: 1, b: 2, c: 3, d: 4 }],
+            });
+            await asyncSetTimeout(0);
+            const gridElement = api.getGridElement()!;
+
+            api.moveColumns(['d'], 0);
+            expect(gridElement.querySelector('.ag-column-moving')).not.toBeNull();
+
+            api.setGridOption('suppressColumnMoveAnimation', true);
+            expect(gridElement.querySelector('.ag-column-moving')).toBeNull();
+
+            api.setColumnWidths([{ key: 'c', newWidth: 333 }]);
+            expect(gridElement.querySelector('.ag-column-moving')).toBeNull();
+        });
+
         test('setting suppressColumnMoveAnimation to false while columns slide lets the slide run on', async () => {
             const api = gridsManager.createGrid('myGrid', {
                 columnDefs: [{ colId: 'a' }, { colId: 'b' }, { colId: 'c' }],
@@ -873,6 +910,55 @@ describe('Column API', () => {
                 order: ['a', 'b', 'c'],
                 sliding: true,
             });
+        });
+
+        test.skip('a slide ended by destroying the grid or by turning suppressColumnMoveAnimation on leaves no timer of its own pending', async () => {
+            const createAbcd = (gridId: string) =>
+                gridsManager.createGrid(gridId, { columnDefs: [{ colId: 'a' }, { colId: 'b' }, { colId: 'c' }] });
+            const destroyed = createAbcd('destroyed');
+            const destroyedControl = createAbcd('destroyedControl');
+            const suppressed = createAbcd('suppressed');
+            const suppressedControl = createAbcd('suppressedControl');
+            await asyncSetTimeout(0);
+            const sliding = (api: ReturnType<typeof createAbcd>) =>
+                api.getGridElement()?.querySelector('.ag-column-moving') != null;
+            vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+            try {
+                destroyed.moveColumns(['a'], 2);
+                const destroyedSliding = sliding(destroyed);
+                destroyed.destroy();
+                const destroyedTimers = vi.getTimerCount();
+                vi.clearAllTimers();
+                destroyedControl.destroy();
+                const destroyedControlTimers = vi.getTimerCount();
+                vi.clearAllTimers();
+
+                suppressed.moveColumns(['a'], 2);
+                const suppressedSliding = sliding(suppressed);
+                suppressed.setGridOption('suppressColumnMoveAnimation', true);
+                const suppressedStillSliding = sliding(suppressed);
+                const suppressedTimers = vi.getTimerCount();
+                vi.clearAllTimers();
+                suppressedControl.setGridOption('suppressColumnMoveAnimation', true);
+                suppressedControl.moveColumns(['a'], 2);
+                const suppressedControlTimers = vi.getTimerCount();
+
+                expect({
+                    destroyedSliding,
+                    destroyedTimers: destroyedTimers - destroyedControlTimers,
+                    suppressedSliding,
+                    suppressedStillSliding,
+                    suppressedTimers: suppressedTimers - suppressedControlTimers,
+                }).toEqual({
+                    destroyedSliding: true,
+                    destroyedTimers: 0,
+                    suppressedSliding: true,
+                    suppressedStillSliding: false,
+                    suppressedTimers: 0,
+                });
+            } finally {
+                vi.useRealTimers();
+            }
         });
 
         describe('moveColumns with repeated, unknown and out-of-range keys', () => {

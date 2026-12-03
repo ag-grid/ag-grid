@@ -85,6 +85,23 @@ describe('SSRM Sync Transactions (characterization)', () => {
             `);
         });
 
+        test('a transaction applied before the store has started returns StoreNotStarted and is never applied', async () => {
+            const rowData = Array.from({ length: 5 }, (_, i) => ({ id: i, value: `Row ${i}` }));
+            // without column definitions the rows wait for the columns, so the store has not started
+            const api = gridsManager.createGrid(null, { ...createFlatGridOptions(rowData), columnDefs: undefined });
+
+            const result = api.applyServerSideTransaction({ add: [{ id: 100, value: 'Added' }] });
+            api.setGridOption('columnDefs', [{ field: 'id' }, { field: 'value' }]);
+            await waitForEvent('firstDataRendered', api);
+            await waitForNoLoadingRows(api);
+
+            expect({
+                status: result?.status,
+                added: !!api.getRowNode('100'),
+                displayedRowCount: api.getDisplayedRowCount(),
+            }).toEqual({ status: 'StoreNotStarted', added: false, displayedRowCount: 5 });
+        });
+
         test('REMOVE deletes the node from the flat store and returns status Applied', async () => {
             const rowData = Array.from({ length: 5 }, (_, i) => ({ id: i, value: `Row ${i}` }));
             const api = gridsManager.createGrid(null, createFlatGridOptions(rowData));

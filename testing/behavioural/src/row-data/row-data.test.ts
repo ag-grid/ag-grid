@@ -361,6 +361,29 @@ describe('ag-grid row data', () => {
         expect(compareCalled).toBe(true);
     });
 
+    test('rowData given at creation without columns, then a transaction before the columns arrive: both apply', async () => {
+        const api = gridsManager.createGrid('myGrid', {
+            getRowId: (params) => params.data.id,
+            rowData: [
+                { id: '1', value: 1 },
+                { id: '2', value: 2 },
+            ],
+            onGridReady: (event) => {
+                event.api.applyTransaction({ add: [{ id: '3', value: 3 }], update: [{ id: '1', value: 10 }] });
+            },
+        });
+        await asyncSetTimeout(0);
+
+        api.setGridOption('columnDefs', [{ field: 'value' }]);
+
+        await new GridRows(api, 'columns after the transaction').check(`
+            ROOT id:ROOT_NODE_ID
+            ├── LEAF id:1 value:10
+            ├── LEAF id:2 value:2
+            └── LEAF id:3 value:3
+        `);
+    });
+
     test('initializing columns after rowData', async () => {
         let rowDataUpdated = 0;
         let modelUpdated = 0;

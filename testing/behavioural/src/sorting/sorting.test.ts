@@ -5,7 +5,6 @@ import { GridColumns, GridRows, TestGridsManager, asyncSetTimeout } from 'ag-tes
 import type {
     AutoGroupColumnDef,
     GridApi,
-    GridOptions,
     IGetRowsParams,
     IHeaderComp,
     IHeaderParams,
@@ -24,6 +23,39 @@ import { RowGroupingModule, RowGroupingPanelModule, TreeDataModule } from 'ag-gr
 describe('Sorting', () => {
     const gridMgr = new TestGridsManager({
         modules: [ClientSideRowModelModule, CellStyleModule],
+    });
+
+    test('a sort moves the rows without refreshing their cells', async () => {
+        const formatted: string[] = [];
+        const api = gridMgr.createGrid('sort-moves-rows', {
+            columnDefs: [
+                { field: 'a' },
+                {
+                    field: 'b',
+                    valueFormatter: (params) => {
+                        formatted.push(params.data.id);
+                        return String(params.value);
+                    },
+                },
+            ],
+            rowData: [
+                { id: 'x', a: 1, b: 'p' },
+                { id: 'y', a: 2, b: 'q' },
+            ],
+            getRowId: (params) => params.data.id,
+        });
+        await asyncSetTimeout(0);
+        formatted.length = 0;
+
+        api.applyColumnState({ state: [{ colId: 'a', sort: 'desc' }] });
+        await asyncSetTimeout(0);
+
+        expect(formatted).toEqual([]);
+        await new GridRows(api, 'sorted').check(`
+            ROOT id:ROOT_NODE_ID
+            ├── LEAF id:y a:2 b:"q"
+            └── LEAF id:x a:1 b:"p"
+        `);
     });
 
     test('user comparator returning undefined falls back to next column', async () => {
@@ -839,7 +871,7 @@ describe('Sorting', () => {
             }
             return valueA < valueB ? 1 : -1;
         };
-        const createGrid = (treeData: boolean, autoGroupColumnDef?: GridOptions['autoGroupColumnDef']) =>
+        const createGrid = (treeData: boolean, autoGroupColumnDef?: AutoGroupColumnDef) =>
             groupGridMgr.createGridAndWait('mixed-icon', {
                 columnDefs: [
                     { field: 'country', rowGroup: true, hide: true },

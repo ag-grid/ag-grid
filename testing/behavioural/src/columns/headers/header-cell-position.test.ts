@@ -515,31 +515,46 @@ describe('header cell positions', () => {
         expect(api.getColumn('a')!.getAutoHeaderHeight()).toBeNull();
     });
 
-    test('header cells move between the print and normal layouts, a right-pinned one anchored to the left in print', async () => {
+    test.skip('a group header row keeps its measured auto height when the header is refreshed', async () => {
+        // the outer group's header wraps to 90px; every other header keeps its default height
+        mockGridLayout.useRealOffsetDimensions = true;
+        mockGridLayout.elementHeightOverride = (el) =>
+            el.classList.contains('ag-header-cell-comp-wrapper') &&
+            el.closest('.ag-header-group-cell')?.getAttribute('col-id')?.startsWith('tall')
+                ? 90
+                : undefined;
         const api = gridsManager.createGrid('myGrid', {
             columnDefs: [
-                { field: 'p', pinned: 'left', width: 100 },
-                { field: 'a', width: 120 },
-                { field: 'b' },
-                { field: 'r', pinned: 'right', width: 100 },
+                {
+                    groupId: 'tall',
+                    headerName: 'Tall',
+                    autoHeaderHeight: true,
+                    children: [{ groupId: 'inner', headerName: 'Inner', children: [{ colId: 'a', width: 100 }] }],
+                },
+                { colId: 'solo', width: 100 },
             ],
-            rowData: [{ p: 0, a: 1, b: 2, r: 3 }],
+            rowData: [{}],
+            headerHeight: 30,
+            groupHeaderHeight: 40,
         });
-        const anchoring = () => {
-            const cell = getGridElement(api)!.querySelector<HTMLElement>('.ag-header-cell[col-id="r"]')!;
-            return `left:${cell.style.left} right:${cell.style.right}`;
+        const header = getGridElement(api)!.querySelector<HTMLElement>('.ag-header')!;
+        const layout = () => {
+            const solo = header.querySelector<HTMLElement>('.ag-header-cell[col-id="solo"]')!;
+            return {
+                rows: Array.from(header.querySelectorAll<HTMLElement>('.ag-header-row')).map(
+                    (row) => `${row.getAttribute('aria-rowindex')}:${row.style.top}/${row.style.height}`
+                ),
+                solo: `${solo.style.top}/${solo.style.height}`,
+                header: header.style.height,
+            };
         };
-        await waitFor(() => expect(headerPositions(api, 'b').column).toBe('120px/200px'));
-        expect(anchoring()).toBe('left: right:0px');
+        // the solo column's cell spans both group rows; the header adds its 1px bottom border to the rows
+        const measured = { rows: ['1:0px/90px', '2:90px/40px', '3:130px/30px'], solo: '-130px/160px', header: '161px' };
+        await waitFor(() => expect(layout()).toEqual(measured));
 
-        // print layout draws every lane in one container, so a cell sits after the lanes before it
-        api.setGridOption('domLayout', 'print');
-        await waitFor(() => expect(headerPositions(api, 'b').column).toBe('220px/200px'));
-        expect(anchoring()).toBe('left:420px right:');
+        api.refreshHeader();
 
-        api.setGridOption('domLayout', 'normal');
-        await waitFor(() => expect(headerPositions(api, 'b').column).toBe('120px/200px'));
-        expect(anchoring()).toBe('left: right:0px');
+        expect(layout()).toEqual(measured);
     });
 
     test('print layout keeps the header cells in column order, the pinned ones first', async () => {

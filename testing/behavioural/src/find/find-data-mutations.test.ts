@@ -1,7 +1,7 @@
 import { waitFor } from '@testing-library/dom';
-import { GridColumns, GridRows, TestGridsManager } from 'ag-test-utils';
+import { ALL_SEVERITIES, GridColumns, GridRows, TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
 
-import { TextEditorModule } from 'ag-grid-community';
+import { TextEditorModule, enableDevValidations } from 'ag-grid-community';
 import { FindModule } from 'ag-grid-enterprise';
 
 /**
@@ -209,6 +209,57 @@ describe('Find Data Mutations', () => {
             );
             await waitFor(() => expect(api.findGetTotalMatches()).toBe(1));
         });
+
+        test.each<[string, boolean, number[]]>([
+            ['a transaction adding a row', false, [1]],
+            ['row data by id adding a row', false, [1]],
+            ['a transaction updating no loaded row', false, [0]],
+        ])(
+            'an update through %s raises findChanged with the model update, and once more after it if row data changed',
+            async (via, suppressModelUpdateAfterUpdateTransaction, expected) => {
+                const api = await gridMgr.createGridAndWait('myGrid', {
+                    columnDefs: [{ field: 'value' }],
+                    rowData: [
+                        { id: '1', value: 'apple' },
+                        { id: '2', value: 'banana' },
+                    ],
+                    getRowId: (params) => params.data.id,
+                    findSearchValue: 'orange',
+                    suppressModelUpdateAfterUpdateTransaction,
+                });
+                await waitFor(() => expect(api.findGetTotalMatches()).toBe(0));
+                const totals: number[] = [];
+                api.addEventListener('findChanged', (event) => totals.push(event.totalMatches));
+
+                if (via === 'row data by id') {
+                    api.setGridOption('rowData', [
+                        { id: '1', value: 'apple' },
+                        { id: '2', value: 'orange' },
+                    ]);
+                } else if (via === 'a transaction adding a row') {
+                    api.applyTransaction({ add: [{ id: '3', value: 'orange' }] });
+                } else if (via === 'a transaction updating no loaded row') {
+                    enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [4] });
+                    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+                    api.applyTransaction({ update: [{ id: '9', value: 'orange' }] });
+                    expect(consoleErrorSpy).toHaveBeenCalledWith(
+                        'AG Grid: error #4',
+                        'Could not find row `id=9`, data item was not found for this id',
+                        expect.any(String)
+                    );
+                    consoleErrorSpy.mockRestore();
+                } else if (via === 'row data by id adding a row') {
+                    const rows: { id: string; value: string }[] = [];
+                    api.forEachNode((node) => rows.push(node.data));
+                    api.setGridOption('rowData', [...rows, { id: '3', value: 'orange' }]);
+                } else {
+                    api.applyTransaction({ update: [{ id: '2', value: 'orange' }] });
+                }
+                await asyncSetTimeout(0);
+
+                expect(totals).toEqual(expected);
+            }
+        );
     });
 
     describe('Cell Value Updates', () => {

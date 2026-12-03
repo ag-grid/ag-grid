@@ -2,6 +2,7 @@ import { act, cleanup, render, waitFor } from '@testing-library/react';
 import { _doOnce } from 'ag-stack';
 import { ALL_SEVERITIES } from 'ag-test-utils';
 import React from 'react';
+import { test } from 'vitest';
 import type { MockInstance } from 'vitest';
 
 import type {
@@ -16,6 +17,7 @@ import {
     ClientSideRowModelModule,
     ColumnApiModule,
     CustomFilterModule,
+    LocaleModule,
     NumberFilterModule,
     RowApiModule,
     TextFilterModule,
@@ -245,6 +247,46 @@ describe('Floating Filters (React)', () => {
         });
 
         await waitFor(() => expect(labels(colIds)).toEqual(expected(colIds, 'avg(N)')));
+    });
+
+    test.skip('a floating filter input follows the aggregation function under a button label without the column name', async () => {
+        let api: GridApi | undefined;
+        const container = render(
+            <React.StrictMode>
+                <AgGridReact
+                    columnDefs={[
+                        { field: 'a', rowGroup: true, hide: true },
+                        { field: 'n', aggFunc: 'sum', filter: 'agNumberColumnFilter', floatingFilter: true },
+                    ]}
+                    rowData={[
+                        { a: 'p', n: 1 },
+                        { a: 'q', n: 2 },
+                    ]}
+                    localeText={{ ariaFilterMenuOpenForColumn: 'Open Filter Menu' }}
+                    modules={[
+                        ClientSideRowModelModule,
+                        ColumnApiModule,
+                        LocaleModule,
+                        NumberFilterModule,
+                        AggregationModule,
+                        RowGroupingModule,
+                    ]}
+                    onGridReady={(e) => (api = e.api)}
+                />
+            </React.StrictMode>
+        ).container;
+        const label = () => {
+            const cell = container.querySelector('.ag-floating-filter[col-id="n"]');
+            return {
+                button: cell?.querySelector('.ag-floating-filter-button button')?.getAttribute('aria-label') ?? null,
+                input: cell?.querySelector('input')?.getAttribute('aria-label') ?? null,
+            };
+        };
+        await waitFor(() => expect(label()).toEqual({ button: 'Open Filter Menu', input: 'sum(N) Filter Input' }));
+
+        act(() => api!.setColumnAggFunc('n', 'max'));
+
+        await waitFor(() => expect(label()).toEqual({ button: 'Open Filter Menu', input: 'max(N) Filter Input' }));
     });
 
     test.each([

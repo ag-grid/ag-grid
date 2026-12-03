@@ -1,7 +1,7 @@
 import { GridColumns, GridRows, TestGridsManager, cachedJSONObjects } from 'ag-test-utils';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 
-import type { GridApi, GridOptions } from 'ag-grid-community';
+import type { GridApi, GridOptions, RowGroupingDisplayType } from 'ag-grid-community';
 import { ClientSideRowModelModule, GROUP_HIERARCHY_COLUMN_ID_PREFIX } from 'ag-grid-community';
 import { ColumnsToolPanelModule, FiltersToolPanelModule, RowGroupingModule, SideBarModule } from 'ag-grid-enterprise';
 
@@ -336,4 +336,48 @@ describe('grouping providing custom cell data types', () => {
             asc: 'a,b,c,d',
         });
     });
+    test('equal column definitions set again keep the comparator of an object column', () => {
+        const columnDefs = () => [{ field: 'obj', cellDataType: 'named' }];
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: columnDefs(),
+            rowData: [{ obj: { name: 'a' } }],
+            dataTypeDefinitions: {
+                named: {
+                    baseDataType: 'object',
+                    extendsDataType: 'object',
+                    valueFormatter: (params) => params.value?.name ?? '',
+                },
+            },
+        });
+        const before = api.getColumn('obj')!.getColDef().comparator;
+        api.setGridOption('columnDefs', columnDefs());
+
+        expect([typeof before, api.getColumn('obj')!.getColDef().comparator === before]).toEqual(['function', true]);
+    });
+    test.skip.each<[string, RowGroupingDisplayType | undefined, string[]]>([
+        ['one group column', undefined, ['ag-Grid-AutoColumn']],
+        ['a group column per row group', 'multipleColumns', ['ag-Grid-AutoColumn-country', 'ag-Grid-AutoColumn-sport']],
+    ])(
+        '%s infers the cell data type of its field from rows set after the grid was created',
+        (_name, groupDisplayType, autoColIds) => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [
+                    { field: 'country', rowGroup: true, hide: true },
+                    { field: 'sport', rowGroup: true, hide: true },
+                    { field: 'date' },
+                ],
+                autoGroupColumnDef: { field: 'date' },
+                groupDisplayType,
+            });
+
+            api.setGridOption('rowData', [
+                { country: 'a', sport: 'x', date: new Date(2024, 0, 1) },
+                { country: 'b', sport: 'y', date: new Date(2024, 0, 2) },
+            ]);
+
+            expect(autoColIds.map((colId) => api.getColumn(colId)!.getColDef().cellDataType)).toEqual(
+                autoColIds.map(() => 'date')
+            );
+        }
+    );
 });

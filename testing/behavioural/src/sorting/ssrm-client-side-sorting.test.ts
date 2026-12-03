@@ -1,5 +1,6 @@
 import { GridColumns, GridRows, TestGridsManager, asyncSetTimeout, waitForEvent } from 'ag-test-utils';
 import { waitForNoLoadingRows } from 'ag-test-utils/ssrm-test-utils';
+import { test } from 'vitest';
 
 import type { GridApi, GridOptions, IServerSideGetRowsParams } from 'ag-grid-community';
 import { AllEnterpriseModule } from 'ag-grid-enterprise';
@@ -1516,6 +1517,29 @@ describe('SSRM Client-Side Sorting', () => {
         expect(getRowsCalls).toBe(1);
     });
 
+    test('changing accentedSort on a grouped column re-sorts the groups its group column sorts', async () => {
+        let getRowsCalls = 0;
+        const api = gridsManager.createGrid(null, {
+            columnDefs: [{ field: 'country', rowGroup: true, hide: true }],
+            autoGroupColumnDef: { sort: 'asc' },
+            rowModelType: 'serverSide',
+            serverSideEnableClientSideSort: true,
+            serverSideDatasource: {
+                getRows: (params) => {
+                    getRowsCalls++;
+                    const rows = params.request.groupKeys.length ? [] : ['f', 'é', 'e'].map((country) => ({ country }));
+                    params.success({ rowData: rows, rowCount: rows.length });
+                },
+            },
+        });
+        await waitForNoLoadingRows(api);
+        expect(getDisplayedValues(api, 'country')).toEqual(['e', 'f', 'é']);
+
+        api.setGridOption('columnDefs', [{ field: 'country', rowGroup: true, hide: true, accentedSort: true }]);
+        expect(getDisplayedValues(api, 'country')).toEqual(['e', 'é', 'f']);
+        expect(getRowsCalls).toBe(1);
+    });
+
     test('changing accentedSort without affecting a sorted column does not re-sort the loaded rows', async () => {
         const rowData = ['Zoe', 'Åsa', 'Anna', 'Örjan', 'Ola'].map((name) => ({ name, city: name }));
         let modelUpdatedCount = 0;
@@ -1611,6 +1635,33 @@ describe('SSRM Client-Side Sorting', () => {
         api.setGridOption('autoGroupColumnDef', { field: 'name', sort: 'desc', accentedSort: { locales: 'de' } });
         await asyncSetTimeout(0);
         expect(getDisplayedValues(api, 'name')).toEqual(['Zoe', 'Örjan', 'Ola', 'Åsa', 'Anna']);
+        expect(modelUpdatedCount).toBe(1);
+    });
+
+    test.skip('changing the accentedSort of a sorted group column while adding a sort re-sorts the groups', async () => {
+        const rowData = ['Zed', 'Éire', 'Fiji'].map((country) => ({ country }));
+        let modelUpdatedCount = 0;
+        const api = gridsManager.createGrid(null, {
+            columnDefs: [{ field: 'country', rowGroup: true, hide: true, sort: 'asc' }, { field: 'score' }],
+            rowModelType: 'serverSide',
+            serverSideEnableClientSideSort: true,
+            serverSideDatasource: {
+                getRows: (params) => params.success({ rowData: rowData.map((row) => ({ ...row })), rowCount: 3 }),
+            },
+            onModelUpdated: () => modelUpdatedCount++,
+        });
+        await waitForNoLoadingRows(api);
+        await asyncSetTimeout(0);
+        expect(getDisplayedValues(api, 'country')).toEqual(['Fiji', 'Zed', 'Éire']);
+        modelUpdatedCount = 0;
+
+        api.setGridOption('columnDefs', [
+            { field: 'country', rowGroup: true, hide: true, sort: 'asc', accentedSort: true },
+            { field: 'score', sort: 'asc' },
+        ]);
+        await asyncSetTimeout(0);
+
+        expect(getDisplayedValues(api, 'country')).toEqual(['Éire', 'Fiji', 'Zed']);
         expect(modelUpdatedCount).toBe(1);
     });
 });

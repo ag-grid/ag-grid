@@ -144,8 +144,7 @@ describe('dev validation diagnostic attribution', () => {
     test('attributes a malformed-initialState diagnostic to its own grid', () => {
         enableDevValidations({ showOverlayOn: ['warning', 'error'] });
         const SELECTION_STATE_ERROR = 103;
-        // No rowData, so rowCountReady does not fire during creation and the state-restore listener stays
-        // armed. A non-array selection state is rejected by setSelectionState during the restore.
+        // no rowData: the restore, rejecting the non-array selection, runs once rows come, outside creation
         const badStateOptions = {
             columnDefs,
             initialState: { rowSelection: 'not-an-array' },
@@ -153,8 +152,7 @@ describe('dev validation diagnostic attribution', () => {
         const apiClean = gridsManager.createGrid('cleanGrid', { columnDefs } as GridOptions);
         const apiBadState = gridsManager.createGrid('badStateGrid', badStateOptions);
 
-        // Fire rowCountReady directly (outside the creation scope) to run the deferred state restore.
-        beansOf(apiBadState).eventSvc.dispatchEvent({ type: 'rowCountReady' });
+        apiBadState.setGridOption('rowData', rowData);
 
         expect(capturedIds(apiBadState)).toContain(SELECTION_STATE_ERROR);
         expect(capturedIds(apiClean)).not.toContain(SELECTION_STATE_ERROR);

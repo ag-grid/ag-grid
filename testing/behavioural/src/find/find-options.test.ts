@@ -2,7 +2,7 @@ import { waitFor } from '@testing-library/dom';
 import { ALL_SEVERITIES, GridColumns, GridRows, TestGridsManager } from 'ag-test-utils';
 import { asyncSetTimeout } from 'ag-test-utils/node-utils';
 
-import type { FindChangedEvent } from 'ag-grid-community';
+import type { FindChangedEvent, GridOptions } from 'ag-grid-community';
 import { PaginationModule, TextEditorModule, enableDevValidations } from 'ag-grid-community';
 import { FindModule, RowGroupingModule } from 'ag-grid-enterprise';
 
@@ -499,6 +499,46 @@ describe('Find Options', () => {
     });
 
     describe('Options set with columns or rows in one call', () => {
+        interface OneCallRow {
+            name: string;
+            /** The data, columns and find options before the call; its search has one match, made active. */
+            initial: GridOptions;
+            update: GridOptions;
+            total: number;
+            activeKept: boolean;
+        }
+        const rows: OneCallRow[] = [
+            {
+                name: 'findSearchValue with a header option',
+                initial: { columnDefs: [{ field: 'a' }], rowData: [{ a: 'xy' }, { a: 'x' }], findSearchValue: 'y' },
+                update: { suppressMenuHide: true, findSearchValue: 'x' },
+                total: 2,
+                activeKept: false,
+            },
+        ];
+
+        test.each(rows)('$name: every findChanged counts the new columns and rows', async (row) => {
+            const events: FindChangedEvent[] = [];
+            const api = await gridMgr.createGridAndWait('myGrid', {
+                ...row.initial,
+                onFindChanged: (event) => events.push(event),
+            });
+            api.findNext();
+            expect(api.findGetTotalMatches()).toBe(1);
+            await waitFor(() => expect(events.at(-1)?.activeMatch?.numOverall).toBe(1));
+            events.length = 0;
+
+            api.updateGridOptions(row.update);
+
+            await waitFor(() => expect(events.at(-1)?.totalMatches).toBe(row.total));
+            expect(events.map((event) => event.totalMatches)).toEqual(events.map(() => row.total));
+            expect(events.map((event) => event.activeMatch?.numOverall)).toEqual(
+                events.map(() => (row.activeKept ? 1 : undefined))
+            );
+            expect(api.findGetTotalMatches()).toBe(row.total);
+            expect(api.findGetActiveMatch() !== undefined).toBe(row.activeKept);
+        });
+
         test('an equal findOptions object keeps the active match, a different one clears it', async () => {
             const api = await gridMgr.createGridAndWait('myGrid', {
                 columnDefs: [{ field: 'a' }],

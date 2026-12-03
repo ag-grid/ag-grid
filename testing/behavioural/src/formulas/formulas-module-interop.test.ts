@@ -91,6 +91,107 @@ describe('ag-grid formulas module interop', () => {
         expectBlockedWith('Master Detail');
     });
 
+    test('toggling masterDetail at runtime switches formulas off and on, with the same columns and events each way', async () => {
+        // Asserts the blocker warning (#295) fires; suppress only that id so any other still throws.
+        enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [295] });
+        const api = gridsManager.createGrid('formulas-interop-master-toggle', {
+            masterDetail: false,
+            detailCellRendererParams: {
+                detailGridOptions: { columnDefs: [{ field: 'a' }] },
+                getDetailRowData: (params: GetDetailRowDataParams) => params.successCallback([]),
+            },
+            columnDefs: [{ field: 'a', allowFormula: true }, { field: 'b' }],
+            rowData: [
+                { a: '=1+2', b: 1 },
+                { a: 5, b: 2 },
+            ],
+        });
+        await asyncSetTimeout(rowNumberRefreshBufferMs);
+
+        const events: string[] = [];
+        api.addEventListener('gridColumnsChanged', () => events.push('gridColumnsChanged'));
+        api.addEventListener('virtualColumnsChanged', () => events.push('virtualColumnsChanged'));
+        api.addEventListener('displayedColumnsChanged', () => events.push('displayedColumnsChanged'));
+        api.addEventListener('modelUpdated', () => events.push('modelUpdated'));
+
+        const blockerWarnings = () =>
+            warnSpy!.mock.calls.filter((args) =>
+                args.some(
+                    (arg) =>
+                        typeof arg === 'string' &&
+                        (arg.includes('Master Detail') || arg.includes(encodeURIComponent('Master Detail')))
+                )
+            ).length;
+
+        const read = () => ({
+            value: api.getCellValue({ rowNode: api.getDisplayedRowAtIndex(0)!, colKey: 'a' }),
+            text: getGridElement(api)!.querySelector('.ag-row[row-index="0"] [col-id="a"]')!.textContent,
+            columns: api.getAllDisplayedColumns().map((col) => col.getColId()),
+            blockerWarnings: blockerWarnings(),
+        });
+
+        const toggle = async (masterDetail: boolean) => {
+            events.length = 0;
+            api.setGridOption('masterDetail', masterDetail);
+            await waitFor(() => expect(events.length).toBeGreaterThanOrEqual(4), { timeout: 500 });
+            await asyncSetTimeout(0);
+            return { ...read(), events: [...events] };
+        };
+
+        const withRowNumbers = ['ag-Grid-RowNumbersColumn', 'a', 'b'];
+        const sameEvents = ['gridColumnsChanged', 'virtualColumnsChanged', 'displayedColumnsChanged', 'modelUpdated'];
+
+        expect(read()).toEqual({ value: 3, text: '3', columns: withRowNumbers, blockerWarnings: 0 });
+
+        expect(await toggle(true)).toEqual({
+            value: '=1+2',
+            text: '=1+2',
+            columns: ['a', 'b'],
+            blockerWarnings: 1,
+            events: sameEvents,
+        });
+
+        expect(await toggle(false)).toEqual({
+            value: 3,
+            text: '3',
+            columns: withRowNumbers,
+            blockerWarnings: 1,
+            events: sameEvents,
+        });
+    });
+
+    test('an option call rebuilds the columns for formulas only when it switches them, and the grid has formula columns', async () => {
+        const createGrid = (id: string, allowFormula: boolean) => {
+            const api = gridsManager.createGrid(id, {
+                masterDetail: false,
+                detailCellRendererParams: {
+                    detailGridOptions: { columnDefs: [{ field: 'a' }] },
+                    getDetailRowData: (params: GetDetailRowDataParams) => params.successCallback([]),
+                },
+                columnDefs: [{ field: 'a', allowFormula }, { field: 'b' }],
+                rowData: [{ a: 5, b: 1 }],
+            });
+            const events: string[] = [];
+            api.addEventListener('gridColumnsChanged', () => events.push('gridColumnsChanged'));
+            api.addEventListener('displayedColumnsChanged', () => events.push('displayedColumnsChanged'));
+            return { api, events };
+        };
+        const formulas = createGrid('formula-columns', true);
+        const plain = createGrid('no-formula-columns', false);
+        await asyncSetTimeout(rowNumberRefreshBufferMs);
+
+        formulas.api.setGridOption('headerHeight', 40);
+        plain.api.setGridOption('masterDetail', true);
+        await asyncSetTimeout(rowNumberRefreshBufferMs);
+
+        expect({ formulas: formulas.events, plain: plain.events }).toEqual({ formulas: [], plain: [] });
+
+        enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [295] });
+        formulas.api.setGridOption('masterDetail', true);
+        await asyncSetTimeout(rowNumberRefreshBufferMs);
+        expect(formulas.events).toEqual(['gridColumnsChanged', 'displayedColumnsChanged']);
+    });
+
     test('masterDetail supports calculated columns', async () => {
         const api = gridsManager.createGrid('calculated-columns-interop-master', {
             calculatedColumns: true,
@@ -425,74 +526,5 @@ describe('ag-grid formulas module interop', () => {
         await asyncSetTimeout(rowNumberRefreshBufferMs);
 
         expectBlockedWith('Row Groups');
-    });
-
-    test('toggling masterDetail at runtime switches formulas off and on, with the same columns and events each way', async () => {
-        // Asserts the blocker warning (#295) fires; suppress only that id so any other still throws.
-        enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [295] });
-        const api = gridsManager.createGrid('formulas-interop-master-toggle', {
-            masterDetail: false,
-            detailCellRendererParams: {
-                detailGridOptions: { columnDefs: [{ field: 'a' }] },
-                getDetailRowData: (params: GetDetailRowDataParams) => params.successCallback([]),
-            },
-            columnDefs: [{ field: 'a', allowFormula: true }, { field: 'b' }],
-            rowData: [
-                { a: '=1+2', b: 1 },
-                { a: 5, b: 2 },
-            ],
-        });
-        await asyncSetTimeout(rowNumberRefreshBufferMs);
-
-        const events: string[] = [];
-        api.addEventListener('gridColumnsChanged', () => events.push('gridColumnsChanged'));
-        api.addEventListener('virtualColumnsChanged', () => events.push('virtualColumnsChanged'));
-        api.addEventListener('displayedColumnsChanged', () => events.push('displayedColumnsChanged'));
-        api.addEventListener('modelUpdated', () => events.push('modelUpdated'));
-
-        const blockerWarnings = () =>
-            warnSpy!.mock.calls.filter((args) =>
-                args.some(
-                    (arg) =>
-                        typeof arg === 'string' &&
-                        (arg.includes('Master Detail') || arg.includes(encodeURIComponent('Master Detail')))
-                )
-            ).length;
-
-        const read = () => ({
-            value: api.getCellValue({ rowNode: api.getDisplayedRowAtIndex(0)!, colKey: 'a' }),
-            text: getGridElement(api)!.querySelector('.ag-row[row-index="0"] [col-id="a"]')!.textContent,
-            columns: api.getAllDisplayedColumns().map((col) => col.getColId()),
-            blockerWarnings: blockerWarnings(),
-        });
-
-        const toggle = async (masterDetail: boolean) => {
-            events.length = 0;
-            api.setGridOption('masterDetail', masterDetail);
-            await waitFor(() => expect(events.length).toBeGreaterThanOrEqual(4), { timeout: 500 });
-            await asyncSetTimeout(0);
-            return { ...read(), events: [...events] };
-        };
-
-        const withRowNumbers = ['ag-Grid-RowNumbersColumn', 'a', 'b'];
-        const sameEvents = ['gridColumnsChanged', 'virtualColumnsChanged', 'displayedColumnsChanged', 'modelUpdated'];
-
-        expect(read()).toEqual({ value: 3, text: '3', columns: withRowNumbers, blockerWarnings: 0 });
-
-        expect(await toggle(true)).toEqual({
-            value: '=1+2',
-            text: '=1+2',
-            columns: ['a', 'b'],
-            blockerWarnings: 1,
-            events: sameEvents,
-        });
-
-        expect(await toggle(false)).toEqual({
-            value: 3,
-            text: '3',
-            columns: withRowNumbers,
-            blockerWarnings: 1,
-            events: sameEvents,
-        });
     });
 });

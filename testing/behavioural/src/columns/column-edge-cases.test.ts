@@ -684,7 +684,6 @@ describe('Column Edge Cases', () => {
             const visListener = vitest.fn();
             const valueListener = vitest.fn();
             const widthChangedListener = vitest.fn();
-            const displayedWidthListener = vitest.fn();
             const pivotChangedListener = vitest.fn();
             const rowGroupChangedListener = vitest.fn();
             api.addEventListener('sortChanged', sortListener);
@@ -692,7 +691,6 @@ describe('Column Edge Cases', () => {
             api.addEventListener('columnPinned', pinListener);
             api.addEventListener('columnVisible', visListener);
             api.addEventListener('columnValueChanged', valueListener);
-            api.addEventListener('displayedColumnsWidthChanged' as any, displayedWidthListener);
             api.addEventListener('columnPivotChanged', pivotChangedListener);
             api.addEventListener('columnRowGroupChanged', rowGroupChangedListener);
             // Col-level `widthChanged` on the resized col.
@@ -739,7 +737,6 @@ describe('Column Edge Cases', () => {
             expect(visListener).toHaveBeenCalledTimes(1);
             expect(valueListener).toHaveBeenCalledTimes(1);
             expect(widthChangedListener).toHaveBeenCalled();
-            expect(displayedWidthListener).toHaveBeenCalled();
             expect(pivotChangedListener).toHaveBeenCalled();
             expect(rowGroupChangedListener).toHaveBeenCalled();
 

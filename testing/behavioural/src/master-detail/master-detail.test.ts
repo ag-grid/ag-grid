@@ -11,7 +11,7 @@ import {
 } from 'ag-test-utils';
 import { mockGridLayout } from 'ag-test-utils/polyfills/mockGridLayout';
 import type { MockInstance } from 'vitest';
-import { onTestFinished, vi } from 'vitest';
+import { onTestFinished, test, vi } from 'vitest';
 
 import type {
     FullWidthNotesDataSource,
@@ -28,7 +28,7 @@ import {
     enableDevValidations,
     getGridElement,
 } from 'ag-grid-community';
-import { MasterDetailModule, NotesModule } from 'ag-grid-enterprise';
+import { MasterDetailModule, NotesModule, ServerSideRowModelModule } from 'ag-grid-enterprise';
 
 describe('ag-grid master detail', () => {
     const gridsManager = new TestGridsManager({
@@ -73,6 +73,48 @@ describe('ag-grid master detail', () => {
         await new GridColumns(api, 'columns').checkColumns(`
             CENTER
             └── k "K" width:200
+        `);
+    });
+
+    test.skip('a transaction isRowMaster applies while the rows refresh removes its master with the detail row, and its added row is a master', async () => {
+        let armed = false;
+        const rowData = [
+            { k: '1', records: [{ x: 'a' }] },
+            { k: '2', records: [{ x: 'b' }] },
+        ];
+        const api: GridApi = gridsManager.createGrid('nestedTransaction', {
+            columnDefs: [{ field: 'k' }],
+            masterDetail: true,
+            rowData,
+            getRowId: (params: GetRowIdParams) => params.data.k,
+            groupDefaultExpanded: -1,
+            isRowMaster: (data) => {
+                if (armed) {
+                    armed = false;
+                    api.applyTransaction({ remove: [rowData[0]], add: [{ k: '3', records: [{ x: 'c' }] }] });
+                }
+                return !!data.records;
+            },
+            detailCellRendererParams: {
+                detailGridOptions: { columnDefs: [{ field: 'x' }] },
+                getDetailRowData: (params: GetDetailRowDataParams) => params.successCallback(params.data.records),
+            },
+        });
+        await asyncSetTimeout(0);
+        armed = true;
+        api.applyTransaction({ update: [{ k: '2', records: [{ x: 'b' }] }] });
+        await asyncSetTimeout(0);
+
+        await new GridRows(api, 'after the transaction').check(`
+            ROOT id:ROOT_NODE_ID
+            ├─┬ master id:2 k:"2"
+            │ └─┬ detail id:detail_2 k:"2"
+            │ · └─┬ ROOT id:ROOT_NODE_ID
+            │ · · └── LEAF id:0 x:"b"
+            └─┬ master id:3 k:"3"
+            · └─┬ detail id:detail_3 k:"3"
+            · · └─┬ ROOT id:ROOT_NODE_ID
+            · · · └── LEAF id:0 x:"c"
         `);
     });
 
@@ -232,6 +274,55 @@ describe('ag-grid master detail', () => {
             ├── LEAF id:2 k:"2"
             └── LEAF id:3 k:"3"
         `);
+    });
+
+    test('new row data asks isRowMaster of the changed rows only', async () => {
+        const isRowMaster = vi.fn((_data: unknown) => true);
+        const kept = { id: 'a', k: '1' };
+        const api = gridsManager.createGrid('masters-kept', {
+            columnDefs: [{ field: 'k' }],
+            masterDetail: true,
+            isRowMaster,
+            rowData: [kept, { id: 'b', k: '2' }],
+            getRowId: (params: GetRowIdParams) => params.data.id,
+            detailCellRendererParams: {
+                detailGridOptions: { columnDefs: [{ field: 'x' }] },
+                getDetailRowData: (params: GetDetailRowDataParams) => params.successCallback([]),
+            },
+        });
+        await asyncSetTimeout(0);
+        isRowMaster.mockClear();
+
+        api.setGridOption('rowData', [kept, { id: 'b', k: '3' }]);
+        await asyncSetTimeout(0);
+
+        expect(isRowMaster.mock.calls).toEqual([[{ id: 'b', k: '3' }]]);
+    });
+
+    test('a client-side row set through its node keeps its master state without asking isRowMaster', async () => {
+        const isRowMaster = vi.fn((_data: unknown) => true);
+        const api = gridsManager.createGrid('masters-set-data', {
+            columnDefs: [{ field: 'k' }],
+            masterDetail: true,
+            isRowMaster,
+            rowData: [
+                { id: 'a', k: '1' },
+                { id: 'b', k: '2' },
+            ],
+            getRowId: (params: GetRowIdParams) => params.data.id,
+            detailCellRendererParams: {
+                detailGridOptions: { columnDefs: [{ field: 'x' }] },
+                getDetailRowData: (params: GetDetailRowDataParams) => params.successCallback([]),
+            },
+        });
+        await asyncSetTimeout(0);
+        isRowMaster.mockClear();
+
+        const node = api.getRowNode('b')!;
+        node.setData({ id: 'b', k: '3' });
+        await asyncSetTimeout(0);
+
+        expect({ calls: isRowMaster.mock.calls, master: node.master }).toEqual({ calls: [], master: true });
     });
 
     test('masterDetail set rowData (without id)', async () => {
@@ -958,6 +1049,44 @@ describe('ag-grid master detail', () => {
             await waitFor(() => expect(masterHeight()).toBe(42));
 
             expect(detailHeight()).toBe(measured);
+        });
+    });
+});
+
+describe('ag-grid master detail on a server-side grid', () => {
+    const gridsManager = new TestGridsManager({
+        modules: [ServerSideRowModelModule, MasterDetailModule],
+    });
+
+    afterEach(() => {
+        gridsManager.reset();
+    });
+
+    test('a row set through its node asks isRowMaster of its new data', async () => {
+        const isRowMaster = vi.fn((data: { id: string; hasDetail: boolean }) => data.hasDetail);
+        const api = gridsManager.createGrid('ssrm-masters-set-data', {
+            columnDefs: [{ field: 'id' }],
+            rowModelType: 'serverSide',
+            masterDetail: true,
+            isRowMaster,
+            getRowId: (params: GetRowIdParams) => params.data.id,
+            serverSideDatasource: {
+                getRows: (params) => params.success({ rowData: [{ id: 'a', hasDetail: true }], rowCount: 1 }),
+            },
+            detailCellRendererParams: {
+                detailGridOptions: { columnDefs: [{ field: 'x' }] },
+                getDetailRowData: (params: GetDetailRowDataParams) => params.successCallback([]),
+            },
+        });
+        await waitFor(() => expect(api.getRowNode('a')?.master).toBe(true));
+        isRowMaster.mockClear();
+
+        const node = api.getRowNode('a')!;
+        node.setData({ id: 'a', hasDetail: false });
+
+        expect({ calls: isRowMaster.mock.calls, master: node.master }).toEqual({
+            calls: [[{ id: 'a', hasDetail: false }]],
+            master: false,
         });
     });
 });

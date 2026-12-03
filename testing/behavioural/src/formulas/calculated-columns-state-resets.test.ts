@@ -120,6 +120,25 @@ describe('calculated columns - grid state persistence - resets and reclaims', ()
         expect(api.getState().userColumns).toBeUndefined();
     });
 
+    test('applyColumnState brings back a parked calc col named by a numeric colId, as JSON state gives it', async () => {
+        const api = createGrid('state-parked-number-colid', {
+            rowData: [{ id: 'r1', a: 5, b: 2 }],
+            columnDefs: [{ field: 'a' }, { field: 'b' }],
+        });
+        api.setState({
+            userColumns: JSON.parse(
+                '[{"colId":5,"created":true,"parentGroupId":null,"properties":[{"property":"calculatedExpression","value":"[a] * 2"}]}]'
+            ),
+        });
+        await waitFor(() => expect(order(api)).toEqual(['a', 'b', '5']));
+
+        api.resetColumnState();
+        await waitFor(() => expect(order(api)).toEqual(['a', 'b']));
+
+        api.applyColumnState({ state: JSON.parse('[{"colId":5}]') });
+        await waitFor(() => expect(order(api)).toEqual(['a', 'b', '5']));
+    });
+
     test('resetColumnState drops the calc col from getState, and applyColumnState brings it back', async () => {
         const api = createGrid('state-parked-roundtrip', {
             rowData: [{ id: 'r1', a: 5, b: 2 }],
@@ -512,25 +531,6 @@ describe('calculated columns - grid state persistence - resets and reclaims', ()
         // The reference stays dangling rather than resolving to unrelated data: 201 would mean the dependent
         // column silently adopted the new one (b * 100 = 200) in place of what it was written against.
         await waitFor(() => expect(api.getCellValue({ rowNode: row(), colKey: dependentId })).toBe('#PARSE!'));
-    });
-
-    test('applyColumnState brings back a parked calc col named by a numeric colId, as JSON state gives it', async () => {
-        const api = createGrid('state-parked-number-colid', {
-            rowData: [{ id: 'r1', a: 5, b: 2 }],
-            columnDefs: [{ field: 'a' }, { field: 'b' }],
-        });
-        api.setState({
-            userColumns: JSON.parse(
-                '[{"colId":5,"created":true,"parentGroupId":null,"properties":[{"property":"calculatedExpression","value":"[a] * 2"}]}]'
-            ),
-        });
-        await waitFor(() => expect(order(api)).toEqual(['a', 'b', '5']));
-
-        api.resetColumnState();
-        await waitFor(() => expect(order(api)).toEqual(['a', 'b']));
-
-        api.applyColumnState({ state: JSON.parse('[{"colId":5}]') });
-        await waitFor(() => expect(order(api)).toEqual(['a', 'b', '5']));
     });
 
     test('a calculated column stays in its group when the created column it was anchored on is dropped as stale', async () => {

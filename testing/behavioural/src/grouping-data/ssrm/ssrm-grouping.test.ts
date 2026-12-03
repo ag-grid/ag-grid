@@ -1,5 +1,6 @@
 import { waitFor } from '@testing-library/dom';
 import { GridRows, TestGridsManager, ssrmExpandAndLoadAll, unindentText, waitForNoLoadingRows } from 'ag-test-utils';
+import { test } from 'vitest';
 
 import type {
     GetRowIdParams,
@@ -562,5 +563,102 @@ describe('SSRM group total row callback disagreeing with the footer sibling', ()
 
     test('export skips a bottom group total row with no footer sibling', async () => {
         await exportSkipsFooterlessGroupTotalRow('bottom');
+    });
+});
+
+describe('SSRM custom group column naming its grouped column', () => {
+    const gridManager = new TestGridsManager({
+        modules: [RowGroupingModule, ServerSideRowModelModule],
+    });
+
+    beforeEach(() => {
+        gridManager.reset();
+    });
+
+    afterEach(() => {
+        gridManager.reset();
+    });
+
+    const rows: Record<string, string | number>[] = [
+        { id: '1', country: 'Spain', year: '2000', gold: 1 },
+        { id: '2', country: 'Italy', year: '2001', gold: 2 },
+        { id: '3', country: 'Spain', year: '2001', gold: 4 },
+    ];
+
+    const createDatasource = (requests: string[] = []): IServerSideDatasource => ({
+        getRows(params: IServerSideGetRowsParams) {
+            const { groupKeys, rowGroupCols } = params.request;
+            requests.push(JSON.stringify(groupKeys));
+            const matching = rows.filter((row) =>
+                groupKeys.every((key, i) => row[rowGroupCols[i].field ?? ''] === key)
+            );
+            let rowData: object[] = matching;
+            if (groupKeys.length < rowGroupCols.length) {
+                const field = rowGroupCols[groupKeys.length].field ?? '';
+                const keys = [...new Set(matching.map((row) => row[field]))].sort();
+                rowData = keys.map((key) => ({ id: ['g', ...groupKeys, key].join('-'), [field]: key }));
+            }
+            setTimeout(() => params.success({ rowData }), 0);
+        },
+    });
+
+    test.skip('a column whose colId is the name wins over one whose field is, for group total rows too', async () => {
+        const api = await gridManager.createGridAndWait(null, {
+            columnDefs: [
+                { colId: 'g', showRowGroup: 'country', cellRenderer: 'agGroupCellRenderer' },
+                { colId: 'country', field: 'year', rowGroup: true, hide: true },
+                { colId: 'cc', field: 'country', rowGroup: true, hide: true },
+                { field: 'gold', aggFunc: 'sum' },
+            ],
+            groupDisplayType: 'custom',
+            rowModelType: 'serverSide',
+            serverSideDatasource: createDatasource(),
+            getRowId: (params: GetRowIdParams) => params.data.id,
+            groupTotalRow: 'bottom',
+            isServerSideGroupOpenByDefault: () => true,
+        });
+        await ssrmExpandAndLoadAll(api);
+        await waitForNoLoadingRows(api);
+
+        // 'g' shows the year groups: the country groups and their totals show nothing in it
+        const totals: string[] = [];
+        api.forEachNode((node) => {
+            if (node.sibling) {
+                const value = api.getCellValue({ rowNode: node.sibling, colKey: 'g', useFormatter: true });
+                totals.push(`${node.sibling.id} ${value ?? ''}`.trim());
+            }
+        });
+        expect(totals).toEqual([
+            'rowGroupFooter_g-2000 Total 2000',
+            'rowGroupFooter_g-2000-Spain',
+            'rowGroupFooter_g-2001 Total 2001',
+            'rowGroupFooter_g-2001-Italy',
+            'rowGroupFooter_g-2001-Spain',
+        ]);
+    });
+
+    test.skip('sorting a group column naming its grouped column by field asks again for the level it shows', async () => {
+        const requests: string[] = [];
+        const api = await gridManager.createGridAndWait(null, {
+            columnDefs: [
+                { colId: 'g', showRowGroup: 'country', cellRenderer: 'agGroupCellRenderer' },
+                { colId: 'cc', field: 'country', rowGroup: true, hide: true },
+                { field: 'gold', aggFunc: 'sum' },
+            ],
+            // a comparator of its own: the group column sorts alone, its grouped column keeps no sort
+            autoGroupColumnDef: { comparator: (a, b) => String(a).localeCompare(String(b)) },
+            groupDisplayType: 'custom',
+            rowModelType: 'serverSide',
+            serverSideDatasource: createDatasource(requests),
+            getRowId: (params: GetRowIdParams) => params.data.id,
+            isServerSideGroupOpenByDefault: () => true,
+        });
+        await ssrmExpandAndLoadAll(api);
+        await waitForNoLoadingRows(api);
+        requests.length = 0;
+
+        api.applyColumnState({ state: [{ colId: 'g', sort: 'asc' }] });
+
+        await waitFor(() => expect(requests.sort()).toEqual(['["Italy"]', '["Spain"]', '[]']));
     });
 });

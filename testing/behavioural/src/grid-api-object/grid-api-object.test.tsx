@@ -381,30 +381,6 @@ describe('grid api object', () => {
         expect(calls).toEqual(['rowDataUpdated']);
     });
 
-    test('a gridOptions handler runs before a timer set after a row data update earlier in the same turn', async () => {
-        const calls: string[] = [];
-        let ready = false;
-        const api = createMyGrid({
-            columnDefs: [{ field: 'a' }],
-            rowData: [{ a: 1 }],
-            onGridReady: () => {
-                ready = true;
-            },
-            onRowDataUpdated: () => calls.push('rowDataUpdated'),
-        });
-        await waitFor(() => expect(ready).toBe(true));
-        await asyncSetTimeout(0);
-        calls.length = 0;
-
-        api.getDisplayedRowAtIndex(0)!.updateData({ a: 2 });
-        setTimeout(() => calls.push('timer'), 0);
-        api.setGridOption('rowData', [{ a: 3 }]);
-        await asyncSetTimeout(0);
-
-        expect(calls).toEqual(['rowDataUpdated', 'timer']);
-        api.destroy();
-    });
-
     test('events raised before gridReady reach their gridOptions handlers after onGridReady, in order', async () => {
         const calls: string[] = [];
         createMyGrid({

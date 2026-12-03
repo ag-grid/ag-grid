@@ -28,6 +28,46 @@ describe('calculated columns - the dialog in React', () => {
         });
     });
 
+    test('in React StrictMode, a calculated column added live renders its cells as calculated, highlighted as its header', async () => {
+        let api!: GridApi;
+        render(
+            <React.StrictMode>
+                <div style={{ height: 400, width: 600 }}>
+                    <AgGridReact
+                        rowData={[{ id: 'r1', a: 10, b: 3 }]}
+                        columnDefs={[{ field: 'a' }, { field: 'b' }]}
+                        getRowId={(params) => params.data.id}
+                        calculatedColumns
+                        onGridReady={(event) => {
+                            api = event.api;
+                        }}
+                    />
+                </div>
+            </React.StrictMode>
+        );
+        await waitFor(() => expect(api).not.toBeUndefined());
+        await act(async () => {
+            api.showColumnMenu('a');
+        });
+        await clickMenuOption('Add Calculated Column');
+        await waitFor(() => getCalculatedColumnDialog());
+        await act(async () => {
+            setExpression('[a] - [b]');
+            await asyncSetTimeout(0);
+        });
+        await waitFor(() => expect(api.getColumn('calculated_1')).not.toBeNull());
+
+        await waitFor(() => {
+            const header = document.querySelector('.ag-header-cell[col-id="calculated_1"]');
+            const cell = document.querySelector('[row-index="0"] [col-id="calculated_1"]');
+            const highlighted = header?.classList.contains('ag-calculated-column-highlighted') ?? null;
+            expect({
+                calculated: cell?.classList.contains('ag-calculated-column') ?? null,
+                highlightedAsHeader: cell?.classList.contains('ag-calculated-column-highlighted') === highlighted,
+            }).toEqual({ calculated: true, highlightedAsHeader: true });
+        });
+    });
+
     test('in React, a calculated column added from the dialog takes the focus on its header', async () => {
         let api!: GridApi;
         render(
