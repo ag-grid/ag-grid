@@ -31,12 +31,9 @@ describe('cspRules', () => {
             expect(directives['script-src']).toContain("'unsafe-eval'");
         });
 
-        it("both scopes include 'wasm-unsafe-eval' for browser-side Shiki highlighting", () => {
-            // Narrower than 'unsafe-eval'; the site scope relies on it for WASM.
-            expect(getCspDirectives({ env: 'production', scope: 'site' })['script-src']).toContain(
-                "'wasm-unsafe-eval'"
-            );
-            expect(getCspDirectives({ env: 'production', scope: 'examples' })['script-src']).toContain(
+        it("site scope does not allow WebAssembly compilation ('wasm-unsafe-eval')", () => {
+            // Browser-side Shiki uses its JavaScript regex engine, so no ordinary page compiles WASM.
+            expect(getCspDirectives({ env: 'production', scope: 'site' })['script-src']).not.toContain(
                 "'wasm-unsafe-eval'"
             );
         });
