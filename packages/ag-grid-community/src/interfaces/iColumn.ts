@@ -67,6 +67,10 @@ interface IProvidedColumn {
     getId(): string;
 }
 
+/**
+ * A pinned value supplied to the grid, for example in `api.setColumnsPinned()`.
+ * `true` pins to `'left'`; `false`, `null` and `undefined` unpin. Read the pinned side with `getPinned()`, which returns `ColumnPinnedSide`.
+ */
 export type ColumnPinnedType = 'left' | 'right' | boolean | null | undefined;
 /** The side a column or column group is pinned to, or `null` when it is not pinned. */
 export type ColumnPinnedSide = 'left' | 'right' | null;
