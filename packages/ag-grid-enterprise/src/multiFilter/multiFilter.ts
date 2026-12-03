@@ -61,7 +61,10 @@ interface MultiFilterWrapper {
     pendingUi: AgPromise<IFilterComp> | undefined;
 }
 
-// This version of multi filter is only used when `enableFilterHandlers = false`
+/**
+ * The Multi Filter instance created when `enableFilterHandlers` is not `true`.
+ * @deprecated v37 Use `enableFilterHandlers`, with which the grid creates a different instance and manages the model. See [Migrating to Filter Handlers](https://www.ag-grid.com/javascript-data-grid/enable-filter-handlers-migration/).
+ */
 export class MultiFilter extends BaseMultiFilter<MultiFilterWrapper> implements IFilterComp, IMultiFilter {
     public readonly filterType = 'multi' as const;
 
@@ -225,6 +228,7 @@ export class MultiFilter extends BaseMultiFilter<MultiFilterWrapper> implements 
         });
     }
 
+    /** @deprecated v37 Use `enableFilterHandlers` and check `api.getColumnFilterModel(column) != null` instead. See [Migrating to Filter Handlers](https://www.ag-grid.com/javascript-data-grid/enable-filter-handlers-migration/). */
     public isFilterActive(): boolean {
         _warnLegacyFilterMode(this.beans, 347);
         return this.isFilterActiveInternal();
@@ -257,6 +261,7 @@ export class MultiFilter extends BaseMultiFilter<MultiFilterWrapper> implements 
         return null;
     }
 
+    /** @deprecated v37 Use `enableFilterHandlers` and call `doesFilterPass()` on the handler from `api.getColumnFilterHandler()` instead. See [Migrating to Filter Handlers](https://www.ag-grid.com/javascript-data-grid/enable-filter-handlers-migration/). */
     public doesFilterPass(params: IDoesFilterPassParams, indexToSkip?: number): boolean {
         _warnLegacyFilterMode(this.beans, 347);
         return this.doesFilterPassInternal(params, indexToSkip);
@@ -284,6 +289,7 @@ export class MultiFilter extends BaseMultiFilter<MultiFilterWrapper> implements 
         });
     }
 
+    /** @deprecated v37 Use `enableFilterHandlers` and `api.getColumnFilterModel(column, true)`, which returns the unapplied model, instead. See [Migrating to Filter Handlers](https://www.ag-grid.com/javascript-data-grid/enable-filter-handlers-migration/). */
     public getModelFromUi(): IMultiFilterModel | null {
         _warnLegacyFilterMode(this.beans, 347);
         return this.getModelFromUiInternal();
@@ -309,6 +315,7 @@ export class MultiFilter extends BaseMultiFilter<MultiFilterWrapper> implements 
         return model;
     }
 
+    /** @deprecated v37 Use `enableFilterHandlers` and the grid filter model API (`api.getColumnFilterModel`) instead. See [Migrating to Filter Handlers](https://www.ag-grid.com/javascript-data-grid/enable-filter-handlers-migration/). */
     public getModel(): ProvidedFilterModel | null {
         _warnLegacyFilterMode(this.beans, 347);
         return this.getModelInternal();
@@ -336,6 +343,7 @@ export class MultiFilter extends BaseMultiFilter<MultiFilterWrapper> implements 
         return model;
     }
 
+    /** @deprecated v37 Use `enableFilterHandlers` and the grid filter model API (`api.setColumnFilterModel`) instead. See [Migrating to Filter Handlers](https://www.ag-grid.com/javascript-data-grid/enable-filter-handlers-migration/). */
     public setModel(model: IMultiFilterModel | null): AgPromise<void> {
         _warnLegacyFilterMode(this.beans, 347);
         return this.setModelInternal(model);
@@ -397,6 +405,7 @@ export class MultiFilter extends BaseMultiFilter<MultiFilterWrapper> implements 
         return AgPromise.all(promises).then(() => {});
     }
 
+    /** @deprecated v37 Use `enableFilterHandlers` and `api.doFilterAction({ colId, action: 'apply' })` instead. See [Migrating to Filter Handlers](https://www.ag-grid.com/javascript-data-grid/enable-filter-handlers-migration/). */
     public applyModel(source?: 'api' | 'ui' | 'rowDataUpdated'): boolean {
         _warnLegacyFilterMode(this.beans, 347);
         return this.applyModelInternal(source);
