@@ -192,6 +192,7 @@ export abstract class SimpleFilter<
         });
     }
 
+    // The grid calls this in both filter modes, so it becomes protected, not deleted, when legacy mode goes.
     /** @deprecated v37 Use `enableFilterHandlers` and `api.getColumnFilterModel(column, true)`, which returns the unapplied model, instead. See [Migrating to Filter Handlers](https://www.ag-grid.com/javascript-data-grid/enable-filter-handlers-migration/). */
     public getModelFromUi(): FilterModelOrCombined<M> {
         const conditions = this.getUiCompleteConditions();
