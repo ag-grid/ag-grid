@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import type { Locator } from '@playwright/test';
 
 import { mountGrid } from '../src/mountGrid';
 
@@ -68,4 +69,127 @@ test('date validation tooltips follow focus and hover and close with the filter'
 
     await withApi((api) => api.hideColumnFilter());
     await expect(tooltip).toHaveCount(0);
+});
+
+async function expectNoOverlap(a: Locator, b: Locator): Promise<void> {
+    const boxA = (await a.boundingBox())!;
+    const boxB = (await b.boundingBox())!;
+    const overlaps =
+        boxA.x < boxB.x + boxB.width &&
+        boxB.x < boxA.x + boxA.width &&
+        boxA.y < boxB.y + boxB.height &&
+        boxB.y < boxA.y + boxA.height;
+    expect(overlaps, 'validation tooltip should not cover the input').toBe(false);
+}
+
+test('date validation tooltip sits beside its input and leaves the other input clickable', async ({ page }) => {
+    const { withApi } = await mountGrid(page, {
+        options: () => ({
+            columnDefs: [{ field: 'date', filter: 'agDateColumnFilter', filterParams: { defaultOption: 'inRange' } }],
+            rowData: [{ date: new Date(2026, 5, 10) }],
+        }),
+    });
+    await withApi((api) => api.showColumnFilter('date'));
+    const from = page.locator('.ag-filter-date-from input').first();
+    const to = page.locator('.ag-filter-date-to input').first();
+    const tooltip = page.locator('.ag-filter-validation-tooltip:not(.ag-tooltip-hiding)');
+    await from.fill('2026-06-10');
+    await to.fill('2000-11-11');
+    await from.click();
+    await expect(tooltip).toContainText('Date must be before');
+    await expect(tooltip).toHaveClass(/ag-tooltip-position-right\b/);
+    const fromBox = (await from.boundingBox())!;
+    const tooltipBox = (await tooltip.boundingBox())!;
+    expect(tooltipBox.x).toBeGreaterThanOrEqual(fromBox.x + fromBox.width);
+    expect(tooltipBox.width).toBeLessThanOrEqual(300);
+    await expectNoOverlap(tooltip, to);
+
+    // Hovering the tooltip keeps it open, so its text can be selected.
+    await tooltip.hover();
+    await expect(tooltip).toContainText('Date must be before');
+
+    await to.click();
+    await expect(to).toBeFocused();
+    await expect(tooltip).toContainText('Date must be after');
+    await expectNoOverlap(tooltip, from);
+});
+
+test('date validation tooltip sits on the left of its input in RTL', async ({ page }) => {
+    const { withApi } = await mountGrid(page, {
+        options: () => ({
+            enableRtl: true,
+            columnDefs: [{ field: 'date', filter: 'agDateColumnFilter', filterParams: { defaultOption: 'inRange' } }],
+            rowData: [{ date: new Date(2026, 5, 10) }],
+        }),
+    });
+    await withApi((api) => api.showColumnFilter('date'));
+    const from = page.locator('.ag-filter-date-from input').first();
+    const to = page.locator('.ag-filter-date-to input').first();
+    const tooltip = page.locator('.ag-filter-validation-tooltip:not(.ag-tooltip-hiding)');
+    await from.fill('2026-06-10');
+    await to.fill('2000-11-11');
+    await from.click();
+    await expect(tooltip).toContainText('Date must be before');
+    await expect(tooltip).toHaveClass(/ag-tooltip-position-left\b/);
+    const fromBox = (await from.boundingBox())!;
+    const tooltipBox = (await tooltip.boundingBox())!;
+    expect(tooltipBox.x + tooltipBox.width).toBeLessThanOrEqual(fromBox.x);
+    await expectNoOverlap(tooltip, to);
+});
+
+test('date validation tooltip moves above or below the inputs when neither side has room', async ({ page }) => {
+    const { withApi } = await mountGrid(page, {
+        width: 300,
+        options: () => ({
+            columnDefs: [{ field: 'date', filter: 'agDateColumnFilter', filterParams: { defaultOption: 'inRange' } }],
+            rowData: [{ date: new Date(2026, 5, 10) }],
+        }),
+    });
+    await withApi((api) => api.showColumnFilter('date'));
+    const from = page.locator('.ag-filter-date-from input').first();
+    const to = page.locator('.ag-filter-date-to input').first();
+    const tooltip = page.locator('.ag-filter-validation-tooltip:not(.ag-tooltip-hiding)');
+    await from.fill('2026-06-10');
+    await to.fill('2000-11-11');
+    await expect(tooltip).toContainText('Date must be after');
+    await expect(tooltip).toHaveClass(/ag-tooltip-position-(top|bottom)-start/);
+    await expectNoOverlap(tooltip, from);
+    await expectNoOverlap(tooltip, to);
+
+    await from.click();
+    await expect(from).toBeFocused();
+    await expect(tooltip).toContainText('Date must be before');
+    await expectNoOverlap(tooltip, from);
+    await expectNoOverlap(tooltip, to);
+});
+
+test('second condition date validation tooltip leaves its From input clickable', async ({ page }) => {
+    const { withApi } = await mountGrid(page, {
+        height: 300,
+        options: () => ({
+            columnDefs: [
+                {
+                    field: 'date',
+                    filter: 'agDateColumnFilter',
+                    filterParams: { defaultOption: 'inRange', numAlwaysVisibleConditions: 2 },
+                },
+            ],
+            rowData: [{ date: new Date(2026, 5, 10) }],
+        }),
+    });
+    await withApi((api) => api.showColumnFilter('date'));
+    const from = page.locator('.ag-filter-date-from input');
+    const to = page.locator('.ag-filter-date-to input');
+    const tooltip = page.locator('.ag-filter-validation-tooltip:not(.ag-tooltip-hiding)');
+    // Condition 2 is disabled until condition 1 is valid.
+    await from.nth(0).fill('2026-06-10');
+    await to.nth(0).fill('2026-11-11');
+    await from.nth(1).fill('2026-06-10');
+    await to.nth(1).fill('2000-11-11');
+    await expect(tooltip).toContainText('Date must be after');
+    await expectNoOverlap(tooltip, from.nth(1));
+
+    await from.nth(1).click();
+    await expect(from.nth(1)).toBeFocused();
+    await expect(tooltip).toContainText('Date must be before');
 });
