@@ -11,6 +11,7 @@ import { FRAMEWORK_REDIRECT_PATH, FRAMEWORKS, PRODUCTION_GRID_SITE_URL } from '@
 import Layout from '@layouts/Layout.astro';
 import { getIsArchive } from '@utils/env';
 import { getFrameworkDisplayText } from '@utils/framework';
+import { getNavItemFrameworks } from '@utils/getMenuItemFromPageName';
 import { getErrorTextDetails } from '@utils/getErrorText';
 import { getHeadings, getTopHeading } from '@utils/markdoc/getHeadings';
 import { getContentRootFileUrl } from '@utils/pages';
@@ -133,7 +134,13 @@ const referrerPolicy = 'origin';
         <DocsNav client:load menuData={docsNavData} framework={framework} pageName={pageName} />
 
         <div id="doc-content" class:list={[styles.docPage, styles.errorPage]}>
-            <Header client:load title={title} framework={framework} path={path} menuItems={docsNavData.sections} />
+            <Header
+                client:load
+                title={title}
+                framework={framework}
+                path={path}
+                navItemFrameworks={getNavItemFrameworks({ menuItems: docsNavData.sections, path })}
+            />
 
             {isArchive && (
                 <Warning>
