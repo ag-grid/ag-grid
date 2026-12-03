@@ -63,6 +63,7 @@ export class ToolPanelColumnComp extends Component {
     public readonly columnDepth: number;
     private eDragHandle: Element;
     private processingColumnStateChange = false;
+    private renderedName: string | null = null;
     private tooltipFeature?: TooltipFeature;
 
     private labelRendererFeature?: ColumnSelectionLabelRendererFeature;
@@ -114,6 +115,7 @@ export class ToolPanelColumnComp extends Component {
         checkboxGui.after(eDragHandle);
         checkboxInput.setAttribute('tabindex', '-1');
 
+        this.renderedName = this.displayName;
         if (isColumnSelectionLabelRendererEnabled(this.params)) {
             this.labelRendererFeature = this.createManagedBean(
                 new ColumnSelectionLabelRendererFeature(
@@ -176,6 +178,15 @@ export class ToolPanelColumnComp extends Component {
             colDefChanged: this.onColDefChanged.bind(this),
             headerNameChanged: this.onColDefChanged.bind(this),
         });
+
+        const onAggNameInputChanged = this.onAggNameInputChanged.bind(this);
+        this.addManagedEventListeners({
+            columnValueChanged: onAggNameInputChanged,
+            columnRowGroupChanged: onAggNameInputChanged,
+            columnPivotModeChanged: onAggNameInputChanged,
+        });
+        this.addManagedPropertyListeners(['suppressAggFuncInHeader', 'treeData'], onAggNameInputChanged);
+
         this.spaceKeyAction = _addSpaceKeyAction(this, focusWrapper);
         this.addManagedListeners(focusWrapper, {
             keydown: this.handleKeyDown.bind(this),
@@ -287,7 +298,15 @@ export class ToolPanelColumnComp extends Component {
         setAllColumns(this.beans, [this.column], nextState, this.eventType, this.params);
     }
 
+    private onAggNameInputChanged(): void {
+        if (this.displayName === this.renderedName) {
+            return;
+        }
+        this.onColDefChanged();
+    }
+
     private onColDefChanged(): void {
+        this.renderedName = this.displayName;
         if (this.labelRendererFeature) {
             this.labelRendererFeature.refresh();
         } else {

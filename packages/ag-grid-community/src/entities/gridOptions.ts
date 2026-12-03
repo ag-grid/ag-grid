@@ -1371,7 +1371,7 @@ export interface GridOptions<TData = any> {
     formulaFuncs?: FormulaFuncs;
 
     /**
-     * When `true`, column headers won't include the `aggFunc` name, e.g. `'sum(Bank Balance)`' will just be `'Bank Balance'`.
+     * When `true`, column headers and the Columns Tool Panel won't include the `aggFunc` name, e.g. `'sum(Bank Balance)`' will just be `'Bank Balance'`.
      * @default false
      * @agModule `RowGroupingModule` / `PivotModule` / `TreeDataModule` / `ServerSideRowModelModule`
      */

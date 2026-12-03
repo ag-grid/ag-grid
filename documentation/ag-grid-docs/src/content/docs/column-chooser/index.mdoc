@@ -56,7 +56,7 @@ For each label in the Column Chooser, the renderer receives the resolved `displa
 The Column Chooser does not automatically inherit a renderer configured for the [Columns Tool Panel](./tool-panel-columns-customising/#custom-label-renderers). To use the same presentation in both places, register the component once and reference its name from both configurations. Both `ColumnChooserParams` and `IToolPanelColumnCompParams` extend the shared `IColumnSelectionPanelParams` interface.
 
 {% note %}
-Column search and accessibility announcements continue to use `displayName`, rather than text extracted from the renderer. Column selection rows have a fixed height, so renderer content should remain inline and fit within the configured list item height.
+Accessibility announcements continue to use `displayName`, rather than text extracted from the renderer. Column search matches the column name without its aggregation function. Column selection rows have a fixed height, so renderer content should remain inline and fit within the configured list item height.
 {% /note %}
 
 {% gridExampleRunner title="Custom Label Renderers" name="custom-column-labels" /%}

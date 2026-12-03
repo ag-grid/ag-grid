@@ -44,7 +44,7 @@ test.describe('tooltip positioning', () => {
         });
         const labels = [
             grid.locator('.ag-column-select-column-label').filter({ hasText: /^Metrics group label$/ }),
-            grid.locator('.ag-column-select-column-label').filter({ hasText: /^Total value label$/ }),
+            grid.locator('.ag-column-select-column-label').filter({ hasText: /^sum\(Total value label\)$/ }),
             ...['rowgroup', 'aggregation', 'pivot'].map((zone) =>
                 grid.locator(`.ag-column-drop-vertical.ag-column-drop-${zone} .ag-column-drop-cell-text`)
             ),

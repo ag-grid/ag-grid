@@ -85,7 +85,7 @@ The renderer receives either `column` or `columnGroup`, together with the resolv
 {% gridExampleRunner title="Custom Label Renderers" name="custom-column-labels" exampleHeight=610 /%}
 
 {% note %}
-Column search, tooltips, drag labels and accessibility announcements continue to use `displayName`, rather than text extracted from the renderer. Column selection rows have a fixed height, so renderer content should remain inline and fit within the configured list item height. Clicking the rendered label retains the normal selection behaviour; interactive elements should stop event propagation when they should not toggle the column.
+Tooltips, drag labels and accessibility announcements continue to use `displayName`, rather than text extracted from the renderer. Column search matches the column name without its aggregation function. For a column with an aggregation function, `displayName` includes it (for example `sum(Gold)`) following `suppressAggFuncInHeader`. A renderer that wants the plain name can call `api.getDisplayNameForColumn(column, 'columnToolPanel')`. Column selection rows have a fixed height, so renderer content should remain inline and fit within the configured list item height. Clicking the rendered label retains the normal selection behaviour; interactive elements should stop event propagation when they should not toggle the column.
 {% /note %}
 
 ## Expand / Collapse Column Groups

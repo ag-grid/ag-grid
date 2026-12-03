@@ -136,6 +136,10 @@ This does not reproduce the exact previous appearance. Focus and built-in contro
 
 - Drop zone pills have a new look and behaviour. Each pill now shows a menu button that opens the pill menu, the remove (X) button is gone, and clicking a Values pill sorts its column. The pill menu now includes sort, Move to and Remove Field items, which are also passed to `getColumnDropZoneMenuItems` in `defaultItems`. See [Drop Zone Menus](./tool-panel-columns-customising/#drop-zone-menus) for how pills and their menus now behave.
 
+### Columns Tool Panel
+
+- The column list in the Columns Tool Panel and Column Chooser now names aggregated columns as their headers do, for example `sum(Gold)` instead of `Gold`. Set `suppressAggFuncInHeader: true` to show plain names in both. Custom label renderers receive this name in `displayName`. Call `api.getDisplayNameForColumn(column, 'columnToolPanel')` for the plain name. Tests that find list items by column name, or use the `agTestIdFor` list item ids, may need updating, as both now include the aggregation function.
+
 ### Server-Side Row Model
 
 - When rows are grouped, the provided full width loading row is now indented to the level of the rows being loaded, so its spinner lines up with the expand and collapse icons of the rows around it. To display loading rows without indentation, add `.ag-row-loading .ag-loading { padding-inline-start: var(--ag-cell-horizontal-padding); }` to your CSS. See [Full Width Loading Row](./server-side-model-loading-rows/#full-width-loading-row).
