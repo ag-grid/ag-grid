@@ -159,6 +159,12 @@ This does not reproduce the exact previous appearance. Focus and built-in contro
 | `ariaFilterFromValue`                      | `ariaFilterFromValueForColumn`       | `${variable} Filter from value`  |
 | `ariaFilterToValue`                        | `ariaFilterToValueForColumn`         | `${variable} Filter to value`    |
 
+### Column State
+
+- Updating `defaultColDef`, `columnTypes`, `dataTypeDefinitions` or `suppressFieldDotNotation` no longer resets the column order. Columns the user has moved stay where they are. This includes calculated columns, the auto group column and pivot result columns. Before, these updates put the columns back in the order of the column definitions. The new option values still take effect. Sort, pinning, width and visibility were already kept and still are.
+- Only setting new `columnDefs` resets the column order, as before. This also applies when `columnDefs` is updated in the same `updateGridOptions` call as one of the options above. If `maintainColumnOrder` is set, the order is kept in every case. When `enableStrictPivotColumnOrder` is set, pivot result columns still go back to their strict order. See [Maintain Column Order](./column-updating-definitions/#maintain-column-order).
+- To return the columns to the order of the column definitions after one of these updates, set `columnDefs` again.
+
 {% if isFramework("react") %}
 
 ### Grid Options
