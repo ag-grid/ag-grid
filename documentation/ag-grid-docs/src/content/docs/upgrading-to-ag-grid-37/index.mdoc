@@ -46,7 +46,7 @@ These types now match the values the grid already returns. Runtime behaviour is 
 - `IRowNode.sibling` is typed `IRowNode | undefined`, matching its value on rows with no group footer link. Check it before reading a property, for example `rowNode.sibling?.<property>`.
 - `Column.getPinned()` and `ColumnGroup.getPinned()` are typed with the new `ColumnPinnedSide` type, `'left' | 'right' | null`, as they never returned a boolean or `undefined`. Comparisons such as `getPinned() === true` no longer compile: compare with `'left'`, or use `isPinnedLeft()`. `ColumnPinnedType`, used by `api.setColumnsPinned()` and the `columnPinned` event, is unchanged.
 - `Column.getSort()` is typed `'asc' | 'desc' | null`, as it never returned `undefined`. TypeScript does not flag `getSort() === undefined`, which is always `false`: replace it with `getSort() == null`.
-- Classes and test mocks that implement the `Column` or `ColumnGroup` interfaces must return the narrower types from `getPinned()` and `getSort()`. For example, a mock with `getPinned: () => true` or `getSort: () => undefined` no longer compiles.
+- Classes and test mocks that implement `Column` must return the narrower types from `getPinned()` and `getSort()`, and those that implement `ColumnGroup` from `getPinned()`. For example, a mock with `getPinned: () => true` or `getSort: () => undefined` no longer compiles.
 
 ### Filtering
 
