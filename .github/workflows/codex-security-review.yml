@@ -51,7 +51,7 @@ jobs:
     review:
         # Forks have no secrets and shouldn't spend API credits
         if: github.repository == 'ag-grid/ag-grid'
-        runs-on: ubuntu-latest
+        runs-on: ubuntu-24.04
         timeout-minutes: 360
         steps:
             - name: Checkout
