@@ -378,6 +378,8 @@ export interface IRowNode<TData = any> extends BaseRowNode<TData>, GroupRowNode<
      *   value. Formulas are resolved to their computed value.
      * - `'data-raw'` — Always returns committed data, skipping aggregation results (`rowNode.aggData`) and
      *   formula resolution. For group rows this is typically `undefined` since group rows do not hold leaf data.
+     * - `'transformed'` — Returns the `showValuesAs` transformed value, or the raw value when no such mode applies,
+     *   which may be an `IAggFuncResult<TValue>` wrapper.
      *
      * @param colKey The column to read (field name, `colId`, or `Column` object)
      * @param from Controls value resolution. Defaults to `'data'`.
@@ -388,11 +390,11 @@ export interface IRowNode<TData = any> extends BaseRowNode<TData>, GroupRowNode<
      */
     getDataValue<TValue = any>(
         colKey: ColKey<TData, TValue>,
-        from: 'value' | 'data-raw' | 'edit' | 'batch' | 'transformed'
+        from: 'value' | 'data-raw' | 'edit' | 'batch'
     ): TValue | null | undefined;
     getDataValue<TValue = any>(
         colKey: ColKey<TData, TValue>,
-        from?: 'data'
+        from?: 'data' | 'transformed'
     ): TValue | IAggFuncResult<TValue> | null | undefined;
     getDataValue<TValue = any>(
         colKey: ColKey<TData, TValue>,

@@ -41,7 +41,7 @@ To automate the upgrade, use the [`ag-update` AI skill](./skills), which reads t
 - `IRowNode.sibling` is now typed `IRowNode | undefined`. It has always been `undefined` on rows with no group footer link, so code reading `rowNode.sibling.<property>` must check it first, for example `rowNode.sibling?.<property>`.
 - `Column.getPinned()` and `ColumnGroup.getPinned()` now return `'left' | 'right' | null`. Comparisons such as `getPinned() === true` no longer compile: compare with `'left'`, or use `isPinnedLeft()`.
 - `Column.getSort()` now returns `'asc' | 'desc' | null`, never `undefined`. TypeScript does not flag `getSort() === undefined`, which was always `false`: replace it with `getSort() == null`.
-- `Column.getDefinition()` no longer includes `null` in its return type, and `rowNode.getDataValue(column, 'transformed')` no longer includes `IAggFuncResult`. Classes that implement these interfaces, such as test mocks, may need their signatures updated.
+- `Column.getDefinition()` no longer includes `null` in its return type. Classes that implement `Column`, such as test mocks, may need their signatures updated.
 
 ### Filtering
 

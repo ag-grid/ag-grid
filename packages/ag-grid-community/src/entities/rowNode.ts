@@ -625,11 +625,11 @@ export class RowNode<TData = any>
 
     public getDataValue<TValue = any>(
         colKey: ColKey<TData, TValue>,
-        from: 'value' | 'data-raw' | 'edit' | 'batch' | 'transformed'
+        from: 'value' | 'data-raw' | 'edit' | 'batch'
     ): TValue | null | undefined;
     public getDataValue<TValue = any>(
         colKey: ColKey<TData, TValue>,
-        from?: 'data'
+        from?: 'data' | 'transformed'
     ): TValue | IAggFuncResult<TValue> | null | undefined;
     public getDataValue<TValue = any>(
         colKey: ColKey<TData, TValue>,
