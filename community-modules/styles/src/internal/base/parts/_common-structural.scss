@@ -594,7 +594,8 @@
         position: relative;
         display: flex;
         flex-direction: column;
-        overflow: hidden;
+        // clip, not hidden: not being a scroll container keeps its header's height as its minimum in a short panel
+        overflow: clip;
         flex: 3 1 0px;
     }
 

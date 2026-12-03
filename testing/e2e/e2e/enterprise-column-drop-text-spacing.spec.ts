@@ -99,6 +99,42 @@ test.describe('Columns tool panel drop zone hints with WCAG 1.4.12 text spacing'
         await expectNoClippedHints(grid, 2);
     });
 
+    for (const legacyTheme of [null, 'quartz']) {
+        const themeName = legacyTheme ? `the legacy ${legacyTheme} theme` : 'the default theme';
+        test(`keep the pivot mode toggle and column list header whole in a short grid, with ${themeName}`, async ({
+            page,
+        }) => {
+            const { grid } = await mountGrid(page, {
+                enterprise: true,
+                height: 250,
+                className: legacyTheme ? `ag-theme-${legacyTheme}` : '',
+                css: TEXT_SPACING_CSS + (legacyTheme ? readLegacyThemeCss(legacyTheme) : ''),
+                options: () => ({
+                    theme: document.getElementById('myGrid')!.className ? 'legacy' : undefined,
+                    columnDefs: [{ field: 'country', enableRowGroup: true, enableValue: true, enablePivot: true }],
+                    rowData: [],
+                    sideBar: 'columns',
+                    pivotMode: true,
+                    localeText: { rowGroupColumnsEmptyMessage: 'Ziehen Sie hierher, um Zeilengruppen festzulegen' },
+                }),
+            });
+            await expectNoClippedHints(grid, 3);
+
+            const layout = await grid.evaluate((gridEl) => {
+                const box = (selector: string) => gridEl.querySelector(selector)!.getBoundingClientRect();
+                const header = box('.ag-column-select-header');
+                const columnSelect = box('.ag-column-panel-column-select');
+                return {
+                    pivotToggleHeight: box('.ag-pivot-mode-panel').height,
+                    listHeaderHeight: header.height,
+                    listHeaderCutOff: Math.max(0, header.bottom - columnSelect.bottom),
+                };
+            });
+            expect(layout.pivotToggleHeight).toBeCloseTo(layout.listHeaderHeight, 0);
+            expect(layout.listHeaderCutOff).toBeLessThan(0.5);
+        });
+    }
+
     for (const theme of ['quartz', 'balham']) {
         test(`are not clipped with the legacy ${theme} theme`, async ({ page }) => {
             const { grid } = await mountGrid(page, {

@@ -5,9 +5,11 @@
     flex: 1 1 auto;
 }
 
+/* flex none: keeps its height when drop zones grown to fit their hints leave the panel short; the panel scrolls instead */
 .ag-pivot-mode-panel {
     height: var(--ag-header-height);
     display: flex;
+    flex: none;
 }
 
 .ag-pivot-mode-select {
