@@ -43,14 +43,21 @@ export class FullWidthRowFeature extends BeanStub implements IRowModeFeature {
         this.tooltips?.pruneStaleElements();
 
         if (this.shouldCreateCellSections() && rowComp.showEmbeddedFullWidth) {
-            this.rowCtrl.isEmbeddedFullWidth = true;
-            this.rowCtrl.embeddedSectionHasContent = { left: true, center: true, right: true };
+            const { rowCtrl } = this;
+            // print layout puts every column in the scrolling lane, so the pinned lanes get no renderer
+            const pinnedLanes = !rowCtrl.printLayout;
+            rowCtrl.isEmbeddedFullWidth = true;
+            rowCtrl.embeddedSectionHasContent = { left: pinnedLanes, center: true, right: pinnedLanes };
             rowComp.showEmbeddedFullWidth({
-                left: this.createFullWidthCompDetails(rowComp.getPinnedLeftRowElement() ?? eRow, 'left', true),
+                left: pinnedLanes
+                    ? this.createFullWidthCompDetails(rowComp.getPinnedLeftRowElement() ?? eRow, 'left', true)
+                    : undefined,
                 center: this.createFullWidthCompDetails(rowComp.getScrollingRowElement() ?? eRow, null, true),
-                right: this.createFullWidthCompDetails(rowComp.getPinnedRightRowElement() ?? eRow, 'right', true),
+                right: pinnedLanes
+                    ? this.createFullWidthCompDetails(rowComp.getPinnedRightRowElement() ?? eRow, 'right', true)
+                    : undefined,
             });
-            this.rowCtrl.refreshPinnedCellGroupWidths();
+            rowCtrl.refreshPinnedCellGroupWidths();
         } else {
             this.rowCtrl.isEmbeddedFullWidth = false;
             const compDetails = this.createFullWidthCompDetails(eRow, null, true);

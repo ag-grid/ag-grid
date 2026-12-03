@@ -103,7 +103,8 @@ export interface IRowComp {
     setOverlays(overlays: RowOverlays): void;
     refreshPinnedSections(): void;
     showFullWidth(compDetails: UserCompDetails): void;
-    showEmbeddedFullWidth?(compDetails: HorizontalSectionMap<UserCompDetails>): void;
+    /** Print layout leaves the pinned sections out. */
+    showEmbeddedFullWidth?(compDetails: Partial<HorizontalSectionMap<UserCompDetails>>): void;
     /** `undefined` or one entry per renderer slot, empty where a slot has none; the caller skips both. */
     getFullWidthCellRenderers(): (ICellRenderer | null | undefined)[] | undefined;
     getFullWidthCellRendererParams(): ICellRendererParams | undefined;
