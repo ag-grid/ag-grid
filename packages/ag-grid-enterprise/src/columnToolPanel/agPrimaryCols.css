@@ -89,6 +89,11 @@
     &.ag-icon-grip {
         opacity: 0.35;
     }
+
+    /* The row's opacity already fades the column indicator icons along with the name. */
+    :where(.ag-column-indicator-label) .ag-icon {
+        opacity: 1;
+    }
 }
 
 .ag-column-select-virtual-list-viewport {
