@@ -50,24 +50,23 @@ export class SortListener extends BeanStub implements NamedBean {
         if (!this.gos.get('serverSideEnableClientSideSort')) {
             return;
         }
-        const sortOptions = this.sortSvc.getSortOptions();
-        const sortedColAffected =
-            (missingValuesColumns.length > 0 &&
-                sortOptions.some(({ column, colComparator }) => {
-                    if (_isUserSortComparator(colComparator)) {
-                        return false; // a user comparator orders every row, so the setting has no effect
-                    }
-                    const field = column.getColDef().field;
-                    return missingValuesColumns.some(
-                        (col) => col === column || (field && col.getColDef().field === field)
-                    );
-                })) ||
-            sortOptions.some(
-                ({ column, colComparator }) =>
-                    // a column comparator replaces the string comparator for every row; a leaf comparator only for leaves
-                    !colComparator &&
-                    (columns.includes(column) || (gridOption && column.getColDef().accentedSort === undefined))
-            );
+        const sortedColAffected = this.sortSvc.getSortOptions().some(({ column, colComparator }) => {
+            const colDef = column.getColDef();
+
+            // a column comparator replaces the string comparator for every row; a leaf comparator only for leaves
+            const stringComparatorChanged =
+                columns.includes(column) || (gridOption && colDef.accentedSort === undefined);
+            if (!colComparator && stringComparatorChanged) {
+                return true;
+            }
+
+            // a user comparator orders every row, so `sortMissingValues` has no effect
+            if (_isUserSortComparator(colComparator)) {
+                return false;
+            }
+            const { field } = colDef;
+            return missingValuesColumns.some((col) => col === column || (!!field && col.getColDef().field === field));
+        });
         if (sortedColAffected) {
             this.serverSideRowModel.clientSideResort();
         }
