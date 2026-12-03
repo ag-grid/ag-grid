@@ -287,8 +287,7 @@ for (const legacy of [false, true]) {
             const row = page.locator('.ag-column-select-column:has(.ag-show-values-as-icon:not(.ag-hidden))');
             await expect(row).toHaveClass(/ag-column-select-column-readonly/);
 
-            // how faint each element renders: its colour's alpha times its own and every ancestor's opacity, as the
-            // Theming API fades a read-only row with opacity and the legacy themes with a translucent colour
+            // colour alpha times every opacity up the tree: the Theming API fades a read-only row by opacity, legacy by colour
             const { name, fx, sva } = await row.evaluate((el) => {
                 const faintness = (start: Element): number => {
                     const alpha = /(?:rgba\(.*,|\/)\s*([\d.]+)\)$/.exec(getComputedStyle(start).color);
