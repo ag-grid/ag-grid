@@ -65,6 +65,11 @@ describe('PDF export', () => {
         expect(pdf).toContain(`0.000 1.000 0.000 rg\n${x} 130 180 20 re f`);
         expect(pdf).toContain(`1.000 1.000 0.000 rg\n${x} 110 180 20 re f`);
         expect(pdf).not.toContain(`1.000 0.000 0.000 rg\n${x} `);
+        const outerX = enableRtl ? 10 : 290;
+        const innerX = enableRtl ? 190 : 110;
+        for (const bottom of [170, 150, 130, 110]) {
+            expect(pdf).toContain(`${outerX} ${bottom} l ${innerX} ${bottom} l S`);
+        }
         expect(api.getColumn('name')!.getActualWidth()).toBe(100);
     });
 

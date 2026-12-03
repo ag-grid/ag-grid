@@ -341,7 +341,7 @@ export function renderRowFragment(
             remainingWidth,
             fragment.height,
             row.rowStyle,
-            layout.drawCellBorders
+            layout
         );
     }
     return rowBottom;
@@ -355,7 +355,7 @@ export function renderRowFragment(
  * @param width - Unused printable width.
  * @param height - Rendered fragment height.
  * @param style - Row decoration, excluding cell-level overrides.
- * @param drawBorders - Whether exported borders are enabled.
+ * @param layout - Border visibility and document direction.
  */
 function renderRowExtension(
     pageParts: string[],
@@ -364,9 +364,9 @@ function renderRowExtension(
     width: number,
     height: number,
     style: MeasuredRow['rowStyle'],
-    drawBorders: boolean
+    layout: LayoutOptions
 ): void {
-    const borderColor = drawBorders && style.borderWidth > 0 ? style.borderColor : undefined;
+    const borderColor = layout.drawCellBorders && style.borderWidth > 0 ? style.borderColor : undefined;
     if (!style.backgroundColor && !borderColor) {
         return;
     }
@@ -381,11 +381,14 @@ function renderRowExtension(
     if (borderColor) {
         const right = x + width;
         const top = bottom + height;
+        const innerX = layout.direction === 'rtl' ? right : x;
+        const outerX = layout.direction === 'rtl' ? x : right;
+        // close the outer table edge without adding a cell border at the start of the extension.
         pageParts.push(
             `${fmt(style.borderWidth)} w`,
             `${formatColor(borderColor)} RG`,
-            `${fmt(x)} ${fmt(top)} m ${fmt(right)} ${fmt(top)} l`,
-            `${fmt(x)} ${fmt(bottom)} m ${fmt(right)} ${fmt(bottom)} l S`
+            `${fmt(innerX)} ${fmt(top)} m ${fmt(outerX)} ${fmt(top)} l`,
+            `${fmt(outerX)} ${fmt(bottom)} l ${fmt(innerX)} ${fmt(bottom)} l S`
         );
     }
     pageParts.push('Q');
