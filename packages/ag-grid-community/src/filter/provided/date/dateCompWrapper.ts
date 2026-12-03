@@ -135,6 +135,7 @@ export class DateCompWrapper {
                 const tooltip = this.beans.tooltipSvc?.createTooltip({
                     getGui: () => eInput,
                     getLocation: () => 'filterValidation',
+                    getPositionGroupElement: () => this.eParent.parentElement ?? undefined,
                     getTooltip: () => ({ value: eInput.validationMessage }),
                     shouldDisplayTooltip: () => eInput.isConnected && !eInput.disabled && !!eInput.validationMessage,
                 });

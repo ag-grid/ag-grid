@@ -1,5 +1,6 @@
 import type { IComponent } from 'ag-stack';
 import { BaseTooltipStateManager, _isTooltipPosition } from 'ag-stack';
+import type { TooltipSidePlacement } from 'ag-stack';
 
 import { _getBuiltInTooltipCompDetails, _getTooltipCompDetails } from '../components/framework/userCompUtils';
 import type { BeanCollection } from '../context/context';
@@ -21,6 +22,9 @@ import type {
     TooltipPosition,
 } from './tooltipComponent';
 import type { ResolvedTooltip } from './tooltipFeature';
+
+const FILTER_VALIDATION_TOOLTIP_MAX_WIDTH = 300;
+const FILTER_VALIDATION_TOOLTIP_MIN_WIDTH = 200;
 
 export class TooltipStateManager extends BaseTooltipStateManager<
     BeanCollection,
@@ -71,7 +75,8 @@ export class TooltipStateManager extends BaseTooltipStateManager<
             return position;
         }
         if (this.isFilterValidation) {
-            return 'bottom-start';
+            // Beside the input, so it does not cover the other input of a range.
+            return this.gos.get('enableRtl') ? 'left' : 'right';
         }
         if (this.tooltipCtrl.control === 'toolPanel') {
             const sideBarOnLeft = this.beans.sideBar?.comp.getSideBarPosition() === 'left';
@@ -82,6 +87,18 @@ export class TooltipStateManager extends BaseTooltipStateManager<
             return this.gos.get('enableRtl') ? 'left' : 'right';
         }
         return this.tooltipCtrl.control ? 'top' : super.getTooltipPosition(tooltip, trigger);
+    }
+
+    protected override getTooltipSidePlacement(): TooltipSidePlacement | undefined {
+        if (!this.isFilterValidation) {
+            return undefined;
+        }
+        const group = this.tooltipCtrl.getPositionGroupElement?.();
+        return {
+            maxWidth: FILTER_VALIDATION_TOOLTIP_MAX_WIDTH,
+            minWidth: FILTER_VALIDATION_TOOLTIP_MIN_WIDTH,
+            getGroupRect: group ? () => this.getTooltipSourceRect(group) : undefined,
+        };
     }
 
     protected override getTooltipInteraction(tooltip?: ResolvedTooltip): boolean {

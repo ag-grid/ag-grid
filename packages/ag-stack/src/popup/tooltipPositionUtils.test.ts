@@ -1,6 +1,6 @@
 import { findBestPlacement } from './popupPositionUtils';
 import type { TooltipPosition } from './tooltipPositionUtils';
-import { findTooltipPosition } from './tooltipPositionUtils';
+import { findTooltipPosition, findTooltipSidePlacement } from './tooltipPositionUtils';
 
 describe('tooltip placement', () => {
     const reference = { top: 200, left: 200, right: 300, bottom: 280 };
@@ -180,6 +180,66 @@ describe('tooltip placement', () => {
             x: 0,
             y: 0,
             alignment: 'tl-tr',
+        });
+    });
+});
+
+describe('tooltip side placement', () => {
+    // Two stacked inputs 200px wide; the source is the first.
+    const from = { top: 100, bottom: 130, left: 400, right: 600 };
+    const group = { top: 100, bottom: 170, left: 400, right: 600 };
+    const placement = { maxWidth: 300, minWidth: 200 };
+    const place = (
+        reference: typeof from,
+        boundsWidth: number,
+        naturalWidth: number,
+        position: 'left' | 'right' = 'right'
+    ) =>
+        findTooltipSidePlacement(reference, group, boundsWidth, {
+            position,
+            offset: 6,
+            placement,
+            measureWidth: (maxWidth) => Math.min(naturalWidth, maxWidth),
+        });
+
+    test('sits beside the source, capped at the maximum width', () => {
+        expect(place(from, 1200, 400)).toEqual({ position: 'right', reference: from, maxWidth: 300 });
+        expect(place(from, 1200, 400, 'left')).toEqual({ position: 'left', reference: from, maxWidth: 300 });
+    });
+
+    test('wraps within the space beside the source when it is at least the minimum width', () => {
+        expect(place(from, 850, 300)).toEqual({ position: 'right', reference: from, maxWidth: 244 });
+    });
+
+    test('keeps a short message beside the source in less than the minimum width', () => {
+        expect(place(from, 750, 120)).toEqual({ position: 'right', reference: from, maxWidth: 144 });
+    });
+
+    test('tries the opposite side when a wrapping message has less than the minimum width', () => {
+        expect(place(from, 750, 300)).toEqual({ position: 'left', reference: from, maxWidth: 300 });
+        expect(place(from, 750, 300, 'left')).toEqual({ position: 'left', reference: from, maxWidth: 300 });
+    });
+
+    test('falls back to the group edge nearest the source, keeping the arrow on the source', () => {
+        const narrow = { top: 100, bottom: 130, left: 100, right: 300 };
+        const narrowTo = { top: 140, bottom: 170, left: 100, right: 300 };
+        const narrowGroup = { top: 100, bottom: 170, left: 100, right: 300 };
+        const fallback = (reference: typeof from) =>
+            findTooltipSidePlacement(reference, narrowGroup, 400, {
+                position: 'right',
+                offset: 6,
+                placement,
+                measureWidth: (maxWidth) => maxWidth,
+            });
+        expect(fallback(narrow)).toEqual({
+            position: 'top-start',
+            reference: { top: 100, bottom: 170, left: 100, right: 300 },
+            maxWidth: 300,
+        });
+        expect(fallback(narrowTo)).toEqual({
+            position: 'bottom-start',
+            reference: { top: 100, bottom: 170, left: 100, right: 300 },
+            maxWidth: 300,
         });
     });
 });

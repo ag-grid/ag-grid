@@ -1,6 +1,6 @@
 import type { BaseCoreProperties } from '../interfaces/baseCoreProperties';
 import { _hasOwn } from '../utils/generic';
-import type { Alignment } from './popupPositionUtils';
+import type { Alignment, Rect } from './popupPositionUtils';
 import { findBestPlacement, getEffectivePlacements } from './popupPositionUtils';
 
 type TooltipSide = 'top' | 'bottom' | 'left' | 'right';
@@ -87,6 +87,52 @@ export function findTooltipPosition(
         y: result.y,
         position: preferred ? position : opposite,
         arrowOffset: Math.max(padding, Math.min(point - (vertical ? result.x : result.y), length - padding)),
+    };
+}
+
+/** Keeps a tooltip beside its source where it fits, so it does not cover the source's neighbours. */
+export interface TooltipSidePlacement {
+    /** The widest the tooltip may grow. */
+    maxWidth: number;
+    /** The narrowest a wrapping tooltip may be squeezed beside the source before another side is tried. */
+    minWidth: number;
+    /** Neighbouring content the above / below fallback must clear, e.g. the other inputs of a range. */
+    getGroupRect?: () => Rect;
+}
+
+/**
+ * Tries the preferred side, then the opposite side, then above or below the group, whichever edge of
+ * the group the source is nearest. A side is used when the tooltip fits unwrapped in the space there,
+ * or when that space is at least `minWidth` to wrap into.
+ */
+export function findTooltipSidePlacement(
+    reference: Rect,
+    group: Rect,
+    boundsWidth: number,
+    options: {
+        position: 'left' | 'right';
+        offset: BaseCoreProperties['tooltipOffset'];
+        placement: Pick<TooltipSidePlacement, 'maxWidth' | 'minWidth'>;
+        measureWidth: (maxWidth: number) => number;
+    }
+): { position: TooltipPosition; reference: Rect; maxWidth: number } {
+    const { position, offset, placement, measureWidth } = options;
+    const gap = normaliseOffset(typeof offset === 'object' && offset ? offset.horizontal : offset);
+    const maxWidth = Math.min(placement.maxWidth, boundsWidth);
+    const naturalWidth = measureWidth(maxWidth);
+    for (const side of [position, OPPOSITE[position]] as const) {
+        const space = Math.floor((side === 'right' ? boundsWidth - reference.right : reference.left) - gap);
+        const width = Math.min(maxWidth, space);
+        if (width > 0 && (naturalWidth <= width || width >= placement.minWidth)) {
+            return { position: side, reference, maxWidth: width };
+        }
+    }
+    const above = reference.top - group.top <= group.bottom - reference.bottom;
+    return {
+        position: above ? 'top-start' : 'bottom-start',
+        // Clear the whole group vertically, but keep the arrow on the source.
+        reference: { left: reference.left, right: reference.right, top: group.top, bottom: group.bottom },
+        maxWidth,
     };
 }
 

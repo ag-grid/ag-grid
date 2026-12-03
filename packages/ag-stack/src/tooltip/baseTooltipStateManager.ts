@@ -8,6 +8,7 @@ import type { IPopupService } from '../interfaces/iPopupService';
 import type { IPropertiesService } from '../interfaces/iProperties';
 import type { TooltipCtrl, TooltipDetails } from '../interfaces/iTooltip';
 import { getTooltipSourceRect, isSourceClipped, positionPopupForTooltip } from '../popup/tooltipPopupPositioning';
+import type { TooltipSidePlacement } from '../popup/tooltipPositionUtils';
 import type { TooltipPosition } from '../popup/tooltipPositionUtils';
 import { _getAriaDescribedBy, _setAriaDescribedBy, _setAriaHidden, _setAriaRole } from '../utils/aria';
 import { _getActiveDomElement, _getDocument } from '../utils/document';
@@ -138,6 +139,10 @@ export abstract class BaseTooltipStateManager<
 
     protected getTooltipPosition(_tooltip: TTooltipCtrlParams, _trigger: 'hover' | 'focus'): TooltipPosition {
         return 'top-start';
+    }
+
+    protected getTooltipSidePlacement(): TooltipSidePlacement | undefined {
+        return undefined;
     }
 
     protected getTooltipTrigger(): NonNullable<BaseProperties['tooltipTrigger']> {
@@ -920,6 +925,7 @@ export abstract class BaseTooltipStateManager<
             offset,
             enableRtl: !!gos.get('enableRtl'),
             getSourceRect: () => this.getTooltipSourceRect(this.tooltipCtrl.getPositionElement?.() ?? eventSource),
+            sidePlacement: this.getTooltipSidePlacement(),
             postProcessCallback: (position) =>
                 popupSvc.callPostProcessPopup(
                     this.getPopupPositionParams(position, params),
