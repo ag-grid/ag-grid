@@ -138,7 +138,7 @@ This does not reproduce the exact previous appearance. Focus and built-in contro
 
 ### Columns Tool Panel
 
-- The column list in the Columns Tool Panel and Column Chooser now names aggregated columns as their headers do, for example `sum(Gold)` instead of `Gold`. Set `suppressAggFuncInHeader: true` to show plain names in both. Custom label renderers receive this name in `displayName`. Call `api.getDisplayNameForColumn(column, 'columnToolPanel')` for the plain name. Tests that find list items by column name may need updating.
+- The column list in the Columns Tool Panel and Column Chooser now names aggregated columns as their headers do, for example `sum(Gold)` instead of `Gold`. Set `suppressAggFuncInHeader: true` to show plain names in both. Custom label renderers receive this name in `displayName`. Call `api.getDisplayNameForColumn(column, 'columnToolPanel')` for the plain name. Tests that find list items by column name, or use the `agTestIdFor` list item ids, may need updating, as both now include the aggregation function.
 
 ### Server-Side Row Model
 
