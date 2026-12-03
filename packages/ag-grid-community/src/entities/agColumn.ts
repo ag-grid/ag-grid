@@ -17,6 +17,7 @@ import type {
     ColumnGroup,
     ColumnGroupShowType,
     ColumnInstanceId,
+    ColumnPinnedSide,
     ColumnPinnedType,
     HeaderColumnId,
     ProvidedColumnGroup,
@@ -193,7 +194,7 @@ export class AgColumn<TValue = any>
     public minWidth: number = 0;
     public maxWidth: number = 0;
     public flex: number | null = null;
-    public pinned: 'left' | 'right' | null = null;
+    public pinned: ColumnPinnedSide = null;
     /** `pinned` resolved to a lane; written wherever `pinned` is. */
     public pinnedLane: ColumnLane = 1;
     public left: number | null = null;
@@ -845,7 +846,7 @@ export class AgColumn<TValue = any>
         return this.pinned === 'right';
     }
 
-    public getPinned(): 'left' | 'right' | null {
+    public getPinned(): ColumnPinnedSide {
         return this.pinned;
     }
 

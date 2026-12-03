@@ -47,7 +47,7 @@ interface IHeaderColumn<TValue, TEventType extends string> extends IEventEmitter
     isMoving(): boolean;
 
     /** Returns the side the column is pinned to, or `null` when it is not pinned. */
-    getPinned(): 'left' | 'right' | null;
+    getPinned(): ColumnPinnedSide;
 }
 
 interface IProvidedColumn {
@@ -68,6 +68,8 @@ interface IProvidedColumn {
 }
 
 export type ColumnPinnedType = 'left' | 'right' | boolean | null | undefined;
+/** The side a column or column group is pinned to, or `null` when it is not pinned. */
+export type ColumnPinnedSide = 'left' | 'right' | null;
 export type ColumnEventName =
     | 'movingChanged'
     | 'leftChanged'
@@ -103,8 +105,6 @@ export interface Column<TValue = any>
      * However it's useful for comparison, eg to know which application column definition matches that column.
      */
     getUserProvidedColDef(): ColDef<any, TValue> | null;
-    /** Returns the underlying definition. Never `null` for a column. */
-    getDefinition(): AbstractColDef<any, TValue>;
 
     /** Returns `true` if this column group is being used to display a row group value. */
     isRowGroupDisplayed(colId: string): boolean;

@@ -28,6 +28,7 @@ export type {
     Column,
     ColumnGroup,
     ColumnGroupShowType,
+    ColumnPinnedSide,
     ColumnPinnedType,
     ProvidedColumnGroup,
 } from './interfaces/iColumn';

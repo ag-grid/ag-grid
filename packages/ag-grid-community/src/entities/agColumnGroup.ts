@@ -8,6 +8,7 @@ import type {
     Column,
     ColumnGroup,
     ColumnGroupShowType,
+    ColumnPinnedSide,
     HeaderColumnId,
 } from '../interfaces/iColumn';
 import type { AgColumn, ColumnLane } from './agColumn';
@@ -62,7 +63,7 @@ export class AgColumnGroup<TValue = any>
         public readonly providedColumnGroup: AgProvidedColumnGroup,
         public readonly groupId: string,
         public readonly partId: number,
-        public pinned: 'left' | 'right' | null
+        public pinned: ColumnPinnedSide
     ) {
         super();
         this.pinnedLane = _laneOfPinned(pinned);
@@ -192,7 +193,7 @@ export class AgColumnGroup<TValue = any>
         localEventService.removeEventListener(eventType, listener, async);
     }
 
-    public getPinned(): 'left' | 'right' | null {
+    public getPinned(): ColumnPinnedSide {
         return this.pinned;
     }
 
