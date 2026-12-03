@@ -180,6 +180,41 @@ describe('BigInt Range Filter', () => {
         }
     });
 
+    test.each([
+        { from: 'abc', to: '5', invalidInputs: [0] },
+        { from: '5', to: 'abc', invalidInputs: [1] },
+        { from: 'abc', to: 'xyz', invalidInputs: [0, 1] },
+    ])('reopening restores hover errors for From=$from, To=$to', async ({ from, to, invalidInputs }) => {
+        const { api, filter } = await openRangeFilter('grid1');
+        api.setGridOption('tooltipShowDelay', 0);
+        api.setGridOption('tooltipSwitchShowDelay', 0);
+        await filter.setText(from, 0);
+        await filter.setText(to, 1);
+        filter.input('text', invalidInputs[0]).focus();
+        await waitFor(() =>
+            expect(getVisibleTooltips().map((tooltip) => tooltip.textContent)).toEqual(['Invalid BigInt'])
+        );
+
+        api.hideColumnFilter();
+        await waitFor(() => expect(getVisibleTooltips()).toHaveLength(0));
+        const reopened = await ColumnFilterHarness.open(api, 'val');
+        expect(reopened.input('text', 0).value).toBe(from);
+        expect(reopened.input('text', 1).value).toBe(to);
+
+        for (const index of invalidInputs) {
+            const input = reopened.input('text', index);
+            // Focusing would revalidate the input and mask a missing hover registration.
+            expect(document.activeElement).not.toBe(input);
+            expect(input.getAttribute('aria-invalid')).toBe('true');
+            input.dispatchEvent(new MouseEvent('mouseenter'));
+            await waitFor(() =>
+                expect(getVisibleTooltips().map((tooltip) => tooltip.textContent)).toEqual(['Invalid BigInt'])
+            );
+            input.dispatchEvent(new MouseEvent('mouseleave'));
+            await waitFor(() => expect(getVisibleTooltips()).toHaveLength(0));
+        }
+    });
+
     test('a from value equal to the to value is invalid', async () => {
         const { api, filter } = await openRangeFilter('grid1');
 

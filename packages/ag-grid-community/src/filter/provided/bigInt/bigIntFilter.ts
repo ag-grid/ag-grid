@@ -67,10 +67,12 @@ export class BigIntFilter extends TextInputSimpleFilter<
         const other = targetIsFrom ? to : from;
         const targetInvalid = targetIsFrom ? fromInvalid : toInvalid;
         const otherInvalid = targetIsFrom ? toInvalid : fromInvalid;
+        const parseErrorMessage =
+            targetInvalid || otherInvalid ? this.getLocaleTextFunc()('invalidBigInt', 'Invalid BigInt') : '';
 
         let validityMessage = '';
         if (targetInvalid) {
-            validityMessage = this.getLocaleTextFunc()('invalidBigInt', 'Invalid BigInt');
+            validityMessage = parseErrorMessage;
         } else if (isRange && !otherInvalid) {
             const localeKey = getValidityMessageKey(fromValue, toValue, isFrom, this.params.inRangeInclusive);
             if (localeKey) {
@@ -79,9 +81,8 @@ export class BigIntFilter extends TextInputSimpleFilter<
         }
 
         this.setInputValidity(target, validityMessage);
-        if (!otherInvalid) {
-            this.setInputValidity(other, '');
-        }
+        // Retained parse errors also need their tooltip registration restored after reattachment.
+        this.setInputValidity(other, otherInvalid ? parseErrorMessage : '');
         if (validityMessage.length > 0) {
             this.beans.ariaAnnounce.announceValue(validityMessage, 'filterValidation');
         }
