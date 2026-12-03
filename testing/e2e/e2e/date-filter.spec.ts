@@ -1,5 +1,4 @@
 import { expect, test } from '@playwright/test';
-import type { Locator, Page } from '@playwright/test';
 
 import { mountGrid } from '../src/mountGrid';
 
@@ -69,71 +68,4 @@ test('date validation tooltips follow focus and hover and close with the filter'
 
     await withApi((api) => api.hideColumnFilter());
     await expect(tooltip).toHaveCount(0);
-});
-
-/** Clicks where `cover` overlaps `target`, failing if they do not overlap. */
-async function clickWhereCovered(page: Page, cover: Locator, target: Locator): Promise<void> {
-    const a = (await cover.boundingBox())!;
-    const b = (await target.boundingBox())!;
-    const left = Math.max(a.x, b.x);
-    const right = Math.min(a.x + a.width, b.x + b.width);
-    const top = Math.max(a.y, b.y);
-    const bottom = Math.min(a.y + a.height, b.y + b.height);
-    expect(right > left && bottom > top, 'validation tooltip should cover the input').toBe(true);
-    await page.mouse.click((left + right) / 2, (top + bottom) / 2);
-}
-
-test('date validation tooltip does not block a click on the To input it covers', async ({ page }) => {
-    const { withApi } = await mountGrid(page, {
-        options: () => ({
-            columnDefs: [{ field: 'date', filter: 'agDateColumnFilter', filterParams: { defaultOption: 'inRange' } }],
-            rowData: [{ date: new Date(2026, 5, 10) }],
-        }),
-    });
-    await withApi((api) => api.showColumnFilter('date'));
-    const from = page.locator('.ag-filter-date-from input').first();
-    const to = page.locator('.ag-filter-date-to input').first();
-    const tooltip = page.locator('.ag-filter-validation-tooltip:not(.ag-tooltip-hiding)');
-    await from.fill('2026-06-10');
-    await to.fill('2000-11-11');
-    await from.click();
-    await expect(tooltip).toContainText('Date must be before');
-
-    await clickWhereCovered(page, tooltip, to);
-
-    await expect(to).toBeFocused();
-    await expect(tooltip).toContainText('Date must be after');
-});
-
-test('flipped date validation tooltip does not block a click on the From input it covers', async ({ page }) => {
-    const { withApi } = await mountGrid(page, {
-        // Short enough that condition 2's tooltip has no room below its input and flips above it.
-        height: 300,
-        options: () => ({
-            columnDefs: [
-                {
-                    field: 'date',
-                    filter: 'agDateColumnFilter',
-                    filterParams: { defaultOption: 'inRange', numAlwaysVisibleConditions: 2 },
-                },
-            ],
-            rowData: [{ date: new Date(2026, 5, 10) }],
-        }),
-    });
-    await withApi((api) => api.showColumnFilter('date'));
-    const from = page.locator('.ag-filter-date-from input');
-    const to = page.locator('.ag-filter-date-to input');
-    const tooltip = page.locator('.ag-filter-validation-tooltip:not(.ag-tooltip-hiding)');
-    await from.nth(0).fill('2026-06-10');
-    await to.nth(0).fill('2026-11-11');
-    await from.nth(1).fill('2026-06-10');
-    await to.nth(1).fill('2000-11-11');
-    await expect(to.nth(1)).toBeFocused();
-    await expect(tooltip).toContainText('Date must be after');
-    await expect(tooltip).toHaveClass(/ag-tooltip-position-top/);
-
-    await clickWhereCovered(page, tooltip, from.nth(1));
-
-    await expect(from.nth(1)).toBeFocused();
-    await expect(tooltip).toContainText('Date must be before');
 });

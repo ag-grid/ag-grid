@@ -24,11 +24,6 @@
         border: var(--ag-tooltip-error-border);
         font-weight: 500;
     }
-
-    /* sits over the other date inputs of the filter, so clicks must reach them. */
-    &:where(.ag-filter-validation-tooltip) {
-        pointer-events: none;
-    }
 }
 
 /* rtl:begin:ignore */
