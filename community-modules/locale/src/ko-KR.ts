@@ -923,6 +923,8 @@ export const AG_GRID_LOCALE_KO_KR = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: '고급 필터 빌더 조인 연산자 선택 필드',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: '${panelName} 패널 크기 조정',
+    ariaValueToolPanelWidth: '${width}픽셀',
     ariaColumnPanelList: '열 목록',
     ariaFilterPanelList: '필터 목록',
     ariaColumnPanelListCount: '열 목록 열 ${count}개',

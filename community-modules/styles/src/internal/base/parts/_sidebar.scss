@@ -8,14 +8,19 @@
     .ag-tool-panel-horizontal-resize {
         outline: none;
 
+        &:focus-visible {
+            box-shadow: none;
+        }
+
         &:is(:hover, :focus-visible)::after {
             content: '';
             position: absolute;
             top: 0;
             bottom: 0;
-            width: 7px;
+            width: 2px;
             pointer-events: none;
-            background-color: var(--ag-foreground-color);
+            // The checked colour follows each legacy theme's accent.
+            background-color: color-mix(in srgb, var(--ag-checkbox-checked-color), var(--ag-foreground-color) 15%);
 
             @media (forced-colors: active) {
                 background-color: Highlight;

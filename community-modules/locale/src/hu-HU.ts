@@ -931,6 +931,8 @@ export const AG_GRID_LOCALE_HU_HU = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: 'Fejlett szűrő készítő összekapcsoló operátor mező',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'A(z) ${panelName} panel átméretezése',
+    ariaValueToolPanelWidth: '${width} képpont',
     ariaColumnPanelList: 'Oszloplista',
     ariaFilterPanelList: 'Szűrőlista',
     ariaColumnPanelListCount: 'Oszloplista, ${count} oszlop',

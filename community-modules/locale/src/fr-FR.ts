@@ -933,6 +933,8 @@ export const AG_GRID_LOCALE_FR_FR = {
         "Filtre avancé constructeur Sélectionnez le champ de l'opérateur de jointure",
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'Redimensionner le panneau ${panelName}',
+    ariaValueToolPanelWidth: '${width} pixels',
     ariaColumnPanelList: 'Liste des colonnes',
     ariaFilterPanelList: 'Liste des filtres',
     ariaColumnPanelListCount: 'Liste des colonnes, ${count} colonnes',

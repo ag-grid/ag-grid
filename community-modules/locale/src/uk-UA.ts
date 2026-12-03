@@ -925,6 +925,8 @@ export const AG_GRID_LOCALE_UK_UA = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: 'Вибір оператора приєднання в розширеному фільтрі',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'Змінити розмір панелі ${panelName}',
+    ariaValueToolPanelWidth: '${width} пікселів',
     ariaColumnPanelList: 'Список колонок',
     ariaFilterPanelList: 'Список фільтрів',
     ariaColumnPanelListCount: 'Список колонок, кількість колонок: ${count}',

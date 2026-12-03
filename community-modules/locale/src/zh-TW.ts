@@ -922,6 +922,8 @@ export const AG_GRID_LOCALE_ZH_TW = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: '高級過濾構建器聯接運算符選擇字段',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: '調整${panelName}面板大小',
+    ariaValueToolPanelWidth: '${width}像素',
     ariaColumnPanelList: '欄位列表',
     ariaFilterPanelList: '篩選列表',
     ariaColumnPanelListCount: '欄位列表 ${count} 個欄位',

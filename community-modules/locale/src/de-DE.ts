@@ -931,6 +931,8 @@ export const AG_GRID_LOCALE_DE_DE = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: 'Erweiterte Filtererstellung Verknüpfungsoperatore Auswahlfeld',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'Größe des Bereichs ${panelName} ändern',
+    ariaValueToolPanelWidth: '${width} Pixel',
     ariaColumnPanelList: 'Spaltenliste',
     ariaFilterPanelList: 'Filterliste',
     ariaColumnPanelListCount: 'Spaltenliste, ${count} Spalten',

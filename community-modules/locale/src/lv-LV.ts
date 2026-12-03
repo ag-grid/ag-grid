@@ -948,6 +948,8 @@ export const AG_GRID_LOCALE_LV_LV = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: 'Papildu filtra konstruktora savienojošā operatora atlases lauks',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'Mainīt paneļa ${panelName} izmēru',
+    ariaValueToolPanelWidth: '${width} pikseļi',
     ariaColumnPanelList: 'Kolonnu saraksts',
     ariaFilterPanelList: 'Filtru saraksts',
     ariaColumnPanelListCount: 'Kolonnu saraksts, kolonnu skaits: ${count}',

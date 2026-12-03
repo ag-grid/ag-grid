@@ -70,9 +70,11 @@
     position: absolute;
     top: 0;
     bottom: 0;
-    width: 7px;
+    width: 2px;
     pointer-events: none;
-    background-color: var(--ag-foreground-color);
+
+    /* Strengthen the accent against panel backgrounds in both light and dark themes. */
+    background-color: color-mix(in srgb, var(--ag-accent-color), var(--ag-foreground-color) 15%);
 
     @media (forced-colors: active) {
         background-color: Highlight;
@@ -101,6 +103,12 @@
 
 :where(.ag-side-bar-right) .ag-tool-panel-horizontal-resize::after {
     left: 3px;
+}
+
+.ag-tool-panel-horizontal-resize:focus-visible {
+    /* stylelint-disable-next-line declaration-property-value-disallowed-list -- The splitter provides its own focus line, including in forced colours. */
+    outline: none;
+    box-shadow: none;
 }
 
 .ag-side-bar-left {
