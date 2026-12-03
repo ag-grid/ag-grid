@@ -85,6 +85,7 @@ export function createDecisionPageSchemaParts({ reviewerKeys, now = new Date() }
 
     return {
         core,
+        claimSource,
         featureCell,
         pricingRow,
         keyFigure,
@@ -129,7 +130,7 @@ export interface PageClaim {
     checkedOn: Date;
 }
 
-/** Every competitor claim on a page, in page order: feature cells, pricing rows, then prose. */
+/** Every competitor claim on a page, in page order: feature cells, pricing rows, mapping rows, then prose. */
 export function listClaims(content: ClaimBearingContent): PageClaim[] {
     return [
         ...(content.features?.groups ?? []).flatMap((group, groupIndex) =>
@@ -139,6 +140,10 @@ export function listClaims(content: ClaimBearingContent): PageClaim[] {
             }))
         ),
         ...(content.pricing?.competitor ?? []).map((row, index) => ({ path: `pricing.competitor.${index}`, ...row })),
+        ...(content.mapping?.rows ?? []).map((row, index) => ({
+            path: `mapping.rows.${index}.competitor`,
+            ...row.competitor,
+        })),
         ...content.proseClaims.map((claim, index) => ({ path: `proseClaims.${index}`, ...claim })),
     ].map(({ path, sourceUrl, checkedOn }) => ({ path, sourceUrl, checkedOn }));
 }
