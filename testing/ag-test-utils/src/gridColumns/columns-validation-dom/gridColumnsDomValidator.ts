@@ -1,6 +1,7 @@
 import type { Column, ColumnGroup, GridApi, SortDirection } from 'ag-grid-community';
 
 import { getGridHTMLElement } from '../../gridRows/gridHtmlRows';
+import { accessibleRowCells } from '../ariaTableCells';
 import type { GridColumnsErrors } from '../columns-validation/gridColumnsErrors';
 import type { GridColumns } from '../gridColumns';
 
@@ -167,11 +168,8 @@ export class GridColumnsDomValidator {
         }
     }
 
-    /**
-     * Browsers build the table by DOM order, one column per cell, so every group row assistive technology sees must
-     * have one column header per column header cell, in the same order: a group's cell above one of its own columns,
-     * and a hidden aria cell carrying its column's aria-colindex.
-     */
+    /** Browsers place header cells by DOM order, so each exposed group row needs one cell per column header, in order:
+     *  a group's cell above one of its own columns, or an aria cell with its column's aria-colindex. */
     private validateGroupRowsTableModel(gridColumns: GridColumns, headerRoot: HTMLElement): void {
         const columnRow = headerRoot.querySelector('.ag-header-row-column');
         if (!columnRow) {
@@ -188,10 +186,10 @@ export class GridColumnsDomValidator {
                 new Set(group.getDisplayedLeafColumns().map((col) => col.getColId()))
             );
         }
-        const columnCells = accessibleHeaderCells(columnRow);
+        const columnCells = accessibleRowCells(columnRow);
         for (const row of headerRoot.querySelectorAll('.ag-header-row-group:not([aria-hidden="true"])')) {
             const rowIndex = row.getAttribute('aria-rowindex');
-            const cells = accessibleHeaderCells(row);
+            const cells = accessibleRowCells(row);
             if (cells.length !== columnCells.length) {
                 this.errors.default.add(
                     `Group header row ${rowIndex} has ${cells.length} column headers but the column header row has ` +
@@ -738,16 +736,6 @@ interface DisplayedSortContext {
 // sync with the production flag, named here so drift is easier to spot in review.
 function isCoupledSortMode(api: GridApi): boolean {
     return !api.getGridOption('autoGroupColumnDef')?.comparator && !api.getGridOption('treeData');
-}
-
-/** The outermost column header cells of `row` not hidden from assistive technology, by ARIA or by the theme. */
-function accessibleHeaderCells(row: Element): Element[] {
-    return Array.from(row.querySelectorAll('[role="columnheader"]')).filter(
-        (cell) =>
-            cell.parentElement!.closest('[role="columnheader"], [role="row"]') === row &&
-            cell.closest('[aria-hidden="true"], .ag-hidden, .ag-header-group-cell-no-group.ag-header-span-height') ==
-                null
-    );
 }
 
 /** Compute the expected `aria-colindex` (1-based) for every column in `colsList`, partitioning

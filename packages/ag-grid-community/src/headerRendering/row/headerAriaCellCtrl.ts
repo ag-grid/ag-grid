@@ -19,8 +19,7 @@ export interface IHeaderAriaCellComp {
 
 /**
  * @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time.
- * A visually hidden group-row header above a column with no group cell of its own: browsers place ARIA cells by DOM
- * order, one column each, so a group row needs one cell per drawn column. Holds the group's name, or none.
+ * A visually hidden group-row header holding its column's group name, as browsers place ARIA cells by DOM order.
  */
 export class HeaderAriaCellCtrl {
     public readonly instanceId: HeaderCellCtrlInstanceId;

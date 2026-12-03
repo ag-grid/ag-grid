@@ -2,6 +2,7 @@ import type { CompBeanOwner } from '../../components/emptyBean';
 import { destroyCompBean, setupCompBean } from '../../components/emptyBean';
 import { BeanStub } from '../../context/beanStub';
 import type { AgColumn, ColumnLane } from '../../entities/agColumn';
+import { isColumn } from '../../entities/agColumn';
 import type { AgColumnGroup } from '../../entities/agColumnGroup';
 import { _isDomLayout } from '../../gridOptionsUtils';
 import type { BrandedType } from '../../interfaces/brandedType';
@@ -42,6 +43,21 @@ export interface IHeaderRowComp {
     setTabIndex(tabIndex: number | undefined): void;
     setAriaHidden(hidden: boolean): void;
 }
+
+/** `cols` with `col` inserted in column order, when it belongs to `lane` and is missing. */
+const withColumnInLane = (cols: AgColumn[], col: AgColumn | null, lane: ColumnLane): AgColumn[] => {
+    if (col?.pinnedLane !== lane || cols.includes(col)) {
+        return cols;
+    }
+    const left = col.left ?? 0;
+    let index = 0;
+    while (index < cols.length && (cols[index].left ?? 0) < left) {
+        ++index;
+    }
+    const result = cols.slice();
+    result.splice(index, 0, col);
+    return result;
+};
 
 let instanceIdSequence = 0;
 export type HeaderRowCtrlInstanceId = BrandedType<number, 'HeaderRowCtrlInstanceId'>;
@@ -371,11 +387,8 @@ export class HeaderRowCtrl extends BeanStub implements CompBeanOwner {
         }
     }
 
-    /**
-     * Gives each column the column header row draws one cell in this group row: the group cell above its group's
-     * first drawn column, else an aria cell. A group cell above no drawn column (kept to measure its height) is hidden
-     * from assistive technology, as it would take a column; a row with no other group cell gets no aria cells.
-     */
+    /** One cell per column the column header row draws: its group's cell above the first, else an aria cell. A group
+     *  cell above no drawn column is hidden from assistive technology, as it would take a column. */
     private updateGroupRowCells(): void {
         const { allCtrls, ctrlsById, beans } = this;
         const colViewport = beans.colViewport;
@@ -385,10 +398,15 @@ export class HeaderRowCtrl extends BeanStub implements CompBeanOwner {
         const cells: HeaderRowCell[] = [];
         const laneEnds = [this.centreStart, this.rightStart, allCtrls.length];
         const placed = new Set<AbstractHeaderCellCtrl>();
+        const retainedColumn = this.getColumnRowRetainedColumn();
         let ctrlIndex = 0;
         for (let lane = 0; lane < 3; ++lane) {
             const laneEnd = laneEnds[lane];
-            const cols = colViewport.getColumnHeadersToRender(lane as ColumnLane);
+            const cols = withColumnInLane(
+                colViewport.getColumnHeadersToRender(lane as ColumnLane),
+                retainedColumn,
+                lane as ColumnLane
+            );
             for (let i = 0, len = cols.length; i < len; ++i) {
                 const col = cols[i];
                 let group = col.parent;
@@ -428,7 +446,13 @@ export class HeaderRowCtrl extends BeanStub implements CompBeanOwner {
                         ariaCellsByGroup.set(group!, [ariaCell]);
                     }
                 }
-                ariaCell.setText((groupCtrl as HeaderGroupCellCtrl | undefined)?.getDisplayName() ?? '');
+                let text: string | null | undefined;
+                if (groupCtrl) {
+                    text = (groupCtrl as HeaderGroupCellCtrl).getDisplayName();
+                } else if (col === retainedColumn) {
+                    text = this.getGroupNameAbove(col);
+                }
+                ariaCell.setText(text ?? '');
                 ariaCells.set(id, ariaCell);
                 cells.push(ariaCell);
             }
@@ -457,6 +481,35 @@ export class HeaderRowCtrl extends BeanStub implements CompBeanOwner {
             this.cellsCentreStart = this.centreStart;
             this.cellsRightStart = this.rightStart;
         }
+    }
+
+    /** The column the column header row keeps drawn outside the viewport because its header is focused. */
+    private getColumnRowRetainedColumn(): AgColumn | null {
+        const { focusSvc, visibleCols } = this.beans;
+        const focused = focusSvc.focusedHeader;
+        const column = focused?.column;
+        if (
+            focused?.headerRowIndex !== visibleCols.headerGroupRowCount ||
+            !column ||
+            !isColumn(column) ||
+            !column.displayed
+        ) {
+            return null;
+        }
+        return column;
+    }
+
+    /** The name of `col`'s group at this row's level, for a column whose group this row does not draw. */
+    private getGroupNameAbove(col: AgColumn): string | null {
+        const rowIndex = this.rowIndex;
+        let group = col.parent;
+        while (group && group.getProvidedColumnGroup().getLevel() > rowIndex) {
+            group = group.parent;
+        }
+        if (!group || group.isPadding() || group.getProvidedColumnGroup().getLevel() !== rowIndex) {
+            return null;
+        }
+        return this.beans.colNames.getDisplayNameForColumnGroup(group, 'header');
     }
 
     /** Called by a group cell in this row when its name is set, for the aria cells repeating it. */

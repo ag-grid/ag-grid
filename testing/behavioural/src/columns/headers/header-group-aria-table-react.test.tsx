@@ -1,25 +1,11 @@
 import { act, cleanup, render, waitFor } from '@testing-library/react';
+import { accessibleRowCells } from 'ag-test-utils';
 import React from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import type { GridApi, GridReadyEvent } from 'ag-grid-community';
 import { AllCommunityModule } from 'ag-grid-community';
 import { AgGridReact } from 'ag-grid-react';
-
-const CELL_ROLES = new Set(['columnheader', 'gridcell', 'rowheader']);
-
-/**
- * The cells a browser places in `row`, in DOM order: owned by `row` and not hidden from assistive technology, by ARIA or
- * by the theme's `display: none` rules, which happy-dom does not apply.
- */
-const accessibleCells = (row: Element): Element[] =>
-    Array.from(row.querySelectorAll('[role]')).filter(
-        (cell) =>
-            CELL_ROLES.has(cell.getAttribute('role')!) &&
-            cell.closest('[role="row"]') === row &&
-            cell.closest('[aria-hidden="true"], .ag-hidden, .ag-header-group-cell-no-group.ag-header-span-height') ==
-                null
-    );
 
 describe('React header rows in the browser table model', () => {
     afterEach(() => cleanup());
@@ -55,8 +41,8 @@ describe('React header rows in the browser table model', () => {
         await waitFor(() => expect(columnRow().querySelector('[col-id="c"]')).not.toBeNull());
 
         expect({
-            columns: accessibleCells(columnRow()).map((cell) => cell.getAttribute('col-id')),
-            groups: accessibleCells(groupRow()).map((cell) => cell.textContent!.trim()),
+            columns: accessibleRowCells(columnRow()).map((cell) => cell.getAttribute('col-id')),
+            groups: accessibleRowCells(groupRow()).map((cell) => cell.textContent!.trim()),
         }).toEqual({
             columns: ['a', 'b', 'c', 'z'],
             groups: ['G', 'G', 'G', ''],
@@ -87,7 +73,7 @@ describe('React header rows in the browser table model', () => {
             />
         );
         const groupNames = () =>
-            accessibleCells(document.querySelector('.ag-header-row-group')!).map((cell) => cell.textContent!.trim());
+            accessibleRowCells(document.querySelector('.ag-header-row-group')!).map((cell) => cell.textContent!.trim());
         await waitFor(() => expect(groupNames()).toEqual(['G', 'G']));
 
         act(() => apiRef.current!.setGridOption('columnDefs', columnDefs('Renamed')));

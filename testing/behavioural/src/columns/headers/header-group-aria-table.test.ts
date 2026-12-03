@@ -1,32 +1,14 @@
 import { waitFor } from '@testing-library/dom';
 import { userEvent } from '@testing-library/user-event';
-import { TestGridsManager } from 'ag-test-utils';
+import { TestGridsManager, accessibleRowCells, isHiddenFromAt } from 'ag-test-utils';
 import { expect } from 'vitest';
 
 import { ClientSideRowModelModule, ColumnApiModule, ScrollApiModule, getGridElement } from 'ag-grid-community';
 import type { ColDef, ColGroupDef, ColumnGroup, GridApi } from 'ag-grid-community';
 import { PivotModule, RowNumbersModule } from 'ag-grid-enterprise';
 
-const CELL_ROLES = new Set(['columnheader', 'gridcell', 'rowheader']);
-
-/**
- * Hidden from assistive technology by ARIA, or by the theme's `display: none` rules, which happy-dom does not apply:
- * `ag-hidden`, and a padding group cell above columns that span the header height.
- */
-const isHiddenFromAt = (el: Element) =>
-    el.closest('[aria-hidden="true"], .ag-hidden, .ag-header-group-cell-no-group.ag-header-span-height') != null;
-
-/** The cells a browser places in `row`, in DOM order. */
-const rowCells = (row: Element): Element[] =>
-    Array.from(row.querySelectorAll('[role]')).filter(
-        (cell) =>
-            CELL_ROLES.has(cell.getAttribute('role')!) && cell.closest('[role="row"]') === row && !isHiddenFromAt(cell)
-    );
-
-/**
- * How many table columns a browser gives a cell. Chromium and Firefox give every ARIA cell one; WebKit runs the HTML
- * "forming a table" algorithm with `aria-colspan` as the span. None of them read `aria-colindex` for placement.
- */
+/** Table columns a browser gives a cell: one in Chromium and Firefox, `aria-colspan` in WebKit; none read
+ *  `aria-colindex` for placement. */
 type Engine = 'chromium' | 'webkit';
 const spanOf = (cell: Element, engine: Engine): number =>
     engine === 'webkit' ? Math.max(1, Number(cell.getAttribute('aria-colspan') ?? 1) || 1) : 1;
@@ -34,7 +16,7 @@ const spanOf = (cell: Element, engine: Engine): number =>
 /** The cell a browser places at table column `column` of `row`: cells go in DOM order, each taking its span. */
 const cellAtColumn = (row: Element, column: number, engine: Engine): Element | undefined => {
     let start = 0;
-    for (const cell of rowCells(row)) {
+    for (const cell of accessibleRowCells(row)) {
         const end = start + spanOf(cell, engine);
         if (column < end) {
             return cell;
@@ -49,7 +31,7 @@ const headerCellsOf = (api: GridApi, colId: string, engine: Engine = 'chromium')
     const grid = getGridElement(api)!;
     const bodyCell = grid.querySelector(`.ag-row [col-id="${colId}"]`)!;
     expect(bodyCell, `no body cell for ${colId}`).not.toBeNull();
-    const bodyCells = rowCells(bodyCell.closest('[role="row"]')!);
+    const bodyCells = accessibleRowCells(bodyCell.closest('[role="row"]')!);
     const position = bodyCells.indexOf(bodyCell);
     expect(position, `no body cell for ${colId}`).toBeGreaterThanOrEqual(0);
     let column = 0;
@@ -211,6 +193,33 @@ describe('column group headers in the browser table model', () => {
         expect(Object.fromEntries(drawn().map((colId) => [colId, groupsOf(api, colId)]))).toEqual(
             Object.fromEntries(drawn().map((colId) => [colId, ownGroup(colId)]))
         );
+    });
+
+    test('a focused column header kept drawn after it scrolls out of view keeps its own group above it', async () => {
+        const api = gridsManager.createGrid('retainedFocusAria', {
+            columnDefs: Array.from({ length: 8 }, (_, g) => ({
+                headerName: `G${g}`,
+                children: Array.from({ length: 3 }, (_, c) => ({ colId: `g${g}c${c}`, width: 200 })),
+            })),
+            rowData: [{}],
+            suppressColumnVirtualisation: false,
+            ensureDomOrder: false,
+        });
+        const grid = getGridElement(api)!;
+        await waitFor(() => expect(grid.querySelector('.ag-header-cell[col-id="g0c1"]')).not.toBeNull());
+
+        api.setFocusedHeader('g0c1');
+        api.ensureColumnVisible('g6c1', 'start');
+        await waitFor(() => expect(grid.querySelector('.ag-header-cell[col-id="g6c1"]')).not.toBeNull());
+
+        const columnCells = accessibleRowCells(grid.querySelector('.ag-header-row-column')!);
+        const focusedIndex = columnCells.findIndex((cell) => cell.getAttribute('col-id') === 'g0c1');
+        expect(focusedIndex).toBeGreaterThanOrEqual(0);
+        const groupCells = accessibleRowCells(grid.querySelector('.ag-header-row-group')!);
+        expect({ count: groupCells.length, aboveFocused: groupCells[focusedIndex]?.textContent?.trim() }).toEqual({
+            count: columnCells.length,
+            aboveFocused: 'G0',
+        });
     });
 
     test('an expanded pivot group announces its own sport over each of its columns, without ensureDomOrder', async () => {
