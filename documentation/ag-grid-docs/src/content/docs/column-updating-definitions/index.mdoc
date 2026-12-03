@@ -16,6 +16,8 @@ A definition is matched to a Column in one of these ways:
 
 A definition given a new `colId` each time matches nothing, so its Column always starts with its default state. A definition without a `colId` that fits neither of the other two is matched on a best-effort basis.
 
+A Column with neither `colId` nor `field` is given a generated Column ID. The generated ID can change when such Columns are added, removed or reordered, or when the grid is recreated.
+
 {% note %}
 We recommend giving every Column its own `colId`: the definition is then always matched to the right Column, and saved [Grid State](./grid-state/) and [Column State](./column-state/) are always restored to it.
 {% /note %}
@@ -24,7 +26,7 @@ Each column header in the example below names the case it demonstrates. Resize t
 
 {% gridExampleRunner title="Matching Columns" name="matching-columns" /%}
 
-## Updating Column Definitions {% #changing-column-definition %}
+## Updating Column Properties
 
 All properties of a column definition, except those marked as [Initial](./column-interface/#initial-column-options), can be updated. For example if you want to change the Header Name of a column, you
 update the `headerName` on the Column Definition and then set the list of Column Definitions into the grid again.
