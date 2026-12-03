@@ -141,12 +141,12 @@ export class GroupCellRendererCtrl extends BeanStub implements IGroupCellRendere
      * Determines if this cell should be rendered, as when using embeddedFullWidthRows
      * or print layout only one group cell should be rendered.
      *
-     * in print layout only the center viewport has width, so all other cells are skipped
-     * if [enableRTL] all but pinned right cells should be skipped if available
-     * otherwise prioritise pinned left cell if available
+     * In print layout only the center viewport has width, so all other cells are skipped.
+     * Otherwise, if [enableRTL] all but pinned right cells should be skipped if available,
+     * otherwise prioritise pinned left cell if available,
      * otherwise center viewport.
      *
-     * @returns whether the cell should be skipped due to embedded full width rows
+     * @returns whether the cell should be skipped due to embedded full width rows or print layout
      */
     private isEmbeddedRowMismatch(): boolean {
         const { gos, params } = this;

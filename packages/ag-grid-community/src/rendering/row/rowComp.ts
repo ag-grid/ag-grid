@@ -204,7 +204,7 @@ export class RowComp extends Component {
         compDetails.newAgStackInstance().then(callback);
     }
 
-    private showEmbeddedFullWidth(compDetails: HorizontalSectionMap<UserCompDetails>): void {
+    private showEmbeddedFullWidth(compDetails: Partial<HorizontalSectionMap<UserCompDetails>>): void {
         this.showEmbeddedFullWidthSection('left', compDetails.left, this.ePinnedLeftCells);
         this.showEmbeddedFullWidthSection('center', compDetails.center, this.eScrollingCells);
         this.showEmbeddedFullWidthSection('right', compDetails.right, this.ePinnedRightCells);
@@ -212,9 +212,12 @@ export class RowComp extends Component {
 
     private showEmbeddedFullWidthSection(
         section: HorizontalSection,
-        compDetails: UserCompDetails,
+        compDetails: UserCompDetails | undefined,
         sectionHost: HTMLElement | undefined
     ): void {
+        if (!compDetails) {
+            return;
+        }
         const host = sectionHost ?? this.getGui();
         const callback = (cellRenderer: ICellRendererComp) => {
             if (!this.isAlive()) {
