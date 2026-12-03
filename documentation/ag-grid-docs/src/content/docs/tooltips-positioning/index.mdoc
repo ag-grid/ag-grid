@@ -6,7 +6,7 @@ Tooltips prefer a position above the cell or header they describe, and can flip 
 
 ## Position, Anchor and Offset
 
-By default, tooltips are anchored to their target element (`tooltipAnchor: 'target'`) at `top-start`. [Built-in control tooltips](./tooltips-built-in/#hover-focus-and-placement) use placement suited to their source, usually centred `top`. Column-group and header select-all hints appear beside their targets, and Side Bar hints appear towards the grid. Built-in control tooltips always use the target, even with pointer anchoring or mouse tracking enabled.
+By default, tooltips are anchored to their target element (`tooltipAnchor: 'target'`) at `top-start`. [Built-in control tooltips](./tooltips-built-in/#hover-focus-and-placement) use placement suited to their source, usually centred `top`. Column-group and header select-all hints appear beside their targets, and Side Bar hints appear towards the grid. Date Filter validation tooltips appear beside the input, wrapping to at most 300px. If that side is too narrow, they use the other side, then go above or below the date inputs, so they do not cover the other date input. Built-in control tooltips always use the target, even with pointer anchoring or mouse tracking enabled.
 
 - `tooltipPosition` accepts `top`, `bottom`, `left` or `right`, each optionally suffixed with `-start` or `-end`. Start/end alignment follows text direction for top/bottom placements and means top/bottom for left/right placements.
 - `tooltipAnchor: 'pointer'` anchors ordinary hover tooltips to the pointer. Focus and built-in control tooltips always use the target element.
