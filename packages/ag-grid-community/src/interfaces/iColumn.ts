@@ -46,8 +46,8 @@ interface IHeaderColumn<TValue, TEventType extends string> extends IEventEmitter
     /** Returns `true` while the column is being moved. */
     isMoving(): boolean;
 
-    /** Returns the pinned state of the column. */
-    getPinned(): ColumnPinnedType;
+    /** Returns the side the column is pinned to, or `null` when it is not pinned. */
+    getPinned(): 'left' | 'right' | null;
 }
 
 interface IProvidedColumn {
@@ -103,6 +103,8 @@ export interface Column<TValue = any>
      * However it's useful for comparison, eg to know which application column definition matches that column.
      */
     getUserProvidedColDef(): ColDef<any, TValue> | null;
+    /** Returns the underlying definition. Never `null` for a column. */
+    getDefinition(): AbstractColDef<any, TValue>;
 
     /** Returns `true` if this column group is being used to display a row group value. */
     isRowGroupDisplayed(colId: string): boolean;
@@ -161,11 +163,11 @@ export interface Column<TValue = any>
     isMenuVisible(): boolean;
 
     /**
-     * If sorting is active, returns the sort direction e.g. `'asc'` or `'desc'`.
+     * If sorting is active, returns the sort direction e.g. `'asc'` or `'desc'`, otherwise `null`.
      *
      * -     **Prefer `getSortDef`**
      */
-    getSort(): SortDirection | undefined;
+    getSort(): SortDirection;
 
     /** If sorting is active, returns the sort definition. */
     getSortDef(): SortDef | null;
@@ -179,10 +181,10 @@ export interface Column<TValue = any>
     /** @deprecated v32 use col.getSort() === 'desc */
     isSortDescending(): boolean;
 
-    /** @deprecated v32 use col.getSort() === undefined */
+    /** @deprecated v32 use col.getSort() == null */
     isSortNone(): boolean;
 
-    /** @deprecated v32 use col.getSort() !== undefined */
+    /** @deprecated v32 use col.getSort() != null */
     isSorting(): boolean;
 
     /** Returns the sort index for this column. */

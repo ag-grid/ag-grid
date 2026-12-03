@@ -565,7 +565,7 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
             formatValue: this.formatValue.bind(this),
             data: rowNode.data,
             node: rowNode,
-            pinned: column.getPinned() as any,
+            pinned: column.getPinned(),
             colDef: column.colDef,
             column,
             refreshCell: this.refreshCell.bind(this),

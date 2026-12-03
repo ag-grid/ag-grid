@@ -902,8 +902,7 @@ export class GridColumnsValidator {
 
         // ── Pinned state consistency ────────────────────────────────────────
         const pinned = col.getPinned();
-        const normalizedPinned = pinned === true ? 'left' : pinned || null;
-        if (normalizedPinned !== expectedPinned) {
+        if (pinned !== expectedPinned) {
             colErrors.add(
                 `Pinned state is "${String(pinned)}" but column is in ${expectedPinned ?? 'center'} section.`
             );
@@ -911,7 +910,7 @@ export class GridColumnsValidator {
 
         // isPinned() consistency with getPinned()
         const isPinned = col.isPinned();
-        const expectedIsPinned = normalizedPinned === 'left' || normalizedPinned === 'right';
+        const expectedIsPinned = pinned === 'left' || pinned === 'right';
         if (isPinned !== expectedIsPinned) {
             colErrors.add(`isPinned() returns ${isPinned} but getPinned() is "${String(pinned)}".`);
         }
@@ -1050,10 +1049,10 @@ export class GridColumnsValidator {
         }
 
         // ── isPinnedLeft / isPinnedRight consistency ────────────────────────
-        if (col.isPinnedLeft() !== (normalizedPinned === 'left')) {
+        if (col.isPinnedLeft() !== (pinned === 'left')) {
             colErrors.add(`isPinnedLeft() is ${col.isPinnedLeft()} but pinned is "${String(pinned)}".`);
         }
-        if (col.isPinnedRight() !== (normalizedPinned === 'right')) {
+        if (col.isPinnedRight() !== (pinned === 'right')) {
             colErrors.add(`isPinnedRight() is ${col.isPinnedRight()} but pinned is "${String(pinned)}".`);
         }
 
@@ -1336,9 +1335,7 @@ export class GridColumnsValidator {
         const groupPinned = group.getPinned();
         for (const leaf of leafCols) {
             const leafPinned = leaf.getPinned();
-            const normalizedGroupPinned = groupPinned === true ? 'left' : groupPinned || null;
-            const normalizedLeafPinned = leafPinned === true ? 'left' : leafPinned || null;
-            if (normalizedGroupPinned !== normalizedLeafPinned) {
+            if (groupPinned !== leafPinned) {
                 groupErrors.add(
                     `Group pinned is "${String(groupPinned)}" but leaf "${leaf.getColId()}" pinned is "${String(leafPinned)}".`
                 );

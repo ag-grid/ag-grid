@@ -221,10 +221,10 @@ interface GroupRowNode<TData = any> {
     /** `true` if row is a footer. Footers have `group = true` and `footer = true`. */
     footer: boolean | undefined;
     /**
-     * On a group row, its footer row node, `undefined` when it has none. On a footer row, the group row it
-     * belongs to, which is retained even after the footer has been destroyed.
+     * On a group row, its footer row node. On a footer row, the group row it belongs to, which is retained
+     * even after the footer has been destroyed. `undefined` on every row without one, so check it before reading.
      */
-    sibling: IRowNode<TData>;
+    sibling: IRowNode<TData> | undefined;
 }
 
 /** The reserved row ID of the root node (`'ROOT_NODE_ID'`). Use with `api.getRowNode(ROOT_NODE_ID)`. */
@@ -388,7 +388,7 @@ export interface IRowNode<TData = any> extends BaseRowNode<TData>, GroupRowNode<
      */
     getDataValue<TValue = any>(
         colKey: ColKey<TData, TValue>,
-        from: 'value' | 'data-raw' | 'edit' | 'batch'
+        from: 'value' | 'data-raw' | 'edit' | 'batch' | 'transformed'
     ): TValue | null | undefined;
     getDataValue<TValue = any>(
         colKey: ColKey<TData, TValue>,

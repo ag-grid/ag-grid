@@ -266,7 +266,7 @@ export class RowNode<TData = any>
     }
 
     /** @inheritDoc */
-    public sibling: RowNode;
+    public sibling: RowNode | undefined;
 
     /** The height, in pixels, of this row */
     public rowHeight: number | null | undefined;

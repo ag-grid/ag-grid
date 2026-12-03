@@ -5,7 +5,6 @@ import type { AgColumn } from '../../entities/agColumn';
 import { _laneOfPinned } from '../../entities/agColumn';
 import { AgColumnGroup } from '../../entities/agColumnGroup';
 import type { AgProvidedColumnGroup } from '../../entities/agProvidedColumnGroup';
-import type { ColumnPinnedType } from '../../interfaces/iColumn';
 import type { ColumnModel } from '../columnModel';
 import type { GroupInstanceIdCreator } from '../groupInstanceIdCreator';
 import { ColWrapperCache } from './colWrapperCache';
@@ -38,7 +37,7 @@ export class ColumnGroupService extends BeanStub implements NamedBean {
     public createGroups(
         columns: AgColumn[],
         idCreator: GroupInstanceIdCreator,
-        pinned: ColumnPinnedType,
+        pinned: 'left' | 'right' | null,
         buildToken: number = 1,
         isStandaloneStructure: boolean = false
     ): (AgColumn | AgColumnGroup)[] {
