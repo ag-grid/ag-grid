@@ -101,7 +101,8 @@ function isIdenticalPalette(paletteA: AgChartThemePalette, paletteB: AgChartThem
     return arrayCompare(paletteA.fills, paletteB.fills) && arrayCompare(paletteA.strokes, paletteB.strokes);
 }
 
-const STOCK_THEMES: Record<AgChartThemeName, true> = {
+// `Record<string, true>` allows themes newer than the pinned AG Charts; a missing `AgChartThemeName` still fails.
+const STOCK_THEMES: Record<AgChartThemeName, true> & Record<string, true> = {
     'ag-default': true,
     'ag-default-dark': true,
     'ag-sheets': true,
@@ -114,10 +115,34 @@ const STOCK_THEMES: Record<AgChartThemeName, true> = {
     'ag-material-dark': true,
     'ag-financial': true,
     'ag-financial-dark': true,
+    'ag-opal': true,
+    'ag-opal-dark': true,
+    'ag-opal-financial': true,
+    'ag-opal-financial-dark': true,
 };
 
 export function isStockTheme(themeName: string): themeName is AgChartThemeName {
     return Object.prototype.hasOwnProperty.call(STOCK_THEMES, themeName);
+}
+
+/** Stock themes AG Charts renamed without keeping the old name as an alias. */
+const RENAMED_STOCK_THEMES: Record<string, AgChartThemeName> = {
+    'ag-accessible': 'ag-opal',
+    'ag-accessible-dark': 'ag-opal-dark',
+    'ag-accessible-financial': 'ag-opal-financial',
+    'ag-accessible-financial-dark': 'ag-opal-financial-dark',
+};
+
+/**
+ * Returns the current name of a stock theme AG Charts has renamed, or `themeName` unchanged otherwise.
+ * A custom theme registered under an old stock theme name keeps that name.
+ */
+export function migrateThemeName(themeName: string, customChartThemes?: Record<string, unknown>): string {
+    const hasOwn = (obj: object | undefined) => obj != null && Object.prototype.hasOwnProperty.call(obj, themeName);
+    if (!hasOwn(RENAMED_STOCK_THEMES) || hasOwn(customChartThemes)) {
+        return themeName;
+    }
+    return RENAMED_STOCK_THEMES[themeName];
 }
 
 function createCrossFilterThemeOverrides(

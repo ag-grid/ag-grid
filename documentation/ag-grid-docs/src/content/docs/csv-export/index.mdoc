@@ -143,6 +143,10 @@ Note the following:
 
 {% gridExampleRunner title="CSV Export - Hidden Columns" name="csv-export-hidden-columns"  exampleHeight=400 /%}
 
+## Awaiting an Export
+
+`exportDataAsCsv()` returns a Promise that resolves once the file download has been triggered, and rejects if the export fails.
+
 ## API
 
 ### Grid Properties
@@ -152,6 +156,12 @@ Note the following:
 ### API Methods
 
 {% apiDocumentation source="grid-api/api.json" section="export" names=["exportDataAsCsv", "getDataAsCsv"] /%}
+
+### Events
+
+`exportStart` and `exportEnd` are fired for each CSV export, with `source` set to `'api'` for an API call or `'ui'` for a built-in export menu item.
+
+{% apiDocumentation source="grid-events/events.json" section="export" names=["exportStart","exportEnd"] /%}
 
 ## Interfaces
 

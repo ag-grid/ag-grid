@@ -3,7 +3,7 @@ import { TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
 import { mockGridLayout } from 'ag-test-utils/polyfills/mockGridLayout';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 
-import type { ColDef, GridOptions } from 'ag-grid-community';
+import type { ColDef, GridApi, GridOptions } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ColumnAutoSizeModule,
@@ -163,6 +163,40 @@ describe('Column delay render', () => {
 
             expect(recorder.events).toEqual([]);
             expect(isHidden()).toBe(false);
+        });
+    });
+
+    describe('continuous autoSizeStrategy reveal', () => {
+        test('fitGridWidth with continuous: true and row data at creation reveals already-fitted columns', async () => {
+            const toFake = ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame'] as const;
+            vi.useFakeTimers({ toFake: [...toFake] });
+            const remove = DOMTokenList.prototype.remove;
+            let api: GridApi | undefined;
+            let widthsAtReveal: number[] | undefined;
+            try {
+                DOMTokenList.prototype.remove = function recordWidthsAtReveal(...tokens: string[]) {
+                    if (tokens.includes('ag-delay-render')) {
+                        widthsAtReveal = api?.getAllDisplayedColumns().map((col) => col.getActualWidth());
+                    }
+                    return remove.apply(this, tokens);
+                };
+                api = gridsManager.createGrid('myGrid', {
+                    columnDefs: [
+                        { colId: 'a', width: 300 },
+                        { colId: 'b', width: 300 },
+                    ],
+                    rowData,
+                    autoSizeStrategy: { type: 'fitGridWidth', continuous: true },
+                });
+
+                await vi.runAllTimersAsync();
+
+                expect(recorder.events).toEqual(['add', 'remove']);
+                expect(widthsAtReveal).toEqual([500, 500]);
+            } finally {
+                DOMTokenList.prototype.remove = remove;
+                vi.useRealTimers();
+            }
         });
     });
 

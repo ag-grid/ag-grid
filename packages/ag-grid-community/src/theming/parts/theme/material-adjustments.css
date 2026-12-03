@@ -1,10 +1,17 @@
 .ag-filter-toolpanel-header,
 .ag-filter-toolpanel-search,
-.ag-status-bar,
 .ag-panel-title-bar-title,
 .ag-multi-filter-group-title-bar,
 .ag-dnd-ghost {
     font-size: calc(var(--ag-font-size) - 1px);
+}
+
+.ag-filter-toolpanel-header,
+.ag-filter-toolpanel-search,
+.ag-status-bar,
+.ag-panel-title-bar-title,
+.ag-multi-filter-group-title-bar,
+.ag-dnd-ghost {
     font-weight: 600;
     color: var(--ag-header-text-color);
 }
@@ -25,12 +32,6 @@
     padding: var(--ag-spacing);
     height: calc(var(--ag-row-height) + var(--ag-spacing) * 3);
 
-    /* stylelint-disable-next-line declaration-no-important -- This !important was added before we banned them in the codebase. It is probably unnecessary. If you can, remove it (see guide in grid-styling.md). If it is genuinely required, edit this comment to explain. */
-    border: var(--ag-input-border) !important;
-
-    /* stylelint-disable-next-line declaration-no-important -- This !important was added before we banned them in the codebase. It is probably unnecessary. If you can, remove it (see guide in grid-styling.md). If it is genuinely required, edit this comment to explain. */
-    border-width: 1px !important;
-
     /* use gradient image to overlay input background onto background, so that
        if the user supplies a semi-transparent background the content of the
        cell below won't be visible */
@@ -39,14 +40,6 @@
 
     :where(.ag-row-last:not(.ag-row-first)) & {
         bottom: 0;
-    }
-
-    :where(.ag-has-focus) & {
-        /* stylelint-disable-next-line declaration-no-important -- This !important was added before we banned them in the codebase. It is probably unnecessary. If you can, remove it (see guide in grid-styling.md). If it is genuinely required, edit this comment to explain. */
-        border: var(--ag-input-focus-border) !important;
-
-        /* stylelint-disable-next-line declaration-no-important -- This !important was added before we banned them in the codebase. It is probably unnecessary. If you can, remove it (see guide in grid-styling.md). If it is genuinely required, edit this comment to explain. */
-        border-width: 1px !important;
     }
 }
 

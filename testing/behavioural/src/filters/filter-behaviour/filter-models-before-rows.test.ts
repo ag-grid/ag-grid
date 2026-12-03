@@ -1,11 +1,13 @@
 import {
     ALL_SEVERITIES,
     ColumnFilterHarness,
+    LEGACY_FILTER_WARNING_IDS,
     TestGridsManager,
     asyncSetTimeout,
     installFilterLayoutMock,
     uninstallFilterLayoutMock,
 } from 'ag-test-utils';
+import type { MockInstance } from 'vitest';
 
 import type {
     ColDef,
@@ -27,6 +29,14 @@ import {
 
 import type { Scenario } from './filterModelsBeforeRowsHarness';
 import { AGE_LT_20, BASE_COLS, ROWS, differences, setupAsWithRowsSuite } from './filterModelsBeforeRowsHarness';
+
+/** Asserts AG Grid logged warning `#id`, its message containing `phrase`, to the silenced `console.warn`. */
+const expectWarned = (warnSpy: MockInstance, id: number, phrase: string): void =>
+    expect(warnSpy).toHaveBeenCalledWith(
+        `AG Grid: warning #${id}`,
+        expect.stringContaining(phrase),
+        expect.any(String)
+    );
 
 let phase = 'before';
 
@@ -342,6 +352,8 @@ describe('filter models held before rows load are not lost before they apply', (
     test.each([false, true])(
         'with enableFilterHandlers %s, removing a built filter before rows load tells it at once, and a model set for it is kept for the column coming back',
         async (enableFilterHandlers) => {
+            enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [348] });
+            const warnSpy = enableFilterHandlers ? undefined : vi.spyOn(console, 'warn').mockImplementation(() => {});
             const events: string[] = [];
             const api: GridApi = gridsManager.createGrid('grid1', {
                 columnDefs: BASE_COLS,
@@ -364,10 +376,15 @@ describe('filter models held before rows load are not lost before they apply', (
             await asyncSetTimeout(0);
             expect(events).toEqual(['before:age:{}', `after:age:${JSON.stringify({ age: AGE_LT_20 })}`]);
             expect(api.getDisplayedRowCount()).toBe(2);
+            if (warnSpy) {
+                expectWarned(warnSpy, 348, '`enableFilterHandlers: false` is deprecated');
+            }
         }
     );
 
     test('setColumnFilterModel before rows load resolves once they load and its custom filter has taken the model', async () => {
+        enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: LEGACY_FILTER_WARNING_IDS });
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
         let finishSetModel: () => void = () => {};
         class SlowSetModelFilter extends RecordingFilter {
             public override setModel(model: any): Promise<void> {
@@ -394,9 +411,12 @@ describe('filter models held before rows load are not lost before they apply', (
         await applied;
         api.onFilterChanged();
         expect(api.getDisplayedRowCount()).toBe(2);
+        expectWarned(warnSpy, 343, 'A custom filter component is used without `enableFilterHandlers` set');
     });
 
     test('a model set before rows load on a custom filter whose init finishes after they do filters them, told once', async () => {
+        enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: LEGACY_FILTER_WARNING_IDS });
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
         let finishInit: () => void = () => {};
         class SlowInitFilter extends RecordingFilter {
             public override init(params: IFilterParams): Promise<void> {
@@ -420,5 +440,6 @@ describe('filter models held before rows load are not lost before they apply', (
         expect(api.getFilterModel()).toEqual({ athlete: { value: 'Mi' } });
         expect(api.getDisplayedRowCount()).toBe(2);
         expect(onFilterChanged).toHaveBeenCalledTimes(1);
+        expectWarned(warnSpy, 343, 'A custom filter component is used without `enableFilterHandlers` set');
     });
 });

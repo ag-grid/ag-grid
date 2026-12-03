@@ -3,7 +3,7 @@ import { RefPlaceholder, _getActiveDomElement } from 'ag-stack';
 import { AgInputTextField } from '../../../agWidgets/agInputTextField';
 import { BeanStub } from '../../../context/beanStub';
 import type { GridInputTextField } from '../../../widgets/gridWidgetTypes';
-import type { FloatingFilterInputService } from './iFloatingFilterInputService';
+import type { FloatingFilterInputParams, FloatingFilterInputService } from './iFloatingFilterInputService';
 
 export class FloatingFilterTextInputService extends BeanStub implements FloatingFilterInputService {
     private eInput: GridInputTextField = RefPlaceholder;
@@ -30,7 +30,11 @@ export class FloatingFilterTextInputService extends BeanStub implements Floating
 
         parentElement.appendChild(eInput);
 
-        const listener = (e: KeyboardEvent) => this.onValueChanged(e);
+        const listener = (e: KeyboardEvent) => {
+            if (!field.isReadOnly()) {
+                this.onValueChanged(e);
+            }
+        };
         this.addManagedListeners(eInput, {
             input: listener,
             keydown: listener,
@@ -38,7 +42,7 @@ export class FloatingFilterTextInputService extends BeanStub implements Floating
     }
 
     public setEditable(editable: boolean): void {
-        this.eInput.setDisabled(!editable);
+        this.eInput.setReadOnly(!editable);
     }
 
     public isFocused(): boolean {
@@ -69,19 +73,12 @@ export class FloatingFilterTextInputService extends BeanStub implements Floating
         this.onValueCleared = listener;
     }
 
-    public setParams({
-        ariaLabel,
-        autoComplete,
-        placeholder,
-    }: {
-        ariaLabel: string;
-        autoComplete?: boolean | string;
-        placeholder?: string;
-    }): void {
+    public setParams({ ariaLabel, autoComplete, placeholder, clearButton }: FloatingFilterInputParams): void {
         const { eInput } = this;
         this.setAriaLabel(ariaLabel);
 
         eInput.setAutoComplete(autoComplete);
+        eInput.setClearButtonEnabled(clearButton);
 
         eInput.setSearchIcon(!!placeholder);
         eInput.setInputPlaceholder(placeholder);

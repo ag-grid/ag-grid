@@ -58,6 +58,21 @@
     padding: 0 var(--ag-spacing);
 }
 
+.ag-rich-select-row-tick {
+    /* keeps it last when an async cell renderer appends its content after it */
+    order: 1;
+    display: flex;
+    margin-inline-start: auto;
+    padding-inline-start: var(--ag-spacing);
+    visibility: hidden;
+
+    --ag-icon-color: var(--ag-list-item-selected-icon-color);
+}
+
+:where(.ag-rich-select-row-selected) .ag-rich-select-row-tick {
+    visibility: visible;
+}
+
 .ag-rich-select-row-selected {
     background-color: var(--ag-selected-row-background-color);
 
@@ -67,12 +82,13 @@
     }
 }
 
-.ag-rich-select-row:hover,
-.ag-rich-select-row-highlighted {
-    /* Use a background image so that the hover colour overlays on top of the selected colour */
+.ag-rich-select-row:where(:not(.ag-rich-select-row-selected)):hover {
     background-image: linear-gradient(var(--ag-row-hover-color), var(--ag-row-hover-color));
+}
 
-    /* In forced colour mode, the overlay technique doesn't work, so use an outline to indicate highlight */
+.ag-rich-select-row-highlighted {
+    box-shadow: inset var(--ag-list-item-focus-shadow);
+
     @media (forced-colors: active) {
         outline: 2px solid CanvasText;
         outline-offset: -2px;
@@ -174,7 +190,7 @@
 .ag-pill {
     display: flex;
     white-space: nowrap;
-    padding: 0 0.25rem;
+    padding: calc(var(--ag-spacing) * 0.25) 0.25rem;
     align-items: center;
     border-radius: var(--ag-border-radius);
     background: var(--ag-select-cell-background-color);

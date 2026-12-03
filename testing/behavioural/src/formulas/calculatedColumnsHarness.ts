@@ -14,6 +14,7 @@ import {
     InfiniteRowModelModule,
     NumberEditorModule,
     NumberFilterModule,
+    PinnedRowModule,
     RowSelectionModule,
     TextEditorModule,
 } from 'ag-grid-community';
@@ -66,6 +67,7 @@ const gridsManager = new TestGridsManager({
         TextEditorModule,
         NumberEditorModule,
         RowSelectionModule,
+        PinnedRowModule,
         PivotModule,
         RowNumbersModule,
         HighlightChangesModule,
@@ -190,7 +192,7 @@ export function getSuggestionLabels(): string[] {
     );
 }
 
-// The suggestion list (AgAutocompleteList) selects by hover/keyboard, not by clicking a specific row.
+// Picks an operator by moving the suggestion list's (AgAutocompleteList) highlight with the keyboard.
 const OPERATOR_ORDER = ['+', '-', '*', '/', '^', '&', '=', '<>', '>', '>=', '<', '<='];
 export async function selectOperatorSuggestion(symbol: string): Promise<void> {
     const input = getExpressionInput();

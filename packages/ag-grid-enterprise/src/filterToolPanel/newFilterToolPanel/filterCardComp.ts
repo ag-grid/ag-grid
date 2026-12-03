@@ -7,6 +7,7 @@ import {
     _setAriaExpanded,
     _setAriaLabel,
     _setDisplayed,
+    _translateTokens,
 } from 'ag-stack';
 
 import type { ElementParams, FilterOpenedEvent, FilterPanelFilterState, TooltipFeature } from 'ag-grid-community';
@@ -80,7 +81,13 @@ export class FilterCardComp extends Component {
         eDeleteIcon.appendChild(_createIcon('close', beans, null));
         this.activateTabIndex([eExpand, eDelete]);
         _addManagedElementListeners(this, eExpand, {
-            click: () => filterPanelService.expand(id, !this.state?.expanded),
+            click: () => {
+                filterPanelService.expand(id, !this.state?.expanded);
+                const state = this.state;
+                if (state?.expanded && state.detail.querySelector('.ag-simple-filter-body-wrapper')) {
+                    state.afterGuiAttached({ container: 'newFiltersToolPanel' });
+                }
+            },
         });
         _addManagedElementListeners(this, eDelete, {
             click: () => filterPanelService.remove(id),
@@ -121,9 +128,15 @@ export class FilterCardComp extends Component {
             this.toggleExpand(newState);
         }
 
-        let ariaLabel = expanded ? null : `${name} ${newState.summary}`;
+        const translate = this.getLocaleTextFunc();
+        let ariaLabel = expanded
+            ? null
+            : _translateTokens(translate, 'ariaLabelFilterCardSummary', '${name} ${summary}', {
+                  name,
+                  summary: String(newState.summary),
+              });
         if (isEditing) {
-            ariaLabel = `${ariaLabel ?? name}. ${translateForFilterPanel(this, 'ariaLabelFilterCardHasEdits')}`;
+            ariaLabel = `${ariaLabel ?? name}${translate('ariaAnnouncementSeparator', '. ')}${translateForFilterPanel(this, 'ariaLabelFilterCardHasEdits')}`;
         }
         _setAriaLabel(eExpand, ariaLabel);
 

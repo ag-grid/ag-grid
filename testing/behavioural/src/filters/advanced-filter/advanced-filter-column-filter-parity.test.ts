@@ -1,6 +1,8 @@
 import {
+    ALL_SEVERITIES,
     AdvancedFilterHarness,
     ColumnFilterHarness,
+    LEGACY_FILTER_WARNING_IDS,
     TestGridsManager,
     asyncSetTimeout,
     installFilterLayoutMock,
@@ -15,10 +17,19 @@ import type {
     GridApi,
     GridOptions,
 } from 'ag-grid-community';
-import { ClientSideRowModelModule, DateFilterModule, setupAgTestIds } from 'ag-grid-community';
+import { ClientSideRowModelModule, DateFilterModule, enableDevValidations, setupAgTestIds } from 'ag-grid-community';
 import { AdvancedFilterModule } from 'ag-grid-enterprise';
 
 import { MinimalFilter, PARITY_MODULES, getDisplayedIds } from './advanced-filter-parity-test-utils';
+
+const LEGACY_FILTER_COMPONENT = 'A custom filter component is used without `enableFilterHandlers` set';
+
+/** Keeps the test's console warnings off the output; the returned function lists the texts of those numbered `id`. */
+function captureWarnings(): (id: number) => string[] {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    onTestFinished(() => warnSpy.mockRestore());
+    return (id) => warnSpy.mock.calls.map((args) => args.join(' ')).filter((text) => text.includes(`warning #${id} `));
+}
 
 interface TestRow {
     id: number;
@@ -838,6 +849,8 @@ describe('Advanced Filter matches the column filter', () => {
         // `comparator` is the Date Filter's key; a custom component's `filterParams` are its own, and the
         // ordinary `(a, b)` sort shape is the inverse of `IDateComparatorFunc`, so reading it flips every option.
         test('a custom filter component column ignores its own `comparator`', async () => {
+            enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: LEGACY_FILTER_WARNING_IDS });
+            const warned = captureWarnings();
             const columnDefs = timedDefs({ comparator: (a: any, b: any) => (a > b ? 1 : -1) }, MinimalFilter);
 
             expect(
@@ -846,6 +859,7 @@ describe('Advanced Filter matches the column filter', () => {
                     columnDefs
                 )
             ).toEqual([2, 3]);
+            expect(warned(343)).toEqual([expect.stringContaining(LEGACY_FILTER_COMPONENT)]);
         });
 
         // A Multi Filter carries the Date Filter as a child, so its comparator lives a level down.

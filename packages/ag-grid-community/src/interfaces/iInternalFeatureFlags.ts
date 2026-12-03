@@ -3,17 +3,9 @@
  *
  * @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time.
  */
-export interface InternalFeatureFlags {
-    /**
-     * Clicking the row that is the whole selection deselects it rather than re-selecting it.
-     */
-    clickToggleSelection?: boolean;
-    /**
-     * Space obeys `enableClickSelection` as a click does, except on a cell showing a selection checkbox.
-     */
-    spaceKeyFollowsClickSelection?: boolean;
-}
+export interface InternalFeatureFlags {}
 
+/** @knipIgnore Read by `_isInternalFeatureFlagEnabled` once a flag exists */
 export type InternalFeatureFlag = keyof InternalFeatureFlags;
 
 export interface IInternalFeatureFlagsBean {

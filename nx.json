@@ -31,6 +31,14 @@
       "!{projectRoot}/**/?(*.)+(spec|test).[jt]s?(x)?(.snap)",
       "!{projectRoot}/tsconfig.spec.json"
     ],
+    "tsSources": [
+      "{projectRoot}/package.json",
+      "{projectRoot}/src/**/*",
+      "{projectRoot}/tsconfig.*.json",
+      "tsDeclarations",
+      "sharedGlobals",
+      "defaultExcludes"
+    ],
     "tsDeclarations": [
       {
         "dependentTasksOutputFiles": "**/*.d.ts",
@@ -193,17 +201,6 @@
     },
     "nx:run-commands": {
       "cache": true
-    },
-    "@nx/jest:jest": {
-      "cache": true,
-      "options": {
-        "passWithNoTests": true
-      },
-      "configurations": {
-        "ci": {
-          "ci": true
-        }
-      }
     }
   },
   "defaultProject": "all",

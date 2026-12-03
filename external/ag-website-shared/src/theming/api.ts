@@ -11,6 +11,7 @@ export type {
     ScaleValue,
     ScrollbarWidthValue,
     ShadowValue,
+    TextDecorationValue,
 } from 'ag-stack';
 export { getParamType, paramValueToCss } from 'ag-stack';
 
@@ -27,4 +28,6 @@ export type ParamType =
     | 'fontFamily'
     | 'fontWeight'
     | 'duration'
-    | 'scrollbarWidth';
+    | 'scrollbarWidth'
+    | 'backdropFilter'
+    | 'textDecoration';

@@ -69,10 +69,21 @@ describe('grid state carries every column state field', () => {
             expect(read(converted)).toEqual(expected);
         });
 
-        // TODO: disabled due to AG-18635 - re-enable once fixed
-        test.skip('a zero width is sized, as column state has no column without a width', () => {
+        test('a zero width is sized, as column state has no column without a width', () => {
             expect(convertColumnState([{ colId: 'a', width: 0 }]).columnSizing).toEqual({
                 columnSizingModel: [{ colId: 'a', flex: undefined, width: 0 }],
+            });
+        });
+
+        test('row group and pivot columns without an index come after the indexed ones, in column order', () => {
+            const { rowGroup, pivot } = convertColumnState([
+                { colId: 'a', rowGroup: true, pivot: true },
+                { colId: 'b', rowGroup: true, rowGroupIndex: 0, pivot: true, pivotIndex: 0 },
+                { colId: 'c', rowGroup: true, pivot: true },
+            ]);
+            expect({ groupColIds: rowGroup?.groupColIds, pivotColIds: pivot?.pivotColIds }).toEqual({
+                groupColIds: ['b', 'a', 'c'],
+                pivotColIds: ['b', 'a', 'c'],
             });
         });
     });
@@ -87,7 +98,7 @@ describe('grid state carries every column state field', () => {
 
         test.each(fields)('%s', (_field, [read, expected]) => {
             const api = gridsManager.createGrid('myGrid', {
-                columnDefs: COLUMN_STATE.map(({ colId }) => ({ colId, field: colId })),
+                columnDefs: COLUMN_STATE.map((state) => ({ colId: state.colId, field: state.colId })),
                 rowData: [],
             });
             api.setState(convertColumnState(COLUMN_STATE, true));

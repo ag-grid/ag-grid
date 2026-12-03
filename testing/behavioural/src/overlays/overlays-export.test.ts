@@ -1,8 +1,8 @@
 import { waitFor } from '@testing-library/dom';
-import { GridColumns, GridRows, TestGridsManager, isAgHtmlElementVisible } from 'ag-test-utils';
+import { ALL_SEVERITIES, GridColumns, GridRows, TestGridsManager, isAgHtmlElementVisible } from 'ag-test-utils';
 
 import type { IOverlayParams } from 'ag-grid-community';
-import { ClientSideRowModelModule, CsvExportModule } from 'ag-grid-community';
+import { ClientSideRowModelModule, CsvExportModule, enableDevValidations } from 'ag-grid-community';
 import { ExcelExportModule } from 'ag-grid-enterprise';
 
 describe('ag-grid export overlay', () => {
@@ -86,6 +86,7 @@ describe('ag-grid export overlay', () => {
 
     afterEach(() => {
         gridsManager.reset();
+        vi.restoreAllMocks();
         // Restore original implementations
         URL.createObjectURL = originalCreateObjectURL;
         URL.revokeObjectURL = originalRevokeObjectURL;
@@ -119,7 +120,7 @@ describe('ag-grid export overlay', () => {
             expect(document.querySelector('.my-custom-loading-overlay')).toBeFalsy();
 
             // When CSV export starts, loading overlay should be shown
-            api.exportDataAsCsv();
+            void api.exportDataAsCsv();
             await waitFor(() => {
                 expect(hasExportingOverlay()).toBeTruthy();
                 expect(hasExportingOverlayWrapper()).toBeTruthy();
@@ -162,7 +163,7 @@ describe('ag-grid export overlay', () => {
             expect(document.querySelector('.my-custom-loading-overlay')).toBeFalsy();
 
             // When CSV export starts, loading overlay should be shown
-            api.exportDataAsCsv();
+            void api.exportDataAsCsv();
             await waitFor(() => {
                 expect(document.querySelector('.my-custom-loading-overlay')).toBeTruthy();
             });
@@ -199,7 +200,7 @@ describe('ag-grid export overlay', () => {
             expect(hasExportingOverlay()).toBeFalsy();
 
             // When CSV export starts, loading overlay should be shown
-            api.exportDataAsCsv();
+            void api.exportDataAsCsv();
             await waitFor(() => {
                 expect(hasExportingOverlay()).toBeFalsy();
             });
@@ -215,20 +216,24 @@ describe('ag-grid export overlay', () => {
             `);
         });
 
-        test('csv export error reaches the caller when the export overlay is suppressed', () => {
+        test('csv export error rejects the returned promise when the export overlay is suppressed', async () => {
             const api = gridsManager.createGrid('myGrid', {
                 columnDefs,
                 rowData: [{ athlete: 'John', sport: 'Tennis', age: 25 }],
                 suppressOverlays: ['exporting'],
             });
 
-            expect(() =>
-                api.exportDataAsCsv({
-                    processCellCallback: () => {
-                        throw new Error('processCellCallback failed');
-                    },
-                })
-            ).toThrow('processCellCallback failed');
+            let callbackRan = false;
+            const exported = api.exportDataAsCsv({
+                processCellCallback: () => {
+                    callbackRan = true;
+                    throw new Error('processCellCallback failed');
+                },
+            });
+
+            // The data is still read synchronously; only the error is delivered through the promise.
+            expect(callbackRan).toBe(true);
+            await expect(exported).rejects.toThrow('processCellCallback failed');
             expect(URL.createObjectURL).not.toHaveBeenCalled();
         });
 
@@ -264,7 +269,7 @@ describe('ag-grid export overlay', () => {
             expect(hasExportingOverlay()).toBeFalsy();
 
             // When CSV export starts, no-rows overlay should still be shown
-            api.exportDataAsCsv();
+            void api.exportDataAsCsv();
 
             await waitFor(() => expect(URL.createObjectURL).toHaveBeenCalled());
             await waitFor(() => expect(URL.revokeObjectURL).toHaveBeenCalled());
@@ -314,7 +319,7 @@ describe('ag-grid export overlay', () => {
             `);
 
             // When CSV export starts
-            api.exportDataAsCsv();
+            void api.exportDataAsCsv();
             expect(document.querySelector('.my-custom-exporting-overlay')).toBeTruthy();
 
             await waitFor(() => expect(URL.createObjectURL).toHaveBeenCalled());
@@ -355,7 +360,7 @@ describe('ag-grid export overlay', () => {
             expect(document.querySelector('.my-active-overlay')).toBeTruthy();
 
             // When CSV export starts, active overlay should still be shown
-            api.exportDataAsCsv();
+            void api.exportDataAsCsv();
 
             await waitFor(() => expect(URL.createObjectURL).toHaveBeenCalled());
             await waitFor(() => expect(URL.revokeObjectURL).toHaveBeenCalled());
@@ -392,7 +397,7 @@ describe('ag-grid export overlay', () => {
             expect(hasNoRowsOverlay).toBeTruthy();
 
             // When CSV export starts, loading overlay should be shown
-            api.exportDataAsCsv();
+            void api.exportDataAsCsv();
             await waitFor(() => {
                 expect(hasExportingOverlay()).toBeTruthy();
                 expect(hasExportingOverlayWrapper()).toBeTruthy();
@@ -434,7 +439,7 @@ describe('ag-grid export overlay', () => {
             `);
 
             // When excel export starts, exporting overlay should be shown
-            api.exportDataAsExcel();
+            void api.exportDataAsExcel();
 
             await waitFor(() => {
                 expect(hasExportingOverlay()).toBeTruthy();
@@ -483,7 +488,7 @@ describe('ag-grid export overlay', () => {
         `);
 
         // When CSV export starts
-        api.exportDataAsExcel();
+        void api.exportDataAsExcel();
         expect(document.querySelector('.my-custom-exporting-overlay')).toBeTruthy();
 
         await waitFor(() => expect(URL.createObjectURL).toHaveBeenCalled());
@@ -500,6 +505,69 @@ describe('ag-grid export overlay', () => {
             ROOT id:ROOT_NODE_ID
             └── LEAF id:0 athlete:"John" sport:"Tennis" age:25
         `);
+    });
+
+    describe('awaitable export', () => {
+        test('exportDataAsCsv resolves once the download is triggered and the grid can then be destroyed', async () => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs,
+                rowData: [{ athlete: 'John', sport: 'Tennis', age: 25 }],
+            });
+
+            const exported = api.exportDataAsCsv();
+            expect(URL.createObjectURL).not.toHaveBeenCalled();
+
+            await exported;
+            expect(URL.createObjectURL).toHaveBeenCalledTimes(1);
+
+            const blob = (URL.createObjectURL as jest.Mock).mock.calls[0][0] as Blob;
+            expect(await blob.text()).toContain('John');
+
+            api.destroy();
+        });
+
+        test('exportDataAsExcel resolves once the download is triggered', async () => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs,
+                rowData: [{ athlete: 'John', sport: 'Tennis', age: 25 }],
+            });
+
+            const exported = api.exportDataAsExcel();
+            expect(URL.createObjectURL).not.toHaveBeenCalled();
+
+            await exported;
+            expect(URL.createObjectURL).toHaveBeenCalledTimes(1);
+
+            api.destroy();
+        });
+
+        test('exportDataAsCsv with the overlay suppressed captures the data before returning', async () => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs,
+                rowData: [{ athlete: 'John', sport: 'Tennis', age: 25 }],
+                suppressOverlays: ['exporting'],
+            });
+
+            const exported = api.exportDataAsCsv();
+            expect(URL.createObjectURL).toHaveBeenCalledTimes(1);
+            await exported;
+        });
+
+        test('destroying the grid before the deferred export runs warns and resolves without a download', async () => {
+            enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [359] });
+            const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs,
+                rowData: [{ athlete: 'John', sport: 'Tennis', age: 25 }],
+            });
+
+            const exported = api.exportDataAsCsv();
+            api.destroy();
+
+            await expect(exported).resolves.toBeUndefined();
+            expect(URL.createObjectURL).not.toHaveBeenCalled();
+            expect(warnSpy.mock.calls.flat().join(' ')).toContain('#359');
+        });
     });
 });
 

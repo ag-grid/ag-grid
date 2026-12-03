@@ -5,7 +5,6 @@ import type {
     BaseProperties,
     IPopupService,
     IPropertiesService,
-    ITooltipFeature,
     ResizableStructure,
     StopPropagationCallbacks,
 } from 'ag-stack';
@@ -78,7 +77,7 @@ export class AgDialog<
     private isMaximized: boolean = false;
     private readonly maximizeListeners: (() => void)[] = [];
     private maximizeButtonComp: AgComponent<TBeanCollection, TProperties, TGlobalEvents, any> | undefined;
-    private maximizeTooltip?: ITooltipFeature;
+
     private maximizeIcon: Element | undefined;
     private minimizeIcon: Element | undefined;
     private resizeListenerDestroy: (() => void) | null | undefined = null;
@@ -208,7 +207,6 @@ export class AgDialog<
         _setDisplayed(this.minimizeIcon!, this.isMaximized);
 
         _setAriaLabel(this.maximizeButtonComp!.getGui(), this.getMaximizeLabel());
-        this.maximizeTooltip?.refreshTooltip();
     }
 
     private getMaximizeLabel(): string {
@@ -252,7 +250,6 @@ export class AgDialog<
             if (this.maximizeButtonComp) {
                 this.destroyBean(this.maximizeButtonComp);
                 this.maximizeButtonComp = this.maximizeIcon = this.minimizeIcon = undefined;
-                this.maximizeTooltip = undefined;
             }
             return;
         }
@@ -300,11 +297,6 @@ export class AgDialog<
         ));
 
         const eGui = maximizeButtonComp.getGui();
-        this.maximizeTooltip = maximizeButtonComp.addTooltip({
-            getLocation: () => 'dialog',
-            control: 'maximize',
-            getTooltip: () => ({ value: this.getMaximizeLabel() }),
-        });
 
         const iconSvc = this.beans.iconSvc;
         this.maximizeIcon = iconSvc.createIconNoSpan('maximize')!;

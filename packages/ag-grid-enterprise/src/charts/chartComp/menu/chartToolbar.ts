@@ -68,7 +68,7 @@ export class ChartToolbar extends Component {
         const wrapperEl = _createElement({
             tag: 'button',
             attrs: { type: 'button' },
-            cls: 'ag-chart-menu-toolbar-button',
+            cls: 'ag-button ag-chart-menu-toolbar-button',
         });
         wrapperEl.appendChild(buttonEl);
         return wrapperEl;

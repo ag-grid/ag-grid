@@ -1,4 +1,4 @@
-import type { IAriaAnnouncementService } from 'ag-stack';
+import type { IAriaAnnouncementService, _SpaceKeyAction } from 'ag-stack';
 import { FAST_TEST_TIMINGS, _addManagedElementListeners, _debounce, _setAriaLabel } from 'ag-stack';
 
 import {
@@ -26,6 +26,7 @@ import type {
     ColDef,
     ColKind,
     ColumnEventType,
+    IRangeSelectionExtension,
     IRangeService,
     IRowNumbersRowResizeFeature,
     IRowNumbersService,
@@ -40,17 +41,13 @@ import type {
     _HeaderComp,
 } from 'ag-grid-community';
 
-import type {
-    RangeSelectionExtension,
-    RangeSelectionExtensionRegistry,
-} from '../rangeSelection/rangeSelectionExtensions';
 import { RowNumbersRowResizeFeature, _isRowNumbersResizerEnabled } from './rowNumbersRowResizeFeature';
 
 const ROWS_CHANGED_DEBOUNCE = FAST_TEST_TIMINGS ? 0 : 10;
 
 export class RowNumbersService
     extends _BaseSingleColService
-    implements NamedBean, IRowNumbersService, RangeSelectionExtension
+    implements NamedBean, IRowNumbersService, IRangeSelectionExtension
 {
     beanName = 'rowNumbersSvc' as const;
 
@@ -95,7 +92,7 @@ export class RowNumbersService
         });
 
         this.refreshSelectionIntegration();
-        this.registerRangeSelectionExtension();
+        this.rangeSvc?.registerRangeSelectionExtension(this);
     }
 
     public shouldSkipColumn(column: AgColumn): boolean {
@@ -113,15 +110,6 @@ export class RowNumbersService
         return (
             range.columns.length === allColumns.length && allColumns.every((column) => range.columns.includes(column))
         );
-    }
-
-    private registerRangeSelectionExtension(): void {
-        const rangeSvc = this.rangeSvc as RangeSelectionExtensionRegistry | undefined;
-        if (!rangeSvc) {
-            return;
-        }
-        rangeSvc.registerRangeSelectionExtension(this);
-        this.addDestroyFunc(() => rangeSvc.unregisterRangeSelectionExtension?.(this));
     }
 
     public isEnabled(): boolean {
@@ -205,16 +193,21 @@ export class RowNumbersService
         return width === prevWidth || width < col.minWidth;
     }
 
-    public resetColumnState(source: ColumnEventType): void {
-        const column = this.column;
-        if (!column) {
-            return;
-        }
-        column.resetActualWidth(source);
+    /** A column created after this one is fitted afresh. */
+    protected override destroyColumn(): void {
+        super.destroyColumn();
         this.autoSizedTextLength = 0;
     }
 
+    public resetColumnState(source: ColumnEventType): void {
+        const column = this.column;
+        if (column) {
+            this.autoSize(column, true, source);
+        }
+    }
+
     public override destroy(): void {
+        this.rangeSvc?.unregisterRangeSelectionExtension(this);
         this.rowNumberOverrides = null;
         super.destroy();
     }
@@ -310,16 +303,16 @@ export class RowNumbersService
         this.ariaAnnounce?.announceValue(message, 'ariaSelectAllCells');
     }
 
-    public handleKeyDownOnHeader(column: AgColumn, e: KeyboardEvent): void {
-        if (
-            !this.isIntegratedWithSelection ||
-            (e.key !== KeyCode.SPACE && e.key !== KeyCode.ENTER) ||
-            !isRowNumberCol(column)
-        ) {
+    public handleKeyDownOnHeader(column: AgColumn, e: KeyboardEvent, spaceKeyAction: _SpaceKeyAction): void {
+        if (!this.isIntegratedWithSelection || !isRowNumberCol(column)) {
             return;
         }
-        e.preventDefault();
-        this.selectAllCellsFromHeader();
+        if (e.key === KeyCode.ENTER) {
+            e.preventDefault();
+            this.selectAllCellsFromHeader();
+        } else if (e.key === KeyCode.SPACE) {
+            spaceKeyAction.arm(e, () => this.selectAllCellsFromHeader());
+        }
     }
 
     private onHeaderClick(_e: MouseEvent): void {
@@ -355,7 +348,7 @@ export class RowNumbersService
         this.beans.rowRenderer.refreshCells({ columns: [column], force });
     }
 
-    private autoSize(column: AgColumn, force: boolean): void {
+    private autoSize(column: AgColumn, force: boolean, source: ColumnEventType = 'rowNumbersService'): void {
         // a width the user dragged to is theirs, even across new row data
         if (column.isUserSized()) {
             return;
@@ -377,7 +370,7 @@ export class RowNumbersService
             return;
         }
         const columns = [column];
-        this.beans.colResize?.setClampedColumnWidths(columns, [newWidth], true, 'rowNumbersService', columns);
+        this.beans.colResize?.setClampedColumnWidths(columns, [newWidth], true, source, columns);
     }
 
     private getLargestRowNumberText(column: AgColumn): string {

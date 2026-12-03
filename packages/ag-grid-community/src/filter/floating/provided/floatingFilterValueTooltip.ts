@@ -14,7 +14,7 @@ export function _addFloatingFilterValueTooltip(
     input: GridInputTextField | (() => HTMLInputElement | null | undefined),
     getTooltipValue?: () => string | null | undefined
 ): (() => void) | undefined {
-    if (!beans.tooltipSvc) {
+    if (!beans.tooltipSvc || beans.gos.get('tooltipShowMode') !== 'auto') {
         return;
     }
     const field = typeof input === 'function' ? undefined : input;
@@ -26,23 +26,25 @@ export function _addFloatingFilterValueTooltip(
         .getHeaderRowContainerCtrl()
         ?.getFloatingFilterCtrlForColumn(getColumn() as AgColumn)?.eGui;
     const isTruncated = _isElementOverflowingCallback(getElement);
+    // A read-only summary is described from its header cell, which keyboard focus reaches before the input.
+    const getDescribedElement = () => (getInput()?.readOnly && header ? header : getElement());
     let tooltipValue: string | null | undefined;
     const tooltip = owner.addTooltip({
-        control: 'floatingFilterValue',
+        getTextElement: getElement,
         getFocusElement: () => header ?? owner.getGui(),
-        getAriaElement: () => (getInput()?.disabled && header ? header : getElement()),
-        shouldDisplayTooltipOnFocus: () => {
-            const activeElement = _getActiveDomElement(beans);
-            const input = getInput();
-            return activeElement === input || (input?.disabled === true && activeElement === header);
-        },
+        getAriaElement: getDescribedElement,
+        shouldDisplayTooltipOnFocus: () => _getActiveDomElement(beans) === getDescribedElement(),
         getLocation: () => 'floatingFilter',
         getTooltip: () => {
             const truncated = isTruncated();
             if (truncated) {
                 tooltipValue ??= getValue();
             }
-            return { value: truncated ? tooltipValue : null, params: { column: getColumn() } };
+            return {
+                value: truncated ? tooltipValue : null,
+                requiresTruncation: true,
+                params: { column: getColumn() },
+            };
         },
     });
     if (!tooltip) {

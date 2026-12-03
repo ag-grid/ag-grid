@@ -1,0 +1,524 @@
+{
+    "meta": {
+        "title": "Migrate from Angular Material Table to AG Grid | AG Grid",
+        "description": "Move a mat-table to AG Grid: how MatTableDataSource, matColumnDef, MatSort, MatPaginator, SelectionModel and sticky columns map to AG Grid Angular.",
+        "targetTerm": "Angular Material table",
+        "monthlySearches": 260,
+        "demandSource": "Google Ads search volume via DataForSEO (US, English, 12-month average), 2 October 2026"
+    },
+    "analyticsPrefix": "migrate-angular-material-table",
+    "technicalReviewer": "james",
+    "lastUpdated": "2026-11-30",
+    "competitor": {
+        "name": "Angular Material table (mat-table)",
+        "slug": "angular-material-table",
+        "url": "https://material.angular.dev/components/table/overview",
+        "logo": "/images/compare/logos/angular-material-table.png",
+        "shortName": "Angular Material"
+    },
+    "framework": "angular",
+    "hero": {
+        "heading": "Migrate from Angular Material table (mat-table) to AG Grid",
+        "subHeading": "mat-table renders rows from templates you write and leaves sorting, paging, filtering and selection to other components. AG Grid takes column definitions and builds those features into the grid."
+    },
+    "shortAnswer": "Most of an Angular Material table (mat-table) moves into AG Grid configuration.\n\n- **Renamed:** the data array or `MatTableDataSource.data` becomes `rowData`, and each `matColumnDef` template becomes an entry in `columnDefs`.\n- **Built in:** sorting is on by default, `MatPaginator` becomes `pagination`, the filter string becomes `quickFilterText`, the `SelectionModel` checkbox column becomes `rowSelection`, and sticky columns become pinned columns. Row virtualisation is on by default, so `cdk-virtual-scroll-viewport` is not needed.\n- **Free:** all of this is in AG Grid Community, under the MIT licence.\n- **Enterprise:** expandable detail rows built with `multiTemplateDataRows` map to [Master / Detail](./master-detail/).",
+    "competitorFacts": {
+        "licence": "MIT (`@angular/material` on npm)",
+        "frameworks": "Angular only"
+    },
+    "steps": [
+        {
+            "title": "Install AG Grid and register modules",
+            "body": "Run `npm install ag-grid-angular` (this also installs `ag-grid-community`). Register modules once before any grid is created, for example `ModuleRegistry.registerModules([AllCommunityModule])`, or pass them to one grid through the `[modules]` input. Add `AgGridAngular` to the standalone component's `imports` in place of `MatTableModule`, `MatSortModule` and `MatPaginatorModule`."
+        },
+        {
+            "title": "Turn column templates into column definitions",
+            "body": "Each `<ng-container matColumnDef=\"name\">` with its `*matHeaderCellDef` and `*matCellDef` becomes `{ field: 'name', headerName: 'Name' }` in `columnDefs`. The order of `columnDefs` replaces `displayedColumns`. Cell templates that render more than text become a [cell renderer](./component-cell-renderer/): an Angular component that implements `ICellRendererAngularComp`."
+        },
+        {
+            "title": "Bind the data",
+            "body": "Replace `[dataSource]` with `[rowData]`. There is no `renderRows()` call: when the bound `rowData` changes, the grid updates. Supply [`getRowId`](./row-ids/) so the grid can keep selection and other row state across updates, in the same role as `trackBy`."
+        },
+        {
+            "title": "Remove MatSort, MatPaginator and the filter wiring",
+            "body": "Delete `dataSource.sort = this.sort` and `dataSource.paginator = this.paginator`. Sorting is enabled on every column by default. Add `[pagination]=\"true\"`, `paginationPageSize` and `paginationPageSizeSelector`. Bind the search input to `quickFilterText` instead of `dataSource.filter`, and turn on per-column filters with `filter: 'agTextColumnFilter'` and similar."
+        },
+        {
+            "title": "Replace the selection column",
+            "body": "Remove the `select` column, the `mat-checkbox` templates and the `SelectionModel`. Set `[rowSelection]=\"{ mode: 'multiRow' }\"`; the grid renders row and header checkboxes. Read the selection with `api.getSelectedRows()` or the `(selectionChanged)` output."
+        },
+        {
+            "title": "Map sticky columns, footers and detail rows",
+            "body": "`sticky` and `stickyEnd` on a column become `pinned: 'left'` and `pinned: 'right'`. A totals row from `mat-footer-row` can be passed as `pinnedBottomRowData`. Rows expanded with `multiTemplateDataRows` map to `masterDetail` (Enterprise) or, on Community, to [full width rows](./full-width-rows/) with `isFullWidthRow` and `fullWidthCellRenderer`."
+        },
+        {
+            "title": "Restyle with a theme",
+            "body": "AG Grid does not read Angular Material theme tokens. Set the `theme` input to a theme object such as `themeMaterial` or `themeQuartz.withParams({...})`. To apply the same theme or other options to every grid, call `provideGlobalGridOptions({ theme: myTheme })` once at start-up."
+        }
+    ],
+    "mapping": {
+        "intro": "Each Angular Material table (mat-table) option and its AG Grid equivalent, with the plan each needs.",
+        "rows": [
+            {
+                "concept": "Table component",
+                "docsUrl": "./getting-started/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`<table mat-table [dataSource]>` (or `<mat-table>` for the flex layout); `MatTableModule`",
+                    "sourceUrl": "https://material.angular.dev/components/table/api",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`<ag-grid-angular [rowData] [columnDefs]>`; `AgGridAngular` in the component imports; modules registered with `ModuleRegistry.registerModules` or the `[modules]` input"
+                }
+            },
+            {
+                "concept": "Data source",
+                "docsUrl": "./grid-interface/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`dataSource` input: array, `Observable`, or a `DataSource` (`connect`/`disconnect`); `MatTableDataSource` with `.data`",
+                    "sourceUrl": "https://material.angular.dev/components/table/api",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`rowData` input (array of row objects)"
+                }
+            },
+            {
+                "concept": "Column definitions",
+                "docsUrl": "./column-definitions/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`<ng-container matColumnDef=\"name\">` with `<th mat-header-cell *matHeaderCellDef>` and `<td mat-cell *matCellDef=\"let row\">`",
+                    "sourceUrl": "https://material.angular.dev/components/table/overview",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`columnDefs: ColDef[]` with `field` and `headerName`"
+                }
+            },
+            {
+                "concept": "Text-only columns",
+                "docsUrl": "./value-getters/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`<mat-text-column name=\"score\">` (with `dataAccessor` for minified properties)",
+                    "sourceUrl": "https://material.angular.dev/components/table/api",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`{ field: 'score' }`; `valueGetter` for derived values"
+                }
+            },
+            {
+                "concept": "Displayed columns and order",
+                "docsUrl": "./column-moving/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`displayedColumns` passed to `*matHeaderRowDef` and `*matRowDef`",
+                    "sourceUrl": "https://material.angular.dev/components/table/overview",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "Order of `columnDefs`; `hide: true` on a column; `api.setColumnsVisible`"
+                }
+            },
+            {
+                "concept": "Custom cell content",
+                "docsUrl": "./component-cell-renderer/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "Any markup inside the `*matCellDef` template",
+                    "sourceUrl": "https://material.angular.dev/components/table/overview",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`cellRenderer`: an Angular component implementing `ICellRendererAngularComp` (`agInit`, `refresh`); `cellRendererParams`; `valueFormatter` for text-only formatting"
+                }
+            },
+            {
+                "concept": "Sorting",
+                "docsUrl": "./row-sorting/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`matSort` on the table, `mat-sort-header` on header cells, `dataSource.sort = this.sort`; `matSortActive` / `matSortDirection`; `(matSortChange)`",
+                    "sourceUrl": "https://material.angular.dev/components/sort/api",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "Sorting on by default; `sortable: false` to turn off per column; `sort` or `initialSort` on a column; `(sortChanged)` output"
+                }
+            },
+            {
+                "concept": "Custom sort accessor",
+                "docsUrl": "./row-sorting/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`MatTableDataSource.sortingDataAccessor` `(data, sortHeaderId) => string | number`; `sortData`",
+                    "sourceUrl": "https://material.angular.dev/components/table/api",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`comparator` on the column definition; `valueGetter` when the sort value is derived"
+                }
+            },
+            {
+                "concept": "Pagination",
+                "docsUrl": "./row-pagination/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`<mat-paginator>` with `pageSize` (default 50), `pageSizeOptions`, `showFirstLastButtons`; `(page)` output; `dataSource.paginator = this.paginator`",
+                    "sourceUrl": "https://material.angular.dev/components/paginator/api",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`[pagination]=\"true\"`, `paginationPageSize`, `paginationPageSizeSelector`, `paginationAutoPageSize`; `(paginationChanged)` output"
+                }
+            },
+            {
+                "concept": "Search box filter",
+                "docsUrl": "./filter-quick/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`MatTableDataSource.filter` string (row values concatenated and lower-cased)",
+                    "sourceUrl": "https://material.angular.dev/components/table/overview",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`quickFilterText` grid option (or `api.setGridOption('quickFilterText', text)`); `getQuickFilterText` on a column to control what is matched"
+                }
+            },
+            {
+                "concept": "Custom filter logic",
+                "docsUrl": "./filter-external/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`MatTableDataSource.filterPredicate` `(data, filter) => boolean`",
+                    "sourceUrl": "https://material.angular.dev/components/table/api",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`isExternalFilterPresent` and `doesExternalFilterPass` grid options (external filter)"
+                }
+            },
+            {
+                "concept": "Empty state",
+                "docsUrl": "./overlays-provided/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`<tr *matNoDataRow>` template",
+                    "sourceUrl": "https://material.angular.dev/components/table/overview",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "No Rows and No Matching Rows overlays, shown automatically; set their text with `overlayComponentParams` (`noRows`, `noMatchingRows`), or replace them with `overlayComponent`"
+                }
+            },
+            {
+                "concept": "Row selection",
+                "docsUrl": "./row-selection/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`SelectionModel` from `@angular/cdk/collections` plus a `select` column with `mat-checkbox`, `isAllSelected()` and `toggleAllRows()`",
+                    "sourceUrl": "https://material.angular.dev/components/table/overview",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`rowSelection: { mode: 'multiRow' | 'singleRow', checkboxes, headerCheckbox, enableClickSelection }`; `api.getSelectedRows()`; `(selectionChanged)` output"
+                }
+            },
+            {
+                "concept": "Row click",
+                "docsUrl": "./grid-events/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`(click)` bound on the `<tr mat-row>` template",
+                    "sourceUrl": "https://material.angular.dev/components/table/overview",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`(rowClicked)` output; row data on `event.data`"
+                }
+            },
+            {
+                "concept": "Row identity",
+                "docsUrl": "./row-ids/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`trackBy: TrackByFunction<T>`",
+                    "sourceUrl": "https://material.angular.dev/components/table/api",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`getRowId: (params) => string`"
+                }
+            },
+            {
+                "concept": "Sticky columns",
+                "docsUrl": "./column-pinning/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`sticky` / `stickyEnd` on the `matColumnDef` `ng-container`",
+                    "sourceUrl": "https://material.angular.dev/components/table/overview",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`pinned: 'left' | 'right'` on the column (`initialPinned` to set only on creation)"
+                }
+            },
+            {
+                "concept": "Footer and totals row",
+                "docsUrl": "./row-pinning/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`<td mat-footer-cell *matFooterCellDef>` and `<tr mat-footer-row *matFooterRowDef>` (`sticky` input to fix it)",
+                    "sourceUrl": "https://material.angular.dev/components/table/overview",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`pinnedBottomRowData` (rows you calculate); or `grandTotalRow: 'pinnedBottom'` with `aggFunc` columns (Enterprise)"
+                }
+            },
+            {
+                "concept": "Virtual scrolling",
+                "docsUrl": "./dom-virtualisation/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "Wrap the table in `<cdk-virtual-scroll-viewport [itemSize]>`; `fixedLayout` is forced on and `when` row templates are not supported",
+                    "sourceUrl": "https://material.angular.dev/components/table/overview",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "Row and column virtualisation on by default; `rowBuffer` sets extra rows rendered outside the viewport"
+                }
+            },
+            {
+                "concept": "Expandable detail rows",
+                "docsUrl": "./master-detail/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`multiTemplateDataRows` plus an `expandedDetail` column with `colspan` and a second `*matRowDef`",
+                    "sourceUrl": "https://github.com/angular/components/blob/main/src/components-examples/material/table/table-expandable-rows/table-expandable-rows-example.html",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Enterprise",
+                    "api": "`[masterDetail]=\"true\"` with `detailCellRendererParams` (detail grid) or `detailCellRenderer` (custom component); `agGroupCellRenderer` on the first column; `isRowMaster`"
+                }
+            },
+            {
+                "concept": "Server-side data",
+                "docsUrl": "./row-models/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "Custom `DataSource` whose `connect()` fetches pages in response to `MatSort` and `MatPaginator` events",
+                    "sourceUrl": "https://material.angular.dev/components/table/overview",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`rowModelType: 'infinite'` with a `datasource` implementing `getRows` (Community); `rowModelType: 'serverSide'` with `serverSideDatasource` (Enterprise)"
+                }
+            },
+            {
+                "concept": "Cell editing",
+                "docsUrl": "./cell-editing/",
+                "competitor": {
+                    "status": "no",
+                    "api": "No editing feature in mat-table; form controls are placed in cell templates",
+                    "sourceUrl": "https://material.angular.dev/components/table/overview",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`editable: true` on the column; `cellEditor` (`agTextCellEditor`, `agNumberCellEditor`, `agSelectCellEditor`, `agDateCellEditor`); `(cellValueChanged)` output"
+                }
+            },
+            {
+                "concept": "Styling",
+                "docsUrl": "./themes/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`mat.table-overrides` Sass mixin with tokens (`background-color`, `header-headline-color`, `row-item-container-height`, ...); `.mat-column-NAME` classes",
+                    "sourceUrl": "https://github.com/angular/components/blob/main/src/material/table/_m3-table.scss",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`theme` input with a Theming API theme (`themeQuartz` default, `themeMaterial`, `themeBalham`, `themeAlpine`) customised with `withParams`; `cellClass` and `headerClass` on columns"
+                }
+            },
+            {
+                "concept": "Accessibility role",
+                "docsUrl": "./accessibility/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`role=\"table\"` by default; setting `role=\"grid\"` changes child roles but adds no keyboard handling or focus management",
+                    "sourceUrl": "https://material.angular.dev/components/table/overview",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`role=\"grid\"` (`role=\"treegrid\"` for tree data and grouping) with built-in keyboard navigation"
+                }
+            }
+        ]
+    },
+    "beforeAfter": {
+        "competitor": {
+            "language": "ts",
+            "code": "import { AfterViewInit, Component, ViewChild } from '@angular/core';\nimport { SelectionModel } from '@angular/cdk/collections';\nimport { MatCheckboxModule } from '@angular/material/checkbox';\nimport { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';\nimport { MatSort, MatSortModule } from '@angular/material/sort';\nimport { MatTableDataSource, MatTableModule } from '@angular/material/table';\n\nexport interface UserData {\n  id: string;\n  name: string;\n  progress: number;\n  fruit: string;\n}\n\n@Component({\n  selector: 'users-table',\n  imports: [MatTableModule, MatSortModule, MatPaginatorModule, MatCheckboxModule],\n  template: `\n    <input (keyup)=\"applyFilter($event)\" placeholder=\"Filter\" />\n\n    <table mat-table [dataSource]=\"dataSource\" matSort>\n      <ng-container matColumnDef=\"select\">\n        <th mat-header-cell *matHeaderCellDef>\n          <mat-checkbox (change)=\"$event ? toggleAllRows() : null\"\n                        [checked]=\"selection.hasValue() && isAllSelected()\"\n                        [indeterminate]=\"selection.hasValue() && !isAllSelected()\">\n          </mat-checkbox>\n        </th>\n        <td mat-cell *matCellDef=\"let row\">\n          <mat-checkbox (click)=\"$event.stopPropagation()\"\n                        (change)=\"$event ? selection.toggle(row) : null\"\n                        [checked]=\"selection.isSelected(row)\">\n          </mat-checkbox>\n        </td>\n      </ng-container>\n\n      <ng-container matColumnDef=\"id\" sticky>\n        <th mat-header-cell *matHeaderCellDef mat-sort-header>ID</th>\n        <td mat-cell *matCellDef=\"let row\">{{ row.id }}</td>\n      </ng-container>\n\n      <ng-container matColumnDef=\"name\">\n        <th mat-header-cell *matHeaderCellDef mat-sort-header>Name</th>\n        <td mat-cell *matCellDef=\"let row\">{{ row.name }}</td>\n      </ng-container>\n\n      <ng-container matColumnDef=\"progress\">\n        <th mat-header-cell *matHeaderCellDef mat-sort-header>Progress</th>\n        <td mat-cell *matCellDef=\"let row\">{{ row.progress }}%</td>\n      </ng-container>\n\n      <ng-container matColumnDef=\"fruit\">\n        <th mat-header-cell *matHeaderCellDef mat-sort-header>Fruit</th>\n        <td mat-cell *matCellDef=\"let row\">{{ row.fruit }}</td>\n      </ng-container>\n\n      <tr mat-header-row *matHeaderRowDef=\"displayedColumns; sticky: true\"></tr>\n      <tr mat-row *matRowDef=\"let row; columns: displayedColumns\"></tr>\n      <tr class=\"mat-row\" *matNoDataRow>\n        <td class=\"mat-cell\" colspan=\"5\">No data</td>\n      </tr>\n    </table>\n\n    <mat-paginator [pageSizeOptions]=\"[5, 10, 25, 100]\" [pageSize]=\"10\" />\n  `,\n})\nexport class UsersTableComponent implements AfterViewInit {\n  displayedColumns = ['select', 'id', 'name', 'progress', 'fruit'];\n  dataSource = new MatTableDataSource<UserData>([\n    { id: '1', name: 'Maia A.', progress: 42, fruit: 'kiwi' },\n    { id: '2', name: 'Asher O.', progress: 87, fruit: 'mango' },\n    { id: '3', name: 'Olivia J.', progress: 15, fruit: 'lime' },\n  ]);\n  selection = new SelectionModel<UserData>(true, []);\n\n  @ViewChild(MatPaginator) paginator!: MatPaginator;\n  @ViewChild(MatSort) sort!: MatSort;\n\n  ngAfterViewInit() {\n    this.dataSource.paginator = this.paginator;\n    this.dataSource.sort = this.sort;\n  }\n\n  applyFilter(event: Event) {\n    const value = (event.target as HTMLInputElement).value;\n    this.dataSource.filter = value.trim().toLowerCase();\n    this.dataSource.paginator?.firstPage();\n  }\n\n  isAllSelected() {\n    return this.selection.selected.length === this.dataSource.data.length;\n  }\n\n  toggleAllRows() {\n    this.isAllSelected()\n      ? this.selection.clear()\n      : this.dataSource.data.forEach((row) => this.selection.select(row));\n  }\n}"
+        },
+        "product": {
+            "language": "ts",
+            "code": "import { Component } from '@angular/core';\nimport { AgGridAngular } from 'ag-grid-angular';\nimport type {\n  ColDef,\n  GetRowIdParams,\n  OverlayComponentUserParams,\n  RowSelectionOptions,\n  SelectionChangedEvent,\n} from 'ag-grid-community';\nimport { AllCommunityModule, ModuleRegistry } from 'ag-grid-community';\n\n// Register once, before any grid is created (for example in main.ts).\nModuleRegistry.registerModules([AllCommunityModule]);\n\nexport interface UserData {\n  id: string;\n  name: string;\n  progress: number;\n  fruit: string;\n}\n\n@Component({\n  selector: 'users-grid',\n  standalone: true,\n  imports: [AgGridAngular],\n  template: `\n    <input (input)=\"onFilter($event)\" placeholder=\"Filter\" />\n\n    <ag-grid-angular\n      style=\"height: 500px\"\n      [rowData]=\"rowData\"\n      [columnDefs]=\"colDefs\"\n      [getRowId]=\"getRowId\"\n      [quickFilterText]=\"quickFilter\"\n      [rowSelection]=\"rowSelection\"\n      [pagination]=\"true\"\n      [paginationPageSize]=\"10\"\n      [paginationPageSizeSelector]=\"[5, 10, 25, 100]\"\n      [overlayComponentParams]=\"overlayParams\"\n      (selectionChanged)=\"onSelectionChanged($event)\"\n    />\n  `,\n})\nexport class UsersGridComponent {\n  rowData: UserData[] = [\n    { id: '1', name: 'Maia A.', progress: 42, fruit: 'kiwi' },\n    { id: '2', name: 'Asher O.', progress: 87, fruit: 'mango' },\n    { id: '3', name: 'Olivia J.', progress: 15, fruit: 'lime' },\n  ];\n\n  // Sorting is on by default for every column.\n  colDefs: ColDef<UserData>[] = [\n    { field: 'id', headerName: 'ID', width: 90, pinned: 'left' },\n    { field: 'name', headerName: 'Name', filter: 'agTextColumnFilter' },\n    {\n      field: 'progress',\n      headerName: 'Progress',\n      valueFormatter: (params) => (params.value == null ? '' : `${params.value}%`),\n    },\n    { field: 'fruit', headerName: 'Fruit' },\n  ];\n\n  // Replaces the SelectionModel and the hand-built checkbox column.\n  rowSelection: RowSelectionOptions = { mode: 'multiRow' };\n\n  // Replaces the *matNoDataRow template: shown when there are no rows, or none match the filter.\n  overlayParams: OverlayComponentUserParams = {\n    noRows: { overlayText: 'No data' },\n    noMatchingRows: { overlayText: 'No data' },\n  };\n\n  quickFilter = '';\n\n  getRowId = (params: GetRowIdParams<UserData>) => params.data.id;\n\n  onFilter(event: Event) {\n    this.quickFilter = (event.target as HTMLInputElement).value;\n  }\n\n  onSelectionChanged(event: SelectionChangedEvent<UserData>) {\n    console.log(event.api.getSelectedRows());\n  }\n}"
+        }
+    },
+    "faq": [
+        {
+            "question": "Can I use AG Grid with Angular?",
+            "answer": "Yes. Install `ag-grid-angular`, register modules, and add the `AgGridAngular` standalone component to your component's `imports`. AG Grid's [compatibility chart](./compatibility/) lists AG Grid v36 as compatible with Angular 20, 21 and 22, and the grid works in zoneless Angular apps without extra configuration."
+        },
+        {
+            "question": "How do I sort a mat-table, and what replaces MatSort in AG Grid?",
+            "answer": "In mat-table you add `matSort` to the table, `mat-sort-header` to each header cell, and assign the `MatSort` to the `MatTableDataSource`. In AG Grid sorting is on for every column by default. Set `sortable: false` to turn it off, `sort` or `initialSort` to set an initial order, and `comparator` for custom ordering."
+        },
+        {
+            "question": "How does mat-paginator map to AG Grid pagination?",
+            "answer": "`mat-paginator` is a separate component that you connect to the data source. In AG Grid you set `pagination` to `true` and choose `paginationPageSize` and `paginationPageSizeSelector`. The paging panel is part of the grid, and `paginationChanged` fires when the page or page size changes. `mat-paginator`'s default `pageSize` is 50, so set the AG Grid page size explicitly if you want to keep it."
+        },
+        {
+            "question": "Does mat-table support virtual scrolling?",
+            "answer": "Yes, by wrapping the table in `cdk-virtual-scroll-viewport`. The Angular Material docs note that `fixedLayout` is always on in that mode and that conditional row templates using `when` are not supported. AG Grid [virtualises rows and columns](./dom-virtualisation/) by default, so no wrapper or fixed item size is needed."
+        },
+        {
+            "question": "How do I make a table in Angular with sorting, filtering and paging built in?",
+            "answer": "With mat-table you combine `MatSort`, `MatPaginator` and a filter input with `MatTableDataSource`. With AG Grid you bind `rowData` and `columnDefs` to `ag-grid-angular`. Sorting is on by default, pagination is one input, and the `quickFilterText` input filters across all columns. These features are in AG Grid Community, which is free."
+        },
+        {
+            "question": "Which mat-table features need AG Grid Enterprise?",
+            "answer": "Of the features covered here, only expandable detail rows (Master / Detail), the Server-Side Row Model, and aggregation with `grandTotalRow` are Enterprise. Sorting, pagination, filters, row selection, pinned columns, pinned rows, cell editing, CSV export and theming are in Community."
+        }
+    ],
+    "proseClaims": [
+        {
+            "claim": "Angular Material (@angular/material) is licensed under MIT.",
+            "sourceUrl": "https://github.com/angular/components/blob/main/LICENSE",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "Angular Material is for Angular only: @angular/material has peer dependencies on @angular/core, @angular/common and @angular/cdk.",
+            "sourceUrl": "https://registry.npmjs.org/@angular/material/latest",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "mat-table focuses on rendering rows; sorting and pagination come from MatSort and MatPaginator, filtering from a filter string or your own UI, and Angular Material provides no filter component.",
+            "sourceUrl": "https://material.angular.dev/components/table/overview",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "mat-table does not check a data array for changes; after adding, removing or moving objects you call renderRows().",
+            "sourceUrl": "https://material.angular.dev/components/table/overview",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "To sort a mat-table you add matSort to the table and mat-sort-header to header cells, and provide the MatSort to a MatTableDataSource.",
+            "sourceUrl": "https://material.angular.dev/components/table/overview",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "mat-table has no formal selection support; the documented approach is a SelectionModel from @angular/cdk/collections and a select column of mat-checkbox cells with isAllSelected() and toggleAllRows().",
+            "sourceUrl": "https://material.angular.dev/components/table/overview",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "Columns become sticky with the sticky or stickyEnd input on the column definition, and a footer row is defined with mat-footer-cell and mat-footer-row.",
+            "sourceUrl": "https://material.angular.dev/components/table/overview",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "mat-table supports virtual scrolling inside cdk-virtual-scroll-viewport, with fixedLayout always enabled and conditional templates via when not supported.",
+            "sourceUrl": "https://material.angular.dev/components/table/overview",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "mat-paginator is a separate component provided to MatTableDataSource, and its pageSize defaults to 50.",
+            "sourceUrl": "https://material.angular.dev/components/paginator/api",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "Expandable detail rows in the Angular Material examples use multiTemplateDataRows with an expandedDetail column spanning all columns.",
+            "sourceUrl": "https://github.com/angular/components/blob/main/src/components-examples/material/table/table-expandable-rows/table-expandable-rows-example.html",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "Angular Material exposes the table theme tokens for customisation through the mat.table-overrides Sass mixin.",
+            "sourceUrl": "https://github.com/angular/components/blob/main/src/material/_index.scss",
+            "checkedOn": "2026-11-30"
+        }
+    ]
+}

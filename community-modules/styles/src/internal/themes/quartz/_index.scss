@@ -395,11 +395,23 @@
         border-radius: calc(var(--ag-grid-size) * 3);
         height: calc(var(--ag-grid-size) * 3);
         padding: 0 var(--ag-grid-size);
+        // clip the menu button's hover background spread to the pill's rounded border
+        overflow: hidden;
+        // overflow: hidden drops the flex min-size to 0, so pills would squash instead of the list scrolling
+        flex: none;
     }
 
     .ag-column-drop-cell-button {
         min-width: 0;
         margin: 0;
+    }
+
+    .ag-column-drop-cell-menu-button {
+        @include ag.theme-rtl(
+            (
+                margin-right: calc(var(--ag-grid-size) * -0.5),
+            )
+        );
     }
 
     .ag-column-drop-cell-drag-handle {
@@ -487,7 +499,8 @@
     .ag-floating-filter-button-button,
     .ag-filter-toolpanel-expand,
     .ag-panel-title-bar-button-icon,
-    .ag-chart-menu-icon {
+    .ag-chart-menu-icon,
+    .ag-column-drop-cell-menu-button {
         --ag-quartz-icon-hover-color: color-mix(in srgb, transparent, var(--ag-foreground-color) 10%);
 
         &:hover,

@@ -32,6 +32,7 @@ import {
     _createIconNoSpan,
 } from 'ag-grid-community';
 
+import columnIndicatorIconsCSS from './columnIndicatorIcons.css';
 import type { PillDragComp } from './pillDragComp';
 import pillDropZonePanelCSS from './pillDropZonePanel.css';
 
@@ -100,6 +101,7 @@ export abstract class PillDropZonePanel<TPill extends PillDragComp<TItem>, TItem
         this.ePillDropList = _createElement({ tag: 'div' });
         this.addElementClasses(this.ePillDropList, 'list');
         this.registerCSS(pillDropZonePanelCSS);
+        this.registerCSS(columnIndicatorIconsCSS);
     }
 
     public toggleResizable(resizable: boolean) {
@@ -201,6 +203,10 @@ export abstract class PillDropZonePanel<TPill extends PillDragComp<TItem>, TItem
         }
 
         e.preventDefault();
+
+        if (e.altKey) {
+            return;
+        }
 
         if (e.shiftKey) {
             this.moveFocusedItem(isPrevious);

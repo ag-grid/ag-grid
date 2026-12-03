@@ -19,9 +19,15 @@
     color: var(--ag-column-drop-cell-text-color);
     font-weight: normal;
     border-radius: 500px;
-    padding: calc(var(--ag-spacing) * 0.25);
+    padding: var(--ag-column-drop-cell-vertical-padding) calc(var(--ag-spacing) * 0.25);
     padding-left: calc(var(--ag-spacing) * 0.75);
     border: var(--ag-column-drop-cell-border);
+
+    /* clip the menu button's hover background spread to the pill's rounded border */
+    overflow: hidden;
+
+    /* overflow: hidden drops the flex min-size to 0, so pills would squash instead of the list scrolling */
+    flex: none;
 
     &:focus-visible {
         box-shadow: var(--ag-focus-shadow);
@@ -40,12 +46,20 @@
     margin: 0 var(--ag-spacing);
 }
 
+:where(.ag-column-drop-cell) .ag-column-indicator-label {
+    margin: 0 var(--ag-spacing);
+}
+
+:where(.ag-column-drop-cell) .ag-column-indicator-name {
+    flex-grow: 0;
+    margin: 0;
+}
+
 .ag-column-drop-vertical {
     display: flex;
     flex-direction: column;
     overflow: hidden;
     align-items: stretch;
-    min-height: 75px;
 }
 
 .ag-column-drop-vertical-title-bar {
@@ -70,15 +84,24 @@
     overflow: hidden;
 }
 
+.ag-column-drop-cell-button,
+.ag-column-drop-cell-menu-button {
+    /* the pill clips the hover background's right edge, so round corners would look lopsided */
+    border-radius: 0;
+}
+
 .ag-column-drop-cell-button {
     cursor: pointer;
     margin-right: calc(var(--ag-spacing) / 4);
     min-width: 0;
-    opacity: 0.75;
 }
 
-.ag-column-drop-cell-button:hover {
-    opacity: 1;
+.ag-column-drop-cell-menu-button {
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    margin-left: var(--ag-spacing);
+    margin-right: calc(var(--ag-spacing) / 4);
 }
 
 .ag-column-drop-cell-drag-handle {
@@ -118,6 +141,11 @@
     border-bottom: var(--ag-header-row-border);
 }
 
+.ag-column-drop-horizontal-empty-message {
+    color: var(--ag-column-drop-horizontal-empty-message-text-color);
+    font-size: var(--ag-column-drop-horizontal-empty-message-font-size);
+}
+
 .ag-column-drop-horizontal-list {
     gap: var(--ag-cell-widget-spacing);
 }
@@ -128,25 +156,6 @@
 
 .ag-column-drop-vertical-icon {
     margin-right: var(--ag-widget-horizontal-spacing);
-}
-
-.ag-select-agg-func-popup {
-    position: absolute;
-    border: solid var(--ag-border-width) var(--ag-border-color);
-    border-radius: var(--ag-border-radius);
-    box-shadow: var(--ag-dropdown-shadow);
-    background: var(--ag-background-color);
-    height: calc(var(--ag-spacing) * 5 * 3.5);
-    padding: 0;
-}
-
-.ag-select-agg-func-virtual-list-item {
-    cursor: default;
-    padding-left: calc(var(--ag-spacing) * 2);
-}
-
-.ag-select-agg-func-virtual-list-item:hover {
-    background-color: var(--ag-selected-row-background-color);
 }
 
 .ag-column-drop-horizontal-half-width:where(:not(:last-child)) {

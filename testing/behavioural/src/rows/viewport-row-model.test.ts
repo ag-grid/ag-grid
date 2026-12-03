@@ -2,7 +2,13 @@ import { ALL_SEVERITIES, TestGridsManager, asyncSetTimeout } from 'ag-test-utils
 import { mockGridLayout } from 'ag-test-utils/polyfills/mockGridLayout';
 
 import type { GridApi, GridOptions, IViewportDatasource, IViewportDatasourceParams } from 'ag-grid-community';
-import { RowSelectionModule, ScrollApiModule, TextEditorModule, enableDevValidations } from 'ag-grid-community';
+import {
+    ROOT_NODE_ID,
+    RowSelectionModule,
+    ScrollApiModule,
+    TextEditorModule,
+    enableDevValidations,
+} from 'ag-grid-community';
 import { ViewportRowModelModule } from 'ag-grid-enterprise';
 
 import { GridActions } from '../selection/utils';
@@ -187,6 +193,19 @@ describe('viewport row model', () => {
             await asyncSetTimeout(0);
 
             expect(api.getRowNode('2')).toBeDefined();
+        });
+    });
+
+    describe('root row', () => {
+        test('is found by ROOT_NODE_ID, before and after rows load', async () => {
+            const { api, getDs } = createViewportGrid('myGrid', {}, {}, false);
+            const root = api.getRowNode(ROOT_NODE_ID);
+            expect({ id: root?.id, level: root?.level }).toEqual({ id: ROOT_NODE_ID, level: -1 });
+
+            getDs().setRowCount(ROW_COUNT);
+            await asyncSetTimeout(0);
+            expect(api.getRowNode('0')?.data).toEqual({ id: '0', name: 'name-0' });
+            expect(api.getRowNode(ROOT_NODE_ID)).toBe(root);
         });
     });
 

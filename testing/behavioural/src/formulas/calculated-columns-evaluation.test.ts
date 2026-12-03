@@ -881,7 +881,7 @@ describe('ag-grid calculated columns', () => {
             `
         );
         await new GridRows(api, `server-side store updates invalidate calculated column caches setup`).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── filler id:rowIndex:0
         `);
         await waitForFirstRow(api);
@@ -901,7 +901,7 @@ describe('ag-grid calculated columns', () => {
             api,
             `server-side store updates invalidate calculated column caches after setGridOption serverSideDatasource`
         ).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── filler id:rowIndex:0
         `);
         await modelUpdated;
@@ -949,6 +949,35 @@ describe('ag-grid calculated columns', () => {
         await waitFor(() =>
             expect(api.getCellValue({ rowNode: api.getRowNode('r1')!, colKey: 'profit', useFormatter: false })).toBe(7)
         );
+    });
+
+    test('a columnDefs and rowData update in one call flashes every changed calculated cell', async () => {
+        const calc: ColDef = { colId: 'calc', calculatedExpression: '[v] * 2', cellDataType: 'number' };
+        const api = createGrid('calculated-combined-update-flash', {
+            getRowId: (params) => params.data.id,
+            defaultColDef: { enableCellChangeFlash: true },
+            rowData: [
+                { id: 'r1', a: 1 },
+                { id: 'r2', a: 2 },
+            ],
+            columnDefs: [{ colId: 'v', valueGetter: (params) => params.data?.a }, calc],
+        });
+        await asyncSetTimeout(0);
+
+        api.updateGridOptions({
+            columnDefs: [{ colId: 'v', valueGetter: (params) => params.data?.b }, calc],
+            rowData: [
+                { id: 'r1', b: 10 },
+                { id: 'r2', b: 20 },
+            ],
+        });
+        await asyncSetTimeout(0);
+
+        const flashed = Array.from(
+            getGridElement(api)!.querySelectorAll(`.ag-cell[col-id="calc"].${flashCssClass}`),
+            (cell) => cell.closest('[row-id]')!.getAttribute('row-id')
+        );
+        expect(flashed).toEqual(['r1', 'r2']);
     });
 
     test('a columnDefs update in the same order re-renders the cells, and one in a new order reorders the columns', async () => {

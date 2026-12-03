@@ -182,7 +182,7 @@ describe('grid api object', () => {
 
         expect(consoleErrorSpy).toHaveBeenCalledTimes(0);
 
-        expect(api.exportDataAsExcel()).toBeUndefined();
+        await expect(api.exportDataAsExcel()).resolves.toBeUndefined();
         await waitForMissingModuleReports();
 
         expect(consoleErrorSpy).toHaveBeenCalledTimes(1);
@@ -192,12 +192,12 @@ describe('grid api object', () => {
             expect.stringContaining('/javascript-data-grid/errors/200')
         );
 
-        expect(api.exportDataAsExcel()).toBeUndefined();
+        await expect(api.exportDataAsExcel()).resolves.toBeUndefined();
         expect(consoleErrorSpy).toHaveBeenCalledTimes(1);
 
         api.destroy();
 
-        expect(api.exportDataAsExcel()).toBeUndefined();
+        await expect(api.exportDataAsExcel()).resolves.toBeUndefined();
         expect(consoleWarnSpy).toHaveBeenCalledTimes(1);
         expect(consoleWarnSpy).toHaveBeenCalledWith(
             'AG Grid: warning #26',

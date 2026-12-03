@@ -2,21 +2,20 @@
 title: "Tooltip Positioning"
 ---
 
-Tooltips appear above the cell or header they describe. Use `tooltipPosition`, `tooltipAnchor` and `tooltipOffset` to change where they are placed.
+Tooltips prefer a position above the cell or header they describe, and can flip or shift to fit the available space. Use `tooltipPosition`, `tooltipAnchor` and `tooltipOffset` to change where they are placed.
 
 ## Position, Anchor and Offset
 
-By default, tooltips are anchored to their target element (`tooltipAnchor: 'target'`) at `top-start`. [Built-in control tooltips](./tooltips-built-in/) default to centred `top` placement and always use the target, even with pointer anchoring or mouse tracking enabled.
+By default, tooltips are anchored to their target element (`tooltipAnchor: 'target'`) at `top-start`. [Built-in control tooltips](./tooltips-built-in/#hover-focus-and-placement) use placement suited to their source, usually centred `top`. Column-group and header select-all hints appear beside their targets, and Side Bar hints appear towards the grid. Built-in control tooltips always use the target, even with pointer anchoring or mouse tracking enabled.
 
 - `tooltipPosition` accepts `top`, `bottom`, `left` or `right`, each optionally suffixed with `-start` or `-end`. Start/end alignment follows text direction for top/bottom placements and means top/bottom for left/right placements.
 - `tooltipAnchor: 'pointer'` anchors ordinary hover tooltips to the pointer. Focus and built-in control tooltips always use the target element.
-- `tooltipOffset` is the distance in pixels from the tooltip border (not the arrow tip) to the target or pointer. It defaults to `6`.
+- `tooltipOffset` sets the vertical and horizontal spacing in pixels. A number applies to both axes; use `{ vertical: 6, horizontal: 10 }` to set them separately. It defaults to `6`. The gap is measured from the tooltip border, not the arrow tip. Along the alignment edge, the tooltip is inset towards the target: left-aligned tooltips move right and right-aligned tooltips move left, with the equivalent rule for top/bottom alignment. Centred tooltips have no offset along their centred axis.
 
 ```{% frameworkTransform=true %}
 const gridOptions = {
-    tooltipPosition: 'bottom',
-    tooltipAnchor: 'pointer',
-    tooltipOffset: 10,
+    tooltipPosition: 'bottom-start',
+    tooltipOffset: { vertical: 6, horizontal: 10 },
 };
 ```
 
@@ -28,6 +27,8 @@ Change the controls below, then hover a cell or header, or focus it and navigate
 
 If the preferred side has insufficient space, the grid tries the opposite side, then uses whichever has more room, shifting the tooltip to stay within the viewport and `popupParent`. If neither side fits, clamping can overlap the target; use a larger `popupParent`, such as `document.body`, if more space is needed.
 
+By default, the popup boundary is the grid itself. Header control hints with a preferred `top` position therefore usually appear below the header, where there is more room. Setting `popupParent: document.body` allows them to appear outside the grid, while still staying within the viewport.
+
 ## Per-Source Placement
 
 For per-source placement, provide a callback. `TooltipPositionParams` extends `TooltipCallbackParams` with `trigger` (`'hover'` or `'focus'`). Returning `undefined` uses the source's default placement.
@@ -37,6 +38,26 @@ const gridOptions = {
     tooltipPosition: (params) => params.trigger === 'focus' ? 'bottom-start' : undefined,
 };
 ```
+
+For a built-in control, `location` identifies its area, such as `'pagination'` or `'header'`, and `control` identifies the button, such as `'nextPage'` or `'columnMenu'`. Ordinary text tooltips have no `control`. The following places pagination tooltips below their buttons and the column menu hint to the left of its button, leaving other sources at their default placement. `popupParent` allows the pagination tooltips to extend below the grid.
+
+```{% frameworkTransform=true %}
+const gridOptions = {
+    enableControlTooltips: true,
+    popupParent: document.body,
+    tooltipPosition: (params) => {
+        if (params.location === 'pagination') {
+            return 'bottom';
+        }
+        if (params.location === 'header' && params.control === 'columnMenu') {
+            return 'left';
+        }
+        return undefined;
+    },
+};
+```
+
+These positions remain preferences: the tooltip can flip or shift to fit the available space.
 
 Use `postProcessPopup`'s `tooltipPosition` to inspect the resolved placement.
 
@@ -48,7 +69,7 @@ Built-in tooltips use their background and border for the arrow, including valid
 const myTheme = themeQuartz.withParams({ tooltipArrowSize: 0 });
 ```
 
-Centred placements point at the target's centre. Start/end placements point 12px inside that edge, or at the centre for small targets. Built-in arrows stay clear of the tooltip's rounded corners.
+Centred placements point at the target's centre. Start/end placements point inside the aligned edge, or at the centre for small targets. Arrow placement adjusts when the tooltip shifts at a boundary, staying clear of its rounded corners.
 
 [Custom column tooltips](./component-tooltip/) draw their own arrows. [Custom built-in control tooltips](./tooltips-built-in/#custom-component) retain the grid's arrow and styling.
 

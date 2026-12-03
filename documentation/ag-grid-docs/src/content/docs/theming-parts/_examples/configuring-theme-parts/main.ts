@@ -9,14 +9,13 @@ import {
     colorSchemeLightWarm,
     createGrid,
     enableDevValidations,
-    iconSetAlpine,
     iconSetMaterial,
+    iconSetOpal,
     iconSetQuartzBold,
     iconSetQuartzLight,
     iconSetQuartzRegular,
-    themeAlpine,
-    themeBalham,
     themeMaterial,
+    themeOpal,
     themeQuartz,
 } from 'ag-grid-community';
 import { AllEnterpriseModule } from 'ag-grid-enterprise';
@@ -30,8 +29,7 @@ ModuleRegistry.registerModules([AllEnterpriseModule]);
 
 const baseThemes: Record<string, Theme> = {
     quartz: themeQuartz,
-    balham: themeBalham,
-    alpine: themeAlpine,
+    opal: themeOpal,
     material: themeMaterial,
 };
 let baseTheme = themeQuartz;
@@ -50,7 +48,7 @@ const iconSets: Record<string, Part> = {
     quartzLight: iconSetQuartzLight,
     quartzRegular: iconSetQuartzRegular,
     quartzBold: iconSetQuartzBold,
-    alpine: iconSetAlpine,
+    opal: iconSetOpal,
     material: iconSetMaterial,
 };
 let iconSet: Part | null = null;

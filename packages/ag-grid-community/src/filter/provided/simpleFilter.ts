@@ -2,6 +2,7 @@ import {
     AgPromise,
     _addOrRemoveAttribute,
     _areEqual,
+    _findFocusableElements,
     _isBrowserFirefox,
     _isComponent,
     _removeFromParent,
@@ -16,7 +17,6 @@ import { AgRadioButton } from '../../agWidgets/agRadioButton';
 import { AgSelect } from '../../agWidgets/agSelect';
 import type { AgColumn } from '../../entities/agColumn';
 import type { IAfterGuiAttachedParams } from '../../interfaces/iAfterGuiAttachedParams';
-import type { FilterDisplayParams } from '../../interfaces/iFilter';
 import type { ElementParams } from '../../utils/element';
 import { _createElement } from '../../utils/element';
 import type { Component, ComponentSelector } from '../../widgets/component';
@@ -34,7 +34,7 @@ import type {
     ISimpleFilterParams,
     JoinOperator,
     MapValuesFromSimpleFilterModel,
-    SimpleFilterParams,
+    SimpleFilterDisplayParams,
     Tuple,
 } from './iSimpleFilter';
 import { OptionsFactory } from './optionsFactory';
@@ -47,10 +47,6 @@ import {
     removeItems,
     validateAndUpdateConditions,
 } from './simpleFilterUtils';
-
-/** temporary type until `SimpleFilterParams` is updated as breaking change */
-export type SimpleFilterDisplayParams<M extends ISimpleFilterModel> = ISimpleFilterParams &
-    FilterDisplayParams<any, any, M | ICombinedSimpleModel<M>>;
 
 type FilterModelOrCombined<M extends ISimpleFilterModel> = M | ICombinedSimpleModel<M> | null;
 
@@ -65,12 +61,13 @@ export abstract class SimpleFilter<
     M extends ISimpleFilterModel,
     V,
     E = GridInputTextField,
-    P extends SimpleFilterDisplayParams<M> = SimpleFilterDisplayParams<M>,
+    P extends SimpleFilterDisplayParams<any, M> = SimpleFilterDisplayParams<any, M>,
 >
     extends ProvidedFilter<M | ICombinedSimpleModel<M>, V, P>
     implements ISimpleFilter
 {
     public abstract override readonly filterType: 'number' | 'bigint' | 'text' | 'date';
+    protected readonly filterInstanceType = 'ISimpleFilter';
 
     protected readonly eTypes: GridSelect[] = [];
     protected readonly eJoinPanels: HTMLElement[] = [];
@@ -87,7 +84,7 @@ export abstract class SimpleFilter<
     private maxNumConditions: number;
     private numAlwaysVisibleConditions: number;
     private defaultJoinOperator: JoinOperator;
-    private filterPlaceholder: SimpleFilterParams['filterPlaceholder'];
+    private filterPlaceholder: ISimpleFilterParams['filterPlaceholder'];
     private lastUiCompletePosition: number | null = null;
     private joinOperatorId = 0;
     private filterListOptions: ListOption[];
@@ -179,7 +176,7 @@ export abstract class SimpleFilter<
         _addOrRemoveAttribute(this.getGui(), 'tabindex', this.isReadOnly() ? '-1' : null);
     }
 
-    // floating filter calls this when user applies filter from floating filter
+    /** @deprecated v37 Use `enableFilterHandlers` and call `onModelChange` from a `FloatingFilterDisplayComp` component instead. See [Migrating to Filter Handlers](https://www.ag-grid.com/javascript-data-grid/enable-filter-handlers-migration/). */
     public onFloatingFilterChanged(type: string | null | undefined, value: V | null): void {
         this.setTypeFromFloatingFilter(type);
         this.setValueFromFloatingFilter(value);
@@ -195,6 +192,8 @@ export abstract class SimpleFilter<
         });
     }
 
+    // The grid calls this in both filter modes, so it becomes protected, not deleted, when legacy mode goes.
+    /** @deprecated v37 Use `enableFilterHandlers` and `api.getColumnFilterModel(column, true)`, which returns the unapplied model, instead. See [Migrating to Filter Handlers](https://www.ag-grid.com/javascript-data-grid/enable-filter-handlers-migration/). */
     public getModelFromUi(): FilterModelOrCombined<M> {
         const conditions = this.getUiCompleteConditions();
         if (conditions.length === 0) {
@@ -564,24 +563,22 @@ export abstract class SimpleFilter<
         super.afterGuiAttached(params);
 
         this.resetPlaceholder();
+        this.onGuiAttached({ ...params, suppressFocus: true });
 
         if (!params?.suppressFocus) {
-            let elementToFocus: HTMLElement | undefined;
-            if (!this.isReadOnly()) {
-                const firstInput = this.getInputs(0)[0];
-                if (firstInput instanceof AgAbstractInputField && this.isConditionBodyVisible(0)) {
-                    elementToFocus = firstInput.getInputElement();
-                } else {
-                    // focus the dropdown instead
-                    elementToFocus = this.eTypes[0]?.getFocusableElement();
-                }
-            }
-            // something needs focus otherwise keyboard navigation breaks, so focus the filter body if missing
-            (elementToFocus ?? this.getGui()).focus({ preventScroll: true });
+            this.focusFirstElement();
         }
 
-        this.onGuiAttached(params);
         this.refreshInputValidation(true);
+    }
+
+    protected focusFirstElement(): void {
+        const eGui = this.getGui();
+        const parent = eGui.parentElement;
+        const root = parent?.classList.contains('ag-filter-wrapper') ? parent : eGui;
+        const elementToFocus = this.isReadOnly() ? undefined : _findFocusableElements(root, null, true)[0];
+        _addOrRemoveAttribute(eGui, 'tabindex', elementToFocus ? null : '-1');
+        (elementToFocus ?? eGui).focus({ preventScroll: true });
     }
 
     protected onGuiAttached(_params?: IAfterGuiAttachedParams): void {
@@ -716,7 +713,9 @@ export abstract class SimpleFilter<
     }
 
     protected setElementDisabled(element: E, disabled: boolean): void {
-        if (_isComponent(element)) {
+        if (element instanceof AgAbstractInputField) {
+            element.setDisabled(disabled);
+        } else if (_isComponent(element)) {
             _setDisabled(element.getGui(), disabled);
         }
     }

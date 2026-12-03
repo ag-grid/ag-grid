@@ -17,7 +17,7 @@
         "heading": "AG Grid vs Handsontable",
         "subHeading": "Compare AG Grid vs Handsontable on framework support, free and paid features, large datasets, pricing and licensing."
     },
-    "shortAnswer": "AG Grid has a free, MIT-licensed Community edition that can be used commercially. Handsontable is a spreadsheet-style data grid whose free licence key covers non-commercial use, and evaluation and development, so commercial production use needs a paid licence. Both support React, Angular, Vue and JavaScript. AG Grid Enterprise includes pivoting, group-by-column row grouping and integrated charts; Handsontable's documentation does not list pivoting or built-in charts, and its nested rows show pre-structured parent and child rows.",
+    "shortAnswer": "Both grids support React, Angular, Vue and plain JavaScript.\n\n- **Licence:** AG Grid Community is free under the MIT licence, including commercial use. Handsontable needs a paid licence for commercial production use.\n- **React:** AG Grid renders natively in React. Handsontable's React grid sits outside React's component tree.\n- **Analysis:** AG Grid Enterprise adds pivoting, group-by-column row grouping and integrated charts. Handsontable has none of these.",
     "keyFigures": [
         {
             "value": "$0",
@@ -744,9 +744,9 @@
             "You need server-side data with grouping and aggregation."
         ],
         "competitor": [
-            "Your users expect a spreadsheet-style interface for data entry.",
-            "You need spreadsheet formulas (through the HyperFormula library).",
-            "Your project is non-commercial."
+            "Your users expect a spreadsheet-style interface for data entry, with spreadsheet formulas through the HyperFormula library.",
+            "Your project is non-commercial.",
+            "Handsontable's current features cover everything you need, and you don't expect your users to ask for features such as pivoting, integrated charts or PDF export as your application grows."
         ]
     },
     "faq": [
@@ -796,11 +796,6 @@
             "claim": "HyperFormula is free under GPLv3 for non-commercial or open-source projects and otherwise needs its own commercial licence, or the Bundle.",
             "sourceUrl": "https://handsontable.com/docs/hyperformula/guide/licensing.html",
             "checkedOn": "2026-11-19"
-        },
-        {
-            "claim": "Handsontable's documentation does not list pivoting or built-in charts.",
-            "sourceUrl": "https://handsontable.com/docs/llms-full.txt",
-            "checkedOn": "2026-11-11"
         },
         {
             "claim": "Handsontable nested rows display parent-child rows structured in the data, with no grouping by column.",

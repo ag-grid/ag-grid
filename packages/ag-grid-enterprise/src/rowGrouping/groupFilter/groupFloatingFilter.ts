@@ -19,6 +19,7 @@ import {
     _getDisplayHandler,
     _getFloatingFilterAriaLabel,
     _isGroupMultiAutoColumn,
+    _openFilterOnReadOnlyInputClick,
 } from 'ag-grid-community';
 
 import type { GroupFilter } from './groupFilter';
@@ -120,9 +121,10 @@ export class GroupFloatingFilterComp extends Component implements IFloatingFilte
         if (!this.eFloatingFilterText) {
             this.eFloatingFilterText = this.createManagedBean(new AgInputTextField());
 
-            this.eFloatingFilterText
-                .setDisabled(true)
-                .addGuiEventListener('click', () => this.params.showParentFilter());
+            this.eFloatingFilterText.setReadOnly(true);
+            _openFilterOnReadOnlyInputClick(this, this.eFloatingFilterText.getGui(), () =>
+                this.params.showParentFilter()
+            );
 
             this.setParams();
             this.refreshValueTooltip = _addFloatingFilterValueTooltip(

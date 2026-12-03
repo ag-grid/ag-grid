@@ -1,13 +1,25 @@
 import { waitFor } from '@testing-library/dom';
-import { TestGridsManager } from 'ag-test-utils';
+import { ALL_SEVERITIES, TestGridsManager } from 'ag-test-utils';
 
+import { enableDevValidations } from 'ag-grid-community';
 import { ColumnMenuModule } from 'ag-grid-enterprise';
+
+const LEGACY_THEME_DEPRECATED = "`theme: 'legacy'` is deprecated";
+
+/** Keeps the test's console warnings off the output; the returned function lists the texts of those numbered `id`. */
+function captureWarnings(): (id: number) => string[] {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    onTestFinished(() => warnSpy.mockRestore());
+    return (id) => warnSpy.mock.calls.map((args) => args.join(' ')).filter((text) => text.includes(`warning #${id} `));
+}
 
 describe('styled root legacy theme classes on popups', () => {
     const gridMgr = new TestGridsManager({ modules: [ColumnMenuModule] });
     let eGridDiv: HTMLElement;
 
     beforeEach(() => {
+        // suppress the deprecation warning that theme: 'legacy' logs
+        enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [306] });
         eGridDiv = document.createElement('div');
         eGridDiv.className = 'ag-theme-sas';
         document.body.appendChild(eGridDiv);
@@ -19,6 +31,7 @@ describe('styled root legacy theme classes on popups', () => {
     });
 
     test('copies the theme class to a popup styled root but not the grid root styled root', async () => {
+        const warned = captureWarnings();
         const api = await gridMgr.createGridAndWait(eGridDiv, {
             theme: 'legacy',
             columnDefs: [{ field: 'make' }],
@@ -38,5 +51,6 @@ describe('styled root legacy theme classes on popups', () => {
             return el;
         });
         expect(menu.closest('.ag-styled-root.ag-theme-sas')).not.toBeNull();
+        expect(warned(306)).toEqual([expect.stringContaining(LEGACY_THEME_DEPRECATED)]);
     });
 });

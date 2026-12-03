@@ -1,7 +1,7 @@
 import {
     RefPlaceholder,
     _findNextFocusableElement,
-    _focusInto,
+    _focusIntoTabbableFirst,
     _getActiveDomElement,
     _isVisible,
     _removeFromParent,
@@ -99,8 +99,9 @@ class AgSideBar extends Component implements ISideBar, FocusableContainer {
         const openPanel = eGui.querySelector('.ag-tool-panel-wrapper:not(.ag-hidden)') as HTMLElement;
         const target = e.target as HTMLElement;
         const backwards = e.shiftKey;
+        const buttonsAfterPanel = openPanel ? !this.isDrawnOnLeft() : false;
 
-        if (!openPanel) {
+        if (!openPanel || (sideBarGui.contains(activeElement) && backwards !== buttonsAfterPanel)) {
             if (_focusNextGridCoreContainer(beans, backwards, 'force')) {
                 e.preventDefault();
                 return true;
@@ -112,31 +113,30 @@ class AgSideBar extends Component implements ISideBar, FocusableContainer {
         }
 
         if (sideBarGui.contains(activeElement)) {
-            if (_focusInto(openPanel, backwards)) {
+            if (_focusIntoTabbableFirst(openPanel, backwards)) {
                 e.preventDefault();
             }
             return;
         }
 
-        // only handle backwards focus to target the sideBar buttons
-        if (!backwards) {
+        if (backwards === buttonsAfterPanel) {
             return;
         }
 
         let nextEl: HTMLElement | null = null;
 
         if (openPanel.contains(activeElement)) {
-            nextEl = _findNextFocusableElement({ beans, rootNode: openPanel, backwards: true });
+            nextEl = _findNextFocusableElement({ beans, rootNode: openPanel, backwards });
             // leave navigation to the browser when the next element doesn't require managed focus.
             if (nextEl && nextEl.tabIndex >= 0) {
                 return;
             }
-        } else if (isTargetUnderManagedComponent(openPanel, target)) {
+        } else if (backwards && isTargetUnderManagedComponent(openPanel, target)) {
             nextEl = findFocusableElementBeforeTabGuard(openPanel, target);
         }
 
         if (!nextEl) {
-            nextEl = sideBarGui.querySelector('.ag-selected button') as HTMLElement;
+            nextEl = sideBarGui.querySelector('button:not([tabindex="-1"])') as HTMLElement;
             nextEl = _isVisible(nextEl) ? nextEl : null;
         }
 
@@ -246,6 +246,14 @@ class AgSideBar extends Component implements ISideBar, FocusableContainer {
         return this.sideBar;
     }
 
+    public getSideBarPosition(): 'left' | 'right' {
+        return this.position;
+    }
+
+    public isDrawnOnLeft(): boolean {
+        return (this.position === 'left') !== this.gos.get('enableRtl');
+    }
+
     public setSideBarPosition(position?: 'left' | 'right'): this {
         if (!position) {
             position = 'right';
@@ -259,8 +267,21 @@ class AgSideBar extends Component implements ISideBar, FocusableContainer {
         this.toggleCss('ag-side-bar-left', isLeft);
         this.toggleCss('ag-side-bar-right', !isLeft);
 
+        const eGui = this.getGui();
+        const eButtons = this.sideBarButtons.getGui();
+        const activeElement = _getActiveDomElement(this.beans) as HTMLElement | null;
+        const restoreFocus = activeElement && eGui.contains(activeElement);
+        const drawnOnLeft = this.isDrawnOnLeft();
+        if ((drawnOnLeft ? eGui.firstElementChild : eGui.lastElementChild) !== eButtons) {
+            eGui.insertAdjacentElement(drawnOnLeft ? 'afterbegin' : 'beforeend', eButtons);
+        }
+
         for (const wrapper of this.toolPanelWrappers) {
             wrapper.setResizerSizerSide(resizerSide);
+        }
+
+        if (restoreFocus && _getActiveDomElement(this.beans) !== activeElement) {
+            activeElement.focus({ preventScroll: true });
         }
 
         this.dispatchSideBarUpdated();
@@ -330,6 +351,7 @@ class AgSideBar extends Component implements ISideBar, FocusableContainer {
         if (existingToolPanelWrapper) {
             wrapper = existingToolPanelWrapper;
             wrapper.setDefParent(def.parent ?? null);
+            wrapper.refreshResizeDefinition(def);
         } else {
             wrapper = this.createBean(new ToolPanelWrapper());
 
@@ -365,13 +387,19 @@ class AgSideBar extends Component implements ISideBar, FocusableContainer {
         wrapper: ToolPanelWrapper,
         externalParent: HTMLElement | null | undefined
     ): void {
-        const correctParent = externalParent ?? wrapper.getDefParent() ?? this.getGui();
-        if (correctParent !== this.getGui()) {
+        const eGui = this.getGui();
+        const correctParent = externalParent ?? wrapper.getDefParent() ?? eGui;
+        if (correctParent !== eGui) {
             wrapper.ensureStyledRoot();
             correctParent.classList.add('ag-tool-panel-external');
         }
         const wrapperGui = wrapper.getGui();
-        if (wrapperGui.parentElement !== correctParent) {
+        if (wrapperGui.parentElement === correctParent) {
+            return;
+        }
+        if (correctParent === eGui && !this.isDrawnOnLeft()) {
+            this.sideBarButtons.getGui().before(wrapperGui);
+        } else {
             correctParent.appendChild(wrapperGui);
         }
     }
@@ -407,6 +435,10 @@ class AgSideBar extends Component implements ISideBar, FocusableContainer {
             this.sideBarButtons.setActiveButton(key);
             this.raiseToolPanelVisibleEvent(key, currentlyOpenedKey ?? undefined, source);
         }
+    }
+
+    public hasToolPanel(key: string): boolean {
+        return !!this.getWrapper(key);
     }
 
     public getToolPanelInstance(key: string): IToolPanel | undefined {

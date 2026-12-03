@@ -15,6 +15,194 @@ async function expectGap(source: Locator, tooltip: Locator, side: 'top' | 'botto
 }
 
 test.describe('tooltip positioning', () => {
+    test('anchors Columns panel previews to labels and each drop-zone pill label', async ({ page }) => {
+        await page.setViewportSize({ width: 1200, height: 900 });
+        const { grid } = await mountGrid(page, {
+            enterprise: true,
+            width: 900,
+            height: 700,
+            css: '#myGrid { margin: 30px; } .ag-column-panel .ag-column-select-column-label, .ag-column-drop-vertical .ag-column-drop-cell-text { max-width: 60px; }',
+            options: () => ({
+                columnDefs: [
+                    {
+                        headerName: 'Metrics group label',
+                        children: [
+                            { field: 'country', headerName: 'Country grouping label', rowGroup: true },
+                            { field: 'year', headerName: 'Year pivot label', pivot: true },
+                            { field: 'total', headerName: 'Total value label', aggFunc: 'sum' },
+                        ],
+                    },
+                ],
+                rowData: [{ country: 'Ireland', year: '2026', total: 3 }],
+                sideBar: 'columns',
+                pivotMode: true,
+                popupParent: document.body,
+                tooltipShowMode: 'auto',
+                tooltipShowDelay: 0,
+                tooltipSwitchShowDelay: 0,
+            }),
+        });
+        const labels = [
+            grid.locator('.ag-column-select-column-label').filter({ hasText: /^Metrics group label$/ }),
+            grid.locator('.ag-column-select-column-label').filter({ hasText: /^Total value label$/ }),
+            ...['rowgroup', 'aggregation', 'pivot'].map((zone) =>
+                grid.locator(`.ag-column-drop-vertical.ag-column-drop-${zone} .ag-column-drop-cell-text`)
+            ),
+        ];
+        const tooltip = page.getByRole('tooltip');
+        for (const label of labels) {
+            await expect(label).toBeVisible();
+            await expect.poll(() => label.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+            await label.scrollIntoViewIfNeeded();
+            const labelBox = (await label.boundingBox())!;
+            // Disabled panel labels delegate pointer events to their focus wrapper.
+            await page.mouse.move(labelBox.x + labelBox.width / 2, labelBox.y + labelBox.height / 2);
+            await expect(tooltip).toBeVisible();
+            await expect(async () => {
+                const target = (await label.boundingBox())!;
+                const popup = (await tooltip.boundingBox())!;
+                expect(popup.x).toBeCloseTo(target.x + 6, 0);
+                const arrow = await tooltip.evaluate(
+                    (element) =>
+                        element.getBoundingClientRect().x +
+                        element.clientLeft +
+                        parseFloat(element.style.getPropertyValue('--ag-tooltip-arrow-offset'))
+                );
+                expect(arrow).toBeGreaterThanOrEqual(target.x);
+                expect(arrow).toBeLessThanOrEqual(target.x + target.width);
+            }).toPass();
+            await page.mouse.move(0, 0);
+            await expect(tooltip).toHaveCount(0);
+        }
+    });
+
+    test('places the column group hint beside its header without covering child labels', async ({ page }) => {
+        const { grid, headerCell } = await mountGrid(page, {
+            width: 700,
+            css: '#myGrid { margin: 30px; }',
+            options: () => ({
+                columnDefs: [
+                    {
+                        headerName: 'Metrics',
+                        children: [{ field: 'a' }, { field: 'b', columnGroupShow: 'open' }],
+                    },
+                ],
+                rowData: [{ a: 'A', b: 'B' }],
+                groupHeaderHeight: 60,
+                headerHeight: 40,
+                enableControlTooltips: true,
+                tooltipShowDelay: 0,
+            }),
+        });
+        const expand = grid.locator('.ag-header-expand-icon-collapsed:visible');
+        await expand.hover();
+        const tooltip = page.getByRole('tooltip');
+        await expect(tooltip).toHaveText('Expand column group');
+        await expect(async () => {
+            const target = (await expand.boundingBox())!;
+            const popup = (await tooltip.boundingBox())!;
+            const child = (await headerCell('a').locator('.ag-header-cell-text').boundingBox())!;
+            expect(popup.x).toBeGreaterThan(target.x + target.width);
+            expect(popup.y + popup.height / 2).toBeCloseTo(target.y + target.height / 2, 0);
+            expect(popup.y + popup.height).toBeLessThanOrEqual(child.y);
+        }).toPass();
+    });
+
+    test('the header select-all hint leaves the first row checkbox clickable', async ({ page }) => {
+        const { grid, withApi } = await mountGrid(page, {
+            options: () => ({
+                columnDefs: [{ field: 'value' }],
+                rowData: [{ value: 'First' }, { value: 'Second' }],
+                rowSelection: { mode: 'multiRow' },
+                enableControlTooltips: true,
+                tooltipShowDelay: 0,
+            }),
+        });
+        await grid.locator('.ag-header-select-all').hover();
+        const tooltip = page.getByRole('tooltip');
+        await expect(tooltip).toHaveText('Select all rows');
+        const checkbox = grid.locator('.ag-row[row-index="0"] .ag-selection-checkbox input');
+        const box = (await checkbox.boundingBox())!;
+        const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+        expect(
+            await checkbox.evaluate(
+                (element, point) =>
+                    element
+                        .closest('.ag-checkbox-input-wrapper')!
+                        .contains(document.elementFromPoint(point.x, point.y)),
+                point
+            )
+        ).toBe(true);
+        await page.mouse.click(point.x, point.y);
+        await expect.poll(() => withApi((api) => api.getSelectedRows().map((row) => row.value))).toEqual(['First']);
+    });
+
+    for (const enableRtl of [false, true]) {
+        test(`applies axis offsets only to aligned edges (RTL: ${enableRtl})`, async ({ page }) => {
+            const { cell } = await mountGrid(page, {
+                width: 700,
+                height: 500,
+                css: '#myGrid { margin: 40px; }',
+                options: enableRtl
+                    ? () => ({
+                          enableRtl: true,
+                          columnDefs: [{ field: 'value', width: 300, tooltip: true }],
+                          rowData: Array.from({ length: 4 }, () => ({ value: 'Aligned tooltip' })),
+                          rowHeight: 80,
+                          tooltipShowDelay: 0,
+                          tooltipSwitchShowDelay: 0,
+                      })
+                    : () => ({
+                          columnDefs: [{ field: 'value', width: 300, tooltip: true }],
+                          rowData: Array.from({ length: 4 }, () => ({ value: 'Aligned tooltip' })),
+                          rowHeight: 80,
+                          tooltipShowDelay: 0,
+                          tooltipSwitchShowDelay: 0,
+                      }),
+            });
+            const source = cell(2, 'value');
+            const tooltip = page.getByRole('tooltip');
+            for (const position of ['top-start', 'top', 'top-end', 'left-start', 'left', 'left-end'] as const) {
+                await page.evaluate((options) => window.gridApi.updateGridOptions(options), {
+                    tooltipPosition: position,
+                    tooltipOffset: enableRtl ? { vertical: 7, horizontal: 13 } : 8,
+                });
+                await source.hover();
+                await expect(tooltip).toHaveText('Aligned tooltip');
+                await expect(async () => {
+                    const target = (await source.boundingBox())!;
+                    const popup = (await tooltip.boundingBox())!;
+                    const vertical = position.startsWith('top');
+                    const verticalOffset = enableRtl ? 7 : 8;
+                    const horizontalOffset = enableRtl ? 13 : 8;
+                    if (vertical) {
+                        expect(target.y - popup.y - popup.height).toBeCloseTo(verticalOffset, 0);
+                        if (position === 'top') {
+                            expect(popup.x + popup.width / 2).toBeCloseTo(target.x + target.width / 2, 0);
+                        } else if ((position === 'top-end') !== enableRtl) {
+                            expect(target.x + target.width - popup.x - popup.width).toBeCloseTo(horizontalOffset, 0);
+                        } else {
+                            expect(popup.x - target.x).toBeCloseTo(horizontalOffset, 0);
+                        }
+                    } else {
+                        const onLeft = (await tooltip.getAttribute('class'))!.includes('ag-tooltip-position-left');
+                        const gap = onLeft ? target.x - popup.x - popup.width : popup.x - target.x - target.width;
+                        expect(gap).toBeCloseTo(horizontalOffset, 0);
+                        if (position === 'left') {
+                            expect(popup.y + popup.height / 2).toBeCloseTo(target.y + target.height / 2, 0);
+                        } else if (position === 'left-end') {
+                            expect(target.y + target.height - popup.y - popup.height).toBeCloseTo(verticalOffset, 0);
+                        } else {
+                            expect(popup.y - target.y).toBeCloseTo(verticalOffset, 0);
+                        }
+                    }
+                }).toPass();
+                await page.mouse.move(0, 0);
+                await expect(tooltip).toHaveCount(0);
+            }
+        });
+    }
+
     test('settles when custom tooltip dimensions depend on placement', async ({ page }) => {
         const { cell } = await mountGrid(page, {
             width: 500,
@@ -367,7 +555,7 @@ test.describe('tooltip positioning', () => {
                         const x = anchor === 'pointer' ? pointer.x : target.x;
                         const targetY = row === 0 ? target.y + target.height : target.y;
                         const y = anchor === 'pointer' ? pointer.y : targetY;
-                        expect(popup.x).toBeCloseTo(x, 0);
+                        expect(popup.x).toBeCloseTo(x + 6 * scale, 0);
                         const gap = row === 0 ? popup.y - y : y - popup.y - popup.height;
                         expect(gap).toBeCloseTo(6 * scale, 0);
                     }).toPass();
@@ -431,7 +619,7 @@ test.describe('tooltip positioning', () => {
                         const edge = row === 0 ? target.y + target.height : target.y;
                         const y = anchor === 'pointer' ? pointer.y : edge;
                         const gap = row === 0 ? popup.y - y : y - popup.y - popup.height;
-                        expect(popup.x).toBeCloseTo(x, 0);
+                        expect(popup.x).toBeCloseTo(x + 6 * zoom, 0);
                         expect(gap).toBeCloseTo(6 * zoom, 0);
                         expect(popup.y).toBeGreaterThanOrEqual(bounds.y + 8 * zoom);
                         expect(popup.y + popup.height).toBeLessThanOrEqual(bounds.y + bounds.height - 8 * zoom);
@@ -465,7 +653,7 @@ test.describe('tooltip positioning', () => {
             await expect(async () => {
                 const target = (await source.boundingBox())!;
                 const popup = (await tooltip.boundingBox())!;
-                expect(popup.x).toBeCloseTo(target.x, 0);
+                expect(popup.x).toBeCloseTo(target.x + 6, 0);
             }).toPass();
             await expectGap(source, tooltip, 'top', 6);
         });
@@ -598,7 +786,7 @@ test.describe('tooltip positioning', () => {
             await expect(tooltip).toHaveText(text[sourceKind]);
             await expect(async () => {
                 const popup = (await tooltip.boundingBox())!;
-                expect(popup.x).toBeCloseTo(visibleLeft, 0);
+                expect(popup.x).toBeCloseTo(visibleLeft + 6, 0);
             }).toPass();
         });
     }
@@ -631,7 +819,7 @@ test.describe('tooltip positioning', () => {
         await expect(tooltip).toHaveText('Tooltip');
         await expect(async () => {
             const popup = (await tooltip.boundingBox())!;
-            expect(popup.x + popup.width).toBeCloseTo(pinned.x, 0);
+            expect(popup.x + popup.width).toBeCloseTo(pinned.x - 6, 0);
         }).toPass();
     });
     for (const trigger of ['hover', 'focus'] as const) {
@@ -661,7 +849,7 @@ test.describe('tooltip positioning', () => {
             await expect(async () => {
                 const target = (await source.boundingBox())!;
                 const popup = (await tooltip.boundingBox())!;
-                expect(popup.x).toBeCloseTo(target.x, 0);
+                expect(popup.x).toBeCloseTo(target.x + 6, 0);
             }).toPass();
             await expectGap(source, tooltip, 'top', 6);
         });
@@ -690,7 +878,7 @@ test.describe('tooltip positioning', () => {
         await expect(async () => {
             const target = (await source.boundingBox())!;
             const popup = (await tooltip.boundingBox())!;
-            expect(popup.x + popup.width).toBeCloseTo(target.x + target.width, 0);
+            expect(popup.x + popup.width).toBeCloseTo(target.x + target.width - 6, 0);
         }).toPass();
         await expectGap(source, tooltip, 'top', 6);
     });
@@ -742,7 +930,7 @@ test.describe('tooltip positioning', () => {
         await expect(tooltip).toHaveClass(/ag-tooltip-position-top-start/);
         await expect(async () => {
             const popup = (await tooltip.boundingBox())!;
-            expect(popup.x).toBeCloseTo(point.x, 0);
+            expect(popup.x).toBeCloseTo(point.x + 6, 0);
             expect(point.y - (popup.y + popup.height)).toBeCloseTo(6, 0);
         }).toPass();
         expect(
@@ -762,7 +950,7 @@ test.describe('tooltip positioning', () => {
         await expect(async () => {
             const target = (await focused.boundingBox())!;
             const popup = (await tooltip.boundingBox())!;
-            expect(popup.x).toBeCloseTo(target.x, 0);
+            expect(popup.x).toBeCloseTo(target.x + 6, 0);
         }).toPass();
         await expectGap(focused, tooltip, 'bottom', 6);
     });
@@ -797,7 +985,7 @@ test.describe('tooltip positioning', () => {
         await expect(async () => {
             const target = (await focused.boundingBox())!;
             const popup = (await tooltip.boundingBox())!;
-            expect(popup.x).toBeCloseTo(target.x, 0);
+            expect(popup.x).toBeCloseTo(target.x + 6, 0);
         }).toPass();
         await expectGap(focused, tooltip, 'top', 6);
     });
@@ -936,7 +1124,7 @@ test.describe('tooltip positioning', () => {
                     return {
                         offset: parseFloat(arrow.left) + element.clientLeft,
                         radius: parseFloat(style.borderRadius),
-                        arrowSize: parseFloat(arrow.clipPath.slice('circle('.length)),
+                        arrowSize: parseFloat(arrow.width) / Math.SQRT2,
                         width: element.getBoundingClientRect().width,
                     };
                 });
@@ -999,7 +1187,7 @@ test.describe('tooltip positioning', () => {
                         cornerRadius: parseFloat(getComputedStyle(content).borderRadius),
                     };
                 });
-                expect(geometry.targetOffset).toBe(12);
+                expect(geometry.targetOffset).toBe(15);
                 expect(geometry.arrowOffset - geometry.arrowRadius).toBeGreaterThanOrEqual(geometry.cornerRadius);
             }).toPass();
         });
@@ -1039,7 +1227,7 @@ test.describe('tooltip positioning', () => {
             await expect(async () => {
                 const target = (await source.boundingBox())!;
                 const popup = (await tooltip.boundingBox())!;
-                expect(popup.x).toBeCloseTo(target.x, 0);
+                expect(popup.x).toBeCloseTo(target.x + 6 * scale, 0);
             }).toPass();
             await expectGap(source, tooltip, 'top', 6 * scale);
         });

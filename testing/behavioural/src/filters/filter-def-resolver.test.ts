@@ -28,6 +28,15 @@ import {
     SetFilterModule,
 } from 'ag-grid-enterprise';
 
+const LEGACY_MODE_DEPRECATED = '`enableFilterHandlers: false` is deprecated';
+
+/** Keeps the test's console warnings off the output; the returned function lists the texts of those numbered `id`. */
+function captureWarnings(): (id: number) => string[] {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    onTestFinished(() => warnSpy.mockRestore());
+    return (id) => warnSpy.mock.calls.map((args) => args.join(' ')).filter((text) => text.includes(`warning #${id} `));
+}
+
 interface Row {
     id: number;
     when: string;
@@ -159,6 +168,8 @@ describe('a filter definition is read alike by every reader', () => {
     test.each(CASES)(
         "the column filter reads the author's params over the data type's: $label",
         async ({ form, ...shape }) => {
+            enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [348] });
+            const warned = captureWarnings();
             for (const enableFilterHandlers of [false, true]) {
                 const api = await createGrid(shape, form, { inRangeInclusive: true }, { enableFilterHandlers });
                 await api.setColumnFilterModel(
@@ -178,6 +189,7 @@ describe('a filter definition is read alike by every reader', () => {
                 });
                 gridsManager.reset();
             }
+            expect(warned(348)).toEqual([expect.stringContaining(LEGACY_MODE_DEPRECATED)]);
         }
     );
 
@@ -234,7 +246,7 @@ describe('a filter definition is read alike by every reader', () => {
         await asyncSetTimeout(0);
         const input = document.querySelector<HTMLInputElement>('.ag-floating-filter input');
         expect(input).not.toBeNull();
-        expect(input!.disabled).toBe(true);
+        expect(input!.readOnly).toBe(true);
     });
 
     test.each(CASES)("the AI Toolkit schema reads the author's params: $label", async ({ form, ...shape }) => {
@@ -375,6 +387,8 @@ describe('a filter definition is read alike by every reader', () => {
 
     // The handler and the panel are built apart with filter handlers, so the panel must lay the same params.
     test("a Multi Filter child's panel offers the data type's options under the author's params, with or without handlers", async () => {
+        enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [348] });
+        const warned = captureWarnings();
         for (const enableFilterHandlers of [false, true]) {
             for (const form of Object.keys(FORMS) as Form[]) {
                 const api = await gridsManager.createGridAndWait('grid', {
@@ -400,6 +414,8 @@ describe('a filter definition is read alike by every reader', () => {
                 gridsManager.reset();
             }
         }
+        // once per grid without handlers, as each reset forgets the warnings given
+        expect(warned(348)).toEqual(Object.keys(FORMS).map(() => expect.stringContaining(LEGACY_MODE_DEPRECATED)));
     });
 
     test("a pivot result column's `filter: true` is the Number Filter, where the Set Filter is the column's default", async () => {
@@ -459,7 +475,7 @@ describe('a filter name nothing is registered under', () => {
         async ({ modules, model, panel }) => {
             gridsManager = new TestGridsManager({ modules });
             for (const enableFilterHandlers of [false, true]) {
-                enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [101] });
+                enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [101, 348] });
                 const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
                 const api = await gridsManager.createGridAndWait('grid', {
                     enableFilterHandlers,

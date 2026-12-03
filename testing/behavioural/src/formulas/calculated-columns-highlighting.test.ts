@@ -1,12 +1,14 @@
 import { waitFor } from '@testing-library/dom';
 import '@testing-library/jest-dom/vitest';
-import { ALL_SEVERITIES, clickMenuOption } from 'ag-test-utils';
+import { ALL_SEVERITIES, asyncSetTimeout, clickMenuOption } from 'ag-test-utils';
 import { vi } from 'vitest';
 
+import type { ColDef } from 'ag-grid-community';
 import { enableDevValidations } from 'ag-grid-community';
 
 import {
     clickDialogButton,
+    closeDialog,
     createGrid,
     findColumnDef,
     getExpressionInput,
@@ -433,5 +435,45 @@ describe('ag-grid calculated columns', () => {
         await waitFor(() => expect(api.getColumn('profit')).toBeNull());
 
         expect(document.querySelectorAll('.ag-calculated-column-form')).toHaveLength(0);
+    });
+    const calculatedColumnDefs = (): ColDef[] => [
+        { field: 'revenue' },
+        { field: 'cost' },
+        { colId: 'profit', headerName: 'Profit', calculatedExpression: '[revenue] - [cost]' },
+    ];
+    /** The header and floating filter cells carrying the edit highlight, in document order. */
+    const highlightedHeaderCells = (gridDiv: Element) =>
+        Array.from(
+            gridDiv.querySelectorAll(
+                '.ag-header-cell.ag-calculated-column-highlighted, .ag-floating-filter.ag-calculated-column-highlighted'
+            ),
+            (cell) =>
+                `${cell.getAttribute('col-id')}:${cell.classList.contains('ag-floating-filter') ? 'floating filter' : 'header'}`
+        );
+
+    test('closing the edit dialog after the column definitions are set again removes the highlight from the column header and floating filter cells', async () => {
+        const api = createGrid('calculated-column-highlight-after-coldefs', {
+            defaultColDef: { filter: 'agNumberColumnFilter', floatingFilter: true },
+            rowData: [{ id: 'r1', revenue: 10, cost: 3 }],
+            columnDefs: calculatedColumnDefs(),
+        });
+        const gridDiv = document.querySelector('#calculated-column-highlight-after-coldefs')!;
+
+        await openEditDialogViaMenu(api, 'profit');
+        await waitFor(() =>
+            expect(highlightedHeaderCells(gridDiv)).toEqual(['profit:header', 'profit:floating filter'])
+        );
+
+        api.setGridOption('columnDefs', calculatedColumnDefs());
+        await asyncSetTimeout(0);
+        expect(document.querySelectorAll('.ag-calculated-column-form')).toHaveLength(1);
+
+        closeDialog();
+        await waitFor(() =>
+            expect({
+                dialogs: document.querySelectorAll('.ag-calculated-column-form').length,
+                highlighted: highlightedHeaderCells(gridDiv),
+            }).toEqual({ dialogs: 0, highlighted: [] })
+        );
     });
 });

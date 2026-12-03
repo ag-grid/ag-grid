@@ -3,6 +3,7 @@ import type { AgProvidedColumnGroup } from '../../entities/agProvidedColumnGroup
 import { isProvidedColumnGroup } from '../../entities/agProvidedColumnGroup';
 import type { ColumnEventType } from '../../events';
 import { _dispatchGroupHeaderNameChangedEvent } from '../columnEventUtils';
+import { _toColumnId } from '../columnUtils';
 import { _setColumnWidthAnimation } from '../columnWidthAnimation';
 
 interface ColGroupState {
@@ -30,7 +31,7 @@ export const _setColGroupOpen = (
     newValue: boolean,
     source: ColumnEventType
 ): void => {
-    const groupId = isProvidedColumnGroup(key) ? key.groupId : key || '';
+    const groupId = isProvidedColumnGroup(key) ? key.groupId : (key ?? '');
     _setColGroupState(beans, [{ groupId, open: newValue }], source);
 };
 
@@ -80,7 +81,8 @@ export const _setColGroupState = (
         let renamedGroups: AgProvidedColumnGroup[] | null = null;
         for (let i = 0; i < stateLen; ++i) {
             const stateItem = stateItems[i];
-            const group = groupsById.get(stateItem.groupId);
+            const groupId = _toColumnId(stateItem.groupId);
+            const group = groupId === null ? undefined : groupsById.get(groupId);
             if (!group) {
                 continue;
             }

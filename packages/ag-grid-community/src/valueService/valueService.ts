@@ -93,14 +93,20 @@ export class ValueService extends BeanStub implements NamedBean {
         }
     }
 
+    private readonly onCellValueChanged = (event: CellValueChangedEvent): void =>
+        this.callColumnCellValueChangedHandler(event);
+
+    public override destroy(): void {
+        this.eventSvc.removeListener('cellValueChanged', this.onCellValueChanged, true);
+        super.destroy();
+    }
+
     public postConstruct(): void {
         this.init();
 
         // We listen to our own event and use it to call the columnSpecific callback,
         // this way the handler calls are correctly interleaved with other global events
-        const listener = (event: CellValueChangedEvent) => this.callColumnCellValueChangedHandler(event);
-        this.eventSvc.addListener('cellValueChanged', listener, true);
-        this.addDestroyFunc(() => this.eventSvc.removeListener('cellValueChanged', listener, true));
+        this.eventSvc.addListener('cellValueChanged', this.onCellValueChanged, true);
 
         this.addManagedPropertyListener('treeData', (propChange) => (this.isTreeData = propChange.currentValue));
         this.addManagedPropertyListener(
@@ -924,8 +930,12 @@ export class ValueService extends BeanStub implements NamedBean {
 
     /** `appliesAggValueGetter` without the `aggValueGetter` check, for callers that have already made it. */
     private isAggValueGetterRow(column: AgColumn, rowNode: IRowNode): boolean {
-        // `footer` admits the SSRM grand total row, which is not a group row.
-        return !!(rowNode.group || rowNode.footer) && column.aggregationActive && !column.showRowGroup;
+        // `footer` admits the SSRM grand total row and `hasChildren()` SSRM tree data parents: neither is a group row.
+        return (
+            !!(rowNode.group || rowNode.footer || (rowNode as RowNode).hasChildren()) &&
+            column.aggregationActive &&
+            !column.showRowGroup
+        );
     }
 
     private applyAggValueGetter(

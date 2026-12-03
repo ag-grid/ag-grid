@@ -67,6 +67,13 @@
             }
         }
     },
+    "export": {
+        "meta": {
+            "displayName": "Export"
+        },
+        "exportStart": {},
+        "exportEnd": {}
+    },
     "calculatedColumns": {
         "meta": {
             "displayName": "Calculated Columns",
@@ -321,12 +328,6 @@
             }
         },
         "filterChanged": {
-            "more": {
-                "name": "Filter Events",
-                "url": "./filter-api/#filter-events"
-            }
-        },
-        "filterModified": {
             "more": {
                 "name": "Filter Events",
                 "url": "./filter-api/#filter-events"

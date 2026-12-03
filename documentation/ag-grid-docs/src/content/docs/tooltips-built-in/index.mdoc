@@ -2,47 +2,106 @@
 title: "Built-in Control Tooltips"
 ---
 
-The grid's built-in controls, such as pagination, the column menu and the side bar, show tooltips describing their current action.
-
-## Controls
-
-With `TooltipModule` registered, these tooltips are enabled by default and use [Localisation](./localisation/) text.
-
-| Area                     | Controls                                                                                                         |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------- |
-| Pagination               | First, previous, next and last page; page-number entry                                                           |
-| Headers and rows         | Column menu, filter, sort, group expand/collapse, resize, selection and row drag; floating-filter value previews |
-| Tool panels and grouping | Pivot Mode toggle, column/group drag handles and grouping, pivot and value pill removal                          |
-| Side Bar                 | Columns and Filters tabs, including the New Filters panel; configured custom tabs                                |
-| Dialogs and inputs       | Close, maximise/restore and input clear buttons                                                                  |
-| Quick Access Toolbar     | Find previous/next, action and menu buttons                                                                      |
-
-For example, the Pivot Mode toggle shows "Turn on pivot mode" or "Turn off pivot mode". Hovering a control inside a header shows the control tooltip rather than the enclosing header tooltip.
-
-Hover the pagination buttons, the Columns tab or the Athlete header's menu button below. Toggle the options to compare suppression, custom and default rendering.
-
-{% gridExampleRunner title="Built-in Control Tooltips" name="built-in-control-tooltips" exampleHeight=460 /%}
-
-## Suppression
-
-Set `suppressBuiltInTooltips: true` to hide control hints only. Automatic text previews, explicitly configured tooltips and validation tooltips are unaffected.
+Set `enableControlTooltips: true` to show tooltips describing the current action of supported grid controls. Registering `TooltipModule` alone does not enable control hints.
 
 ```{% frameworkTransform=true %}
 const gridOptions = {
-    suppressBuiltInTooltips: true,
+    enableControlTooltips: true,
 };
 ```
 
-{% apiDocumentation source="grid-options/properties.json" section="tooltips" names=["suppressBuiltInTooltips"] /%}
+{% apiDocumentation source="grid-options/properties.json" section="tooltips" names=["enableControlTooltips"] /%}
+
+## Controls
+
+The tables list the supported controls, their default English text and the [Localisation](./localisation/) keys used to change it. Where a control toggles between two actions, the tooltip describes its current action.
+
+### Pagination
+
+| Control       | Tooltip text        | Locale key            |
+| ------------- | ------------------- | --------------------- |
+| First page    | Go to first page    | `tooltipFirstPage`    |
+| Previous page | Go to previous page | `tooltipPreviousPage` |
+| Next page     | Go to next page     | `tooltipNextPage`     |
+| Last page     | Go to last page     | `tooltipLastPage`     |
+
+### Headers
+
+| Control                               | Tooltip text                                | Locale key                                           |
+| ------------------------------------- | ------------------------------------------- | ---------------------------------------------------- |
+| Column menu button                    | Open column menu                            | `tooltipColumnMenu`                                  |
+| Header and floating filter buttons    | Open filter                                 | `tooltipFilter`                                      |
+| Ascending / descending sort indicator | Sorted ascending / Sorted descending        | `tooltipSortedAscending` / `tooltipSortedDescending` |
+| Column group chevron                  | Expand column group / Collapse column group | `tooltipExpandGroup` / `tooltipCollapseGroup`        |
+
+The header selection checkbox describes its current action and the scope of `rowSelection.selectAll`:
+
+| Selection scope | Tooltip text                                                  | Locale key                                                        |
+| --------------- | ------------------------------------------------------------- | ----------------------------------------------------------------- |
+| All rows        | Select all rows / Deselect all rows                           | `tooltipSelectAllRows` / `tooltipDeselectAllRows`                 |
+| Filtered rows   | Select all filtered rows / Deselect all filtered rows         | `tooltipSelectAllFilteredRows` / `tooltipDeselectAllFilteredRows` |
+| Current page    | Select all rows on this page / Deselect all rows on this page | `tooltipSelectAllPageRows` / `tooltipDeselectAllPageRows`         |
+
+### Drop Zone Pills
+
+| Control          | Tooltip text | Locale key        |
+| ---------------- | ------------ | ----------------- |
+| Pill menu button | Open menu    | `tooltipOpenMenu` |
+
+This applies to the Row Group and Pivot panels, including toolbar panels, and the Row Groups, Values and Column Labels sections of the Columns Tool Panel. The hint stays hidden while the pill menu is open.
+
+### Find
+
+| Control        | Tooltip text         | Locale key                 |
+| -------------- | -------------------- | -------------------------- |
+| Previous match | Go to previous match | `tooltipFindPreviousMatch` |
+| Next match     | Go to next match     | `tooltipFindNextMatch`     |
+
+Other controls, including row checkboxes, resize and drag handles, clear buttons, and tool panel checkboxes and group chevrons, do not show built-in action hints. Side Bar tabs can show explicitly configured tooltips; see [Side Bar Tabs](#side-bar-tabs).
+
+### Changing Tooltip Text
+
+Set the corresponding key in `localeText`, or return the translated text from `getLocaleText`:
+
+```{% frameworkTransform=true %}
+const gridOptions = {
+    enableControlTooltips: true,
+    localeText: {
+        tooltipColumnMenu: 'Open column options',
+        tooltipNextPage: 'Go to the next page',
+    },
+};
+```
+
+Hovering a control inside a header shows the control tooltip rather than the enclosing header tooltip. Action hints are independent of text truncation and `tooltipShowMode`.
+
+Hover the pagination buttons, the explicitly configured Columns tab or the Athlete header's menu button below. Toggle the options to enable or disable control hints and compare custom and default rendering.
+
+{% gridExampleRunner title="Built-in Control Tooltips" name="built-in-control-tooltips" exampleHeight=460 /%}
+
+## Hover, Focus and Placement
+
+Enabled control tooltips use the configured hover delays and show immediately when a focusable control has visible keyboard focus (`:focus-visible`), independently of `tooltipTrigger`. Non-focusable header icons and pill menu buttons show their hints on hover only. Focusing an enclosing header or pill retains its text-tooltip behaviour. Keyboard users open a focused pill's menu with {% kbd "⌥ Alt" /%}+{% kbd "↓" /%}, as its screen-reader instructions announce.
+
+Clicking a control dismisses its hint. It stays closed until the pointer leaves and re-enters or the control receives a new visible-focus event. See [Tooltip Show and Hide](./tooltips-show-hide/) for other dismissal and interaction behaviour.
+
+With `enableBrowserTooltips: true`, the browser's native tooltip replaces enabled grid control hints. Native tooltips do not use the grid's focus, delay or placement settings. When control tooltips are disabled, controls with an existing native `title`, such as Find navigation buttons, retain it.
+
+Control hints use placement suited to their source: column-group hints appear beside the header, header select-all hints leave the first row's checkbox accessible, and Side Bar tab hints appear towards the grid. Other control hints prefer centred `top` placement. Tooltips flip or shift to fit the available space. Use `tooltipPosition` with `location` and `control` to override placement; see [Per-Source Placement](./tooltips-positioning/#per-source-placement).
+
+## Text Previews
+
+`enableControlTooltips` does not affect [automatic text previews](./tooltips-columns/#tooltips-for-truncated-text), which require `tooltipShowMode: 'auto'`. Floating-filter values show their full value, including all selected Set Filter values, only when the displayed text is truncated and the mode is `'auto'`. They show no tooltip in other modes.
 
 ## Custom Component
 
-Use `builtInTooltipComponent` to customise rendering; it does not inherit `colDef.tooltipComponent` or its parameters. The component receives the localised `text`, `location`, `control` and available column or row metadata. Render `text`, not the ordinary tooltip component's `value`.
+Use `builtInTooltipComponent` to customise enabled control hints; it does not inherit `colDef.tooltipComponent` or its parameters. The component receives the localised `text`, `location`, `control` and available column or row metadata. Render `text`, not the ordinary tooltip component's `value`.
 
 The grid supplies the background, border, padding and arrow; your component renders the content.
 
 ```{% frameworkTransform=true %}
 const gridOptions = {
+    enableControlTooltips: true,
     builtInTooltipComponent: CustomBuiltInTooltip,
     builtInTooltipComponentParams: { heading: 'Grid control' },
 };
@@ -56,8 +115,8 @@ const gridOptions = {
 
 ## Side Bar Tabs
 
-Side Bar tabs configure their tooltips with `ToolPanelDef.tooltipKey` and `tooltipDefault`. See [Tab Tooltips](./side-bar/#tab-tooltips).
+Side Bar tabs require both `enableControlTooltips: true` and an explicit `ToolPanelDef.tooltipKey` or `tooltipDefault`. They have no default tooltip text. See [Tab Tooltips](./side-bar/#tab-tooltips).
 
 ## Validation Tooltips
 
-The grid also shows error tooltips for invalid input, which `suppressBuiltInTooltips` does not affect: see [Cell Editing Validation](./cell-editing-validation/), [Calculated Columns](./calculated-columns-validation/) and the [Number](./filter-number/) and [Date](./filter-date/) Filter inputs.
+The grid also shows error tooltips for invalid input, independently of `enableControlTooltips`: see [Cell Editing Validation](./cell-editing-validation/), [Calculated Columns](./calculated-columns-validation/) and the [Number](./filter-number/) and [Date](./filter-date/) Filter inputs.

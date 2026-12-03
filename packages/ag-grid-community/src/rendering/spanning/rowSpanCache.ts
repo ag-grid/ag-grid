@@ -39,8 +39,9 @@ export class CellSpan {
         return this.lastNode;
     }
 
-    public getCellHeight(): number {
-        return this.lastNode.rowTop! + this.lastNode.rowHeight! - this.firstNode.rowTop! - 1; // -1 should be border height I think
+    /** The combined height of the spanned rows, including the last row's bottom border. */
+    public getRowsHeight(): number {
+        return this.lastNode.rowTop! + this.lastNode.rowHeight! - this.firstNode.rowTop!;
     }
 
     public doesSpanContain(cellPosition: CellPosition): boolean {

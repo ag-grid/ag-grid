@@ -33,12 +33,13 @@ import { Component, _addGridCommonParams, _focusGridInnerElement, _mergeDeep } f
 import { Dialog } from '../../widgets/dialog';
 import type { AgChartsExports } from '../agChartsExports';
 import type { CrossFilteringContext } from '../chartService';
-import { ChartController, DEFAULT_THEMES } from './chartController';
+import { ChartController, getChartThemeNames } from './chartController';
 import { AreaChartProxy } from './chartProxies/cartesian/areaChartProxy';
 import { BarChartProxy } from './chartProxies/cartesian/barChartProxy';
 import { LineChartProxy } from './chartProxies/cartesian/lineChartProxy';
 import { ScatterChartProxy } from './chartProxies/cartesian/scatterChartProxy';
 import type { ChartProxy, ChartProxyParams } from './chartProxies/chartProxy';
+import { migrateThemeName } from './chartProxies/chartTheme';
 import { ComboChartProxy } from './chartProxies/combo/comboChartProxy';
 import type { EnterpriseChartProxyFactory } from './chartProxies/enterpriseChartProxyFactory';
 import { PieChartProxy } from './chartProxies/pie/pieChartProxy';
@@ -543,14 +544,15 @@ export class GridChartComp extends Component {
     }
 
     private getThemeName(): string {
-        const availableChartThemes = this.gos.get('chartThemes') ?? DEFAULT_THEMES;
+        const availableChartThemes = getChartThemeNames(this.gos);
 
         if (availableChartThemes.length === 0) {
             throw this.beans.log.errorToThrow(254);
         }
 
         const { chartThemeName } = this.params;
-        return availableChartThemes.includes(chartThemeName!) ? chartThemeName! : availableChartThemes[0];
+        const themeName = chartThemeName && migrateThemeName(chartThemeName, this.gos.get('customChartThemes'));
+        return themeName && availableChartThemes.includes(themeName) ? themeName : availableChartThemes[0];
     }
 
     private getAllKeysInObjects(objects: any[]): string[] {

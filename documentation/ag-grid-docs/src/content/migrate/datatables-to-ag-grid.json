@@ -1,0 +1,631 @@
+{
+    "meta": {
+        "title": "Migrate from DataTables to AG Grid | AG Grid",
+        "description": "Move a DataTables table to AG Grid: options, server-side processing, Buttons export, FixedColumns, RowGroup and Editor mapped to AG Grid APIs.",
+        "targetTerm": "datatables",
+        "demandSource": "Google Ads search volume via DataForSEO (US, English, 12-month average), 2 October 2026: no figure reported for \"datatables\" on its own; \"datatables.net\" 260 and \"datatables alternative\" 30 searches a month"
+    },
+    "analyticsPrefix": "migrate-datatables",
+    "technicalReviewer": "james",
+    "lastUpdated": "2026-11-30",
+    "competitor": {
+        "name": "DataTables",
+        "slug": "datatables",
+        "url": "https://datatables.net/",
+        "logo": "/images/compare/logos/datatables.png"
+    },
+    "framework": "javascript",
+    "hero": {
+        "heading": "Migrate from DataTables to AG Grid",
+        "subHeading": "How DataTables options and extensions map to AG Grid, which parts move across directly, and which AG Grid features need an Enterprise licence."
+    },
+    "shortAnswer": "Most DataTables options have a direct AG Grid equivalent.\n\n- **Renamed:** `columns.data` becomes `field`, `columns.title` becomes `headerName`, `columns.render` becomes `valueFormatter` or `cellRenderer`, and the search box becomes the Quick Filter.\n- **Biggest change:** AG Grid renders into a div rather than enhancing a table, does not load data over Ajax for you, and does not draw a search box or buttons. Server-side processing maps to the Infinite Row Model, or the Server-Side Row Model in Enterprise.\n- **Free:** paging, CSV export, pinned columns, row selection, cell editing and virtual scrolling are in AG Grid Community (MIT).\n- **Enterprise:** row grouping and Excel export.",
+    "competitorFacts": {
+        "licence": "DataTables core and most extensions are MIT licensed. Editor, CardView, SearchPanes and StateRestore are DataTables Plus extensions under a commercial licence, licensed per developer (perpetual, with one year of updates) and activated with `DataTable.key()`.",
+        "frameworks": "Plain JavaScript; dependency free since DataTables 3 (jQuery optional). Official React and Vue components. Styling integrations for Bootstrap 3, 4 and 5, Bulma, Foundation, Fomantic UI and jQuery UI."
+    },
+    "steps": [
+        {
+            "title": "Install AG Grid and add a container",
+            "body": "Install `ag-grid-community`, register `AllCommunityModule` with `ModuleRegistry.registerModules`, and replace the `<table>` with an empty `<div>` that has a height. Create the grid with `createGrid(element, gridOptions)`."
+        },
+        {
+            "title": "Convert the columns array",
+            "body": "For each entry in `columns`, rename `data` to `field` and `title` to `headerName`. Rename `orderable` to `sortable` and keep `width`. `visible` becomes `hide` with the opposite value, so `visible: false` becomes `hide: true`. Put shared settings in `defaultColDef`."
+        },
+        {
+            "title": "Split render functions",
+            "body": "A `columns.render` function that formats text becomes a `valueFormatter`. One that returns HTML becomes a `cellRenderer`. If it returned different values for the `sort` or `filter` type, move that logic into a `valueGetter` or a custom `comparator`."
+        },
+        {
+            "title": "Load data and wire the search box",
+            "body": "Replace `ajax` with your own `fetch` and `api.setGridOption('rowData', rows)`. Replace the built-in search control with an input that calls `api.setGridOption('quickFilterText', value)`. Add `getRowId` if rows have an ID."
+        },
+        {
+            "title": "Set paging and initial sort",
+            "body": "Add `pagination: true`, `paginationPageSize` and `paginationPageSizeSelector` to match `pageLength` and `lengthMenu`. DataTables sorts by the first column by default; in AG Grid set `sort: 'asc'` on a column if you want the same."
+        },
+        {
+            "title": "Replace server-side processing",
+            "body": "If you use `serverSide: true`, set `rowModelType: 'infinite'` and write a datasource whose `getRows(params)` reads `startRow`, `endRow`, `sortModel` and `filterModel` and calls `params.successCallback(rows, lastRow)`. Adapt the server endpoint to these parameters instead of `draw`, `start` and `length`."
+        },
+        {
+            "title": "Replace extensions",
+            "body": "Buttons CSV becomes `api.exportDataAsCsv()`; FixedColumns becomes `pinned`; Select becomes `rowSelection`; Editor becomes `editable` plus `onCellValueChanged`. Scroller, KeyTable and ColReorder can be removed because the behaviour is built in. RowGroup and Excel export need `ag-grid-enterprise`."
+        }
+    ],
+    "mapping": {
+        "intro": "Each DataTables option and its AG Grid equivalent, with the plan each needs.",
+        "rows": [
+            {
+                "concept": "Creating the table",
+                "docsUrl": "./getting-started/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`new DataTable('#myTable', options)`",
+                    "sourceUrl": "https://datatables.net/manual/installation",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`createGrid(element, gridOptions)` from `ag-grid-community`"
+                }
+            },
+            {
+                "concept": "Inline row data",
+                "docsUrl": "./row-ids/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`data`",
+                    "sourceUrl": "https://datatables.net/ref/core/option/data",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`rowData`"
+                }
+            },
+            {
+                "concept": "Loading data over Ajax",
+                "docsUrl": "./data-update-row-data/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`ajax: '/url'` (rows read from the `data` property, or `ajax.dataSrc`)",
+                    "sourceUrl": "https://datatables.net/ref/core/option/ajax",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "No `ajax` option. Fetch the data yourself, then `api.setGridOption('rowData', rows)`"
+                }
+            },
+            {
+                "concept": "Column data source",
+                "docsUrl": "./value-getters/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`columns.data`",
+                    "sourceUrl": "https://datatables.net/ref/core/option/columns.data",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`field` (supports dot notation such as `'person.country'`), or `valueGetter`"
+                }
+            },
+            {
+                "concept": "Column header text",
+                "docsUrl": "./column-definitions/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`columns.title`",
+                    "sourceUrl": "https://datatables.net/ref/core/option/columns.title",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`headerName`"
+                }
+            },
+            {
+                "concept": "Rendering cell content",
+                "docsUrl": "./value-formatters/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`columns.render` (`function(data, type, row, meta)` with orthogonal types `'display'`, `'sort'`, `'filter'`)",
+                    "sourceUrl": "https://datatables.net/ref/core/option/columns.render",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`valueFormatter` for text, `cellRenderer` for HTML or DOM content, `valueGetter` for the underlying value"
+                }
+            },
+            {
+                "concept": "Turning sorting on or off",
+                "docsUrl": "./row-sorting/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`ordering` (table), `columns.orderable` (per column)",
+                    "sourceUrl": "https://datatables.net/ref/core/option/ordering",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`sortable` on a column or in `defaultColDef`"
+                }
+            },
+            {
+                "concept": "Initial sort",
+                "docsUrl": "./row-sorting/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`order` (default `[[0, 'asc']]`)",
+                    "sourceUrl": "https://datatables.net/ref/core/option/order",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`sort: 'asc' | 'desc'` on the column definition (`sortIndex` for several columns), or `initialState`"
+                }
+            },
+            {
+                "concept": "Global search box",
+                "docsUrl": "./filter-quick/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`searching`, `search.search`, the search control placed by `layout`",
+                    "sourceUrl": "https://datatables.net/ref/core/option/searching",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`quickFilterText` grid option, or `api.setGridOption('quickFilterText', text)` from your own input"
+                }
+            },
+            {
+                "concept": "Per-column filters",
+                "docsUrl": "./filtering/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`columns().search()` API or the ColumnControl extension",
+                    "sourceUrl": "https://datatables.net/ref/core/api/columns().search()",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`filter` on the column (`agTextColumnFilter`, `agNumberColumnFilter`, `agDateColumnFilter`), `floatingFilter: true` for an input under the header"
+                }
+            },
+            {
+                "concept": "Paging and page length menu",
+                "docsUrl": "./row-pagination/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`paging` (default `true`), `pageLength` (default `10`), `lengthMenu` (default `[10, 25, 50, 100]`)",
+                    "sourceUrl": "https://datatables.net/ref/core/option/paging",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`pagination: true`, `paginationPageSize`, `paginationPageSizeSelector` (`number[]` or `boolean`)"
+                }
+            },
+            {
+                "concept": "Server-side processing",
+                "docsUrl": "./infinite-scrolling/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`serverSide: true` with `ajax` (request sends `draw`, `start`, `length`, `order`, `search`)",
+                    "sourceUrl": "https://datatables.net/manual/server-side",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`rowModelType: 'infinite'` with a datasource `getRows(params)` (`startRow`, `endRow`, `sortModel`, `filterModel`); or, in Enterprise, `rowModelType: 'serverSide'` with `serverSideDatasource`"
+                }
+            },
+            {
+                "concept": "Row IDs",
+                "docsUrl": "./row-ids/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`rowId`",
+                    "sourceUrl": "https://datatables.net/ref/core/option/rowId",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`getRowId: (params) => String(params.data.id)`"
+                }
+            },
+            {
+                "concept": "CSV export",
+                "docsUrl": "./csv-export/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "Buttons extension: `'csv'` button placed with `layout`",
+                    "sourceUrl": "https://datatables.net/ref/core/option/buttons",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`api.exportDataAsCsv()` called from your own button"
+                }
+            },
+            {
+                "concept": "Copy to clipboard",
+                "docsUrl": "./clipboard/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "Buttons extension: `'copy'` button placed with `layout`",
+                    "sourceUrl": "https://datatables.net/ref/core/option/buttons",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Enterprise",
+                    "api": "Clipboard (`ClipboardModule`): Ctrl+C, or `api.copySelectedRowsToClipboard()` from your own button"
+                }
+            },
+            {
+                "concept": "Excel export",
+                "docsUrl": "./excel-export/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "Buttons `'excel'` (`excelHtml5`, needs JSZip)",
+                    "sourceUrl": "https://datatables.net/ref/core/button/excelHtml5",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Enterprise",
+                    "api": "`api.exportDataAsExcel()`"
+                }
+            },
+            {
+                "concept": "Print view",
+                "docsUrl": "./printing/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "Buttons `'print'`",
+                    "sourceUrl": "https://datatables.net/ref/core/button/print",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`domLayout: 'print'` (set back with `setGridOption('domLayout', null)`), then `window.print()`"
+                }
+            },
+            {
+                "concept": "Column visibility",
+                "docsUrl": "./column-properties/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "Buttons `'colvis'`, `columns.visible`",
+                    "sourceUrl": "https://datatables.net/ref/core/button/colvis",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`hide` on the column, `api.setColumnsVisible(keys, visible)`; Columns Tool Panel (Enterprise) for an end-user picker"
+                }
+            },
+            {
+                "concept": "Fixed columns",
+                "docsUrl": "./column-pinning/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "FixedColumns extension: `fixedColumns: { start: n, end: n }` with `scrollX`",
+                    "sourceUrl": "https://datatables.net/manual/extensions/fixedcolumns/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`pinned: 'left'` or `'right'` on each column"
+                }
+            },
+            {
+                "concept": "Responsive layout",
+                "docsUrl": "./grid-events/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "Responsive extension (hides columns by breakpoint, shows them in a child row)",
+                    "sourceUrl": "https://datatables.net/manual/extensions/responsive/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "limited",
+                    "plan": "Free",
+                    "api": "No single option. Listen to `gridSizeChanged` and call `api.setColumnsVisible`; use Master Detail (Enterprise) for an expandable row"
+                }
+            },
+            {
+                "concept": "Row selection",
+                "docsUrl": "./row-selection/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "Select extension: `select: true`, checkbox column",
+                    "sourceUrl": "https://datatables.net/manual/extensions/select/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`rowSelection: { mode: 'singleRow' | 'multiRow' }`, `api.getSelectedRows()`, `selectionChanged` event"
+                }
+            },
+            {
+                "concept": "Row grouping",
+                "docsUrl": "./grouping/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "RowGroup extension: `rowGroup: { dataSrc: 'office' }`",
+                    "sourceUrl": "https://datatables.net/ref/core/option/rowGroup.dataSrc",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Enterprise",
+                    "api": "`rowGroup: true` (and usually `hide: true`) on the column; `aggFunc` for totals"
+                }
+            },
+            {
+                "concept": "Editing",
+                "docsUrl": "./cell-editing/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "DataTables Plus",
+                    "api": "Editor extension (main, bubble and inline editing, with server-side libraries)",
+                    "sourceUrl": "https://datatables.net/manual/extensions/editor/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`editable: true`, `cellEditor` (`agTextCellEditor`, `agNumberCellEditor`, `agDateCellEditor`, `agSelectCellEditor`, `agCheckboxCellEditor`, `agLargeTextCellEditor`), `cellValueChanged` event"
+                }
+            },
+            {
+                "concept": "Virtual rendering",
+                "docsUrl": "./dom-virtualisation/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "Scroller extension (`scroller: true`, requires equal row heights)",
+                    "sourceUrl": "https://datatables.net/ref/core/option/scroller",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "Built in: row and column DOM virtualisation, tuned with `rowBuffer`"
+                }
+            },
+            {
+                "concept": "Keyboard navigation and column reorder",
+                "docsUrl": "./keyboard-navigation/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "KeyTable extension (`keys`), ColReorder extension (`colReorder`)",
+                    "sourceUrl": "https://datatables.net/extensions/index",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "Built in: keyboard navigation and drag-to-move columns (`suppressMovable` to lock a column)"
+                }
+            },
+            {
+                "concept": "Styling",
+                "docsUrl": "./themes/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "Default stylesheet or integrations for Bootstrap 3/4/5, Bulma, Foundation, Fomantic UI, jQuery UI",
+                    "sourceUrl": "https://datatables.net/download/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`theme` grid option: `themeQuartz` (default), `themeBalham`, `themeMaterial`, `themeAlpine`; `withParams()` and colour schemes such as `colorSchemeDark`"
+                }
+            }
+        ]
+    },
+    "beforeAfter": {
+        "competitor": {
+            "language": "js",
+            "code": "// DataTables 3 (no jQuery needed)\n// HTML: <table id=\"employees\" class=\"display\"></table>\nimport DataTable from 'datatables.net-dt';\nimport 'datatables.net-buttons-dt';\nimport 'datatables.net-buttons/js/buttons.html5.mjs';\nimport 'datatables.net-fixedcolumns-dt';\n\nnew DataTable('#employees', {\n  ajax: '/api/employees',            // expects { data: [...] }\n  columns: [\n    { data: 'name', title: 'Name' },\n    { data: 'office', title: 'Office' },\n    {\n      data: 'salary',\n      title: 'Salary',\n      render: (data, type) =>\n        type === 'display' ? '$' + data.toLocaleString() : data\n    }\n  ],\n  order: [[2, 'desc']],\n  pageLength: 25,\n  lengthMenu: [10, 25, 50, 100],\n  scrollX: true,\n  fixedColumns: { start: 1 },\n  layout: { topStart: 'buttons' },\n  buttons: ['csv']\n});\n"
+        },
+        "product": {
+            "language": "js",
+            "code": "// AG Grid v36 (Community)\n// HTML: <input id=\"search\"> <button id=\"export\">CSV</button>\n//       <div id=\"employees\" style=\"height: 500px\"></div>\nimport { AllCommunityModule, ModuleRegistry, createGrid } from 'ag-grid-community';\n\nModuleRegistry.registerModules([AllCommunityModule]);\n\nconst gridOptions = {\n  columnDefs: [\n    { field: 'name', headerName: 'Name', pinned: 'left' },\n    { field: 'office', headerName: 'Office' },\n    {\n      field: 'salary',\n      headerName: 'Salary',\n      sort: 'desc',\n      valueFormatter: (p) => (p.value == null ? '' : '$' + p.value.toLocaleString())\n    }\n  ],\n  pagination: true,\n  paginationPageSize: 25,\n  paginationPageSizeSelector: [10, 25, 50, 100]\n};\n\nconst api = createGrid(document.querySelector('#employees'), gridOptions);\n\nfetch('/api/employees')\n  .then((res) => res.json())\n  .then((json) => api.setGridOption('rowData', json.data));\n\ndocument.querySelector('#search').addEventListener('input', (e) => {\n  api.setGridOption('quickFilterText', e.target.value);\n});\n\ndocument.querySelector('#export').addEventListener('click', () => {\n  api.exportDataAsCsv();\n});\n"
+        }
+    },
+    "faq": [
+        {
+            "question": "Is DataTables free?",
+            "answer": "DataTables core and most of its extensions, including Buttons, FixedColumns, Responsive, RowGroup, Scroller and Select, are free under the MIT licence. Editor, CardView, SearchPanes and StateRestore are part of DataTables Plus, which needs a commercial licence per developer. AG Grid Community is also MIT licensed, and AG Grid Enterprise is a commercial licence per developer. See [pricing](/license-pricing/)."
+        },
+        {
+            "question": "Does DataTables still need jQuery?",
+            "answer": "No. DataTables 3, released in July 2026, has no dependencies, and jQuery became optional. Callbacks such as `drawCallback` now run with a `DataTable.Dom` object as `this` instead of a jQuery instance. AG Grid does not use jQuery."
+        },
+        {
+            "question": "What is the current version of DataTables?",
+            "answer": "DataTables 3.1.6 is the version on the DataTables download builder. DataTables 3.0.0 was released on 24 July 2026 and moved the core and extensions to TypeScript."
+        },
+        {
+            "question": "How do I refresh the data in AG Grid after an Ajax call?",
+            "answer": "Fetch the data and call `api.setGridOption('rowData', rows)` to replace it. For changes to a few rows, call `api.applyTransaction({ add, update, remove })` with `getRowId` set, which keeps selection and scroll position."
+        },
+        {
+            "question": "What replaces DataTables server-side processing in AG Grid?",
+            "answer": "The Infinite Row Model in AG Grid Community loads rows in blocks from a datasource and passes the sort and filter state with each request; it works with pagination. The Server-Side Row Model in AG Grid Enterprise does the same and adds lazy-loaded row grouping and aggregation."
+        },
+        {
+            "question": "Which DataTables features need AG Grid Enterprise?",
+            "answer": "Row grouping (RowGroup), Excel export, the Columns Tool Panel, cell range selection, clipboard copy of ranges and Master Detail are Enterprise features in AG Grid. Paging, sorting, filtering, CSV export, pinned columns, row selection and cell editing are in Community."
+        }
+    ],
+    "proseClaims": [
+        {
+            "claim": "DataTables core and most extensions, including Buttons, FixedColumns, Responsive, RowGroup, Scroller and Select, are free and open source under the MIT licence.",
+            "sourceUrl": "https://datatables.net/download/",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "Editor, CardView, SearchPanes and StateRestore are DataTables Plus extensions, which need a DataTables Plus commercial licence.",
+            "sourceUrl": "https://datatables.net/download/",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "DataTables Plus is licensed per developer and activated with a licence key set by DataTable.key().",
+            "sourceUrl": "https://datatables.net/plus/",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "DataTables 3.0.0 was released on 24 July 2026, has no dependencies (no jQuery requirement) and ported the core and all extensions to TypeScript.",
+            "sourceUrl": "https://datatables.net/blog/2026/datatables-3",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "In DataTables 3, callbacks such as drawCallback run with a DataTable.Dom object as their scope instead of a jQuery instance.",
+            "sourceUrl": "https://datatables.net/download/upgrade/core/3.0/upgrade",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "The DataTables download builder lists DataTables core v3.1.6.",
+            "sourceUrl": "https://datatables.net/download/",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "DataTables enhances an existing HTML table element.",
+            "sourceUrl": "https://datatables.net/manual/installation",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "DataTables orders by the first column on initialisation by default (order default [[0, 'asc']]).",
+            "sourceUrl": "https://datatables.net/ref/core/option/order",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "A columns.render function receives the requested data type ('display', 'sort', 'filter' or 'type') and can return different data for each.",
+            "sourceUrl": "https://datatables.net/ref/core/option/columns.render",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "In server-side processing DataTables sends draw, start, length, search and order parameters with each request.",
+            "sourceUrl": "https://datatables.net/manual/server-side",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "The DataTables pageLength option defaults to 10.",
+            "sourceUrl": "https://datatables.net/ref/core/option/pageLength",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "The DataTables lengthMenu option defaults to [10, 25, 50, 100].",
+            "sourceUrl": "https://datatables.net/ref/core/option/lengthMenu",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "The ColumnControl extension adds per-column search inputs and search lists to the header or footer.",
+            "sourceUrl": "https://datatables.net/manual/extensions/columncontrol/",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "columns.visible sets a DataTables column's initial visibility.",
+            "sourceUrl": "https://datatables.net/ref/core/option/columns.visible",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "FixedColumns sets the number of fixed columns with fixedColumns.start and fixedColumns.end.",
+            "sourceUrl": "https://datatables.net/ref/core/option/fixedColumns.start",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "The ColReorder extension is enabled with the colReorder option.",
+            "sourceUrl": "https://datatables.net/ref/core/option/colReorder",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "KeyTable is enabled with the keys option.",
+            "sourceUrl": "https://datatables.net/ref/core/option/keys",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "Editor is part of the DataTables Plus suite and needs a DataTables Plus licence.",
+            "sourceUrl": "https://datatables.net/plus/",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "A DataTables Plus licence is perpetual and includes one year of updates.",
+            "sourceUrl": "https://datatables.net/plus/",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "DataTables provides an official React component (<DataTable>).",
+            "sourceUrl": "https://datatables.net/manual/react",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "DataTables provides an official Vue component (<DataTable>).",
+            "sourceUrl": "https://datatables.net/manual/vue",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "DataTables has styling integrations for Bootstrap 3, 4 and 5, Bulma, Foundation, jQuery UI and Fomantic UI, as well as its default styling.",
+            "sourceUrl": "https://datatables.net/download/",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "Scroller, KeyTable and ColReorder are DataTables extensions for virtual rendering, keyboard navigation and column reordering.",
+            "sourceUrl": "https://datatables.net/extensions/index",
+            "checkedOn": "2026-11-30"
+        }
+    ]
+}

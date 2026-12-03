@@ -11,6 +11,7 @@ import {
     installFilterLayoutMock,
     uninstallFilterLayoutMock,
 } from 'ag-test-utils';
+import { onTestFinished } from 'vitest';
 
 import type { ColDef, GridApi, GridOptions, IFilterOptionDef, ITextFilterParams } from 'ag-grid-community';
 import {
@@ -25,6 +26,16 @@ import {
     setupAgTestIds,
 } from 'ag-grid-community';
 import { AdvancedFilterModule, ColumnMenuModule, MultiFilterModule, SetFilterModule } from 'ag-grid-enterprise';
+
+/** Silences `console.warn` for the running test, restored after it; reads each warning printed, as one line. */
+function captureWarnings(): () => string[] {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    onTestFinished(() => warnSpy.mockRestore());
+    return () => warnSpy.mock.calls.map((args) => args.join(' '));
+}
+
+/** Deprecation #348: legacy filter mode, chosen with `enableFilterHandlers: false`. */
+const LEGACY_FILTER_MODE_DEPRECATED = expect.stringMatching(/warning #348 `enableFilterHandlers: false` is deprecated/);
 
 /** What a `filterOptions` list offers, and what is reported when it cannot. */
 interface AgeRow {
@@ -136,6 +147,9 @@ describe('Column filter — a model saved for another filter type', () => {
         ],
     });
 
+    beforeEach(() => {
+        enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [348] });
+    });
     afterEach(() => gridsManager.reset());
 
     const rowData: MixedRow[] = [
@@ -255,6 +269,7 @@ describe('Column filter — a model saved for another filter type', () => {
     )(
         '$kind on the $colId column, given through $entry with enableFilterHandlers $enableFilterHandlers, is cleared and every row shows',
         async ({ colId, model, entry, enableFilterHandlers }) => {
+            const warnings = captureWarnings();
             const fromState = entry === 'the initial state';
             const api: GridApi<MixedRow> = createGrid(
                 enableFilterHandlers,
@@ -270,6 +285,7 @@ describe('Column filter — a model saved for another filter type', () => {
                 model: {},
                 shown: ['a', 'b', 'c'],
             });
+            expect(warnings()).toEqual(enableFilterHandlers ? [] : [LEGACY_FILTER_MODE_DEPRECATED]);
         }
     );
 
@@ -280,6 +296,7 @@ describe('Column filter — a model saved for another filter type', () => {
     )(
         'a Date Filter model on the name column, given through $entry with enableFilterHandlers $enableFilterHandlers, is cleared and every row shows',
         async ({ entry, enableFilterHandlers }) => {
+            const warnings = captureWarnings();
             const api: GridApi<MixedRow> = createGrid(enableFilterHandlers, 'name');
             if (entry === 'setState') {
                 api.setState({ filter: { filterModel: { name: dateEquals } } });
@@ -293,6 +310,7 @@ describe('Column filter — a model saved for another filter type', () => {
                 model: {},
                 shown: ['a', 'b', 'c'],
             });
+            expect(warnings()).toEqual(enableFilterHandlers ? [] : [LEGACY_FILTER_MODE_DEPRECATED]);
         }
     );
 
@@ -551,6 +569,7 @@ describe('Column filter — a model saved for another filter type', () => {
     )(
         '$kind on the $colId column, given through $entry with enableFilterHandlers $enableFilterHandlers, applies as a model of its own type',
         async ({ colId, model, applied, shown, entry, enableFilterHandlers }) => {
+            const warnings = captureWarnings();
             const fromState = entry === 'the initial state';
             const api: GridApi<MixedRow> = createGrid(
                 enableFilterHandlers,
@@ -566,6 +585,7 @@ describe('Column filter — a model saved for another filter type', () => {
                 model: { [colId]: applied },
                 shown,
             });
+            expect(warnings()).toEqual(enableFilterHandlers ? [] : [LEGACY_FILTER_MODE_DEPRECATED]);
         }
     );
 });
@@ -2020,7 +2040,7 @@ describe('Column filter — the date summary for an option the grid does not def
         expect(warnSpy.mock.calls.flat().join(' ')).toContain('warning #76');
         await new FilterDom(api, 'a valueless condition the grid does not define', { colId: 'date' }).checkFilterDom(`
             FLOATING FILTER date
-            input: "soundsLike" ⊘
+            input: "soundsLike" [read-only]
             active: true
             model:
               filterType: "date"
@@ -2051,7 +2071,7 @@ describe('Column filter — the date summary for an option the grid does not def
 
         await new FilterDom(api, 'a zero-input custom option', { colId: 'date' }).checkFilterDom(`
             FLOATING FILTER date
-            input: "Is weekend" ⊘
+            input: "Is weekend" [read-only]
             active: true
             model:
               filterType: "date"
@@ -2081,7 +2101,7 @@ describe('Column filter — the date summary for an option the grid does not def
 
         await new FilterDom(api, 'a zero-input custom option with a blank name', { colId: 'date' }).checkFilterDom(`
             FLOATING FILTER date
-            input: "isWeekend" ⊘
+            input: "isWeekend" [read-only]
             active: true
             model:
               filterType: "date"

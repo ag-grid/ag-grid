@@ -3812,6 +3812,51 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@cyclonedx/cyclonedx-library@npm:^10.4.0":
+  version: 10.5.1
+  resolution: "@cyclonedx/cyclonedx-library@npm:10.5.1"
+  peerDependencies:
+    ajv: ^8.12.0
+    ajv-formats: ^3.0.1
+    ajv-formats-draft2019: ^1.6.1
+    libxmljs2: ^0.35||^0.37
+    packageurl-js: "*"
+    spdx-expression-parse: "*"
+    xmlbuilder2: ^3.0.2||^4.0.0
+  peerDependenciesMeta:
+    ajv:
+      optional: true
+    ajv-formats:
+      optional: true
+    ajv-formats-draft2019:
+      optional: true
+    libxmljs2:
+      optional: true
+    packageurl-js:
+      optional: true
+    spdx-expression-parse:
+      optional: true
+    xmlbuilder2:
+      optional: true
+  checksum: 10c0/529ed27e0e10d9b100a6de4d503a3d1c00fc0d104c432d3ba1bf0b58bb3af7d0e0bef1b72fc5360c75cb7d93db722d5fae40de984bfa4d840ba56572a6332bbf
+  languageName: node
+  linkType: hard
+
+"@cyclonedx/cyclonedx-npm@npm:7.0.1":
+  version: 7.0.1
+  resolution: "@cyclonedx/cyclonedx-npm@npm:7.0.1"
+  dependencies:
+    "@cyclonedx/cyclonedx-library": "npm:^10.4.0"
+    commander: "npm:^14.0.0"
+    normalize-package-data: "npm:^7.0.0 || ^8.0.0"
+    packageurl-js: "npm:^2.0.1"
+    spdx-expression-parse: "npm:^3.0.1 || ^4.0.0"
+  bin:
+    cyclonedx-npm: bin/cyclonedx-npm-cli.js
+  checksum: 10c0/b8b0f1038e28a49e99ed5545d98631a1cff1a6b4561009f876d275c7ed1f3c2d9a8f9cc7896090bcfeabc7a306d3fbd1fc1b58d2fc65168b906544cc74e72658
+  languageName: node
+  linkType: hard
+
 "@dash0/sdk-web@npm:^0.28.3":
   version: 0.28.3
   resolution: "@dash0/sdk-web@npm:0.28.3"
@@ -3929,6 +3974,16 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@emnapi/core@npm:2.0.0-beta.2":
+  version: 2.0.0-beta.2
+  resolution: "@emnapi/core@npm:2.0.0-beta.2"
+  dependencies:
+    "@emnapi/wasi-threads": "npm:2.2.0"
+    tslib: "npm:^2.4.0"
+  checksum: 10c0/b59f3f2ac95a6d32b45d4fa030834bdf388700bed6ef024707da1ed0489af10d98b94afce86c1033a270b4e9a71b1ff72fec0e5620ffcff1248a2b203edcd057
+  languageName: node
+  linkType: hard
+
 "@emnapi/core@npm:^1.1.0":
   version: 1.7.0
   resolution: "@emnapi/core@npm:1.7.0"
@@ -3984,6 +4039,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@emnapi/runtime@npm:2.0.0-beta.2":
+  version: 2.0.0-beta.2
+  resolution: "@emnapi/runtime@npm:2.0.0-beta.2"
+  dependencies:
+    tslib: "npm:^2.4.0"
+  checksum: 10c0/d50727fb82133a273569aec52a0b30bf6483eb081d88c16a8bf19860b2214e24cec8e19cdea150601e098c2e695bd1e3b34569b828ae956ca71cb67580e63f9b
+  languageName: node
+  linkType: hard
+
 "@emnapi/runtime@npm:^1.1.0":
   version: 1.7.0
   resolution: "@emnapi/runtime@npm:1.7.0"
@@ -4035,6 +4099,15 @@ __metadata:
   dependencies:
     tslib: "npm:^2.4.0"
   checksum: 10c0/5aed84bc5dbe867973b20406ca1ed95661a4892ecaef80378fdf2d37424b3f7b9c428df8a3e1d82b783a3345a530032bf049e699e1f113ea52203c3e9b4e6ce5
+  languageName: node
+  linkType: hard
+
+"@emnapi/wasi-threads@npm:2.2.0":
+  version: 2.2.0
+  resolution: "@emnapi/wasi-threads@npm:2.2.0"
+  dependencies:
+    tslib: "npm:^2.4.0"
+  checksum: 10c0/27c6574fecf7bdb3db0f1da61833b61311ec98d9b6910b629da663ade5cae97fb1bc10ae39902d7771210d845e0e7039378138a1f892b2753a496b899be3c378
   languageName: node
   linkType: hard
 
@@ -6790,6 +6863,18 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@napi-rs/wasm-runtime@npm:1.2.6, @napi-rs/wasm-runtime@npm:^1.2.5":
+  version: 1.2.6
+  resolution: "@napi-rs/wasm-runtime@npm:1.2.6"
+  dependencies:
+    "@tybys/wasm-util": "npm:^0.10.3"
+  peerDependencies:
+    "@emnapi/core": ^1.7.1 || 2.0.0-beta.2
+    "@emnapi/runtime": ^1.7.1 || 2.0.0-beta.2
+  checksum: 10c0/8fd47200ba18df97149dceb194d405cf1110c785f00c774746b8e6413c892c1cc3c3af41ebc6efee33b235e9f67b18ccc8c0fc35dfcd9c2f0567e5e782dac47e
+  languageName: node
+  linkType: hard
+
 "@napi-rs/wasm-runtime@npm:^0.2.11":
   version: 0.2.12
   resolution: "@napi-rs/wasm-runtime@npm:0.2.12"
@@ -6810,18 +6895,6 @@ __metadata:
     "@emnapi/core": ^1.7.1
     "@emnapi/runtime": ^1.7.1
   checksum: 10c0/2e88e1955258949ccf2d18c79975821ad38071b465ef126a5e14110977b97868867b016c1ad046e963cccc42c0bd9db6c8ff5fd1ebb61b87bb3487f339041658
-  languageName: node
-  linkType: hard
-
-"@napi-rs/wasm-runtime@npm:^1.2.5":
-  version: 1.2.6
-  resolution: "@napi-rs/wasm-runtime@npm:1.2.6"
-  dependencies:
-    "@tybys/wasm-util": "npm:^0.10.3"
-  peerDependencies:
-    "@emnapi/core": ^1.7.1 || 2.0.0-beta.2
-    "@emnapi/runtime": ^1.7.1 || 2.0.0-beta.2
-  checksum: 10c0/8fd47200ba18df97149dceb194d405cf1110c785f00c774746b8e6413c892c1cc3c3af41ebc6efee33b235e9f67b18ccc8c0fc35dfcd9c2f0567e5e782dac47e
   languageName: node
   linkType: hard
 
@@ -7928,7 +8001,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oxc-project/types@npm:=0.155.0, @oxc-project/types@npm:^0.155.0":
+"@oxc-project/types@npm:=0.156.0":
+  version: 0.156.0
+  resolution: "@oxc-project/types@npm:0.156.0"
+  checksum: 10c0/7f101d33e967179c10d38708c71c8c602ad862843a788603d6b8c2accebf2fce420ca95a26d74d90bc35db36daa0a8285c3af1589c38ae20e46e47153549313f
+  languageName: node
+  linkType: hard
+
+"@oxc-project/types@npm:^0.155.0":
   version: 0.155.0
   resolution: "@oxc-project/types@npm:0.155.0"
   checksum: 10c0/07227fb2c2e03b07453129f2407b49b165eadaa679a34dad68e0b0526420506cea223431807983413f6968053de873c13b05d3978a9a43cabb3999ca97ba2ec5
@@ -9162,9 +9242,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@rolldown/binding-android-arm-eabi@npm:1.2.15":
-  version: 1.2.15
-  resolution: "@rolldown/binding-android-arm-eabi@npm:1.2.15"
+"@rolldown/binding-android-arm-eabi@npm:1.2.19":
+  version: 1.2.19
+  resolution: "@rolldown/binding-android-arm-eabi@npm:1.2.19"
   conditions: os=android & cpu=arm
   languageName: node
   linkType: hard
@@ -9176,9 +9256,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@rolldown/binding-android-arm64@npm:1.2.15":
-  version: 1.2.15
-  resolution: "@rolldown/binding-android-arm64@npm:1.2.15"
+"@rolldown/binding-android-arm64@npm:1.2.19":
+  version: 1.2.19
+  resolution: "@rolldown/binding-android-arm64@npm:1.2.19"
   conditions: os=android & cpu=arm64
   languageName: node
   linkType: hard
@@ -9190,9 +9270,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@rolldown/binding-darwin-arm64@npm:1.2.15":
-  version: 1.2.15
-  resolution: "@rolldown/binding-darwin-arm64@npm:1.2.15"
+"@rolldown/binding-darwin-arm64@npm:1.2.19":
+  version: 1.2.19
+  resolution: "@rolldown/binding-darwin-arm64@npm:1.2.19"
   conditions: os=darwin & cpu=arm64
   languageName: node
   linkType: hard
@@ -9204,9 +9284,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@rolldown/binding-darwin-x64@npm:1.2.15":
-  version: 1.2.15
-  resolution: "@rolldown/binding-darwin-x64@npm:1.2.15"
+"@rolldown/binding-darwin-x64@npm:1.2.19":
+  version: 1.2.19
+  resolution: "@rolldown/binding-darwin-x64@npm:1.2.19"
   conditions: os=darwin & cpu=x64
   languageName: node
   linkType: hard
@@ -9218,9 +9298,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@rolldown/binding-freebsd-x64@npm:1.2.15":
-  version: 1.2.15
-  resolution: "@rolldown/binding-freebsd-x64@npm:1.2.15"
+"@rolldown/binding-freebsd-x64@npm:1.2.19":
+  version: 1.2.19
+  resolution: "@rolldown/binding-freebsd-x64@npm:1.2.19"
   conditions: os=freebsd & cpu=x64
   languageName: node
   linkType: hard
@@ -9232,9 +9312,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@rolldown/binding-linux-arm-gnueabihf@npm:1.2.15":
-  version: 1.2.15
-  resolution: "@rolldown/binding-linux-arm-gnueabihf@npm:1.2.15"
+"@rolldown/binding-linux-arm-gnueabihf@npm:1.2.19":
+  version: 1.2.19
+  resolution: "@rolldown/binding-linux-arm-gnueabihf@npm:1.2.19"
   conditions: os=linux & cpu=arm
   languageName: node
   linkType: hard
@@ -9246,9 +9326,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@rolldown/binding-linux-arm64-gnu@npm:1.2.15":
-  version: 1.2.15
-  resolution: "@rolldown/binding-linux-arm64-gnu@npm:1.2.15"
+"@rolldown/binding-linux-arm64-gnu@npm:1.2.19":
+  version: 1.2.19
+  resolution: "@rolldown/binding-linux-arm64-gnu@npm:1.2.19"
   conditions: os=linux & cpu=arm64 & libc=glibc
   languageName: node
   linkType: hard
@@ -9260,23 +9340,23 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@rolldown/binding-linux-arm64-musl@npm:1.2.15":
-  version: 1.2.15
-  resolution: "@rolldown/binding-linux-arm64-musl@npm:1.2.15"
+"@rolldown/binding-linux-arm64-musl@npm:1.2.19":
+  version: 1.2.19
+  resolution: "@rolldown/binding-linux-arm64-musl@npm:1.2.19"
   conditions: os=linux & cpu=arm64 & libc=musl
   languageName: node
   linkType: hard
 
-"@rolldown/binding-linux-ppc64-gnu@npm:1.2.15":
-  version: 1.2.15
-  resolution: "@rolldown/binding-linux-ppc64-gnu@npm:1.2.15"
+"@rolldown/binding-linux-ppc64-gnu@npm:1.2.19":
+  version: 1.2.19
+  resolution: "@rolldown/binding-linux-ppc64-gnu@npm:1.2.19"
   conditions: os=linux & cpu=ppc64 & libc=glibc
   languageName: node
   linkType: hard
 
-"@rolldown/binding-linux-s390x-gnu@npm:1.2.15":
-  version: 1.2.15
-  resolution: "@rolldown/binding-linux-s390x-gnu@npm:1.2.15"
+"@rolldown/binding-linux-s390x-gnu@npm:1.2.19":
+  version: 1.2.19
+  resolution: "@rolldown/binding-linux-s390x-gnu@npm:1.2.19"
   conditions: os=linux & cpu=s390x & libc=glibc
   languageName: node
   linkType: hard
@@ -9288,9 +9368,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@rolldown/binding-linux-x64-gnu@npm:1.2.15":
-  version: 1.2.15
-  resolution: "@rolldown/binding-linux-x64-gnu@npm:1.2.15"
+"@rolldown/binding-linux-x64-gnu@npm:1.2.19":
+  version: 1.2.19
+  resolution: "@rolldown/binding-linux-x64-gnu@npm:1.2.19"
   conditions: os=linux & cpu=x64 & libc=glibc
   languageName: node
   linkType: hard
@@ -9302,9 +9382,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@rolldown/binding-linux-x64-musl@npm:1.2.15":
-  version: 1.2.15
-  resolution: "@rolldown/binding-linux-x64-musl@npm:1.2.15"
+"@rolldown/binding-linux-x64-musl@npm:1.2.19":
+  version: 1.2.19
+  resolution: "@rolldown/binding-linux-x64-musl@npm:1.2.19"
   conditions: os=linux & cpu=x64 & libc=musl
   languageName: node
   linkType: hard
@@ -9316,9 +9396,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@rolldown/binding-openharmony-arm64@npm:1.2.15":
-  version: 1.2.15
-  resolution: "@rolldown/binding-openharmony-arm64@npm:1.2.15"
+"@rolldown/binding-openharmony-arm64@npm:1.2.19":
+  version: 1.2.19
+  resolution: "@rolldown/binding-openharmony-arm64@npm:1.2.19"
   conditions: os=openharmony & cpu=arm64
   languageName: node
   linkType: hard
@@ -9332,6 +9412,17 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@rolldown/binding-wasm32-wasi@npm:1.2.19":
+  version: 1.2.19
+  resolution: "@rolldown/binding-wasm32-wasi@npm:1.2.19"
+  dependencies:
+    "@emnapi/core": "npm:2.0.0-beta.2"
+    "@emnapi/runtime": "npm:2.0.0-beta.2"
+    "@napi-rs/wasm-runtime": "npm:1.2.6"
+  conditions: cpu=wasm32
+  languageName: node
+  linkType: hard
+
 "@rolldown/binding-win32-arm64-msvc@npm:1.0.0-rc.4":
   version: 1.0.0-rc.4
   resolution: "@rolldown/binding-win32-arm64-msvc@npm:1.0.0-rc.4"
@@ -9339,9 +9430,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@rolldown/binding-win32-arm64-msvc@npm:1.2.15":
-  version: 1.2.15
-  resolution: "@rolldown/binding-win32-arm64-msvc@npm:1.2.15"
+"@rolldown/binding-win32-arm64-msvc@npm:1.2.19":
+  version: 1.2.19
+  resolution: "@rolldown/binding-win32-arm64-msvc@npm:1.2.19"
   conditions: os=win32 & cpu=arm64
   languageName: node
   linkType: hard
@@ -9353,9 +9444,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@rolldown/binding-win32-x64-msvc@npm:1.2.15":
-  version: 1.2.15
-  resolution: "@rolldown/binding-win32-x64-msvc@npm:1.2.15"
+"@rolldown/binding-win32-x64-msvc@npm:1.2.19":
+  version: 1.2.19
+  resolution: "@rolldown/binding-win32-x64-msvc@npm:1.2.19"
   conditions: os=win32 & cpu=x64
   languageName: node
   linkType: hard
@@ -13407,9 +13498,9 @@ __metadata:
     "@testing-library/user-event": "npm:^14.6.12"
     "@types/react": "npm:^18.3.31"
     "@types/react-dom": "npm:^18.3.7"
-    ag-grid-community: "npm:36.3.0-beta.20261123.1438"
-    ag-grid-enterprise: "npm:36.3.0-beta.20261123.1438"
-    ag-grid-react: "npm:36.3.0-beta.20261123.1438"
+    ag-grid-community: "npm:36.3.0-beta.20261202.1341"
+    ag-grid-enterprise: "npm:36.3.0-beta.20261202.1341"
+    ag-grid-react: "npm:36.3.0-beta.20261202.1341"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     tslib: "npm:^2.9.1"
@@ -13417,82 +13508,82 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"ag-charts-angular@npm:14.3.0-beta.20261122":
-  version: 14.3.0-beta.20261122
-  resolution: "ag-charts-angular@npm:14.3.0-beta.20261122"
+"ag-charts-angular@npm:14.3.0-beta.20261202":
+  version: 14.3.0-beta.20261202
+  resolution: "ag-charts-angular@npm:14.3.0-beta.20261202"
   dependencies:
-    ag-charts-community: "npm:14.3.0-beta.20261122"
+    ag-charts-community: "npm:14.3.0-beta.20261202"
     tslib: "npm:^2.8.1"
   peerDependencies:
     "@angular/common": ">= 21.0.0"
     "@angular/core": ">= 21.0.0"
-  checksum: 10c0/9c5c6512b07bf821d9a9afd1acb9ad005ad80bb02768c999ffef510e84913a02abfcebae4e1cefdce2b14fd872f185c38f4bd2750408213752a776ffcb503a76
+  checksum: 10c0/bca022c08c7e36532b1ceb6b2c031d59f3b7e8a5855f6102a27e177202921a8c60e1ef8a5be702aade0b49b689794d1c54d9a7d5977156354f25a6f806449991
   languageName: node
   linkType: hard
 
-"ag-charts-community@npm:14.3.0-beta.20261122":
-  version: 14.3.0-beta.20261122
-  resolution: "ag-charts-community@npm:14.3.0-beta.20261122"
+"ag-charts-community@npm:14.3.0-beta.20261202":
+  version: 14.3.0-beta.20261202
+  resolution: "ag-charts-community@npm:14.3.0-beta.20261202"
   dependencies:
-    ag-charts-core: "npm:14.3.0-beta.20261122"
-    ag-charts-locale: "npm:14.3.0-beta.20261122"
-    ag-charts-types: "npm:14.3.0-beta.20261122"
-  checksum: 10c0/4b1d48a3ea65693a333bbebaa646620dd46607b8de48bee3ffc03eb6b1ffb2f281637b65f8558bc29949c77886007af9d92f035e86312cd4dba24469973b3412
+    ag-charts-core: "npm:14.3.0-beta.20261202"
+    ag-charts-locale: "npm:14.3.0-beta.20261202"
+    ag-charts-types: "npm:14.3.0-beta.20261202"
+  checksum: 10c0/8c51f1f3dc69c49e5a7afc87dfa8774285a7713b1acbd55968a9b67257267a0ead7c4e5b7739ab7b3d1f6dd885006d4be9ab4046b53e740a77fffb304ba6b10b
   languageName: node
   linkType: hard
 
-"ag-charts-core@npm:14.3.0-beta.20261122":
-  version: 14.3.0-beta.20261122
-  resolution: "ag-charts-core@npm:14.3.0-beta.20261122"
+"ag-charts-core@npm:14.3.0-beta.20261202":
+  version: 14.3.0-beta.20261202
+  resolution: "ag-charts-core@npm:14.3.0-beta.20261202"
   dependencies:
-    ag-charts-types: "npm:14.3.0-beta.20261122"
-  checksum: 10c0/c9cc53e8a454164c354613c1b4266187bdb2da44d13d920465e387a184f873228cd53d8c70cad02d584e4716ecde77c5bef9a5f8fc11096555f25c42d9c28d9a
+    ag-charts-types: "npm:14.3.0-beta.20261202"
+  checksum: 10c0/93864509a9605fe421d2043b6eb1b7373954f9108dceb69c0d6f2d818935058df5d43f67d82cd64b1e990b06d6229cbdcd9b85369c71f546e065ae551110a15d
   languageName: node
   linkType: hard
 
-"ag-charts-enterprise@npm:14.3.0-beta.20261122":
-  version: 14.3.0-beta.20261122
-  resolution: "ag-charts-enterprise@npm:14.3.0-beta.20261122"
+"ag-charts-enterprise@npm:14.3.0-beta.20261202":
+  version: 14.3.0-beta.20261202
+  resolution: "ag-charts-enterprise@npm:14.3.0-beta.20261202"
   dependencies:
-    ag-charts-community: "npm:14.3.0-beta.20261122"
-    ag-charts-core: "npm:14.3.0-beta.20261122"
-  checksum: 10c0/b1ecbf3551f26360f065ce16e6fc99dea97724c96235ced50b48dc4f4325d4e44046df9dde5dc46e6b259bd2c83c76b870a7e70a324d0e4ab4192c5992e6e039
+    ag-charts-community: "npm:14.3.0-beta.20261202"
+    ag-charts-core: "npm:14.3.0-beta.20261202"
+  checksum: 10c0/513f23c9dffc5e438e8ba2868585bde893718160ebf7577c3db7d714810ebb9c35dfea502c0ba375fe2282311463679e13956fab1f49e232f803280f2ecc73b0
   languageName: node
   linkType: hard
 
-"ag-charts-locale@npm:14.3.0-beta.20261122":
-  version: 14.3.0-beta.20261122
-  resolution: "ag-charts-locale@npm:14.3.0-beta.20261122"
-  checksum: 10c0/c630203da76f0d8a18114697f5855493ef7c5edd6185fbab2bf40d402e7bf78caf094edd2e53dd8221e0afe72e4636290ea8424efe4219918821867d7b83b0f5
+"ag-charts-locale@npm:14.3.0-beta.20261202":
+  version: 14.3.0-beta.20261202
+  resolution: "ag-charts-locale@npm:14.3.0-beta.20261202"
+  checksum: 10c0/f572e735ded674f2aae66da1d9d1e63872d9082ffae9c33105f113f3204d02e6034a6be73f53f3f40216de405e1157e824a10525724e88091484b3294c4e6be4
   languageName: node
   linkType: hard
 
-"ag-charts-react@npm:14.3.0-beta.20261122":
-  version: 14.3.0-beta.20261122
-  resolution: "ag-charts-react@npm:14.3.0-beta.20261122"
+"ag-charts-react@npm:14.3.0-beta.20261202":
+  version: 14.3.0-beta.20261202
+  resolution: "ag-charts-react@npm:14.3.0-beta.20261202"
   dependencies:
-    ag-charts-community: "npm:14.3.0-beta.20261122"
+    ag-charts-community: "npm:14.3.0-beta.20261202"
   peerDependencies:
     react: ^18.0.0 || ^19.0.0
-  checksum: 10c0/117292f19e231cc038f6398f597b3ce3695e900a3b9d643dd891b2aeea447fcf01d76bcb44c76c4b71668e0a354db810acd670212c5439dc418ac27b93fade80
+  checksum: 10c0/400cac7867e672bef40f7a96f91d5ad04e8de0ada4cf2eb6eea0332332cad36ab4b4296fa44b4baa99a0e5a7ae9a3861a7c69a4f12fd8e553e0977f9f081ee1d
   languageName: node
   linkType: hard
 
-"ag-charts-types@npm:14.3.0-beta.20261122":
-  version: 14.3.0-beta.20261122
-  resolution: "ag-charts-types@npm:14.3.0-beta.20261122"
-  checksum: 10c0/9ff8f5c2b4ae90648d5d55d284dda4d7da970eaddaaf3f4e680ae739fb44de020f1d00227a5192c6c62b69632c281543e16189c3171134b747f4ad2915faa1c8
+"ag-charts-types@npm:14.3.0-beta.20261202":
+  version: 14.3.0-beta.20261202
+  resolution: "ag-charts-types@npm:14.3.0-beta.20261202"
+  checksum: 10c0/e091438ed15b463647e72230ff7e6a6a6716564b53053f14cc0238756b162c92feaad24bd59f523486d7713fd9bcdc1e96ee25f8705882190b2c88830639b217
   languageName: node
   linkType: hard
 
-"ag-charts-vue3@npm:14.3.0-beta.20261122":
-  version: 14.3.0-beta.20261122
-  resolution: "ag-charts-vue3@npm:14.3.0-beta.20261122"
+"ag-charts-vue3@npm:14.3.0-beta.20261202":
+  version: 14.3.0-beta.20261202
+  resolution: "ag-charts-vue3@npm:14.3.0-beta.20261202"
   dependencies:
-    ag-charts-community: "npm:14.3.0-beta.20261122"
+    ag-charts-community: "npm:14.3.0-beta.20261202"
   peerDependencies:
     vue: ^3.5.0
-  checksum: 10c0/bc74e381e569b4c6f3b5e65d995c77f4176e402c1bbc9453d15dc2b737caaaefcd2d73107750ca1f834ccfd87c9a0a9da5fc79bc0a067f3f4bec231fe762ce5d
+  checksum: 10c0/62b9648906c3c69653344b4b44266dfb42674e18bdc3f021d1954a4322a403b9387c40bdeb897a127fad36c480893bb4bf3a2766cd1dbf6f229fca1c04d9a768
   languageName: node
   linkType: hard
 
@@ -13502,8 +13593,8 @@ __metadata:
   dependencies:
     "@playwright/test": "npm:^1.64.1"
     "@types/node": "npm:^24.19.2"
-    ag-grid-community: "npm:36.3.0-beta.20261123.1438"
-    ag-grid-enterprise: "npm:36.3.0-beta.20261123.1438"
+    ag-grid-community: "npm:36.3.0-beta.20261202.1341"
+    ag-grid-enterprise: "npm:36.3.0-beta.20261202.1341"
     playwright-ctrf-json-reporter: "npm:0.2.0"
   languageName: unknown
   linkType: soft
@@ -13521,11 +13612,11 @@ __metadata:
     "@angular/platform-browser-dynamic": "npm:^21.2.25"
     "@angular/router": "npm:^21.2.25"
     "@playwright/test": "npm:^1.64.1"
-    ag-charts-community: "npm:14.3.0-beta.20261122"
-    ag-charts-enterprise: "npm:14.3.0-beta.20261122"
-    ag-grid-angular: "npm:36.3.0-beta.20261123.1438"
-    ag-grid-community: "npm:36.3.0-beta.20261123.1438"
-    ag-grid-enterprise: "npm:36.3.0-beta.20261123.1438"
+    ag-charts-community: "npm:14.3.0-beta.20261202"
+    ag-charts-enterprise: "npm:14.3.0-beta.20261202"
+    ag-grid-angular: "npm:36.3.0-beta.20261202.1341"
+    ag-grid-community: "npm:36.3.0-beta.20261202.1341"
+    ag-grid-enterprise: "npm:36.3.0-beta.20261202.1341"
     playwright: "npm:^1.64.1"
     rxjs: "npm:~7.8.2"
     tslib: "npm:^2.8.1"
@@ -13544,8 +13635,8 @@ __metadata:
     "@angular/platform-browser": "npm:^21.2.25"
     "@angular/platform-browser-dynamic": "npm:^21.2.25"
     "@types/jest": "npm:^30.0.0"
-    ag-grid-angular: "npm:36.3.0-beta.20261123.1438"
-    ag-grid-community: "npm:36.3.0-beta.20261123.1438"
+    ag-grid-angular: "npm:36.3.0-beta.20261202.1341"
+    ag-grid-community: "npm:36.3.0-beta.20261202.1341"
     jest: "npm:^30.5.2"
     jest-environment-jsdom: "npm:^30.5.2"
     jest-preset-angular: "npm:^17.0.3"
@@ -13556,7 +13647,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"ag-grid-angular@npm:36.3.0-beta.20261123.1438, ag-grid-angular@workspace:packages/ag-grid-angular":
+"ag-grid-angular@npm:36.3.0-beta.20261202.1341, ag-grid-angular@workspace:packages/ag-grid-angular":
   version: 0.0.0-use.local
   resolution: "ag-grid-angular@workspace:packages/ag-grid-angular"
   dependencies:
@@ -13572,7 +13663,7 @@ __metadata:
     "@angular/platform-browser-dynamic": "npm:^21.2.25"
     "@types/jasmine": "npm:~6.0.0"
     "@types/node": "npm:^24.19.2"
-    ag-grid-community: "npm:36.3.0-beta.20261123.1438"
+    ag-grid-community: "npm:36.3.0-beta.20261202.1341"
     jasmine-core: "npm:~5.13.0"
     karma: "npm:~6.4.4"
     karma-chrome-launcher: "npm:~3.2.0"
@@ -13589,12 +13680,12 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"ag-grid-community@npm:36.3.0-beta.20261123.1438, ag-grid-community@workspace:packages/ag-grid-community":
+"ag-grid-community@npm:36.3.0-beta.20261202.1341, ag-grid-community@workspace:packages/ag-grid-community":
   version: 0.0.0-use.local
   resolution: "ag-grid-community@workspace:packages/ag-grid-community"
   dependencies:
-    ag-charts-types: "npm:14.3.0-beta.20261122"
-    ag-stack: "npm:36.3.0-beta.20261123.1438"
+    ag-charts-types: "npm:14.3.0-beta.20261202"
+    ag-stack: "npm:36.3.0-beta.20261202.1341"
   languageName: unknown
   linkType: soft
 
@@ -13640,17 +13731,17 @@ __metadata:
     "@types/he": "npm:^1.2.3"
     "@types/react": "npm:^18.3.31"
     "@types/react-dom": "npm:^18.3.7"
-    ag-charts-angular: "npm:14.3.0-beta.20261122"
-    ag-charts-community: "npm:14.3.0-beta.20261122"
-    ag-charts-enterprise: "npm:14.3.0-beta.20261122"
-    ag-charts-react: "npm:14.3.0-beta.20261122"
-    ag-charts-types: "npm:14.3.0-beta.20261122"
-    ag-charts-vue3: "npm:14.3.0-beta.20261122"
-    ag-grid-angular: "npm:36.3.0-beta.20261123.1438"
-    ag-grid-community: "npm:36.3.0-beta.20261123.1438"
-    ag-grid-enterprise: "npm:36.3.0-beta.20261123.1438"
-    ag-grid-react: "npm:36.3.0-beta.20261123.1438"
-    ag-grid-vue3: "npm:36.3.0-beta.20261123.1438"
+    ag-charts-angular: "npm:14.3.0-beta.20261202"
+    ag-charts-community: "npm:14.3.0-beta.20261202"
+    ag-charts-enterprise: "npm:14.3.0-beta.20261202"
+    ag-charts-react: "npm:14.3.0-beta.20261202"
+    ag-charts-types: "npm:14.3.0-beta.20261202"
+    ag-charts-vue3: "npm:14.3.0-beta.20261202"
+    ag-grid-angular: "npm:36.3.0-beta.20261202.1341"
+    ag-grid-community: "npm:36.3.0-beta.20261202.1341"
+    ag-grid-enterprise: "npm:36.3.0-beta.20261202.1341"
+    ag-grid-react: "npm:36.3.0-beta.20261202.1341"
+    ag-grid-vue3: "npm:36.3.0-beta.20261202.1341"
     algoliasearch: "npm:^5.60.0"
     astro: "npm:7.4.2"
     cheerio: "npm:^1.2.0"
@@ -13685,14 +13776,14 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"ag-grid-enterprise@npm:36.3.0-beta.20261123.1438, ag-grid-enterprise@workspace:packages/ag-grid-enterprise":
+"ag-grid-enterprise@npm:36.3.0-beta.20261202.1341, ag-grid-enterprise@workspace:packages/ag-grid-enterprise":
   version: 0.0.0-use.local
   resolution: "ag-grid-enterprise@workspace:packages/ag-grid-enterprise"
   dependencies:
-    ag-charts-community: "npm:14.3.0-beta.20261122"
-    ag-charts-enterprise: "npm:14.3.0-beta.20261122"
-    ag-grid-community: "npm:36.3.0-beta.20261123.1438"
-    ag-stack: "npm:36.3.0-beta.20261123.1438"
+    ag-charts-community: "npm:14.3.0-beta.20261202"
+    ag-charts-enterprise: "npm:14.3.0-beta.20261202"
+    ag-grid-community: "npm:36.3.0-beta.20261202.1341"
+    ag-stack: "npm:36.3.0-beta.20261202.1341"
     canvas: "npm:^3.2.3"
   dependenciesMeta:
     ag-charts-community:
@@ -13719,7 +13810,7 @@ __metadata:
   dependencies:
     "@nx/devkit": "npm:24.0.6"
     "@swc/helpers": "npm:0.5.23"
-    ag-grid-community: "npm:36.3.0-beta.20261123.1438"
+    ag-grid-community: "npm:36.3.0-beta.20261202.1341"
     ag-shared: "npm:0.0.1"
     cheerio: "npm:^1.2.0"
     json5: "npm:2.2.3"
@@ -13745,11 +13836,11 @@ __metadata:
     "@angular/platform-browser": "npm:^21.2.25"
     "@angular/platform-browser-dynamic": "npm:^21.2.25"
     "@angular/router": "npm:^21.2.25"
-    ag-charts-community: "npm:14.3.0-beta.20261122"
-    ag-charts-enterprise: "npm:14.3.0-beta.20261122"
-    ag-grid-angular: "npm:36.3.0-beta.20261123.1438"
-    ag-grid-community: "npm:36.3.0-beta.20261123.1438"
-    ag-grid-enterprise: "npm:36.3.0-beta.20261123.1438"
+    ag-charts-community: "npm:14.3.0-beta.20261202"
+    ag-charts-enterprise: "npm:14.3.0-beta.20261202"
+    ag-grid-angular: "npm:36.3.0-beta.20261202.1341"
+    ag-grid-community: "npm:36.3.0-beta.20261202.1341"
+    ag-grid-enterprise: "npm:36.3.0-beta.20261202.1341"
     rxjs: "npm:~7.8.2"
     tslib: "npm:^2.8.1"
     typescript: "npm:~5.9.3"
@@ -13763,9 +13854,9 @@ __metadata:
   dependencies:
     "@eslint/js": "npm:^10.0.1"
     "@vitejs/plugin-react": "npm:^6.2.1"
-    ag-grid-community: "npm:36.3.0-beta.20261123.1438"
-    ag-grid-enterprise: "npm:36.3.0-beta.20261123.1438"
-    ag-grid-react: "npm:36.3.0-beta.20261123.1438"
+    ag-grid-community: "npm:36.3.0-beta.20261202.1341"
+    ag-grid-enterprise: "npm:36.3.0-beta.20261202.1341"
+    ag-grid-react: "npm:36.3.0-beta.20261202.1341"
     esbuild-loader: "npm:^4.3.0"
     eslint: "npm:^10.13.0"
     globals: "npm:^17.13.0"
@@ -13787,11 +13878,11 @@ __metadata:
     "@types/react": "npm:^18.3.31"
     "@types/react-dom": "npm:^18.3.7"
     "@vitejs/plugin-react": "npm:^4.3.1"
-    ag-charts-community: "npm:14.3.0-beta.20261122"
-    ag-charts-enterprise: "npm:14.3.0-beta.20261122"
-    ag-grid-community: "npm:36.3.0-beta.20261123.1438"
-    ag-grid-enterprise: "npm:36.3.0-beta.20261123.1438"
-    ag-grid-react: "npm:36.3.0-beta.20261123.1438"
+    ag-charts-community: "npm:14.3.0-beta.20261202"
+    ag-charts-enterprise: "npm:14.3.0-beta.20261202"
+    ag-grid-community: "npm:36.3.0-beta.20261202.1341"
+    ag-grid-enterprise: "npm:36.3.0-beta.20261202.1341"
+    ag-grid-react: "npm:36.3.0-beta.20261202.1341"
     eslint: "npm:^10.13.0"
     globals: "npm:^17.13.0"
     npm-run-all: "npm:4.1.5"
@@ -13811,12 +13902,12 @@ __metadata:
   dependencies:
     "@playwright/test": "npm:^1.64.1"
     "@types/node": "npm:^24.19.2"
-    ag-grid-community: "npm:36.3.0-beta.20261123.1438"
+    ag-grid-community: "npm:36.3.0-beta.20261202.1341"
     playwright: "npm:^1.64.1"
   languageName: unknown
   linkType: soft
 
-"ag-grid-react@npm:36.3.0-beta.20261123.1438, ag-grid-react@workspace:packages/ag-grid-react":
+"ag-grid-react@npm:36.3.0-beta.20261202.1341, ag-grid-react@workspace:packages/ag-grid-react":
   version: 0.0.0-use.local
   resolution: "ag-grid-react@workspace:packages/ag-grid-react"
   dependencies:
@@ -13825,7 +13916,7 @@ __metadata:
     "@babel/runtime": "npm:^8.0.7"
     "@types/react": "npm:^18.3.31"
     "@types/react-dom": "npm:^18.3.7"
-    ag-grid-community: "npm:36.3.0-beta.20261123.1438"
+    ag-grid-community: "npm:36.3.0-beta.20261202.1341"
     babel-preset-react-app: "npm:^10.1.0"
     prop-types: "npm:^15.6.2"
     react: "npm:^17.0.2"
@@ -13864,9 +13955,9 @@ __metadata:
     "@mobileaction/action-kit": "npm:^1.61.3"
     "@playwright/test": "npm:^1.64.1"
     "@vitejs/plugin-vue": "npm:^6.0.10"
-    ag-grid-community: "npm:36.3.0-beta.20261123.1438"
-    ag-grid-enterprise: "npm:36.3.0-beta.20261123.1438"
-    ag-grid-vue3: "npm:36.3.0-beta.20261123.1438"
+    ag-grid-community: "npm:36.3.0-beta.20261202.1341"
+    ag-grid-enterprise: "npm:36.3.0-beta.20261202.1341"
+    ag-grid-vue3: "npm:36.3.0-beta.20261202.1341"
     decimal.js: "npm:^10.6.0"
     npm-run-all: "npm:^4.1.5"
     playwright: "npm:^1.64.1"
@@ -13878,7 +13969,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"ag-grid-vue3@npm:36.3.0-beta.20261123.1438, ag-grid-vue3@workspace:packages/ag-grid-vue3":
+"ag-grid-vue3@npm:36.3.0-beta.20261202.1341, ag-grid-vue3@workspace:packages/ag-grid-vue3":
   version: 0.0.0-use.local
   resolution: "ag-grid-vue3@workspace:packages/ag-grid-vue3"
   dependencies:
@@ -13888,7 +13979,7 @@ __metadata:
     "@vitejs/plugin-vue-jsx": "npm:^5.1.6"
     "@vue/test-utils": "npm:^2.5.1"
     "@vue/tsconfig": "npm:^0.9.1"
-    ag-grid-community: "npm:36.3.0-beta.20261123.1438"
+    ag-grid-community: "npm:36.3.0-beta.20261202.1341"
     npm-run-all2: "npm:^9.0.4"
     replace-in-file: "npm:9.0.0"
     typescript: "npm:~5.9.3"
@@ -13907,6 +13998,7 @@ __metadata:
   dependencies:
     "@axe-core/cli": "npm:^4.13.0"
     "@axe-core/playwright": "npm:^4.14.0"
+    "@cyclonedx/cyclonedx-npm": "npm:7.0.1"
     "@eslint/js": "npm:^10.0.1"
     "@lavamoat/allow-scripts": "npm:^5.1.0"
     "@modelcontextprotocol/server-sequential-thinking": "npm:^2.0.0"
@@ -13996,7 +14088,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"ag-stack@npm:36.3.0-beta.20261123.1438, ag-stack@workspace:packages/ag-stack":
+"ag-stack@npm:36.3.0-beta.20261202.1341, ag-stack@workspace:packages/ag-stack":
   version: 0.0.0-use.local
   resolution: "ag-stack@workspace:packages/ag-stack"
   languageName: unknown
@@ -25101,6 +25193,17 @@ __metadata:
   languageName: node
   linkType: hard
 
+"normalize-package-data@npm:^7.0.0 || ^8.0.0":
+  version: 8.0.0
+  resolution: "normalize-package-data@npm:8.0.0"
+  dependencies:
+    hosted-git-info: "npm:^9.0.0"
+    semver: "npm:^7.3.5"
+    validate-npm-package-license: "npm:^3.0.4"
+  checksum: 10c0/abd9d85912d6435979a5779d30e54b7725a6271e36186f284d00b33886a584d738ca7c2d2569e7f7e1be9cc72d90c1485d58562f546163b49edb87ea30804acf
+  languageName: node
+  linkType: hard
+
 "normalize-path@npm:^3.0.0, normalize-path@npm:~3.0.0":
   version: 3.0.0
   resolution: "normalize-path@npm:3.0.0"
@@ -26110,6 +26213,13 @@ __metadata:
   version: 1.9.0
   resolution: "package-manager-detector@npm:1.9.0"
   checksum: 10c0/c901b08e9d284e9b517d27be1783fc279f3e814fac9de4c30441129a3a4b1475b16314ff95b98268daf49e20d5076478c50bc7b1b3ff8a591eb39f03f02dbb16
+  languageName: node
+  linkType: hard
+
+"packageurl-js@npm:^2.0.1":
+  version: 2.0.1
+  resolution: "packageurl-js@npm:2.0.1"
+  checksum: 10c0/8a45bc925243bea0fd7f027b54bf7c363ab70dae2b01676d67856eb788352d7344f38b86c8cfa510410220c6848dc57bc152146bf6518fb06c272d3dbe003b55
   languageName: node
   linkType: hard
 
@@ -28600,25 +28710,26 @@ __metadata:
   linkType: hard
 
 "rolldown@npm:^1.2.13, rolldown@npm:~1.2.14":
-  version: 1.2.15
-  resolution: "rolldown@npm:1.2.15"
+  version: 1.2.19
+  resolution: "rolldown@npm:1.2.19"
   dependencies:
-    "@oxc-project/types": "npm:=0.155.0"
-    "@rolldown/binding-android-arm-eabi": "npm:1.2.15"
-    "@rolldown/binding-android-arm64": "npm:1.2.15"
-    "@rolldown/binding-darwin-arm64": "npm:1.2.15"
-    "@rolldown/binding-darwin-x64": "npm:1.2.15"
-    "@rolldown/binding-freebsd-x64": "npm:1.2.15"
-    "@rolldown/binding-linux-arm-gnueabihf": "npm:1.2.15"
-    "@rolldown/binding-linux-arm64-gnu": "npm:1.2.15"
-    "@rolldown/binding-linux-arm64-musl": "npm:1.2.15"
-    "@rolldown/binding-linux-ppc64-gnu": "npm:1.2.15"
-    "@rolldown/binding-linux-s390x-gnu": "npm:1.2.15"
-    "@rolldown/binding-linux-x64-gnu": "npm:1.2.15"
-    "@rolldown/binding-linux-x64-musl": "npm:1.2.15"
-    "@rolldown/binding-openharmony-arm64": "npm:1.2.15"
-    "@rolldown/binding-win32-arm64-msvc": "npm:1.2.15"
-    "@rolldown/binding-win32-x64-msvc": "npm:1.2.15"
+    "@oxc-project/types": "npm:=0.156.0"
+    "@rolldown/binding-android-arm-eabi": "npm:1.2.19"
+    "@rolldown/binding-android-arm64": "npm:1.2.19"
+    "@rolldown/binding-darwin-arm64": "npm:1.2.19"
+    "@rolldown/binding-darwin-x64": "npm:1.2.19"
+    "@rolldown/binding-freebsd-x64": "npm:1.2.19"
+    "@rolldown/binding-linux-arm-gnueabihf": "npm:1.2.19"
+    "@rolldown/binding-linux-arm64-gnu": "npm:1.2.19"
+    "@rolldown/binding-linux-arm64-musl": "npm:1.2.19"
+    "@rolldown/binding-linux-ppc64-gnu": "npm:1.2.19"
+    "@rolldown/binding-linux-s390x-gnu": "npm:1.2.19"
+    "@rolldown/binding-linux-x64-gnu": "npm:1.2.19"
+    "@rolldown/binding-linux-x64-musl": "npm:1.2.19"
+    "@rolldown/binding-openharmony-arm64": "npm:1.2.19"
+    "@rolldown/binding-wasm32-wasi": "npm:1.2.19"
+    "@rolldown/binding-win32-arm64-msvc": "npm:1.2.19"
+    "@rolldown/binding-win32-x64-msvc": "npm:1.2.19"
     "@rolldown/pluginutils": "npm:^1.0.0"
   dependenciesMeta:
     "@rolldown/binding-android-arm-eabi":
@@ -28647,13 +28758,15 @@ __metadata:
       optional: true
     "@rolldown/binding-openharmony-arm64":
       optional: true
+    "@rolldown/binding-wasm32-wasi":
+      optional: true
     "@rolldown/binding-win32-arm64-msvc":
       optional: true
     "@rolldown/binding-win32-x64-msvc":
       optional: true
   bin:
     rolldown: ./bin/cli.mjs
-  checksum: 10c0/084cbdcc222e534c9aff90e77488cdeb6a685a20a34e6e3ba77c3b8646723cea2f090f05522f452ed51217cce68b7aa67df8661b49b4ac0227a5edfcb0383b68
+  checksum: 10c0/96eac4282fb209b20d790fbc78205f9ef4b16d25645924b6a54ae30a6486acc6c038ab7e86f61739d75dc710cd0ce2cfcc623d4693ad7fd4e9e66cc04452ebed
   languageName: node
   linkType: hard
 
@@ -30128,7 +30241,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"spdx-expression-parse@npm:^4.0.0":
+"spdx-expression-parse@npm:^3.0.1 || ^4.0.0, spdx-expression-parse@npm:^4.0.0":
   version: 4.0.0
   resolution: "spdx-expression-parse@npm:4.0.0"
   dependencies:
@@ -32644,7 +32757,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"validate-npm-package-license@npm:^3.0.1":
+"validate-npm-package-license@npm:^3.0.1, validate-npm-package-license@npm:^3.0.4":
   version: 3.0.4
   resolution: "validate-npm-package-license@npm:3.0.4"
   dependencies:

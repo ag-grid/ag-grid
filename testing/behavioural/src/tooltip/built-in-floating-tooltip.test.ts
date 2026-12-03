@@ -1,7 +1,8 @@
 import { waitFor } from '@testing-library/dom';
 import '@testing-library/jest-dom/vitest';
 import { userEvent } from '@testing-library/user-event';
-import { TestGridsManager, getVisibleTooltips } from 'ag-test-utils';
+import { ALL_SEVERITIES, LEGACY_FILTER_WARNING_IDS, TestGridsManager, getVisibleTooltips } from 'ag-test-utils';
+import type { MockInstance } from 'vitest';
 
 import type { FilterHandler, Module, NumberFilterModel, ValueFormatterParams } from 'ag-grid-community';
 import {
@@ -11,15 +12,24 @@ import {
     RenderApiModule,
     TextFilterModule,
     TooltipModule,
+    enableDevValidations,
     getGridElement,
 } from 'ag-grid-community';
 import { GroupFilterModule, RowGroupingModule, SetFilterModule } from 'ag-grid-enterprise';
 
+/** Asserts AG Grid logged warning `#id`, its message containing `phrase`, to the silenced `console.warn`. */
+const expectWarned = (warnSpy: MockInstance, id: number, phrase: string): void =>
+    expect(warnSpy).toHaveBeenCalledWith(
+        `AG Grid: warning #${id}`,
+        expect.stringContaining(phrase),
+        expect.any(String)
+    );
+
 class InteractiveTooltip {
     private readonly eGui = document.createElement('div');
 
-    public init({ text }: { text: string }): void {
-        this.eGui.textContent = text;
+    public init({ value }: { value: string }): void {
+        this.eGui.textContent = value;
         const button = document.createElement('button');
         button.setAttribute('aria-label', 'Tooltip action');
         this.eGui.appendChild(button);
@@ -34,10 +44,61 @@ describe.each([false, true])('Built-in floating filter tooltips (enableFilterHan
     const grids = new TestGridsManager({ modules: [TooltipModule] });
     const tooltipTexts = () => getVisibleTooltips().map((tooltip) => tooltip.textContent);
 
-    afterEach(() => {
-        grids.reset();
-        vi.restoreAllMocks();
+    let warnSpy: MockInstance | undefined;
+
+    beforeEach(() => {
+        const matches = HTMLElement.prototype.matches;
+        vi.spyOn(HTMLElement.prototype, 'matches').mockImplementation(function (this: HTMLElement, selector) {
+            return selector === ':focus-visible' ? document.activeElement === this : matches.call(this, selector);
+        });
+        warnSpy = undefined;
+        if (!enableFilterHandlers) {
+            enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: LEGACY_FILTER_WARNING_IDS });
+            // Every test here builds a grid with the deprecated `enableFilterHandlers: false`, so each warns #348.
+            warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        }
     });
+
+    afterEach(() => {
+        try {
+            if (warnSpy) {
+                expectWarned(warnSpy, 348, '`enableFilterHandlers: false` is deprecated');
+            }
+        } finally {
+            grids.reset();
+            vi.restoreAllMocks();
+        }
+    });
+
+    test.each(['standard', 'whenTruncated', 'whenDifferent'] as const)(
+        'floating values have no preview in %s mode even when control hints are enabled',
+        async (tooltipShowMode) => {
+            const api = await grids.createGridAndWait(
+                'mode',
+                {
+                    columnDefs: [{ field: 'value', filter: 'agTextColumnFilter', floatingFilter: true }],
+                    rowData: [{ value: 'Long filter value' }],
+                    enableFilterHandlers,
+                    enableControlTooltips: true,
+                    enableBrowserTooltips: true,
+                    tooltipShowMode,
+                },
+                { modules: [TextFilterModule] }
+            );
+            await api.setColumnFilterModel('value', {
+                filterType: 'text',
+                type: 'contains',
+                filter: 'Long filter value',
+            });
+            api.onFilterChanged();
+            const input = getGridElement(api)!.querySelector<HTMLInputElement>('.ag-floating-filter input')!;
+            vi.spyOn(input, 'scrollWidth', 'get').mockReturnValue(2000);
+            vi.spyOn(input, 'clientWidth', 'get').mockReturnValue(100);
+            const source = input.closest<HTMLElement>('.ag-input-field')!;
+            await userEvent.setup().hover(source);
+            expect(source).not.toHaveAttribute('title');
+        }
+    );
 
     test.each<[boolean, string | undefined]>([
         [false, undefined],
@@ -72,6 +133,8 @@ describe.each([false, true])('Built-in floating filter tooltips (enableFilterHan
         const api = await grids.createGridAndWait(
             'custom-group',
             {
+                tooltipShowMode: 'auto',
+                tooltipTrigger: 'hoverOrFocus',
                 columnDefs: [
                     {
                         field: 'country',
@@ -120,6 +183,9 @@ describe.each([false, true])('Built-in floating filter tooltips (enableFilterHan
         const api = await grids.createGridAndWait(
             'native-preview',
             {
+                tooltipShowMode: 'auto',
+                tooltipTrigger: 'hoverOrFocus',
+                tooltipShowDelay: 0,
                 columnDefs: [
                     {
                         field: 'value',
@@ -141,6 +207,8 @@ describe.each([false, true])('Built-in floating filter tooltips (enableFilterHan
         const source = input.closest<HTMLElement>('.ag-input-field')!;
         vi.spyOn(input, 'scrollWidth', 'get').mockReturnValue(2000);
         vi.spyOn(input, 'clientWidth', 'get').mockReturnValue(100);
+
+        await userEvent.setup().hover(source);
 
         // The count changes first; the final update changes only a value beyond the abbreviated summary.
         for (const selected of [values.slice(0, 11), values.slice(0, 12), [...values.slice(0, 11), values[12]]]) {
@@ -175,13 +243,16 @@ describe.each([false, true])('Built-in floating filter tooltips (enableFilterHan
         const api = await grids.createGridAndWait(
             'read-only',
             {
+                tooltipShowMode: 'auto',
+                tooltipTrigger: 'hoverOrFocus',
+                tooltipShowDelay: 0,
                 columnDefs: [
                     { field: 'value', filter, floatingFilter: true, filterParams: { readOnly: true } },
                     { colId: 'other', filter: 'agTextColumnFilter', floatingFilter: true },
                 ],
                 rowData: [{ value: 'A long text value' }],
                 enableFilterHandlers,
-                builtInTooltipComponent: InteractiveTooltip,
+                components: { agTooltipComponent: InteractiveTooltip },
                 tooltipInteraction: true,
             },
             { modules: [TextFilterModule, NumberFilterModule, DateFilterModule, RenderApiModule] }
@@ -189,7 +260,7 @@ describe.each([false, true])('Built-in floating filter tooltips (enableFilterHan
         await api.setColumnFilterModel('value', model);
         api.onFilterChanged();
         const header = getGridElement(api)!.querySelector<HTMLElement>('.ag-floating-filter')!;
-        const input = header.querySelector<HTMLInputElement>('input:disabled')!;
+        const input = header.querySelector<HTMLInputElement>('input[readonly]')!;
         await waitFor(() => expect(input.value).not.toBe(''));
         vi.spyOn(input, 'scrollWidth', 'get').mockReturnValue(2000);
         vi.spyOn(input, 'clientWidth', 'get').mockReturnValue(100);
@@ -207,7 +278,7 @@ describe.each([false, true])('Built-in floating filter tooltips (enableFilterHan
         api.refreshHeader();
         const refreshedHeader = getGridElement(api)!.querySelector<HTMLElement>('.ag-floating-filter')!;
         expect(refreshedHeader).not.toBe(header);
-        const refreshedInput = refreshedHeader.querySelector<HTMLInputElement>('input:disabled')!;
+        const refreshedInput = refreshedHeader.querySelector<HTMLInputElement>('input[readonly]')!;
         vi.spyOn(refreshedInput, 'scrollWidth', 'get').mockReturnValue(2000);
         vi.spyOn(refreshedInput, 'clientWidth', 'get').mockReturnValue(100);
         refreshedHeader.focus();
@@ -221,6 +292,8 @@ describe.each([false, true])('Built-in floating filter tooltips (enableFilterHan
         const api = await grids.createGridAndWait(
             'set',
             {
+                tooltipShowMode: 'auto',
+                tooltipTrigger: 'hoverOrFocus',
                 columnDefs: [
                     {
                         field: 'value',
@@ -233,6 +306,7 @@ describe.each([false, true])('Built-in floating filter tooltips (enableFilterHan
                 ],
                 rowData: values.map((value) => ({ value })),
                 enableFilterHandlers,
+                enableControlTooltips: true,
                 tooltipShowDelay: 0,
                 tooltipSwitchShowDelay: 0,
             },
@@ -275,10 +349,14 @@ describe.each([false, true])('Built-in floating filter tooltips (enableFilterHan
         await waitFor(() => expect(header).toHaveAccessibleDescription(updatedTooltip));
         expect(input).not.toHaveAttribute('aria-describedby');
         await user.keyboard('{Enter}');
-        expect(header.querySelector('button')).toHaveFocus();
-        await waitFor(() => expect(tooltipTexts()).toEqual(['Filter']));
+        expect(input).toHaveFocus();
+        await user.tab();
+        await user.tab();
+        const filterButton = header.querySelector('.ag-floating-filter-button-button');
+        expect(filterButton).toHaveFocus();
+        await waitFor(() => expect(tooltipTexts()).toEqual(['Open filter']));
         await user.keyboard('{Escape}');
-        expect(header.querySelector('button')).toHaveFocus();
+        expect(filterButton).toHaveFocus();
         expect(tooltipTexts()).toEqual([]);
         await user.keyboard('{Escape}');
         expect(header).toHaveFocus();
@@ -298,6 +376,8 @@ describe.each([false, true])('Built-in floating filter tooltips (enableFilterHan
             const api = await grids.createGridAndWait(
                 'group',
                 {
+                    tooltipShowMode: 'auto',
+                    tooltipTrigger: 'hoverOrFocus',
                     columnDefs: [{ field: 'country', rowGroup: true, hide: true, filter }],
                     autoGroupColumnDef: { filter: 'agGroupColumnFilter', floatingFilter: true },
                     rowData: values.map((country) => ({ country })),
@@ -322,7 +402,7 @@ describe.each([false, true])('Built-in floating filter tooltips (enableFilterHan
             const summary = isSetFilter ? `(11) ${values.slice(0, 10).join(',')},...` : values[0];
             const tooltip = isSetFilter ? `(11) ${values.slice(0, 11).join(',')}` : values[0];
             await waitFor(() => expect(input.value).toBe(summary));
-            expect(input.disabled).toBe(true);
+            expect(input.readOnly).toBe(true);
             vi.spyOn(input, 'scrollWidth', 'get').mockReturnValue(2000);
             vi.spyOn(input, 'clientWidth', 'get').mockReturnValue(100);
 
@@ -344,6 +424,8 @@ describe.each([false, true])('Built-in floating filter tooltips (enableFilterHan
         const api = await grids.createGridAndWait(
             'number',
             {
+                tooltipShowMode: 'auto',
+                tooltipTrigger: 'hoverOrFocus',
                 columnDefs: [{ field: 'value', filter: 'agNumberColumnFilter', floatingFilter: true }],
                 rowData: [{ value: 123456789 }],
                 enableFilterHandlers,
@@ -407,6 +489,8 @@ describe('Floating filter tooltip formatting', () => {
             const api = await grids.createGridAndWait(
                 'truncation',
                 {
+                    tooltipShowMode: 'auto',
+                    tooltipTrigger: 'hoverOrFocus',
                     columnDefs: [
                         {
                             field: 'value',
@@ -457,16 +541,19 @@ describe('Floating filter tooltip formatting', () => {
         }
     );
 
-    test.each<{ name: string; modules: Module[]; suppressBuiltInTooltips: boolean }>([
-        { name: 'without TooltipModule', modules: [], suppressBuiltInTooltips: false },
-        { name: 'with tooltips suppressed', modules: [TooltipModule], suppressBuiltInTooltips: true },
-        { name: 'before showing a tooltip', modules: [TooltipModule], suppressBuiltInTooltips: false },
-    ])('does not format selections beyond the input summary $name', async ({ modules, suppressBuiltInTooltips }) => {
+    test.each<{ name: string; modules: Module[]; enableControlTooltips: boolean }>([
+        { name: 'without TooltipModule', modules: [], enableControlTooltips: true },
+        { name: 'with control hints disabled', modules: [TooltipModule], enableControlTooltips: false },
+        { name: 'before showing a tooltip', modules: [TooltipModule], enableControlTooltips: true },
+    ])('does not format selections beyond the input summary $name', async ({ modules, enableControlTooltips }) => {
         const values = Array.from({ length: 12 }, (_, i) => `Value ${i + 1}`);
         const valueFormatter = vi.fn(({ value }: ValueFormatterParams) => `Formatted ${value}`);
         const api = await grids.createGridAndWait(
             'lazy',
             {
+                tooltipShowMode: 'auto',
+                tooltipTrigger: 'hoverOrFocus',
+                tooltipShowDelay: 0,
                 columnDefs: [
                     {
                         field: 'value',
@@ -477,7 +564,7 @@ describe('Floating filter tooltip formatting', () => {
                 ],
                 rowData: values.map((value) => ({ value })),
                 enableFilterHandlers: true,
-                suppressBuiltInTooltips,
+                enableControlTooltips,
             },
             { modules: [SetFilterModule, ...modules] }
         );

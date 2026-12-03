@@ -39,21 +39,19 @@ export class InfiniteCache extends BeanStub {
         this.rowCount = params.initialRowCount;
     }
 
-    // the rowRenderer will not pass dontCreatePage, meaning when rendering the grid,
-    // it will want new pages in the cache as it asks for rows. only when we are inserting /
-    // removing rows via the api is dontCreatePage set, where we move rows between the pages.
-    public getRow(rowIndex: number, dontCreatePage = false): RowNode | undefined {
+    /** `peek` reads without creating the block or marking it recently used, so the read leaves the cache as it was. */
+    public getRow(rowIndex: number, peek = false): RowNode | undefined {
         const blockId = Math.floor(rowIndex / this.params.blockSize!);
         let block = this.blocks[blockId];
 
         if (!block) {
-            if (dontCreatePage) {
+            if (peek) {
                 return undefined;
             }
             block = this.createBlock(blockId);
         }
 
-        return block.getRow(rowIndex);
+        return block.getRow(rowIndex, peek);
     }
 
     private createBlock(blockNumber: number): InfiniteBlock {

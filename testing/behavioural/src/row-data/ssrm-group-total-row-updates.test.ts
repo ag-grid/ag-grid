@@ -67,7 +67,7 @@ describe('SSRM group total rows after transactions', () => {
         ]);
 
         await new GridRows(api, 'after flush').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├─┬ GROUP-leafGroup id:group-UK ag-Grid-AutoColumn:"UK" country:"UK"
             │ ├── LEAF id:uk-alice country:"UK" athlete:"Alice" sales:8
             │ ├── LEAF id:uk-bob country:"UK" athlete:"Bob" sales:2

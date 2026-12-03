@@ -1,3 +1,4 @@
+import type { BaseCoreProperties } from '../interfaces/baseCoreProperties';
 import { _hasOwn } from '../utils/generic';
 import type { Alignment } from './popupPositionUtils';
 import { findBestPlacement, getEffectivePlacements } from './popupPositionUtils';
@@ -34,17 +35,31 @@ export function findTooltipPosition(
     reference: { top: number; left: number; right: number; bottom: number },
     size: { width: number; height: number } | ((position: TooltipPosition) => { width: number; height: number }),
     bounds: { width: number; height: number },
-    options: { position: TooltipPosition; gap: number; enableRtl: boolean; arrowPadding: number }
+    options: {
+        position: TooltipPosition;
+        offset: BaseCoreProperties['tooltipOffset'];
+        enableRtl: boolean;
+        arrowPadding: number;
+    }
 ): { x: number; y: number; position: TooltipPosition; arrowOffset: number } {
-    const { position, gap, enableRtl, arrowPadding } = options;
+    const { position, offset, enableRtl, arrowPadding } = options;
     const [side, align] = position.split('-') as [TooltipSide, 'start' | 'end' | undefined];
     const vertical = side === 'top' || side === 'bottom';
+    const verticalOffset = normaliseOffset(typeof offset === 'object' && offset ? offset.vertical : offset);
+    const horizontalOffset = normaliseOffset(typeof offset === 'object' && offset ? offset.horizontal : offset);
+    const gap = vertical ? verticalOffset : horizontalOffset;
+    const crossOffset = vertical ? horizontalOffset : verticalOffset;
+    const fromEnd = (align === 'end') !== (vertical && enableRtl);
+    const inset = align ? crossOffset * (fromEnd ? -1 : 1) : 0;
+    const alignedReference = vertical
+        ? { ...reference, left: reference.left + inset, right: reference.right + inset }
+        : { ...reference, top: reference.top + inset, bottom: reference.bottom + inset };
     const opposite = (align ? `${OPPOSITE[side]}-${align}` : OPPOSITE[side]) as TooltipPosition;
     const placements = getEffectivePlacements([ALIGNMENTS[position], ALIGNMENTS[opposite]], enableRtl && vertical);
     const preferredSize = typeof size === 'function' ? size(position) : size;
     let oppositeSize = preferredSize;
     const result = findBestPlacement(
-        reference,
+        alignedReference,
         (alignment) => {
             if (alignment === placements[0]) {
                 return preferredSize;
@@ -62,9 +77,8 @@ export function findTooltipPosition(
     const end = vertical ? reference.right : reference.bottom;
     let point = (start + end) / 2;
     if (align) {
-        const inset = Math.min(12, (end - start) / 2);
-        const fromEnd = (align === 'end') !== (vertical && enableRtl);
-        point = fromEnd ? end - inset : start + inset;
+        const arrowInset = Math.min(15 + crossOffset, (end - start) / 2);
+        point = fromEnd ? end - arrowInset : start + arrowInset;
     }
     const length = vertical ? resolvedSize.width : resolvedSize.height;
     const padding = Math.min(arrowPadding, length / 2);
@@ -74,4 +88,8 @@ export function findTooltipPosition(
         position: preferred ? position : opposite,
         arrowOffset: Math.max(padding, Math.min(point - (vertical ? result.x : result.y), length - padding)),
     };
+}
+
+function normaliseOffset(value: unknown): number {
+    return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : 6;
 }

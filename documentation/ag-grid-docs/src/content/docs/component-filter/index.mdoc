@@ -1,5 +1,7 @@
 ---
 title: "Filter Component"
+movedAnchors:
+    using-custom-filters-with-grid-provided-filter-logic: component-filter/#custom-filters-with-grid-provided-filter-logic
 ---
 
 {% if isFramework("javascript", "angular", "vue") %}
@@ -21,7 +23,7 @@ The example below shows a custom filter on the `Athlete` column with "fuzzy" mat
 To configure custom filters, first enable the grid option `enableFilterHandlers`.
 
 {% note %}
-If you do not enable the grid option `enableFilterHandlers`, it is still possible to use custom filters, however this will involve embedding your filter logic into the custom component, and is not recommended. See [Legacy Filter Component](./component-filter-legacy/).
+If you do not enable the grid option `enableFilterHandlers`, custom filters run in legacy filter mode, which embeds your filter logic into the custom component. Legacy filter mode is deprecated in AG Grid 37. See [Migrating to Filter Handlers](./enable-filter-handlers-migration/) and [Legacy Filter Component](./component-filter-legacy/).
 {% /note %}
 
 Implementing a custom filter requires two parts:
@@ -47,25 +49,21 @@ A filter model of `null` means that no filter is applied (the filter displays as
 ## Custom Filter Parameters
 
 {% if isFramework("javascript") %}
-The `init(params)` method takes a params object with the items listed below. If custom params are provided via the `colDef.filterParams` property, these
+The `init(params)` method takes a params object following the `FilterDisplayParams` interface, listed below under [API Reference](#api-reference). If custom params are provided via the `colDef.filterParams` property, these
 will be additionally added to the params object, overriding items of the same name if a name clash exists.
 {% /if %}
 
 {% if isFramework("angular") %}
-The `agInit(params)` method takes a params object with the items listed below. If custom params are provided via the `colDef.filterParams` property, these
+The `agInit(params)` method takes a params object following the `FilterDisplayParams` interface, listed below under [API Reference](#api-reference). If custom params are provided via the `colDef.filterParams` property, these
 will be additionally added to the params object, overriding items of the same name if a name clash exists.
 {% /if %}
 
 {% if isFramework("vue") %}
 When a Vue component is instantiated the grid will make the grid APIs, a number of utility methods as well as the cell and
-row values available to you via `this.params` - the interface for this is documented below.
+row values available to you via `this.params`. This follows the `FilterDisplayParams` interface, listed below under [API Reference](#api-reference).
 
 If custom params are provided via the `colDef.filterParams` property, these
 will be additionally added to the params object, overriding items of the same name if a name clash exists.
-{% /if %}
-
-{% if isFramework("javascript", "angular", "vue") %}
-{% interfaceDocumentation interfaceName="FilterDisplayParams" /%}
 {% /if %}
 
 {% if isFramework("react") %}
@@ -159,10 +157,6 @@ It is also possible to define filter handlers in the `filterHandlers` grid optio
 
 Filter logic given with `component` requires `enableFilterHandlers`. Without it, the grid warns and uses the default filter, as `filter: true` does.
 
-### Custom Logic with Provided Filters
-
-`component` can also name a filter the grid provides, so that its UI is kept while `doesFilterPass` or the handler decides which rows pass. The [Set](./filter-set/), [Multi](./filter-multi/) and [Group](./grouping-single-group-column/#inherit-row-grouped-columns-filters) Filters keep their own handler for their UI, and `api.getColumnFilterHandler` returns the handler supplied, or for `doesFilterPass` the one the grid builds around it. Logic given to a Multi Filter leaves its children narrowing each other's values with their own filters, while logic given to a child narrows its siblings.
-
 ## Using Buttons
 
 It is possible to use the [Filter Buttons](./filter-applying/) for grid-provided filters with custom filter components.
@@ -202,7 +196,7 @@ There are two ways you can get fix this problem:
   This is the best solution, but you can only do this if you are writing the component yourself.
 - Add the `ag-custom-component-popup` CSS class to your floating element. An example of this usage can be found here: [Custom Date Component](./filter-date/#custom-selection-component)
 
-## Using Custom Filters with Grid-Provided Filter Logic
+## Custom Filters with Grid-Provided Filter Logic
 
 It is possible to use the grid-provided filter logic with custom filter components.
 
@@ -228,12 +222,66 @@ The grid-provided handlers are:
 - `'agDateColumnFilterHandler'` - [Date Filter](./filter-date/) handler.
 
 {% note %}
-[Set Filter](./filter-set/) and [Multi Filter](./filter-multi/) are not supported when using custom filters with grid-provided filter logic.
+[Set Filter](./filter-set/) and [Multi Filter](./filter-multi/) are not supported with grid-provided filter logic. To keep their UI with your own logic, see [Custom Logic with Provided Filters](#custom-logic-with-provided-filters).
 {% /note %}
 
 The example below demonstrates using the Number Filter handler with a custom filter component:
 
 {% gridExampleRunner title="Use Grid Handlers" name="use-grid-handlers" /%}
+
+## Custom Logic with Provided Filters
+
+This is the reverse of the previous section: keep a provided filter's UI and supply your own logic to decide which rows pass. For example, keep the [Set Filter](./filter-set/) list of values, but decide which rows match the selected values.
+
+Set `component` to the provided filter's name, such as `'agSetColumnFilter'`, `'agMultiColumnFilter'` or `'agTextColumnFilter'`, and supply a `doesFilterPass` callback or a [Filter Handler](#filter-handler). This requires the `enableFilterHandlers` grid option. If the grid does not set it yet, see [Migrating to Filter Handlers](#migrating-to-filter-handlers) for what else it changes.
+
+```{% frameworkTransform=true %}
+const gridOptions = {
+    enableFilterHandlers: true,
+    columnDefs: [
+        {
+            field: 'age',
+            filter: {
+                component: 'agSetColumnFilter',
+                doesFilterPass: (params) => {
+                    // params.model is the Set Filter Model, e.g. { filterType: 'set', values: ['Under 20'] }
+                    const age = params.handlerParams.getValue(params.node);
+                    return age != null && params.model.values.includes(getAgeBand(age));
+                },
+            },
+            filterParams: {
+                values: ['Under 20', '20 to 29', '30 and over'],
+                suppressSorting: true,
+            },
+        }
+    ],
+}
+```
+
+The logic receives the same parameters as the [doesFilterPass Callback](#doesfilterpass-callback), with `params.model` set to the model the provided filter's UI produces. It is only called while the filter has a model, apart from the [Group Filter](#group-filter). The models are:
+
+- [Set Filter Model](./filter-set-api/#set-filter-model): the values are Set Filter keys (strings, or `null` for blank cells), so convert the cell value before comparing it.
+- [Multi Filter Model](./filter-multi/#multi-filter-model).
+- [Text Filter Model](./filter-text/#text-filter-model), [Number Filter Model](./filter-number/#number-filter-model), [BigInt Filter Model](./filter-bigint/#bigint-filter-model) and [Date Filter Model](./filter-date/#filter-model).
+
+For the Set Filter and Multi Filter, the UI works as normal, including the list of values, the Mini Filter, Select All and the floating filter. Only the row matching is replaced, so the provided filter's own matching options, such as case sensitivity, no longer apply.
+
+`api.getColumnFilterHandler(colId)` returns your handler, or for `doesFilterPass`, a handler the grid builds around your callback.
+
+The example below uses the Set Filter on the **Age** column to list age bands instead of ages. `filterParams.values` supplies the bands and `filterParams.suppressSorting` keeps them in that order. `doesFilterPass` works out each row's band and checks that it is selected.
+
+{% gridExampleRunner title="Custom Logic with the Set Filter" name="provided-filter-custom-logic" /%}
+
+### Multi Filter
+
+Custom logic can be given to the [Multi Filter](./filter-multi/) itself, or to one of its child filters:
+
+- **On the Multi Filter** (`filter: { component: 'agMultiColumnFilter', doesFilterPass }`): your logic alone decides which rows pass, and receives the [Multi Filter Model](./filter-multi/#multi-filter-model), which holds every child's model. The child filters still narrow each other's values using their own logic.
+- **On a child filter** (`filterParams: { filters: [{ filter: { component: 'agSetColumnFilter', doesFilterPass } }] }`): your logic decides which rows pass that child, and receives that child's model. A row passes the Multi Filter when it passes every active child. Your logic also narrows the values shown in the other child filters.
+
+### Group Filter
+
+Custom logic can also be given to the [Group Filter](./grouping-single-group-column/#inherit-row-grouped-columns-filters) with `autoGroupColumnDef.filter = { component: 'agGroupColumnFilter', doesFilterPass }`. Its UI still shows the grouped columns' filters. The Group Filter has no model, so your logic receives `null`. It is called while a grouped column's filter is active, and rows must pass both your logic and the grouped columns' filters.
 
 ## Accessing the Component Instance
 
@@ -341,6 +389,44 @@ export default {
 The example below illustrates how a custom filter component can be accessed and methods on it invoked. If you click on the `Invoke Filter Instance Method` button, it will invoke the instance `componentMethod`, which logs to the developer console.
 
 {% gridExampleRunner title="Filter Component Instance" name="filter-component"  exampleHeight=445 /%}
+
+## Migrating to Filter Handlers
+
+Filter Handlers simplify custom filter components by splitting the filter logic out from the UI component. They also enable:
+
+- The [New Filters Tool Panel](./tool-panel-filters-new/).
+- [Filter Buttons](./filter-applying/) on [Custom Filter Components](#using-buttons) and on the parent [Multi Filter](./filter-multi/#applying-multi-filters).
+- [Custom filter components using grid-provided filter logic](#custom-filters-with-grid-provided-filter-logic).
+- [Grid-provided filters using custom filter logic](#custom-logic-with-provided-filters), including the Set Filter and Multi Filter.
+- A [read-only floating filter](./component-floating-filter/#example-custom-filter-and-read-only-floating-filter) from `getModelAsString()` on the filter handler.
+- Filters in the [initial state](./grid-state/#restore-via-initial-state) that apply without creating the filter components, which are only created when a filter is opened.
+
+{% if isFramework("react") %}
+In legacy filter mode, a filter in the initial state applies only once its React filter component has rendered, so the grid first renders the rows unfiltered.
+{% /if %}
+
+Filter handlers were introduced in AG Grid 34 and have been the recommended approach since. Legacy filter mode, which applies when `enableFilterHandlers` is not set or is `false`, is deprecated in AG Grid 37. In AG Grid 38 `enableFilterHandlers` defaults to `true`, which changes the behaviour of legacy custom filters, custom floating filters, `filterModified` listeners, and Multi Filters that use buttons or the legacy Multi Filter methods. From AG Grid 37 the grid logs a warning for each of these cases when `enableFilterHandlers` is not set.
+
+The main change to a custom filter component is moving its `doesFilterPass` logic into the column definition:
+
+```{% frameworkTransform=true %}
+const gridOptions = {
+    enableFilterHandlers: true,
+    columnDefs: [
+        {
+            filter: {
+                component: CustomFilter,
+                doesFilterPass: (params) => {
+                    // filter logic
+                }
+            },
+            // other props
+        }
+    ]
+}
+```
+
+For every change, including floating filters, the `filterModified` event, the Multi Filter, and keeping legacy filter mode while you migrate, see [Migrating to Filter Handlers](./enable-filter-handlers-migration/).
 
 ## API Reference
 

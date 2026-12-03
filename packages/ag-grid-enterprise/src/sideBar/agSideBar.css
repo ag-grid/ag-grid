@@ -31,18 +31,28 @@
 
 :where(.ag-tool-panel-external) .ag-tool-panel-wrapper {
     flex-grow: 1;
+    max-width: var(--ag-horizontal-size, none);
+    position: relative;
 }
 
-.ag-select-agg-func-item {
-    position: relative;
-    align-items: center;
-    display: flex;
-    flex-flow: row nowrap;
-    height: 100%;
-    flex: 1 1 auto;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+:where(.ag-tool-panel-external) .ag-tool-panel-horizontal-resize-left {
+    /* rtl:ignore */
+    left: 0;
+}
+
+:where(.ag-tool-panel-external) .ag-tool-panel-horizontal-resize-right {
+    /* rtl:ignore */
+    right: 0;
+}
+
+:where(.ag-tool-panel-external) .ag-tool-panel-horizontal-resize-left::after {
+    /* rtl:ignore */
+    left: 0;
+}
+
+:where(.ag-tool-panel-external) .ag-tool-panel-horizontal-resize-right::after {
+    /* rtl:ignore */
+    right: 0;
 }
 
 .ag-tool-panel-horizontal-resize {
@@ -52,12 +62,28 @@
     top: 0;
     width: 5px;
     z-index: 1;
+    outline: var(--ag-internal-accessible-no-outline, revert);
+}
+
+.ag-tool-panel-horizontal-resize:where(:hover, :focus-visible)::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 7px;
+    pointer-events: none;
+    background-color: var(--ag-foreground-color);
+
+    @media (forced-colors: active) {
+        background-color: Highlight;
+        forced-color-adjust: none;
+    }
 }
 
 .ag-side-bar {
     position: relative;
     display: flex;
-    flex-direction: row-reverse;
+    flex-direction: row;
     background-color: var(--ag-side-bar-background-color);
 }
 
@@ -65,13 +91,24 @@
     right: -3px;
 }
 
+:where(.ag-side-bar-left) .ag-tool-panel-horizontal-resize::after {
+    right: 3px;
+}
+
 :where(.ag-side-bar-right) .ag-tool-panel-horizontal-resize {
     left: -3px;
 }
 
+:where(.ag-side-bar-right) .ag-tool-panel-horizontal-resize::after {
+    left: 3px;
+}
+
 .ag-side-bar-left {
     order: -1;
-    flex-direction: row;
+}
+
+:where(.ag-rtl) .ag-side-bar {
+    flex-direction: row-reverse;
 }
 
 .ag-side-buttons {
@@ -145,6 +182,20 @@
 
 .ag-side-button-button:focus-visible {
     box-shadow: inset var(--ag-focus-shadow);
+}
+
+/* the selected underline is painted over the button, so the ring is drawn inset past it */
+:where(.ag-side-button.ag-selected) .ag-side-button-button:focus-visible {
+    box-shadow: none;
+}
+
+:where(.ag-side-button.ag-selected) .ag-side-button-button:where(:focus-visible)::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline: var(--ag-side-button-selected-focus-underline-inset) 0;
+    box-shadow: inset var(--ag-focus-shadow);
+    pointer-events: none;
 }
 
 .ag-side-button-label {

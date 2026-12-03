@@ -16,11 +16,31 @@
         margin: 0 var(--ag-grid-size);
     }
 
+    :where(.ag-column-drop-cell) .ag-column-indicator-label {
+        margin: 0 var(--ag-grid-size);
+    }
+
+    :where(.ag-column-drop-cell) .ag-column-indicator-name {
+        margin: 0;
+    }
+
     .ag-column-drop-cell-button {
         min-width: calc(var(--ag-grid-size) * 4);
 
         margin: 0 calc(var(--ag-grid-size) * 0.5);
         color: var(--ag-secondary-foreground-color);
+    }
+
+    .ag-column-drop-cell-menu-button {
+        display: flex;
+        align-items: center;
+        color: var(--ag-secondary-foreground-color);
+        @include ag.unthemed-rtl(
+            (
+                margin-left: var(--ag-grid-size),
+                margin-right: calc(var(--ag-grid-size) * 0.5),
+            )
+        );
     }
 
     .ag-column-drop-cell-drag-handle {
@@ -108,32 +128,19 @@
         margin-top: var(--ag-grid-size);
     }
 
-    .ag-select-agg-func-popup {
-        @include ag.card();
-
-        background: var(--ag-background-color);
-        height: calc(var(--ag-grid-size) * 5 * 3.5);
-        padding: 0;
-    }
-
-    .ag-select-agg-func-virtual-list-item {
-        cursor: default;
-        @include ag.unthemed-rtl(
-            (
-                padding-left: calc(var(--ag-grid-size) * 2),
-            )
-        );
-
-        &:hover {
-            background-color: var(--ag-selected-row-background-color);
-        }
-    }
-
-    @include ag.keyboard-focus((ag-select-agg-func-virtual-list-item), 1px);
-
     // column sort direction indicator
     .ag-sort-indicator-container {
         display: flex;
+        align-items: baseline;
+    }
+
+    // a cap-height box sitting on the text baseline, so the sort icon centres on the digits of the sort index.
+    // Layout containment stops the icon's own baseline being used for the alignment
+    .ag-sort-indicator-icon:not(.ag-sort-order) {
+        display: flex;
+        align-items: center;
+        height: 1cap;
+        contain: layout;
     }
 
     .ag-sort-indicator-icon {
@@ -142,5 +149,41 @@
                 padding-left: var(--ag-grid-size),
             )
         );
+    }
+
+    .ag-sort-order {
+        @include ag.unthemed-rtl(
+            (
+                padding-left: 0,
+            )
+        );
+    }
+
+    .ag-header-cell .ag-sort-order {
+        color: var(--ag-header-sort-index-text-color);
+    }
+
+    // keep the sort index on the far side of the icon from the header text
+    .ag-right-aligned-header {
+        .ag-sort-indicator-container {
+            flex-direction: row-reverse;
+        }
+
+        .ag-sort-indicator-icon {
+            @include ag.unthemed-rtl(
+                (
+                    padding-left: 0,
+                    padding-right: var(--ag-grid-size),
+                )
+            );
+        }
+
+        .ag-sort-order {
+            @include ag.unthemed-rtl(
+                (
+                    padding-right: 0,
+                )
+            );
+        }
     }
 }

@@ -9,9 +9,20 @@ import {
     installFilterLayoutMock,
     uninstallFilterLayoutMock,
 } from 'ag-test-utils';
+import { onTestFinished } from 'vitest';
 
 import type { FilterInputCallbackParams, GridApi } from 'ag-grid-community';
 import { ClientSideRowModelModule, NumberFilterModule, enableDevValidations, setupAgTestIds } from 'ag-grid-community';
+
+/** Silences `console.warn` for the running test, restored after it; reads each warning printed, as one line. */
+function captureWarnings(): () => string[] {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    onTestFinished(() => warnSpy.mockRestore());
+    return () => warnSpy.mock.calls.map((args) => args.join(' '));
+}
+
+/** Deprecation #348: legacy filter mode, chosen with `enableFilterHandlers: false`. */
+const LEGACY_FILTER_MODE_DEPRECATED = expect.stringMatching(/warning #348 `enableFilterHandlers: false` is deprecated/);
 
 /**
  * Black-box coverage for `agNumberColumnFilter` conditions: operators, inRange boundary semantics,
@@ -41,6 +52,8 @@ describe('Number Filter — conditions coverage', () => {
     test.each([false, true])(
         'with enableFilterHandlers %s, an open filter given a model naming an option it lacks shows no model, as it applies none',
         async (enableFilterHandlers) => {
+            enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [348] });
+            const warnings = captureWarnings();
             const api: GridApi = await gridsManager.createGridAndWait('grid1', {
                 enableFilterHandlers,
                 columnDefs: [{ field: 'val', filter: 'agNumberColumnFilter', filterParams: { debounceMs: 0 } }],
@@ -57,6 +70,7 @@ describe('Number Filter — conditions coverage', () => {
                 displayed: api.getDisplayedRowCount(),
                 input: filter.input('number').value,
             }).toEqual({ model: null, displayed: 6, input: '' });
+            expect(warnings()).toEqual(enableFilterHandlers ? [] : [LEGACY_FILTER_MODE_DEPRECATED]);
         }
     );
 
@@ -895,6 +909,8 @@ describe('Number Filter — conditions coverage', () => {
     ])(
         'a floating filter rebuilt for a new allowedCharPattern carries what was being typed (handlers: %s)',
         async (enableFilterHandlers, expected) => {
+            enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [348] });
+            const warnings = captureWarnings();
             const columnDefs = (allowedCharPattern?: string) => [
                 {
                     field: 'val',
@@ -916,6 +932,7 @@ describe('Number Filter — conditions coverage', () => {
             await asyncSetTimeout(0);
 
             expect(FloatingFilterHarness.get(api, 'val').input().value).toBe(expected);
+            expect(warnings()).toEqual(enableFilterHandlers ? [] : [LEGACY_FILTER_MODE_DEPRECATED]);
         }
     );
 
