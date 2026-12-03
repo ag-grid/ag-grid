@@ -138,6 +138,9 @@ jobs:
               # path, so route changes to the generator and its unit test there too.
               - 'documentation/ag-grid-docs/src/utils/prPreviewManifest*'
               - 'documentation/ag-grid-docs/scripts/pr-preview-manifest.ts'
+              # The Icon Names list is checked against the grid's icon map by a docs unit test
+              # (customIconsDocs.test.ts), which runs only on the code path.
+              - 'documentation/ag-grid-docs/src/content/docs/custom-icons/index.mdoc'
               - 'scripts/ci/**'
             ci:
               - '.github/**'
