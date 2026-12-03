@@ -260,6 +260,52 @@ for (const legacy of [false, true]) {
             });
         }
 
+        test('in a read-only list row the indicator icons are as faint as the name', async ({ page }) => {
+            await mountThemedGrid(page, legacy, {
+                enterprise: true,
+                width: 1000,
+                height: 600,
+                options: () => ({
+                    theme: window.legacyTheme ? 'legacy' : undefined,
+                    calculatedColumns: true,
+                    // pivot mode makes the list rows of columns without enable* flags read-only
+                    pivotMode: true,
+                    sideBar: { toolPanels: ['columns'], defaultToolPanel: 'columns' },
+                    columnDefs: [
+                        { field: 'gold', aggFunc: 'sum' },
+                        {
+                            colId: 'medals',
+                            headerName: 'Medals',
+                            calculatedExpression: '[gold] * 2',
+                            aggFunc: 'sum',
+                            showValuesAs: 'percentOfGrandTotal',
+                        },
+                    ],
+                    rowData: [{ gold: 1 }, { gold: 3 }],
+                }),
+            });
+            const row = page.locator('.ag-column-select-column:has(.ag-show-values-as-icon:not(.ag-hidden))');
+            await expect(row).toHaveClass(/ag-column-select-column-readonly/);
+
+            // the opacity each element renders at: its own multiplied by every ancestor's
+            const { name, fx, sva } = await row.evaluate((el) => {
+                const opacity = (start: Element): number => {
+                    let result = 1;
+                    for (let node: Element | null = start; node; node = node.parentElement) {
+                        result *= Number(getComputedStyle(node).opacity);
+                    }
+                    return result;
+                };
+                return {
+                    name: opacity(el.querySelector('.ag-column-indicator-name')!),
+                    fx: opacity(el.querySelector('.ag-calculated-column-icon .ag-icon')!),
+                    sva: opacity(el.querySelector('.ag-show-values-as-icon .ag-icon')!),
+                };
+            });
+            expect(fx).toBeCloseTo(name, 2);
+            expect(sva).toBeCloseTo(name, 2);
+        });
+
         test('a custom column label keeps its full height beside the indicator icons', async ({ page }) => {
             await mountThemedGrid(page, legacy, {
                 enterprise: true,
