@@ -375,10 +375,22 @@
         "initialSortIndex": {},
         "sortingOrder": {},
         "comparator": {},
+        "sortMissingValues": {
+            "more": {
+                "name": "Missing Values",
+                "url": "./row-sorting/#missing-values"
+            }
+        },
         "accentedSort": {
             "more": {
                 "name": "Locale-specific Sort",
                 "url": "./row-sorting/#locale-specific-sort"
+            }
+        },
+        "caseInsensitiveSort": {
+            "more": {
+                "name": "Case-insensitive Sort",
+                "url": "./row-sorting/#case-insensitive-sort"
             }
         },
         "unSortIcon": {}

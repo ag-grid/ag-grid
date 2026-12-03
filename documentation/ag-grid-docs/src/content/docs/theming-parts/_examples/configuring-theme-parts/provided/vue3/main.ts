@@ -11,14 +11,13 @@ import {
     colorSchemeLightWarm,
     colorSchemeVariable,
     enableDevValidations,
-    iconSetAlpine,
     iconSetMaterial,
+    iconSetOpal,
     iconSetQuartzBold,
     iconSetQuartzLight,
     iconSetQuartzRegular,
-    themeAlpine,
-    themeBalham,
     themeMaterial,
+    themeOpal,
     themeQuartz,
 } from 'ag-grid-community';
 import { AllEnterpriseModule } from 'ag-grid-enterprise';
@@ -33,8 +32,7 @@ ModuleRegistry.registerModules([AllEnterpriseModule]);
 
 const baseThemes = [
     { id: 'themeQuartz', theme: themeQuartz },
-    { id: 'themeBalham', theme: themeBalham },
-    { id: 'themeAlpine', theme: themeAlpine },
+    { id: 'themeOpal', theme: themeOpal },
     { id: 'themeMaterial', theme: themeMaterial },
 ];
 
@@ -54,7 +52,7 @@ const iconSets = [
     { id: 'iconSetQuartzLight', part: iconSetQuartzLight },
     { id: 'iconSetQuartzRegular', part: iconSetQuartzRegular },
     { id: 'iconSetQuartzBold', part: iconSetQuartzBold },
-    { id: 'iconSetAlpine', part: iconSetAlpine },
+    { id: 'iconSetOpal', part: iconSetOpal },
     { id: 'iconSetMaterial', part: iconSetMaterial },
 ];
 
@@ -64,11 +62,11 @@ const VueExample = defineComponent({
             <div class="example-controls">
                 <div class="controls-row">
                     Theme:
-                    <select class="gap-right" v-model="baseTheme">
+                    <select v-model="baseTheme">
                         <option v-for="t in baseThemes" :value="t">{{ t.id }}</option>
                     </select>
                     Icons:
-                    <select class="gap-right" v-model="iconSet">
+                    <select v-model="iconSet">
                         <option v-for="iconSet in iconSets" :value="iconSet">{{ iconSet.id }}</option>
                     </select>
                     Color scheme:

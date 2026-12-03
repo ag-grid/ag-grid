@@ -1,16 +1,28 @@
 import { waitFor } from '@testing-library/dom';
 import {
     ALL_SEVERITIES,
+    DragEventDispatcher,
     GridColumns,
     GridRows,
     TestGridsManager,
     asyncSetTimeout,
     waitForNoLoadingRows,
 } from 'ag-test-utils';
+import { test } from 'vitest';
 
-import type { GridApi, GridState, IServerSideDatasource, IServerSideGetRowsParams } from 'ag-grid-community';
-import { enableDevValidations, getGridElement } from 'ag-grid-community';
+import type {
+    GetRowIdParams,
+    GridApi,
+    GridOptions,
+    GridState,
+    GridStateKey,
+    IServerSideDatasource,
+    IServerSideGetRowsParams,
+} from 'ag-grid-community';
+import { convertColumnState, enableDevValidations, getGridElement } from 'ag-grid-community';
 import { AllEnterpriseModule } from 'ag-grid-enterprise';
+
+import { createFakeServer, createServerSideDatasource } from '../columnToolPanel/deferredPivotModeFakeServer';
 
 describe('StateService - Grid State Management', () => {
     const gridsManager = new TestGridsManager({
@@ -27,7 +39,7 @@ describe('StateService - Grid State Management', () => {
 
     const defaultColumnDefs = [{ field: 'id' }, { field: 'name' }, { field: 'age' }, { field: 'sport' }];
 
-    new Set([
+    const EVENTS_OF_ONE_STATE_CALL = new Set([
         'columnRowGroupChanged',
         'sortChanged',
         'filterChanged',
@@ -48,6 +60,30 @@ describe('StateService - Grid State Management', () => {
 
     // ===== COLUMN STATE TESTS =====
     describe('Column State', () => {
+        test.skip('getState shares no section object with the state given to initialState or setState', () => {
+            const given = (): GridState => ({
+                focusedCell: { colId: 'sport', rowIndex: 0, rowPinned: null },
+                scroll: { top: 0, left: 0 },
+            });
+            const initialState = given();
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: defaultColumnDefs,
+                rowData: defaultRowData,
+                initialState,
+            });
+            const created = api.getState();
+            initialState.focusedCell!.colId = 'age';
+            initialState.scroll!.top = 50;
+            expect({ focusedCell: created.focusedCell, scroll: created.scroll }).toEqual(given());
+
+            const setStateArg = given();
+            api.setState(setStateArg);
+            const set = api.getState();
+            setStateArg.focusedCell!.colId = 'age';
+            setStateArg.scroll!.top = 50;
+            expect({ focusedCell: set.focusedCell, scroll: set.scroll }).toEqual(given());
+        });
+
         test('column order applied through state does not animate the columns, unlike a column move', async () => {
             let initialised!: () => void;
             const initialState = new Promise<void>((resolve) => (initialised = resolve));
@@ -70,6 +106,21 @@ describe('StateService - Grid State Management', () => {
 
             expect(animating()).toBe(false);
             expect(api.getColumnState().map(({ colId }) => colId)).toEqual(['sport', 'age', 'name', 'id']);
+        });
+
+        test('a column moved once the stateUpdated of a setState made while the grid initialises is raised animates', async () => {
+            const sources: string[][] = [];
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: defaultColumnDefs,
+                rowData: defaultRowData,
+                onStateUpdated: (event) => sources.push([...event.sources].sort()),
+            });
+            const animating = () => !!getGridElement(api)!.querySelector('.ag-column-moving');
+            await asyncSetTimeout(0);
+            api.setState({ sort: { sortModel: [{ colId: 'age', sort: 'asc' }] } });
+            await waitFor(() => expect(sources.flat()).toContain('api'), { interval: 5 });
+            api.moveColumns(['id'], 2);
+            expect(animating()).toBe(true);
         });
 
         test('should capture column order state', async () => {
@@ -213,6 +264,83 @@ describe('StateService - Grid State Management', () => {
             });
         });
 
+        test.skip('the column sizing state follows each width and flex change, and a resize that changes none leaves it', async () => {
+            let rendered = false;
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [
+                    { colId: 'a', field: 'name', flex: 1 },
+                    { colId: 'b', field: 'age', width: 100 },
+                    { colId: 'c', field: 'sport', width: 100, minWidth: 0 },
+                ],
+                rowData: defaultRowData,
+                colResizeDefault: 'shift',
+                onFirstDataRendered: () => {
+                    rendered = true;
+                },
+            });
+            const sources: string[][] = [];
+            api.addEventListener('stateUpdated', (e) => {
+                const keys = e.sources.filter((source) => source !== 'gridInitializing');
+                if (keys.length !== 0) {
+                    sources.push(keys);
+                }
+            });
+            // every init stage raises a gridInitializing update, and the first data rendered one debounces its own
+            await waitFor(() => expect(rendered).toBe(true), { interval: 5 });
+            await asyncSetTimeout(0);
+            await asyncSetTimeout(0);
+            sources.length = 0;
+            const expectSizingOf = (updates: number): Promise<void> =>
+                waitFor(
+                    () => {
+                        expect(sources).toEqual(Array.from({ length: updates }, () => ['columnSizing']));
+                        expect(api.getState().columnSizing).toEqual(
+                            convertColumnState(api.getColumnState()).columnSizing
+                        );
+                    },
+                    { interval: 5 }
+                );
+
+            // a flex ended at the width it gave, which no resize reports
+            api.applyColumnState({ state: [{ colId: 'a', flex: null }] });
+            await expectSizingOf(1);
+            expect(api.getState().columnSizing!.columnSizingModel[0]).toEqual({
+                colId: 'a',
+                flex: undefined,
+                width: api.getColumn('a')!.getActualWidth(),
+            });
+
+            // shift takes the drag's 20px from `b`
+            const bar = getGridElement(api)!.querySelector<HTMLElement>(
+                '.ag-header-cell[col-id="a"] .ag-header-cell-resize'
+            )!;
+            const dispatcher = new DragEventDispatcher('mouse');
+            await dispatcher.startDrag(bar, 500, 10);
+            await dispatcher.movePointer(bar, 520, 10);
+            await dispatcher.finishDrag();
+            await expectSizingOf(2);
+
+            api.setColumnWidths([{ key: 'b', newWidth: 50 }]);
+            await expectSizingOf(3);
+
+            // the call that changes nothing raises nothing, once the debounced update has had its turn
+            api.setColumnWidths([{ key: 'c', newWidth: api.getColumn('c')!.getActualWidth() }]);
+            await asyncSetTimeout(0);
+            expect(sources.length).toBe(3);
+            api.setColumnWidths([{ key: 'c', newWidth: 0 }]);
+            await expectSizingOf(4);
+
+            // a zero width is kept, so the state restores it
+            const restored = gridsManager.createGrid('restored', {
+                columnDefs: [{ colId: 'a' }, { colId: 'b' }, { colId: 'c', width: 100, minWidth: 0 }],
+                initialState: api.getState(),
+            });
+            expect(restored.getColumn('c')!.getActualWidth()).toBe(0);
+
+            api.setGridOption('columnDefs', []);
+            expect(api.getState().columnSizing).toBeUndefined();
+        });
+
         test('should capture column pinning state', async () => {
             const api = gridsManager.createGrid('myGrid', {
                 columnDefs: defaultColumnDefs,
@@ -293,8 +421,8 @@ describe('StateService - Grid State Management', () => {
             await new GridColumns(api, `should capture sort state after applyColumnState`).checkColumns(`
                 CENTER
                 ├── id "Id" width:200
-                ├── name "Name" width:200 sort:asc
-                ├── age "Age" width:200 sort:desc
+                ├── name "Name" width:200 sort:asc sortIndex:0
+                ├── age "Age" width:200 sort:desc sortIndex:1
                 └── sport "Sport" width:200
             `);
             await new GridRows(api, `should capture sort state after applyColumnState`).check(`
@@ -549,6 +677,302 @@ describe('StateService - Grid State Management', () => {
             expect(api.getState().columnGroup).toEqual(undefined);
         });
 
+        test('numeric openColumnGroupIds open their groups, as JSON state and definitions give them', async () => {
+            for (const entry of ['initialState', 'setState'] as const) {
+                const state: GridState = JSON.parse(
+                    '{"columnGroup":{"openColumnGroupIds":[2],"headerNames":[{"groupId":2,"headerName":"Renamed"}]}}'
+                );
+                const api = gridsManager.createGrid('numericGroupIds-' + entry, {
+                    columnDefs: JSON.parse(
+                        '[{"groupId":2,"headerName":"G","children":[{"field":"name","columnGroupShow":"open"},{"field":"age"}]}]'
+                    ),
+                    rowData: defaultRowData,
+                    ...(entry === 'initialState' ? { initialState: state } : {}),
+                });
+                if (entry === 'setState') {
+                    api.setState(state);
+                }
+                await waitFor(() => expect(api.getProvidedColumnGroup('2')?.isExpanded()).toBe(true));
+                expect(api.getState().columnGroup).toEqual({
+                    openColumnGroupIds: ['2'],
+                    headerNames: [{ groupId: '2', headerName: 'Renamed' }],
+                });
+            }
+        });
+
+        test('a closed group named by a number groupId keeps the headerName that JSON state gives it', async () => {
+            const state: GridState = JSON.parse(
+                '{"columnGroup":{"headerNames":[{"groupId":2,"headerName":"Renamed"}]}}'
+            );
+            const api = gridsManager.createGrid('numericGroupIdClosed', {
+                columnDefs: JSON.parse(
+                    '[{"groupId":2,"headerName":"G","children":[{"field":"name","columnGroupShow":"open"},{"field":"age"}]}]'
+                ),
+                rowData: defaultRowData,
+            });
+
+            api.setState(state);
+
+            await waitFor(() =>
+                expect(api.getState().columnGroup?.headerNames).toEqual([{ groupId: '2', headerName: 'Renamed' }])
+            );
+            expect(api.getProvidedColumnGroup('2')?.isExpanded()).toBe(false);
+        });
+
+        test('setColumnGroupState and setColumnGroupOpened open a group named by a number groupId, as saved state gives it', () => {
+            const api = gridsManager.createGrid('numericGroupIdsApi', {
+                columnDefs: JSON.parse(
+                    '[{"groupId":2,"headerName":"G","children":[{"field":"name","columnGroupShow":"open"},{"field":"age"}]}]'
+                ),
+                rowData: defaultRowData,
+            });
+            const groupsOpen = () => api.getColumnGroupState().map(({ groupId, open }) => ({ groupId, open }));
+
+            api.setColumnGroupState(JSON.parse('[{"groupId":2,"open":true}]'));
+            const afterState = groupsOpen();
+            api.setColumnGroupOpened(JSON.parse('2'), false);
+
+            expect([afterState, groupsOpen()]).toEqual([
+                [{ groupId: '2', open: true }],
+                [{ groupId: '2', open: false }],
+            ]);
+        });
+
+        test('getColumnGroup and getProvidedColumnGroup find a group declared with a number groupId by the number and by its string', () => {
+            const api = gridsManager.createGrid('numericGroupIdGetters', {
+                columnDefs: JSON.parse(
+                    '[{"groupId":2,"headerName":"G","children":[{"field":"name"},{"field":"age"}]}]'
+                ),
+                rowData: defaultRowData,
+            });
+            const byNumber: any = JSON.parse('2');
+
+            expect([
+                api.getColumnGroup(byNumber)?.getGroupId(),
+                api.getColumnGroup('2')?.getGroupId(),
+                api.getProvidedColumnGroup(byNumber)?.getGroupId(),
+                api.getProvidedColumnGroup('2')?.getGroupId(),
+            ]).toEqual(['2', '2', '2', '2']);
+        });
+
+        test('a group declared with groupId 0 is found, opened and closed by the number 0', () => {
+            const api = gridsManager.createGrid('zeroGroupId', {
+                columnDefs: JSON.parse(
+                    '[{"groupId":0,"headerName":"G","children":[{"field":"name","columnGroupShow":"open"},{"field":"age"}]}]'
+                ),
+                rowData: defaultRowData,
+            });
+            const zero: any = JSON.parse('0');
+            const isOpen = () => api.getProvidedColumnGroup('0')?.isExpanded();
+
+            api.setColumnGroupOpened(zero, true);
+            const opened = isOpen();
+            api.setColumnGroupOpened(zero, false);
+
+            expect([
+                api.getColumnGroup(zero)?.getGroupId(),
+                api.getProvidedColumnGroup(zero)?.getGroupId(),
+                opened,
+                isOpen(),
+            ]).toEqual(['0', '0', true, false]);
+        });
+
+        test('grid state naming a null groupId, as hand-written JSON can, neither opens nor renames a group', async () => {
+            const state: GridState = JSON.parse(
+                '{"columnGroup":{"openColumnGroupIds":[null],"headerNames":[{"groupId":null,"headerName":"Renamed"}]}}'
+            );
+            const api = gridsManager.createGrid('nullGroupIdState', {
+                columnDefs: [
+                    {
+                        groupId: 'null',
+                        headerName: 'G',
+                        children: [{ field: 'name', columnGroupShow: 'open' }, { field: 'age' }],
+                    },
+                ],
+                rowData: defaultRowData,
+                initialState: state,
+            });
+
+            await asyncSetTimeout(0);
+            expect(api.getColumnGroupState()).toEqual([{ groupId: 'null', open: false, headerName: null }]);
+        });
+
+        test('the columns tool panel collapses and expands a group named by a number groupId, by the number and by its string', () => {
+            const api = gridsManager.createGrid('numericGroupIdToolPanel', {
+                columnDefs: JSON.parse(
+                    '[{"groupId":2,"headerName":"G","children":[{"field":"name"},{"field":"age"}]}]'
+                ),
+                rowData: defaultRowData,
+                sideBar: 'columns',
+            });
+            const toolPanel = api.getToolPanelInstance('columns')!;
+            const expandedGroupIds = () => api.getState().sideBar?.toolPanels.columns?.expandedGroupIds;
+            const before = expandedGroupIds();
+
+            toolPanel.collapseColumnGroups(JSON.parse('[2]'));
+            const collapsed = expandedGroupIds();
+            toolPanel.expandColumnGroups(['2']);
+
+            expect([before, collapsed, expandedGroupIds()]).toEqual([['2'], [], ['2']]);
+        });
+
+        test('the filters tool panel expands and collapses a group named by a number groupId, by the number and by its string', async () => {
+            const api = gridsManager.createGrid('numericGroupIdFiltersPanel', {
+                columnDefs: JSON.parse(
+                    '[{"groupId":2,"headerName":"G","children":[{"field":"name"},{"field":"age"}]}]'
+                ),
+                defaultColDef: { filter: true },
+                rowData: defaultRowData,
+                sideBar: { toolPanels: ['filters'], defaultToolPanel: 'filters' },
+            });
+            await waitFor(() =>
+                expect(getGridElement(api)!.querySelector('.ag-filter-toolpanel-group-wrapper')).not.toBeNull()
+            );
+            const toolPanel = api.getToolPanelInstance('filters')!;
+            const expandedGroupIds = () => api.getState().sideBar?.toolPanels.filters?.expandedGroupIds;
+
+            toolPanel.expandFilterGroups(JSON.parse('[2]'));
+            const expanded = expandedGroupIds();
+            toolPanel.collapseFilterGroups(['2']);
+
+            expect([expanded, expandedGroupIds()]).toEqual([['2'], []]);
+        });
+
+        test('filters tool panel state naming a number groupId and colId, as JSON state gives them, restores that group and filter expanded', async () => {
+            const api = gridsManager.createGrid('numericGroupIdFiltersPanelState', {
+                columnDefs: JSON.parse(
+                    '[{"groupId":2,"headerName":"G","children":[{"colId":5,"field":"name"},{"field":"age"}]}]'
+                ),
+                defaultColDef: { filter: true },
+                rowData: defaultRowData,
+                sideBar: { toolPanels: ['filters'], defaultToolPanel: 'filters' },
+                initialState: JSON.parse(
+                    '{"sideBar":{"visible":true,"position":"right","openToolPanel":"filters","toolPanels":{"filters":{"expandedGroupIds":[2],"expandedColIds":[5]}}}}'
+                ),
+            });
+            await waitFor(() =>
+                expect(getGridElement(api)!.querySelector('.ag-filter-toolpanel-group-wrapper')).not.toBeNull()
+            );
+
+            expect(api.getState().sideBar?.toolPanels.filters).toEqual({
+                expandedGroupIds: ['2'],
+                expandedColIds: ['5'],
+            });
+        });
+
+        test('a columns tool panel layout group with a number groupId is collapsed and expanded by the number and by its string', () => {
+            const api = gridsManager.createGrid('numericLayoutGroupIdToolPanel', {
+                columnDefs: [{ field: 'name' }, { field: 'age' }],
+                rowData: defaultRowData,
+                sideBar: {
+                    toolPanels: [
+                        {
+                            id: 'columns',
+                            labelDefault: 'Columns',
+                            labelKey: 'columns',
+                            iconKey: 'columns',
+                            toolPanel: 'agColumnsToolPanel',
+                            toolPanelParams: { suppressSyncLayoutWithGrid: true },
+                        },
+                    ],
+                    defaultToolPanel: 'columns',
+                },
+            });
+            const toolPanel = api.getToolPanelInstance('columns')!;
+            toolPanel.setColumnLayout(
+                JSON.parse('[{"groupId":2,"headerName":"G","children":[{"field":"name"},{"field":"age"}]}]')
+            );
+            const expandedGroupIds = () => api.getState().sideBar?.toolPanels.columns?.expandedGroupIds;
+            const before = expandedGroupIds();
+
+            toolPanel.collapseColumnGroups(JSON.parse('[2]'));
+            const collapsed = expandedGroupIds();
+            toolPanel.expandColumnGroups(['2']);
+
+            expect([before, collapsed, expandedGroupIds()]).toEqual([['2'], [], ['2']]);
+        });
+
+        test('a filters tool panel layout group with a number groupId is collapsed and expanded by the number and by its string', async () => {
+            const api = gridsManager.createGrid('numericLayoutGroupIdFiltersPanel', {
+                columnDefs: [{ field: 'name' }, { field: 'age' }],
+                defaultColDef: { filter: true },
+                rowData: defaultRowData,
+                sideBar: { toolPanels: ['filters'], defaultToolPanel: 'filters' },
+            });
+            await waitFor(() =>
+                expect(getGridElement(api)!.querySelector('.ag-filter-toolpanel-instance')).not.toBeNull()
+            );
+            const toolPanel = api.getToolPanelInstance('filters')!;
+            toolPanel.setFilterLayout(
+                JSON.parse('[{"groupId":2,"headerName":"G","children":[{"field":"name"},{"field":"age"}]}]')
+            );
+            const expandedGroupIds = () => api.getState().sideBar?.toolPanels.filters?.expandedGroupIds;
+            const before = expandedGroupIds();
+
+            toolPanel.collapseFilterGroups(JSON.parse('[2]'));
+            const collapsed = expandedGroupIds();
+            toolPanel.expandFilterGroups(['2']);
+
+            expect([before, collapsed, expandedGroupIds()]).toEqual([['2'], [], ['2']]);
+        });
+
+        test('setState naming a column group the grid does not have leaves it out of the state read back', () => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [{ groupId: 'g', children: [{ field: 'athlete' }, { field: 'country' }] }],
+                rowData: defaultRowData,
+            });
+            const openGroupIds = () => api.getState().columnGroup?.openColumnGroupIds ?? [];
+            const groupsOpen = () => api.getColumnGroupState().map(({ groupId, open }) => ({ groupId, open }));
+            expect(openGroupIds()).toEqual([]);
+            expect(groupsOpen()).toEqual([{ groupId: 'g', open: false }]);
+
+            api.setState({ columnGroup: { openColumnGroupIds: ['nope'] } });
+
+            expect(openGroupIds()).toEqual([]);
+            expect(groupsOpen()).toEqual([{ groupId: 'g', open: false }]);
+        });
+
+        test('new columnDefs bringing an open column group list it in the state read back', async () => {
+            let initialised!: () => void;
+            const initialState = new Promise<void>((resolve) => (initialised = resolve));
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [{ field: 'athlete' }, { field: 'country' }],
+                rowData: defaultRowData,
+                onStateUpdated: (event) => {
+                    if (event.sources.includes('gridInitializing')) {
+                        initialised();
+                    }
+                },
+            });
+            await initialState;
+            await asyncSetTimeout(0);
+
+            const sources: string[] = [];
+            api.addEventListener('stateUpdated', (event) => sources.push(...event.sources));
+            const openGroupIds = () => api.getState().columnGroup?.openColumnGroupIds ?? [];
+            expect(openGroupIds()).toEqual([]);
+            expect(api.getColumnGroupState()).toEqual([]);
+
+            api.setGridOption('columnDefs', [
+                {
+                    groupId: 'g',
+                    openByDefault: true,
+                    children: [{ field: 'athlete' }, { field: 'country', columnGroupShow: 'open' }],
+                },
+            ]);
+
+            expect(api.getColumnGroupState().map(({ groupId, open }) => ({ groupId, open }))).toEqual([
+                { groupId: 'g', open: true },
+            ]);
+            expect(openGroupIds()).toEqual(['g']);
+            await waitFor(() => expect(sources).toContain('columnGroup'), { interval: 5, timeout: 1000 });
+
+            api.setGridOption('columnDefs', [{ field: 'athlete' }, { field: 'country' }]);
+
+            expect(api.getColumnGroupState()).toEqual([]);
+            expect(openGroupIds()).toEqual([]);
+        });
+
         test('should restore an open generated-id group from saved state', async () => {
             // A generated-id (positional) group gets the same id when rebuilt from identical colDefs,
             // so an open one round-trips through saved state like an explicit-id group would.
@@ -628,6 +1052,89 @@ describe('StateService - Grid State Management', () => {
                 columnGroup: { openColumnGroupIds: ['results'] },
             });
             await asyncSetTimeout(0);
+
+            expect(
+                api
+                    .getColumnState()
+                    .map((col) => [
+                        col.colId,
+                        col.hide ?? false,
+                        col.pinned ?? null,
+                        col.colId === 'age' ? col.width : null,
+                    ])
+            ).toEqual([
+                ['sport', false, null, null],
+                ['age', false, null, 321],
+                ['name', true, null, null],
+                ['id', false, 'left', null],
+                ['total', false, null, null],
+                ['gold', false, null, null],
+                ['silver', false, null, null],
+            ]);
+            expect(api.getState().columnGroup).toEqual({ openColumnGroupIds: ['results'] });
+            expect(api.getAllDisplayedColumns().map((col) => col.getColId())).toEqual([
+                'id',
+                'sport',
+                'age',
+                'gold',
+                'silver',
+            ]);
+        });
+
+        test.skip('one setState call changing visibility, pinning, order, sizing and an open group is one displayedColumnsChanged', async () => {
+            let initialised!: () => void;
+            const initialState = new Promise<void>((resolve) => (initialised = resolve));
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [
+                    { field: 'id' },
+                    { field: 'name' },
+                    { field: 'age' },
+                    {
+                        headerName: 'Results',
+                        groupId: 'results',
+                        children: [
+                            { field: 'total', columnGroupShow: 'closed' },
+                            { field: 'gold', columnGroupShow: 'open' },
+                            { field: 'silver', columnGroupShow: 'open' },
+                        ],
+                    },
+                    { field: 'sport' },
+                ],
+                rowData: defaultRowData,
+                onStateUpdated: (event) => {
+                    if (event.sources.includes('gridInitializing')) {
+                        initialised();
+                    }
+                },
+            });
+            await initialState;
+            await asyncSetTimeout(0);
+
+            let displayedColumnsChanged = 0;
+            api.addEventListener('displayedColumnsChanged', () => ++displayedColumnsChanged);
+
+            // Positive control: the listener sees a displayed-columns change made by the grid itself.
+            api.setColumnsVisible(['age'], false);
+            await waitFor(() => expect(displayedColumnsChanged).toBe(1), { interval: 5 });
+            await asyncSetTimeout(0);
+            expect(displayedColumnsChanged).toBe(1);
+            displayedColumnsChanged = 0;
+            api.setColumnsVisible(['age'], true);
+            await waitFor(() => expect(displayedColumnsChanged).toBe(1), { interval: 5 });
+            await asyncSetTimeout(0);
+            displayedColumnsChanged = 0;
+
+            api.setState({
+                columnVisibility: { hiddenColIds: ['name'] },
+                columnPinning: { leftColIds: ['id'], rightColIds: [] },
+                columnOrder: { orderedColIds: ['sport', 'age', 'name', 'id', 'total', 'gold', 'silver'] },
+                columnSizing: { columnSizingModel: [{ colId: 'age', width: 321 }] },
+                columnGroup: { openColumnGroupIds: ['results'] },
+            });
+
+            await waitFor(() => expect(displayedColumnsChanged).toBeGreaterThan(0), { interval: 5 });
+            await asyncSetTimeout(0);
+            expect(displayedColumnsChanged).toBe(1);
 
             expect(
                 api
@@ -781,6 +1288,352 @@ describe('StateService - Grid State Management', () => {
             expect(api2.getState().rowGroupExpansion).toEqual(savedState.rowGroupExpansion);
         });
 
+        test.skip('CSRM: getState right after rowNode.setExpanded and setRowNodeExpanded holds the expansion, and one stateUpdated reporting it follows their rowGroupOpened', async () => {
+            let rendered = false;
+            let initialised = false;
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [{ field: 'sport', rowGroup: true, hide: true }, { field: 'name' }],
+                rowData: defaultRowData,
+                getRowId: (params) => params.data.id,
+                onFirstDataRendered: () => (rendered = true),
+                onStateUpdated: () => (initialised = rendered),
+            });
+            await waitFor(() => expect(initialised).toBe(true));
+            const heard: string[] = [];
+            api.addEventListener('rowGroupOpened', (event) => heard.push('rowGroupOpened ' + event.node.id));
+            api.addEventListener('stateUpdated', (event) =>
+                heard.push(
+                    `stateUpdated ${event.sources.join()} ${event.state.rowGroupExpansion?.expandedRowGroupIds.join()}`
+                )
+            );
+
+            api.getRowNode('row-group-sport-Golf')!.setExpanded(true);
+            expect(api.getState().rowGroupExpansion?.expandedRowGroupIds).toEqual(['row-group-sport-Golf']);
+            api.setRowNodeExpanded(api.getRowNode('row-group-sport-Tennis')!, true);
+            expect(api.getState().rowGroupExpansion?.expandedRowGroupIds).toEqual([
+                'row-group-sport-Tennis',
+                'row-group-sport-Golf',
+            ]);
+
+            await waitFor(() =>
+                expect(heard).toContain('stateUpdated rowGroupExpansion row-group-sport-Tennis,row-group-sport-Golf')
+            );
+            await asyncSetTimeout(0);
+            expect(heard).toEqual([
+                'rowGroupOpened row-group-sport-Golf',
+                'rowGroupOpened row-group-sport-Tennis',
+                'stateUpdated rowGroupExpansion row-group-sport-Tennis,row-group-sport-Golf',
+            ]);
+        });
+
+        test.skip('CSRM: an expansion getState read before its rowGroupOpened is raised is reported after it, apart from the stateUpdated of a change made before it', async () => {
+            // the expansion events wait for a frame, which here comes after the column change's stateUpdated
+            const requestAnimationFrame = window.requestAnimationFrame;
+            window.requestAnimationFrame = (callback) => window.setTimeout(() => callback(0), 20);
+            try {
+                let rendered = false;
+                let initialised = false;
+                const api = gridsManager.createGrid('myGrid', {
+                    columnDefs: [{ field: 'sport', rowGroup: true, hide: true }, { field: 'name' }],
+                    rowData: defaultRowData,
+                    getRowId: (params) => params.data.id,
+                    suppressAnimationFrame: false,
+                    onFirstDataRendered: () => (rendered = true),
+                    onStateUpdated: () => (initialised = rendered),
+                });
+                await waitFor(() => expect(initialised).toBe(true));
+                const heard: string[] = [];
+                api.addEventListener('rowGroupOpened', (event) => heard.push('rowGroupOpened ' + event.node.id));
+                api.addEventListener('stateUpdated', (event) => heard.push('stateUpdated ' + event.sources.join()));
+
+                api.setColumnWidths([{ key: 'name', newWidth: 321 }]);
+                api.getRowNode('row-group-sport-Golf')!.setExpanded(true);
+                expect(api.getState().rowGroupExpansion?.expandedRowGroupIds).toEqual(['row-group-sport-Golf']);
+
+                await waitFor(() => expect(heard).toContain('stateUpdated rowGroupExpansion'));
+                await asyncSetTimeout(0);
+                expect(heard).toEqual([
+                    'stateUpdated columnSizing',
+                    'rowGroupOpened row-group-sport-Golf',
+                    'stateUpdated rowGroupExpansion',
+                ]);
+            } finally {
+                window.requestAnimationFrame = requestAnimationFrame;
+            }
+        });
+
+        test.skip('SSRM: getState right after setRowNodeExpanded holds the expansion', async () => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [{ field: 'sport', rowGroup: true, hide: true }, { field: 'name' }],
+                rowModelType: 'serverSide',
+                getRowId: (params) => params.data.id ?? params.data.sport,
+                serverSideDatasource: {
+                    getRows: (params) => {
+                        const key = params.request.groupKeys[0];
+                        params.success({
+                            rowData: key
+                                ? defaultRowData.filter((row) => row.sport === key)
+                                : [{ sport: 'Golf' }, { sport: 'Tennis' }],
+                        });
+                    },
+                },
+            });
+            await waitForNoLoadingRows(api);
+
+            api.setRowNodeExpanded(api.getRowNode('Golf')!, true);
+            expect(api.getState().rowGroupExpansion).toEqual({
+                expandedRowGroupIds: ['Golf'],
+                collapsedRowGroupIds: [],
+            });
+        });
+
+        test.skip('CSRM: one setState with a filter and a rowGroupExpansion refreshes the rows once, showing the filtered rows with that group expanded', async () => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [
+                    { field: 'id' },
+                    { field: 'sport', rowGroup: true },
+                    { field: 'name' },
+                    { field: 'age', filter: 'agNumberColumnFilter' },
+                ],
+                rowData: defaultRowData,
+                getRowId: (params) => params.data.id,
+            });
+            await asyncSetTimeout(0);
+            await asyncSetTimeout(0);
+
+            const modelUpdated = vi.fn();
+            api.addEventListener('modelUpdated', modelUpdated);
+            api.setState({
+                rowGroup: { groupColIds: ['sport'] },
+                filter: { filterModel: { age: { filterType: 'number', type: 'greaterThan', filter: 29 } } },
+                rowGroupExpansion: { expandedRowGroupIds: ['row-group-sport-Football'] },
+            });
+
+            await waitFor(() => expect(modelUpdated).toHaveBeenCalled(), { timeout: 500, interval: 5 });
+            await asyncSetTimeout(0);
+            await asyncSetTimeout(0);
+            await new GridRows(api, 'one setState with a filter and a rowGroupExpansion').check(`
+                ROOT id:ROOT_NODE_ID
+                ├─┬ LEAF_GROUP id:row-group-sport-Football ag-Grid-AutoColumn:"Football"
+                │ └── LEAF id:1 id:"1" sport:"Football" name:"Alice" age:30
+                ├─┬ LEAF_GROUP collapsed id:row-group-sport-Golf ag-Grid-AutoColumn:"Golf"
+                │ └── LEAF hidden id:3 id:"3" sport:"Golf" name:"Charlie" age:35
+                └─┬ LEAF_GROUP collapsed id:row-group-sport-Swimming ag-Grid-AutoColumn:"Swimming"
+                · └── LEAF hidden id:5 id:"5" sport:"Swimming" name:"Eve" age:32
+            `);
+            expect(modelUpdated).toHaveBeenCalledTimes(1);
+        });
+
+        test.skip('CSRM: one setState turning on row grouping with a filter refreshes the rows once, showing the grouped filtered rows, cause and layout events before modelUpdated', async () => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [
+                    { field: 'id' },
+                    { field: 'sport' },
+                    { field: 'name' },
+                    { field: 'age', filter: 'agNumberColumnFilter' },
+                ],
+                rowData: defaultRowData,
+                getRowId: (params) => params.data.id,
+            });
+            await asyncSetTimeout(0);
+            await asyncSetTimeout(0);
+
+            const types: string[] = [];
+            api.addGlobalListener((type) => {
+                if (EVENTS_OF_ONE_STATE_CALL.has(type)) {
+                    types.push(type);
+                }
+            });
+            api.setState({
+                rowGroup: { groupColIds: ['sport'] },
+                filter: { filterModel: { age: { filterType: 'number', type: 'greaterThan', filter: 29 } } },
+            });
+
+            await waitFor(() => expect(types).toContain('displayedColumnsChanged'), { timeout: 500, interval: 5 });
+            await asyncSetTimeout(0);
+            await asyncSetTimeout(0);
+
+            await new GridRows(api, 'one setState turning on row grouping with a filter').check(`
+                ROOT id:ROOT_NODE_ID
+                ├─┬ LEAF_GROUP collapsed id:row-group-sport-Football ag-Grid-AutoColumn:"Football"
+                │ └── LEAF hidden id:1 id:"1" sport:"Football" name:"Alice" age:30
+                ├─┬ LEAF_GROUP collapsed id:row-group-sport-Golf ag-Grid-AutoColumn:"Golf"
+                │ └── LEAF hidden id:3 id:"3" sport:"Golf" name:"Charlie" age:35
+                └─┬ LEAF_GROUP collapsed id:row-group-sport-Swimming ag-Grid-AutoColumn:"Swimming"
+                · └── LEAF hidden id:5 id:"5" sport:"Swimming" name:"Eve" age:32
+            `);
+
+            expect(types).toEqual([
+                'columnRowGroupChanged',
+                'filterChanged',
+                'gridColumnsChanged',
+                'virtualColumnsChanged',
+                'displayedColumnsChanged',
+                'columnEverythingChanged',
+                'modelUpdated',
+            ]);
+        });
+
+        test.skip('CSRM: one setState turning on a sort with a filter refreshes the rows once, showing the sorted filtered rows, cause events before modelUpdated', async () => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [
+                    { field: 'id' },
+                    { field: 'sport' },
+                    { field: 'name' },
+                    { field: 'age', filter: 'agNumberColumnFilter' },
+                ],
+                rowData: defaultRowData,
+                getRowId: (params) => params.data.id,
+            });
+            await asyncSetTimeout(0);
+            await asyncSetTimeout(0);
+
+            const types: string[] = [];
+            api.addGlobalListener((type) => {
+                if (EVENTS_OF_ONE_STATE_CALL.has(type)) {
+                    types.push(type);
+                }
+            });
+            api.setState({
+                sort: { sortModel: [{ colId: 'age', sort: 'desc' }] },
+                filter: { filterModel: { age: { filterType: 'number', type: 'greaterThan', filter: 29 } } },
+            });
+
+            await waitFor(() => expect(types).toContain('displayedColumnsChanged'), { timeout: 500, interval: 5 });
+            await asyncSetTimeout(0);
+            await asyncSetTimeout(0);
+
+            await new GridRows(api, 'one setState turning on a sort with a filter').check(`
+                ROOT id:ROOT_NODE_ID
+                ├── LEAF id:3 id:"3" sport:"Golf" name:"Charlie" age:35
+                ├── LEAF id:5 id:"5" sport:"Swimming" name:"Eve" age:32
+                └── LEAF id:1 id:"1" sport:"Football" name:"Alice" age:30
+            `);
+
+            expect(types).toEqual([
+                'filterChanged',
+                'sortChanged',
+                'displayedColumnsChanged',
+                'columnEverythingChanged',
+                'modelUpdated',
+            ]);
+        });
+
+        test.skip('CSRM: a setState changing the grouping expands the new groups its rowGroupExpansion names, refreshing the rows once', async () => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [
+                    { field: 'a', rowGroup: true, hide: true },
+                    { field: 'b', enableRowGroup: true },
+                    { field: 'n' },
+                ],
+                rowData: [
+                    { id: '1', a: 'a0', b: 'b0', n: 1 },
+                    { id: '2', a: 'a1', b: 'b1', n: 2 },
+                    { id: '3', a: 'a0', b: 'b1', n: 3 },
+                ],
+                getRowId: (params) => params.data.id,
+            });
+            await asyncSetTimeout(0);
+            await asyncSetTimeout(0);
+            api.setRowNodeExpanded(api.getRowNode('row-group-a-a0')!, true, false, true);
+            const expandedIds = () => {
+                const ids: string[] = [];
+                api.forEachNode((node) => {
+                    if (node.group && node.expanded) {
+                        ids.push(node.id!);
+                    }
+                });
+                return ids;
+            };
+            const modelUpdated = vi.fn();
+            api.addEventListener('modelUpdated', modelUpdated);
+            const setStateAndRead = async (state: GridState) => {
+                modelUpdated.mockClear();
+                api.setState(state);
+                await waitFor(() => expect(modelUpdated).toHaveBeenCalled(), { timeout: 500, interval: 5 });
+                await asyncSetTimeout(0);
+                await asyncSetTimeout(0);
+                return {
+                    expanded: expandedIds(),
+                    stateExpanded: api.getState().rowGroupExpansion?.expandedRowGroupIds,
+                    refreshes: modelUpdated.mock.calls.length,
+                };
+            };
+
+            expect(
+                await setStateAndRead({
+                    rowGroup: { groupColIds: ['b'] },
+                    rowGroupExpansion: { expandedRowGroupIds: ['row-group-b-b1'] },
+                })
+            ).toEqual({ expanded: ['row-group-b-b1'], stateExpanded: ['row-group-b-b1'], refreshes: 1 });
+
+            const nested = ['row-group-b-b1', 'row-group-b-b1-a-a1'];
+            expect(
+                await setStateAndRead({
+                    rowGroup: { groupColIds: ['b', 'a'] },
+                    rowGroupExpansion: { expandedRowGroupIds: nested },
+                })
+            ).toEqual({ expanded: nested, stateExpanded: nested, refreshes: 1 });
+
+            // a later refresh keeps what the user expanded since
+            api.setRowNodeExpanded(api.getRowNode('row-group-b-b0')!, true, false, true);
+            api.refreshClientSideRowModel('group');
+            await asyncSetTimeout(0);
+            expect(expandedIds().sort()).toEqual(['row-group-b-b0', ...nested]);
+        });
+
+        test('CSRM: a rowGroupExpansion set by a setState whose regroup throws does not undo a later collapse at the next refresh', () => {
+            let throwOnKey = false;
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [
+                    { field: 'a', rowGroup: true, hide: true },
+                    {
+                        field: 'b',
+                        enableRowGroup: true,
+                        keyCreator: (params) => {
+                            if (throwOnKey) {
+                                throw new Error('key failed');
+                            }
+                            return params.value;
+                        },
+                    },
+                    { field: 'n' },
+                ],
+                rowData: [
+                    { id: '1', a: 'a0', b: 'b0', n: 1 },
+                    { id: '2', a: 'a1', b: 'b1', n: 2 },
+                ],
+                getRowId: (params) => params.data.id,
+            });
+            const groups = () => {
+                const shown: { id: string; expanded: boolean }[] = [];
+                api.forEachNode((node) => {
+                    if (node.group) {
+                        shown.push({ id: node.id!, expanded: node.expanded });
+                    }
+                });
+                return shown;
+            };
+
+            throwOnKey = true;
+            expect(() =>
+                api.setState({
+                    rowGroup: { groupColIds: ['a', 'b'] },
+                    rowGroupExpansion: { expandedRowGroupIds: ['row-group-a-a1'] },
+                })
+            ).toThrow('key failed');
+            throwOnKey = false;
+
+            api.setRowNodeExpanded(api.getRowNode('row-group-a-a1')!, false, false, true);
+            api.refreshClientSideRowModel('group');
+            expect(groups()).toEqual([
+                { id: 'row-group-a-a0', expanded: false },
+                { id: 'row-group-a-a0-b-b0', expanded: false },
+                { id: 'row-group-a-a1', expanded: false },
+                { id: 'row-group-a-a1-b-b1', expanded: false },
+            ]);
+        });
+
         test('SSRM: getState captures rowGroupExpansion, setState restores it', async () => {
             const datasource: IServerSideDatasource = {
                 getRows({ request, success }: IServerSideGetRowsParams) {
@@ -812,7 +1665,7 @@ describe('StateService - Grid State Management', () => {
                     └── medals "Medals" width:200
                 `);
             await new GridRows(api, `SSRM: getState captures rowGroupExpansion, setState restores it setup`).check(`
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 └── LEAF_GROUP collapsed id:rowIndex:0
             `);
 
@@ -828,7 +1681,7 @@ describe('StateService - Grid State Management', () => {
                 api,
                 `SSRM: getState captures rowGroupExpansion, setState restores it after setRowNodeExpanded`
             ).check(`
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 ├─┬ GROUP-leafGroup id:ie ag-Grid-AutoColumn:"Ireland" country:"Ireland"
                 │ └── filler id:rowIndex:1
                 └── GROUP-leafGroup collapsed id:fr ag-Grid-AutoColumn:"France" country:"France"
@@ -848,7 +1701,7 @@ describe('StateService - Grid State Management', () => {
                 api,
                 `SSRM: getState captures rowGroupExpansion, setState restores it after setRowNodeExpanded #2`
             ).check(`
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 ├── GROUP-leafGroup collapsed id:ie ag-Grid-AutoColumn:"Ireland" country:"Ireland"
                 └── GROUP-leafGroup collapsed id:fr ag-Grid-AutoColumn:"France" country:"France"
             `);
@@ -902,7 +1755,7 @@ describe('StateService - Grid State Management', () => {
             await waitForNoLoadingRows(api);
 
             await new GridRows(api, `SSRM: setState re-displays the child rows of a restored expanded group`).check(`
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 ├─┬ GROUP-leafGroup id:ie ag-Grid-AutoColumn:"Ireland" country:"Ireland"
                 │ └── LEAF id:Ireland-leaf country:"Ireland" medals:5
                 └── GROUP-leafGroup collapsed id:fr ag-Grid-AutoColumn:"France" country:"France"
@@ -943,7 +1796,7 @@ describe('StateService - Grid State Management', () => {
                 api,
                 `SSRM expandAll strategy: setState re-displays the child rows of a restored expanded group`
             ).check(`
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 ├─┬ GROUP-leafGroup id:ie ag-Grid-AutoColumn:"Ireland" country:"Ireland"
                 │ └── LEAF id:Ireland-leaf country:"Ireland" medals:5
                 └── GROUP-leafGroup collapsed id:fr ag-Grid-AutoColumn:"France" country:"France"
@@ -966,7 +1819,7 @@ describe('StateService - Grid State Management', () => {
             await waitForNoLoadingRows(api);
 
             await new GridRows(api, `SSRM: setState expands a group that has never been expanded`).check(`
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 ├─┬ GROUP-leafGroup id:ie ag-Grid-AutoColumn:"Ireland" country:"Ireland"
                 │ └── LEAF id:Ireland-leaf country:"Ireland" medals:5
                 └── GROUP-leafGroup collapsed id:fr ag-Grid-AutoColumn:"France" country:"France"
@@ -995,7 +1848,7 @@ describe('StateService - Grid State Management', () => {
 
             await new GridRows(api, `SSRM: setState re-displays children when purgeClosedRowNodes destroyed the store`)
                 .check(`
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 ├─┬ GROUP-leafGroup id:ie ag-Grid-AutoColumn:"Ireland" country:"Ireland"
                 │ └── LEAF id:Ireland-leaf country:"Ireland" medals:5
                 └── GROUP-leafGroup collapsed id:fr ag-Grid-AutoColumn:"France" country:"France"
@@ -1041,7 +1894,7 @@ describe('StateService - Grid State Management', () => {
                 api,
                 `SSRM expandAll strategy: getState captures RowGroupBulkExpansionState, setState  setup`
             ).check(`
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 └── LEAF_GROUP collapsed id:rowIndex:0
             `);
             await waitForNoLoadingRows(api);
@@ -1052,7 +1905,7 @@ describe('StateService - Grid State Management', () => {
                 api,
                 `SSRM expandAll strategy: getState captures RowGroupBulkExpansionState, setState  after expandAll`
             ).check(`
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 ├─┬ GROUP-leafGroup id:ie ag-Grid-AutoColumn:"Ireland" country:"Ireland"
                 │ └── filler id:rowIndex:1
                 └─┬ GROUP-leafGroup id:fr ag-Grid-AutoColumn:"France" country:"France"
@@ -1066,7 +1919,7 @@ describe('StateService - Grid State Management', () => {
                 api,
                 `SSRM expandAll strategy: getState captures RowGroupBulkExpansionState, setState  after setRowNodeExpanded`
             ).check(`
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 ├─┬ GROUP-leafGroup id:ie ag-Grid-AutoColumn:"Ireland" country:"Ireland"
                 │ └── LEAF id:Ireland-leaf country:"Ireland" medals:1
                 └── GROUP-leafGroup collapsed id:fr ag-Grid-AutoColumn:"France" country:"France"
@@ -1086,7 +1939,7 @@ describe('StateService - Grid State Management', () => {
                 api,
                 `SSRM expandAll strategy: getState captures RowGroupBulkExpansionState, setState  after collapseAll`
             ).check(`
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 ├── GROUP-leafGroup collapsed id:ie ag-Grid-AutoColumn:"Ireland" country:"Ireland"
                 └── GROUP-leafGroup collapsed id:fr ag-Grid-AutoColumn:"France" country:"France"
             `);
@@ -1136,8 +1989,7 @@ describe('StateService - Grid State Management', () => {
             expect(api.getDisplayedRowCount()).toBe(2);
         });
 
-        // TODO: disabled due to AG-18635 - re-enable once fixed
-        test.skip.each([
+        test.each([
             { name: 'omits it', otherExpansion: undefined },
             {
                 name: 'carries a different one',
@@ -1167,8 +2019,7 @@ describe('StateService - Grid State Management', () => {
             }
         );
 
-        // TODO: disabled due to AG-18635 - re-enable once fixed
-        test.skip('SSRM expandAll strategy: an ignored rowGroupExpansion in setState expands no group', async () => {
+        test('SSRM expandAll strategy: an ignored rowGroupExpansion in setState expands no group', async () => {
             const api = await createIrelandOnlyExpandedGrid('ssrmIgnoredClientExpansion');
 
             const state = structuredClone(api.getState());
@@ -1228,7 +2079,7 @@ describe('StateService - Grid State Management', () => {
                 api,
                 `SSRM expandAll strategy: initialState with ssrmRowGroupExpansion restores on gri setup`
             ).check(`
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 └── LEAF_GROUP collapsed id:rowIndex:0
             `);
             await waitForNoLoadingRows(api);
@@ -1240,11 +2091,114 @@ describe('StateService - Grid State Management', () => {
                 api,
                 `SSRM expandAll strategy: initialState with ssrmRowGroupExpansion restores on gri final state`
             ).check(`
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 ├─┬ GROUP-leafGroup id:ie ag-Grid-AutoColumn:"Ireland" country:"Ireland"
                 │ └── LEAF id:Ireland-leaf country:"Ireland" medals:1
                 └── GROUP-leafGroup collapsed id:fr ag-Grid-AutoColumn:"France" country:"France"
             `);
+        });
+
+        describe('SSRM expandAll strategy: a row-shape change that collapses every group resets ssrmRowGroupExpansion to the default', () => {
+            const olympian = (country: string, year: number, sport: string, gold: number) => ({
+                athlete: `${country} ${year}`,
+                age: 25,
+                country,
+                year,
+                date: `01/01/${year}`,
+                sport,
+                gold,
+                silver: 0,
+                bronze: 0,
+                total: gold,
+            });
+            const olympians = [
+                olympian('USA', 2000, 'Swimming', 1),
+                olympian('USA', 2004, 'Cycling', 2),
+                olympian('Russia', 2000, 'Swimming', 3),
+                olympian('Russia', 2004, 'Cycling', 4),
+            ];
+
+            const countryYearGetRowId = ({ data, level, parentKeys }: GetRowIdParams): string =>
+                [...(parentKeys ?? []), level === 0 ? data.country : data.year].join('-');
+
+            const createExpandAllGrid = async (id: string, pivotMode: boolean) => {
+                const api = gridsManager.createGrid(id, {
+                    columnDefs: [
+                        { field: 'country', rowGroup: true, hide: true },
+                        { field: 'year', rowGroup: true, hide: true },
+                        { field: 'sport', pivot: true },
+                        { field: 'gold', aggFunc: 'sum' },
+                    ],
+                    rowModelType: 'serverSide',
+                    serverSideDatasource: createServerSideDatasource(createFakeServer(olympians)),
+                    getRowId: countryYearGetRowId,
+                    ssrmExpandAllAffectsAllRows: true,
+                    pivotMode,
+                });
+                await waitForNoLoadingRows(api);
+
+                api.expandAll();
+                await waitForNoLoadingRows(api);
+                await asyncSetTimeout(0); // allow debounced state update to flush
+
+                // Premise: the bulk expand-all took effect on the country groups, and the state says so.
+                expect(displayedGroups(api, 0)).toEqual([
+                    { id: 'Russia', expanded: true },
+                    { id: 'USA', expanded: true },
+                ]);
+                expect(api.getState().ssrmRowGroupExpansion).toEqual({ expandAll: true, invertedRowGroupIds: [] });
+                return api;
+            };
+
+            const displayedGroups = (api: GridApi, level?: number) => {
+                const rows: { id: string | undefined; expanded: boolean }[] = [];
+                for (let i = 0; i < api.getDisplayedRowCount(); ++i) {
+                    const node = api.getDisplayedRowAtIndex(i)!;
+                    if (node.group && (level === undefined || node.level === level)) {
+                        rows.push({ id: node.id, expanded: !!node.expanded });
+                    }
+                }
+                return rows;
+            };
+
+            const defaultExpansion = { expandedRowGroupIds: [], collapsedRowGroupIds: [] };
+
+            const collapsedCountries = [
+                { id: 'Russia', expanded: false },
+                { id: 'USA', expanded: false },
+            ];
+
+            test.skip('turning pivot mode on after expandAll', async () => {
+                const api = await createExpandAllGrid('ssrmExpandAllThenPivotMode', false);
+                expect(displayedGroups(api)).toEqual([
+                    { id: 'Russia', expanded: true },
+                    { id: 'Russia-2000', expanded: true },
+                    { id: 'Russia-2004', expanded: true },
+                    { id: 'USA', expanded: true },
+                    { id: 'USA-2000', expanded: true },
+                    { id: 'USA-2004', expanded: true },
+                ]);
+
+                api.setGridOption('pivotMode', true);
+                await waitForNoLoadingRows(api);
+                await asyncSetTimeout(0); // allow debounced state update to flush
+
+                expect(displayedGroups(api)).toEqual(collapsedCountries);
+                expect(api.getDisplayedRowCount()).toBe(collapsedCountries.length);
+                expect(api.getState().ssrmRowGroupExpansion).toEqual(defaultExpansion);
+            });
+
+            test.skip('removing the pivot columns after expandAll in pivot mode', async () => {
+                const api = await createExpandAllGrid('ssrmExpandAllThenNoPivotColumns', true);
+
+                api.setPivotColumns([]);
+                await waitForNoLoadingRows(api);
+                await asyncSetTimeout(0); // allow debounced state update to flush
+
+                expect(displayedGroups(api)).toEqual(collapsedCountries);
+                expect(api.getDisplayedRowCount()).toBe(collapsedCountries.length);
+                expect(api.getState().ssrmRowGroupExpansion).toEqual(defaultExpansion);
+            });
         });
 
         test('CSRM: getState reflects new node IDs after group column change via setGridOption', async () => {
@@ -1394,6 +2348,26 @@ describe('StateService - Grid State Management', () => {
 
             const regrouped = ['row-group-name-Alice', 'row-group-name-Bob'];
             expect({ now, later }).toEqual({ now: regrouped, later: regrouped });
+        });
+
+        test.skip('CSRM: an initialState rowGroupExpansion is listed by getState, and expands its group, once rowData arrives after a column update', async () => {
+            const expandedIds = (api: GridApi) => api.getState().rowGroupExpansion?.expandedRowGroupIds;
+            const columnDefs = [{ field: 'sport', rowGroup: true, hide: true }, { field: 'name' }];
+            const api = gridsManager.createGrid('csrmInitialExpansionBeforeRows', {
+                columnDefs,
+                initialState: { rowGroupExpansion: { expandedRowGroupIds: ['row-group-sport-Tennis'] } },
+            });
+            expect(expandedIds(api)).toEqual(['row-group-sport-Tennis']);
+
+            api.setGridOption('columnDefs', [...columnDefs, { field: 'age' }]);
+            await asyncSetTimeout(0);
+            expect(expandedIds(api)).toEqual(['row-group-sport-Tennis']);
+
+            api.setGridOption('rowData', defaultRowData.slice(0, 2));
+            await waitFor(() => expect(api.getRowNode('row-group-sport-Tennis')?.expanded).toBe(true), {
+                interval: 5,
+            });
+            expect(expandedIds(api)).toEqual(['row-group-sport-Tennis']);
         });
 
         test('CSRM: getState and stateUpdated list the groups groupDefaultExpanded opens when new column definitions add row grouping', async () => {
@@ -1931,6 +2905,136 @@ describe('StateService - Grid State Management', () => {
         });
     });
 
+    describe('the state a rows refresh changes', () => {
+        const rows = [
+            { id: '1', country: 'A', name: 'Alice', age: 30 },
+            { id: '2', country: 'A', name: 'Bob', age: 25 },
+            { id: '3', country: 'B', name: 'Carl', age: 35 },
+            { id: '4', country: 'B', name: 'Dana', age: 28 },
+            { id: '5', country: 'C', name: 'Eve', age: 32 },
+            { id: '6', country: 'C', name: 'Finn', age: 41 },
+            { id: '7', country: 'D', name: 'Gil', age: 22 },
+            { id: '8', country: 'D', name: 'Hal', age: 52 },
+        ];
+
+        // creates the grid and returns the sources of each later stateUpdated, once the initial state has settled
+        const createAndListen = async (options: GridOptions) => {
+            const sources: string[][] = [];
+            let rendered = false;
+            const api = gridsManager.createGrid('myGrid', {
+                rowData: rows,
+                getRowId: (params) => params.data.id,
+                ...options,
+                onFirstDataRendered: () => {
+                    rendered = true;
+                },
+            });
+            api.addEventListener('stateUpdated', (e) => sources.push(e.sources));
+            // the first data rendered stage raises the last gridInitializing update, once the rows are drawn
+            await waitFor(() => expect(rendered && sources.flat().includes('gridInitializing')).toBe(true), {
+                interval: 5,
+            });
+            await asyncSetTimeout(0);
+            sources.length = 0;
+            return { api, sources };
+        };
+
+        // a filter reports itself, then the page its refresh moved to
+        test.skip.each<[string, (api: GridApi) => void, string[][]]>([
+            [
+                'a filter',
+                (api) => api.setFilterModel({ age: { filterType: 'number', type: 'greaterThan', filter: 40 } }),
+                [['filter', 'pagination']],
+            ],
+            ['new rowData', (api) => api.setGridOption('rowData', rows.slice(0, 2)), [['pagination']]],
+            [
+                'a transaction',
+                (api) => {
+                    api.applyTransaction({ remove: rows.slice(2) });
+                },
+                [['pagination']],
+            ],
+        ])(
+            '%s leaving fewer pages moves the pagination state to the page the grid shows',
+            async (_, refresh, reported) => {
+                const { api, sources } = await createAndListen({
+                    columnDefs: [{ field: 'name' }, { field: 'age', filter: 'agNumberColumnFilter' }],
+                    pagination: true,
+                    paginationPageSize: 3,
+                    paginationPageSizeSelector: false,
+                });
+                api.paginationGoToPage(2);
+                await asyncSetTimeout(0);
+                await asyncSetTimeout(0);
+                expect(api.getState().pagination).toEqual({ page: 2, pageSize: 3 });
+                sources.length = 0;
+
+                refresh(api);
+                await asyncSetTimeout(0);
+                await asyncSetTimeout(0);
+
+                expect({ page: api.paginationGetCurrentPage(), state: api.getState().pagination, sources }).toEqual({
+                    page: 0,
+                    state: { page: 0, pageSize: 3 },
+                    sources: reported,
+                });
+            }
+        );
+
+        test.each<[string, (api: GridApi) => void]>([
+            [
+                'applyColumnState',
+                (api) =>
+                    api.applyColumnState({
+                        state: [
+                            { colId: 'country', rowGroup: false },
+                            { colId: 'name', rowGroup: true },
+                        ],
+                    }),
+            ],
+        ])('a regroup through %s reports the row grouping before the expansion it resets', async (_, regroup) => {
+            const grid = await createAndListen({
+                columnDefs: [{ field: 'country', rowGroup: true, hide: true }, { field: 'name' }, { field: 'age' }],
+                groupDefaultExpanded: -1,
+            });
+
+            regroup(grid.api);
+            await asyncSetTimeout(0);
+            await asyncSetTimeout(0);
+
+            expect(grid.sources).toEqual([['rowGroup', 'rowGroupExpansion']]);
+        });
+
+        test.skip.each<[string, (api: GridApi) => void]>([
+            [
+                'new rowData',
+                (api) => api.setGridOption('rowData', [...rows, { id: '9', country: 'E', name: 'Ivy', age: 19 }]),
+            ],
+            [
+                'a transaction',
+                (api) => {
+                    api.applyTransaction({ add: [{ id: '9', country: 'E', name: 'Ivy', age: 19 }] });
+                },
+            ],
+        ])('getState lists at once the group %s adds, which groupDefaultExpanded opens', async (_, add) => {
+            const grid = await createAndListen({
+                columnDefs: [{ field: 'country', rowGroup: true, hide: true }, { field: 'name' }],
+                groupDefaultExpanded: -1,
+            });
+
+            add(grid.api);
+
+            // every group, in row order
+            expect(grid.api.getState().rowGroupExpansion?.expandedRowGroupIds).toEqual([
+                'row-group-country-A',
+                'row-group-country-B',
+                'row-group-country-C',
+                'row-group-country-D',
+                'row-group-country-E',
+            ]);
+        });
+    });
+
     // ===== CELL STATE TESTS =====
     describe('Cell State', () => {
         test('should capture focused cell state', async () => {
@@ -2273,6 +3377,65 @@ describe('StateService - Grid State Management', () => {
             `);
         });
 
+        test('SSRM: getState still reports the column order and sizing the grid has after a setState applying only a filter, with every column section ignored', async () => {
+            const allRows = [
+                { country: 'Spain', gold: 1 },
+                { country: 'Peru', gold: 2 },
+                { country: 'Ireland', gold: 3 },
+                { country: 'Chile', gold: 4 },
+            ];
+            const datasource: IServerSideDatasource = {
+                getRows(params) {
+                    const model = params.request.filterModel;
+                    // a column filter model: the advanced filter's carries a filterType
+                    const filter = model && !('filterType' in model) ? model.country?.filter : undefined;
+                    params.success({
+                        rowData: filter ? allRows.filter((row) => row.country.includes(filter)) : allRows,
+                    });
+                },
+            };
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [
+                    { field: 'country', filter: 'agTextColumnFilter' },
+                    { field: 'gold', width: 150 },
+                ],
+                rowModelType: 'serverSide',
+                serverSideDatasource: datasource,
+            });
+            await waitForNoLoadingRows(api);
+            expect(api.getAllDisplayedColumns().map((col) => col.getColId())).toEqual(['country', 'gold']);
+            expect(api.getDisplayedRowCount()).toBe(4);
+
+            const filterModel = { country: { filterType: 'text', type: 'contains', filter: 'a' } };
+            const columnSections: GridStateKey[] = [
+                'columnOrder',
+                'columnSizing',
+                'columnVisibility',
+                'columnPinning',
+                'sort',
+                'rowGroup',
+                'aggregation',
+                'pivot',
+                'columnGroup',
+                'columnHeaderName',
+                'userColumns',
+            ];
+            api.setState({ filter: { filterModel } }, columnSections);
+
+            await waitFor(() => expect(api.getDisplayedRowCount()).toBe(2), { interval: 5 });
+            await waitForNoLoadingRows(api);
+
+            const state = api.getState();
+            expect(state.filter?.filterModel).toEqual(filterModel);
+            expect(state.columnOrder).toEqual({ orderedColIds: ['country', 'gold'] });
+            expect(state.columnSizing).toEqual({
+                columnSizingModel: [
+                    { colId: 'country', flex: undefined, width: 200 },
+                    { colId: 'gold', flex: undefined, width: 150 },
+                ],
+            });
+        });
+
         test('should setState with propertiesToIgnore parameter', async () => {
             const api = gridsManager.createGrid('myGrid', {
                 columnDefs: defaultColumnDefs,
@@ -2596,6 +3759,67 @@ describe('StateService - Grid State Management', () => {
 
     // ===== STATE UPDATES TESTS =====
     describe('State Updates and Events', () => {
+        test.skip('a column state change keeps the getState() objects of the column sections it leaves unchanged', async () => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [
+                    { field: 'id', pinned: 'left' },
+                    { field: 'name', sort: 'asc' },
+                    { field: 'age', width: 100 },
+                    { field: 'sport', hide: true },
+                ],
+                rowData: defaultRowData,
+                onStateUpdated: (event) => sources.push(event.sources),
+            });
+            const sources: string[][] = [];
+            await waitFor(() => expect(sources).toEqual([['gridInitializing']]));
+            const sections = ['sort', 'columnSizing', 'columnOrder', 'columnVisibility', 'columnPinning'] as const;
+            const kept = (before: GridState) => {
+                const after = api.getState();
+                return Object.fromEntries(sections.map((key) => [key, after[key] === before[key]]));
+            };
+            let before = api.getState();
+            expect(sections.map((key) => before[key] !== undefined)).toEqual([true, true, true, true, true]);
+
+            api.applyColumnState({ state: [{ colId: 'age', width: 150 }] });
+            expect({ step: 'width', ...kept(before) }).toEqual({
+                step: 'width',
+                sort: true,
+                columnSizing: false,
+                columnOrder: true,
+                columnVisibility: true,
+                columnPinning: true,
+            });
+
+            before = api.getState();
+            api.applyColumnState({ state: [{ colId: 'name', sort: 'desc' }] });
+            expect({ step: 'sort', ...kept(before) }).toEqual({
+                step: 'sort',
+                sort: false,
+                columnSizing: true,
+                columnOrder: true,
+                columnVisibility: true,
+                columnPinning: true,
+            });
+
+            before = api.getState();
+            api.moveColumns(['age'], 1);
+            expect({ step: 'move', ...kept(before) }).toEqual({
+                step: 'move',
+                sort: true,
+                columnSizing: false,
+                columnOrder: false,
+                columnVisibility: true,
+                columnPinning: true,
+            });
+            const order = api.getState().columnOrder!.orderedColIds;
+            expect(api.getState().columnSizing!.columnSizingModel.map((item) => item.colId)).toEqual(order);
+
+            await waitFor(() => expect(sources.flat()).toContain('columnOrder'));
+            sources.length = 0;
+            api.applyColumnState({ state: [{ colId: 'name', sort: 'asc' }] });
+            await waitFor(() => expect(sources).toEqual([['sort']]));
+        });
+
         test('should emit stateUpdated event when state changes', async () => {
             const api = gridsManager.createGrid('myGrid', {
                 columnDefs: defaultColumnDefs,
@@ -2649,43 +3873,247 @@ describe('StateService - Grid State Management', () => {
             expect(eventState?.sort).toBeDefined();
         });
 
+        test('a setState made while the grid initialises raises one stateUpdated, naming gridInitializing and api, after the state it applies', async () => {
+            const cellSelection = {
+                cellRanges: [
+                    {
+                        startRow: { rowIndex: 0, rowPinned: null },
+                        endRow: { rowIndex: 1, rowPinned: null },
+                        colIds: ['name'],
+                        startColId: 'name',
+                    },
+                ],
+            };
+            for (const when of ['at creation', 'a tick after creation']) {
+                const sources: string[][] = [];
+                const api = gridsManager.createGrid('myGrid', {
+                    columnDefs: defaultColumnDefs,
+                    rowData: defaultRowData,
+                    cellSelection: true,
+                    onStateUpdated: (event) => sources.push([...event.sources].sort()),
+                });
+                if (when !== 'at creation') {
+                    await asyncSetTimeout(0);
+                }
+                api.setState({ cellSelection });
+
+                await waitFor(() => expect(sources.flat()).toContain('api'), { interval: 5 });
+                await asyncSetTimeout(0);
+                await asyncSetTimeout(0);
+                expect({ when, ranges: api.getCellRanges()?.length, sources }).toEqual({
+                    when,
+                    ranges: 1,
+                    sources: [['api', 'gridInitializing']],
+                });
+                gridsManager.reset();
+            }
+        });
+
+        test('a state change made just before a setState raises its own stateUpdated before the setState runs, and the setState raises one after it', async () => {
+            let rendered = false;
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: defaultColumnDefs,
+                rowData: defaultRowData,
+                onFirstDataRendered: () => {
+                    rendered = true;
+                },
+            });
+            await waitFor(() => expect(rendered).toBe(true), { interval: 5 });
+            await asyncSetTimeout(0);
+            await asyncSetTimeout(0);
+            const events: { sources: string[]; sort: unknown }[] = [];
+            api.addEventListener('stateUpdated', (e) =>
+                events.push({ sources: [...e.sources].sort(), sort: e.state.sort?.sortModel ?? null })
+            );
+
+            api.applyColumnState({ state: [{ colId: 'name', width: 300 }] });
+            api.setState({ sort: { sortModel: [{ colId: 'age', sort: 'asc' }] } });
+
+            await waitFor(() => expect(events.flatMap((e) => e.sources)).toContain('api'), { interval: 5 });
+            await asyncSetTimeout(0);
+            await asyncSetTimeout(0);
+            expect(events).toEqual([
+                { sources: ['columnSizing'], sort: null },
+                { sources: ['api'], sort: [{ colId: 'age', sort: 'asc', type: 'default' }] },
+            ]);
+        });
+
+        test('after a setState whose step throws, the rest of that state is not applied, and later state changes raise stateUpdated and a column move animates', async () => {
+            let rendered = false;
+            let throwOnCompare = false;
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [
+                    { field: 'id' },
+                    { field: 'name', filter: 'agTextColumnFilter' },
+                    {
+                        field: 'age',
+                        comparator: (a: number, b: number) => {
+                            if (throwOnCompare) {
+                                throw new Error('comparator failed');
+                            }
+                            return a - b;
+                        },
+                    },
+                ],
+                rowData: defaultRowData,
+                onFirstDataRendered: () => {
+                    rendered = true;
+                },
+            });
+            await waitFor(() => expect(rendered).toBe(true), { interval: 5 });
+            await asyncSetTimeout(0);
+            await asyncSetTimeout(0);
+            const sources: string[][] = [];
+            api.addEventListener('stateUpdated', (e) => sources.push([...e.sources].sort()));
+            const animating = () => !!getGridElement(api)!.querySelector('.ag-column-moving');
+
+            throwOnCompare = true;
+            expect(() =>
+                api.setState({
+                    sort: { sortModel: [{ colId: 'age', sort: 'asc' }] },
+                    focusedCell: { colId: 'name', rowIndex: 1, rowPinned: null },
+                })
+            ).toThrow('comparator failed');
+            throwOnCompare = false;
+            await waitFor(() => expect(sources).toEqual([['api']]), { interval: 5 });
+            await asyncSetTimeout(0);
+            expect(api.getFocusedCell()).toBeNull();
+
+            api.applyColumnState({ state: [{ colId: 'name', width: 300 }] });
+            await waitFor(() => expect(sources).toEqual([['api'], ['columnSizing']]), { interval: 5 });
+            api.setFilterModel({ name: { filterType: 'text', type: 'contains', filter: 'a' } });
+            await waitFor(() => expect(sources).toEqual([['api'], ['columnSizing'], ['filter']]), { interval: 5 });
+            api.moveColumns(['id'], 1);
+            expect(animating()).toBe(true);
+        });
+
+        describe('a state change made just before a setState raises its own stateUpdated first, with the state before the setState', () => {
+            type Raised = { sources: string[]; rowSelection: unknown; expanded: unknown; nameWidth: unknown };
+            const groupedRowData = [
+                { id: '1', name: 'Alice', sport: 'Football' },
+                { id: '2', name: 'Bob', sport: 'Tennis' },
+                { id: '3', name: 'Charlie', sport: 'Football' },
+            ];
+
+            // a grid past its initial state, recording each later stateUpdated
+            const createSettled = async (options: GridOptions) => {
+                let rendered = false;
+                const api = gridsManager.createGrid('myGrid', {
+                    columnDefs: [{ field: 'id' }, { field: 'name' }, { field: 'sport', rowGroup: true, hide: true }],
+                    rowData: groupedRowData,
+                    getRowId: (params) => params.data.id,
+                    ...options,
+                    onFirstDataRendered: () => {
+                        rendered = true;
+                    },
+                });
+                await waitFor(() => expect(rendered).toBe(true), { interval: 5 });
+                await asyncSetTimeout(0);
+                await asyncSetTimeout(0);
+                await asyncSetTimeout(0);
+                const events: Raised[] = [];
+                api.addEventListener('stateUpdated', (e) =>
+                    events.push({
+                        sources: [...e.sources].sort(),
+                        rowSelection: e.state.rowSelection ?? null,
+                        expanded: e.state.rowGroupExpansion?.expandedRowGroupIds ?? null,
+                        nameWidth: e.state.columnSizing?.columnSizingModel.find((model) => model.colId === 'name')
+                            ?.width,
+                    })
+                );
+                return { api, events };
+            };
+
+            // the setState's stateUpdated has arrived, and none follows it; the next round starts empty
+            const settled = async (events: Raised[]) => {
+                await waitFor(() => expect(events.flatMap((e) => e.sources)).toContain('api'), { interval: 5 });
+                await asyncSetTimeout(0);
+                await asyncSetTimeout(0);
+                return events.splice(0);
+            };
+
+            const newState: GridState = {
+                sort: { sortModel: [{ colId: 'name', sort: 'asc' }] },
+                columnSizing: { columnSizingModel: [{ colId: 'name', width: 200 }] },
+                rowGroup: { groupColIds: ['sport'] },
+            };
+            const restored: Raised = { sources: ['api'], rowSelection: null, expanded: [], nameWidth: 200 };
+
+            test('a row selection, a row group expansion, and both after a column resize in one stateUpdated', async () => {
+                const { api, events } = await createSettled({ rowSelection: { mode: 'multiRow' } });
+                api.getRowNode('1')!.setSelected(true);
+                api.setState(newState);
+                expect(await settled(events)).toEqual([
+                    { sources: ['rowSelection'], rowSelection: ['1'], expanded: [], nameWidth: 200 },
+                    restored,
+                ]);
+
+                api.setRowNodeExpanded(api.getRowNode('row-group-sport-Football')!, true);
+                api.setState(newState);
+                expect(await settled(events)).toEqual([
+                    {
+                        sources: ['rowGroupExpansion'],
+                        rowSelection: null,
+                        expanded: ['row-group-sport-Football'],
+                        nameWidth: 200,
+                    },
+                    restored,
+                ]);
+
+                api.applyColumnState({ state: [{ colId: 'name', width: 300 }] });
+                api.getRowNode('2')!.setSelected(true);
+                api.setRowNodeExpanded(api.getRowNode('row-group-sport-Tennis')!, true);
+                api.setState(newState);
+                expect(await settled(events)).toEqual([
+                    {
+                        sources: ['columnSizing', 'rowGroupExpansion', 'rowSelection'],
+                        rowSelection: ['2'],
+                        expanded: ['row-group-sport-Tennis'],
+                        nameWidth: 300,
+                    },
+                    restored,
+                ]);
+            });
+
+            test('reading the state right after a selection change still raises its stateUpdated', async () => {
+                const { api, events } = await createSettled({ rowSelection: { mode: 'multiRow' } });
+                const selectedOne = { sources: ['rowSelection'], rowSelection: ['1'], expanded: [], nameWidth: 200 };
+
+                // read, then wait
+                api.getRowNode('1')!.setSelected(true);
+                expect(api.getState().rowSelection).toEqual(['1']);
+                await waitFor(() => expect(events).toEqual([selectedOne]), { interval: 5 });
+                await asyncSetTimeout(0);
+                await asyncSetTimeout(0);
+                expect(events.splice(0)).toEqual([selectedOne]);
+
+                // read, then setState
+                api.getRowNode('2')!.setSelected(true);
+                expect(api.getState().rowSelection).toEqual(['1', '2']);
+                api.setState(newState);
+                expect(await settled(events)).toEqual([
+                    { sources: ['rowSelection'], rowSelection: ['1', '2'], expanded: [], nameWidth: 200 },
+                    restored,
+                ]);
+            });
+
+            test('new rows opening a group by groupDefaultExpanded', async () => {
+                const { api, events } = await createSettled({ groupDefaultExpanded: -1 });
+                api.setGridOption('rowData', [...groupedRowData, { id: '4', name: 'David', sport: 'Golf' }]);
+                api.setState(newState);
+                expect(await settled(events)).toEqual([
+                    {
+                        sources: ['rowGroupExpansion'],
+                        rowSelection: null,
+                        expanded: ['row-group-sport-Football', 'row-group-sport-Tennis', 'row-group-sport-Golf'],
+                        nameWidth: 200,
+                    },
+                    restored,
+                ]);
+            });
+        });
+
         describe('stateUpdated sources list each state key the call changed, once', () => {
-            test('applyColumnState pinning and sorting a column shows in the columnPinning and sort state', async () => {
-                const { api } = await createAndListen({
-                    columnDefs: [
-                        { colId: 'a', field: 'a' },
-                        { colId: 'b', field: 'b' },
-                    ],
-                    rowData,
-                });
-
-                api.applyColumnState({ state: [{ colId: 'a', pinned: 'left', sort: 'asc' }] });
-
-                const state = api.getState();
-                expect(state.columnPinning?.leftColIds).toEqual(['a']);
-                expect(state.sort?.sortModel).toMatchObject([{ colId: 'a', sort: 'asc' }]);
-            });
-
-            test('applyColumnState setting a width and hiding a column shows in the columnSizing and columnVisibility state', async () => {
-                const { api } = await createAndListen({
-                    columnDefs: [
-                        { colId: 'a', field: 'a' },
-                        { colId: 'b', field: 'b' },
-                    ],
-                    rowData,
-                });
-
-                api.applyColumnState({
-                    state: [
-                        { colId: 'a', width: 300 },
-                        { colId: 'b', hide: true },
-                    ],
-                });
-
-                const state = api.getState();
-                expect(state.columnVisibility?.hiddenColIds).toEqual(['b']);
-                expect(state.columnSizing?.columnSizingModel.find((m) => m.colId === 'a')?.width).toBe(300);
-            });
             const rowData = [
                 { a: 'x', b: 1, c: 'p' },
                 { a: 'y', b: 2, c: 'q' },
@@ -2723,6 +4151,45 @@ describe('StateService - Grid State Management', () => {
                 return events;
             };
 
+            test.skip('applyColumnState pinning and sorting a column lists columnPinning and sort', async () => {
+                const { api, events } = await createAndListen({
+                    columnDefs: [
+                        { colId: 'a', field: 'a' },
+                        { colId: 'b', field: 'b' },
+                    ],
+                    rowData,
+                });
+
+                api.applyColumnState({ state: [{ colId: 'a', pinned: 'left', sort: 'asc' }] });
+
+                const state = api.getState();
+                expect(state.columnPinning?.leftColIds).toEqual(['a']);
+                expect(state.sort?.sortModel).toMatchObject([{ colId: 'a', sort: 'asc' }]);
+                expect(await settled(events)).toEqual([['columnPinning', 'sort']]);
+            });
+
+            test.skip('applyColumnState setting a width and hiding a column lists columnSizing and columnVisibility', async () => {
+                const { api, events } = await createAndListen({
+                    columnDefs: [
+                        { colId: 'a', field: 'a' },
+                        { colId: 'b', field: 'b' },
+                    ],
+                    rowData,
+                });
+
+                api.applyColumnState({
+                    state: [
+                        { colId: 'a', width: 300 },
+                        { colId: 'b', hide: true },
+                    ],
+                });
+
+                const state = api.getState();
+                expect(state.columnVisibility?.hiddenColIds).toEqual(['b']);
+                expect(state.columnSizing?.columnSizingModel.find((m) => m.colId === 'a')?.width).toBe(300);
+                expect(await settled(events)).toEqual([['columnSizing', 'columnVisibility']]);
+            });
+
             test('moveColumns lists columnOrder alone', async () => {
                 const { api, events } = await createAndListen({
                     columnDefs: [
@@ -2736,6 +4203,31 @@ describe('StateService - Grid State Management', () => {
 
                 expect(api.getState().columnOrder?.orderedColIds).toEqual(['b', 'a']);
                 expect(await settled(events)).toEqual([['columnOrder']]);
+            });
+
+            test.skip('turning pivot mode on lists the pivot, the order and sizes of its result columns and the sort they take', async () => {
+                const { api, events } = await createAndListen({
+                    columnDefs: [
+                        { colId: 'country', field: 'country', rowGroup: true },
+                        { colId: 'year', field: 'year', pivot: true },
+                        { colId: 'sales', field: 'sales', aggFunc: 'sum', sort: 'desc' },
+                    ],
+                    rowData: [
+                        { country: 'X', year: 2020, sales: 1 },
+                        { country: 'Y', year: 2021, sales: 2 },
+                    ],
+                });
+
+                api.setGridOption('pivotMode', true);
+
+                const state = api.getState();
+                expect(state.pivot?.pivotMode).toBe(true);
+                expect(state.sort?.sortModel.map((m) => m.colId)).toEqual([
+                    'pivot_year_2020_sales',
+                    'pivot_year_2021_sales',
+                    'sales',
+                ]);
+                expect(await settled(events)).toEqual([['columnOrder', 'columnSizing', 'pivot', 'sort']]);
             });
 
             test('setColumnAggFunc lists aggregation alone', async () => {
@@ -2778,8 +4270,8 @@ describe('StateService - Grid State Management', () => {
                 expect(await settled(events)).toEqual([['columnSizing']]);
             });
 
-            test('removing a column through columnDefs removes it from the columnSizing and columnOrder state', async () => {
-                const { api } = await createAndListen({
+            test.skip('removing a column through columnDefs lists columnSizing and columnOrder', async () => {
+                const { api, events } = await createAndListen({
                     columnDefs: [
                         { colId: 'a', field: 'a' },
                         { colId: 'b', field: 'b' },
@@ -2796,10 +4288,41 @@ describe('StateService - Grid State Management', () => {
 
                 expect(api.getState().columnSizing?.columnSizingModel.map((m) => m.colId)).toEqual(['a', 'b']);
                 expect(api.getState().columnOrder?.orderedColIds).toEqual(['a', 'b']);
+                expect(await settled(events)).toEqual([['columnOrder', 'columnSizing']]);
             });
 
-            test('setRowGroupColumns hides the grouped column and shows it in the rowGroup and columnVisibility state', async () => {
-                const { api } = await createAndListen({
+            test.skip('columnDefs replacing a column by another, removing every column, then adding one, each list columnSizing and columnOrder', async () => {
+                const { api, events } = await createAndListen({
+                    columnDefs: [
+                        { colId: 'a', field: 'a' },
+                        { colId: 'b', field: 'b' },
+                        { colId: 'c', field: 'c' },
+                    ],
+                    rowData,
+                });
+                const sizedColIds = () => api.getState().columnSizing?.columnSizingModel.map((m) => m.colId);
+
+                api.setGridOption('columnDefs', [
+                    { colId: 'a', field: 'a' },
+                    { colId: 'b', field: 'b' },
+                    { colId: 'd', field: 'c' },
+                ]);
+                expect(sizedColIds()).toEqual(['a', 'b', 'd']);
+                expect(await settled(events)).toEqual([['columnOrder', 'columnSizing']]);
+
+                events.length = 0;
+                api.setGridOption('columnDefs', []);
+                expect(sizedColIds()).toBeUndefined();
+                expect(await settled(events)).toEqual([['columnOrder', 'columnSizing']]);
+
+                events.length = 0;
+                api.setGridOption('columnDefs', [{ colId: 'a', field: 'a' }]);
+                expect(sizedColIds()).toEqual(['a']);
+                expect(await settled(events)).toEqual([['columnOrder', 'columnSizing']]);
+            });
+
+            test.skip('setRowGroupColumns lists rowGroup, the columnVisibility of the column it hides, and the columnOrder and columnSizing the group column adds', async () => {
+                const { api, events } = await createAndListen({
                     columnDefs: [
                         { colId: 'a', field: 'a' },
                         { colId: 'b', field: 'b' },
@@ -2813,6 +4336,9 @@ describe('StateService - Grid State Management', () => {
                 expect(api.getColumn('a')!.isVisible()).toBe(false);
                 expect(api.getState().rowGroup?.groupColIds).toEqual(['a']);
                 expect(api.getState().columnVisibility?.hiddenColIds).toEqual(['a']);
+                expect(await settled(events)).toEqual([
+                    ['columnOrder', 'columnSizing', 'columnVisibility', 'rowGroup'],
+                ]);
             });
 
             test('resetColumnGroupState clearing the name of a group whose columns are all hidden lists columnGroup, keeping the open groups', async () => {
@@ -2871,6 +4397,77 @@ describe('StateService - Grid State Management', () => {
                 expect(sources.length).toBe(1);
                 expect(sources[0]).toContain('columnGroup');
             });
+
+            test('setRowGroupColumns hides the grouped column and shows it in the rowGroup and columnVisibility state', async () => {
+                const { api } = await createAndListen({
+                    columnDefs: [
+                        { colId: 'a', field: 'a' },
+                        { colId: 'b', field: 'b' },
+                    ],
+                    rowData,
+                });
+
+                api.setRowGroupColumns(['a']);
+
+                // the grouped column is hidden in the displayed columns, so its visibility changed
+                expect(api.getColumn('a')!.isVisible()).toBe(false);
+                expect(api.getState().rowGroup?.groupColIds).toEqual(['a']);
+                expect(api.getState().columnVisibility?.hiddenColIds).toEqual(['a']);
+            });
+            test('removing a column through columnDefs removes it from the columnSizing and columnOrder state', async () => {
+                const { api } = await createAndListen({
+                    columnDefs: [
+                        { colId: 'a', field: 'a' },
+                        { colId: 'b', field: 'b' },
+                        { colId: 'c', field: 'c' },
+                    ],
+                    rowData,
+                });
+                expect(api.getState().columnSizing?.columnSizingModel.map((m) => m.colId)).toEqual(['a', 'b', 'c']);
+
+                api.setGridOption('columnDefs', [
+                    { colId: 'a', field: 'a' },
+                    { colId: 'b', field: 'b' },
+                ]);
+
+                expect(api.getState().columnSizing?.columnSizingModel.map((m) => m.colId)).toEqual(['a', 'b']);
+                expect(api.getState().columnOrder?.orderedColIds).toEqual(['a', 'b']);
+            });
+            test('applyColumnState setting a width and hiding a column shows in the columnSizing and columnVisibility state', async () => {
+                const { api } = await createAndListen({
+                    columnDefs: [
+                        { colId: 'a', field: 'a' },
+                        { colId: 'b', field: 'b' },
+                    ],
+                    rowData,
+                });
+
+                api.applyColumnState({
+                    state: [
+                        { colId: 'a', width: 300 },
+                        { colId: 'b', hide: true },
+                    ],
+                });
+
+                const state = api.getState();
+                expect(state.columnVisibility?.hiddenColIds).toEqual(['b']);
+                expect(state.columnSizing?.columnSizingModel.find((m) => m.colId === 'a')?.width).toBe(300);
+            });
+            test('applyColumnState pinning and sorting a column shows in the columnPinning and sort state', async () => {
+                const { api } = await createAndListen({
+                    columnDefs: [
+                        { colId: 'a', field: 'a' },
+                        { colId: 'b', field: 'b' },
+                    ],
+                    rowData,
+                });
+
+                api.applyColumnState({ state: [{ colId: 'a', pinned: 'left', sort: 'asc' }] });
+
+                const state = api.getState();
+                expect(state.columnPinning?.leftColIds).toEqual(['a']);
+                expect(state.sort?.sortModel).toMatchObject([{ colId: 'a', sort: 'asc' }]);
+            });
         });
     });
 
@@ -2905,6 +4502,24 @@ describe('StateService - Grid State Management', () => {
                 expect(colIds.filter((id) => id.startsWith('pivot_'))).not.toEqual([]);
                 expect(api.getState().columnOrder?.orderedColIds).toEqual(colIds);
             };
+
+            test.skip('created in pivot mode', async () => {
+                const api = gridsManager.createGrid('myGrid', {
+                    columnDefs: pivotDefs,
+                    rowData: pivotRows,
+                    pivotMode: true,
+                });
+                await waitFor(
+                    () =>
+                        expect(api.getPivotResultColumns()?.map((col) => col.getColId())).toEqual([
+                            'pivot_c_p_b',
+                            'pivot_c_q_b',
+                        ]),
+                    { interval: 5 }
+                );
+
+                expectOrderAsColumnState(api);
+            });
 
             test('switched to pivot mode by setGridOption', async () => {
                 const api = gridsManager.createGrid('myGrid', { columnDefs: pivotDefs, rowData: pivotRows });

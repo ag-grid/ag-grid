@@ -1,8 +1,9 @@
 import { waitFor } from '@testing-library/dom';
-import { DragEventDispatcher, TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
+import { userEvent } from '@testing-library/user-event';
+import { DragEventDispatcher, TestGridsManager, asyncSetTimeout, getVisibleTooltips } from 'ag-test-utils';
 
 import type { ColDef, ColGroupDef, ColumnPinnedType, GridApi, GridOptions } from 'ag-grid-community';
-import { ClientSideRowModelModule, ColumnApiModule, ColumnAutoSizeModule } from 'ag-grid-community';
+import { ClientSideRowModelModule, ColumnApiModule, ColumnAutoSizeModule, TooltipModule } from 'ag-grid-community';
 
 /**
  * Which way a resize drag moves a header depends on the pinned section and on RTL, and the group and
@@ -1701,6 +1702,7 @@ describe('group header resize handle', () => {
 
     afterEach(() => {
         gridsManager.reset();
+        vi.useRealTimers();
     });
 
     const groupDefs = (resizable: boolean[]): ColGroupDef[] => [
@@ -1744,8 +1746,7 @@ describe('group header resize handle', () => {
         await asyncSetTimeout(0);
     };
 
-    // TODO: disabled due to AG-19353 - re-enable once fixed
-    test.skip('a group shows its resize handle exactly while a columnDefs update leaves a leaf resizable, as in a new grid', async () => {
+    test('a group shows its resize handle exactly while a columnDefs update leaves a leaf resizable, as in a new grid', async () => {
         const api = createGrid([false, false]);
         const notResizable = createGrid([false, false], 'notResizable');
         const resizable = createGrid([true, true], 'resizable');
@@ -1769,8 +1770,7 @@ describe('group header resize handle', () => {
         });
     });
 
-    // TODO: disabled due to AG-19353 - re-enable once fixed
-    test.skip('dragging the handle of a group made resizable by a columnDefs update resizes its leaves', async () => {
+    test('dragging the handle of a group made resizable by a columnDefs update resizes its leaves', async () => {
         const api = createGrid([false, false]);
         api.setGridOption('columnDefs', groupDefs([true, true]));
         await asyncSetTimeout(0);
@@ -1801,4 +1801,136 @@ describe('group header resize handle', () => {
 
         expect(leafWidths(api, 2)).toEqual([100, 100]);
     });
+
+    test('hiding the only resizable leaf of a group hides its resize handle, and showing it again shows it', async () => {
+        const api = createGrid([true, false]);
+        expect(handleShown(api)).toBe(true);
+
+        api.setColumnsVisible(['c0'], false);
+        await asyncSetTimeout(0);
+        const afterHide = handleShown(api);
+
+        api.setColumnsVisible(['c0'], true);
+        await asyncSetTimeout(0);
+        const afterShow = handleShown(api);
+
+        expect({ afterHide, afterShow }).toEqual({ afterHide: false, afterShow: true });
+    });
+
+    test('a group resize handle has no control hint before or after it hides', async () => {
+        const api = gridsManager.createGrid(
+            'groupHandleTooltipHides',
+            {
+                columnDefs: groupDefs([false, true]),
+                rowData: [{}],
+                enableControlTooltips: true,
+                tooltipShowDelay: 0,
+                tooltipSwitchShowDelay: 0,
+            },
+            { modules: [ClientSideRowModelModule, ColumnApiModule, TooltipModule] }
+        );
+        expect(handleShown(api)).toBe(true);
+        const bar = handle(api)!;
+        vi.useFakeTimers();
+        const user = userEvent.setup({ delay: null });
+        await user.hover(bar.closest<HTMLElement>('.ag-header-group-cell')!);
+        await user.hover(bar);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(getVisibleTooltips()).toEqual([]);
+
+        api.setColumnsVisible(['c1'], false);
+        await vi.advanceTimersByTimeAsync(0);
+        await vi.advanceTimersByTimeAsync(100);
+
+        expect({
+            handleShown: handleShown(api),
+            tooltips: getVisibleTooltips().map((tooltip) => tooltip.textContent),
+        }).toEqual({ handleShown: false, tooltips: [] });
+    });
+
+    test.each<{
+        path: string;
+        columnDefs: ColGroupDef[];
+        hide: (api: GridApi) => void;
+        show: (api: GridApi) => void;
+    }>([
+        {
+            path: 'hiding and showing a resizable leaf',
+            columnDefs: [
+                {
+                    headerName: 'G',
+                    groupId: 'G-id',
+                    children: [
+                        { colId: 'a', field: 'a', width: 100, resizable: false },
+                        { colId: 'b', field: 'b', width: 100 },
+                    ],
+                },
+            ],
+            hide: (api) => api.setColumnsVisible(['b'], false),
+            show: (api) => api.setColumnsVisible(['b'], true),
+        },
+        {
+            path: 'closing and opening the group over a resizable leaf shown only when open',
+            columnDefs: [
+                {
+                    headerName: 'G',
+                    groupId: 'G-id',
+                    openByDefault: true,
+                    children: [
+                        { colId: 'a', field: 'a', width: 100, resizable: false },
+                        { colId: 'b', field: 'b', width: 100, columnGroupShow: 'open' },
+                    ],
+                },
+            ],
+            hide: (api) => api.setColumnGroupOpened('G-id', false),
+            show: (api) => api.setColumnGroupOpened('G-id', true),
+        },
+    ])(
+        'a group resize handle hidden and shown again resizes as one never hidden, by $path',
+        async ({ columnDefs, hide, show }) => {
+            const create = (id: string) =>
+                gridsManager.createGrid(
+                    id,
+                    { columnDefs, rowData: [{}] },
+                    { modules: [ClientSideRowModelModule, ColumnApiModule] }
+                );
+            const cycled = create('cycled');
+            const control = create('control');
+            expect({ cycled: handleShown(cycled), control: handleShown(control) }).toEqual({
+                cycled: true,
+                control: true,
+            });
+
+            const bar = handle(cycled)!;
+            let listenersLeft = 0;
+            const add = bar.addEventListener.bind(bar);
+            const remove = bar.removeEventListener.bind(bar);
+            bar.addEventListener = (...args: Parameters<HTMLElement['addEventListener']>) => {
+                ++listenersLeft;
+                add(...args);
+            };
+            bar.removeEventListener = (...args: Parameters<HTMLElement['removeEventListener']>) => {
+                --listenersLeft;
+                remove(...args);
+            };
+            for (let cycle = 0; cycle < 3; ++cycle) {
+                hide(cycled);
+                await asyncSetTimeout(0);
+                expect({ cycle, shownAfterHide: handleShown(cycled) }).toEqual({ cycle, shownAfterHide: false });
+                show(cycled);
+                await asyncSetTimeout(0);
+                expect({ cycle, shownAfterShow: handleShown(cycled) }).toEqual({ cycle, shownAfterShow: true });
+            }
+
+            await dragHandle(control);
+            await dragHandle(cycled);
+            const widths = (api: GridApi) => ['a', 'b'].map((colId) => api.getColumn(colId)!.getActualWidth());
+            const controlWidths = widths(control);
+            expect({ resized: controlWidths.join() !== '100,100', cycled: widths(cycled), listenersLeft }).toEqual({
+                resized: true,
+                cycled: controlWidths,
+                listenersLeft: 0,
+            });
+        }
+    );
 });

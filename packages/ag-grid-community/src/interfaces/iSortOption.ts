@@ -17,6 +17,20 @@ export interface SortOption {
     descending: boolean;
     /** `type === 'absolute'`, precomputed to avoid a per-comparison string compare. Filled by `_resolveSortOptions`. */
     absolute: boolean;
+    /**
+     * The column's `sortMissingValues` as the result for a missing value against a present one: `-1` for `'first'`,
+     * `1` for `'last'`, otherwise `0`, so missing values sort as the smallest values, or as the comparator orders them.
+     * `0` when a user `comparator` on the column orders the rows. Filled by `_resolveSortOptions`.
+     */
+    missingValues: number;
+    /** `missingValues` for leaf rows, `0` when a user `leafComparator` orders them. Filled by `_resolveSortOptions`. */
+    leafMissingValues: number;
+    /** `true` when the column can hold formula error values, which the default comparator sorts like `NaN`.
+     *  Filled by `_resolveSortOptions`. */
+    formulaErrors: boolean;
     /** Compares strings for the column's effective `accentedSort`, `undefined` when it is off. Filled by `_resolveSortOptions`. */
     stringComparator: StringComparator | undefined;
+    /** Group rows take a row group column's value from their group data, and none from a group display column.
+     *  Filled by `_resolveSortOptions`. */
+    coupledToGroup: boolean;
 }

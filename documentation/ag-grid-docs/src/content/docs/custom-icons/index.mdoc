@@ -13,20 +13,16 @@ Available icon sets are:
 - `iconSetQuartz` - our default icon set
     - `iconSetQuartz({strokeWidth: number})` you can call iconSetQuartz as a function to provide a custom stroke width in pixels (the default is 1.5)
     - `iconSetQuartzLight` and `iconSetQuartzBold` preset lighter and bolder versions of the Quartz icons with 1px and 2px stroke widths respectively.
-- `iconSetAlpine` - the icon set used by the Alpine theme
-- `iconSetMaterial` - the Material Design icon set (these are designed to be displayed at look best at 18, 24, 36 or 48px)
+- `iconSetOpal` - the icon set used by the Opal theme - filled shapes appropriate for high contrast and accessible applications
+- `iconSetMaterial` - the Material Design icon set (these are designed to be displayed at 18, 24, 36 or 48px)
+- `iconSetAlpine` and `iconSetBalham` - usd by our [older themes](./themes/#older-themes) and not recommended for new applications
 
-This example shows the Quartz theme with the Material icon set
+This example shows the Quartz theme with the Opal icon set
 
 ```js
-import { iconSetMaterial, themeQuartz } from 'ag-grid-community';
+import { iconSetOpal, themeQuartz } from 'ag-grid-community';
 
-const myTheme = themeQuartz
-    .withPart(iconSetMaterial)
-    // Material icons are designed to look best at 18, 24, 36 or 48px
-    .withParams({
-        iconSize: 18,
-    });
+const myTheme = themeQuartz.withPart(iconSetOpal);
 ```
 
 {% gridExampleRunner title="Swapping the Icon Font" name="icons-swapping-font" /%}
@@ -149,6 +145,8 @@ If you prefer to style your application using pure CSS, you can still change ico
 
 Below you can see a list with all available icons for each provided theme. The name next to each icon is the CSS name, e.g. the `pin` icon will have the CSS class `ag-icon-pin`.
 
+The Alpine and Balham icons belong to [older themes](./themes/#older-themes), which are provided for compatibility with applications that already use them. We do not recommend them for new applications.
+
 {% iconsPanel /%}
 
 ## Set the Icons Through gridOptions (JavaScript)
@@ -162,7 +160,7 @@ The `icons` property takes an object of name/value pairs where the name is one o
 
 {% gridExampleRunner title="Icon Grid Options" name="icons-grid-options"  exampleHeight=660 /%}
 
-In the following list, the name to use in the grid options is to the left, and on the right is default value CSS icon name as listed in the [Provided Icons](#provided-icons) table below.
+In the following list, the name to use in the grid options is to the left, and on the right is default value CSS icon name as listed in [Provided Icons](#provided-icons) above.
 
 ## Icon Names
 
@@ -258,7 +256,7 @@ chart: 'chart'
 // dialog title bar
 close: 'cross'
 
-// X (remove) on column 'pill' after adding it to a drop zone list
+// X (remove) on integrated chart 'pills', and Remove Field in drop zone 'pill' menus
 cancel: 'cancel'
 
 // indicates the currently active pin state in the "Pin column"
@@ -291,10 +289,10 @@ groupLoading: 'loading'
 // rotating spinner shown by the loading overlay
 overlayLoading: 'loading'
 
-// button to launch legacy column menu
+// button to launch legacy column menu, also the menu button on drop zone 'pills'
 menu: 'menu'
 
-// button to launch new enterprise column menu
+// button to launch new enterprise column menu, also the menu button on drop zone 'pills'
 menuAlt: 'menu-alt'
 
 // menu tab icon in legacy tabbed enterprise column menu
@@ -385,6 +383,21 @@ clipboardCut: 'cut'
 // context menu paste item
 clipboardPaste: 'paste'
 
+// "Pin Row" item in context menu
+rowPin: 'pin'
+
+// "Pin to Top" item in context menu
+rowPinTop: 'pinned-top'
+
+// "Pin to Bottom" item in context menu
+rowPinBottom: 'pinned-bottom'
+
+// "Unpin Row" item in context menu
+rowUnpin: 'un-pin'
+
+// rotating spinner shown while asynchronous context menu items load
+loadingMenuItems: 'loading'
+
 // identifies the pivot drop zone
 pivotPanel: 'pivot'
 
@@ -413,13 +426,19 @@ excelExport: 'excel'
 pdfExport: 'pdf'
 
 // rotating spinner shown by the export overlay
-overlayExporting: 'loading',
+overlayExporting: 'loading'
 
 // icon on select dropdowns (select cell editor, charts tool panels)
 selectOpen: 'small-down'
 
+// tick on the selected item in select dropdowns
+selectSelected: 'tick'
+
 // open icon for rich select editor
 richSelectOpen: 'small-down'
+
+// tick on the selected items in the rich select editor
+richSelectSelected: 'tick'
 
 // remove for rich select editor pills
 richSelectRemove: 'cancel'

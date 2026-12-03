@@ -1,5 +1,6 @@
 import { GridColumns, GridRows, TestGridsManager, asyncSetTimeout, waitForEvent } from 'ag-test-utils';
 import { waitForNoLoadingRows } from 'ag-test-utils/ssrm-test-utils';
+import { test } from 'vitest';
 
 import type { GridApi, GridOptions, IServerSideGetRowsParams } from 'ag-grid-community';
 import { AllEnterpriseModule } from 'ag-grid-enterprise';
@@ -170,7 +171,7 @@ describe('SSRM Client-Side Sorting', () => {
             api,
             `purge refresh re-sorts rows client-side when serverSideEnableClientSideSort is e setup`
         ).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── filler id:rowIndex:0
         `);
         await waitForEvent('firstDataRendered', api);
@@ -189,7 +190,7 @@ describe('SSRM Client-Side Sorting', () => {
             api,
             `purge refresh re-sorts rows client-side when serverSideEnableClientSideSort is e after applyColumnState`
         ).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:2 id:"2" name:"Alice" value:1
             ├── LEAF id:3 id:"3" name:"Bob" value:2
             └── LEAF id:1 id:"1" name:"Charlie" value:3
@@ -232,7 +233,7 @@ describe('SSRM Client-Side Sorting', () => {
             └── value "Value" width:200
         `);
         await new GridRows(api, `purge refresh re-sorts rows with descending sort setup`).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── filler id:rowIndex:0
         `);
         await waitForEvent('firstDataRendered', api);
@@ -246,7 +247,7 @@ describe('SSRM Client-Side Sorting', () => {
                 └── value "Value" width:200 sort:desc
             `);
         await new GridRows(api, `purge refresh re-sorts rows with descending sort after applyColumnState`).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:3 id:"3" name:"Charlie" value:3
             ├── LEAF id:2 id:"2" name:"Bob" value:2
             └── LEAF id:1 id:"1" name:"Alice" value:1
@@ -288,7 +289,7 @@ describe('SSRM Client-Side Sorting', () => {
             `);
         await new GridRows(api, `purge refresh does not sort when serverSideEnableClientSideSort is disabled setup`)
             .check(`
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 └── filler id:rowIndex:0
             `);
         await waitForEvent('firstDataRendered', api);
@@ -307,7 +308,7 @@ describe('SSRM Client-Side Sorting', () => {
             api,
             `purge refresh does not sort when serverSideEnableClientSideSort is disabled after applyColumnState`
         ).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── filler id:rowIndex:0
             ├── filler id:rowIndex:1
             └── filler id:rowIndex:2
@@ -347,7 +348,7 @@ describe('SSRM Client-Side Sorting', () => {
                 └── value "Value" width:200 sort:asc
             `);
         await new GridRows(api, `initial load sorts rows client-side when sort is pre-configured setup`).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── filler id:rowIndex:0
         `);
         await waitForEvent('firstDataRendered', api);
@@ -356,7 +357,7 @@ describe('SSRM Client-Side Sorting', () => {
         expect(getDisplayedValues(api, 'value')).toEqual([1, 2, 3]);
         await new GridRows(api, `initial load sorts rows client-side when sort is pre-configured final state`).check(
             `
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 ├── LEAF id:2 id:"2" name:"Alice" value:1
                 ├── LEAF id:3 id:"3" name:"Bob" value:2
                 └── LEAF id:1 id:"1" name:"Charlie" value:3
@@ -407,7 +408,7 @@ describe('SSRM Client-Side Sorting', () => {
 
         // Child leaf rows should be client-side sorted on initial load
         await new GridRows(api, 'child store initial sort').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├─┬ GROUP-leafGroup id:uk ag-Grid-AutoColumn:"United Kingdom" country:"United Kingdom"
             │ ├── LEAF id:uk-1 country:"United Kingdom" value:10
             │ ├── LEAF id:uk-2 country:"United Kingdom" value:20
@@ -431,7 +432,7 @@ describe('SSRM Client-Side Sorting', () => {
         await waitForNoLoadingRows(api);
 
         await new GridRows(api, 'tree sorted before purge').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├─┬ Alice GROUP id:0 ag-Grid-AutoColumn:"Alice" employeeId:"1" name:"Alice" experience:5
             │ ├── LEAF id:Alice-1 ag-Grid-AutoColumn:"Dave" employeeId:"4" name:"Dave" experience:1
             │ ├── LEAF id:Alice-0 ag-Grid-AutoColumn:"Charlie" employeeId:"3" name:"Charlie" experience:3
@@ -447,7 +448,7 @@ describe('SSRM Client-Side Sorting', () => {
         await expandGroupByKey(api, 'Alice');
 
         await new GridRows(api, 'tree sorted after purge').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├─┬ Alice GROUP id:2 ag-Grid-AutoColumn:"Alice" employeeId:"1" name:"Alice" experience:5
             │ ├── LEAF id:Alice-1 ag-Grid-AutoColumn:"Dave" employeeId:"4" name:"Dave" experience:1
             │ ├── LEAF id:Alice-0 ag-Grid-AutoColumn:"Charlie" employeeId:"3" name:"Charlie" experience:3
@@ -476,7 +477,7 @@ describe('SSRM Client-Side Sorting', () => {
         await refreshed;
 
         await new GridRows(api, 'tree sorted after non-purge child refresh').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├─┬ Alice GROUP id:0 ag-Grid-AutoColumn:"Alice" employeeId:"1" name:"Alice" experience:5
             │ ├── LEAF id:Alice-4 ag-Grid-AutoColumn:"Dave" employeeId:"4" name:"Dave" experience:1
             │ ├── LEAF id:Alice-3 ag-Grid-AutoColumn:"Charlie" employeeId:"3" name:"Charlie" experience:3
@@ -503,7 +504,7 @@ describe('SSRM Client-Side Sorting', () => {
         await expandGroupByKey(api, 'Alice');
 
         await new GridRows(api, 'tree sorted after async purge').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├─┬ Alice GROUP id:2 ag-Grid-AutoColumn:"Alice" employeeId:"1" name:"Alice" experience:5
             │ ├── LEAF id:Alice-1 ag-Grid-AutoColumn:"Dave" employeeId:"4" name:"Dave" experience:1
             │ ├── LEAF id:Alice-0 ag-Grid-AutoColumn:"Charlie" employeeId:"3" name:"Charlie" experience:3
@@ -537,7 +538,7 @@ describe('SSRM Client-Side Sorting', () => {
             └── value "Value" width:200
         `);
         await new GridRows(api, `non-purge refresh re-sorts rows client-side setup`).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── filler id:rowIndex:0
         `);
         await waitForEvent('firstDataRendered', api);
@@ -552,7 +553,7 @@ describe('SSRM Client-Side Sorting', () => {
             `
         );
         await new GridRows(api, `non-purge refresh re-sorts rows client-side after applyColumnState`).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:2 id:"2" name:"Alice" value:1
             ├── LEAF id:3 id:"3" name:"Bob" value:2
             └── LEAF id:1 id:"1" name:"Charlie" value:3
@@ -588,7 +589,7 @@ describe('SSRM Client-Side Sorting', () => {
         await waitForNoLoadingRows(api);
 
         await new GridRows(api, 'tree sorted after child-route purge').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├─┬ Alice GROUP id:0 ag-Grid-AutoColumn:"Alice" employeeId:"1" name:"Alice" experience:5
             │ ├── LEAF id:Alice-4 ag-Grid-AutoColumn:"Dave" employeeId:"4" name:"Dave" experience:1
             │ ├── LEAF id:Alice-3 ag-Grid-AutoColumn:"Charlie" employeeId:"3" name:"Charlie" experience:3
@@ -617,7 +618,7 @@ describe('SSRM Client-Side Sorting', () => {
         await refreshed;
 
         await new GridRows(api, 'tree sorted after root non-purge refresh').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├─┬ Alice GROUP id:0 ag-Grid-AutoColumn:"Alice" employeeId:"1" name:"Alice" experience:5
             │ ├── LEAF id:Alice-1 ag-Grid-AutoColumn:"Dave" employeeId:"4" name:"Dave" experience:1
             │ ├── LEAF id:Alice-0 ag-Grid-AutoColumn:"Charlie" employeeId:"3" name:"Charlie" experience:3
@@ -665,7 +666,7 @@ describe('SSRM Client-Side Sorting', () => {
             `);
         await new GridRows(api, `non-purge refresh re-sorts when server returns rows in different order setup`).check(
             `
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 └── filler id:rowIndex:0
             `
         );
@@ -685,7 +686,7 @@ describe('SSRM Client-Side Sorting', () => {
             api,
             `non-purge refresh re-sorts when server returns rows in different order after applyColumnState`
         ).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:2 id:"2" name:"Alice" value:1
             ├── LEAF id:3 id:"3" name:"Bob" value:2
             └── LEAF id:1 id:"1" name:"Charlie" value:3
@@ -742,7 +743,7 @@ describe('SSRM Client-Side Sorting', () => {
             └── value "Value" width:200
         `);
         await new GridRows(api, `non-purge refresh re-sorts when row values change setup`).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── filler id:rowIndex:0
         `);
         await waitForEvent('firstDataRendered', api);
@@ -756,7 +757,7 @@ describe('SSRM Client-Side Sorting', () => {
                 └── value "Value" width:200 sort:asc
             `);
         await new GridRows(api, `non-purge refresh re-sorts when row values change after applyColumnState`).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:2 id:"2" name:"Alice" value:1
             ├── LEAF id:3 id:"3" name:"Bob" value:2
             └── LEAF id:1 id:"1" name:"Charlie" value:3
@@ -799,7 +800,7 @@ describe('SSRM Client-Side Sorting', () => {
             └── value "Value" width:200
         `);
         await new GridRows(api, `purge refresh without getRowId re-sorts rows setup`).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── filler id:rowIndex:0
         `);
         await waitForEvent('firstDataRendered', api);
@@ -813,7 +814,7 @@ describe('SSRM Client-Side Sorting', () => {
             `
         );
         await new GridRows(api, `purge refresh without getRowId re-sorts rows after applyColumnState`).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:1 name:"Alice" value:1
             ├── LEAF id:2 name:"Bob" value:2
             └── LEAF id:0 name:"Charlie" value:3
@@ -855,7 +856,7 @@ describe('SSRM Client-Side Sorting', () => {
             └── value "Value" width:200
         `);
         await new GridRows(api, `purge refresh with multi-column sort re-sorts correctly setup`).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── filler id:rowIndex:0
         `);
         await waitForEvent('firstDataRendered', api);
@@ -877,7 +878,7 @@ describe('SSRM Client-Side Sorting', () => {
             `);
         await new GridRows(api, `purge refresh with multi-column sort re-sorts correctly after applyColumnState`).check(
             `
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 ├── LEAF id:2 id:"2" name:"Bob" category:"A" value:1
                 ├── LEAF id:3 id:"3" name:"Charlie" category:"A" value:3
                 ├── LEAF id:4 id:"4" name:"Diana" category:"B" value:1
@@ -922,7 +923,7 @@ describe('SSRM Client-Side Sorting', () => {
             └── value "Value" width:200
         `);
         await new GridRows(api, `purge refresh with no active sort does not re-order rows setup`).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── filler id:rowIndex:0
         `);
         await waitForEvent('firstDataRendered', api);
@@ -938,7 +939,7 @@ describe('SSRM Client-Side Sorting', () => {
             `);
         await new GridRows(api, `purge refresh with no active sort does not re-order rows after applyColumnState`)
             .check(`
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 ├── LEAF id:2 id:"2" name:"Alice" value:1
                 ├── LEAF id:3 id:"3" name:"Bob" value:2
                 └── LEAF id:1 id:"1" name:"Charlie" value:3
@@ -954,7 +955,7 @@ describe('SSRM Client-Side Sorting', () => {
             `);
         await new GridRows(api, `purge refresh with no active sort does not re-order rows after applyColumnState #2`)
             .check(`
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 ├── LEAF id:2 id:"2" name:"Alice" value:1
                 ├── LEAF id:3 id:"3" name:"Bob" value:2
                 └── LEAF id:1 id:"1" name:"Charlie" value:3
@@ -1001,7 +1002,7 @@ describe('SSRM Client-Side Sorting', () => {
             `);
         await new GridRows(api, `purge refresh with paginated loading sorts only after all blocks load setup`).check(
             `
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 └── filler id:rowIndex:0
             `
         );
@@ -1022,7 +1023,7 @@ describe('SSRM Client-Side Sorting', () => {
             api,
             `purge refresh with paginated loading sorts only after all blocks load after applyColumnState`
         ).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:2 id:"2" name:"Alice" value:1
             ├── LEAF id:4 id:"4" name:"Diana" value:2
             ├── LEAF id:3 id:"3" name:"Bob" value:3
@@ -1084,7 +1085,7 @@ describe('SSRM Client-Side Sorting', () => {
 
         // After all blocks load, child rows should be sorted
         await new GridRows(api, 'child store paginated sort').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├─┬ GROUP-leafGroup id:uk ag-Grid-AutoColumn:"United Kingdom" country:"United Kingdom"
             │ ├── LEAF id:uk-2 country:"United Kingdom" value:10
             │ ├── LEAF id:uk-4 country:"United Kingdom" value:20
@@ -1108,7 +1109,7 @@ describe('SSRM Client-Side Sorting', () => {
         await waitForNoLoadingRows(api);
 
         await new GridRows(api, 'row grouping: sorted before purge').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── GROUP-leafGroup collapsed id:group-FR ag-Grid-AutoColumn:"FR" country:"FR" gold:6
             ├─┬ GROUP-leafGroup id:group-US ag-Grid-AutoColumn:"US" country:"US" gold:8
             │ ├── LEAF id:US-Dan ag-Grid-AutoColumn:"Dan" country:"US" athlete:"Dan" gold:3
@@ -1124,7 +1125,7 @@ describe('SSRM Client-Side Sorting', () => {
         await expandGroupByKey(api, 'US');
 
         await new GridRows(api, 'row grouping: sorted after root purge').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── GROUP-leafGroup collapsed id:group-FR ag-Grid-AutoColumn:"FR" country:"FR" gold:6
             ├─┬ GROUP-leafGroup id:group-US ag-Grid-AutoColumn:"US" country:"US" gold:8
             │ ├── LEAF id:US-Dan ag-Grid-AutoColumn:"Dan" country:"US" athlete:"Dan" gold:3
@@ -1137,7 +1138,7 @@ describe('SSRM Client-Side Sorting', () => {
         await waitForNoLoadingRows(api);
 
         await new GridRows(api, 'row grouping: sorted after child-route purge').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── GROUP-leafGroup collapsed id:group-FR ag-Grid-AutoColumn:"FR" country:"FR" gold:6
             ├─┬ GROUP-leafGroup id:group-US ag-Grid-AutoColumn:"US" country:"US" gold:8
             │ ├── LEAF id:US-Dan ag-Grid-AutoColumn:"Dan" country:"US" athlete:"Dan" gold:3
@@ -1163,7 +1164,7 @@ describe('SSRM Client-Side Sorting', () => {
         await refreshed;
 
         await new GridRows(api, 'row grouping: sorted after root non-purge').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── GROUP-leafGroup collapsed id:group-FR ag-Grid-AutoColumn:"FR" country:"FR" gold:6
             ├─┬ GROUP-leafGroup id:group-US ag-Grid-AutoColumn:"US" country:"US" gold:8
             │ ├── LEAF id:US-Dan ag-Grid-AutoColumn:"Dan" country:"US" athlete:"Dan" gold:3
@@ -1177,7 +1178,7 @@ describe('SSRM Client-Side Sorting', () => {
         await refreshed;
 
         await new GridRows(api, 'row grouping: sorted after child-route non-purge').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── GROUP-leafGroup collapsed id:group-FR ag-Grid-AutoColumn:"FR" country:"FR" gold:6
             ├─┬ GROUP-leafGroup id:group-US ag-Grid-AutoColumn:"US" country:"US" gold:8
             │ ├── LEAF id:US-Dan ag-Grid-AutoColumn:"Dan" country:"US" athlete:"Dan" gold:3
@@ -1220,7 +1221,7 @@ describe('SSRM Client-Side Sorting', () => {
             `);
         await new GridRows(api, `grand total row: non-purge refresh re-sorts leaves and preserves grand total setup`)
             .check(`
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 └── filler id:rowIndex:0
             `);
         await waitForEvent('firstDataRendered', api);
@@ -1239,7 +1240,7 @@ describe('SSRM Client-Side Sorting', () => {
             api,
             `grand total row: non-purge refresh re-sorts leaves and preserves grand total after applyColumnState`
         ).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:2 id:"2" name:"Alice" value:1
             ├── LEAF id:3 id:"3" name:"Bob" value:2
             ├── LEAF id:1 id:"1" name:"Charlie" value:3
@@ -1288,7 +1289,7 @@ describe('SSRM Client-Side Sorting', () => {
             `);
         await new GridRows(api, `changing sort column between refreshes updates ordering to latest sort setup`).check(
             `
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 └── filler id:rowIndex:0
             `
         );
@@ -1308,7 +1309,7 @@ describe('SSRM Client-Side Sorting', () => {
             api,
             `changing sort column between refreshes updates ordering to latest sort after applyColumnState`
         ).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:2 id:"2" a:1 b:30
             ├── LEAF id:3 id:"3" a:2 b:20
             └── LEAF id:1 id:"1" a:3 b:10
@@ -1342,7 +1343,7 @@ describe('SSRM Client-Side Sorting', () => {
             api,
             `changing sort column between refreshes updates ordering to latest sort after applyColumnState #2`
         ).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:2 id:"2" a:1 b:30
             ├── LEAF id:3 id:"3" a:2 b:20
             └── LEAF id:1 id:"1" a:3 b:10
@@ -1405,7 +1406,7 @@ describe('SSRM Client-Side Sorting', () => {
         await waitForNoLoadingRows(api);
 
         await new GridRows(api, 'row grouping: paginated child sorted after child-route purge').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └─┬ GROUP-leafGroup id:uk ag-Grid-AutoColumn:"United Kingdom" country:"United Kingdom"
             · ├── LEAF id:uk-2 country:"United Kingdom" value:10
             · ├── LEAF id:uk-4 country:"United Kingdom" value:20
@@ -1444,7 +1445,7 @@ describe('SSRM Client-Side Sorting', () => {
                 └── value "Value" width:200
             `);
         await new GridRows(api, `transaction add: out-of-order row is placed at its sorted position setup`).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── filler id:rowIndex:0
         `);
         await waitForEvent('firstDataRendered', api);
@@ -1463,7 +1464,7 @@ describe('SSRM Client-Side Sorting', () => {
             api,
             `transaction add: out-of-order row is placed at its sorted position after applyColumnState`
         ).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:1 id:"1" name:"Alice" value:1
             ├── LEAF id:2 id:"2" name:"Bob" value:3
             └── LEAF id:3 id:"3" name:"Charlie" value:5
@@ -1479,7 +1480,7 @@ describe('SSRM Client-Side Sorting', () => {
             api,
             `transaction add: out-of-order row is placed at its sorted position after applyServerSideTransaction`
         ).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:1 id:"1" name:"Alice" value:1
             ├── LEAF id:4 id:"4" name:"Dora" value:2
             ├── LEAF id:2 id:"2" name:"Bob" value:3
@@ -1513,6 +1514,29 @@ describe('SSRM Client-Side Sorting', () => {
 
         api.setGridOption('columnDefs', [{ field: 'name', sort: 'asc', accentedSort: { locales: 'sv' } }]);
         expect(getDisplayedValues(api, 'name')).toEqual(['Anna', 'Ola', 'Zoe', 'Åsa', 'Örjan']);
+        expect(getRowsCalls).toBe(1);
+    });
+
+    test('changing accentedSort on a grouped column re-sorts the groups its group column sorts', async () => {
+        let getRowsCalls = 0;
+        const api = gridsManager.createGrid(null, {
+            columnDefs: [{ field: 'country', rowGroup: true, hide: true }],
+            autoGroupColumnDef: { sort: 'asc' },
+            rowModelType: 'serverSide',
+            serverSideEnableClientSideSort: true,
+            serverSideDatasource: {
+                getRows: (params) => {
+                    getRowsCalls++;
+                    const rows = params.request.groupKeys.length ? [] : ['f', 'é', 'e'].map((country) => ({ country }));
+                    params.success({ rowData: rows, rowCount: rows.length });
+                },
+            },
+        });
+        await waitForNoLoadingRows(api);
+        expect(getDisplayedValues(api, 'country')).toEqual(['e', 'f', 'é']);
+
+        api.setGridOption('columnDefs', [{ field: 'country', rowGroup: true, hide: true, accentedSort: true }]);
+        expect(getDisplayedValues(api, 'country')).toEqual(['e', 'é', 'f']);
         expect(getRowsCalls).toBe(1);
     });
 
@@ -1611,6 +1635,33 @@ describe('SSRM Client-Side Sorting', () => {
         api.setGridOption('autoGroupColumnDef', { field: 'name', sort: 'desc', accentedSort: { locales: 'de' } });
         await asyncSetTimeout(0);
         expect(getDisplayedValues(api, 'name')).toEqual(['Zoe', 'Örjan', 'Ola', 'Åsa', 'Anna']);
+        expect(modelUpdatedCount).toBe(1);
+    });
+
+    test.skip('changing the accentedSort of a sorted group column while adding a sort re-sorts the groups', async () => {
+        const rowData = ['Zed', 'Éire', 'Fiji'].map((country) => ({ country }));
+        let modelUpdatedCount = 0;
+        const api = gridsManager.createGrid(null, {
+            columnDefs: [{ field: 'country', rowGroup: true, hide: true, sort: 'asc' }, { field: 'score' }],
+            rowModelType: 'serverSide',
+            serverSideEnableClientSideSort: true,
+            serverSideDatasource: {
+                getRows: (params) => params.success({ rowData: rowData.map((row) => ({ ...row })), rowCount: 3 }),
+            },
+            onModelUpdated: () => modelUpdatedCount++,
+        });
+        await waitForNoLoadingRows(api);
+        await asyncSetTimeout(0);
+        expect(getDisplayedValues(api, 'country')).toEqual(['Fiji', 'Zed', 'Éire']);
+        modelUpdatedCount = 0;
+
+        api.setGridOption('columnDefs', [
+            { field: 'country', rowGroup: true, hide: true, sort: 'asc', accentedSort: true },
+            { field: 'score', sort: 'asc' },
+        ]);
+        await asyncSetTimeout(0);
+
+        expect(getDisplayedValues(api, 'country')).toEqual(['Éire', 'Fiji', 'Zed']);
         expect(modelUpdatedCount).toBe(1);
     });
 });

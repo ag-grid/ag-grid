@@ -15,7 +15,7 @@ const createGroup = (
     const providedGroup = new AgProvidedColumnGroup(null, id, padding, level);
     const group = new AgColumnGroup(providedGroup, id, 0, null);
     group.children = children;
-    providedGroup.children = children.map((child) => (child.isColumn ? child : child.getProvidedColumnGroup()));
+    providedGroup.setChildren(children.map((child) => (child.isColumn ? child : child.getProvidedColumnGroup())));
     for (const child of children) {
         if (child.isColumn) {
             child.originalParent = providedGroup;

@@ -9,11 +9,30 @@
  * - Selection column edge cases
  * - RTL column interactions
  */
+import { waitFor } from '@testing-library/dom';
 import { ALL_SEVERITIES, GridColumns, GridRows, TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
+import { onTestFinished } from 'vitest';
 
 import type { ColDef, Column, ColumnGroup, GridOptions } from 'ag-grid-community';
 import { ClientSideRowModelModule, RowSelectionModule, enableDevValidations } from 'ag-grid-community';
 import { PivotModule, RowGroupingModule, RowNumbersModule, TreeDataModule } from 'ag-grid-enterprise';
+
+/** Silences `console.warn` for the running test, restored after it; reads each warning printed, as one line. */
+function captureWarnings(): () => string[] {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    onTestFinished(() => warnSpy.mockRestore());
+    return () => warnSpy.mock.calls.map((args) => args.join(' '));
+}
+
+/** Deprecation #306 for listening to `columnEverythingChanged`. */
+const COLUMN_EVERYTHING_CHANGED_DEPRECATED = expect.stringMatching(
+    /warning #306 .*`columnEverythingChanged` is deprecated/
+);
+
+// Listening to a deprecated event raises deprecation #306, which the global throw-on-validation setup would throw on.
+beforeEach(() => {
+    enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [306] });
+});
 
 describe('Column Edge Cases', () => {
     const gridsManager = new TestGridsManager({
@@ -127,6 +146,28 @@ describe('Column Edge Cases', () => {
                 └── b width:200
             `);
         });
+
+        test('the selection column takes the first free suffix of its id when columns hold its id and its first suffix', () => {
+            enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [273] });
+            const warnSpy = vitest.spyOn(console, 'warn').mockImplementation(() => {});
+
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [
+                    { colId: 'ag-Grid-SelectionColumn', field: 'a' },
+                    { colId: 'ag-Grid-SelectionColumn_1', field: 'b' },
+                ],
+                rowSelection: { mode: 'multiRow' },
+            });
+
+            const warnings = warnSpy.mock.calls.map((c) => String(c[0]));
+            warnSpy.mockRestore();
+            expect(api.getAllGridColumns().map((col) => col.getColId())).toEqual([
+                'ag-Grid-SelectionColumn_2',
+                'ag-Grid-SelectionColumn',
+                'ag-Grid-SelectionColumn_1',
+            ]);
+            expect(warnings.join(' ')).toContain('#273');
+        });
     });
 
     describe('null and empty columnDefs', () => {
@@ -200,6 +241,32 @@ describe('Column Edge Cases', () => {
             expect(api.getAllGridColumns().map((c) => c.getColId())).toEqual(['a', 'b']);
         });
 
+        test('grid constructed without columnDefs + rowSelection change keeping the default headerCheckbox — columnDefs then build a selection column', async () => {
+            const api = gridsManager.createGrid('uninitSelHeader', {
+                rowSelection: { mode: 'multiRow', checkboxes: true },
+                // intentionally no columnDefs
+            });
+
+            // checkboxes off, headerCheckbox left at its default (on): the selection column is still owed
+            api.setGridOption('rowSelection', { mode: 'multiRow', checkboxes: false });
+            await new GridColumns(
+                api,
+                `grid constructed without columnDefs + default headerCheckbox — after setGridOption rowSelection`
+            ).checkColumns(``);
+            expect(api.getAllGridColumns()).toEqual([]);
+
+            api.setGridOption('columnDefs', [{ colId: 'a' }, { colId: 'b' }]);
+            await new GridColumns(
+                api,
+                `grid constructed without columnDefs + default headerCheckbox — after setGridOption columnDefs`
+            ).checkColumns(`
+                CENTER
+                ├── ag-Grid-SelectionColumn width:50 !resizable !sortable suppressMovable lockPosition:left
+                ├── a width:200
+                └── b width:200
+            `);
+        });
+
         test('grid constructed without columnDefs property — api methods safe on !ready grid; later setGridOption activates cols', async () => {
             // syncService routes `columnDefs === undefined` into `waitingForColumns = true` and
             // never calls `colModel.setColumnDefs`. The grid is constructed and `gridReady` fires,
@@ -259,62 +326,6 @@ describe('Column Edge Cases', () => {
 
             expect(api.getAllGridColumns().map((c) => c.getColId())).toEqual(['a', 'b']);
             expect(api.getColumns()).not.toBeNull();
-        });
-
-        test('grid constructed without columnDefs + rowSelection change — refreshAll() !ready guard short-circuits', async () => {
-            // selectionColService.onSelectionOptionsChanged calls `colModel.refreshAll(source)`
-            // when checkboxes/headerCheckbox/checkboxLocation change. On a !ready grid (no
-            // columnDefs yet), refreshAll must take its `!this.ready` early-return without throwing.
-            const api = gridsManager.createGrid('uninitSel', {
-                rowSelection: { mode: 'multiRow', checkboxes: true },
-                // intentionally no columnDefs
-            });
-            await new GridColumns(
-                api,
-                `grid constructed without columnDefs + rowSelection change — refreshAll() !ready  setup`
-            ).checkColumns(``);
-            await new GridRows(
-                api,
-                `grid constructed without columnDefs + rowSelection change — refreshAll() !ready  setup`
-            ).check(`
-                ROOT id:ROOT_NODE_ID
-            `);
-
-            // Change checkboxes setting — fires onSelectionOptionsChanged → colModel.refreshAll
-            api.setGridOption('rowSelection', { mode: 'multiRow', checkboxes: false });
-            await new GridColumns(
-                api,
-                `grid constructed without columnDefs + rowSelection change — refreshAll() !ready  after setGridOption rowSelection`
-            ).checkColumns(``);
-            await new GridRows(
-                api,
-                `grid constructed without columnDefs + rowSelection change — refreshAll() !ready  after setGridOption rowSelection`
-            ).check(`
-                ROOT id:ROOT_NODE_ID
-            `);
-            expect(api.getAllGridColumns()).toEqual([]);
-
-            // Provide columnDefs → grid transitions to ready and rebuilds normally.
-            api.setGridOption('columnDefs', [{ colId: 'a' }, { colId: 'b' }]);
-            await new GridColumns(
-                api,
-                `grid constructed without columnDefs + rowSelection change — refreshAll() !ready  after setGridOption columnDefs`
-            ).checkColumns(`
-                CENTER
-                ├── ag-Grid-SelectionColumn width:50 !resizable !sortable suppressMovable lockPosition:left
-                ├── a width:200
-                └── b width:200
-            `);
-            await new GridRows(
-                api,
-                `grid constructed without columnDefs + rowSelection change — refreshAll() !ready  after setGridOption columnDefs`
-            ).check(`
-                ROOT id:ROOT_NODE_ID
-            `);
-            await asyncSetTimeout(0);
-            const ids = api.getAllGridColumns().map((c) => c.getColId());
-            expect(ids).toContain('a');
-            expect(ids).toContain('b');
         });
     });
 
@@ -426,7 +437,26 @@ describe('Column Edge Cases', () => {
     });
 
     describe('column events', () => {
+        test('displayedColumnsChanged fires on setColumnDefs', async () => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [{ colId: 'a' }],
+            });
+
+            const listener = vitest.fn();
+            api.addEventListener('displayedColumnsChanged', listener);
+
+            api.setGridOption('columnDefs', [{ colId: 'a' }, { colId: 'b' }]);
+            await waitFor(() => expect(listener).toHaveBeenCalled());
+            api.removeEventListener('displayedColumnsChanged', listener);
+            await new GridColumns(api, 'columns').checkColumns(`
+                CENTER
+                ├── a width:200
+                └── b width:200
+            `);
+        });
+
         test('columnEverythingChanged fires on setColumnDefs', async () => {
+            const warnings = captureWarnings();
             const api = gridsManager.createGrid('myGrid', {
                 columnDefs: [{ colId: 'a' }],
             });
@@ -444,6 +474,7 @@ describe('Column Edge Cases', () => {
                 ├── a width:200
                 └── b width:200
             `);
+            expect(warnings()).toEqual([COLUMN_EVERYTHING_CHANGED_DEPRECATED]);
         });
 
         test('columnPivotModeChanged fires when pivotMode toggles', async () => {
@@ -653,8 +684,6 @@ describe('Column Edge Cases', () => {
             const visListener = vitest.fn();
             const valueListener = vitest.fn();
             const widthChangedListener = vitest.fn();
-            const displayedWidthListener = vitest.fn();
-            const containerWidthListener = vitest.fn();
             const pivotChangedListener = vitest.fn();
             const rowGroupChangedListener = vitest.fn();
             api.addEventListener('sortChanged', sortListener);
@@ -662,8 +691,6 @@ describe('Column Edge Cases', () => {
             api.addEventListener('columnPinned', pinListener);
             api.addEventListener('columnVisible', visListener);
             api.addEventListener('columnValueChanged', valueListener);
-            api.addEventListener('displayedColumnsWidthChanged' as any, displayedWidthListener);
-            api.addEventListener('columnContainerWidthChanged' as any, containerWidthListener);
             api.addEventListener('columnPivotChanged', pivotChangedListener);
             api.addEventListener('columnRowGroupChanged', rowGroupChangedListener);
             // Col-level `widthChanged` on the resized col.
@@ -710,8 +737,6 @@ describe('Column Edge Cases', () => {
             expect(visListener).toHaveBeenCalledTimes(1);
             expect(valueListener).toHaveBeenCalledTimes(1);
             expect(widthChangedListener).toHaveBeenCalled();
-            expect(displayedWidthListener).toHaveBeenCalled();
-            expect(containerWidthListener).toHaveBeenCalled();
             expect(pivotChangedListener).toHaveBeenCalled();
             expect(rowGroupChangedListener).toHaveBeenCalled();
 

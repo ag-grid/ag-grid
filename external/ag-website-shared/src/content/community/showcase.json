@@ -239,7 +239,7 @@
         },
         {
             "repo": "https://github.com/0wczar/airframe-react",
-            "link": "http://dashboards.webkom.co/react/airframe/dashboards/projects",
+            "link": "https://airframe.webkom.co",
             "title": "Airframe React",
             "open_source": true,
             "description": "High Quality Dashboard / Admin / Analytics template that works great on any smartphone, tablet or desktop.",
@@ -430,7 +430,7 @@
             "repo": "https://github.com/vegaprotocol/vega.xyz",
             "title": "Vega",
             "description": "Vega's main website",
-            "link": "https://vega.xyz",
+            "link": "https://github.com/vegaprotocol/vega.xyz",
             "type": "Product",
             "open_source": true,
             "stars": 10
@@ -439,7 +439,7 @@
             "repo": "https://github.com/vegaprotocol/vegawallet-desktop",
             "title": "VegaWallet Desktop",
             "description": "Desktop application for Vega Protocol's wallet",
-            "link": "https://vega.xyz",
+            "link": "https://github.com/vegaprotocol/vegawallet-desktop",
             "type": "Product",
             "open_source": true,
             "stars": 15
@@ -463,22 +463,13 @@
             "link": "https://paladincloud.io/"
         },
         {
-            "title": "Acuity VAHub",
-            "description": "Source code for main part of ACUITY's Visual Analytics application",
-            "repo": "https://github.com/digital-ECMT/acuity-vahub",
-            "open_source": true,
-            "stars": 5,
-            "type": "Product",
-            "link": "https://github.com/digital-ECMT/acuity-docker/wiki"
-        },
-        {
             "title": "JP Project Identity Server 4",
             "description": "ASP.NET Core 3 & Angular 8 Administration Panel for IdentityServer4 and ASP.NET Core Identity",
             "repo": "https://github.com/brunobritodev/JPProject.IdentityServer4.AdminUI",
             "open_source": true,
             "stars": 750,
             "type": "Product",
-            "link": "https://admin.jpproject.net/"
+            "link": "https://github.com/brunobritodev/JPProject.IdentityServer4.AdminUI"
         },
         {
             "title": "Firebot",
@@ -514,7 +505,7 @@
             "open_source": true,
             "stars": 390,
             "type": "Product",
-            "link": "https://knowage-suite.com"
+            "link": "https://www.knowage-suite.com"
         },
         {
             "title": "Source Academy Frontend",
@@ -586,7 +577,7 @@
             "open_source": true,
             "stars": 60,
             "type": "Product",
-            "link": "https://statbotics.io/"
+            "link": "https://github.com/avgupta456/statbotics"
         },
         {
             "title": "Scaleph",
@@ -676,7 +667,7 @@
             "open_source": true,
             "stars": 20,
             "type": "Integration",
-            "link": "https://developerstar.com"
+            "link": "https://github.com/hannansatopay/devstar"
         },
         {
             "title": "FortifyQL",
@@ -730,7 +721,7 @@
             "open_source": true,
             "stars": 45,
             "type": "Product",
-            "link": "https://tabbled.org"
+            "link": "https://github.com/tabbled/tabbled"
         },
         {
             "title": "Agenta",
@@ -793,7 +784,7 @@
             "open_source": true,
             "stars": 50,
             "type": "Product",
-            "link": "https://sudoemr.com"
+            "link": "https://github.com/MyLikita-Health/sudoEMR"
         },
         {
             "title": "Buckroo",
@@ -955,7 +946,7 @@
             "open_source": true,
             "stars": 700,
             "type": "Product",
-            "link": "https://unigraph.dev/"
+            "link": "https://github.com/unigraph-dev/unigraph-dev"
         },
         {
             "title": "Distributed ATS",
@@ -1072,7 +1063,7 @@
             "open_source": true,
             "stars": 450,
             "type": "Product",
-            "link": "https://quake-demo.inherd.org/"
+            "link": "https://github.com/phodal/quake"
         },
         {
             "title": "Survey Solutions",

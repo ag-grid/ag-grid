@@ -65,6 +65,7 @@ export interface KeyFigure {
     /** Smaller text after the value, e.g. `vs 1` after `4`. */
     valueSuffix?: string;
     label: string;
+    /** Markdoc, inline. */
     detail: string;
 }
 
@@ -74,7 +75,7 @@ export interface DecisionPageFaqItem {
     answer: string;
 }
 
-/** A competitor claim made in prose (short answer, choose-if lists, FAQ answers). */
+/** A claim made in prose (short answer, choose-if lists, FAQ answers), with its source. */
 export interface ProseClaim extends ClaimSource {
     claim: string;
 }
@@ -133,6 +134,7 @@ interface DecisionPageContentBase extends DecisionPageCore {
 export interface ClaimBearingContent {
     features?: { groups: FeatureGroup[] };
     pricing?: { competitor: CompetitorPricingRow[] };
+    mapping?: { rows: Array<{ competitor: ClaimSource }> };
     proseClaims: ProseClaim[];
 }
 
@@ -227,6 +229,117 @@ export interface ProductAlternativePageContent extends DecisionPageCore {
     pricing: {
         subHeading: string;
         product: PricingRow[];
+    };
+}
+
+/** A product feature a solution page relies on, shown as a card with its edition pill. */
+export interface SolutionCapability {
+    title: string;
+    /** The product's own docs page for this feature, framework relative (e.g. `./pivoting/`). */
+    docsUrl?: string;
+    /** The edition that includes it: `Free` for Community, otherwise the paid edition's name. */
+    plan: string;
+    /** Markdoc, inline. */
+    body: string;
+}
+
+export interface SolutionStep {
+    title: string;
+    /** Markdoc. */
+    body: string;
+}
+
+/**
+ * A solution page (`/solutions/{topic}/`): how the product fits one job a buyer searches for, with a
+ * working example. It names no competitor; `proseClaims` sources the product facts it states.
+ */
+export interface SolutionPageContent extends DecisionPageCore {
+    topic: {
+        /** e.g. `Trading and financial dashboards`: the breadcrumb, the eyebrow and the hub card title. */
+        name: string;
+        /** Short label beside the product logo in the hero, e.g. `Trading dashboards`. */
+        mark: string;
+    };
+    /** Markdoc. The page's direct answer, written to be quotable on its own. */
+    shortAnswer: string;
+    example: {
+        /** The site's example to mount, keyed by this id. */
+        id: string;
+        /** Markdoc, inline. */
+        intro: string;
+        /** Markdoc, inline. */
+        note: string;
+    };
+    keyFigures: {
+        heading: string;
+        figures: KeyFigure[];
+    };
+    capabilities: {
+        heading: string;
+        items: SolutionCapability[];
+    };
+    howTo: {
+        heading: string;
+        steps: SolutionStep[];
+        code: string;
+        /** Markdoc, shown under the code. */
+        outro: string;
+    };
+    proseClaims: ProseClaim[];
+}
+
+/** How one side of a migration mapping row does something: the API, and the plan that includes it. */
+export interface MigrationMappingCell {
+    status: FeatureStatus;
+    /** Plan label shown in the pill: `Free`, or the paid plan's name, e.g. `Pro` or `Enterprise`. */
+    plan?: string;
+    /** Markdoc, inline: the API names in backticks. */
+    api: string;
+}
+
+/** One concept in a migration page's API mapping table: how the competitor does it, and how the product does. */
+export interface MigrationMappingRow {
+    concept: string;
+    /** The product's own docs page for this concept, framework relative (e.g. `./row-sorting/`). */
+    docsUrl?: string;
+    /**
+     * The feature on the comparison page for the same competitor that this row restates, so a test can
+     * check the two pages agree on status and plan. Not rendered.
+     */
+    compareFeature?: string;
+    competitor: MigrationMappingCell & ClaimSource;
+    product: MigrationMappingCell;
+}
+
+/** A code listing on a migration page, in a language the site's code highlighter knows. */
+export interface MigrationCode {
+    language: 'tsx' | 'ts' | 'js' | 'html';
+    code: string;
+}
+
+/**
+ * A migration page (`/migrate/{competitor}-to-{product}/`): steps, an API mapping and before-and-after
+ * code, written for the framework the competitor is used with. Each mapping row's competitor cell is sourced.
+ */
+export interface MigrationPageContent extends DecisionPageContentBase {
+    /** The framework the guide targets: its docs links, getting-started links and code use it. */
+    framework: Framework;
+    /** Markdoc. The page's direct answer, written to be quotable on its own. */
+    shortAnswer: string;
+    /** The competitor's licence and frameworks, shown under the short answer. Markdoc, inline; sourced in `proseClaims`. */
+    competitorFacts?: {
+        licence: string;
+        frameworks: string;
+    };
+    steps: SolutionStep[];
+    mapping: {
+        /** Markdoc, inline. */
+        intro: string;
+        rows: MigrationMappingRow[];
+    };
+    beforeAfter: {
+        competitor: MigrationCode;
+        product: MigrationCode;
     };
 }
 

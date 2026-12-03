@@ -1,4 +1,4 @@
-import { _clearElement, _exists, _getActiveDomElement, _setAriaLabel } from 'ag-stack';
+import { _clearElement, _exists, _getActiveDomElement, _setAriaLabel, _translateTokens } from 'ag-stack';
 
 import type {
     AbstractColDef,
@@ -9,7 +9,7 @@ import type {
     ComponentSelector,
     FiltersToolPanelState,
 } from 'ag-grid-community';
-import { Component, _addGridCommonParams, _mergeDeep, isProvidedColumnGroup } from 'ag-grid-community';
+import { Component, _addGridCommonParams, _mergeDeep, _toColumnId, isProvidedColumnGroup } from 'ag-grid-community';
 
 import { syncLayoutWithGrid, toolPanelCreateColumnTree } from '../sideBar/common/toolPanelColDefService';
 import { NoMatchesComp } from '../widgets/noMatchesComp';
@@ -227,7 +227,13 @@ export class AgFiltersToolPanelList extends Component<AgFiltersToolPanelListEven
 
         const totalVisibleItems = visibleItems.length;
 
-        _setAriaLabel(this.getAriaElement(), `${filterListName} ${totalVisibleItems} ${localeFilters}`);
+        _setAriaLabel(
+            this.getAriaElement(),
+            // Built from the existing words so a localeText without this key reads as before.
+            _translateTokens(translate, 'ariaFilterPanelListCount', `${filterListName} \${count} ${localeFilters}`, {
+                count: String(totalVisibleItems),
+            })
+        );
     }
 
     private recursivelyAddFilterGroupComps(
@@ -292,10 +298,16 @@ export class AgFiltersToolPanelList extends Component<AgFiltersToolPanelListEven
         if (this.isRestoringState) {
             const { expandedColIds, expandedGroupIds } = this.params.initialState as FiltersToolPanelState;
             for (const id of expandedColIds) {
-                expansionState.set(id, true);
+                const colId = _toColumnId(id);
+                if (colId !== null) {
+                    expansionState.set(colId, true);
+                }
             }
             for (const id of expandedGroupIds) {
-                expansionState.set(id, true);
+                const groupId = _toColumnId(id);
+                if (groupId !== null) {
+                    expansionState.set(groupId, true);
+                }
             }
             return expansionState;
         }
@@ -330,11 +342,12 @@ export class AgFiltersToolPanelList extends Component<AgFiltersToolPanelListEven
     }
 
     public expandFilterGroups(expand: boolean, groupIds?: string[]): void {
-        const updatedGroupIds: string[] = [];
+        const targetGroupIds = groupIds && new Set(groupIds.map(_toColumnId));
+        const updatedGroupIds = new Set<string | null>();
 
         const updateGroupExpandState = (filterGroup: ToolPanelFilterGroupComp) => {
             const groupId = filterGroup.getFilterGroupId();
-            const shouldExpandOrCollapse = !groupIds || groupIds.includes(groupId);
+            const shouldExpandOrCollapse = !targetGroupIds || targetGroupIds.has(groupId);
             if (shouldExpandOrCollapse) {
                 // don't expand 'column groups', i.e. top level columns wrapped in a group
                 if (expand && filterGroup.isColumnGroup()) {
@@ -342,7 +355,7 @@ export class AgFiltersToolPanelList extends Component<AgFiltersToolPanelListEven
                 } else {
                     filterGroup.collapse();
                 }
-                updatedGroupIds.push(groupId);
+                updatedGroupIds.add(groupId);
             }
 
             // recursively look for more groups to expand / collapse
@@ -359,7 +372,7 @@ export class AgFiltersToolPanelList extends Component<AgFiltersToolPanelListEven
         this.onGroupExpanded();
 
         if (groupIds) {
-            const unrecognisedGroupIds = groupIds.filter((groupId) => updatedGroupIds.indexOf(groupId) < 0);
+            const unrecognisedGroupIds = groupIds.filter((groupId) => !updatedGroupIds.has(_toColumnId(groupId)));
             if (unrecognisedGroupIds.length > 0) {
                 this.beans.log.warn(166, { unrecognisedGroupIds });
             }

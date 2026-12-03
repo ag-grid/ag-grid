@@ -6,16 +6,14 @@ import { BeanStub } from '../../../context/beanStub';
 import type { Column } from '../../../interfaces/iColumn';
 import type { GridInputNumberField, GridInputTextField } from '../../../widgets/gridWidgetTypes';
 import { FloatingFilterTextInputService } from '../../floating/provided/floatingFilterTextInputService';
-import type { FloatingFilterInputService } from '../../floating/provided/iFloatingFilterInputService';
+import type {
+    FloatingFilterInputParams,
+    FloatingFilterInputService,
+} from '../../floating/provided/iFloatingFilterInputService';
 import { TextInputFloatingFilter } from '../../floating/provided/textInputFloatingFilter';
 import { installAllowedCharPattern } from '../allowedCharPattern';
 import type { OptionsFactory } from '../optionsFactory';
-import type {
-    INumberFilterParams,
-    INumberFloatingFilterParams,
-    NumberFilterModel,
-    NumberFilterParams,
-} from './iNumberFilter';
+import type { INumberFilterParams, INumberFloatingFilterParams, NumberFilterModel } from './iNumberFilter';
 import { DEFAULT_NUMBER_FILTER_OPTIONS } from './numberFilterConstants';
 import { NumberFilterModelFormatter } from './numberFilterModelFormatter';
 import { getAllowedCharPattern, processNumberFilterValue, stringToFloat, usesTextInput } from './numberFilterUtils';
@@ -48,22 +46,24 @@ class FloatingFilterNumberInputService extends BeanStub implements FloatingFilte
         );
         this.eTextInput = textField;
         // Never typed into: it stands in for the number input while the filter is not editable.
-        textField.setDisabled(true);
+        textField.setReadOnly(true);
 
         const eNumberInput = numberField.getGui();
-        const eTextInput = textField.getGui();
 
         parentElement.appendChild(eNumberInput);
-        parentElement.appendChild(eTextInput);
+        parentElement.appendChild(textField.getGui());
 
         this.setupListeners(eNumberInput, (e) => this.onValueChanged(e));
-        this.setupListeners(eTextInput, (e) => this.onValueChanged(e));
     }
 
     public setEditable(editable: boolean): void {
+        const hadFocus = this.isFocused();
         this.numberInputActive = editable;
         this.eNumberInput.setDisplayed(this.numberInputActive);
         this.eTextInput.setDisplayed(!this.numberInputActive);
+        if (hadFocus) {
+            this.getInputElement().focus();
+        }
     }
 
     public setAutoComplete(autoComplete?: boolean | string): void {
@@ -110,16 +110,10 @@ class FloatingFilterNumberInputService extends BeanStub implements FloatingFilte
         });
     }
 
-    public setParams({
-        ariaLabel,
-        autoComplete,
-        placeholder,
-    }: {
-        ariaLabel: string;
-        autoComplete?: boolean | string;
-        placeholder?: string;
-    }): void {
+    public setParams({ ariaLabel, autoComplete, placeholder, clearButton }: FloatingFilterInputParams): void {
         this.setAriaLabel(ariaLabel);
+        this.eNumberInput.setClearButtonEnabled(clearButton);
+        this.eTextInput.setClearButtonEnabled(clearButton);
 
         this.setAutoComplete(autoComplete);
 
@@ -153,7 +147,7 @@ export class NumberFloatingFilter extends TextInputFloatingFilter<INumberFloatin
     }
 
     protected override updateParams(params: INumberFloatingFilterParams): void {
-        const filterParams = params.filterParams as NumberFilterParams;
+        const filterParams = params.filterParams as INumberFilterParams;
         const allowedCharPattern = getAllowedCharPattern(filterParams);
         if (allowedCharPattern !== this.allowedCharPattern || usesTextInput(filterParams) !== this.isTextInput) {
             this.recreateFloatingFilterInputService(params);
@@ -162,7 +156,7 @@ export class NumberFloatingFilter extends TextInputFloatingFilter<INumberFloatin
     }
 
     protected createFloatingFilterInputService(params: INumberFloatingFilterParams): FloatingFilterInputService {
-        const filterParams = params.filterParams as NumberFilterParams;
+        const filterParams = params.filterParams as INumberFilterParams;
         const allowedCharPattern = getAllowedCharPattern(filterParams);
         this.allowedCharPattern = allowedCharPattern;
         const isTextInput = usesTextInput(filterParams);
@@ -177,7 +171,7 @@ export class NumberFloatingFilter extends TextInputFloatingFilter<INumberFloatin
     /** Read back through `numberParser`, which is the only thing that can read what a `numberFormatter` wrote. */
     protected override convertValue<TValue>(value: string | null | undefined): TValue | null {
         const { gos, params } = this;
-        const numberParser = (params.filterParams as NumberFilterParams | undefined)?.numberParser;
+        const numberParser = (params.filterParams as INumberFilterParams | undefined)?.numberParser;
         return processNumberFilterValue(stringToFloat(numberParser, value, gos, params.column)) as TValue | null;
     }
 }

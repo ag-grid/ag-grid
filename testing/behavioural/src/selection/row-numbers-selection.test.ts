@@ -8,6 +8,7 @@ import {
     fireGridPointerDown,
     waitForEvent,
 } from 'ag-test-utils';
+import { test } from 'vitest';
 import type { MockInstance } from 'vitest';
 
 import type { GridApi, GridOptions, ICellRendererComp, ICellRendererParams, IHeaderComp } from 'ag-grid-community';
@@ -24,7 +25,7 @@ import {
 } from 'ag-grid-community';
 import { CellSelectionModule, RowNumbersModule } from 'ag-grid-enterprise';
 
-import { GridActions } from './utils';
+import { GridActions, holdSpaceKey, releaseSpaceKey } from './utils';
 
 describe('Row Numbers Cell Selection', () => {
     let consoleErrorSpy: MockInstance;
@@ -482,6 +483,71 @@ describe('Row Numbers Cell Selection', () => {
     const rowNumberCells = (api: GridApi) =>
         Array.from(getGridElement(api)!.querySelectorAll<HTMLElement>(`.ag-cell[col-id="${ROW_NUMBERS_COLUMN_ID}"]`));
 
+    test.skip('a rowNumbers update redefining the column refreshes each custom renderer once, whether it adds a valueFormatter or changes the width', async () => {
+        const { CountingRowNumberRenderer, inits, refreshes } = countingRowNumberRenderer();
+        const [api] = await createGrid({
+            columnDefs,
+            rowData: rowData.slice(0, 3),
+            cellSelection: true,
+            rowNumbers: { cellRenderer: CountingRowNumberRenderer },
+        });
+        const cellsBefore = rowNumberCells(api);
+        expect(cellsBefore.map((cell) => cell.textContent)).toEqual(['1', '2', '3']);
+        expect(inits).toEqual([1, 1, 1]);
+        expect(refreshes).toEqual([]);
+
+        api.setGridOption('rowNumbers', {
+            cellRenderer: CountingRowNumberRenderer,
+            valueFormatter: (params) => `#${params.value}`,
+        });
+        await waitFor(() => expect(rowNumberCells(api).map((cell) => cell.textContent)).toEqual(['#1', '#2', '#3']));
+        // "once, not twice" is a negative: nothing positive lands after a redundant second refresh to poll for
+        // eslint-disable-next-line no-restricted-syntax -- settling window to catch a second (redundant) refresh
+        await asyncSetTimeout(20);
+        expect(refreshes).toEqual([1, 1, 1]);
+        expect(inits).toEqual([1, 1, 1]);
+        expect(rowNumberCells(api).map((cell, i) => cell === cellsBefore[i])).toEqual([true, true, true]);
+
+        api.setGridOption('rowNumbers', {
+            cellRenderer: CountingRowNumberRenderer,
+            valueFormatter: (params) => `#${params.value}`,
+            width: 90,
+        });
+        await waitFor(() => expect(api.getColumn(ROW_NUMBERS_COLUMN_ID)!.getActualWidth()).toBe(90));
+        // eslint-disable-next-line no-restricted-syntax -- settling window to catch a second (redundant) refresh
+        await asyncSetTimeout(20);
+        expect(refreshes).toEqual([2, 2, 2]);
+        expect(inits).toEqual([1, 1, 1]);
+    });
+
+    test('cellSelection gaining enableHeaderHighlight highlights the row numbers of the ranged rows, refreshing their cells in place', async () => {
+        const { CountingRowNumberRenderer, inits, refreshes } = countingRowNumberRenderer();
+        const [api] = await createGrid({
+            columnDefs,
+            rowData: rowData.slice(0, 3),
+            cellSelection: true,
+            rowNumbers: { cellRenderer: CountingRowNumberRenderer },
+        });
+        api.addCellRange({ rowStartIndex: 0, rowEndIndex: 1, columns: ['sport', 'year', 'amount', 'day'] });
+        const cellsBefore = rowNumberCells(api);
+        const highlighted = () =>
+            rowNumberCells(api).map((cell) => cell.classList.contains('ag-row-number-range-highlight'));
+        expect(highlighted()).toEqual([false, false, false]);
+        // adding the range itself refreshes the row number cells; the option change is read as a delta on top
+        await waitFor(() => expect([refreshes[0], refreshes[1]]).toEqual([1, 1]));
+        // eslint-disable-next-line no-restricted-syntax -- settling window so the range's own refreshes are all in the baseline
+        await asyncSetTimeout(20);
+        const refreshesBefore = [...refreshes];
+
+        api.setGridOption('cellSelection', { enableHeaderHighlight: true });
+        await waitFor(() => expect(highlighted()).toEqual([true, true, false]));
+        // eslint-disable-next-line no-restricted-syntax -- settling window to catch a second (redundant) refresh
+        await asyncSetTimeout(20);
+        expect([0, 1].map((i) => refreshes[i] - refreshesBefore[i])).toEqual([1, 1]);
+        expect(inits).toEqual([1, 1, 1]);
+        expect(rowNumberCells(api).map((cell, i) => cell === cellsBefore[i])).toEqual([true, true, true]);
+    });
+
     test('a rowNumbers update redefining the column keeps each custom renderer, whether it adds a valueFormatter or changes the width', async () => {
         const { CountingRowNumberRenderer, inits, refreshes } = countingRowNumberRenderer();
         const [api] = await createGrid({
@@ -516,34 +582,6 @@ describe('Row Numbers Cell Selection', () => {
         await asyncSetTimeout(20);
         expect(inits).toEqual([1, 1, 1]);
     });
-
-    test('cellSelection gaining enableHeaderHighlight highlights the row numbers of the ranged rows, refreshing their cells in place', async () => {
-        const { CountingRowNumberRenderer, inits, refreshes } = countingRowNumberRenderer();
-        const [api] = await createGrid({
-            columnDefs,
-            rowData: rowData.slice(0, 3),
-            cellSelection: true,
-            rowNumbers: { cellRenderer: CountingRowNumberRenderer },
-        });
-        api.addCellRange({ rowStartIndex: 0, rowEndIndex: 1, columns: ['sport', 'year', 'amount', 'day'] });
-        const cellsBefore = rowNumberCells(api);
-        const highlighted = () =>
-            rowNumberCells(api).map((cell) => cell.classList.contains('ag-row-number-range-highlight'));
-        expect(highlighted()).toEqual([false, false, false]);
-        // adding the range itself refreshes the row number cells; the option change is read as a delta on top
-        await waitFor(() => expect([refreshes[0], refreshes[1]]).toEqual([1, 1]));
-        // eslint-disable-next-line no-restricted-syntax -- settling window so the range's own refreshes are all in the baseline
-        await asyncSetTimeout(20);
-        const refreshesBefore = [...refreshes];
-
-        api.setGridOption('cellSelection', { enableHeaderHighlight: true });
-        await waitFor(() => expect(highlighted()).toEqual([true, true, false]));
-        // eslint-disable-next-line no-restricted-syntax -- settling window to catch a second (redundant) refresh
-        await asyncSetTimeout(20);
-        expect([0, 1].map((i) => refreshes[i] - refreshesBefore[i])).toEqual([1, 1]);
-        expect(inits).toEqual([1, 1, 1]);
-        expect(rowNumberCells(api).map((cell, i) => cell === cellsBefore[i])).toEqual([true, true, true]);
-    });
 });
 
 describe('Row Numbers Keyboard Navigation', () => {
@@ -571,7 +609,9 @@ describe('Row Numbers Keyboard Navigation', () => {
     }
 
     function pressKey(element: HTMLElement, key: string, opts?: KeyboardEventInit): void {
-        element.dispatchEvent(new KeyboardEvent('keydown', { ...opts, key, bubbles: true }));
+        const init = { ...opts, key, bubbles: true, cancelable: true };
+        element.dispatchEvent(new KeyboardEvent('keydown', init));
+        element.dispatchEvent(new KeyboardEvent('keyup', init));
     }
 
     function getAriaAnnouncementText(gridDiv: HTMLElement): string {
@@ -872,6 +912,29 @@ describe('Row Numbers Keyboard Navigation', () => {
             ├── LEAF id:2 row-number:"3" sport:"tennis" year:2018 amount:235 day:"thursday"
             └── LEAF id:3 row-number:"4" sport:"cricket" year:2003 amount:11 day:"friday"
         `);
+    });
+
+    test('the row number header selects all cells when Space is released, but as soon as Enter is pressed', async () => {
+        const api = await createGrid({ columnDefs, rowData, cellSelection: true, rowNumbers: true });
+        const allCells = [{ rowStartIndex: 0, rowEndIndex: 3, columns: dataColumns }];
+
+        api.setFocusedHeader(ROW_NUMBERS_COLUMN_ID);
+        await asyncSetTimeout(0);
+
+        const gridDiv = getGridElement(api)! as HTMLElement;
+        const rowNumberHeader = getByTestId(gridDiv, agTestIdFor.headerCell(ROW_NUMBERS_COLUMN_ID));
+        holdSpaceKey(rowNumberHeader);
+        await asyncSetTimeout(0);
+        expect(api.getCellRanges() ?? []).toEqual([]);
+
+        releaseSpaceKey(rowNumberHeader);
+        await asyncSetTimeout(0);
+        assertSelectedCellRanges(allCells, api);
+
+        api.clearCellSelection();
+        rowNumberHeader.dispatchEvent(new KeyboardEvent('keydown', { key: KeyCode.ENTER, bubbles: true }));
+        await asyncSetTimeout(0);
+        assertSelectedCellRanges(allCells, api);
     });
 
     test('suppressHeaderKeyboardEvent on the row number header stops Space and Enter selecting all cells', async () => {

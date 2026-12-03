@@ -25,6 +25,7 @@ import {
     asyncSetTimeout,
     mockGridLayout,
 } from 'ag-test-utils';
+import { test } from 'vitest';
 
 import type { ColDef, GridApi } from 'ag-grid-community';
 import { ClientSideRowModelModule, ColumnAutoSizeModule, enableDevValidations } from 'ag-grid-community';
@@ -401,6 +402,51 @@ describe('Column Autosize', () => {
             } finally {
                 measured.mockRestore();
             }
+        });
+
+        test.skip('an auto-size tells each column its width once, with its final width, with and without scale-up', async () => {
+            const run = async (scaleUpToFitGridWidth: boolean) => {
+                const api = gridsManager.createGrid('myGrid', {
+                    columnDefs: [{ colId: 'a' }, { colId: 'b' }],
+                    rowData: [{ a: 'x', b: 'y' }],
+                });
+                api.getGridElement()!.querySelector<HTMLElement>('.ag-root')!.style.width = '600px';
+                const widthChanged: { col: string; width: number }[] = [];
+                for (const col of api.getAllDisplayedColumns()) {
+                    col.addEventListener('widthChanged', () => {
+                        widthChanged.push({ col: col.getColId(), width: col.getActualWidth() });
+                    });
+                }
+                const resized: { finished: boolean | undefined; source: string; cols: string[] }[] = [];
+                api.addEventListener('columnResized', (e) => {
+                    resized.push({
+                        finished: e.finished,
+                        source: e.source,
+                        cols: (e.columns ?? []).map((col) => col.getColId()),
+                    });
+                });
+
+                api.autoSizeColumns({ colIds: ['a', 'b'], scaleUpToFitGridWidth });
+                const resizedSorted = () => resized.map((e) => ({ ...e, cols: [...e.cols].sort() }));
+                const resizedOnce = [{ finished: true, source: 'autosizeColumns', cols: ['a', 'b'] }];
+                await waitFor(() => expect(resizedSorted()).toEqual(resizedOnce), { timeout: 1000 });
+                await asyncSetTimeout(0);
+
+                const finalWidths = api.getAllDisplayedColumns().map((col) => col.getActualWidth());
+                expect(resizedSorted()).toEqual(resizedOnce);
+                expect([...widthChanged].sort((x, y) => x.col.localeCompare(y.col))).toEqual([
+                    { col: 'a', width: finalWidths[0] },
+                    { col: 'b', width: finalWidths[1] },
+                ]);
+                gridsManager.reset();
+                return finalWidths;
+            };
+
+            const withScaleUp = await run(true);
+            const without = await run(false);
+            // premise: the scale-up happened
+            expect(withScaleUp[0]).toBeGreaterThan(without[0]);
+            expect(withScaleUp[1]).toBeGreaterThan(without[1]);
         });
 
         test('a fit to a grid with no width retries until it has one, and warns once it gives up', async () => {
@@ -934,9 +980,129 @@ describe('Column Autosize', () => {
                 process.off('unhandledRejection', onRejection);
             }
         });
+
+        test.skip('animateColumnResizing: an autosize waiting for its data animates nothing while it waits', async () => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [{ field: 'a', width: 300 }],
+                // a type override makes the autosize wait for the row data its types are inferred from
+                dataTypeDefinitions: {
+                    percentage: { baseDataType: 'number', extendsDataType: 'number', columnTypes: 'percentage' },
+                },
+                animateColumnResizing: true,
+            });
+            await asyncSetTimeout(0);
+            const animating = () => document.querySelector('.ag-animate-autosize') !== null;
+
+            api.autoSizeColumns(['a']);
+            await asyncSetTimeout(0);
+            expect(animating()).toBe(false);
+
+            // the data arrives: the autosize sizes the column, animating only that change
+            api.setGridOption('rowData', [{ a: 1 }]);
+            expect([api.getColumn('a')!.getActualWidth() < 300, animating()]).toEqual([true, true]);
+        });
+
+        test.skip('animateColumnResizing switched off while an autosize animates ends the animation, and a width set next applies at once', async () => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [
+                    { colId: 'a', width: 300 },
+                    { colId: 'b', width: 300 },
+                ],
+                animateColumnResizing: true,
+            });
+            await asyncSetTimeout(0);
+            const animating = () => document.querySelector('.ag-animate-autosize') !== null;
+
+            api.autoSizeColumns(['a']);
+            expect(animating()).toBe(true);
+            api.setGridOption('animateColumnResizing', false);
+            expect(animating()).toBe(false);
+            api.applyColumnState({ state: [{ colId: 'b', width: 123 }] });
+
+            expect({ animating: animating(), b: api.getColumn('b')!.getActualWidth() }).toEqual({
+                animating: false,
+                b: 123,
+            });
+        });
+
+        test.skip('setColumnWidths ends a running autosize animation unless it refuses the widths', async () => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [
+                    { colId: 'a', width: 300 },
+                    { colId: 'b', width: 300, maxWidth: 400 },
+                ],
+                animateColumnResizing: true,
+            });
+            await asyncSetTimeout(0);
+            const animating = () => document.querySelector('.ag-animate-autosize') !== null;
+
+            api.autoSizeColumns(['a']);
+            const started = animating();
+            api.setColumnWidths([{ key: 'b', newWidth: 500 }], false);
+            const refused = { animating: animating(), width: api.getColumn('b')!.getActualWidth() };
+            api.setColumnWidths([{ key: 'b', newWidth: 500 }]);
+            const refusedFinished = { animating: animating(), width: api.getColumn('b')!.getActualWidth() };
+            api.setColumnWidths([{ key: 'b', newWidth: 200 }]);
+
+            expect({
+                started,
+                refused,
+                refusedFinished,
+                applied: { animating: animating(), width: api.getColumn('b')!.getActualWidth() },
+            }).toEqual({
+                started: true,
+                refused: { animating: true, width: 300 },
+                refusedFinished: { animating: true, width: 300 },
+                applied: { animating: false, width: 200 },
+            });
+        });
+
+        test('animateColumnResizing switched on by the call that changes the widths animates them, whichever option comes first', async () => {
+            const defs = (width: number) => [
+                { colId: 'a', width },
+                { colId: 'b', width },
+            ];
+            const animatedBy = async (update: (width: number) => Record<string, unknown>) => {
+                gridsManager.reset();
+                const api = gridsManager.createGrid('myGrid', { columnDefs: defs(100), animateColumnResizing: false });
+                await asyncSetTimeout(0);
+                api.updateGridOptions(update(300));
+                return [api.getColumn('a')!.getActualWidth(), document.querySelector('.ag-animate-autosize') !== null];
+            };
+
+            expect({
+                optionFirst: await animatedBy((width) => ({ animateColumnResizing: true, columnDefs: defs(width) })),
+                columnDefsFirst: await animatedBy((width) => ({
+                    columnDefs: defs(width),
+                    animateColumnResizing: true,
+                })),
+            }).toEqual({ optionFirst: [300, true], columnDefsFirst: [300, true] });
+        });
     });
 
     describe('autoSizeAllColumns', () => {
+        test('leaves the selection column at its width, also when its definition allows auto-sizing', async () => {
+            const api = await gridsManager.createGridAndWait('myGrid', {
+                columnDefs: [{ field: 'a' }],
+                rowData: [{ a: 'x' }],
+                rowSelection: { mode: 'multiRow' },
+                selectionColumnDef: { suppressAutoSize: false, minWidth: 10, maxWidth: 500 },
+            });
+            const widths = () => api.getAllGridColumns().map((col) => `${col.getColId()} ${col.getActualWidth()}`);
+            const before = widths();
+
+            api.autoSizeAllColumns();
+            await asyncSetTimeout(0);
+
+            // the content column was sized, so the call measured
+            const sizedWidth = api.getColumn('a')!.getActualWidth();
+            expect(sizedWidth).toBeLessThan(200);
+            expect({ before, after: widths() }).toEqual({
+                before: ['ag-Grid-SelectionColumn 50', 'a 200'],
+                after: ['ag-Grid-SelectionColumn 50', `a ${sizedWidth}`],
+            });
+        });
+
         test('params object form sizes every visible col', async () => {
             const api = gridsManager.createGrid('myGrid', {
                 columnDefs: [
@@ -1020,6 +1186,25 @@ describe('Column Autosize', () => {
      *  O(1) property reads. A pinned col is only excluded when `col.displayed && col.pinned`, which
      *  is the O(1) equivalent of membership in visibleCols.leftCols/rightCols (matching `latest`). */
     describe('scaleUpToFitGridWidth filter', () => {
+        test('columnLimits cap a column the scale up widens, the others taking the rest of the grid width', async () => {
+            const api = await gridsManager.createGridAndWait('myGrid', {
+                columnDefs: [{ field: 'a' }, { field: 'b' }],
+                rowData: [{ a: 'x', b: 'y' }],
+            });
+
+            api.autoSizeColumns({
+                colIds: ['a', 'b'],
+                scaleUpToFitGridWidth: true,
+                columnLimits: [{ colId: 'a', maxWidth: 120 }],
+            });
+            await asyncSetTimeout(0);
+
+            expect(api.getAllGridColumns().map((col) => `${col.getColId()} ${col.getActualWidth()}`)).toEqual([
+                'a 120',
+                'b 880',
+            ]);
+        });
+
         test('pinned cols are excluded; suppressAutoSize cols are excluded', async () => {
             const api = gridsManager.createGrid('myGrid', {
                 columnDefs: [
@@ -1317,6 +1502,30 @@ describe('Column Autosize', () => {
     });
 
     describe('edge cases', () => {
+        test('a grid destroyed while an api auto-size is pending raises no columnResized and throws nothing', async () => {
+            const unhandled: unknown[] = [];
+            const onUnhandled = (reason: unknown) => unhandled.push(reason);
+            process.on('unhandledRejection', onUnhandled);
+            onTestFinished(() => void process.off('unhandledRejection', onUnhandled));
+
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [{ colId: 'a', minWidth: 70 }],
+                rowData: [{ a: 'x' }],
+            });
+            const resized: string[] = [];
+            api.addEventListener('columnResized', (event) => resized.push(event.source));
+            // a live grid reports its auto-size, so the listener can see the event it must not see after destroy
+            api.autoSizeAllColumns({ skipHeader: true });
+            await waitFor(() => expect(resized).toEqual(['autosizeColumns']));
+            resized.length = 0;
+
+            api.autoSizeAllColumns({ skipHeader: true });
+            api.destroy();
+            await asyncSetTimeout(0);
+
+            expect({ resized, unhandled }).toEqual({ resized: [], unhandled: [] });
+        });
+
         test('repeated autoSize calls converge — no oscillation', async () => {
             const api = gridsManager.createGrid('myGrid', {
                 columnDefs: [

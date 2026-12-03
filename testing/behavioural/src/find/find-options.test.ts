@@ -1,8 +1,10 @@
 import { waitFor } from '@testing-library/dom';
 import { ALL_SEVERITIES, GridColumns, GridRows, TestGridsManager } from 'ag-test-utils';
+import { asyncSetTimeout } from 'ag-test-utils/node-utils';
 
+import type { FindChangedEvent, GridOptions } from 'ag-grid-community';
 import { PaginationModule, TextEditorModule, enableDevValidations } from 'ag-grid-community';
-import { FindModule } from 'ag-grid-enterprise';
+import { FindModule, RowGroupingModule } from 'ag-grid-enterprise';
 
 /**
  * Tests for find options: case sensitivity, pagination, etc.
@@ -10,7 +12,7 @@ import { FindModule } from 'ag-grid-enterprise';
 describe('Find Options', () => {
     const gridMgr = new TestGridsManager({
         includeDefaultModules: true,
-        modules: [PaginationModule, FindModule, TextEditorModule],
+        modules: [PaginationModule, FindModule, TextEditorModule, RowGroupingModule],
     });
 
     afterEach(() => {
@@ -322,6 +324,22 @@ describe('Find Options', () => {
         });
     });
 
+    describe('Boolean columns', () => {
+        test('find matches no boolean cell, whose checkbox shows no text', async () => {
+            const api = await gridMgr.createGridAndWait('myGrid', {
+                columnDefs: [{ field: 'flag' }, { field: 'text' }],
+                rowData: [{ flag: true, text: 'true' }],
+            });
+
+            api.setGridOption('findSearchValue', 'true');
+
+            await waitFor(() => expect(api.findGetTotalMatches()).toBe(1));
+            expect(api.findGetActiveMatch()).toBeUndefined();
+            api.findNext();
+            expect(api.findGetActiveMatch()?.column?.getColId()).toBe('text');
+        });
+    });
+
     describe('Search Value Changes', () => {
         test('changing search value updates matches', async () => {
             const api = await gridMgr.createGridAndWait('myGrid', {
@@ -477,6 +495,121 @@ describe('Find Options', () => {
                     └── LEAF id:0 value:"apple"
                 `);
             await waitFor(() => expect(api.findGetTotalMatches()).toBe(0));
+        });
+    });
+
+    describe('Options set with columns or rows in one call', () => {
+        interface OneCallRow {
+            name: string;
+            /** The data, columns and find options before the call; its search has one match, made active. */
+            initial: GridOptions;
+            update: GridOptions;
+            total: number;
+            activeKept: boolean;
+        }
+        const rows: OneCallRow[] = [
+            {
+                name: 'findSearchValue with a header option',
+                initial: { columnDefs: [{ field: 'a' }], rowData: [{ a: 'xy' }, { a: 'x' }], findSearchValue: 'y' },
+                update: { suppressMenuHide: true, findSearchValue: 'x' },
+                total: 2,
+                activeKept: false,
+            },
+        ];
+
+        test.each(rows)('$name: every findChanged counts the new columns and rows', async (row) => {
+            const events: FindChangedEvent[] = [];
+            const api = await gridMgr.createGridAndWait('myGrid', {
+                ...row.initial,
+                onFindChanged: (event) => events.push(event),
+            });
+            api.findNext();
+            expect(api.findGetTotalMatches()).toBe(1);
+            await waitFor(() => expect(events.at(-1)?.activeMatch?.numOverall).toBe(1));
+            events.length = 0;
+
+            api.updateGridOptions(row.update);
+
+            await waitFor(() => expect(events.at(-1)?.totalMatches).toBe(row.total));
+            expect(events.map((event) => event.totalMatches)).toEqual(events.map(() => row.total));
+            expect(events.map((event) => event.activeMatch?.numOverall)).toEqual(
+                events.map(() => (row.activeKept ? 1 : undefined))
+            );
+            expect(api.findGetTotalMatches()).toBe(row.total);
+            expect(api.findGetActiveMatch() !== undefined).toBe(row.activeKept);
+        });
+
+        test('an equal findOptions object keeps the active match, a different one clears it', async () => {
+            const api = await gridMgr.createGridAndWait('myGrid', {
+                columnDefs: [{ field: 'a' }],
+                rowData: [{ a: 'x' }, { a: 'X' }],
+                findSearchValue: 'x',
+                findOptions: { caseSensitive: true },
+            });
+            api.findNext();
+            expect(api.findGetActiveMatch()?.numOverall).toBe(1);
+
+            api.setGridOption('findOptions', { caseSensitive: true });
+            expect(api.findGetActiveMatch()?.numOverall).toBe(1);
+            expect(api.findGetTotalMatches()).toBe(1);
+
+            api.setGridOption('findOptions', { caseSensitive: false });
+            expect(api.findGetActiveMatch()).toBeUndefined();
+            expect(api.findGetTotalMatches()).toBe(2);
+
+            api.findNext();
+            api.setGridOption('findOptions', { caseSensitive: false });
+            expect(api.findGetActiveMatch()?.numOverall).toBe(1);
+        });
+
+        test('the group cell options set alone recount the matches', async () => {
+            const api = await gridMgr.createGridAndWait('myGrid', {
+                columnDefs: [
+                    { field: 'country', rowGroup: true, hide: true },
+                    { field: 'v', aggFunc: 'sum' },
+                ],
+                rowData: [
+                    { country: 'IT', v: 2 },
+                    { country: 'IT', v: 3 },
+                ],
+                groupTotalRow: 'bottom',
+                groupDefaultExpanded: -1,
+                findSearchValue: '5',
+            });
+            // the group total row alone shows the sum
+            expect(api.findGetTotalMatches()).toBe(1);
+            api.findNext();
+
+            api.setGridOption('groupSuppressBlankHeader', true);
+            expect(api.findGetTotalMatches()).toBe(2);
+            // still the total row's match, now after the group row's
+            expect(api.findGetActiveMatch()?.numOverall).toBe(2);
+
+            // the group row and its total row
+            api.setGridOption('findSearchValue', 'IT');
+            expect(api.findGetTotalMatches()).toBe(2);
+
+            // the opened group's leaves show it too
+            api.setGridOption('showOpenedGroup', true);
+            expect(api.findGetTotalMatches()).toBe(4);
+        });
+
+        test('an option find does not read raises no findChanged', async () => {
+            const events: FindChangedEvent[] = [];
+            const api = await gridMgr.createGridAndWait('myGrid', {
+                columnDefs: [{ field: 'a' }],
+                rowData: [{ a: 'x' }, { a: 'y' }],
+                findSearchValue: 'x',
+                onFindChanged: (event) => events.push(event),
+            });
+            await asyncSetTimeout(0);
+            events.length = 0;
+
+            api.setGridOption('suppressMovableColumns', true);
+            api.setGridOption('findSearchValue', 'y');
+
+            await waitFor(() => expect(events.at(-1)?.findSearchValue).toBe('y'));
+            expect(events.map((event) => event.findSearchValue)).toEqual(['y']);
         });
     });
 });

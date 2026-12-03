@@ -1,3 +1,6 @@
+import type { AgChartThemeOverrides } from 'ag-charts-types';
+
+import { AgAngleSelect } from '../../../../packages/ag-grid-enterprise/src/charts/widgets/agAngleSelect';
 import { setupFormatPanelSuite } from './formatPanelOptions';
 
 /**
@@ -29,6 +32,93 @@ describe('chart tool panel options - inherited values', () => {
             expect(asSliderText(value)).not.toBe('0');
             expect(shown.get(series(`whisker.${key}`))).toBe(asSliderText(value));
         }
+    });
+
+    test.each([
+        { chartType: 'groupedColumn', style: 'insideStyle' },
+        { chartType: 'line', style: 'outsideStyle' },
+    ] as const)('$chartType series label colour shows its preferred placement style', async ({ chartType, style }) => {
+        const { shown, options } = await openFormatPanel(chartType, {
+            read: [series('label.placement'), series(`label.${style}.color`)],
+        });
+
+        expect(options.get(series('label.placement'))).toEqual(expect.any(Array));
+        expect(options.get(series('label.color'))).toBeUndefined();
+        expect(options.get(series(`label.${style}.color`))).toEqual(expect.stringMatching(/^#/));
+        expect(shown.get(series('label.color'))).toBe(options.get(series(`label.${style}.color`)));
+    });
+
+    test('range bar label placement select shows the first preference of a placement list', async () => {
+        const { shown, options } = await openFormatPanel('rangeBar');
+
+        expect(options.get(series('label.placement'))).toEqual(['inside', 'outside']);
+        expect(shown.get(series('label.placement'))).toBe('inside');
+    });
+
+    test('a solid line dash shows as 0', async () => {
+        const { shown, options } = await openFormatPanel('line');
+
+        expect(options.get(series('lineDash'))).toEqual([]);
+        expect(shown.get(series('lineDash'))).toBe('0');
+    });
+
+    // Each axis binds the angle select, then the auto-rotate checkbox, to the one `rotation` option.
+    const axisRotation = (axis: string) => `getCartesianAxisThemeOverridesProxy(${axis}) -> label.rotation`;
+    const AUTO_ROTATE_CHECKBOX = 1;
+    const fixedNumberAxisRotation: AgChartThemeOverrides = { bar: { axes: { number: { label: { rotation: 30 } } } } };
+
+    test('axis label rotation shows auto-rotation on a category axis and the fixed angle on a number axis', async () => {
+        const { shownEach, options } = await openFormatPanel('groupedColumn', {
+            chartThemeOverrides: fixedNumberAxisRotation,
+        });
+
+        expect(options.get(axisRotation('xAxis'))).toEqual([0, 335]);
+        expect(shownEach.get(axisRotation('xAxis'))).toEqual([0, true]);
+        expect(options.get(axisRotation('yAxis'))).toBe(30);
+        expect(shownEach.get(axisRotation('yAxis'))).toEqual([30, false]);
+    });
+
+    test('auto-rotate switches a fixed angle to a rotation list and back', async () => {
+        const yRotation = axisRotation('yAxis');
+        const written: unknown[] = [];
+        const { rejected } = await openFormatPanel('groupedColumn', {
+            chartThemeOverrides: fixedNumberAxisRotation,
+            interact: async ({ change, read, refreshChart }) => {
+                await change(yRotation, AUTO_ROTATE_CHECKBOX, true);
+                // Refreshing the panels from the chart must not write the hidden angle back over the list.
+                await refreshChart();
+                written.push(read(yRotation));
+                await change(yRotation, AUTO_ROTATE_CHECKBOX, false);
+                written.push(read(yRotation));
+            },
+        });
+
+        expect(written).toEqual([[0, 335], 30]);
+        expect(rejected).toEqual([]);
+    });
+
+    test('angle input number follows a silent refresh of its dial', async () => {
+        const angleSelects: AgAngleSelect[] = [];
+        const { postConstruct } = AgAngleSelect.prototype;
+        AgAngleSelect.prototype.postConstruct = function (this: AgAngleSelect) {
+            postConstruct.call(this);
+            angleSelects.push(this);
+        };
+        let dialAndInput: [number, string] | undefined;
+        try {
+            await openFormatPanel('groupedColumn', {
+                interact: async () => {
+                    const select = angleSelects.find((angleSelect) => angleSelect.isAlive())!;
+                    // Silent, as the panel refreshes it from the chart without writing back.
+                    select.setValue(45, false, true);
+                    dialAndInput = [select.getValue(), select.getGui().querySelector('input')!.value];
+                },
+            });
+        } finally {
+            AgAngleSelect.prototype.postConstruct = postConstruct;
+        }
+
+        expect(dialAndInput).toEqual([45, '45']);
     });
 
     test.each(['funnel', 'coneFunnel'] as const)(

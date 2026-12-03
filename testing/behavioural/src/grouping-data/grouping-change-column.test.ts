@@ -63,6 +63,52 @@ describe('ag-grid grouping simple data', () => {
         `);
     });
 
+    describe('switching suppressFieldDotNotation', () => {
+        // `a.b` names a nested value and a flat key that group the rows differently
+        const rowData = [
+            { id: '1', a: { b: 'N1' }, 'a.b': 'F1' },
+            { id: '2', a: { b: 'N1' }, 'a.b': 'F2' },
+            { id: '3', a: { b: 'N2' }, 'a.b': 'F2' },
+        ];
+        const nested = `
+            ROOT id:ROOT_NODE_ID
+            ├─┬ LEAF_GROUP id:row-group-a.b-N1 ag-Grid-AutoColumn:"N1"
+            │ ├── LEAF id:1 a.b:"N1"
+            │ └── LEAF id:2 a.b:"N1"
+            └─┬ LEAF_GROUP id:row-group-a.b-N2 ag-Grid-AutoColumn:"N2"
+            · └── LEAF id:3 a.b:"N2"
+        `;
+        const flat = `
+            ROOT id:ROOT_NODE_ID
+            ├─┬ LEAF_GROUP id:row-group-a.b-F1 ag-Grid-AutoColumn:"F1"
+            │ └── LEAF id:1 a.b:"F1"
+            └─┬ LEAF_GROUP id:row-group-a.b-F2 ag-Grid-AutoColumn:"F2"
+            · ├── LEAF id:2 a.b:"F2"
+            · └── LEAF id:3 a.b:"F2"
+        `;
+
+        test.each([
+            { from: false, before: nested, after: flat },
+            { from: true, before: flat, after: nested },
+        ])(
+            'from $from to the other regroups the rows by the dotted field read the new way',
+            async ({ from, before, after }) => {
+                const api = gridsManager.createGrid('myGrid', {
+                    columnDefs: [{ field: 'a.b', rowGroup: true }],
+                    groupDefaultExpanded: -1,
+                    rowData,
+                    getRowId: (params) => params.data.id,
+                    suppressFieldDotNotation: from,
+                });
+                await new GridRows(api, 'before the switch').check(before);
+
+                api.setGridOption('suppressFieldDotNotation', !from);
+
+                await new GridRows(api, 'after the switch').check(after);
+            }
+        );
+    });
+
     test('expanding groups then adding a deeper group column preserves expansion state', async () => {
         const rowData = [
             { id: '1', country: 'Ireland', year: 2020 },

@@ -106,7 +106,7 @@
 }
 
 .ag-color-dialog {
-    border-radius: 5px;
+    border-radius: var(--ag-color-picker-dialog-border-radius);
 }
 
 :where(.ag-color-picker) {

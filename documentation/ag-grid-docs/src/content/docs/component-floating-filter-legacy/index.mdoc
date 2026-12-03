@@ -46,7 +46,7 @@ The Simple Filters (Text, Number, Date) provide methods that the corresponding p
 
 - **Set Filter:** The floating set filter is not editable, so no method is exposed on the parent filter for the floating filter to call.
 
-You could also call `setModel()` on the filters as an alternative. For example, you could build your own floating filter for the Set Filter that allows picking all European or Asian countries, or you could provide your own Number floating filter that allows selecting ranges (the provided Number floating filter does not allow editing ranges).
+You could also call `api.setColumnFilterModel()` and then `api.onFilterChanged()` as an alternative. For example, you could build your own floating filter for the Set Filter that allows picking all European or Asian countries, or you could provide your own Number floating filter that allows selecting ranges (the provided Number floating filter does not allow editing ranges).
 {% /if %}
 
 ## Example: Custom Filter And Custom Floating Filter
@@ -68,7 +68,7 @@ In this example it is important to note that:
 
 ## Example: Custom Filter And Read-Only Floating Filter
 
-If you want to provide a custom filter but don't want to provide an equivalent custom floating filter, you can implement `getModelAsString()` and you will get a read-only floating filter for free.
+If you want to provide a custom filter but don't want to provide an equivalent custom floating filter, you can implement `getModelAsString()` and you will get a read-only floating filter for free. Clicking its input opens your filter, the input can be focused with the keyboard, and when a filter is applied its clear button removes the column's filter model. See [Read-Only Floating Filters](./floating-filters/#read-only-floating-filters).
 
 This example uses the previous custom filter but implements `getModelAsString()`. Note how there are no custom floating filters and yet each column using `NumberFilter` (Gold, Silver, Bronze and Total) has a read-only floating filter that gets updated as you change the values from the main filter.
 

@@ -13,10 +13,14 @@ export type {
     AgPopupPositionParams,
     PopupEventParams,
 } from './interfaces/iPopup';
+export { staticCssTheme } from './theming/staticCssTheme';
+export type { StaticCssTheme, StaticCssThemeName, StaticCssThemeOptions } from './theming/staticCssThemeTypes';
 export type { Part } from './theming/part';
 export { createPart } from './theming/partImpl';
 export type { Theme } from './theming/theme';
 export type {
+    BackdropFilterFunction,
+    BackdropFilterValue,
     BorderStyleValue,
     BorderValue,
     ColorSchemeValue,
@@ -30,6 +34,7 @@ export type {
     ScrollbarWidthValue,
     ShadowValue,
     ShadowValueParams,
+    TextDecorationValue,
     WithParamTypes,
 } from './theming/themeTypes';
 export { AgPromise } from './utils/promise';

@@ -7,7 +7,7 @@ Show each value as a relative figure, such as a percentage of the grand total or
 
 "Show Values As" displays a column's value as a share of a grand, column or group total. The underlying data is unchanged — the value is transformed only for display.
 
-A mode can be chosen by the user from the column menu, set on the column definition, or applied through [Column State](./column-state/).
+A mode can be chosen by the user from the column menu or, outside [pivot mode](./pivoting/), from the menu of a pill in the **Values** section of the [Columns Tool Panel](./tool-panel-columns/), set on the column definition, or applied through [Column State](./column-state/). The pill menu needs the `ColumnsToolPanelModule` as well as the `ShowValuesAsModule`, and the column needs `enableShowValuesAs`. See [Drop Zone Menus](./tool-panel-columns-customising/#drop-zone-menus).
 
 {% gridExampleRunner title="Show Values As Overview" name="show-values-as-overview" exampleHeight=540 /%}
 
@@ -102,7 +102,7 @@ const same = rowNode.getDataValue('gold', 'transformed');
 
 ## Configuration
 
-`showValuesAsDef` configures Show Values As for a column, and deep-merges from `defaultColDef` for grid-wide settings. It controls the default `precision` (decimal places, default `2`) and `suppressHeaderIndicator` (the icon shown in the column header while a mode is active).
+`showValuesAsDef` configures Show Values As for a column, and deep-merges from `defaultColDef` for grid-wide settings. It controls the default `precision` (decimal places, default `2`) and `suppressHeaderIndicator` (the icon shown after the column name while a mode is active, in the column header, Columns Tool Panel and column chips).
 
 ```{% frameworkTransform=true %}
 const gridOptions = {

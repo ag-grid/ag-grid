@@ -1,0 +1,566 @@
+{
+    "meta": {
+        "title": "Migrate from PrimeNG Table to AG Grid | AG Grid",
+        "description": "Move a PrimeNG p-table to AG Grid: how value, header and body templates, sorting, filters, paginator, selection, lazy loading and row expansion map.",
+        "targetTerm": "primeng table",
+        "monthlySearches": 390,
+        "demandSource": "Google Ads search volume via DataForSEO (US, English, 12-month average), 2 October 2026"
+    },
+    "analyticsPrefix": "migrate-primeng",
+    "technicalReviewer": "james",
+    "lastUpdated": "2026-11-30",
+    "competitor": {
+        "name": "PrimeNG Table (p-table)",
+        "slug": "primeng",
+        "url": "https://primeng.dev/table",
+        "logo": "/images/compare/logos/primeng.png"
+    },
+    "framework": "angular",
+    "hero": {
+        "heading": "Migrate from PrimeNG Table (p-table) to AG Grid",
+        "subHeading": "p-table is driven by Angular templates for the header and body rows plus directives on each cell. AG Grid is driven by column definitions, and the same features become grid and column options."
+    },
+    "shortAnswer": "A PrimeNG Table's templates become AG Grid configuration.\n\n- **Renamed:** the data bound to `[value]` becomes `rowData`, and the `#header` and `#body` templates become `columnDefs`.\n- **Free:** `pSortableColumn`, the paginator inputs, `p-column-filter`, `globalFilterFields`, `selectionMode`, `pFrozenColumn` and `exportCSV()` all have direct counterparts in AG Grid Community (MIT), and lazy loading with `onLazyLoad` maps to the Infinite Row Model.\n- **Enterprise:** row expansion maps to Master / Detail, subheader row grouping maps to row grouping, and lazy loading can also use the Server-Side Row Model.\n- **Licence:** PrimeNG v22 moved from MIT to the PrimeUI licence, which is free only for individuals and eligible small organisations.",
+    "competitorFacts": {
+        "licence": "PrimeNG 22 and later (npm latest 22.1.6): PrimeUI licence. Free Community licence for individuals and for organisations that meet all of PrimeTek's eligibility criteria (fewer than 5 developers, fewer than 10 employees, and revenue and outside-funding limits; public-sector and educational bodies are excluded); otherwise Commercial, per developer, perpetual with one year of updates. A licence key is required. PrimeNG 21 and earlier remain MIT.",
+        "frameworks": "Angular. PrimeTek publishes PrimeReact (React) and PrimeVue (Vue) separately."
+    },
+    "steps": [
+        {
+            "title": "Install AG Grid and register modules",
+            "body": "Run `npm install ag-grid-angular`. Register modules once before any grid is created with `ModuleRegistry.registerModules([AllCommunityModule])`, or pass them per grid through `[modules]`. Import `AgGridAngular` in the standalone component in place of `TableModule` from `primeng/table`."
+        },
+        {
+            "title": "Turn the header and body templates into column definitions",
+            "body": "Each `<th>` in `#header` and its matching `<td>` in `#body` become one `ColDef`: `{ field: 'name', headerName: 'Name' }`. If you already use `[columns]` with `@for` loops, the `cols` array usually converts field by field. Cells with custom markup become cell renderers: Angular components that implement `ICellRendererAngularComp`."
+        },
+        {
+            "title": "Replace sort, filter and paginator settings",
+            "body": "Remove `pSortableColumn` and `p-sort-icon`: AG Grid sorts every column by default. Replace `sortField` and `sortOrder` with `sort: 'asc' | 'desc'` on the column. Each `p-column-filter` becomes `filter: 'agTextColumnFilter'`, `'agNumberColumnFilter'` or `'agDateColumnFilter'`; add `floatingFilter: true` for an inline filter row. `[paginator]`, `[rows]` and `[rowsPerPageOptions]` become `pagination`, `paginationPageSize` and `paginationPageSizeSelector`."
+        },
+        {
+            "title": "Move selection, editing and export to grid options",
+            "body": "`selectionMode` and `[(selection)]` become `rowSelection` and the `(selectionChanged)` output; `dataKey` becomes `getRowId`. `pEditableColumn` with `p-cell-editor` becomes `editable: true` and a `cellEditor`; `editMode=\"row\"` becomes `editType: 'fullRow'`. `dt.exportCSV()` becomes `api.exportDataAsCsv()`."
+        },
+        {
+            "title": "Replace lazy loading and virtual scroll",
+            "body": "AG Grid virtualises rows and columns by default, so `virtualScroll` and `virtualScrollItemSize` can go. For `[lazy]=\"true\"` with `(onLazyLoad)`, set `rowModelType` to `'infinite'` and supply a datasource with `getRows` (Community), or use `'serverSide'` with `serverSideDatasource` for server-side grouping (Enterprise)."
+        },
+        {
+            "title": "Map row expansion and row groups",
+            "body": "`pRowToggler` with an `#expandedrow` template maps to `masterDetail` with `detailCellRenderer` (Enterprise); on Community, use full width rows. `rowGroupMode=\"subheader\"` with `groupRowsBy` maps to `rowGroup: true` and `groupDisplayType: 'groupRows'` (Enterprise). `rowGroupMode=\"rowspan\"` maps to `spanRows` with `enableCellSpan` (Community)."
+        },
+        {
+            "title": "Re-create the theme",
+            "body": "AG Grid does not read PrimeNG presets or design tokens. Pick a theme such as `themeQuartz` and set colours and spacing with `withParams`. Use `provideGlobalGridOptions({ theme: myTheme })` to apply it to every grid in the app."
+        }
+    ],
+    "mapping": {
+        "intro": "Each PrimeNG Table (p-table) option and its AG Grid equivalent, with the plan each needs.",
+        "rows": [
+            {
+                "concept": "Row data",
+                "docsUrl": "./getting-started/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Community or Commercial",
+                    "api": "`[value]` (array of objects)",
+                    "sourceUrl": "https://primeng.dev/table",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`[rowData]`"
+                }
+            },
+            {
+                "concept": "Column definitions",
+                "docsUrl": "./column-definitions/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Community or Commercial",
+                    "api": "`#header` and `#body` `ng-template`s with `<th>`/`<td>`; optional `[columns]` array iterated with `@for`",
+                    "sourceUrl": "https://primeng.dev/table",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`[columnDefs]`: `ColDef[]` with `field` and `headerName`; `defaultColDef` for shared settings"
+                }
+            },
+            {
+                "concept": "Custom cell templates",
+                "docsUrl": "./component-cell-renderer/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Community or Commercial",
+                    "api": "Markup inside `#body` (`pTemplate=\"body\"` before v22)",
+                    "sourceUrl": "https://primeng.dev/table",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`cellRenderer`: Angular component implementing `ICellRendererAngularComp` (`agInit`, `refresh`); `valueFormatter` for text-only formatting"
+                }
+            },
+            {
+                "concept": "Row identity",
+                "docsUrl": "./row-ids/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Community or Commercial",
+                    "api": "`dataKey`",
+                    "sourceUrl": "https://primeng.dev/table",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`getRowId: (params) => string`"
+                }
+            },
+            {
+                "concept": "Sortable columns",
+                "docsUrl": "./row-sorting/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Community or Commercial",
+                    "api": "`pSortableColumn=\"field\"` on `<th>` plus `<p-sort-icon field=\"field\" />`; `removableSort`; `sortField` and `[sortOrder]` (`1` or `-1`) for an initial sort",
+                    "sourceUrl": "https://primeng.dev/table",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "Sorting on by default; `sortable: false` per column; `sort: 'asc' | 'desc'` (or `initialSort`) on the column; `sortingOrder` to change the click cycle"
+                }
+            },
+            {
+                "concept": "Multi-column sort",
+                "docsUrl": "./row-sorting/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Community or Commercial",
+                    "api": "`sortMode=\"multiple\"` (Ctrl/Cmd + click)",
+                    "sourceUrl": "https://primeng.dev/table",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "Shift + click by default; `multiSortKey=\"ctrl\"` to use Ctrl/Cmd"
+                }
+            },
+            {
+                "concept": "Custom sort",
+                "docsUrl": "./row-sorting/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Community or Commercial",
+                    "api": "`[customSort]=\"true\"` with `(sortFunction)` receiving `SortEvent`",
+                    "sourceUrl": "https://primeng.dev/table",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`comparator` on the column definition"
+                }
+            },
+            {
+                "concept": "Column filters",
+                "docsUrl": "./filtering/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Community or Commercial",
+                    "api": "`[filters]` (`FilterMetadata` per field) with `<p-column-filter type=\"text|numeric|date|boolean\" field>` (`display=\"menu\"` for a popover; `p-columnFilter` before v22)",
+                    "sourceUrl": "https://primeng.dev/table",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`filter` on the column: `agTextColumnFilter`, `agNumberColumnFilter`, `agDateColumnFilter`; `floatingFilter: true` for an inline row; `api.setFilterModel` / `getFilterModel`"
+                }
+            },
+            {
+                "concept": "Global search",
+                "docsUrl": "./filter-quick/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Community or Commercial",
+                    "api": "`[globalFilterFields]` with `dt.filterGlobal(value, 'contains')`",
+                    "sourceUrl": "https://primeng.dev/table",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`quickFilterText` grid option (or `api.setGridOption('quickFilterText', text)`); `getQuickFilterText` on a column, returning `''` to exclude it"
+                }
+            },
+            {
+                "concept": "Pagination",
+                "docsUrl": "./row-pagination/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Community or Commercial",
+                    "api": "`[paginator]=\"true\"`, `[rows]`, `[rowsPerPageOptions]`, `[first]`, `(onPage)`, `currentPageReportTemplate`",
+                    "sourceUrl": "https://primeng.dev/table",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`[pagination]=\"true\"`, `paginationPageSize`, `paginationPageSizeSelector`, `api.paginationGoToPage`, `(paginationChanged)`"
+                }
+            },
+            {
+                "concept": "Row selection",
+                "docsUrl": "./row-selection/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Community or Commercial",
+                    "api": "`selectionMode=\"single|multiple\"`, `[(selection)]`, `[pSelectableRow]`, `metaKeySelection`; `<p-table-header-checkbox />` and `<p-table-checkbox>` (`p-tableHeaderCheckbox` / `p-tableCheckbox` before v22); `(onRowSelect)`, `(onRowUnselect)`",
+                    "sourceUrl": "https://primeng.dev/table",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`rowSelection: { mode: 'singleRow' | 'multiRow', checkboxes, headerCheckbox, enableClickSelection }`; `api.getSelectedRows()`; `(rowSelected)` per row and `(selectionChanged)` once per change"
+                }
+            },
+            {
+                "concept": "Lazy loading",
+                "docsUrl": "./row-models/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Community or Commercial",
+                    "api": "`[lazy]=\"true\"`, `(onLazyLoad)` with `TableLazyLoadEvent` (`first`, `rows`, `sortField`, `filters`), `[totalRecords]`",
+                    "sourceUrl": "https://primeng.dev/table",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`rowModelType` `'infinite'` with a datasource implementing `getRows` (Community); `rowModelType` `'serverSide'` with `serverSideDatasource` (Enterprise)"
+                }
+            },
+            {
+                "concept": "Virtual scroll",
+                "docsUrl": "./dom-virtualisation/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Community or Commercial",
+                    "api": "`[virtualScroll]=\"true\"`, `[virtualScrollItemSize]`, `virtualScrollOptions`; `[scrollable]` with `scrollHeight`",
+                    "sourceUrl": "https://primeng.dev/table",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "Row and column virtualisation on by default; `rowBuffer`; the grid scrolls inside its own height"
+                }
+            },
+            {
+                "concept": "Frozen columns",
+                "docsUrl": "./column-pinning/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Community or Commercial",
+                    "api": "`pFrozenColumn` on `<th>`/`<td>`, `alignFrozen=\"left|right\"`, `[frozen]`; `frozenColumns`",
+                    "sourceUrl": "https://primeng.dev/table",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`pinned: 'left' | 'right'` on the column; `api.setColumnsPinned`"
+                }
+            },
+            {
+                "concept": "Frozen rows",
+                "docsUrl": "./row-pinning/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Community or Commercial",
+                    "api": "`[frozenValue]` with a `#frozenbody` template",
+                    "sourceUrl": "https://primeng.dev/table",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`pinnedTopRowData` (or `pinnedBottomRowData`)"
+                }
+            },
+            {
+                "concept": "Row expansion",
+                "docsUrl": "./master-detail/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Community or Commercial",
+                    "api": "`dataKey`, `[pRowToggler]`, `#expandedrow` template, `expandedRowKeys`, `rowExpandMode`, `(onRowExpand)` / `(onRowCollapse)`",
+                    "sourceUrl": "https://primeng.dev/table",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Enterprise",
+                    "api": "`[masterDetail]=\"true\"` with `detailCellRendererParams` (nested grid) or `detailCellRenderer` (custom component); `agGroupCellRenderer` on the first column; `isRowMaster`"
+                }
+            },
+            {
+                "concept": "Row grouping (subheader)",
+                "docsUrl": "./grouping/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Community or Commercial",
+                    "api": "`rowGroupMode=\"subheader\"`, `groupRowsBy`, `#groupheader` / `#groupfooter` templates, `expandableRowGroups`",
+                    "sourceUrl": "https://primeng.dev/table",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Enterprise",
+                    "api": "`rowGroup: true` on the column; `groupDisplayType: 'groupRows'`; `aggFunc` for group totals"
+                }
+            },
+            {
+                "concept": "Row grouping (rowspan)",
+                "docsUrl": "./row-spanning/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Community or Commercial",
+                    "api": "`rowGroupMode=\"rowspan\"` with `groupRowsBy`",
+                    "sourceUrl": "https://primeng.dev/table",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`spanRows: true` on the column with `[enableCellSpan]=\"true\"` (`CellSpanModule`)"
+                }
+            },
+            {
+                "concept": "Cell editing",
+                "docsUrl": "./cell-editing/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Community or Commercial",
+                    "api": "`[pEditableColumn]` with `pEditableColumnField`, `<p-cell-editor>` with `#input` / `#output` templates; `(onEditInit)`, `(onEditComplete)`, `(onEditCancel)`",
+                    "sourceUrl": "https://primeng.dev/table",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`editable: true`; `cellEditor` (`'agTextCellEditor'`, `'agNumberCellEditor'`, `'agSelectCellEditor'`, `'agDateCellEditor'` or your component); `(cellEditingStarted)`, `(cellValueChanged)`"
+                }
+            },
+            {
+                "concept": "Row editing",
+                "docsUrl": "./cell-editing-full-row/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Community or Commercial",
+                    "api": "`editMode=\"row\"` with `[pEditableRow]`, `pInitEditableRow`, `pSaveEditableRow`, `pCancelEditableRow`",
+                    "sourceUrl": "https://primeng.dev/table",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`editType: 'fullRow'`; `(rowValueChanged)` once per row, `(cellValueChanged)` per changed cell"
+                }
+            },
+            {
+                "concept": "CSV export",
+                "docsUrl": "./csv-export/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Community or Commercial",
+                    "api": "`dt.exportCSV()`, `exportFilename`, `csvSeparator`, `exportHeader`, `exportFunction`",
+                    "sourceUrl": "https://primeng.dev/table",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`api.exportDataAsCsv({ fileName, columnSeparator })` (`CsvExportModule`)"
+                }
+            },
+            {
+                "concept": "Column resize and reorder",
+                "docsUrl": "./column-moving/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Community or Commercial",
+                    "api": "`[resizableColumns]` with `pResizableColumn`, `columnResizeMode=\"fit|expand\"`; `[reorderableColumns]` with `pReorderableColumn`",
+                    "sourceUrl": "https://primeng.dev/table",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "Resizing and moving on by default; `resizable: false` and `suppressMovable: true` per column"
+                }
+            },
+            {
+                "concept": "Saved table state",
+                "docsUrl": "./grid-state/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Community or Commercial",
+                    "api": "`stateStorage=\"session|local\"` with `stateKey`; `(onStateSave)`, `(onStateRestore)`",
+                    "sourceUrl": "https://primeng.dev/table",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`initialState` input; `(stateUpdated)` output and `api.getState()` (`GridStateModule`)"
+                }
+            },
+            {
+                "concept": "Loading and empty states",
+                "docsUrl": "./overlays/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Community or Commercial",
+                    "api": "`[loading]` with `#loadingicon`; `#emptymessage` template",
+                    "sourceUrl": "https://primeng.dev/table",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`[loading]`; `[overlayComponentParams]` for the no-rows text, or `overlayComponent` for your own"
+                }
+            },
+            {
+                "concept": "Theming",
+                "docsUrl": "./themes/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Community or Commercial",
+                    "api": "`providePrimeNG({ theme: { preset: Aura } })` (presets Aura, Material, Lara, Nora); design tokens; `size`, `showGridlines`, `stripedRows` on the table",
+                    "sourceUrl": "https://primeng.dev/theming/styled",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`theme` input with `themeQuartz` (default), `themeMaterial`, `themeBalham` or `themeAlpine`, customised with `withParams`; `provideGlobalGridOptions({ theme })` for all grids"
+                }
+            }
+        ]
+    },
+    "beforeAfter": {
+        "competitor": {
+            "language": "ts",
+            "code": "import { Component } from '@angular/core';\nimport { CurrencyPipe } from '@angular/common';\nimport { TableModule } from 'primeng/table';\nimport { InputTextModule } from 'primeng/inputtext';\nimport { ButtonModule } from 'primeng/button';\n\ninterface Product {\n  id: number;\n  name: string;\n  category: string;\n  price: number;\n}\n\n@Component({\n  selector: 'products-table',\n  standalone: true,\n  imports: [TableModule, InputTextModule, ButtonModule, CurrencyPipe],\n  template: `\n    <p-table\n      #dt\n      [value]=\"products\"\n      dataKey=\"id\"\n      [(selection)]=\"selectedProducts\"\n      sortMode=\"multiple\"\n      [paginator]=\"true\"\n      [rows]=\"10\"\n      [rowsPerPageOptions]=\"[10, 25, 50]\"\n      [globalFilterFields]=\"['name', 'category']\"\n    >\n      <ng-template #caption>\n        <input pInputText type=\"text\" placeholder=\"Search\"\n               (input)=\"dt.filterGlobal($any($event.target).value, 'contains')\" />\n        <button pButton type=\"button\" (click)=\"dt.exportCSV()\">Export CSV</button>\n      </ng-template>\n      <ng-template #header>\n        <tr>\n          <th style=\"width: 4rem\"><p-table-header-checkbox /></th>\n          <th pSortableColumn=\"name\">Name <p-sort-icon field=\"name\" /></th>\n          <th pSortableColumn=\"category\">Category <p-sort-icon field=\"category\" /></th>\n          <th pSortableColumn=\"price\">Price <p-sort-icon field=\"price\" /></th>\n        </tr>\n      </ng-template>\n      <ng-template #body let-product>\n        <tr>\n          <td><p-table-checkbox [value]=\"product\" /></td>\n          <td>{{ product.name }}</td>\n          <td>{{ product.category }}</td>\n          <td>{{ product.price | currency: 'USD' }}</td>\n        </tr>\n      </ng-template>\n      <ng-template #emptymessage>\n        <tr><td colspan=\"4\">No products found.</td></tr>\n      </ng-template>\n    </p-table>\n  `,\n})\nexport class ProductsTableComponent {\n  products: Product[] = [\n    { id: 1, name: 'Laptop', category: 'Electronics', price: 1299 },\n    { id: 2, name: 'Desk', category: 'Furniture', price: 349 },\n    { id: 3, name: 'Keyboard', category: 'Electronics', price: 89 },\n  ];\n  selectedProducts: Product[] = [];\n}"
+        },
+        "product": {
+            "language": "ts",
+            "code": "import { Component } from '@angular/core';\nimport { AgGridAngular } from 'ag-grid-angular';\nimport type {\n  ColDef,\n  GetRowIdParams,\n  GridApi,\n  GridReadyEvent,\n  OverlayComponentUserParams,\n  RowSelectionOptions,\n  SelectionChangedEvent,\n} from 'ag-grid-community';\nimport { AllCommunityModule, ModuleRegistry } from 'ag-grid-community';\n\n// Register once, before any grid is created (for example in main.ts).\nModuleRegistry.registerModules([AllCommunityModule]);\n\ninterface Product {\n  id: number;\n  name: string;\n  category: string;\n  price: number;\n}\n\n@Component({\n  selector: 'products-grid',\n  standalone: true,\n  imports: [AgGridAngular],\n  template: `\n    <input type=\"text\" placeholder=\"Search\" (input)=\"onSearch($event)\" />\n    <button type=\"button\" (click)=\"exportCsv()\">Export CSV</button>\n\n    <ag-grid-angular\n      style=\"height: 500px\"\n      [rowData]=\"products\"\n      [columnDefs]=\"colDefs\"\n      [getRowId]=\"getRowId\"\n      [rowSelection]=\"rowSelection\"\n      [quickFilterText]=\"search\"\n      multiSortKey=\"ctrl\"\n      [pagination]=\"true\"\n      [paginationPageSize]=\"10\"\n      [paginationPageSizeSelector]=\"[10, 25, 50]\"\n      [overlayComponentParams]=\"overlayParams\"\n      (gridReady)=\"onGridReady($event)\"\n      (selectionChanged)=\"onSelectionChanged($event)\"\n    />\n  `,\n})\nexport class ProductsGridComponent {\n  private gridApi?: GridApi<Product>;\n\n  products: Product[] = [\n    { id: 1, name: 'Laptop', category: 'Electronics', price: 1299 },\n    { id: 2, name: 'Desk', category: 'Furniture', price: 349 },\n    { id: 3, name: 'Keyboard', category: 'Electronics', price: 89 },\n  ];\n\n  // Sorting is on by default; Ctrl/Cmd + click adds columns because of multiSortKey.\n  colDefs: ColDef<Product>[] = [\n    { field: 'name', headerName: 'Name', filter: 'agTextColumnFilter' },\n    { field: 'category', headerName: 'Category', filter: 'agTextColumnFilter' },\n    {\n      field: 'price',\n      headerName: 'Price',\n      filter: 'agNumberColumnFilter',\n      valueFormatter: (params) =>\n        params.value == null ? '' : `$${params.value.toLocaleString()}`,\n    },\n  ];\n\n  // Replaces selectionMode, p-table-header-checkbox and p-table-checkbox.\n  rowSelection: RowSelectionOptions = { mode: 'multiRow' };\n  // Replaces the #emptymessage template: shown when there are no rows, or none match the search.\n  overlayParams: OverlayComponentUserParams = {\n    noRows: { overlayText: 'No products found.' },\n    noMatchingRows: { overlayText: 'No products found.' },\n  };\n\n  selectedProducts: Product[] = [];\n  search = '';\n\n  getRowId = (params: GetRowIdParams<Product>) => String(params.data.id);\n\n  onGridReady(event: GridReadyEvent<Product>) {\n    this.gridApi = event.api;\n  }\n\n  onSearch(event: Event) {\n    this.search = (event.target as HTMLInputElement).value;\n  }\n\n  onSelectionChanged(event: SelectionChangedEvent<Product>) {\n    this.selectedProducts = event.api.getSelectedRows();\n  }\n\n  exportCsv() {\n    this.gridApi?.exportDataAsCsv({ fileName: 'products.csv' });\n  }\n}"
+        }
+    },
+    "faq": [
+        {
+            "question": "Is PrimeNG free or paid?",
+            "answer": "It depends on the version. PrimeNG 21 and earlier are MIT. From PrimeNG 22 the library uses the PrimeUI licence: a free Community licence for individuals and for small organisations that meet all of PrimeTek's eligibility criteria (fewer than 5 developers, fewer than 10 employees, and revenue and outside-funding limits), and a paid Commercial licence per developer for everyone else. AG Grid Community stays free under the MIT licence; AG Grid Enterprise needs a commercial licence. See [pricing](/license-pricing/)."
+        },
+        {
+            "question": "Is PrimeNG open source?",
+            "answer": "Versions up to PrimeNG 21 are open source under MIT, and PrimeTek says they stay MIT. PrimeNG 22 and later are distributed as compiled packages under the PrimeUI licence and are no longer released as open source."
+        },
+        {
+            "question": "How can I export a PrimeNG table to Excel?",
+            "answer": "The PrimeNG Table docs show CSV export through `dt.exportCSV()`. In AG Grid, CSV export with `api.exportDataAsCsv()` is in Community, and native Excel export with `api.exportDataAsExcel()`, including styles, is an Enterprise feature."
+        },
+        {
+            "question": "Is PrimeNG only for Angular?",
+            "answer": "PrimeNG is the Angular library. PrimeTek publishes PrimeReact for React and PrimeVue for Vue, and their new major versions (PrimeReact 11 and PrimeVue 5) use the same PrimeUI licence. The PrimeReact 10 DataTable uses a similar API (`value`, `sortMode`, `paginator`, `selectionMode`, `lazy` with `onLazyLoad`, `rowExpansionTemplate`, `rowGroupMode`, `editMode`), so the mappings on this page also apply when moving it to AG Grid React. PrimeReact 11 rebuilt the DataTable as composable sub-components (`DataTable.Root` with a `data` prop), so its API differs."
+        },
+        {
+            "question": "What replaces pTemplate when migrating?",
+            "answer": "PrimeNG v22 removed `pTemplate`; tables now use `ng-template` reference variables such as `#header` and `#body`. AG Grid uses neither: the header comes from `headerName` in `columnDefs`, and custom cell content is an Angular cell renderer component."
+        },
+        {
+            "question": "How do PrimeNG table filters map to AG Grid?",
+            "answer": "Each `p-column-filter` becomes a `filter` property on the column, such as `agTextColumnFilter`, `agNumberColumnFilter` or `agDateColumnFilter`, all in Community. Set `floatingFilter: true` for an inline filter row like PrimeNG's `row` display. The global search with `globalFilterFields` maps to `quickFilterText`."
+        }
+    ],
+    "proseClaims": [
+        {
+            "claim": "The npm latest tag for primeng is 22.1.6.",
+            "sourceUrl": "https://registry.npmjs.org/primeng",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "The PrimeUI Commercial licence is per developer and perpetual, with one year of updates included; a valid licence key is required to use PrimeNG 22.",
+            "sourceUrl": "https://unpkg.com/primeng@22.1.6/LICENSE.md",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "PrimeNG Table (p-table) is built from Angular templates (#header, #body and others) for the header and body rows, plus directives such as pSortableColumn, pFrozenColumn and pEditableColumn on cells.",
+            "sourceUrl": "https://primeng.dev/table",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "PrimeNG 22 and later are licensed under the PrimeUI licence and distributed as compiled npm packages; they are no longer released as open source. Existing MIT-licensed versions (PrimeNG 21 and earlier) remain MIT.",
+            "sourceUrl": "https://primeui.dev/nextchapter",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "The PrimeUI Community licence is free for individuals and for organisations that meet all eligibility criteria: fewer than 5 developers, fewer than 10 employees, annual revenue and outside-funding limits, and not a public-sector or educational body. Non-profit status alone does not confer eligibility.",
+            "sourceUrl": "https://primeui.dev/licenses/community",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "PrimeNG (including the Table component) is included in every PrimeUI plan, Community and Commercial; organisations that do not qualify for the Community licence need the PrimeUI Commercial licence, licensed per developer. This is the basis for the \"Community or Commercial\" plan label on each PrimeNG mapping cell.",
+            "sourceUrl": "https://primeui.dev/pricing",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "PrimeNG 22 removed the pTemplate directive (replaced by ng-template reference variables) and camelCase selectors (replaced by kebab-case, e.g. p-column-filter, p-table-header-checkbox).",
+            "sourceUrl": "https://primeng.dev/migration/v22",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "The PrimeNG Table docs show export to CSV only, through the exportCSV() method.",
+            "sourceUrl": "https://primeng.dev/table",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "p-column-filter display defaults to \"row\" (an inline filter row); display=\"menu\" shows a popover.",
+            "sourceUrl": "https://unpkg.com/primeng@22.1.6/fesm2022/primeng-table.mjs",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "PrimeNG is themed with providePrimeNG({ theme: { preset: Aura } }).",
+            "sourceUrl": "https://primeng.dev/installation",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "PrimeTek publishes PrimeNG (Angular), PrimeReact (React) and PrimeVue (Vue); PrimeReact 11 and PrimeVue 5 are under the PrimeUI licence.",
+            "sourceUrl": "https://primeui.dev/nextchapter",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "The PrimeReact 10 DataTable uses value, sortMode, paginator, selectionMode, lazy with onLazyLoad, rowExpansionTemplate, rowGroupMode and editMode.",
+            "sourceUrl": "https://v10.primereact.org/datatable/",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "The PrimeReact 11 DataTable is composed from sub-components, starting with DataTable.Root and a data prop.",
+            "sourceUrl": "https://primereact.org/llms/styled/components/datatable.md",
+            "checkedOn": "2026-11-30"
+        }
+    ]
+}

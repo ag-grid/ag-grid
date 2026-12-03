@@ -54,6 +54,8 @@ export interface UpdateParams {
     data: any[];
     groupData?: any[];
     grouping: boolean;
+    /** The id of the column the chart groups by: see `getGroupCol`. */
+    autoGroupColId?: string;
     categories: {
         id: string;
         name: string;

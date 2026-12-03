@@ -45,6 +45,8 @@ export const _PUBLIC_EVENTS = [
     'cutEnd',
     'pasteStart',
     'pasteEnd',
+    'exportStart',
+    'exportEnd',
     'calculatedColumnCreated',
     'calculatedColumnChanged',
     'calculatedColumnExpressionChanged',
@@ -140,8 +142,6 @@ const _INTERNAL_EVENTS = [
     'columnPanelItemDragStart',
     'columnPanelItemDragEnd',
     'bodyHeightChanged',
-    'gridViewportWidthChanged',
-    'columnContainerWidthChanged',
     'displayedColumnsWidthChanged',
     'scrollVisibilityChanged',
     'scrollGapChanged',
@@ -202,6 +202,8 @@ export const ALWAYS_SYNC_GLOBAL_EVENTS: Set<AgEventType> = new Set([
     'gridPreDestroyed',
     'fillStart',
     'pasteStart',
+    'exportStart',
+    'exportEnd',
     'issueRaised',
 ]);
 

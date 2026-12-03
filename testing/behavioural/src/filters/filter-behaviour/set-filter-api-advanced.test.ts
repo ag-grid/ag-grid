@@ -11,6 +11,7 @@ import {
     uninstallFilterLayoutMock,
     waitForTooltips,
 } from 'ag-test-utils';
+import type { MockInstance } from 'vitest';
 
 import type {
     GridApi,
@@ -33,7 +34,15 @@ import {
 } from 'ag-grid-community';
 import { SetFilterModule } from 'ag-grid-enterprise';
 
-/** Set-filter handler (non-deprecated public path). Warns nothing, unlike the ISetFilter instance methods. */
+/** Asserts AG Grid logged warning `#id`, its message containing `phrase`, to the silenced `console.warn`. */
+const expectWarned = (warnSpy: MockInstance, id: number, phrase: string): void =>
+    expect(warnSpy).toHaveBeenCalledWith(
+        `AG Grid: warning #${id}`,
+        expect.stringContaining(phrase),
+        expect.any(String)
+    );
+
+/** Set-filter handler (public path). Warns nothing. */
 function handler(api: GridApi, colId: string): SetFilterHandler {
     const h = api.getColumnFilterHandler<SetFilterHandler>(colId);
     if (!h) {
@@ -52,7 +61,10 @@ describe('Set Filter — handler value manipulation API', () => {
         installFilterLayoutMock();
     });
     afterAll(() => uninstallFilterLayoutMock());
-    afterEach(() => gridsManager.reset());
+    afterEach(() => {
+        gridsManager.reset();
+        vi.restoreAllMocks();
+    });
 
     test.each(
         ['setColumnFilterModel', 'setFilterModel', 'setState', 'the initial state'].flatMap((entry) =>
@@ -64,6 +76,7 @@ describe('Set Filter — handler value manipulation API', () => {
         'a model without values given through $entry is refused, with enableFilterHandlers $enableFilterHandlers and preservePreviousValues $preservePreviousValues',
         async ({ entry, enableFilterHandlers, preservePreviousValues }) => {
             enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [348] });
+            const warnSpy = enableFilterHandlers ? undefined : vi.spyOn(console, 'warn').mockImplementation(() => {});
             const numberModel = { filterType: 'number', type: 'lessThan', filter: 20 };
             const fromState = entry === 'the initial state';
             const api: GridApi = await gridsManager.createGridAndWait('grid1', {
@@ -87,6 +100,9 @@ describe('Set Filter — handler value manipulation API', () => {
                 model: {},
                 displayed: 2,
             });
+            if (warnSpy) {
+                expectWarned(warnSpy, 348, '`enableFilterHandlers: false` is deprecated');
+            }
         }
     );
 

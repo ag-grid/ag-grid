@@ -290,6 +290,16 @@ export default defineConfig({
     ],
     site: PUBLIC_SITE_URL,
     base: PUBLIC_BASE_URL,
+    build: {
+        /**
+         * Pages rendered in parallel during the static build (Astro default: 1).
+         *
+         * Lets page renders overlap their async work (content collection and file reads). 4 took
+         * the full build from 2m 19s to 2m 1s for ~1GB more peak memory, measured with
+         * `astro build --timings`.
+         */
+        concurrency: 4,
+    },
     // Astro 7's 'jsx' default drops the space in `hosted by\n<span>`, which many pages rely on.
     compressHTML: true,
     security: {
@@ -320,6 +330,9 @@ export default defineConfig({
         },
         server: {
             https: httpsEnabled,
+            // PUBLIC_SITE_URL derives from PORT, so fail rather than drift to another port. A second
+            // server (e.g. in a worktree) sets its own PORT in .env.dev.local.
+            strictPort: true,
             cors: {
                 /**
                  * CORS allow list for opening examples on external sites

@@ -98,7 +98,7 @@ describe('ag-grid SSRM treeData lazy loading (characterization)', () => {
         expect(api.getRowNode('101')!.isExpandable()).toBe(true);
 
         await new GridRows(api, 'initial root children').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── 101 GROUP collapsed id:101 ag-Grid-AutoColumn:"Erica Rogers" employeeId:"101" employeeName:"Erica Rogers" jobTitle:"CEO" employmentType:"Permanent"
         `);
     });
@@ -116,7 +116,7 @@ describe('ag-grid SSRM treeData lazy loading (characterization)', () => {
         expect(requests).toEqual([{ groupKeys: ['101'], range: [0, 100] }]);
 
         await new GridRows(api, 'expanded 101').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └─┬ 101 GROUP id:101 ag-Grid-AutoColumn:"Erica Rogers" employeeId:"101" employeeName:"Erica Rogers" jobTitle:"CEO" employmentType:"Permanent"
             · ├── 102 GROUP collapsed id:102 ag-Grid-AutoColumn:"Malcolm Barrett" employeeId:"102" employeeName:"Malcolm Barrett" jobTitle:"Exec. Vice President" employmentType:"Permanent"
             · └── 113 GROUP collapsed id:113 ag-Grid-AutoColumn:"Luke McBride" employeeId:"113" employeeName:"Luke McBride" jobTitle:"Exec. Vice President" employmentType:"Permanent"
@@ -142,7 +142,7 @@ describe('ag-grid SSRM treeData lazy loading (characterization)', () => {
         expect(requests).toEqual([{ groupKeys: ['101', '102', '103'], range: [0, 100] }]);
 
         await new GridRows(api, 'expanded nested 103').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └─┬ 101 GROUP id:101 ag-Grid-AutoColumn:"Erica Rogers" employeeId:"101" employeeName:"Erica Rogers" jobTitle:"CEO" employmentType:"Permanent"
             · ├─┬ 102 GROUP id:102 ag-Grid-AutoColumn:"Malcolm Barrett" employeeId:"102" employeeName:"Malcolm Barrett" jobTitle:"Exec. Vice President" employmentType:"Permanent"
             · │ ├─┬ 103 GROUP id:103 ag-Grid-AutoColumn:"Esther Baker" employeeId:"103" employeeName:"Esther Baker" jobTitle:"Director of Operations" employmentType:"Permanent"
@@ -173,7 +173,7 @@ describe('ag-grid SSRM treeData lazy loading (characterization)', () => {
         ]);
 
         await new GridRows(api, 'after sort jobTitle desc').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └─┬ 101 GROUP id:101 ag-Grid-AutoColumn:"Erica Rogers" employeeId:"101" employeeName:"Erica Rogers" jobTitle:"CEO" employmentType:"Permanent"
             · ├── 102 GROUP collapsed id:102 ag-Grid-AutoColumn:"Malcolm Barrett" employeeId:"102" employeeName:"Malcolm Barrett" jobTitle:"Exec. Vice President" employmentType:"Permanent"
             · └── 113 GROUP collapsed id:113 ag-Grid-AutoColumn:"Luke McBride" employeeId:"113" employeeName:"Luke McBride" jobTitle:"Exec. Vice President" employmentType:"Permanent"
@@ -196,7 +196,7 @@ describe('ag-grid SSRM treeData lazy loading (characterization)', () => {
         expect(requests).toEqual([{ groupKeys: [], range: [0, 100] }]);
 
         await new GridRows(api, 'after filter jobTitle CEO').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── 101 GROUP collapsed id:101 ag-Grid-AutoColumn:"Erica Rogers" employeeId:"101" employeeName:"Erica Rogers" jobTitle:"CEO" employmentType:"Permanent"
         `);
     });
@@ -225,7 +225,7 @@ describe('ag-grid SSRM treeData lazy loading (characterization)', () => {
         );
 
         await new GridRows(api, 'fully expanded tree').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └─┬ 101 GROUP id:101 ag-Grid-AutoColumn:"Erica Rogers" employeeId:"101" employeeName:"Erica Rogers" jobTitle:"CEO" employmentType:"Permanent"
             · ├─┬ 102 GROUP id:102 ag-Grid-AutoColumn:"Malcolm Barrett" employeeId:"102" employeeName:"Malcolm Barrett" jobTitle:"Exec. Vice President" employmentType:"Permanent"
             · │ ├─┬ 103 GROUP id:103 ag-Grid-AutoColumn:"Esther Baker" employeeId:"103" employeeName:"Esther Baker" jobTitle:"Director of Operations" employmentType:"Permanent"

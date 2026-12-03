@@ -9,6 +9,7 @@ import type {
 } from 'ag-grid-community';
 import { Component, PositionableFeature } from 'ag-grid-community';
 
+import columnIndicatorIconsCSS from '../widgets/columnIndicatorIcons.css';
 import agPrimaryColsCSS from './agPrimaryCols.css';
 import type { AgPrimaryColsHeader } from './agPrimaryColsHeader';
 import { AgPrimaryColsHeaderSelector } from './agPrimaryColsHeader';
@@ -33,6 +34,7 @@ export class AgPrimaryCols extends Component {
     constructor() {
         super(AgPrimaryColsElement, [AgPrimaryColsHeaderSelector, AgPrimaryColsListSelector]);
         this.registerCSS(agPrimaryColsCSS);
+        this.registerCSS(columnIndicatorIconsCSS);
     }
 
     // we allow dragging in the toolPanel, but not when this component appears in the column menu

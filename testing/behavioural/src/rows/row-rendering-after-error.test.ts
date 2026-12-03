@@ -1,5 +1,5 @@
 import { waitFor } from '@testing-library/dom';
-import { TestGridsManager } from 'ag-test-utils';
+import { TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
 
 import {
     CellSpanModule,
@@ -145,6 +145,48 @@ describe('Row rendering after an error while rows are drawn', () => {
 
         api.setGridOption('pinnedTopRowData', []);
         await waitFor(() => expect(rows.removedRowIds.filter(isPinned).sort()).toEqual(drawnPinnedRowIds.sort()));
+    });
+
+    test('a transaction whose draw threw asks isFullWidthRow nothing more until the next draw redoes it', async () => {
+        const rows = trackRows();
+        const api = await gridMgr.createGridAndWait<Row>('transactionDrawThrew', {
+            columnDefs: [{ field: 'a' }],
+            rowData: buildRows(2),
+            getRowId: (p) => p.data.id,
+            isFullWidthRow: rows.isFullWidthRow,
+        });
+        rows.askedRowIds.length = 0;
+        rows.throwOnceFor('x');
+
+        expect(() => api.applyTransaction({ add: [{ id: 'x', a: 'x' }] })).toThrow('isFullWidthRow failed');
+        await asyncSetTimeout(0);
+        api.redrawRows();
+
+        expect({ asked: rows.askedRowIds, shown: renderedRowIds(api) }).toEqual({
+            asked: ['row-0', 'row-1', 'x'],
+            shown: ['row-0', 'row-1', 'x'],
+        });
+    });
+
+    test('a row an update removes animates out, also when the update redoes a draw that threw', async () => {
+        const api = await gridMgr.createGridAndWait<Row>('animatedAfterThrow', {
+            columnDefs: [{ field: 'a' }],
+            rowData: buildRows(3),
+            getRowId: (p) => p.data.id,
+            animateRows: true,
+            ensureDomOrder: false,
+            isFullWidthRow: throwOnceFor('x'),
+        });
+
+        api.applyTransaction({ remove: [{ id: 'row-0', a: 'row-0' }] });
+        const animatedOut = renderedRowIds(api).includes('row-0');
+        expect(() => api.applyTransaction({ add: [{ id: 'x', a: 'x' }] })).toThrow('isFullWidthRow failed');
+        api.applyTransaction({ remove: [{ id: 'row-1', a: 'row-1' }] });
+
+        expect({ animatedOut, redoAnimatedOut: renderedRowIds(api).includes('row-1') }).toEqual({
+            animatedOut: true,
+            redoAnimatedOut: true,
+        });
     });
 
     test('rows redrawn by redrawRows with rowNodes that threw stay live and shown, and each redraw replaces a row once', async () => {
@@ -374,6 +416,47 @@ describe('Row rendering after an error while rows are drawn', () => {
 
         await waitFor(() => expect(gridElement.querySelector('.ag-spanned-row[row-id="r150"]')).not.toBeNull());
         expect(gridElement.querySelector('.ag-row[row-id="r151"]')).not.toBeNull();
+    });
+
+    test('a kept span an update extended is resized once its draw that threw is redone', async () => {
+        let askedForNewRow = 0;
+        const api = await gridMgr.createGridAndWait<Row>(
+            'spanExtendedDrawThrew',
+            {
+                columnDefs: [
+                    { field: 'a', spanRows: true },
+                    { colId: 'b', field: 'id' },
+                ],
+                enableCellSpan: true,
+                rowData: [
+                    { id: 'r0', a: 's0' },
+                    { id: 'r1', a: 's0' },
+                    { id: 'r2', a: 's1' },
+                ],
+                getRowId: (p) => p.data.id,
+                // a new row is asked by the span cache, then by its draw
+                isFullWidthRow: (params) => {
+                    if (params.rowNode.id === 'x' && ++askedForNewRow === 2) {
+                        throw new Error('isFullWidthRow failed');
+                    }
+                    return false;
+                },
+            },
+            { modules: [CellSpanModule] }
+        );
+        const spannedCell = () =>
+            TestGridsManager.getHTMLElement(api)!.querySelector('.ag-spanned-row[row-id="r0"] .ag-spanned-cell');
+        await waitFor(() => expect(spannedCell()?.getAttribute('aria-rowspan')).toBe('2'));
+        const keptCell = spannedCell();
+
+        expect(() => api.applyTransaction({ update: [{ id: 'r2', a: 's0' }], add: [{ id: 'x', a: 's9' }] })).toThrow(
+            'isFullWidthRow failed'
+        );
+        expect(askedForNewRow).toBe(2);
+        api.applyTransaction({ update: [{ id: 'x', a: 's8' }] });
+
+        await waitFor(() => expect(spannedCell()?.getAttribute('aria-rowspan')).toBe('3'));
+        expect(spannedCell()).toBe(keptCell);
     });
 
     test('a row whose cell threw while redrawn by redrawRows stays shown', async () => {

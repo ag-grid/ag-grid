@@ -3,7 +3,6 @@ import type {
     IServerSideSelectionState,
     ISetNodesSelectedParams,
     RowNode,
-    RowRangeSelectionContext,
 } from 'ag-grid-community';
 import { BeanStub, ROOT_NODE_ID, _isMultiRowSelection, _isUsingNewRowSelectionAPI } from 'ag-grid-community';
 
@@ -28,14 +27,10 @@ export class DefaultStrategy extends BeanStub implements ISelectionStrategy {
     /** This is to prevent regressions, default selectionSvc retains reference of selected nodes. */
     private selectedNodes: { [key: string]: RowNode } = {};
     /**
-     * The root has no id of its own, so its selection is held apart from the keyed row state and its node is
-     * read off the model, rather than both sharing a slot with a data row carrying `ROOT_NODE_ID`.
+     * The root's selection is its own and does not follow select-all, so it is held apart from the keyed row
+     * state, and its node is read off the model so a new root replaces it.
      */
     private rootSelected = false;
-
-    constructor(private readonly selectionCtx: RowRangeSelectionContext) {
-        super();
-    }
 
     public getSelectedState(): IServerSideSelectionState {
         const { selectAll, toggledNodes } = this.selectedState;
@@ -113,7 +108,7 @@ export class DefaultStrategy extends BeanStub implements ISelectionStrategy {
     }
 
     public setNodesSelected(params: ISetNodesSelectedParams): number {
-        const { nodes, clearSelection, newValue, source } = params;
+        const { nodes, clearSelection, newValue } = params;
         if (nodes.length === 0) {
             return 0;
         }
@@ -125,11 +120,11 @@ export class DefaultStrategy extends BeanStub implements ISelectionStrategy {
                 return 0;
             }
             const node = nodes[0].primaryRow;
-            const isRoot = node.level === -1;
             // the resolved row is what selection acts on, so a request it cannot take is dropped, not cleared
-            if ((!isRoot && node.id === undefined) || (newValue && !node.selectable)) {
+            if (node.id === undefined || (newValue && !node.selectable)) {
                 return 0;
             }
+            const isRoot = node.level === -1;
             const selectRow = newValue && !isRoot;
             this.selectedNodes = selectRow ? { [node.id!]: node } : {};
             this.selectedState = { selectAll: false, toggledNodes: new Set(selectRow ? [node.id!] : []) };
@@ -174,11 +169,6 @@ export class DefaultStrategy extends BeanStub implements ISelectionStrategy {
             }
         }
 
-        // the anchor is stored by row id, and the root has none
-        const anchor = nodes.length === 1 && source === 'api' ? nodes[0].primaryRow : undefined;
-        if (anchor?.id !== undefined) {
-            this.selectionCtx.setRoot(anchor);
-        }
         return updatedCount;
     }
 

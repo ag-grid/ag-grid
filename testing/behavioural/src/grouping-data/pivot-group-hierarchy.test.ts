@@ -8,9 +8,9 @@ import {
 } from 'ag-test-utils';
 import { vi } from 'vitest';
 
-import type { ColDef, GridOptions } from 'ag-grid-community';
-import { ClientSideRowModelModule, enableDevValidations } from 'ag-grid-community';
-import { PivotModule, RowGroupingModule } from 'ag-grid-enterprise';
+import type { ColDef, GridApi, GridOptions } from 'ag-grid-community';
+import { ClientSideRowModelModule, GridStateModule, enableDevValidations } from 'ag-grid-community';
+import { CalculatedColumnsModule, PivotModule, RowGroupingModule } from 'ag-grid-enterprise';
 
 describe('pivot with groupHierarchy (date-time)', () => {
     // Tests ported from e2e: documentation/ag-grid-docs/src/content/docs/pivoting-column-groups/_examples/pivoting-date-time/example.spec.ts
@@ -523,7 +523,7 @@ describe('pivot with groupHierarchy (date-time)', () => {
             groupDisplayType: 'multipleColumns',
         });
 
-    test('adding a hierarchy source col that is already grouped leaves the row group columns as they were', async () => {
+    test('adding a hierarchy source col that is already grouped leaves its ungrouped levels ungrouped', async () => {
         const api = createHierarchyGrid('hierarchyReAddSource');
         await asyncSetTimeout(0);
         api.removeRowGroupColumns([YEAR_COL]);
@@ -534,9 +534,10 @@ describe('pivot with groupHierarchy (date-time)', () => {
         await asyncSetTimeout(0);
 
         expect(api.getRowGroupColumns().map((c) => c.getColId())).toEqual([MONTH_COL, 'date']);
+        expect(api.getColumn(YEAR_COL)!.isRowGroupActive()).toBe(false);
     });
 
-    test('an array getRowGroupColumns returned keeps its order when column state sets new row group indexes', async () => {
+    test('an array getRowGroupColumns returned keeps its order when column state reorders hierarchy groups', async () => {
         const api = gridsManager.createGrid('hierarchyHeldArray', {
             columnDefs: [
                 { field: 'country', rowGroup: true },
@@ -559,6 +560,37 @@ describe('pivot with groupHierarchy (date-time)', () => {
             ],
         });
         await asyncSetTimeout(0);
+
+        expect(api.getRowGroupColumns().map((c) => c.getColId())).toEqual([YEAR_COL, MONTH_COL, 'date', 'country']);
+        expect(before.map((c) => c.getColId())).toEqual(['country', YEAR_COL, MONTH_COL, 'date']);
+    });
+
+    test('column state reordering the pivots moves a hierarchy source with its levels, and an array getPivotColumns returned keeps its order', async () => {
+        const api = gridsManager.createGrid('hierarchyHeldPivotArray', {
+            columnDefs: [
+                { field: 'country', pivot: true },
+                { field: 'date', pivot: true, groupHierarchy: ['year', 'month'] },
+                { field: 'gold', aggFunc: 'sum' },
+            ],
+            pivotMode: true,
+            rowData: [
+                { country: 'USA', date: new Date(2020, 0, 1), gold: 1 },
+                { country: 'UK', date: new Date(2021, 5, 15), gold: 2 },
+            ],
+        });
+        await asyncSetTimeout(0);
+        const before = api.getPivotColumns();
+        expect(before.map((c) => c.getColId())).toEqual(['country', YEAR_COL, MONTH_COL, 'date']);
+
+        api.applyColumnState({
+            state: [
+                { colId: 'date', pivotIndex: 0 },
+                { colId: 'country', pivotIndex: 1 },
+            ],
+        });
+        await asyncSetTimeout(0);
+
+        expect(api.getPivotColumns().map((c) => c.getColId())).toEqual([YEAR_COL, MONTH_COL, 'date', 'country']);
         expect(before.map((c) => c.getColId())).toEqual(['country', YEAR_COL, MONTH_COL, 'date']);
     });
 
@@ -710,6 +742,77 @@ describe('pivot with groupHierarchy (date-time)', () => {
         expect(api.getColumn('y')!.getColDef().headerName).toBe('Year B');
     });
 
+    describe('a kept hierarchy level on setting columnDefs', () => {
+        const calcGridsManager = new TestGridsManager({
+            modules: [ClientSideRowModelModule, RowGroupingModule, CalculatedColumnsModule, GridStateModule],
+        });
+        afterEach(() => calcGridsManager.reset());
+        const rowData = [{ date: new Date(2020, 0, 1) }];
+        const dateDef = (y: ColDef, withMonth: boolean): ColDef => ({
+            field: 'date',
+            rowGroup: true,
+            groupHierarchy: [{ colId: 'y', ...y }, ...(withMonth ? [{ colId: 'm' }] : [])],
+        });
+        const levelState = (api: GridApi) => {
+            const col = api.getColumn('y')!;
+            return { width: col.getActualWidth(), visible: col.isVisible(), pinned: col.getPinned() };
+        };
+
+        test.each([
+            ['width', false, { width: 100 }, { width: 200 }, { width: 200 }],
+            ['width', true, { width: 100 }, { width: 200 }, { width: 200 }],
+            ['pinned', true, {}, { pinned: 'left' as const }, { pinned: 'left' }],
+            ['hide', false, { hide: false }, { hide: true }, { visible: false }],
+        ])('takes the %s its inline part sets (adding a part: %s)', async (_name, addPart, from, to, expected) => {
+            const api = gridsManager.createGrid('hierarchyLevelState', { columnDefs: [dateDef(from, false)], rowData });
+            await asyncSetTimeout(0);
+            const before = api.getColumn('y');
+
+            api.setGridOption('columnDefs', [dateDef(to, addPart)]);
+            await asyncSetTimeout(0);
+            expect(api.getColumn('y')).toBe(before);
+            expect(levelState(api)).toMatchObject(expected);
+        });
+
+        test('keeps a named part level the user showed, as its definition sets no hide', async () => {
+            const yearId = 'ag-Grid-HierarchyColumn-date-year';
+            const def: ColDef = { field: 'date', rowGroup: true, groupHierarchy: ['year'] };
+            const api = gridsManager.createGrid('hierarchyLevelShown', { columnDefs: [def], rowData });
+            await asyncSetTimeout(0);
+            expect(api.getColumn(yearId)!.isVisible()).toBe(false);
+            api.setColumnsVisible([yearId], true);
+
+            api.setGridOption('columnDefs', [{ ...def }]);
+            await asyncSetTimeout(0);
+            expect(api.getColumn(yearId)!.isVisible()).toBe(true);
+        });
+
+        test('keeps the width the user gave it on an internal rebuild', async () => {
+            const api = calcGridsManager.createGrid('hierarchyLevelRebuild', {
+                columnDefs: [dateDef({ width: 100 }, false)],
+                rowData,
+                calculatedColumns: true,
+            });
+            await asyncSetTimeout(0);
+            api.applyColumnState({ state: [{ colId: 'y', width: 333 }] });
+
+            // restoring a calculated column rebuilds the columns from the same definitions
+            api.setState({
+                userColumns: [
+                    {
+                        colId: 'calc',
+                        created: true,
+                        parentGroupId: null,
+                        properties: [{ property: 'calculatedExpression', value: '1' }],
+                    },
+                ],
+            });
+            await asyncSetTimeout(0);
+            expect(api.getColumn('calc')).not.toBeNull();
+            expect(levelState(api).width).toBe(333);
+        });
+    });
+
     test.each([
         ['a field equal to a part colId', [{ colId: 'y' }], { field: 'y' }, 'y_1'],
         ['an anonymous column at a numeric part colId', [{ colId: '0' }], { headerName: 'Anon' }, '1'],
@@ -737,6 +840,160 @@ describe('pivot with groupHierarchy (date-time)', () => {
             'z',
             addedId,
         ]);
+    });
+
+    test.each([
+        ['a part colId another column has as its field', [{ colId: 'y' }], { field: 'y' }, ['y_1', 'date', 'y']],
+        ['a numeric part colId', [{ colId: '0' }], { headerName: 'Anon' }, ['0_1', 'date', '0']],
+        [
+            'a generated part id another column has as its field',
+            ['year'],
+            { field: 'ag-Grid-HierarchyColumn-date-year' },
+            ['ag-Grid-HierarchyColumn-date-year_1', 'date', 'ag-Grid-HierarchyColumn-date-year'],
+        ],
+    ])('a new grid with %s gives the hierarchy column another id', async (_name, groupHierarchy, other, ids) => {
+        enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [273] });
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const date: ColDef = { field: 'date', rowGroup: true, groupHierarchy };
+        const api = gridsManager.createGrid('hierarchyIdYields', {
+            columnDefs: [date, other],
+            rowData: [{ date: new Date(2020, 0, 1) }],
+        });
+        await asyncSetTimeout(0);
+        expect({
+            ids: api.getAllGridColumns().map((c) => c.getColId()),
+            warned: warn.mock.calls.flat().join(' ').includes('warning #273'),
+        }).toEqual({ ids: ['ag-Grid-AutoColumn', ...ids], warned: typeof groupHierarchy[0] !== 'string' });
+    });
+
+    test.each([
+        ['string', '"7"'],
+        ['number', '7'],
+    ])(
+        'a %s part colId a column then declares goes to that column, the hierarchy column taking a suffix',
+        async (_form, colId) => {
+            enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [273] });
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            // JSON definitions, where a colId can be a number
+            const date = (): ColDef[] =>
+                JSON.parse(
+                    `[{"field":"date","rowGroup":true,"groupHierarchy":[{"colId":${colId},"headerName":"Part"}]}]`
+                );
+            const api = gridsManager.createGrid('hierarchyPartDeclared', {
+                columnDefs: date(),
+                rowData: [{ date: new Date(2020, 0, 1) }],
+            });
+            await asyncSetTimeout(0);
+
+            const updated = (): ColDef[] => [...date(), ...JSON.parse(`[{"colId":${colId},"headerName":"User"}]`)];
+            api.setGridOption('columnDefs', updated());
+            await asyncSetTimeout(0);
+            const fresh = gridsManager.createGrid('hierarchyPartDeclaredFresh', {
+                columnDefs: updated(),
+                rowData: [{ date: new Date(2020, 0, 1) }],
+            });
+            await asyncSetTimeout(0);
+            const columns = (grid: GridApi) =>
+                grid.getAllGridColumns().map((c) => `${c.getColId()} ${c.getColDef().headerName}`);
+            expect({
+                columns: columns(api),
+                fresh: columns(fresh),
+                warned: warn.mock.calls.flat().join(' ').includes('warning #273'),
+            }).toEqual({
+                columns: ['ag-Grid-AutoColumn Group', '7_1 Part', 'date undefined', '7 User'],
+                fresh: ['ag-Grid-AutoColumn Group', '7_1 Part', 'date undefined', '7 User'],
+                warned: true,
+            });
+        }
+    );
+
+    test('a column without colId or field skips a kept number part colId, as it does its string form', async () => {
+        // JSON definitions, where a colId can be a number
+        const date = (): ColDef[] => JSON.parse('[{"field":"date","rowGroup":true,"groupHierarchy":[{"colId":1}]}]');
+        const api = gridsManager.createGrid('hierarchyNumberPartPositional', {
+            columnDefs: date(),
+            rowData: [{ date: new Date(2020, 0, 1) }],
+        });
+        await asyncSetTimeout(0);
+        const before = api.getColumn('1');
+        api.setGridOption('columnDefs', [{ headerName: 'A' }, ...date(), { headerName: 'B' }]);
+        await asyncSetTimeout(0);
+        expect(api.getAllGridColumns().map((c) => (c === before ? 'kept' : String(c.getColId())))).toEqual([
+            'ag-Grid-AutoColumn',
+            'kept',
+            '0',
+            'date',
+            '2',
+        ]);
+    });
+
+    test('a number part colId switched to its string form keeps its hierarchy column at its string form, with its sort', async () => {
+        // JSON definitions, where a colId can be a number
+        const date = (colId: string): ColDef[] =>
+            JSON.parse(`[{"field":"date","rowGroup":true,"groupHierarchy":[{"colId":${colId}}]}]`);
+        const api = gridsManager.createGrid('hierarchyNumberPartSwitched', {
+            columnDefs: date('1'),
+            rowData: [{ date: new Date(2020, 0, 1) }],
+        });
+        await asyncSetTimeout(0);
+        const before = api.getColumn('1');
+        api.applyColumnState({ state: [{ colId: '1', sort: 'asc' }] });
+
+        api.setGridOption('columnDefs', date('"1"'));
+        await asyncSetTimeout(0);
+        const col = api.getColumn('1');
+        expect({ kept: col === before, id: col?.getColId(), sort: col?.getSort() }).toEqual({
+            kept: true,
+            id: '1',
+            sort: 'asc',
+        });
+    });
+
+    test('a number part colId 0 gives its hierarchy column the id "0", as a column colId 0 does', async () => {
+        const api = gridsManager.createGrid('hierarchyNumberPartZero', {
+            // JSON definitions, where a colId can be a number
+            columnDefs: JSON.parse('[{"field":"date","rowGroup":true,"groupHierarchy":[{"colId":0}]}]'),
+            rowData: [{ date: new Date(2020, 0, 1) }],
+        });
+        await asyncSetTimeout(0);
+
+        expect(api.getColumn('0')?.getColId()).toBe('0');
+    });
+
+    test('removing the first of two number part colIds keeps the other part’s hierarchy column', async () => {
+        // JSON definitions, where a colId can be a number
+        const date = (parts: string): ColDef[] =>
+            JSON.parse(`[{"field":"date","rowGroup":true,"groupHierarchy":${parts}}]`);
+        const api = gridsManager.createGrid('hierarchyNumberParts', {
+            columnDefs: date('[{"colId":2},{"colId":1}]'),
+            rowData: [{ date: new Date(2020, 0, 1) }],
+        });
+        await asyncSetTimeout(0);
+        const before = api.getColumn('1');
+
+        api.setGridOption('columnDefs', date('[{"colId":1}]'));
+        await asyncSetTimeout(0);
+        expect(api.getAllGridColumns().map((c) => (c === before ? 'kept' : c.getColId()))).toEqual([
+            'ag-Grid-AutoColumn',
+            'kept',
+            'date',
+        ]);
+    });
+
+    test.each([
+        ['a part colId', [{ colId: 'year' }], 'year'],
+        ['a generated part id', ['year'], 'ag-Grid-HierarchyColumn-date-year'],
+    ])('a column replacing a removed hierarchy source takes the id of its %s', async (_name, groupHierarchy, field) => {
+        const date: ColDef = { field: 'date', rowGroup: true, groupHierarchy };
+        const api = gridsManager.createGrid('hierarchyIdFreed', {
+            columnDefs: [date],
+            rowData: [{ date: new Date(2020, 0, 1) }],
+        });
+        await asyncSetTimeout(0);
+
+        api.setGridOption('columnDefs', [{ field }]);
+        await asyncSetTimeout(0);
+        expect(api.getAllGridColumns().map((c) => c.getColId())).toEqual([field]);
     });
 
     test('a column added at the part colId of a source without colId or field keeps the hierarchy column at it', async () => {
@@ -847,6 +1104,123 @@ describe('pivot with groupHierarchy (date-time)', () => {
     });
 
     test.each([
+        ['removed', [{ colId: 'part', headerName: 'L1' }]],
+        [
+            'given another colId',
+            [
+                { colId: 'q', headerName: 'L2' },
+                { colId: 'part', headerName: 'L1' },
+            ],
+        ],
+    ])('a hierarchy level keeps its own column when the sibling holding its suffix is %s', async (_name, nextParts) => {
+        enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [273] });
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {}); // warning 273: `part` is taken
+        const source = (groupHierarchy: ColDef[]): ColDef => ({ field: 'd', enableRowGroup: true, groupHierarchy });
+        const primary: ColDef = { colId: 'part', field: 'a' };
+        const api = gridsManager.createGrid('hierarchySiblingSuffixHolder', {
+            columnDefs: [
+                primary,
+                source([
+                    { colId: 'part_1', headerName: 'L2' },
+                    { colId: 'part', headerName: 'L1' },
+                ]),
+            ],
+            rowData: [{ a: 1, d: new Date(2020, 0, 1) }],
+        });
+        await asyncSetTimeout(0);
+        const level = (name: string) => api.getAllGridColumns().find((c) => c.getColDef().headerName === name);
+        const l1 = level('L1')!;
+        expect([l1.getColId(), level('L2')?.getColId()]).toEqual(['part_2', 'part_1']);
+        api.applyColumnState({
+            state: [
+                { colId: 'part_2', width: 111 },
+                { colId: 'part_1', width: 222 },
+            ],
+        });
+
+        api.setGridOption('columnDefs', [primary, source(nextParts)]);
+        await asyncSetTimeout(0);
+        const kept = level('L1');
+        expect({ same: kept === l1, id: kept?.getColId(), width: kept?.getActualWidth() }).toEqual({
+            same: true,
+            id: 'part_2',
+            width: 111,
+        });
+        expect(warn.mock.calls.flat().join(' ')).toContain('warning #273');
+    });
+
+    test('a field a later definition makes at a hierarchy level’s suffixed id goes to that column, as in a new grid', async () => {
+        enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [273] });
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {}); // warning 273: `y` is taken
+        const date: ColDef = { field: 'date', rowGroup: true, groupHierarchy: [{ colId: 'y', headerName: 'H' }] };
+        const rowData = [{ date: new Date(2020, 0, 1) }];
+        const api = gridsManager.createGrid('hierarchySuffixYieldsToField', {
+            columnDefs: [date, { field: 'y' }],
+            rowData,
+        });
+        await asyncSetTimeout(0);
+        expect(api.getColumn('y_1')?.getColDef().headerName).toBe('H');
+
+        const defs: ColDef[] = [date, { field: 'y' }, { field: 'y_1' }];
+        api.setGridOption('columnDefs', defs);
+        await asyncSetTimeout(0);
+        const ids = (gridApi: GridApi) =>
+            gridApi
+                .getAllGridColumns()
+                .map((c) => `${c.getColId()}:${c.getColDef().headerName ?? c.getColDef().field}`);
+        const updated = ids(api);
+        gridsManager.reset();
+        const fresh = ids(gridsManager.createGrid('hierarchySuffixYieldsToFieldFresh', { columnDefs: defs, rowData }));
+        expect({ updated, fresh }).toEqual({
+            updated: ['ag-Grid-AutoColumn:Group', 'y_2:H', 'date:date', 'y:y', 'y_1:y_1'],
+            fresh: ['ag-Grid-AutoColumn:Group', 'y_2:H', 'date:date', 'y:y', 'y_1:y_1'],
+        });
+        expect(warn.mock.calls.flat().join(' ')).toContain('warning #273');
+    });
+
+    test('removing the column that holds a hierarchy part’s id keeps the hierarchy column and its width', async () => {
+        enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [273] });
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const date: ColDef = { field: 'date', rowGroup: true, groupHierarchy: [{ colId: 'y' }] };
+        const api = gridsManager.createGrid('hierarchyIdKeptAfterBlocker', {
+            columnDefs: [date, { field: 'y' }],
+            rowData: [{ date: new Date(2020, 0, 1) }],
+        });
+        await asyncSetTimeout(0);
+        const before = api.getColumn('y_1');
+        api.applyColumnState({ state: [{ colId: 'y_1', width: 333 }] });
+
+        api.setGridOption('columnDefs', [date]);
+        await asyncSetTimeout(0);
+        expect({
+            same: api.getColumn('y_1') === before,
+            width: api.getColumn('y_1')?.getActualWidth(),
+            warned: warn.mock.calls.flat().join(' ').includes('warning #273'),
+        }).toEqual({ same: true, width: 333, warned: true });
+    });
+
+    test('removing the column that holds the colId two parts of one source share keeps both hierarchy columns', async () => {
+        enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [273] });
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {}); // warning 273: `y` is taken
+        const date: ColDef = { field: 'date', rowGroup: true, groupHierarchy: [{ colId: 'y' }, { colId: 'y' }] };
+        const api = gridsManager.createGrid('hierarchySharedIdKeptAfterBlocker', {
+            columnDefs: [date, { field: 'y' }],
+            rowData: [{ date: new Date(2020, 0, 1) }],
+        });
+        await asyncSetTimeout(0);
+        const before = [api.getColumn('y_1'), api.getColumn('y_2')];
+
+        api.setGridOption('columnDefs', [date]);
+        await asyncSetTimeout(0);
+        expect({
+            kept: [api.getColumn('y_1'), api.getColumn('y_2')].map((c, i) => c != null && c === before[i]),
+        }).toEqual({
+            kept: [true, true],
+        });
+        expect(warn.mock.calls.flat().join(' ')).toContain('warning #273');
+    });
+
+    test.each([
         ['initialAggFunc', { colId: 'y', initialAggFunc: 'count' }, { values: ['y'], pivots: [] }],
         ['initialPivot', { colId: 'y', initialPivot: true }, { values: [], pivots: ['y'] }],
     ])('a hierarchy part’s %s applies to the column it creates', async (_name, part, expected) => {
@@ -859,6 +1233,173 @@ describe('pivot with groupHierarchy (date-time)', () => {
             values: api.getValueColumns().map((c) => c.getColId()),
             pivots: api.getPivotColumns().map((c) => c.getColId()),
         }).toEqual(expected);
+    });
+
+    test('two hierarchy parts with one colId get distinct ids', async () => {
+        enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [273] });
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const api = gridsManager.createGrid('hierarchySharedPartColId', {
+            columnDefs: [
+                { field: 'd1', rowGroup: true, groupHierarchy: [{ colId: 'y' }] },
+                { field: 'd2', rowGroup: true, groupHierarchy: [{ colId: 'y' }] },
+            ],
+            rowData: [{ d1: new Date(2020, 0, 1), d2: new Date(2021, 0, 1) }],
+        });
+        await asyncSetTimeout(0);
+        expect(
+            api
+                .getAllGridColumns()
+                .map((c) => c.getColId())
+                .sort()
+        ).toEqual(['ag-Grid-AutoColumn', 'd1', 'd2', 'y', 'y_1']);
+        expect(warn.mock.calls.flat().join(' ')).toContain('warning #273');
+    });
+
+    test('a hierarchy level keeps its column when a sibling level declares its suffixed id', async () => {
+        enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [273] });
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {}); // warning 273: `part` is taken
+        const defs: ColDef[] = [
+            { colId: 'part', field: 'a' },
+            {
+                field: 'd',
+                enableRowGroup: true,
+                groupHierarchy: [
+                    { colId: 'part', headerName: 'L1' },
+                    { colId: 'part_1', headerName: 'L2' },
+                ],
+            },
+        ];
+        const api = gridsManager.createGrid('hierarchySiblingDeclaresSuffix', {
+            columnDefs: defs,
+            rowData: [{ a: 1, d: new Date(2020, 0, 1) }],
+        });
+        await asyncSetTimeout(0);
+        const levels = () =>
+            ['L1', 'L2'].map((name) => api.getAllGridColumns().find((c) => c.getColDef().headerName === name)!);
+        const [l1, l2] = levels();
+        api.applyColumnState({
+            state: [
+                { colId: l1.getColId(), width: 111, sort: 'asc' },
+                { colId: l2.getColId(), width: 222 },
+            ],
+        });
+
+        api.setGridOption('columnDefs', defs);
+        await asyncSetTimeout(0);
+        expect(
+            levels().map((c, i) => ({
+                id: c.getColId(),
+                same: c === [l1, l2][i],
+                width: c.getActualWidth(),
+                sort: c.getSort() ?? null,
+            }))
+        ).toEqual([
+            { id: 'part_2', same: true, width: 111, sort: 'asc' },
+            { id: 'part_1', same: true, width: 222, sort: null },
+        ]);
+        expect(warn.mock.calls.flat().join(' ')).toContain('warning #273');
+    });
+
+    test('a new hierarchy level’s suffix skips the part id of a sibling kept at a suffix, so the level keeps its column', async () => {
+        enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [273] });
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {}); // warning 273: `x` and `x_1` are taken
+        const source = (groupHierarchy: ColDef[]): ColDef => ({ field: 'd', enableRowGroup: true, groupHierarchy });
+        const api = gridsManager.createGrid('hierarchySuffixSkipsKeptSiblingPartId', {
+            columnDefs: [{ colId: 'x_1', field: 'b' }, source([{ colId: 'x_1', headerName: 'L2' }])],
+            rowData: [{ a: 1, b: 2, d: new Date(2020, 0, 1) }],
+        });
+        await asyncSetTimeout(0);
+        const defs: ColDef[] = [
+            { colId: 'x', field: 'a' },
+            source([
+                { colId: 'x', headerName: 'L1' },
+                { colId: 'x_1', headerName: 'L2' },
+            ]),
+        ];
+        const level = (name: string) => api.getAllGridColumns().find((c) => c.getColDef().headerName === name)!;
+        api.setGridOption('columnDefs', defs);
+        await asyncSetTimeout(0);
+        const l1 = level('L1');
+
+        api.setGridOption('columnDefs', defs);
+        await asyncSetTimeout(0);
+        expect({ l1: l1.getColId(), l2: level('L2').getColId(), kept: level('L1') === l1 }).toEqual({
+            l1: 'x_2',
+            l2: 'x_1_1',
+            kept: true,
+        });
+        expect(warn.mock.calls.flat().join(' ')).toContain('warning #273');
+    });
+
+    test('a sibling’s part id that one level skips stays free for another source’s level', async () => {
+        enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [273] });
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {}); // warning 273: `x` and `x_1` are taken
+        const source = (field: string, groupHierarchy: ColDef[]): ColDef => ({
+            field,
+            enableRowGroup: true,
+            groupHierarchy,
+        });
+        const api = gridsManager.createGrid('hierarchySkippedSiblingIdStaysFree', {
+            columnDefs: [{ colId: 'x_1', field: 'b' }, source('d1', [{ colId: 'x_1', headerName: 'L2' }])],
+            rowData: [{ a: 1, b: 2, d1: new Date(2020, 0, 1), d2: new Date(2021, 0, 1) }],
+        });
+        await asyncSetTimeout(0);
+        const defs: ColDef[] = [
+            { colId: 'x', field: 'a' },
+            source('d1', [
+                { colId: 'x', headerName: 'L1' },
+                { colId: 'x_1', headerName: 'L2' },
+            ]),
+            source('d2', [{ colId: 'x', headerName: 'M' }]),
+        ];
+        const ids = () =>
+            ['L1', 'L2', 'M'].map((name) => api.getAllGridColumns().find((c) => c.getColDef().headerName === name)!);
+        api.setGridOption('columnDefs', defs);
+        await asyncSetTimeout(0);
+        const before = ids();
+
+        api.setGridOption('columnDefs', defs);
+        await asyncSetTimeout(0);
+        expect(ids().map((c, i) => `${c.getColId()}:${c === before[i]}`)).toEqual([
+            'x_2:true',
+            'x_1_1:true',
+            'x_1:true',
+        ]);
+        expect(warn.mock.calls.flat().join(' ')).toContain('warning #273');
+    });
+
+    test('a new level takes its free part id while another source’s level stays kept at a suffix of it', async () => {
+        enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [273] });
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {}); // warning 273: `yr` is taken
+        const source = (field: string, headerName: string): ColDef => ({
+            field,
+            enableRowGroup: true,
+            groupHierarchy: [{ colId: 'yr', headerName }],
+        });
+        const api = gridsManager.createGrid('hierarchyLevelTakesFreedPartId', {
+            columnDefs: [{ colId: 'yr', field: 'b' }, source('da', 'A')],
+            rowData: [{ b: 1, da: new Date(2020, 0, 1), dc: new Date(2021, 0, 1) }],
+        });
+        await asyncSetTimeout(0);
+        const level = (name: string) => api.getAllGridColumns().find((c) => c.getColDef().headerName === name)!;
+        const a = level('A');
+        const defs = [source('da', 'A'), source('dc', 'C')];
+        api.setGridOption('columnDefs', defs);
+        await asyncSetTimeout(0);
+        const c = level('C');
+
+        api.setGridOption('columnDefs', defs);
+        await asyncSetTimeout(0);
+        expect({
+            a: level('A').getColId(),
+            c: level('C').getColId(),
+            kept: [level('A') === a, level('C') === c],
+        }).toEqual({
+            a: 'yr_1',
+            c: 'yr',
+            kept: [true, true],
+        });
+        expect(warn.mock.calls.flat().join(' ')).toContain('warning #273');
     });
 
     test('every canonical date part extracts the expected value', async () => {
@@ -1376,6 +1917,131 @@ describe('pivot with groupHierarchy (date-time)', () => {
         `);
     });
 
+    test('groupHierarchy groups by the same columns through initialRowGroup as through rowGroup', async () => {
+        const groupedIds = async (flag: 'rowGroup' | 'initialRowGroup') => {
+            gridsManager.reset();
+            const api = gridsManager.createGrid(`hierarchyInitialRowGroup-${flag}`, {
+                columnDefs: [
+                    { field: 'country' },
+                    { field: 'date', groupHierarchy: ['year', 'month'], [flag]: true },
+                    { field: 'sport', [flag]: true },
+                ],
+                rowData: [
+                    { country: 'USA', date: new Date(2020, 0, 1), sport: 'Swimming' },
+                    { country: 'UK', date: new Date(2021, 5, 15), sport: 'Running' },
+                ],
+            });
+            await asyncSetTimeout(0);
+            return api.getRowGroupColumns().map((col) => col.getColId());
+        };
+
+        const viaRowGroup = await groupedIds('rowGroup');
+        const viaInitialRowGroup = await groupedIds('initialRowGroup');
+
+        expect({ viaRowGroup, viaInitialRowGroup }).toEqual({
+            viaRowGroup: ['ag-Grid-HierarchyColumn-date-year', 'ag-Grid-HierarchyColumn-date-month', 'date', 'sport'],
+            viaInitialRowGroup: [
+                'ag-Grid-HierarchyColumn-date-year',
+                'ag-Grid-HierarchyColumn-date-month',
+                'date',
+                'sport',
+            ],
+        });
+    });
+
+    test('groupHierarchy pivots by the same columns through initialPivot as through pivot', async () => {
+        const pivotedIds = async (flag: 'pivot' | 'initialPivot') => {
+            gridsManager.reset();
+            const api = gridsManager.createGrid(`hierarchyInitialPivot-${flag}`, {
+                columnDefs: [
+                    { field: 'country', rowGroup: true },
+                    { field: 'date', groupHierarchy: ['year', 'month'], [flag]: true },
+                    { field: 'total', aggFunc: 'sum' },
+                ],
+                rowData: [
+                    { country: 'USA', date: new Date(2020, 0, 1), total: 5 },
+                    { country: 'UK', date: new Date(2021, 5, 15), total: 3 },
+                ],
+                pivotMode: true,
+            });
+            await asyncSetTimeout(0);
+            return api.getPivotColumns().map((col) => col.getColId());
+        };
+
+        const viaPivot = await pivotedIds('pivot');
+        const viaInitialPivot = await pivotedIds('initialPivot');
+
+        expect({ viaPivot, viaInitialPivot }).toEqual({
+            viaPivot: ['ag-Grid-HierarchyColumn-date-year', 'ag-Grid-HierarchyColumn-date-month', 'date'],
+            viaInitialPivot: ['ag-Grid-HierarchyColumn-date-year', 'ag-Grid-HierarchyColumn-date-month', 'date'],
+        });
+    });
+
+    test('groupHierarchy groups by the same columns through initialRowGroupIndex as through rowGroupIndex', async () => {
+        const groupedIds = async (flag: 'rowGroupIndex' | 'initialRowGroupIndex') => {
+            gridsManager.reset();
+            const api = gridsManager.createGrid(`hierarchyInitialRowGroupIndex-${flag}`, {
+                columnDefs: [
+                    { field: 'country' },
+                    { field: 'date', groupHierarchy: ['year', 'month'], [flag]: 0 },
+                    { field: 'sport', [flag]: 1 },
+                ],
+                rowData: [
+                    { country: 'USA', date: new Date(2020, 0, 1), sport: 'Swimming' },
+                    { country: 'UK', date: new Date(2021, 5, 15), sport: 'Running' },
+                ],
+            });
+            await asyncSetTimeout(0);
+            return api.getRowGroupColumns().map((col) => col.getColId());
+        };
+
+        const viaRowGroupIndex = await groupedIds('rowGroupIndex');
+        const viaInitialRowGroupIndex = await groupedIds('initialRowGroupIndex');
+
+        expect({ viaRowGroupIndex, viaInitialRowGroupIndex }).toEqual({
+            viaRowGroupIndex: [
+                'ag-Grid-HierarchyColumn-date-year',
+                'ag-Grid-HierarchyColumn-date-month',
+                'date',
+                'sport',
+            ],
+            viaInitialRowGroupIndex: [
+                'ag-Grid-HierarchyColumn-date-year',
+                'ag-Grid-HierarchyColumn-date-month',
+                'date',
+                'sport',
+            ],
+        });
+    });
+
+    test('groupHierarchy pivots by the same columns through initialPivotIndex as through pivotIndex', async () => {
+        const pivotedIds = async (flag: 'pivotIndex' | 'initialPivotIndex') => {
+            gridsManager.reset();
+            const api = gridsManager.createGrid(`hierarchyInitialPivotIndex-${flag}`, {
+                columnDefs: [
+                    { field: 'country', rowGroup: true },
+                    { field: 'date', groupHierarchy: ['year', 'month'], [flag]: 0 },
+                    { field: 'total', aggFunc: 'sum' },
+                ],
+                rowData: [
+                    { country: 'USA', date: new Date(2020, 0, 1), total: 5 },
+                    { country: 'UK', date: new Date(2021, 5, 15), total: 3 },
+                ],
+                pivotMode: true,
+            });
+            await asyncSetTimeout(0);
+            return api.getPivotColumns().map((col) => col.getColId());
+        };
+
+        const viaPivotIndex = await pivotedIds('pivotIndex');
+        const viaInitialPivotIndex = await pivotedIds('initialPivotIndex');
+
+        expect({ viaPivotIndex, viaInitialPivotIndex }).toEqual({
+            viaPivotIndex: ['ag-Grid-HierarchyColumn-date-year', 'ag-Grid-HierarchyColumn-date-month', 'date'],
+            viaInitialPivotIndex: ['ag-Grid-HierarchyColumn-date-year', 'ag-Grid-HierarchyColumn-date-month', 'date'],
+        });
+    });
+
     test('virtuals generated from a rowGroup source col are themselves rowGroupActive', async () => {
         const api = gridsManager.createGrid('hierarchyRowGroupActive', {
             columnDefs: [{ field: 'country' }, { field: 'date', rowGroup: true, groupHierarchy: ['year', 'month'] }],
@@ -1781,5 +2447,60 @@ describe('pivot with groupHierarchy (date-time)', () => {
         await asyncSetTimeout(0);
 
         expect(api.getColumn('ag-Grid-HierarchyColumn-date-year')!.isAllowPivot()).toBe(false);
+    });
+
+    describe('groupHierarchyConfig colId', () => {
+        const rowGroupIds = (api: ReturnType<typeof gridsManager.createGrid>) =>
+            api.getRowGroupColumns().map((c) => c.getColId());
+        const count273 = (warn: { mock: { calls: unknown[][] } }) =>
+            warn.mock.calls.filter((call) => call.join(' ').includes('warning #273')).length;
+
+        test.each<[string, ColDef]>([
+            ['with', { colId: 'myWeek', headerName: 'Week', valueGetter: () => 'W1' }],
+            ['without', { headerName: 'Week', valueGetter: () => 'W1' }],
+        ])(
+            'a config entry %s colId gives its hierarchy column the id made from its source column, which its definition reports',
+            async (_, wk: ColDef) => {
+                const api = gridsManager.createGrid('hierarchyConfigColId', {
+                    columnDefs: [{ field: 'd', rowGroup: true, groupHierarchy: ['wk'] }, { field: 'v' }],
+                    groupHierarchyConfig: { wk },
+                    rowData: [{ d: new Date(2020, 0, 6), v: 1 }],
+                });
+                await asyncSetTimeout(0);
+                const week = api.getColumn('ag-Grid-HierarchyColumn-d-wk');
+                api.applyColumnState({ state: [{ colId: 'ag-Grid-HierarchyColumn-d-wk', sort: 'desc' }] });
+                expect({
+                    rowGroupIds: rowGroupIds(api),
+                    configId: api.getColumn('myWeek'),
+                    headerName: week?.getColDef().headerName,
+                    colDefColId: week?.getColDef().colId,
+                    sort: week?.getSort(),
+                }).toEqual({
+                    rowGroupIds: ['ag-Grid-HierarchyColumn-d-wk', 'd'],
+                    configId: null,
+                    headerName: 'Week',
+                    colDefColId: 'ag-Grid-HierarchyColumn-d-wk',
+                    sort: 'desc',
+                });
+            }
+        );
+
+        test('two sources using a config entry with a colId each get their own id, without warning 273', async () => {
+            enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [273] });
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            const api = gridsManager.createGrid('hierarchyConfigSharedColId', {
+                columnDefs: [
+                    { field: 'd', rowGroup: true, groupHierarchy: ['wk'] },
+                    { field: 'e', rowGroup: true, groupHierarchy: ['wk'] },
+                ],
+                groupHierarchyConfig: { wk: { colId: 'myWeek', headerName: 'Week', valueGetter: () => 'W1' } },
+                rowData: [{ d: new Date(2020, 0, 6), e: new Date(2021, 0, 6) }],
+            });
+            await asyncSetTimeout(0);
+            expect({ ids: rowGroupIds(api), warnings273: count273(warn) }).toEqual({
+                ids: ['ag-Grid-HierarchyColumn-d-wk', 'd', 'ag-Grid-HierarchyColumn-e-wk', 'e'],
+                warnings273: 0,
+            });
+        });
     });
 });

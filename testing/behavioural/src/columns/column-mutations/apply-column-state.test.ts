@@ -3,10 +3,33 @@
  * Tests instantiate the full grid via TestGridsManager and exercise public APIs.
  */
 import { ALL_SEVERITIES, GridColumns, GridRows, TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
+import { test } from 'vitest';
 
-import type { ColDef, Column, GridApi } from 'ag-grid-community';
-import { ClientSideRowModelModule, RowSelectionModule, enableDevValidations } from 'ag-grid-community';
+import type { ColDef, Column, DataTypeDefinitions, GridApi } from 'ag-grid-community';
+import {
+    ClientSideRowModelModule,
+    ColumnAutoSizeModule,
+    GridStateModule,
+    RowSelectionModule,
+    ValidationModule,
+    enableDevValidations,
+    getGridElement,
+} from 'ag-grid-community';
 import { PivotModule, RowGroupingModule, RowNumbersModule, TreeDataModule } from 'ag-grid-enterprise';
+
+// Listening to a deprecated event raises deprecation #306, which the global throw-on-validation setup would throw on.
+beforeEach(() => {
+    enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [306] });
+});
+
+const EVERYTHING_CHANGED_DEPRECATED = '`columnEverythingChanged` is deprecated';
+
+/** Keeps the test's console warnings off the output; the returned function lists the texts of those numbered `id`. */
+function captureWarnings(): (id: number) => string[] {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    onTestFinished(() => warnSpy.mockRestore());
+    return (id) => warnSpy.mock.calls.map((args) => args.join(' ')).filter((text) => text.includes(`warning #${id} `));
+}
 
 describe('Column Mutations - applyColumnState', () => {
     const gridsManager = new TestGridsManager({
@@ -120,6 +143,23 @@ describe('Column Mutations - applyColumnState', () => {
             await new GridRows(api, `unknown colIds in state are ignored, valid colIds updated final state`).check(`
                 ROOT id:ROOT_NODE_ID
             `);
+        });
+        test('numeric colIds in state, as JSON state gives them, update their columns and unknown ones are ignored', () => {
+            const api = gridsManager.createGrid('numericState', {
+                columnDefs: JSON.parse('[{"colId":1,"width":100},{"colId":2,"width":100}]'),
+            });
+
+            const applied = api.applyColumnState({
+                state: JSON.parse('[{"colId":1,"width":175},{"colId":9,"width":999}]'),
+            });
+
+            expect({ applied, state: api.getColumnState().map((s) => [s.colId, s.width]) }).toEqual({
+                applied: false,
+                state: [
+                    ['1', 175],
+                    ['2', 100],
+                ],
+            });
         });
     });
 
@@ -1181,6 +1221,36 @@ describe('Column Mutations - applyColumnState', () => {
             `);
         });
 
+        test('inferred pivot cols are threaded into the existing pivot order, and a pivot applied before inference stays', async () => {
+            const dataTypeDefinitions: DataTypeDefinitions = {
+                pivotNumber: {
+                    baseDataType: 'number',
+                    extendsDataType: 'number',
+                    columnTypes: ['pivotableNumber'],
+                    dataTypeMatcher: (value) => typeof value === 'number',
+                },
+            };
+            const pivotIds = (api: GridApi) => api.getPivotColumns().map((c: Column) => c.getColId());
+
+            const api = gridsManager.createGrid('restoreColumnOrder_pivot_inference', {
+                columnTypes: { pivotableNumber: { pivot: true } },
+                dataTypeDefinitions,
+                columnDefs: [{ field: 'a' }, { field: 'x', pivot: true }, { field: 'c' }, { field: 's' }],
+            });
+            await asyncSetTimeout(0);
+            expect(pivotIds(api)).toEqual(['x']);
+
+            // `s` takes its pivot from the state applied before the rows arrive, `a` and `c` from their inferred type.
+            api.applyColumnState({ state: [{ colId: 's', pivot: true }] });
+            expect(pivotIds(api)).toEqual(['x', 's']);
+
+            api.setGridOption('rowData', [{ a: 1, x: 2, c: 3, s: 'text' }]);
+            await asyncSetTimeout(0);
+
+            expect(pivotIds(api)).toEqual(['a', 'x', 'c', 's']);
+            expect(api.getColumnState().map((s) => `${s.colId}:${s.pivotIndex}`)).toEqual(['a:0', 'x:1', 'c:2', 's:3']);
+        });
+
         test('a width applied before inference is kept over the width of the inferred column type, even at the current width', async () => {
             const api = gridsManager.createGrid('widthKeptOverInference', {
                 columnTypes: { narrow: { width: 80 } },
@@ -1201,6 +1271,110 @@ describe('Column Mutations - applyColumnState', () => {
             await asyncSetTimeout(0);
 
             expect(api.getColumnState().map((s) => `${s.colId}:${s.width}`)).toEqual(['a:200', 'b:80']);
+        });
+
+        test.skip('a multi-column sort set before inference, clearing a sort its column definition gives, is kept whole', async () => {
+            const api = gridsManager.createGrid('multiSortKeptOverInference', {
+                columnTypes: { wide: { width: 222 } },
+                dataTypeDefinitions: {
+                    wideNumber: {
+                        baseDataType: 'number',
+                        extendsDataType: 'number',
+                        columnTypes: ['wide'],
+                        dataTypeMatcher: (value) => typeof value === 'number',
+                    },
+                },
+                columnDefs: [{ field: 'a', sort: 'asc' }, { field: 'b' }, { field: 'c', sort: 'asc' }],
+            });
+            await asyncSetTimeout(0);
+            const sorts = () =>
+                api
+                    .getColumnState()
+                    .filter((s) => s.sort)
+                    .sort((x, y) => (x.sortIndex ?? 0) - (y.sortIndex ?? 0))
+                    .map((s) => `${s.colId}:${s.sort}`);
+
+            api.applyColumnState({
+                state: [
+                    { colId: 'a', sort: null },
+                    { colId: 'b', sort: 'desc', sortIndex: 0 },
+                    { colId: 'c', sort: 'asc', sortIndex: 1 },
+                ],
+            });
+            expect(sorts()).toEqual(['b:desc', 'c:asc']);
+            api.setGridOption('rowData', [{ a: 1, b: 2, c: 3 }]);
+            await asyncSetTimeout(0);
+
+            expect({ sorts: sorts(), widths: api.getColumnState().map((s) => s.width) }).toEqual({
+                sorts: ['b:desc', 'c:asc'],
+                widths: [222, 222, 222],
+            });
+        });
+
+        test.skip('a flex pass before inference does not keep a col from the width of its inferred column type', async () => {
+            const api = gridsManager.createGrid('flexBeforeInference', {
+                columnTypes: { narrow: { width: 80 } },
+                dataTypeDefinitions: {
+                    narrowNumber: {
+                        baseDataType: 'number',
+                        extendsDataType: 'number',
+                        columnTypes: ['narrow'],
+                        dataTypeMatcher: (value) => typeof value === 'number',
+                    },
+                },
+                columnDefs: [{ field: 'a' }, { field: 'f', flex: 1 }],
+            });
+            await asyncSetTimeout(0);
+            expect(api.getColumnState().map((s) => `${s.colId}:${s.width}`)).toEqual(['a:200', 'f:800']);
+
+            api.setGridOption('rowData', [{ a: 1, f: 'x' }]);
+            await asyncSetTimeout(0);
+
+            expect(api.getColumnState().map((s) => `${s.colId}:${s.width}`)).toEqual(['a:80', 'f:920']);
+        });
+
+        test.skip('showing a flex col before inference does not keep a col from the width of its inferred column type', async () => {
+            const api = gridsManager.createGrid('showFlexBeforeInference', {
+                columnTypes: { narrow: { width: 80 } },
+                dataTypeDefinitions: {
+                    narrowNumber: {
+                        baseDataType: 'number',
+                        extendsDataType: 'number',
+                        columnTypes: ['narrow'],
+                        dataTypeMatcher: (value) => typeof value === 'number',
+                    },
+                },
+                columnDefs: [{ field: 'a' }, { field: 'f', flex: 1, hide: true }],
+            });
+            await asyncSetTimeout(0);
+
+            api.setColumnsVisible(['f'], true);
+            api.setGridOption('rowData', [{ a: 1, f: 'x' }]);
+            await asyncSetTimeout(0);
+
+            expect(api.getColumnState().map((s) => `${s.colId}:${s.width}`)).toEqual(['a:80', 'f:920']);
+        });
+
+        test.skip('a columnDefs update before inference does not keep a col from the width of its inferred column type', async () => {
+            const api = gridsManager.createGrid('colDefsBeforeInference', {
+                columnTypes: { narrow: { width: 80 } },
+                dataTypeDefinitions: {
+                    narrowNumber: {
+                        baseDataType: 'number',
+                        extendsDataType: 'number',
+                        columnTypes: ['narrow'],
+                        dataTypeMatcher: (value) => typeof value === 'number',
+                    },
+                },
+                columnDefs: [{ field: 'a' }, { field: 'b' }],
+            });
+            await asyncSetTimeout(0);
+
+            api.setGridOption('columnDefs', [{ field: 'a' }, { field: 'b' }]);
+            api.setGridOption('rowData', [{ a: 1, b: 'x' }]);
+            await asyncSetTimeout(0);
+
+            expect(api.getColumnState().map((s) => `${s.colId}:${s.width}`)).toEqual(['a:80', 'b:200']);
         });
 
         test('a width applied before a columnDefs update is still kept over the width of the inferred column type', async () => {
@@ -1224,6 +1398,119 @@ describe('Column Mutations - applyColumnState', () => {
             await asyncSetTimeout(0);
 
             expect(api.getColumnState().map((s) => `${s.colId}:${s.width}`)).toEqual(['a:150', 'b:200']);
+        });
+
+        test.skip('a width applied before a columnDefs update that keeps the col stays over the inferred width, the other col takes it', async () => {
+            const api = gridsManager.createGrid('appliedThenKeepingColDefs', {
+                columnTypes: { narrow: { width: 80 } },
+                dataTypeDefinitions: {
+                    narrowNumber: {
+                        baseDataType: 'number',
+                        extendsDataType: 'number',
+                        columnTypes: ['narrow'],
+                        dataTypeMatcher: (value) => typeof value === 'number',
+                    },
+                },
+                columnDefs: [{ field: 'a' }, { field: 'b' }],
+            });
+            await asyncSetTimeout(0);
+
+            api.applyColumnState({ state: [{ colId: 'a', width: 150 }] });
+            await asyncSetTimeout(0);
+            api.setGridOption('columnDefs', [{ field: 'a' }, { field: 'b' }]);
+            await asyncSetTimeout(0);
+            api.setGridOption('rowData', [{ a: 1, b: 2 }]);
+            await asyncSetTimeout(0);
+
+            expect(api.getColumnState().map((s) => `${s.colId}:${s.width}`)).toEqual(['a:150', 'b:80']);
+        });
+
+        test.skip('a col removed by a columnDefs update and added again is new: it takes the inferred width, not the width applied before', async () => {
+            const api = gridsManager.createGrid('removedThenReadded', {
+                columnTypes: { narrow: { width: 80 } },
+                dataTypeDefinitions: {
+                    narrowNumber: {
+                        baseDataType: 'number',
+                        extendsDataType: 'number',
+                        columnTypes: ['narrow'],
+                        dataTypeMatcher: (value) => typeof value === 'number',
+                    },
+                },
+                columnDefs: [{ field: 'a' }, { field: 'b' }],
+            });
+            await asyncSetTimeout(0);
+
+            api.applyColumnState({ state: [{ colId: 'a', width: 150 }] });
+            await asyncSetTimeout(0);
+            api.setGridOption('columnDefs', [{ field: 'b' }]);
+            await asyncSetTimeout(0);
+            api.setGridOption('columnDefs', [{ field: 'a' }, { field: 'b' }]);
+            await asyncSetTimeout(0);
+            api.setGridOption('rowData', [{ a: 1, b: 2 }]);
+            await asyncSetTimeout(0);
+
+            expect(api.getColumnState().map((s) => `${s.colId}:${s.width}`)).toEqual(['a:80', 'b:80']);
+        });
+
+        test.skip('a width applied before the first inference wins over it only: a later inference after rowData cleared and columnDefs updated applies its own column type', async () => {
+            const api = gridsManager.createGrid('appliedThenReinferred', {
+                columnTypes: { narrow: { width: 80 }, wide: { width: 300 } },
+                dataTypeDefinitions: {
+                    narrowNumber: {
+                        baseDataType: 'number',
+                        extendsDataType: 'number',
+                        columnTypes: ['narrow'],
+                        dataTypeMatcher: (value) => typeof value === 'number',
+                    },
+                    wideText: {
+                        baseDataType: 'text',
+                        extendsDataType: 'text',
+                        columnTypes: ['wide'],
+                        dataTypeMatcher: (value) => typeof value === 'string',
+                    },
+                },
+                columnDefs: [{ field: 'a' }],
+            });
+            await asyncSetTimeout(0);
+            const widths = () => api.getColumnState().map((s) => `${s.colId}:${s.width}`);
+
+            api.applyColumnState({ state: [{ colId: 'a', width: 150 }] });
+            await asyncSetTimeout(0);
+            api.setGridOption('rowData', [{ a: 1 }]);
+            await asyncSetTimeout(0);
+            expect(widths()).toEqual(['a:150']);
+
+            api.setGridOption('rowData', []);
+            await asyncSetTimeout(0);
+            api.setGridOption('columnDefs', [{ field: 'a' }]);
+            await asyncSetTimeout(0);
+            api.setGridOption('rowData', [{ a: 'x' }]);
+            await asyncSetTimeout(0);
+            expect(widths()).toEqual(['a:300']);
+        });
+
+        test.skip('a col removed and added again by columnDefs updates in the same turn as the width applied is new: it takes the inferred width', async () => {
+            const api = gridsManager.createGrid('removedThenReaddedSync', {
+                columnTypes: { narrow: { width: 80 } },
+                dataTypeDefinitions: {
+                    narrowNumber: {
+                        baseDataType: 'number',
+                        extendsDataType: 'number',
+                        columnTypes: ['narrow'],
+                        dataTypeMatcher: (value) => typeof value === 'number',
+                    },
+                },
+                columnDefs: [{ field: 'a' }, { field: 'b' }],
+            });
+            await asyncSetTimeout(0);
+
+            api.applyColumnState({ state: [{ colId: 'a', width: 150 }] });
+            api.setGridOption('columnDefs', [{ field: 'b' }]);
+            api.setGridOption('columnDefs', [{ field: 'a' }, { field: 'b' }]);
+            api.setGridOption('rowData', [{ a: 1, b: 2 }]);
+            await asyncSetTimeout(0);
+
+            expect(api.getColumnState().map((s) => `${s.colId}:${s.width}`)).toEqual(['a:80', 'b:80']);
         });
 
         test('a width set through setColumnWidths before inference is kept, even back at its start, and the cols the resize re-flexes take theirs', async () => {
@@ -1251,6 +1538,331 @@ describe('Column Mutations - applyColumnState', () => {
             await asyncSetTimeout(0);
 
             expect(api.getColumnState().map((s) => `${s.colId}:${s.width}`)).toEqual(['a:200', 'b:150', 'f:650']);
+        });
+
+        test('a columnDefs update validates its definitions at once, also after rows came and went', async () => {
+            enableDevValidations({ showOverlayOn: [], suppress: [306] });
+            const consoleWarn = vitest.spyOn(console, 'warn').mockImplementation(() => {});
+            onTestFinished(() => consoleWarn.mockRestore());
+            const api = gridsManager.createGrid(
+                'validatedAfterRowsCleared',
+                { columnDefs: [{ field: 'b' }, { field: 'a' }] },
+                { modules: [ValidationModule] }
+            );
+            api.setGridOption('rowData', [{ a: 1, b: 2 }]);
+            await asyncSetTimeout(0);
+            api.setGridOption('rowData', []);
+            await asyncSetTimeout(0);
+
+            const issues: (number | string | undefined)[] = [];
+            api.addEventListener('issueRaised', (e) => issues.push(e.id));
+            const withUnknownProperty = { field: 'a', cellDataType: 'number', rowGroup: true, bogusProp: '1' };
+            api.setGridOption('columnDefs', [{ field: 'b' }, withUnknownProperty]);
+
+            // raised by the call itself, before any row arrives
+            expect(issues).toEqual([307, 310]);
+            expect(consoleWarn).toHaveBeenCalledTimes(issues.length);
+        });
+
+        test('a width set on a col is kept when a columnDefs update with the same initialWidth has it infer its data type again', async () => {
+            const api = gridsManager.createGrid('widthKeptOverReinference', {
+                columnDefs: [{ field: 'a', initialWidth: 100 }],
+                rowData: [{ a: 1 }],
+            });
+            await asyncSetTimeout(0);
+
+            api.setColumnWidths([{ key: 'a', newWidth: 300 }]);
+            api.setGridOption('rowData', []);
+            await asyncSetTimeout(0);
+            api.setGridOption('columnDefs', [{ field: 'a', initialWidth: 100 }]);
+            api.setGridOption('rowData', [{ a: 2 }]);
+            await asyncSetTimeout(0);
+
+            expect(api.getColumnState().map((s) => `${s.colId}:${s.width}`)).toEqual(['a:300']);
+        });
+
+        test.skip('a width the app sets before the data arrives is kept on a column that can infer its data type only after a columnDefs update', async () => {
+            const dataTypeDefinitions: DataTypeDefinitions = {
+                narrowNumber: {
+                    baseDataType: 'number',
+                    extendsDataType: 'number',
+                    columnTypes: ['narrow'],
+                    dataTypeMatcher: (value) => typeof value === 'number',
+                },
+            };
+            const api = gridsManager.createGrid('appWidthBeforeInferable', {
+                columnTypes: { narrow: { width: 80 } },
+                dataTypeDefinitions,
+                columnDefs: [{ field: 'a' }, { colId: 'b' }],
+            });
+            await asyncSetTimeout(0);
+
+            api.applyColumnState({ state: [{ colId: 'b', width: 300 }] });
+            api.setGridOption('columnDefs', [{ field: 'a' }, { colId: 'b', field: 'b' }]);
+            api.setGridOption('rowData', [{ a: 1, b: 2 }]);
+            await asyncSetTimeout(0);
+
+            expect(api.getColumnState().map((s) => `${s.colId}:${s.width}`)).toEqual(['a:80', 'b:300']);
+        });
+
+        test.skip('a width the app sets before the data arrives is kept when no column waits for inference yet', async () => {
+            const dataTypeDefinitions: DataTypeDefinitions = {
+                narrowNumber: {
+                    baseDataType: 'number',
+                    extendsDataType: 'number',
+                    columnTypes: ['narrow'],
+                    dataTypeMatcher: (value) => typeof value === 'number',
+                },
+            };
+            const api = gridsManager.createGrid('appWidthNoWaiter', {
+                columnTypes: { narrow: { width: 80 } },
+                dataTypeDefinitions,
+                columnDefs: [{ colId: 'a' }, { colId: 'b' }],
+            });
+            await asyncSetTimeout(0);
+
+            api.applyColumnState({ state: [{ colId: 'b', width: 300 }] });
+            api.setGridOption('columnDefs', [
+                { colId: 'a', field: 'a' },
+                { colId: 'b', field: 'b' },
+            ]);
+            api.setGridOption('rowData', [{ a: 1, b: 2 }]);
+            await asyncSetTimeout(0);
+
+            expect(api.getColumnState().map((s) => `${s.colId}:${s.width}`)).toEqual(['a:80', 'b:300']);
+        });
+
+        test.skip('a width the app sets while the grid has rows is not kept over the inferred type, after a transaction adding no rows', async () => {
+            const dataTypeDefinitions: DataTypeDefinitions = {
+                narrowNumber: {
+                    baseDataType: 'number',
+                    extendsDataType: 'number',
+                    columnTypes: ['narrow'],
+                    dataTypeMatcher: (value) => typeof value === 'number',
+                },
+            };
+            const api = gridsManager.createGrid('appWidthAfterEmptyTransaction', {
+                columnTypes: { narrow: { width: 80 } },
+                dataTypeDefinitions,
+                getRowId: (params) => String(params.data.id),
+                columnDefs: [{ field: 'a' }, { colId: 'b' }],
+            });
+            await asyncSetTimeout(0);
+
+            api.setGridOption('rowData', [{ id: 1, a: 1, b: 2 }]);
+            api.applyTransaction({ update: [{ id: 1, a: 1, b: 2 }] });
+            api.applyColumnState({ state: [{ colId: 'b', width: 300 }] });
+            api.setGridOption('rowData', []);
+            api.setGridOption('columnDefs', [{ field: 'a' }, { colId: 'b', field: 'b' }]);
+            api.setGridOption('rowData', [{ id: 2, a: 3, b: 4 }]);
+            await asyncSetTimeout(0);
+
+            expect(api.getColumnState().map((s) => `${s.colId}:${s.width}`)).toEqual(['a:80', 'b:80']);
+        });
+
+        test.each([{ emptiedBy: 'clearing the rows', empty: (api: GridApi) => api.setGridOption('rowData', []) }])(
+            'a width the app sets after $emptiedBy is kept over the type the next load infers',
+            async (row) => {
+                const dataTypeDefinitions: DataTypeDefinitions = {
+                    narrowNumber: {
+                        baseDataType: 'number',
+                        extendsDataType: 'number',
+                        columnTypes: ['narrow'],
+                        dataTypeMatcher: (value) => typeof value === 'number',
+                    },
+                };
+                const api = gridsManager.createGrid('appWidthAfterRowsEmptied', {
+                    columnTypes: { narrow: { width: 80 } },
+                    dataTypeDefinitions,
+                    getRowId: (params) => String(params.data.id),
+                    columnDefs: [{ field: 'a' }, { colId: 'b' }],
+                    rowData: [{ id: 1, a: 1, b: 2 }],
+                });
+                await asyncSetTimeout(0);
+
+                row.empty(api);
+                api.applyColumnState({ state: [{ colId: 'b', width: 300 }] });
+                api.setGridOption('columnDefs', [{ field: 'a' }, { colId: 'b', field: 'b' }]);
+                api.setGridOption('rowData', [{ id: 2, a: 3, b: 4 }]);
+                await asyncSetTimeout(0);
+
+                expect(api.getColumnState().map((s) => `${s.colId}:${s.width}`)).toEqual(['a:80', 'b:300']);
+            }
+        );
+
+        test.skip('a width the app set before an earlier data load is not kept over the type a later load infers', async () => {
+            const dataTypeDefinitions: DataTypeDefinitions = {
+                narrowNumber: {
+                    baseDataType: 'number',
+                    extendsDataType: 'number',
+                    columnTypes: ['narrow'],
+                    dataTypeMatcher: (value) => typeof value === 'number',
+                },
+            };
+            const api = gridsManager.createGrid('appWidthBeforeEarlierLoad', {
+                columnTypes: { narrow: { width: 80 } },
+                dataTypeDefinitions,
+                columnDefs: [{ colId: 'a' }, { colId: 'b' }],
+            });
+            await asyncSetTimeout(0);
+
+            api.applyColumnState({ state: [{ colId: 'b', width: 300 }] });
+            api.setGridOption('rowData', [{ a: 1, b: 2 }]);
+            api.setGridOption('rowData', []);
+            api.setGridOption('columnDefs', [
+                { colId: 'a', field: 'a' },
+                { colId: 'b', field: 'b' },
+            ]);
+            api.setGridOption('rowData', [{ a: 3, b: 4 }]);
+            await asyncSetTimeout(0);
+
+            expect(api.getColumnState().map((s) => `${s.colId}:${s.width}`)).toEqual(['a:80', 'b:80']);
+        });
+
+        test.skip('a column type width from dataTypeDefinitions set before the data arrives applies to the columns the app did not size', async () => {
+            const api = gridsManager.createGrid('lateDataTypeDefinitions', {
+                columnTypes: { narrow: { width: 80 } },
+                dataTypeDefinitions: {},
+                columnDefs: [{ field: 'a' }, { field: 'b' }],
+            });
+            await asyncSetTimeout(0);
+
+            api.applyColumnState({ state: [{ colId: 'b', width: 300 }] });
+            api.setGridOption('dataTypeDefinitions', {
+                narrowNumber: {
+                    baseDataType: 'number',
+                    extendsDataType: 'number',
+                    columnTypes: ['narrow'],
+                    dataTypeMatcher: (value) => typeof value === 'number',
+                },
+            });
+            api.setGridOption('rowData', [{ a: 1, b: 2 }]);
+            await asyncSetTimeout(0);
+
+            expect(api.getColumnState().map((s) => `${s.colId}:${s.width}`)).toEqual(['a:80', 'b:300']);
+        });
+
+        test('a width the app sets after the rows are cleared is kept over the type the next load infers', async () => {
+            const dataTypeDefinitions: DataTypeDefinitions = {
+                narrowNumber: {
+                    baseDataType: 'number',
+                    extendsDataType: 'number',
+                    columnTypes: ['narrow'],
+                    dataTypeMatcher: (value) => typeof value === 'number',
+                },
+            };
+            const api = gridsManager.createGrid('appWidthAfterRowsCleared', {
+                columnTypes: { narrow: { width: 80 } },
+                dataTypeDefinitions,
+                getRowId: (params) => String(params.data.id),
+                columnDefs: [{ field: 'a' }, { colId: 'b' }],
+                rowData: [{ id: 1, a: 1, b: 2 }],
+            });
+            await asyncSetTimeout(0);
+
+            api.setGridOption('rowData', []);
+            api.applyColumnState({ state: [{ colId: 'b', width: 300 }] });
+            api.setGridOption('columnDefs', [{ field: 'a' }, { colId: 'b', field: 'b' }]);
+            api.setGridOption('rowData', [{ id: 2, a: 3, b: 4 }]);
+            await asyncSetTimeout(0);
+
+            expect(api.getColumnState().map((s) => `${s.colId}:${s.width}`)).toEqual(['a:80', 'b:300']);
+        });
+
+        test('sizeColumnsToFit called while the columns wait for their data types fits them once inferred, on a later load too', async () => {
+            const api = gridsManager.createGrid(
+                'fitWaitsForInference',
+                {
+                    columnTypes: { narrow: { width: 80 } },
+                    dataTypeDefinitions: {
+                        narrowNumber: {
+                            baseDataType: 'number',
+                            extendsDataType: 'number',
+                            columnTypes: ['narrow'],
+                            dataTypeMatcher: (value) => typeof value === 'number',
+                        },
+                    },
+                    columnDefs: [{ field: 'a' }, { field: 'b' }],
+                },
+                { modules: [ColumnAutoSizeModule] }
+            );
+            await asyncSetTimeout(0);
+            const widths = () => api.getColumnState().map((s) => `${s.colId}:${s.width}`);
+
+            api.sizeColumnsToFit();
+            api.setGridOption('rowData', [{ a: 1, b: 2 }]);
+            await asyncSetTimeout(0);
+            expect(widths()).toEqual(['a:500', 'b:500']);
+
+            api.setGridOption('rowData', []);
+            api.setGridOption('columnDefs', [{ field: 'a' }, { field: 'b' }]);
+            await asyncSetTimeout(0);
+            api.sizeColumnsToFit();
+            api.setGridOption('rowData', [{ a: 3, b: 4 }]);
+            await asyncSetTimeout(0);
+            expect(widths()).toEqual(['a:500', 'b:500']);
+        });
+
+        test.skip('a sort the app sets before inference is kept over the sort the column definition gives', async () => {
+            const api = gridsManager.createGrid('sortKeptOverColDefSort', {
+                columnTypes: { narrow: { width: 80 } },
+                dataTypeDefinitions: {
+                    narrowNumber: {
+                        baseDataType: 'number',
+                        extendsDataType: 'number',
+                        columnTypes: ['narrow'],
+                        dataTypeMatcher: (value) => typeof value === 'number',
+                    },
+                },
+                columnDefs: [
+                    { field: 'a', sort: 'asc' },
+                    { field: 'b', sort: { direction: 'asc', type: 'absolute' } },
+                ],
+            });
+            await asyncSetTimeout(0);
+
+            api.applyColumnState({ state: [{ colId: 'b', sort: 'desc' }], defaultState: { sort: null } });
+            api.setGridOption('rowData', [
+                { a: 1, b: -3 },
+                { a: 2, b: 2 },
+            ]);
+            await asyncSetTimeout(0);
+
+            expect(api.getColumnState().map((s) => `${s.colId}:${s.sort}:${s.sortType}:${s.width}`)).toEqual([
+                'a:null:null:80',
+                'b:desc:default:80',
+            ]);
+        });
+
+        test('a row group and a pivot the app removes before inference stay removed over the indexes the column definitions give', async () => {
+            const api = gridsManager.createGrid('groupPivotRemovedBeforeInference', {
+                columnTypes: { narrow: { width: 80 } },
+                dataTypeDefinitions: {
+                    narrowNumber: {
+                        baseDataType: 'number',
+                        extendsDataType: 'number',
+                        columnTypes: ['narrow'],
+                        dataTypeMatcher: (value) => typeof value === 'number',
+                    },
+                },
+                columnDefs: [{ field: 'g', rowGroupIndex: 0 }, { field: 'p', pivotIndex: 0 }, { field: 'n' }],
+            });
+            await asyncSetTimeout(0);
+
+            api.applyColumnState({
+                state: [
+                    { colId: 'g', rowGroup: false },
+                    { colId: 'p', pivot: false },
+                ],
+            });
+            api.setGridOption('rowData', [{ g: 1, p: 2, n: 3 }]);
+            await asyncSetTimeout(0);
+
+            expect({
+                rowGroup: api.getRowGroupColumns().map((c: Column) => c.getColId()),
+                pivot: api.getPivotColumns().map((c: Column) => c.getColId()),
+                widths: api.getColumnState().map((s) => `${s.colId}:${s.width}`),
+            }).toEqual({ rowGroup: [], pivot: [], widths: ['g:80', 'p:80', 'n:80'] });
         });
     });
 
@@ -1355,7 +1967,7 @@ describe('Column Mutations - applyColumnState', () => {
                 rowData: [{ a: 1, grp: 'x' }],
             });
             await asyncSetTimeout(0);
-            expect(api.getColumn('ag-Grid-AutoColumn')).toBeFalsy();
+            expect(api.getColumn('ag-Grid-AutoColumn')).toBeNull();
 
             api.applyColumnState({
                 state: [
@@ -1366,14 +1978,14 @@ describe('Column Mutations - applyColumnState', () => {
             await asyncSetTimeout(0);
 
             const autoCol = api.getColumn('ag-Grid-AutoColumn');
-            expect(autoCol).toBeTruthy();
+            expect(autoCol?.getColId()).toBe('ag-Grid-AutoColumn');
             expect(autoCol!.getActualWidth()).toBe(250);
             expect(autoCol!.getSort()).toBe('asc');
             await new GridColumns(api, 'auto col state applied on creation').checkColumns(`
                 CENTER
-                ├── ag-Grid-AutoColumn "Group" width:250 sort:asc
+                ├── ag-Grid-AutoColumn "Group" width:250 sort:asc sortIndex:1
                 ├── a width:200
-                └── grp width:200 rowGroup
+                └── grp width:200 sort:asc sortIndex:0 rowGroup
             `);
         });
 
@@ -1463,6 +2075,7 @@ describe('Column Mutations - applyColumnState', () => {
     describe('applyColumnState / resetColumnState event-emission baseline', () => {
         const trackedEvents = [
             'columnEverythingChanged',
+            'displayedColumnsChanged',
             'columnRowGroupChanged',
             'columnPivotChanged',
             'columnValueChanged',
@@ -1475,6 +2088,7 @@ describe('Column Mutations - applyColumnState', () => {
         ] as const;
 
         const trackEvents = (api: ReturnType<typeof gridsManager.createGrid>): Record<string, number> => {
+            const warned = captureWarnings();
             const counts: Record<string, number> = {};
             for (let i = 0; i < trackedEvents.length; ++i) {
                 const name = trackedEvents[i];
@@ -1483,6 +2097,7 @@ describe('Column Mutations - applyColumnState', () => {
                     counts[name]++;
                 });
             }
+            expect(warned(306)).toEqual([expect.stringContaining(EVERYTHING_CHANGED_DEPRECATED)]);
             return counts;
         };
 
@@ -1498,6 +2113,7 @@ describe('Column Mutations - applyColumnState', () => {
 
             expect(counts).toEqual({
                 columnEverythingChanged: 1,
+                displayedColumnsChanged: 1,
                 columnRowGroupChanged: 0,
                 columnPivotChanged: 0,
                 columnValueChanged: 0,
@@ -1527,6 +2143,7 @@ describe('Column Mutations - applyColumnState', () => {
             await asyncSetTimeout(0);
 
             expect(counts.columnEverythingChanged).toBe(1);
+            expect(counts.displayedColumnsChanged).toBe(1);
             expect(counts.columnRowGroupChanged).toBe(1);
         });
 
@@ -1551,6 +2168,7 @@ describe('Column Mutations - applyColumnState', () => {
             await asyncSetTimeout(0);
 
             expect(counts.columnEverythingChanged).toBe(1);
+            expect(counts.displayedColumnsChanged).toBe(1);
         });
 
         test('resetColumnState on a grouped grid emits one columnsReset and one everythingChanged', async () => {
@@ -1570,6 +2188,7 @@ describe('Column Mutations - applyColumnState', () => {
             // everythingChanged, dispatched once over the final (ordered) structure.
             expect(counts.columnsReset).toBe(1);
             expect(counts.columnEverythingChanged).toBe(1);
+            expect(counts.displayedColumnsChanged).toBe(1);
         });
     });
 
@@ -1985,6 +2604,152 @@ describe('Column Mutations - applyColumnState', () => {
         });
     });
 
+    describe('saved state with flex and width restores a resized column', () => {
+        const rowData = [
+            { country: 'Ireland', sport: 'Swimming', gold: 1 },
+            { country: 'Spain', sport: 'Tennis', gold: 2 },
+        ];
+
+        test('a pinned column with flex and width gets its saved width back and keeps its flex, through applyColumnState', async () => {
+            const api = gridsManager.createGrid('pinnedFlexWidthRestore', {
+                columnDefs: [
+                    { field: 'country', flex: 1, width: 500, pinned: 'left' },
+                    { field: 'sport' },
+                    { field: 'gold' },
+                ],
+                rowData,
+            });
+            await asyncSetTimeout(0);
+
+            const saved = api.getColumnState();
+            const savedCountry = saved.find((s) => s.colId === 'country')!;
+            expect(savedCountry).toMatchObject({ flex: 1, width: 500, pinned: 'left' });
+
+            api.setColumnWidths([{ key: 'country', newWidth: 120 }]);
+            expect(api.getColumn('country')!.getActualWidth()).toBe(120);
+
+            // the width is the state's, not a flex pass's: a pinned column never flexes
+            const widthSources: (string | undefined)[] = [];
+            const stateSources: (string | undefined)[] = [];
+            const country = api.getColumn('country')!;
+            country.addEventListener('widthChanged', (event) => widthSources.push(event.source));
+            country.addEventListener('columnStateUpdated', (event) => stateSources.push(event.source));
+            api.applyColumnState({ state: saved, applyOrder: true });
+            await asyncSetTimeout(0);
+
+            expect(country.getActualWidth()).toBe(500);
+            expect(api.getColumnState().find((s) => s.colId === 'country')).toEqual(savedCountry);
+            expect(widthSources).toEqual(['api']);
+
+            // the same width again changes nothing, and is still told as no flex pass's
+            stateSources.length = 0;
+            api.applyColumnState({ state: saved });
+            await asyncSetTimeout(0);
+            expect({ widthSources, told: stateSources.length > 0, byFlex: stateSources.includes('flex') }).toEqual({
+                widthSources: ['api'],
+                told: true,
+                byFlex: false,
+            });
+        });
+
+        test('a centre column with flex gets its flex and the width of the flex pass back, through applyColumnState', async () => {
+            const api = gridsManager.createGrid('centreFlexRestore', {
+                columnDefs: [{ field: 'country', flex: 1, width: 500 }, { field: 'sport' }, { field: 'gold' }],
+                rowData,
+            });
+            await asyncSetTimeout(0);
+
+            const flexedWidth = api.getColumn('country')!.getActualWidth();
+            const saved = api.getColumnState();
+            expect(api.getColumn('country')!.getFlex()).toBe(1);
+
+            api.setColumnWidths([{ key: 'country', newWidth: 120 }]);
+            expect(api.getColumn('country')!.getActualWidth()).toBe(120);
+
+            api.applyColumnState({ state: saved, applyOrder: true });
+            await asyncSetTimeout(0);
+
+            expect(api.getColumn('country')!.getFlex()).toBe(1);
+            expect(api.getColumn('country')!.getActualWidth()).toBe(flexedWidth);
+        });
+
+        test('a pinned column with flex and width gets its saved width back and stays pinned, through setState with the pinning and sizing sections', async () => {
+            const api = gridsManager.createGrid(
+                'pinnedFlexWidthSetState',
+                {
+                    columnDefs: [
+                        { field: 'country', flex: 1, width: 500, pinned: 'left' },
+                        { field: 'sport' },
+                        { field: 'gold' },
+                    ],
+                    rowData,
+                },
+                { modules: [GridStateModule] }
+            );
+            await asyncSetTimeout(0);
+
+            const state = api.getState();
+            expect(api.getColumn('country')!.getActualWidth()).toBe(500);
+
+            api.setColumnWidths([{ key: 'country', newWidth: 120 }]);
+            expect(api.getColumn('country')!.getActualWidth()).toBe(120);
+
+            api.setState({ columnPinning: state.columnPinning, columnSizing: state.columnSizing });
+            await asyncSetTimeout(0);
+
+            expect(api.getColumn('country')!.getActualWidth()).toBe(500);
+            expect(api.getColumn('country')!.getPinned()).toBe('left');
+        });
+
+        test('a pinned column with flex and width gets its column definition width back and keeps its flex, through resetColumnState', async () => {
+            const api = gridsManager.createGrid('pinnedFlexWidthReset', {
+                columnDefs: [
+                    { field: 'country', flex: 1, width: 500, pinned: 'left' },
+                    { field: 'sport' },
+                    { field: 'gold' },
+                ],
+                rowData,
+            });
+            await asyncSetTimeout(0);
+
+            api.setColumnWidths([{ key: 'country', newWidth: 120 }]);
+            expect(api.getColumn('country')!.getActualWidth()).toBe(120);
+
+            api.resetColumnState();
+            await asyncSetTimeout(0);
+
+            const country = api.getColumn('country')!;
+            expect({ width: country.getActualWidth(), flex: country.getFlex(), pinned: country.getPinned() }).toEqual({
+                width: 500,
+                flex: 1,
+                pinned: 'left',
+            });
+        });
+
+        test('a pinned auto group column with flex and width takes the width of an updated autoGroupColumnDef and keeps its flex', async () => {
+            const api = gridsManager.createGrid('pinnedFlexWidthAutoGroup', {
+                columnDefs: [{ field: 'country', rowGroup: true, hide: true }, { field: 'sport' }, { field: 'gold' }],
+                autoGroupColumnDef: { flex: 1, width: 300, pinned: 'left' },
+                rowData,
+            });
+            await asyncSetTimeout(0);
+
+            const autoColumn = api
+                .getAllDisplayedColumns()
+                .find((col) => col.getColId().startsWith('ag-Grid-AutoColumn'))!;
+            expect(autoColumn.getPinned()).toBe('left');
+
+            api.setColumnWidths([{ key: autoColumn.getColId(), newWidth: 120 }]);
+            expect(api.getColumn(autoColumn.getColId())!.getActualWidth()).toBe(120);
+
+            api.setGridOption('autoGroupColumnDef', { flex: 1, width: 450, pinned: 'left' });
+            await asyncSetTimeout(0);
+
+            const updated = api.getColumn(autoColumn.getColId())!;
+            expect({ width: updated.getActualWidth(), flex: updated.getFlex() }).toEqual({ width: 450, flex: 1 });
+        });
+    });
+
     describe('applyColumnState width guard and null-field semantics', () => {
         test('width below minWidth is ignored; width >= minWidth is applied', async () => {
             const api = gridsManager.createGrid('widthGuard', {
@@ -2009,7 +2774,7 @@ describe('Column Mutations - applyColumnState', () => {
             `);
         });
 
-        test('width: null is a no-op; sortIndex: null clears the index', async () => {
+        test('width: null is a no-op; sortIndex: null removes the index, so the column ranks after the columns keeping one', async () => {
             const api = gridsManager.createGrid('nullFields', {
                 columnDefs: [{ colId: 'a' }, { colId: 'b' }],
             });
@@ -2024,16 +2789,12 @@ describe('Column Mutations - applyColumnState', () => {
             api.applyColumnState({ state: [{ colId: 'a', width: null }] });
             expect(api.getColumnState().find((s) => s.colId === 'a')!.width).toBe(150);
 
-            // sortIndex: null clears just the index, keeping the sort direction.
+            // sortIndex: null removes just the index, keeping the sort direction; a then takes the next free priority.
             api.applyColumnState({ state: [{ colId: 'a', sortIndex: null }] });
-            const aAfterIndexNull = api.getColumnState().find((s) => s.colId === 'a')!;
-            expect(aAfterIndexNull.sort).toBe('asc');
-            expect(aAfterIndexNull.sortIndex).toBeNull();
-            await new GridColumns(api, `null fields applied`).checkColumns(`
-                CENTER
-                ├── a width:150 sort:asc
-                └── b width:200 sort:asc sortIndex:1
-            `);
+            expect(api.getColumnState().map((s) => [s.colId, s.width, s.sort, s.sortIndex])).toEqual([
+                ['a', 150, 'asc', 2],
+                ['b', 200, 'asc', 1],
+            ]);
         });
     });
 
@@ -2122,22 +2883,53 @@ describe('Column Mutations - applyColumnState', () => {
                 rowData: [{ a: 1, grp: 'x' }],
             });
             const autoColId = 'ag-Grid-AutoColumn';
-            expect(api.getColumn(autoColId)).toBeTruthy();
+            expect(api.getColumn(autoColId)?.getColId()).toBe(autoColId);
 
             api.applyColumnState({ state: [{ colId: autoColId, sort: 'asc' }] });
             await asyncSetTimeout(0);
             expect(api.getColumn(autoColId)!.getSort()).toBe('asc');
             await new GridColumns(api, `sort lands on auto-group col`).checkColumns(`
                 CENTER
-                ├── ag-Grid-AutoColumn "Group" width:200 sort:asc
+                ├── ag-Grid-AutoColumn "Group" width:200 sort:asc sortIndex:1
                 ├── a width:200
-                └── grp width:200 rowGroup
+                └── grp width:200 sort:asc sortIndex:0 rowGroup
             `);
             await new GridRows(api, `sort lands on auto-group col`).check(`
                 ROOT id:ROOT_NODE_ID
                 └─┬ LEAF_GROUP collapsed id:row-group-grp- ag-Grid-AutoColumn:"(Blanks)"
                 · └── LEAF hidden id:0
             `);
+        });
+
+        test('a group column sorted through column state ranks its row group column just before it, as a header click does', () => {
+            const columnDefs = [{ field: 'a' }, { field: 'b' }, { field: 'grp', rowGroup: true }];
+            const rowData = [
+                { a: 1, b: 2, grp: 'x' },
+                { a: 2, b: 1, grp: 'y' },
+            ];
+            const sorts = (api: GridApi) =>
+                api
+                    .getColumnState()
+                    .filter((s) => s.sort)
+                    .map((s) => `${s.colId}:${s.sortIndex}`);
+            const byState = gridsManager.createGrid('groupSortByState', { columnDefs, rowData });
+            byState.applyColumnState({
+                state: [
+                    { colId: 'b', sort: 'asc', sortIndex: 0 },
+                    { colId: 'ag-Grid-AutoColumn', sort: 'asc', sortIndex: 1 },
+                ],
+            });
+            const byClick = gridsManager.createGrid('groupSortByClick', { columnDefs, rowData });
+            const clickHeader = (colId: string, shiftKey: boolean) =>
+                getGridElement(byClick)!
+                    .querySelector<HTMLElement>(`.ag-header-cell[col-id="${colId}"] .ag-header-cell-label`)!
+                    .dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey }));
+            clickHeader('b', false);
+            clickHeader('ag-Grid-AutoColumn', true);
+            expect({ byState: sorts(byState), byClick: sorts(byClick) }).toEqual({
+                byState: ['ag-Grid-AutoColumn:2', 'b:0', 'grp:1'],
+                byClick: ['ag-Grid-AutoColumn:2', 'b:0', 'grp:1'],
+            });
         });
     });
 
@@ -2148,9 +2940,15 @@ describe('Column Mutations - applyColumnState', () => {
             });
 
             let everythingChanged = 0;
+            let displayedChanged = 0;
             let moved = 0;
+            const warned = captureWarnings();
             api.addEventListener('columnEverythingChanged', () => {
                 everythingChanged++;
+            });
+            expect(warned(306)).toEqual([expect.stringContaining(EVERYTHING_CHANGED_DEPRECATED)]);
+            api.addEventListener('displayedColumnsChanged', () => {
+                displayedChanged++;
             });
             api.addEventListener('columnMoved', () => {
                 moved++;
@@ -2163,6 +2961,7 @@ describe('Column Mutations - applyColumnState', () => {
             await asyncSetTimeout(0);
 
             expect(everythingChanged).toBeGreaterThanOrEqual(1);
+            expect(displayedChanged).toBeGreaterThanOrEqual(1);
             expect(moved).toBeGreaterThanOrEqual(1);
             expect(api.getAllGridColumns().map((col) => col.getColId())).toEqual(['c', 'b', 'a']);
             await new GridColumns(api, `applyOrder reorder events`).checkColumns(`
@@ -2531,6 +3330,7 @@ describe('Column Mutations - applyColumnState', () => {
 
             const tracked = [
                 'columnEverythingChanged',
+                'displayedColumnsChanged',
                 'columnRowGroupChanged',
                 'columnPivotChanged',
                 'columnValueChanged',
@@ -2540,6 +3340,7 @@ describe('Column Mutations - applyColumnState', () => {
                 'columnPinned',
                 'sortChanged',
             ] as const;
+            const warned = captureWarnings();
             const counts: Record<string, number> = {};
             for (let i = 0; i < tracked.length; ++i) {
                 const name = tracked[i];
@@ -2548,6 +3349,7 @@ describe('Column Mutations - applyColumnState', () => {
                     counts[name]++;
                 });
             }
+            expect(warned(306)).toEqual([expect.stringContaining(EVERYTHING_CHANGED_DEPRECATED)]);
 
             api.applyColumnState({
                 state: [
@@ -2564,6 +3366,7 @@ describe('Column Mutations - applyColumnState', () => {
             await asyncSetTimeout(0);
 
             expect(counts.columnEverythingChanged).toBe(1);
+            expect(counts.displayedColumnsChanged).toBe(1);
             expect(counts.columnRowGroupChanged).toBe(1);
             expect(counts.columnPivotChanged).toBe(1);
             expect(counts.columnValueChanged).toBe(1);

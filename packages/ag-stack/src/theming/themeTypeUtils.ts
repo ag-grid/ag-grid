@@ -1,5 +1,7 @@
 import type { ThemeLogger } from './themeLogger';
 import type {
+    BackdropFilterFunction,
+    BackdropFilterValue,
     BorderValue,
     ColorValue,
     DurationValue,
@@ -8,6 +10,7 @@ import type {
     LengthValue,
     ShadowValue,
     ShadowValueParams,
+    TextDecorationValue,
 } from './themeTypes';
 import { clamp, memoize, paramToVariableExpression } from './themeUtils';
 
@@ -24,6 +27,8 @@ const paramTypes = [
     'fontWeight',
     'duration',
     'scrollbarWidth',
+    'backdropFilter',
+    'textDecoration',
 ] as const;
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
@@ -99,7 +104,7 @@ const borderValueToCss = (value: BorderValue, param: string): string => {
         return borderValueToCss({}, param);
     }
     if (value === false) {
-        return param === 'columnBorder' ? borderValueToCss({ color: 'transparent' }, param) : 'none';
+        return 'none';
     }
     if (typeof value === 'object' && value && 'ref' in value) {
         return paramToVariableExpression(value.ref);
@@ -141,6 +146,30 @@ const shadowValueToCss = (value: ShadowValue): string | false => {
 };
 
 const borderStyleValueToCss = literalToCSS;
+
+const textDecorationValueToCss = (value: TextDecorationValue): string | false => {
+    if (typeof value === 'string') {
+        return value;
+    }
+    if (value === true) {
+        return textDecorationValueToCss({});
+    }
+    if (value === false) {
+        return 'none';
+    }
+    if (typeof value !== 'object' || !value) {
+        return false;
+    }
+    if ('ref' in value) {
+        return paramToVariableExpression(value.ref);
+    }
+    const thickness = value.thickness == null ? '' : lengthValueToCss(value.thickness);
+    const color = value.color == null ? '' : colorValueToCss(value.color);
+    if (thickness === false || color === false) {
+        return false;
+    }
+    return [value.line ?? 'underline', value.style ?? 'solid', thickness, color].filter(Boolean).join(' ');
+};
 
 const scrollbarWidthValueToCss = literalToCSS;
 
@@ -216,6 +245,48 @@ const durationValueToCss = (value: DurationValue, param: string, themeLogger: Th
     return false;
 };
 
+const backdropFilterFunctionNames = new Set<string>([
+    'blur',
+    'brightness',
+    'contrast',
+    'grayscale',
+    'invert',
+    'opacity',
+    'saturate',
+    'sepia',
+]);
+
+type KeysOfUnion<T> = T extends unknown ? keyof T : never;
+
+const backdropFilterFunctionToCss = (filter: BackdropFilterFunction): string | false => {
+    const names = typeof filter === 'object' && filter ? Object.keys(filter) : undefined;
+    if (names?.length !== 1 || !backdropFilterFunctionNames.has(names[0])) {
+        return false;
+    }
+    const name = names[0] as KeysOfUnion<BackdropFilterFunction>;
+    const argument = (filter as Record<KeysOfUnion<BackdropFilterFunction>, LengthValue>)[name];
+    // only blur takes a length; the others take a unitless amount, so numbers don't get px units
+    const argumentCss = name !== 'blur' && typeof argument === 'number' ? String(argument) : lengthValueToCss(argument);
+    return argumentCss === false ? false : `${name}(${argumentCss})`;
+};
+
+const backdropFilterValueToCss = (value: BackdropFilterValue): string | false => {
+    if (typeof value === 'string') {
+        return value;
+    }
+    if (Array.isArray(value)) {
+        if (value.length === 0) {
+            return 'none';
+        }
+        const functions = value.map(backdropFilterFunctionToCss);
+        return functions.includes(false) ? false : functions.join(' ');
+    }
+    if (typeof value === 'object' && value && 'ref' in value) {
+        return paramToVariableExpression(value.ref);
+    }
+    return false;
+};
+
 const paramValidators: Record<
     ParamType,
     (value: unknown, param: string, themeLogger: ThemeLogger | null) => string | false
@@ -232,6 +303,8 @@ const paramValidators: Record<
     fontWeight: fontWeightValueToCss,
     duration: durationValueToCss,
     scrollbarWidth: scrollbarWidthValueToCss,
+    backdropFilter: backdropFilterValueToCss,
+    textDecoration: textDecorationValueToCss,
 };
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */

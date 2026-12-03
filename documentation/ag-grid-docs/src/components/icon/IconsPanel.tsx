@@ -20,7 +20,7 @@ const IconsList = ({ theme }: { theme: Theme }) => (
 );
 
 const PanelWrapper = ({ theme }: { theme: Theme }) => (
-    <div className={styles.iconList} role="tabpanel" aria-labelledby={`${theme}-tab`}>
+    <div className={styles.iconList}>
         <IconsList theme={theme} />
     </div>
 );
@@ -36,9 +36,19 @@ const BottomBar = ({ theme }: { theme: Theme }) => (
     </footer>
 );
 
+const OLDER_THEMES: Theme[] = ['alpine', 'balham'];
+
+const OlderThemeNotice = ({ theme }: { theme: Theme }) => (
+    <p className={styles.olderThemeNotice}>
+        {capitalizeName(theme)} is one of our <a href="../themes/#older-themes">older themes</a>, provided for
+        compatibility with applications that already use it. We do not recommend it for new applications.
+    </p>
+);
+
 const Tab = ({ theme }: { theme: Theme }) => {
     return (
         <>
+            {OLDER_THEMES.includes(theme) && <OlderThemeNotice theme={theme} />}
             <PanelWrapper theme={theme} />
             <BottomBar theme={theme} />
         </>

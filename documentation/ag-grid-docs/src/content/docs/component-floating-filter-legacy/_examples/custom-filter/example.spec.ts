@@ -22,7 +22,7 @@ test.agExample(import.meta, () => {
             await expect(page.locator('.ag-row')).toHaveCount(1);
             await expect(agIdFor.cell('0', 'athlete')).toContainText('Michael Phelps');
 
-            // getModelAsString() drives the read-only floating filter's disabled input.
+            // getModelAsString() drives the read-only floating filter's input.
             await expect(agIdFor.floatingFilter('gold').locator('input')).toHaveValue('>7');
         },
         { allowedConsoleMessages: ['warning #348'] }

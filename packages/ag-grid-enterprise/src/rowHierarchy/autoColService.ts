@@ -2,8 +2,11 @@ import type {
     ColDef,
     ColumnEventType,
     ColumnHeaderNameChangedEvent,
+    ColumnModel,
     ColumnState,
+    ColumnTreeBuild,
     IAutoColService,
+    IRowGroupColsService,
     IRowNode,
     ITooltipParams,
     NamedBean,
@@ -18,6 +21,7 @@ import {
     GROUP_AUTO_COLUMN_ID,
     _addColumnDefaultAndTypes,
     _applyColumnState,
+    _captureColumnStateChanges,
     _convertColumnEventSourceType,
     _getColumnStateFromColDef,
     _getLegacyTooltipFieldValue,
@@ -27,11 +31,21 @@ import {
     _isGroupHideColumnsUntilExpanded,
     _isGroupMultiAutoColumn,
     _isGroupUseEntireRow,
+    _isUserSortComparator,
     _mergeDeep,
+    _mergedEqual,
     _resolveGroupTooltipValue,
+    _resolveSortComparator,
 } from 'ag-grid-community';
 
 import { isGroupFilterDef } from './rowHierarchyUtils';
+
+const AUTO_COLS_NONE = 0;
+const AUTO_COLS_SINGLE = 1;
+const AUTO_COLS_MULTI = 2;
+const AUTO_COLS_TREE_DATA = 3;
+type AutoColsMode =
+    typeof AUTO_COLS_NONE | typeof AUTO_COLS_SINGLE | typeof AUTO_COLS_MULTI | typeof AUTO_COLS_TREE_DATA;
 
 const hasTooltipComponent = (colDef: ColDef | undefined): colDef is ColDef =>
     !!colDef && (colDef.tooltipComponent != null || colDef.tooltipComponentSelector != null);
@@ -68,7 +82,7 @@ export class AutoColService extends BeanStub implements NamedBean, IAutoColServi
         const cols = this.columns;
         for (let i = 0, len = cols.length; i < len; ++i) {
             const col = cols[i];
-            if (col.colDef.showRowGroup === column.getColId()) {
+            if (col.derivedFromCol === column) {
                 // setColDef alone, as refreshCols does: re-applying colDef state would reset width and sort.
                 col.setColDef(this.createAutoColDef(col.colId, column as AgColumn, i), null, source);
             }
@@ -94,38 +108,27 @@ export class AutoColService extends BeanStub implements NamedBean, IAutoColServi
     /** Generates or destroys auto-group columns based on grouping state. ColumnGroupService owns
      *  the balanced-tree wrappers and catches depth-only changes. */
     public refreshCols(source: ColumnEventType): AgColumn[] | null {
-        const beans = this.beans;
-        const { colModel, gos, rowGroupColsSvc } = beans;
-        const isPivotMode = colModel.pivotMode;
-        const groupFullWidthRow = _isGroupUseEntireRow(gos, isPivotMode);
-        // Suppress auto-col separately for group vs pivot: in CSRM the user provides their own group
-        // column for the normal view, but pivot columns are grid-generated (no chance to provide one),
-        // so grouping must be suppressible independently. With Viewport/SSRM the user may also want
-        // full control of the group column.
-        const suppressAutoColumn = isPivotMode ? gos.get('pivotSuppressAutoColumn') : this.isSuppressAutoCol();
-
-        const treeData = gos.get('treeData');
-        const rowGroupCols = rowGroupColsSvc?.columns;
-        const groupingActive = (rowGroupCols && rowGroupCols.length > 0) || treeData;
-        const noAutoCols = !groupingActive || suppressAutoColumn || groupFullWidthRow;
+        const rowGroupCols = this.beans.rowGroupColsSvc?.columns;
+        const autoColsMode = this.getAutoColsMode(!!rowGroupCols?.length);
         const currentCols = this.columns;
 
-        if (noAutoCols) {
+        if (autoColsMode === AUTO_COLS_NONE) {
             if (currentCols.length > 0) {
                 this.destroyColumns();
             }
             return null;
         }
 
-        const multiRequested = _isGroupMultiAutoColumn(gos);
-        const doingMultiAutoColumn = !treeData && multiRequested;
-        if (treeData && multiRequested) {
+        const doingMultiAutoColumn = autoColsMode === AUTO_COLS_MULTI;
+        if (autoColsMode === AUTO_COLS_TREE_DATA && _isGroupMultiAutoColumn(this.gos)) {
             this.warn(182); // multipleColumns isn't supported with tree data — a single auto col is used
         }
 
-        // Cheap "same as before?" check — bench-critical: refreshCols runs on every pivot / grouping
-        // transaction. Matches colIds element-by-element (no intermediate array); reuse the instances in place.
-        if (autoColsInOrder(currentCols, rowGroupCols, doingMultiAutoColumn)) {
+        // Bench-critical: refreshCols runs on every pivot / grouping transaction, so compare without an array.
+        if (
+            autoColsInOrder(currentCols, rowGroupCols, doingMultiAutoColumn) &&
+            !anyColIdDefined(this.beans.colModel, currentCols)
+        ) {
             // Existing col instances stay; refresh their colDefs so options changes propagate.
             for (let i = 0, len = currentCols.length; i < len; ++i) {
                 const col = currentCols[i];
@@ -146,25 +149,141 @@ export class AutoColService extends BeanStub implements NamedBean, IAutoColServi
         return newCols;
     }
 
+    public getKeptCols(build: ColumnTreeBuild, extraCols: readonly AgColumn[]): Set<AgColumn> {
+        const { colModel, groupHierarchyColSvc } = this.beans;
+        const rowGroupColsSvc = this.beans.rowGroupColsSvc!; // registered with this service by GroupColumnModule
+        const newColDefs = build.newColDefs;
+        const rowGroupCols = new Set<AgColumn>();
+        addRowGroupCols(rowGroupCols, rowGroupColsSvc, colModel, build.columns, newColDefs);
+        addRowGroupCols(rowGroupCols, rowGroupColsSvc, colModel, groupHierarchyColSvc?.columns, newColDefs);
+        addRowGroupCols(rowGroupCols, rowGroupColsSvc, colModel, extraCols, newColDefs);
+        const kept = new Set<AgColumn>();
+        const autoColsMode = this.getAutoColsMode(rowGroupCols.size > 0);
+        if (autoColsMode === AUTO_COLS_NONE) {
+            return kept;
+        }
+        const cols = this.columns;
+        for (let i = 0, len = cols.length; i < len; ++i) {
+            const col = cols[i];
+            const rowGroupCol = col.derivedFromCol;
+            const isKept =
+                autoColsMode === AUTO_COLS_MULTI
+                    ? rowGroupCol !== null && rowGroupCols.has(rowGroupCol)
+                    : rowGroupCol === null;
+            if (isKept) {
+                kept.add(col);
+            }
+        }
+        return kept;
+    }
+
+    /** The auto columns grouping calls for: none, the one shared column, one per row group column, or tree data's one. */
+    private getAutoColsMode(anyColGrouped: boolean): AutoColsMode {
+        const gos = this.gos;
+        const treeData = gos.get('treeData');
+        if (!anyColGrouped && !treeData) {
+            return AUTO_COLS_NONE;
+        }
+        const isPivotMode = this.beans.colModel.pivotMode;
+        // suppressed separately for grouping and for pivoting: a pivot's group column is grid-generated, where
+        // the user may supply their own for the plain view, or want full control of it with Viewport or SSRM
+        const suppressAutoColumn = isPivotMode ? gos.get('pivotSuppressAutoColumn') : this.isSuppressAutoCol();
+        if (suppressAutoColumn || _isGroupUseEntireRow(gos, isPivotMode)) {
+            return AUTO_COLS_NONE;
+        }
+        if (treeData) {
+            return AUTO_COLS_TREE_DATA;
+        }
+        return _isGroupMultiAutoColumn(gos) ? AUTO_COLS_MULTI : AUTO_COLS_SINGLE;
+    }
+
     public updateColumns(event: PropertyValueChangedEvent<'autoGroupColumnDef'>) {
         const cols = this.columns;
         const len = cols.length;
-        if (len === 0) {
-            return;
-        }
         const beans = this.beans;
+        const { colModel, gos, rowModel } = beans;
+        // nested in a column defs rebuild, whose own end refreshes the rows and expires the caches
+        const nested = colModel.colUpdateDepth > 0;
+        // the client-side row model refreshes here, the others on their own
+        const csrm = !nested && _isClientSideRowModel(gos, rowModel) ? rowModel : undefined;
+        const treeData = gos.get('treeData');
+        const hadComparator = !!event.previousValue?.comparator;
         const source = _convertColumnEventSourceType(event.source);
+        let rowsStep: 'filter' | 'sort' | undefined;
         const state = new Array<ColumnState>(len);
-        const colModel = beans.colModel;
-        colModel.beginColUpdate();
+        let quickTextChanged = false;
+        // a comparator added or removed flips the coupling, and the rows follow either side's
+        const coupled = !treeData && !(hadComparator && event.currentValue?.comparator);
+        colModel.beginColUpdate(source);
         try {
-            for (let i = 0; i < len; ++i) {
-                state[i] = this.updateOneAutoCol(cols[i], i, source);
+            // before the coupling and the colDefs change, so the state events below report what they change too
+            const stateChanges = len !== 0 ? _captureColumnStateChanges(beans) : undefined;
+            // the comparator decides whether row groups sort by their column, so the sorts read through group columns
+            if (beans.sortSvc.updateCoupled(source) && csrm && len === 0 && beans.rowGroupColsSvc?.columns.length) {
+                rowsStep = 'sort';
             }
-            // one state pass lays the auto cols out once, and tells them together
-            _applyColumnState(beans, { state }, source, true);
+            for (let i = 0; i < len; ++i) {
+                const col = cols[i];
+                const oldColDef = col.colDef;
+                const sortDef = col.getSortDef();
+                state[i] = this.updateOneAutoCol(col, i, source);
+                const colDef = col.colDef;
+                const valueChanged = colDef.field !== oldColDef.field || colDef.valueGetter !== oldColDef.valueGetter;
+                if (valueChanged && !nested) {
+                    beans.valueCache?.expire();
+                }
+                const filterValueChanged = valueChanged || colDef.filterValueGetter !== oldColDef.filterValueGetter;
+                const colQuickTextChanged =
+                    filterValueChanged || colDef.getQuickFilterText !== oldColDef.getQuickFilterText;
+                quickTextChanged ||= colQuickTextChanged;
+                if (!csrm || rowsStep === 'filter') {
+                    continue;
+                }
+                // a filter step re-sorts too, so it wins over a sort step
+                if (
+                    (colQuickTextChanged && beans.quickFilter?.isFilterPresent()) ||
+                    (col.isFilterActive() &&
+                        (filterValueChanged || !_mergedEqual(colDef.filterParams, oldColDef.filterParams)))
+                ) {
+                    rowsStep = 'filter';
+                } else if (
+                    !rowsStep &&
+                    (((valueChanged || !_mergedEqual(colDef.comparator, oldColDef.comparator)) &&
+                        (sortDef?.direction ||
+                            (coupled &&
+                                beans.showRowGroupCols
+                                    ?.getSourceColumnsForGroupColumn(col)
+                                    ?.some((src) => src.getSortDef()?.direction)))) ||
+                        // its strings sort differently, unless the comparator for its sort type orders them
+                        (sortDef &&
+                            colModel.accentedSortChangedCols.includes(col) &&
+                            !_resolveSortComparator(colDef.comparator, sortDef.type)) ||
+                        // no effect when a user comparator orders it; the grid's built-in data type comparators keep it
+                        (sortDef &&
+                            colModel.sortMissingValuesChangedCols.includes(col) &&
+                            !_isUserSortComparator(_resolveSortComparator(colDef.comparator, sortDef.type))))
+                ) {
+                    rowsStep = 'sort';
+                }
+            }
+            // the rows step below sorts, so the row model holds a sortChanged refresh for it
+            colModel.changeEventsDispatching = rowsStep !== undefined;
+            if (stateChanges) {
+                // one state pass lays the auto cols out once, and tells them together
+                _applyColumnState(beans, { state }, source, true, false, stateChanges);
+            }
         } finally {
-            colModel.endColUpdate();
+            try {
+                colModel.endColUpdate();
+            } finally {
+                colModel.changeEventsDispatching = false;
+            }
+        }
+        if (quickTextChanged && !nested) {
+            beans.quickFilter?.resetCache();
+        }
+        if (rowsStep && csrm) {
+            csrm.refreshModel({ step: rowsStep, keepRenderedRows: true, animate: !gos.get('suppressAnimationFrame') });
         }
     }
 
@@ -184,27 +303,55 @@ export class AutoColService extends BeanStub implements NamedBean, IAutoColServi
         }
     }
 
-    /** Reconcile the auto-col set to `rowGroupCols` (undefined ⇒ the single shared auto col): reuse existing
-     *  instances by colId, create only genuinely new cols, and destroy only the ones no longer present. */
+    /** Reconcile the auto cols to `rowGroupCols` (undefined ⇒ the single shared auto col): reuse each by the column
+     *  it groups by, create only the new ones and destroy only the ones no longer present. */
     private reconcileAutoCols(
         currentCols: AgColumn[],
         rowGroupCols: readonly AgColumn[] | undefined,
         source: ColumnEventType
     ): AgColumn[] {
-        const survivors = new Map<string, AgColumn>();
+        const survivors = new Map<AgColumn | null, AgColumn>();
         for (let i = 0, len = currentCols.length; i < len; ++i) {
             const col = currentCols[i];
-            survivors.set(col.colId, col);
+            survivors.set(col.derivedFromCol, col);
         }
         let result: AgColumn[];
         if (rowGroupCols) {
             const len = rowGroupCols.length;
             result = new Array<AgColumn>(len);
+            let created = false;
             for (let i = 0; i < len; ++i) {
-                result[i] = this.reuseOrCreateAutoCol(survivors, rowGroupCols[i], i, source);
+                const kept = this.reuseAutoCol(survivors, rowGroupCols[i], i, source);
+                if (kept === undefined) {
+                    created = true;
+                } else {
+                    result[i] = kept;
+                }
+            }
+            if (created) {
+                // after every kept column is placed, so a new column's id skips theirs
+                const claimed = new Set<string>();
+                for (let i = 0; i < len; ++i) {
+                    const kept = result[i];
+                    if (kept === undefined) {
+                        continue;
+                    }
+                    claimed.add(kept.colId);
+                }
+                for (let i = 0; i < len; ++i) {
+                    if (result[i] !== undefined) {
+                        continue;
+                    }
+                    const newCol = this.createAutoCol(rowGroupCols[i], i, claimed);
+                    claimed.add(newCol.colId);
+                    result[i] = newCol;
+                }
             }
         } else {
-            result = [this.reuseOrCreateAutoCol(survivors, undefined, undefined, source)];
+            result = [
+                this.reuseAutoCol(survivors, undefined, undefined, source) ??
+                    this.createAutoCol(undefined, undefined, null),
+            ];
         }
         // Whatever's left in `survivors` was removed from the grouping — destroy those instances.
         for (const col of survivors.values()) {
@@ -215,21 +362,35 @@ export class AutoColService extends BeanStub implements NamedBean, IAutoColServi
         return result;
     }
 
-    /** Reuse the existing auto col for `rowGroupCol` (refreshing its colDef + index) if present, else create it. */
-    private reuseOrCreateAutoCol(
-        survivors: Map<string, AgColumn>,
+    /** The existing auto col for `rowGroupCol`, its colDef and index refreshed; undefined when none or it gives way. */
+    private reuseAutoCol(
+        survivors: Map<AgColumn | null, AgColumn>,
         rowGroupCol: AgColumn | undefined,
         index: number | undefined,
         source: ColumnEventType
-    ): AgColumn {
-        const colId = autoColId(rowGroupCol);
-        const existing = survivors.get(colId);
-        if (existing !== undefined) {
-            survivors.delete(colId);
-            existing.setColDef(this.createAutoColDef(colId, rowGroupCol, index), null, source);
-            return existing;
+    ): AgColumn | undefined {
+        const sourceCol = rowGroupCol ?? null;
+        const existing = survivors.get(sourceCol);
+        // one whose id a calculated column keeps stays in `survivors`, destroyed, created again with a suffix
+        if (existing === undefined || this.beans.colModel.isDefinedColId(existing.colId)) {
+            return undefined;
         }
-        return this.createOneAutoCol(colId, rowGroupCol, index);
+        survivors.delete(sourceCol);
+        existing.setColDef(this.createAutoColDef(existing.colId, rowGroupCol, index), null, source);
+        return existing;
+    }
+
+    /** `claimed`: the ids of this reconcile's auto cols, which the new one skips. */
+    private createAutoCol(
+        rowGroupCol: AgColumn | undefined,
+        index: number | undefined,
+        claimed: ReadonlySet<string> | null
+    ): AgColumn {
+        const colId = this.beans.colModel.getServiceColId(autoColId(rowGroupCol), claimed);
+        const newCol = new AgColumn(this.createAutoColDef(colId, rowGroupCol, index), null, colId, true, 'auto-group');
+        newCol.derivedFromCol = rowGroupCol ?? null;
+        this.beans.context.createBean(newCol);
+        return newCol;
     }
 
     private isSuppressAutoCol() {
@@ -242,22 +403,11 @@ export class AutoColService extends BeanStub implements NamedBean, IAutoColServi
         return gos.get('treeDataDisplayType') === 'custom';
     }
 
-    // rowGroupCol and index are missing if groupDisplayType != "multipleColumns"
-    private createOneAutoCol(colId: string, rowGroupCol: AgColumn | undefined, index: number | undefined): AgColumn {
-        const colDef = this.createAutoColDef(colId, rowGroupCol, index);
-        const newCol = new AgColumn(colDef, null, colId, true, 'auto-group');
-        this.beans.context.createBean(newCol);
-        return newCol;
-    }
-
     /** Refreshes an auto group col to load changes from defaultColDef or autoGroupColDef, returning the state to apply */
     private updateOneAutoCol(colToUpdate: AgColumn, index: number, source: ColumnEventType): ColumnState {
         const beans = this.beans;
-        const oldColDef = colToUpdate.colDef;
-        const underlyingColId = typeof oldColDef.showRowGroup == 'string' ? oldColDef.showRowGroup : undefined;
-        const underlyingColumn = underlyingColId != null ? beans.colModel.getNonPivotCol(underlyingColId) : undefined;
         const colId = colToUpdate.colId;
-        const colDef = this.createAutoColDef(colId, underlyingColumn ?? undefined, index);
+        const colDef = this.createAutoColDef(colId, colToUpdate.derivedFromCol ?? undefined, index);
         colToUpdate.setColDef(colDef, null, source);
         return _getColumnStateFromColDef(beans, colDef, colId);
     }
@@ -301,10 +451,8 @@ export class AutoColService extends BeanStub implements NamedBean, IAutoColServi
         const isSortingCoupled = _isColumnsSortingCoupledToGroup(this.gos);
         const hasOwnData = res.valueGetter || res.field != null;
         if (isSortingCoupled && !hasOwnData) {
-            // if col is coupled sorting, and has sort attribute, we want to ignore this
-            // because we only accept the sort on creation of the col
+            // its priority follows the row grouped columns it sorts
             res.sortIndex = undefined;
-            res.initialSort = undefined;
         }
 
         if (!underlyingColumn) {
@@ -497,7 +645,7 @@ export class AutoColService extends BeanStub implements NamedBean, IAutoColServi
 const autoColId = (rowGroupCol?: AgColumn): string =>
     rowGroupCol ? `${GROUP_AUTO_COLUMN_ID}-${rowGroupCol.colId}` : GROUP_AUTO_COLUMN_ID;
 
-/** True when `currentCols` already matches the colIds `rowGroupCols` implies, in order — the no-allocation
+/** True when `currentCols` were generated for `rowGroupCols`, in order — the no-allocation
  *  fast path skipping the reconcile. */
 const autoColsInOrder = (
     currentCols: readonly AgColumn[],
@@ -505,18 +653,47 @@ const autoColsInOrder = (
     doingMultiAutoColumn: boolean
 ): boolean => {
     if (!doingMultiAutoColumn || !rowGroupCols) {
-        return currentCols.length === 1 && currentCols[0].colId === GROUP_AUTO_COLUMN_ID;
+        return currentCols.length === 1 && currentCols[0].derivedFromCol === null;
     }
     const len = rowGroupCols.length;
     if (currentCols.length !== len) {
         return false;
     }
-    for (let i = 0; i < len; ++i) {
-        if (currentCols[i].colId !== autoColId(rowGroupCols[i])) {
-            return false;
+    let i = 0;
+    while (i < len && currentCols[i].derivedFromCol === rowGroupCols[i]) {
+        ++i;
+    }
+    return i === len;
+};
+
+/** Whether a column of the definitions holds one of `cols`' ids: a restored calculated column keeps its own. */
+const anyColIdDefined = (colModel: ColumnModel, cols: readonly AgColumn[]): boolean => {
+    const len = cols.length;
+    let i = 0;
+    while (i < len && !colModel.isDefinedColId(cols[i].colId)) {
+        ++i;
+    }
+    return i < len;
+};
+
+const addRowGroupCols = (
+    rowGroupCols: Set<AgColumn>,
+    rowGroupColsSvc: IRowGroupColsService,
+    colModel: ColumnModel,
+    cols: readonly AgColumn[] | undefined,
+    newColDefs: boolean
+): void => {
+    if (!cols) {
+        return;
+    }
+    for (let i = 0, len = cols.length; i < len; ++i) {
+        const col = cols[i];
+        const colIsNew = colModel.isColNew(col);
+        // as the build extracts: only new definitions decide an existing col's role
+        if (colIsNew || newColDefs ? rowGroupColsSvc.willExtractCol(col, colIsNew) : col.rowGroupActive) {
+            rowGroupCols.add(col);
         }
     }
-    return true;
 };
 
 const setColumnVisible = (col: AgColumn, visible: boolean): boolean => {

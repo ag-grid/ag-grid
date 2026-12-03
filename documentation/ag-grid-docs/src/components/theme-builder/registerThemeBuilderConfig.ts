@@ -20,6 +20,7 @@ import {
     colorSchemeVariable,
     iconSetAlpine,
     iconSetMaterial,
+    iconSetOpal,
     iconSetQuartzBold,
     iconSetQuartzLight,
     iconSetQuartzRegular,
@@ -51,6 +52,7 @@ setFeatureModels(() => [
     new FeatureModel('iconSet', {
         alpine: iconSetAlpine,
         material: iconSetMaterial,
+        opal: iconSetOpal,
         quartzLight: iconSetQuartzLight,
         quartzRegular: iconSetQuartzRegular,
         quartzBold: iconSetQuartzBold,

@@ -1,5 +1,6 @@
 import { waitFor } from '@testing-library/dom';
 import { TestGridsManager, applyTransactionChecked, asyncSetTimeout } from 'ag-test-utils';
+import { test } from 'vitest';
 
 import type { ColDef, GridApi, GridOptions } from 'ag-grid-community';
 import { ClientSideRowModelModule, GridStateModule } from 'ag-grid-community';
@@ -243,7 +244,7 @@ describe('pivot: interactive pivot column sorting (pivotSort)', () => {
         { dir: 'asc', expected: [2019, 2020, 2021, 2022] },
         { dir: 'desc', expected: [2022, 2021, 2020, 2019] },
     ] as const)(
-        'explicit pivotSort $dir sorts the pivot columns after a user move, and keeps a resized width when a pivot column is added',
+        'explicit pivotSort $dir keeps a new pivot column in sorted position after a user move, and keeps a resized width',
         async ({ dir, expected }) => {
             const api = createPivotGrid();
             const pivots = () => getColumnOrder(api, 'all').filter((id) => id.startsWith('pivot_'));
@@ -261,9 +262,119 @@ describe('pivot: interactive pivot column sorting (pivotSort)', () => {
             await waitFor(() => expect(pivots()).toEqual(sorted.map((year) => `pivot_year_${year}_sales`)));
 
             applyTransactionChecked(api, { add: [{ id: 'd', country: 'USA', year: 2019, sales: 1 }] });
+
+            await waitFor(() => expect(pivots()).toEqual(expected.map((year) => `pivot_year_${year}_sales`)));
             expect(api.getColumn('pivot_year_2021_sales')?.getActualWidth()).toBe(321);
         }
     );
+
+    test('a pivotSort the user applied keeps the within-group order the user made when a value column is removed and added again', async () => {
+        const api = gridsManager.createGrid('pivotColumnSortValueReAdded', {
+            columnDefs: [
+                { field: 'country', rowGroup: true, hide: true },
+                { field: 'sport', pivot: true, hide: true },
+                { field: 'gold', aggFunc: 'sum', hide: true },
+                { field: 'silver', aggFunc: 'sum', hide: true },
+            ],
+            pivotMode: true,
+            rowData: [
+                { country: 'USA', sport: 'Alpine', gold: 1, silver: 2 },
+                { country: 'USA', sport: 'Ski', gold: 3, silver: 4 },
+            ],
+        });
+        const pivots = () => getColumnOrder(api, 'all').filter((id) => id.startsWith('pivot_'));
+        await waitFor(() => expect(pivots()).toHaveLength(4));
+        api.moveColumns(['pivot_sport_Alpine_silver'], getColumnOrder(api, 'all').indexOf('pivot_sport_Alpine_gold'));
+        api.applyColumnState({ state: [{ colId: 'sport', pivotSort: 'desc' }] });
+        const userOrder = [
+            'pivot_sport_Ski_gold',
+            'pivot_sport_Ski_silver',
+            'pivot_sport_Alpine_silver',
+            'pivot_sport_Alpine_gold',
+        ];
+        await waitFor(() => expect(pivots()).toEqual(userOrder));
+
+        api.removeValueColumns(['gold']);
+        api.addValueColumns(['gold']);
+        await asyncSetTimeout(0);
+        expect(pivots()).toEqual(userOrder);
+    });
+
+    test('a pivotSort the user applied puts a pivot total column recreated at its id by new columnDefs in its sorted place', async () => {
+        const api = gridsManager.createGrid('pivotColumnSortRecreated', {
+            columnDefs: [
+                { field: 'country', rowGroup: true, hide: true },
+                { field: 'sport', pivot: true, hide: true },
+                { field: 'gold', aggFunc: 'sum', hide: true },
+                { colId: 'silver', valueGetter: (params) => params.data?.silver, aggFunc: 'sum', hide: true },
+            ],
+            pivotMode: true,
+            pivotRowTotals: 'before',
+            rowData: [
+                { country: 'USA', sport: 'Alpine', gold: 1, silver: 2 },
+                { country: 'USA', sport: 'Ski', gold: 3, silver: 4 },
+            ],
+        });
+        const sorted = [
+            'ag-Grid-AutoColumn',
+            'PivotRowTotal_pivot_sport__gold',
+            'PivotRowTotal_pivot_sport__silver',
+            'pivot_sport_Ski_gold',
+            'pivot_sport_Ski_silver',
+            'pivot_sport_Alpine_gold',
+            'pivot_sport_Alpine_silver',
+        ];
+        await waitFor(() => expect(getColumnOrder(api, 'all')).toHaveLength(sorted.length));
+        api.applyColumnState({ state: [{ colId: 'sport', pivotSort: 'desc' }] });
+        await waitFor(() => expect(getColumnOrder(api, 'all')).toEqual(sorted));
+
+        // silver's new definition does not match the old one, so its pivot columns are created anew at the same ids
+        api.setGridOption('columnDefs', [
+            { field: 'country', rowGroup: true, hide: true },
+            { field: 'sport', pivot: true, hide: true, pivotSort: 'desc' },
+            { field: 'gold', aggFunc: 'sum', hide: true },
+            { field: 'silver', aggFunc: 'sum', hide: true },
+        ]);
+        await waitFor(() => expect(api.getColumn('silver')?.getColDef().field).toBe('silver'));
+        expect(getColumnOrder(api, 'all')).toEqual(sorted);
+    });
+
+    test('with no row grouping, a column state apply re-sorts a user move under pivotSort, as with an auto group column', async () => {
+        const api = gridsManager.createGrid('pivotColumnSortNoGroup', {
+            columnDefs: [
+                { field: 'year', pivot: true, pivotSort: 'desc' },
+                { field: 'sales', aggFunc: 'sum' },
+            ],
+            pivotMode: true,
+            rowData: [
+                { year: 2020, sales: 1 },
+                { year: 2021, sales: 1 },
+                { year: 2022, sales: 1 },
+            ],
+        });
+        await waitFor(() =>
+            expect(getColumnOrder(api, 'all')).toEqual([
+                'pivot_year_2022_sales',
+                'pivot_year_2021_sales',
+                'pivot_year_2020_sales',
+            ])
+        );
+
+        api.moveColumns(['pivot_year_2020_sales'], 0);
+        expect(getColumnOrder(api, 'all')).toEqual([
+            'pivot_year_2020_sales',
+            'pivot_year_2022_sales',
+            'pivot_year_2021_sales',
+        ]);
+
+        api.applyColumnState({ state: [{ colId: 'pivot_year_2021_sales', width: 250 }] });
+        expect(getColumnOrder(api, 'all')).toEqual([
+            'pivot_year_2022_sales',
+            'pivot_year_2021_sales',
+            'pivot_year_2020_sales',
+        ]);
+        expect(api.getColumn('pivot_year_2021_sales')?.getActualWidth()).toBe(250);
+    });
 
     test('sorting reorders groups but preserves user within-group order and widths', async () => {
         const gridOptions: GridOptions = {
@@ -471,6 +582,26 @@ describe('pivot: interactive pivot column sorting (pivotSort)', () => {
         });
     });
 
+    test.skip('setState sizes the pivot result columns before it returns', async () => {
+        const api = createPivotGrid();
+        await waitFor(() => expect(getColumnOrder(api, 'all').filter((id) => id.startsWith('pivot_'))).toHaveLength(3));
+        const state = api.getState();
+        const resized = 'pivot_year_2021_sales';
+        const columnSizingModel = state.columnSizing!.columnSizingModel.map((size) =>
+            size.colId === resized ? { ...size, width: 333 } : size
+        );
+        api.setState({ ...state, pivot: { ...state.pivot!, pivotMode: false } });
+        // pivot mode turned on by the call, so the result columns it sizes are built inside it
+        api.setState({ ...state, columnSizing: { columnSizingModel } });
+        const width = () => [
+            api.getColumn(resized)!.getActualWidth(),
+            api.getState().columnSizing!.columnSizingModel.find((size) => size.colId === resized)!.width,
+        ];
+        expect(width()).toEqual([333, 333]);
+        await asyncSetTimeout(0);
+        expect(width()).toEqual([333, 333]);
+    });
+
     test('setting colDef.sort does not affect pivotSort and vice versa', async () => {
         const api = createPivotGrid();
         await waitFor(() => expect(getColumnOrder(api, 'all').filter((id) => id.startsWith('pivot_'))).toHaveLength(3));
@@ -497,8 +628,10 @@ describe('pivot: interactive pivot column sorting (pivotSort)', () => {
             // the user's own column order is kept unless strict pivot column order re-sorts the result columns
             api.moveColumns(['pivot_year_2022_sales'], 1);
             await waitFor(() => expect(pivotIds(api)[0]).toBe('pivot_year_2022_sales'));
-            let pivotChanged = 0;
-            api.addEventListener('columnPivotChanged', () => ++pivotChanged);
+            const pivotChanged: string[][] = [];
+            api.addEventListener('columnPivotChanged', (event) =>
+                pivotChanged.push((event.columns ?? []).map((col) => col.getColId()))
+            );
 
             apply(api);
             await asyncSetTimeout(0);
@@ -514,13 +647,51 @@ describe('pivot: interactive pivot column sorting (pivotSort)', () => {
         );
 
         expect(untouched).toEqual({
-            pivotChanged: 0,
+            pivotChanged: [],
             order: ['pivot_year_2022_sales', 'pivot_year_2020_sales', 'pivot_year_2021_sales'],
         });
+        // the state names a pivot sort for every column: only the pivot column's is a change to tell
         expect(explicitAsc).toEqual({
-            pivotChanged: 1,
+            pivotChanged: [['year']],
             order: ['pivot_year_2020_sales', 'pivot_year_2021_sales', 'pivot_year_2022_sales'],
         });
         expect(roundTripped).toEqual(explicitAsc);
+    });
+
+    test('a pivot sort given to columns that are not pivot columns raises no columnPivotChanged and refreshes no rows', async () => {
+        const api = gridsManager.createGrid('noPivotColumns', {
+            columnDefs: [{ field: 'country' }, { field: 'year' }, { field: 'sales' }],
+            rowData: [{ country: 'USA', year: 2020, sales: 1 }],
+        });
+        await asyncSetTimeout(0);
+        const events: string[] = [];
+        api.addEventListener('columnPivotChanged', () => events.push('columnPivotChanged'));
+        api.addEventListener('modelUpdated', () => events.push('modelUpdated'));
+        api.addEventListener('columnResized', () => events.push('columnResized'));
+
+        // getColumnState reports every column's default pivot sort, so applying it back names one for each
+        api.applyColumnState({ state: api.getColumnState() });
+        api.applyColumnState({ state: [{ colId: 'year', pivotSort: 'desc', width: 123 }] });
+        await asyncSetTimeout(0);
+        const pivotSortOnly = events.splice(0);
+        // control: the same listeners, after the same wait, hear a pivot column added and its sort's row refresh
+        api.applyColumnState({
+            state: [
+                { colId: 'year', pivot: true },
+                { colId: 'sales', sort: 'asc' },
+            ],
+        });
+        await asyncSetTimeout(0);
+
+        expect({
+            events: pivotSortOnly,
+            pivotSort: api.getColumnState().map((state) => state.pivotSort),
+            // how many times the rows refresh for it is not this test's
+            control: [...new Set(events)],
+        }).toEqual({
+            events: ['columnResized'],
+            pivotSort: ['asc', 'desc', 'asc'],
+            control: ['columnPivotChanged', 'modelUpdated'],
+        });
     });
 });

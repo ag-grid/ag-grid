@@ -107,8 +107,39 @@ describe('chartModelMigration', () => {
         });
     });
 
+    describe('chart theme name', () => {
+        function upgradeThemeName(chartThemeName: string) {
+            const chartModel: ChartModel = {
+                version: '36.3.0',
+                modelType: 'range',
+                chartId: 'id-1',
+                chartType: 'groupedColumn',
+                cellRange: { rowStartIndex: null, rowEndIndex: null, columns: [] },
+                chartThemeName,
+                chartOptions: {},
+            };
+
+            return upgradeChartModel(chartModel).chartThemeName;
+        }
+
+        it.each([
+            ['ag-accessible', 'ag-opal'],
+            ['ag-accessible-dark', 'ag-opal-dark'],
+            ['ag-accessible-financial', 'ag-opal-financial'],
+            ['ag-accessible-financial-dark', 'ag-opal-financial-dark'],
+        ])('renames the stock theme %s to %s', (oldName, newName) => {
+            expect(upgradeThemeName(oldName)).toEqual(newName);
+        });
+
+        it('keeps other theme names', () => {
+            expect(upgradeThemeName('ag-vivid-dark')).toEqual('ag-vivid-dark');
+            expect(upgradeThemeName('my-custom')).toEqual('my-custom');
+        });
+    });
+
     describe('shadow colour', () => {
-        function upgradeShadow(shadow: AgDropShadowOptions) {
+        /** A shadow as saved before AG Charts removed the deprecated `color` in favour of `fill`. */
+        function upgradeShadow(shadow: AgDropShadowOptions & { color?: string }) {
             const chartModel: ChartModel = {
                 version: '36.3.0',
                 modelType: 'range',
@@ -131,6 +162,93 @@ describe('chartModelMigration', () => {
 
         it('keeps the fill and drops the colour when both are set', () => {
             expect(upgradeShadow({ color: 'red', fill: 'blue' })).toEqual({ fill: 'blue' });
+        });
+    });
+
+    describe('axis label auto-rotate', () => {
+        /** Axis overrides as saved before AG Charts replaced `autoRotate` and `autoRotateAngle` with `rotation`. */
+        function upgradeAxes(axes: Record<string, any>) {
+            const chartModel = {
+                version: '36.3.0',
+                modelType: 'range',
+                chartId: 'id-1',
+                chartType: 'groupedColumn',
+                cellRange: { rowStartIndex: null, rowEndIndex: null, columns: [] },
+                chartOptions: { bar: { axes } },
+            } as ChartModel;
+
+            return (upgradeChartModel(chartModel).chartOptions.bar as any)?.axes;
+        }
+
+        it('turns auto-rotate on into a rotation list', () => {
+            expect(upgradeAxes({ category: { label: { autoRotate: true, fontSize: 10 } } })).toEqual({
+                category: { label: { rotation: [0, 335], fontSize: 10 } },
+            });
+        });
+
+        it('carries the auto-rotate angle into the rotation list', () => {
+            expect(upgradeAxes({ number: { label: { autoRotate: true, autoRotateAngle: 45 } } })).toEqual({
+                number: { label: { rotation: [0, 45] } },
+            });
+        });
+
+        it('turns auto-rotate off into no rotation', () => {
+            expect(upgradeAxes({ category: { label: { autoRotate: false } } })).toEqual({
+                category: { label: { rotation: 0 } },
+            });
+        });
+
+        it('keeps a fixed rotation, which took precedence over auto-rotate', () => {
+            expect(upgradeAxes({ category: { label: { autoRotate: true, rotation: 90 } } })).toEqual({
+                category: { label: { rotation: 90 } },
+            });
+        });
+
+        it('migrates position overrides against the axis-wide label they inherit from', () => {
+            expect(
+                upgradeAxes({
+                    category: {
+                        label: { autoRotate: true },
+                        bottom: { label: { autoRotate: false } },
+                        top: { label: { autoRotate: false, rotation: 30 } },
+                    },
+                    number: {
+                        label: { rotation: 15 },
+                        left: { label: { autoRotate: true } },
+                    },
+                })
+            ).toEqual({
+                category: {
+                    label: { rotation: [0, 335] },
+                    bottom: { label: { rotation: 0 } },
+                    top: { label: { rotation: 30 } },
+                },
+                number: {
+                    label: { rotation: 15 },
+                    left: { label: {} },
+                },
+            });
+        });
+
+        it('carries the axis-wide auto-rotate angle into position overrides', () => {
+            expect(
+                upgradeAxes({
+                    category: {
+                        label: { autoRotate: true, autoRotateAngle: 45 },
+                        bottom: { label: { autoRotate: true } },
+                    },
+                })
+            ).toEqual({
+                category: {
+                    label: { rotation: [0, 45] },
+                    bottom: { label: { rotation: [0, 45] } },
+                },
+            });
+        });
+
+        it('leaves labels without auto-rotate options alone', () => {
+            const axes = { category: { label: { rotation: [0, 90] } }, number: { title: { enabled: true } } };
+            expect(upgradeAxes(axes)).toEqual(axes);
         });
     });
 

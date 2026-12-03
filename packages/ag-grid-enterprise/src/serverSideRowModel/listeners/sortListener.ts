@@ -1,12 +1,20 @@
 import type {
+    AgColumn,
     BeanCollection,
+    ColumnModel,
     NamedBean,
     SortModelItem,
     SortService,
     StoreRefreshAfterParams,
     StringComparatorsChangedEvent,
 } from 'ag-grid-community';
-import { BeanStub, _getSortModel, _isServerSideRowModel } from 'ag-grid-community';
+import {
+    BeanStub,
+    _getSortMissingValuesColumn,
+    _getSortModel,
+    _isServerSideRowModel,
+    _isUserSortComparator,
+} from 'ag-grid-community';
 
 import type { ServerSideRowModel } from '../serverSideRowModel';
 import type { ListenerUtils } from './listenerUtils';
@@ -15,11 +23,13 @@ export class SortListener extends BeanStub implements NamedBean {
     beanName = 'ssrmSortSvc' as const;
 
     private sortSvc: SortService;
+    private colModel: ColumnModel;
     private serverSideRowModel: ServerSideRowModel;
     private listenerUtils: ListenerUtils;
 
     public wireBeans(beans: BeanCollection) {
         this.sortSvc = beans.sortSvc!;
+        this.colModel = beans.colModel;
         this.serverSideRowModel = beans.rowModel as ServerSideRowModel;
         this.listenerUtils = beans.ssrmListenerUtils as ListenerUtils;
     }
@@ -38,19 +48,39 @@ export class SortListener extends BeanStub implements NamedBean {
 
     /**
      * Client-side sorting re-sorts the loaded rows, as the sort model, and so `sortChanged`, stays the same.
-     * Only when a sorted column's string comparator changed, from its own `accentedSort` or the grid option it falls
-     * back to, and the sort uses it.
+     * Only when a sorted column's string comparator changed, from its own `accentedSort` or `caseInsensitiveSort` or the grid option it falls
+     * back to, and the sort uses it. Also when the `sortMissingValues` the sort uses changed: the sorted column's own, or
+     * that of the primary column an auto group column takes it from, unless a user comparator orders the column.
      */
-    private onStringComparatorsChanged({ gridOption, columns }: StringComparatorsChangedEvent): void {
+    private onStringComparatorsChanged({
+        gridOption,
+        columns,
+        missingValuesColumns,
+    }: StringComparatorsChangedEvent): void {
         if (!this.gos.get('serverSideEnableClientSideSort')) {
             return;
         }
-        const sortedColAffected = this.sortSvc.getSortOptions().some(
-            ({ column, colComparator }) =>
-                // a column comparator replaces the string comparator for every row; a leaf comparator only for leaves
-                !colComparator &&
-                (columns.includes(column) || (gridOption && column.getColDef().accentedSort === undefined))
-        );
+        const sortedColAffected = this.sortSvc.getSortOptions().some(({ column, colComparator, type }) => {
+            const colDef = column.getColDef();
+
+            // a column comparator replaces the string comparator for every row; a leaf comparator only for leaves
+            const stringComparatorChanged =
+                columns.includes(column) || (gridOption && colDef.accentedSort === undefined);
+            if (!colComparator && stringComparatorChanged) {
+                return true;
+            }
+
+            // a user comparator orders every row, so `sortMissingValues` has no effect
+            if (_isUserSortComparator(colComparator)) {
+                return false;
+            }
+            // the column's own setting, which an auto group column can have cleared to take its primary column's
+            const agColumn = column as AgColumn;
+            return (
+                missingValuesColumns.includes(agColumn) ||
+                missingValuesColumns.includes(_getSortMissingValuesColumn(agColumn, type, this.colModel))
+            );
+        });
         if (sortedColAffected) {
             this.serverSideRowModel.clientSideResort();
         }

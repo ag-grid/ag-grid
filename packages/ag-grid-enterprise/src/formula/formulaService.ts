@@ -24,6 +24,7 @@ import { evalAst, formulaVisitorSetVisited, formulaVisitorSetVisiting, unresolve
 import SUPPORTED_FUNCTIONS from './functions/supportedFuncs';
 import { shiftNode } from './functions/utils';
 import type { FormulaErrorId, FormulaErrorType } from './i18n';
+import { isFormulaErrorType } from './i18n';
 import { isValidFunctionName } from './refUtils';
 
 /** Shared params object for `rowRenderer.refreshCells`, hoisted to avoid per-call allocation. */
@@ -194,7 +195,7 @@ export class FormulaService extends BeanStub implements IFormulaService, NamedBe
                 this.warn(295, { blockedService: 'Row Groups' });
                 return false;
             }
-            if (col.isAllowValue() || col.isValueActive() || col.aggFunc) {
+            if (col.isAllowValue() || col.isValueActive()) {
                 this.warn(295, { blockedService: 'Value Aggregation' });
                 return false;
             }
@@ -618,7 +619,11 @@ export class FormulaService extends BeanStub implements IFormulaService, NamedBe
     }
 
     public isFormulaErrorValue(column: AgColumn, node: RowNode | null, value: unknown): boolean {
-        if (!(column.allowFormula || column.isCalculatedCol) || typeof value !== 'string' || !node) {
+        if (
+            !(column.allowFormula || column.isCalculatedCol) ||
+            !isFormulaErrorType(value) || // skips the cache lookups when sorting
+            !node
+        ) {
             return false;
         }
         const cell = this.cachedResult.get(node)?.get(column);
@@ -818,7 +823,8 @@ export class FormulaService extends BeanStub implements IFormulaService, NamedBe
         if (blocked) {
             // reject before traversing dependencies, including when another formula reads this column
             if (blocked.reason === 'customValidation') {
-                throw new FormulaError(blocked.messages.join('; '), '#ERROR!');
+                const separator = this.getLocaleTextFunc()('formulaValidationErrorSeparator', '; ');
+                throw new FormulaError(blocked.messages.join(separator), '#ERROR!');
             }
             throw new FormulaError(getRestrictedReferenceMessage(this.getLocaleTextFunc(), blocked.reference), '#REF!');
         }

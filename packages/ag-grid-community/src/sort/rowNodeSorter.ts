@@ -7,7 +7,7 @@ import { BeanStub } from '../context/beanStub';
 import type { BeanCollection } from '../context/context';
 import type { AgColumn } from '../entities/agColumn';
 import type { RowNode } from '../entities/rowNode';
-import { _isClientSideRowModel, _isColumnsSortingCoupledToGroup, _isGroupUseEntireRow } from '../gridOptionsUtils';
+import { _isClientSideRowModel, _isGroupUseEntireRow } from '../gridOptionsUtils';
 import type { IFormulaService } from '../interfaces/formulas';
 import type { SortOption } from '../interfaces/iSortOption';
 import type { ValueService } from '../valueService/valueService';
@@ -18,7 +18,6 @@ import type { ValueService } from '../valueService/valueService';
 export class RowNodeSorter extends BeanStub implements NamedBean {
     beanName = 'rowNodeSorter' as const;
 
-    private primaryColumnsSortGroups: boolean = false;
     private pivotActive: boolean = false;
     private firstLeaf: (row: RowNode) => RowNode | undefined;
 
@@ -33,18 +32,11 @@ export class RowNodeSorter extends BeanStub implements NamedBean {
             this.pivotActive = this.colModel.isPivotActive();
         };
 
-        const updateOptions = () => {
-            this.primaryColumnsSortGroups = _isColumnsSortingCoupledToGroup(this.gos);
-        };
-
-        this.addManagedPropertyListeners(['autoGroupColumnDef', 'treeData'], updateOptions);
-
         this.addManagedEventListeners({
             columnPivotModeChanged: updatePivotModeState,
             columnPivotChanged: updatePivotModeState,
         });
 
-        updateOptions();
         updatePivotModeState();
     }
 
@@ -67,23 +59,32 @@ export class RowNodeSorter extends BeanStub implements NamedBean {
             const sortOption = sortOptions[i];
             const column = sortOption.column as AgColumn;
             const descending = sortOption.descending;
-            const valueA = this.getValue(nodeA, column);
-            const valueB = this.getValue(nodeB, column);
+            const coupledToGroup = sortOption.coupledToGroup;
+            let valueA = this.getValue(nodeA, column, coupledToGroup);
+            let valueB = this.getValue(nodeB, column, coupledToGroup);
 
-            const comparator = sortOption.colComparator ?? (nodeA.group ? undefined : sortOption.leafComparator);
-            let result: number;
-            if (comparator) {
-                result = comparator(valueA, valueB, nodeA, nodeB, descending);
-            } else {
-                const stringComparator = sortOption.stringComparator;
-                result = sortOption.absolute
-                    ? _defaultComparator(
-                          absoluteValueTransformer(valueA),
-                          absoluteValueTransformer(valueB),
-                          stringComparator
-                      )
-                    : _defaultComparator(valueA, valueB, stringComparator);
+            const group = nodeA.group;
+            const comparator = sortOption.colComparator ?? (group ? undefined : sortOption.leafComparator);
+            const missingValues = group ? sortOption.missingValues : sortOption.leafMissingValues;
+            if (missingValues) {
+                if (!comparator) {
+                    // unwrapped once here, so neither the check below nor the default comparator unwraps again
+                    valueA = unwrapAggResult(valueA);
+                    valueB = unwrapAggResult(valueB);
+                }
+                // Placed the same way in both directions, so not reversed for descending.
+                const missingResult = compareMissingValues(valueA, valueB, missingValues);
+                if (missingResult !== undefined) {
+                    if (missingResult) {
+                        return missingResult;
+                    }
+                    continue;
+                }
             }
+
+            const result = comparator
+                ? comparator(valueA, valueB, nodeA, nodeB, descending)
+                : this.compareWithDefault(sortOption, nodeA, nodeB, valueA, valueB);
 
             // user comparators can return NaN for unhandled undefined values; NaN is falsy → treated as equal.
             if (result) {
@@ -94,8 +95,37 @@ export class RowNodeSorter extends BeanStub implements NamedBean {
         return 0;
     }
 
-    private getValue(node: RowNode, column: AgColumn): any {
-        if (this.primaryColumnsSortGroups) {
+    /** Compares the values with the grid's default comparator, for the option's sort type and string comparator. */
+    private compareWithDefault(
+        sortOption: SortOption,
+        nodeA: RowNode,
+        nodeB: RowNode,
+        valueA: any,
+        valueB: any
+    ): number {
+        const { formulaErrors, absolute, stringComparator } = sortOption;
+        if (formulaErrors) {
+            const column = sortOption.column as AgColumn;
+            valueA = this.formulaErrorToNaN(column, nodeA, valueA);
+            valueB = this.formulaErrorToNaN(column, nodeB, valueB);
+        }
+        if (absolute) {
+            return _defaultComparator(
+                absoluteValueTransformer(valueA),
+                absoluteValueTransformer(valueB),
+                stringComparator
+            );
+        }
+        return _defaultComparator(valueA, valueB, stringComparator);
+    }
+
+    /** Formula error values (e.g. `#REF!`) sort like `NaN`: equal to each other, after all other values ascending. */
+    private formulaErrorToNaN(column: AgColumn, node: RowNode, value: any): any {
+        return this.formula?.isFormulaErrorValue(column, node, value) ? Number.NaN : value;
+    }
+
+    private getValue(node: RowNode, column: AgColumn, coupledToGroup: boolean): any {
+        if (coupledToGroup) {
             if (node.rowGroupColumn === column) {
                 return this.getGroupDataValue(node, column);
             }
@@ -116,16 +146,13 @@ export class RowNodeSorter extends BeanStub implements NamedBean {
     }
 
     private getGroupDataValue(node: RowNode, column: AgColumn): any {
-        // because they're group rows, no display cols exist, so groupData never populated.
-        // instead delegate to getting value from leaf child.
-        // Formulas are currently not supported on row-group columns, so no formula resolution is needed here.
-        if (_isGroupUseEntireRow(this.gos, this.pivotActive)) {
-            const leafChild = this.firstLeaf(node);
-            return leafChild && this.valueSvc.getValueFromData(column, leafChild);
-        }
-
         const displayCol = column.showRowGroupCol;
-        return displayCol ? node.groupData?.[displayCol.colId] : undefined;
+        if (displayCol && !_isGroupUseEntireRow(this.gos, this.pivotActive)) {
+            return node.groupData?.[displayCol.colId];
+        }
+        // no column shows the group, so no groupData holds its value: its first leaf's (no formulas on row group cols)
+        const leafChild = this.firstLeaf(node);
+        return leafChild && this.valueSvc.getValueFromData(column, leafChild);
     }
 }
 
@@ -149,6 +176,26 @@ const defaultGetLeaf = (row: RowNode): RowNode | undefined => {
         }
         childrenAfterGroup = node.childrenAfterGroup;
     }
+};
+
+/** The number value of an aggregation result (e.g. `avg`), as the default comparator compares it; other values as they are. */
+const unwrapAggResult = (value: any): any =>
+    typeof value === 'object' && value !== null && typeof value.toNumber === 'function' ? value.toNumber() : value;
+
+/** `null`, `undefined`, or an aggregation result (e.g. an empty `avg`) whose number value is missing. */
+const isMissingValue = (value: any): boolean => unwrapAggResult(value) == null;
+
+/**
+ * Places missing values first (`missingValues` is `-1`) or last (`1`), whatever the sort direction. Missing values
+ * are equal to each other, so they keep their original order. Returns `undefined` when neither value is missing, so
+ * the values are compared as usual.
+ */
+const compareMissingValues = (valueA: any, valueB: any, missingValues: number): number | undefined => {
+    const missingB = isMissingValue(valueB);
+    if (isMissingValue(valueA)) {
+        return missingB ? 0 : missingValues;
+    }
+    return missingB ? -missingValues : undefined;
 };
 
 const absoluteValueTransformer = (value: any): number | bigint | null => {

@@ -247,6 +247,10 @@ colDef = {
 
 {% /if %}
 
+{% if not(isFramework("react")) %}
+When the group's header name changes, such as by header editing, a column renamed through column state, or a column definition update changing only the group's `headerName`, the grid calls the inner header group component's `refresh` method; if it returns `false`, or the component has no `refresh` method, the grid destroys and recreates it.
+{% /if %}
+
 {% gridExampleRunner title="Custom Inner Header Group Component" name="inner-header-group-component" /%}
 
 {% if isFramework("javascript", "angular") %}

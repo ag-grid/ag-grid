@@ -1,14 +1,15 @@
 {
   "name": "ag-grid-angular",
-  "version": "36.3.0-beta.20261125.1249",
+  "version": "36.3.0-beta.20261203.1141",
   "description": "AG Grid Angular Component",
+  "author": "AG Grid <info@ag-grid.com>",
   "license": "MIT",
   "peerDependencies": {
     "@angular/common": ">= 21.0.0",
     "@angular/core": ">= 21.0.0"
   },
   "dependencies": {
-    "ag-grid-community": "36.3.0-beta.20261125.1249",
+    "ag-grid-community": "36.3.0-beta.20261203.1141",
     "tslib": "^2.8.1"
   },
   "repository": {

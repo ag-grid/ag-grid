@@ -98,8 +98,11 @@ export class AlignedGridsService extends BeanStub implements NamedBean {
     // guarantees consistency across the methods.
     private onEvent(callback: () => void): void {
         this.consuming = true;
-        callback();
-        this.consuming = false;
+        try {
+            callback();
+        } finally {
+            this.consuming = false;
+        }
     }
 
     private fireColumnEvent(columnEvent: ColumnEvent | ColumnGroupOpenedEvent): void {
