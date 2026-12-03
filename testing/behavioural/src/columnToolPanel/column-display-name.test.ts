@@ -186,7 +186,7 @@ describe('columns tool panel display name', () => {
             });
         }
 
-        test('shows the aggregation function while grouping, and search still matches the column name', async () => {
+        test('shows the aggregation function while grouping, and search matches the column name only', async () => {
             const api: GridApi = gridMgr.createGrid('columns-tool-panel-agg-func', {
                 columnDefs: groupedColumnDefs,
                 rowData,
@@ -198,6 +198,10 @@ describe('columns tool panel display name', () => {
 
             await search(gridElement, 'gold');
             await expectLabels(gridElement, ['sum(Gold)']);
+
+            // Matching the plain name keeps the results stable as aggregation changes.
+            await search(gridElement, 'sum');
+            await expectLabels(gridElement, []);
         });
 
         test('follows suppressAggFuncInHeader', async () => {

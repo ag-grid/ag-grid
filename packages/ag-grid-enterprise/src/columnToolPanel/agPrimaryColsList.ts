@@ -795,9 +795,9 @@ export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
                 return true;
             }
 
-            const displayName = item.displayName;
+            const name = item.nameWithoutAggFunc;
 
-            return displayName?.toLowerCase().indexOf(this.filterText) !== -1;
+            return name?.toLowerCase().indexOf(this.filterText) !== -1;
         };
 
         const recursivelyCheckFilter = (item: ColumnModelItem, parentPasses: boolean): boolean => {
