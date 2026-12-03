@@ -583,6 +583,9 @@ export class SortService extends BeanStub implements NamedBean {
                         leafComparator: undefined,
                         descending: false,
                         absolute: false,
+                        missingValues: 0,
+                        leafMissingValues: 0,
+                        formulaErrors: false,
                         stringComparator: undefined,
                         coupledToGroup: false,
                     });
