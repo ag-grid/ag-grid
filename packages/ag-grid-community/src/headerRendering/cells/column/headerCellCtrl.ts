@@ -18,7 +18,9 @@ import type { BeanStub } from '../../../context/beanStub';
 import type { AgColumn } from '../../../entities/agColumn';
 import { getSortDefFromInput } from '../../../entities/agColumn';
 import type { HeaderClassParams } from '../../../entities/colDef';
+import type { HeaderChanges } from '../../../gridChanges';
 import { _addGridCommonParams, _getEnableColumnSelection, _isLegacyMenuEnabled } from '../../../gridOptionsUtils';
+import type { IRangeHighlightFeature } from '../../../interfaces/IRangeService';
 import { ColumnHighlightPosition } from '../../../interfaces/iColumn';
 import type { IHeader, IHeaderParams } from '../../../interfaces/iHeader';
 import type { DisplaySortDef, SortDef, SortDirection } from '../../../interfaces/iSort';
@@ -57,6 +59,7 @@ type RefreshFunction =
 export class HeaderCellCtrl extends AbstractHeaderCellCtrl<IHeaderCellComp, AgColumn, ResizeFeature> {
     private refreshFunctions: { [key in RefreshFunction]?: () => void } = {};
     private selectAllFeature?: SelectAllFeature;
+    private rangeHighlight?: IRangeHighlightFeature;
     private spaceKeyAction: _SpaceKeyAction;
 
     private sortable: boolean | null | undefined;
@@ -94,9 +97,11 @@ export class HeaderCellCtrl extends AbstractHeaderCellCtrl<IHeaderCellComp, AgCo
         this.setupMovingCss(compBean);
         this.refreshPinnedEdges();
         this.setupMenuClass(compBean);
-        this.setupSortableClass(compBean);
+        this.setupSortableClass();
         this.setupWrapTextClass();
-        this.refreshSpanHeaderHeight();
+        // only a spanning cell reads the column row height, a walk of every displayed column
+        const headerHeight = this.column.isSpanHeaderHeight() ? getColumnHeaderRowHeight(beans) : 0;
+        this.refreshSpanHeaderHeight(getGroupRowsHeight(beans), headerHeight);
 
         this.setupAutoHeight({
             wrapperElement: eHeaderCompWrapper,
@@ -120,7 +125,7 @@ export class HeaderCellCtrl extends AbstractHeaderCellCtrl<IHeaderCellComp, AgCo
             _setDisplayed(eResize, false);
         }
         colHover?.createHoverFeature(compBean, [column], eGui);
-        rangeSvc?.createRangeHighlightFeature(compBean, column, comp);
+        this.rangeHighlight = rangeSvc?.createRangeHighlightFeature(compBean, column, comp);
         this.spaceKeyAction = _addSpaceKeyAction(compBean, eGui);
         compBean.createManagedBean(
             new ManagedFocusFeature(eGui, {
@@ -134,67 +139,21 @@ export class HeaderCellCtrl extends AbstractHeaderCellCtrl<IHeaderCellComp, AgCo
 
         this.addResizeAndMoveKeyboardListeners(compBean);
 
-        compBean.addManagedPropertyListeners(
-            ['suppressMovableColumns', 'suppressMenuHide', 'suppressAggFuncInHeader', 'enableAdvancedFilter'],
-            () => this.refresh()
-        );
-        compBean.addManagedPropertyListener('cellSelection', () => this.refreshAria());
-        compBean.addManagedListeners(column, {
-            colDefChanged: () => this.refresh(),
-            headerNameChanged: () => this.refresh(),
-            formulaRefChanged: () => this.refresh(),
-            headerHighlightChanged: this.onHeaderHighlightChanged.bind(this),
-        });
+        compBean.addManagedListeners(column, { headerHighlightChanged: this.onHeaderHighlightChanged.bind(this) });
 
-        const listener = () => this.checkDisplayName();
-        const colId = column.colId;
-        compBean.addManagedEventListeners({
-            columnValueChanged: listener,
-            columnRowGroupChanged: listener,
-            columnPivotChanged: listener,
-            // a headerValueGetter may read pivot mode
-            columnPivotModeChanged: listener,
-            columnPinned: ({ columns }) => {
-                if (!columns?.includes(column)) {
-                    return;
-                }
-
-                this.refreshHeaderStyles();
-                this.refreshFunctions.headerClasses?.();
-            },
-            headerHeightChanged: this.onHeaderHeightChanged.bind(this),
-            // Toggle the edit highlight in place (no header component recreation).
-            columnHeaderEditHighlightChanged: (event) => {
-                if (!event.colId || event.colId === colId) {
-                    this.refreshEditHighlight();
-                }
-            },
-        });
         this.refreshEditHighlight();
+    }
 
-        if (beans.showValuesAsSvc) {
-            // The active mode (and its dormancy, which flips on grouping/pivot change) feed the header aria description.
-            const refreshShowValuesAsAria = () => this.refreshAriaShowValuesAs();
-            compBean.addManagedListeners(column, { columnStateUpdated: refreshShowValuesAsAria });
-            compBean.addManagedEventListeners({
-                columnRowGroupChanged: refreshShowValuesAsAria,
-                columnPivotChanged: refreshShowValuesAsAria,
-                columnPivotModeChanged: refreshShowValuesAsAria,
-            });
-        }
-
-        compBean.addDestroyFunc(() => {
-            this.headerCompGuard.invalidate();
-            this.clearComponentTooltip();
-            this.refreshFunctions = {};
-            (this.selectAllFeature as any) = null;
-            this.dragSourceElement = undefined;
-            (this.userCompDetails as any) = null;
-            this.userHeaderClasses?.clear();
-            this.ariaDescriptionProperties.clear();
-            // Make sure this is the last destroy func as it clears the gui and comp
-            this.clearComponent();
-        });
+    protected override releaseComp(): void {
+        this.headerCompGuard.invalidate();
+        this.clearComponentTooltip();
+        this.refreshFunctions = {};
+        (this.selectAllFeature as any) = null;
+        this.dragSourceElement = undefined;
+        (this.userCompDetails as any) = null;
+        this.userHeaderClasses?.clear();
+        this.ariaDescriptionProperties.clear();
+        super.releaseComp();
     }
 
     protected resizeHeader(delta: number, takeFromAdjacent: boolean): void {
@@ -296,18 +255,88 @@ export class HeaderCellCtrl extends AbstractHeaderCellCtrl<IHeaderCellComp, AgCo
         }
         this.selectAllFeature = compBean.createOptionalManagedBean(selectionSvc.createSelectAllFeature(this.column));
         this.selectAllFeature?.setComp(this);
+    }
 
-        compBean.addManagedPropertyListener('rowSelection', () => {
-            const selectAllFeature = selectionSvc.createSelectAllFeature(this.column);
+    public override onGridChanges(changes: HeaderChanges): void {
+        const names = changes.displayNames;
+        // display name can change if aggFunc different, eg sum(Gold) is now max(Gold)
+        const redrawn =
+            changes.columnCellOptions ||
+            changes.enableAdvancedFilter ||
+            (names && this.displayName !== this.calculateDisplayName());
+        // the redraw refreshes the aria parts; a header component it keeps shows its old sort and show-values parts
+        const compKept = redrawn ? this.refresh() : true;
+        if (changes.selectionOptions) {
+            if (!redrawn) {
+                this.refreshAria();
+            }
+            const selectAllFeature = this.beans.selectionSvc?.createSelectAllFeature(this.column);
             if (selectAllFeature && !this.selectAllFeature) {
-                this.selectAllFeature = compBean.createManagedBean(selectAllFeature);
+                this.selectAllFeature = (this.compBean ?? this).createManagedBean(selectAllFeature);
                 this.selectAllFeature?.setComp(this);
                 this.comp.refreshSelectAllGui();
             } else if (this.selectAllFeature && !selectAllFeature) {
                 this.comp.removeSelectAllGui();
                 this.selectAllFeature = this.destroyBean(this.selectAllFeature);
             }
-        });
+            this.rangeHighlight?.refreshActive();
+        }
+        const sort = changes.sort;
+        const rowGroups = changes.rowGroups;
+        // a group column shows the sort of the columns it groups by
+        const sortShown = sort || (rowGroups && !!this.column.showRowGroup);
+        const showValuesAs = changes.showValuesAs && this.beans.showValuesAsSvc !== undefined;
+        if (!redrawn) {
+            if (showValuesAs) {
+                this.refreshAriaShowValuesAs();
+            }
+            if (sortShown) {
+                this.refreshAriaSort();
+            }
+        }
+        if (sort) {
+            this.announceAriaDescription();
+        }
+        const measure = sortShown ? this.measureAutoHeight : undefined;
+        if (measure) {
+            // after the sort styles: the cell's own padding and border are measured, and no resize reports them
+            window.setTimeout(measure);
+        }
+        const sortIndicator = sort || rowGroups;
+        const sortStyles = names || sortIndicator;
+        const sortIcons = changes.sortIcons && !sortIndicator; // a refreshed indicator re-reads its icons too
+        const headerComp =
+            compKept && (sortStyles || sortIcons || showValuesAs) ? this.comp.getUserCompInstance() : undefined;
+        if (headerComp === undefined || !isHeaderComp(headerComp)) {
+            return;
+        }
+        if (showValuesAs) {
+            headerComp.refreshShowValuesAs();
+        }
+        if (sortStyles) {
+            // the header component restyles its sort, as after a name change too
+            headerComp.refreshSortStyles(sortIndicator);
+        }
+        if (sortIcons) {
+            headerComp.eSortIndicator?.refreshIcons();
+        }
+    }
+
+    /** Called by the header row as its column is redefined: the sort icons re-read it. */
+    public refreshSortIcons(): void {
+        const headerComp = this.comp.getUserCompInstance();
+        if (isHeaderComp(headerComp)) {
+            headerComp.eSortIndicator?.refreshIcons();
+        }
+    }
+
+    /** Called as its column's show-values mode or definition changes. */
+    public refreshShowValuesAs(): void {
+        this.refreshAriaShowValuesAs();
+        const headerComp = this.comp.getUserCompInstance();
+        if (isHeaderComp(headerComp)) {
+            headerComp.refreshShowValuesAs();
+        }
     }
 
     public getSelectAllGui(): HTMLElement | undefined {
@@ -459,13 +488,19 @@ export class HeaderCellCtrl extends AbstractHeaderCellCtrl<IHeaderCellComp, AgCo
         this.refreshFunctions[name] = func;
     }
 
-    private refresh(): void {
+    /** Redraws the cell; returns whether it kept its header component, whose sort and show-values parts it leaves. */
+    public refresh(): boolean {
         this.updateState();
-        this.refreshHeaderComp();
+        const compKept = this.refreshHeaderComp();
         this.refreshAria();
         for (const f of Object.values(this.refreshFunctions)) {
             f();
         }
+        return compKept;
+    }
+
+    public refreshHeaderClasses(): void {
+        this.refreshFunctions.headerClasses?.();
     }
 
     /** Called by the header row as a formula cell edit starts or stops. */
@@ -476,17 +511,17 @@ export class HeaderCellCtrl extends AbstractHeaderCellCtrl<IHeaderCellComp, AgCo
         }
     }
 
-    private refreshEditHighlight(): void {
+    public refreshEditHighlight(): void {
         this.comp.toggleCss(
             CSS_COLUMN_HEADER_EDIT_HIGHLIGHTED,
             !!this.beans.colHeaderEditSvc?.isHighlightedColumn(this.column)
         );
     }
 
-    private refreshHeaderComp(): void {
+    private refreshHeaderComp(): boolean {
         const newCompDetails = this.lookupUserCompDetails();
         if (!newCompDetails) {
-            return;
+            return true;
         }
 
         const compInstance = this.comp.getUserCompInstance();
@@ -507,6 +542,7 @@ export class HeaderCellCtrl extends AbstractHeaderCellCtrl<IHeaderCellComp, AgCo
             this.clearComponentTooltip();
             this.setCompDetails(newCompDetails);
         }
+        return headerCompRefreshed;
     }
 
     private attemptHeaderCompRefresh(params: IHeaderParams): boolean {
@@ -527,13 +563,6 @@ export class HeaderCellCtrl extends AbstractHeaderCellCtrl<IHeaderCellComp, AgCo
 
     private calculateDisplayName(): string | null {
         return this.beans.colNames.getDisplayNameForColumn(this.column, 'header', true);
-    }
-
-    private checkDisplayName(): void {
-        // display name can change if aggFunc different, eg sum(Gold) is now max(Gold)
-        if (this.displayName !== this.calculateDisplayName()) {
-            this.refresh();
-        }
     }
 
     private workOutDraggable(): boolean {
@@ -577,7 +606,7 @@ export class HeaderCellCtrl extends AbstractHeaderCellCtrl<IHeaderCellComp, AgCo
         listener();
     }
 
-    private setupSortableClass(compBean: BeanStub): void {
+    private setupSortableClass(): void {
         const updateSortableCssClass = () => {
             this.comp.toggleCss('ag-header-cell-sortable', !!this.sortable);
         };
@@ -585,12 +614,6 @@ export class HeaderCellCtrl extends AbstractHeaderCellCtrl<IHeaderCellComp, AgCo
         updateSortableCssClass();
 
         this.setRefreshFunction('updateSortable', updateSortableCssClass);
-        compBean.addManagedEventListeners({
-            sortChanged: () => {
-                this.refreshAriaSort();
-                this.announceAriaDescription();
-            },
-        });
     }
 
     private setupFilterClass(compBean: BeanStub): void {
@@ -622,21 +645,14 @@ export class HeaderCellCtrl extends AbstractHeaderCellCtrl<IHeaderCellComp, AgCo
         this.comp.toggleCss('ag-header-highlight-after', afterOn);
     }
 
-    protected override onDisplayedColumnsChanged(): void {
-        super.onDisplayedColumnsChanged();
-        if (!this.isAlive()) {
-            return;
-        }
-        this.onHeaderHeightChanged();
+    protected override refreshPinnedStyles(): void {
+        this.refreshHeaderStyles();
+        this.refreshFunctions.headerClasses?.();
     }
 
-    private onHeaderHeightChanged() {
-        this.refreshSpanHeaderHeight();
-    }
-
-    private refreshSpanHeaderHeight() {
-        const { eGui, column, comp, beans } = this;
-        const groupHeaderHeight = getGroupRowsHeight(this.beans);
+    /** `getGroupRowsHeight` and `getColumnHeaderRowHeight`, read once by the caller for all the cells it refreshes. */
+    public refreshSpanHeaderHeight(groupHeaderHeight: number[], headerHeight: number): void {
+        const { eGui, column, comp } = this;
         const isZeroGroupHeight = groupHeaderHeight.reduce((total, next) => total + next, 0) === 0;
 
         comp.toggleCss('ag-header-parent-hidden', isZeroGroupHeight);
@@ -652,8 +668,6 @@ export class HeaderCellCtrl extends AbstractHeaderCellCtrl<IHeaderCellComp, AgCo
         const { numberOfParents, isSpanningTotal } = this.column.getColumnGroupPaddingInfo();
 
         comp.toggleCss('ag-header-span-height', numberOfParents > 0);
-
-        const headerHeight = getColumnHeaderRowHeight(beans);
 
         if (numberOfParents === 0) {
             // if spanning has stopped then need to reset these values.

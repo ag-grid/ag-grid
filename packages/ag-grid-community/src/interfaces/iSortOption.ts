@@ -28,9 +28,9 @@ export interface SortOption {
     /** `true` when the column can hold formula error values, which the default comparator sorts like `NaN`.
      *  Filled by `_resolveSortOptions`. */
     formulaErrors: boolean;
+    /** Any of `missingValues`, `leafMissingValues` or `formulaErrors` set, so a comparison checks the values first.
+     *  Filled by `_resolveSortOptions`. */
+    checksValues: boolean;
     /** Compares strings for the column's effective `accentedSort`, `undefined` when it is off. Filled by `_resolveSortOptions`. */
     stringComparator: StringComparator | undefined;
-    /** Group rows take a row group column's value from their group data, and none from a group display column.
-     *  Filled by `_resolveSortOptions`. */
-    coupledToGroup: boolean;
 }

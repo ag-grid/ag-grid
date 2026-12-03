@@ -49,7 +49,13 @@ export abstract class BaseDropZonePanel extends PillDropZonePanel<DropZoneColumn
         this.addDestroyFunc(() => this.hideMoveMenu?.());
 
         const refreshGui = this.refreshGui.bind(this);
-        this.addManagedEventListeners({ newColumnsLoaded: refreshGui, columnPivotModeChanged: refreshGui });
+        const refreshSorts = this.refreshSorts.bind(this);
+        this.addManagedEventListeners({
+            newColumnsLoaded: refreshGui,
+            columnPivotModeChanged: refreshGui,
+            sortChanged: refreshSorts,
+        });
+        this.addManagedPropertyListener('unSortIcon', refreshSorts);
 
         this.addManagedPropertyListeners(
             [
@@ -94,6 +100,13 @@ export abstract class BaseDropZonePanel extends PillDropZonePanel<DropZoneColumn
             return numberOfGroupCols;
         }
         return Math.min(numberOfLockedCols, numberOfGroupCols);
+    }
+
+    /** Refreshes the sort each chip shows. */
+    protected refreshSorts(): void {
+        for (const comp of this.chipComps.values()) {
+            comp.refreshSort();
+        }
     }
 
     public override refreshGui(): void {

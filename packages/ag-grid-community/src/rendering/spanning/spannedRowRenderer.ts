@@ -12,26 +12,22 @@ type SpannedRowContainerType = VerticalSection | 'center';
 export class SpannedRowRenderer extends BeanStub<'spannedRowsUpdated'> implements NamedBean {
     beanName = 'spannedRowRenderer' as const;
 
-    public postConstruct(): void {
-        this.addManagedEventListeners({
-            displayedRowsChanged: this.createAllCtrls.bind(this),
-        });
+    private topCtrls = new Map<RowNode, SpannedRowCtrl>();
+    private bottomCtrls = new Map<RowNode, SpannedRowCtrl>();
+    private centerCtrls = new Map<RowNode, SpannedRowCtrl>();
+
+    public createAllCtrls(): void {
+        // no span is built while cell spanning is off
+        if (!this.beans.rowSpanSvc?.active) {
+            return;
+        }
+        this.createCtrls('top', false);
+        this.createCtrls('bottom', false);
+        this.createCtrls('center', false);
     }
 
-    private topCtrls = new Map<RowNode, RowCtrl>();
-    private bottomCtrls = new Map<RowNode, RowCtrl>();
-    private centerCtrls = new Map<RowNode, RowCtrl>();
-
-    private createAllCtrls(): void {
-        this.createCtrls('top');
-        this.createCtrls('bottom');
-        this.createCtrls('center');
-    }
-
-    /**
-     * When displayed rows or cols change, the spanned cell ctrls need to update
-     */
-    public createCtrls(ctrlsKey: SpannedRowContainerType): void {
+    /** Updates the spanned rows to the spans; `resizeKept` when no draw follows to size the kept ones. */
+    public createCtrls(ctrlsKey: SpannedRowContainerType, resizeKept: boolean): void {
         const { rowSpanSvc } = this.beans;
 
         const previousCtrls = this.getCtrlsMap(ctrlsKey);
@@ -39,7 +35,7 @@ export class SpannedRowRenderer extends BeanStub<'spannedRowsUpdated'> implement
         // all currently rendered row ctrls which may have spanned cells
         const rowCtrls = this.getAllRelevantRowControls(ctrlsKey);
 
-        const newRowCtrls = new Map<RowNode, RowCtrl>();
+        const newRowCtrls = new Map<RowNode, SpannedRowCtrl>();
 
         let hasNewSpans = false;
         // the shown ctrls are replaced only once all are built, so a throw leaves them shown and destroys the new ones
@@ -58,6 +54,9 @@ export class SpannedRowRenderer extends BeanStub<'spannedRowsUpdated'> implement
                     const existingCtrl = previousCtrls.get(cellSpan.firstNode);
                     if (existingCtrl) {
                         newRowCtrls.set(cellSpan.firstNode, existingCtrl);
+                        if (resizeKept) {
+                            existingCtrl.resizeSpans(true);
+                        }
                         return;
                     }
 
@@ -124,6 +123,17 @@ export class SpannedRowRenderer extends BeanStub<'spannedRowsUpdated'> implement
         this.centerCtrls.get(node)?.refreshRow();
     }
 
+    /** Sizes the spanned cells of the pinned sections in the rows made up to `rowsMade`. */
+    public resizePinnedSpans(rowsMade = Infinity): void {
+        resizeSpansOf(this.topCtrls, rowsMade);
+        resizeSpansOf(this.bottomCtrls, rowsMade);
+    }
+
+    /** Sizes the spanned cells of the body in the rows made up to `rowsMade`. */
+    public resizeBodySpans(rowsMade = Infinity): void {
+        resizeSpansOf(this.centerCtrls, rowsMade);
+    }
+
     public getCtrls(container: SpannedRowContainerType): RowCtrl[] {
         return [...this.getCtrlsMap(container).values()];
     }
@@ -148,7 +158,7 @@ export class SpannedRowRenderer extends BeanStub<'spannedRowsUpdated'> implement
         this.setCtrlsMap(container, new Map());
     }
 
-    private getCtrlsMap(container: RowPinnedType | 'center'): Map<RowNode, RowCtrl> {
+    private getCtrlsMap(container: RowPinnedType | 'center'): Map<RowNode, SpannedRowCtrl> {
         switch (container) {
             case 'top':
                 return this.topCtrls;
@@ -158,7 +168,7 @@ export class SpannedRowRenderer extends BeanStub<'spannedRowsUpdated'> implement
                 return this.centerCtrls;
         }
     }
-    private setCtrlsMap(container: RowPinnedType | 'center', map: Map<RowNode, RowCtrl>): void {
+    private setCtrlsMap(container: RowPinnedType | 'center', map: Map<RowNode, SpannedRowCtrl>): void {
         switch (container) {
             case 'top':
                 this.topCtrls = map;
@@ -180,7 +190,16 @@ export class SpannedRowRenderer extends BeanStub<'spannedRowsUpdated'> implement
     }
 }
 
-function destroyCtrlsNotIn(ctrls: Map<RowNode, RowCtrl>, kept: Map<RowNode, RowCtrl>): void {
+function resizeSpansOf(ctrls: Map<RowNode, SpannedRowCtrl>, rowsMade: number): void {
+    for (const ctrl of ctrls.values()) {
+        if (ctrl.madeAt > rowsMade) {
+            continue;
+        }
+        ctrl.resizeSpans(false);
+    }
+}
+
+function destroyCtrlsNotIn(ctrls: Map<RowNode, SpannedRowCtrl>, kept: Map<RowNode, SpannedRowCtrl>): void {
     for (const ctrl of ctrls.values()) {
         if (kept.get(ctrl.rowNode) === ctrl) {
             continue;

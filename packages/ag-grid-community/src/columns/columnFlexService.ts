@@ -26,7 +26,6 @@ export class ColumnFlexService extends BeanStub implements NamedBean {
     public refreshFlexedColumns(
         params: {
             resizingCols?: AgColumn[];
-            skipSetLeft?: boolean;
             viewportWidth?: number;
             source?: ColumnEventType;
             fireResizedEvent?: boolean;
@@ -119,9 +118,7 @@ export class ColumnFlexService extends BeanStub implements NamedBean {
             if (i > flexAfterDisplayIndex && flex != null && flex > 0) {
                 continue;
             }
-            const width = col.actualWidth;
-            col.setActualWidth(width, source);
-            unfrozenSpace -= width;
+            unfrozenSpace -= col.actualWidth;
         }
 
         // a. Check for flexible items. If all the flex items on the line are
@@ -204,11 +201,16 @@ export class ColumnFlexService extends BeanStub implements NamedBean {
             }
         }
 
-        const widths = params.skipSetLeft ? undefined : visibleCols.setLeftValues();
         if (params.updateBodyWidths) {
-            visibleCols.updateBodyWidths(source, widths);
+            // a viewport resize: its layout events are one column update, `columnResized` after it
+            const syncSvc = this.beans.syncSvc;
+            syncSvc.beginUpdate();
+            try {
+                visibleCols.updateBodyWidths(source);
+            } finally {
+                syncSvc.endUpdate();
+            }
         }
-
         if (params.fireResizedEvent) {
             const changedColumns: AgColumn[] = [];
             for (let i = 0; i < itemCount; ++i) {
@@ -246,6 +248,7 @@ export class ColumnFlexService extends BeanStub implements NamedBean {
     // change flex when required by the applyColumnState method.
     public setColFlex(column: AgColumn, flex: number | null, source: ColumnEventType) {
         column.flex = flex ?? null;
+        this.beans.syncSvc.changes.columnState = true;
         column.dispatchStateUpdatedEvent('flex', source);
     }
 }

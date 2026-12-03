@@ -3,6 +3,9 @@ import { destroyCompBean, setupCompBean } from '../../components/emptyBean';
 import { BeanStub } from '../../context/beanStub';
 import type { AgColumn, ColumnLane } from '../../entities/agColumn';
 import type { AgColumnGroup } from '../../entities/agColumnGroup';
+import { isColumnGroup } from '../../entities/agColumnGroup';
+import { NO_HEADER_CHANGES } from '../../gridChanges';
+import type { HeaderChanges } from '../../gridChanges';
 import { _isDomLayout } from '../../gridOptionsUtils';
 import type { BrandedType } from '../../interfaces/brandedType';
 import type { HeaderColumnId } from '../../interfaces/iColumn';
@@ -60,6 +63,10 @@ export class HeaderRowCtrl extends BeanStub implements CompBeanOwner {
     private isPrintLayout: boolean;
     private isEnsureDomOrder: boolean;
     private renderedHeaderRowsVersion = -1;
+    /** The column layout this row's cells were created in, so that layout's walk skips them. */
+    private cellsLayoutVersion = -1;
+    private drawnTop = -1;
+    private drawnHeight = -1;
     private retainedFocusedCtrl: HeaderCellCtrl | null = null;
 
     constructor(
@@ -80,7 +87,6 @@ export class HeaderRowCtrl extends BeanStub implements CompBeanOwner {
     public setRowIndex(rowIndex: number): void {
         this.rowIndex = rowIndex;
         this.comp?.setRowIndex(this.getAriaRowIndex());
-        this.onRowHeightChanged();
     }
 
     public postConstruct(): void {
@@ -105,11 +111,17 @@ export class HeaderRowCtrl extends BeanStub implements CompBeanOwner {
      */
     public setComp(comp: IHeaderRowComp, compBean: BeanStub | undefined, initCompState: boolean = true): void {
         this.comp = comp;
+        this.drawnTop = -1;
+        this.drawnHeight = -1;
         compBean = setupCompBean(this, compBean);
 
         if (initCompState) {
-            this.setRowIndex(this.rowIndex);
+            const beans = this.beans;
+            comp.setRowIndex(this.getAriaRowIndex());
             this.onVirtualColumnsChanged();
+            this.cellsLayoutVersion = beans.visibleCols.layoutVersion;
+            // a group row is as tall as its tallest auto-height cell, so it is placed once it holds its cells
+            this.onRowHeightChanged(getGroupRowsHeight(beans), getColumnHeaderRowHeight(beans));
         }
         // width is managed directly regardless of framework and so is not included in initCompState
         // The first row of a grid mounts before any width has been pushed, and still needs its groups sized.
@@ -117,10 +129,19 @@ export class HeaderRowCtrl extends BeanStub implements CompBeanOwner {
         if (rowWidth != null) {
             comp.setWidth(`${rowWidth}px`);
         }
-        this.refreshPinnedCellGroupWidths();
+        comp.refreshPinnedCellGroupWidths();
 
         this.addEventListeners(compBean);
         this.refreshAccessibility();
+    }
+
+    /** Called as the header focus is suppressed or allowed: the row and its cells enter or leave the tab order. */
+    public refreshFocus(): void {
+        this.refreshAccessibility();
+        const allCtrls = this.allCtrls;
+        for (let i = 0, len = allCtrls.length; i < len; ++i) {
+            allCtrls[i].refreshTabIndex();
+        }
     }
 
     /** A row without cells, such as padding above spanning headers, is no row to assistive technology. */
@@ -139,53 +160,38 @@ export class HeaderRowCtrl extends BeanStub implements CompBeanOwner {
     }
 
     private addEventListeners(compBean: BeanStub): void {
-        const onHeightChanged = this.onRowHeightChanged.bind(this);
-        const onDisplayedColumnsChanged = this.onDisplayedColumnsChanged.bind(this);
-        const refreshAccessibility = this.refreshAccessibility.bind(this);
-        const refreshPinnedCellGroupWidths = this.refreshPinnedCellGroupWidths.bind(this);
-        compBean.addManagedEventListeners({
-            displayedColumnsWidthChanged: refreshPinnedCellGroupWidths,
-            leftPinnedWidthChanged: refreshPinnedCellGroupWidths,
-            rightPinnedWidthChanged: refreshPinnedCellGroupWidths,
-            displayedColumnsChanged: onDisplayedColumnsChanged,
-            virtualColumnsChanged: (params) => this.onVirtualColumnsChanged(params.afterScroll),
-            columnGroupHeaderHeightChanged: onHeightChanged,
-            columnHeaderHeightChanged: onHeightChanged,
-            stylesChanged: onHeightChanged,
-            advancedFilterEnabledChanged: onHeightChanged,
-            overlayExclusiveChanged: refreshAccessibility,
-        });
-
-        compBean.addManagedPropertyListeners(['suppressHeaderFocus'], refreshAccessibility);
-
         // when print layout changes, it changes what columns are in what section
-        compBean.addManagedPropertyListener('domLayout', onDisplayedColumnsChanged);
+        compBean.addManagedPropertyListener('domLayout', () => {
+            const beans = this.beans;
+            const groupRowsHeight = getGroupRowsHeight(beans);
+            const headerHeight = getColumnHeaderRowHeight(beans);
+            this.onDisplayedColumnsChanged(
+                this.type === 'column' ? groupRowsHeight : null,
+                headerHeight,
+                NO_HEADER_CHANGES
+            );
+            this.onRowHeightChanged(groupRowsHeight, headerHeight);
+        });
         compBean.addManagedPropertyListener('ensureDomOrder', (e) => {
             this.isEnsureDomOrder = e.currentValue;
             this.onVirtualColumnsChanged(false, true);
         });
-
-        compBean.addManagedPropertyListeners(
-            [
-                'headerHeight',
-                'pivotHeaderHeight',
-                'groupHeaderHeight',
-                'pivotGroupHeaderHeight',
-                'floatingFiltersHeight',
-            ],
-            onHeightChanged
-        );
     }
 
-    private onDisplayedColumnsChanged(): void {
-        const isPrintLayout = _isDomLayout(this.gos, 'print');
-        const layoutChanged = isPrintLayout !== this.isPrintLayout;
-        this.isPrintLayout = isPrintLayout;
-        this.onVirtualColumnsChanged(false, layoutChanged);
-        if (layoutChanged) {
-            this.refreshCellPositions();
+    public getMountedCellCtrl(column: AgColumn): AbstractHeaderCellCtrl | undefined {
+        const ctrl = this.getHeaderCellCtrl(column);
+        return ctrl?.eGui ? ctrl : undefined;
+    }
+
+    /** The spanning cells take their top and height from the heights the container read once for every cell. */
+    public refreshSpanHeaderHeights(groupRowsHeight: number[], headerHeight: number): void {
+        const allCtrls = this.allCtrls;
+        for (let i = 0, len = allCtrls.length; i < len; ++i) {
+            const ctrl = allCtrls[i];
+            if (ctrl instanceof HeaderCellCtrl && ctrl.eGui) {
+                ctrl.refreshSpanHeaderHeight(groupRowsHeight, headerHeight);
+            }
         }
-        this.onRowHeightChanged();
     }
 
     public setFormulaRefsShown(shown: boolean): void {
@@ -198,10 +204,69 @@ export class HeaderRowCtrl extends BeanStub implements CompBeanOwner {
         }
     }
 
-    public refreshCellPositions(): void {
+    /** The cells of the group `groupId` re-apply the header name editor's highlight. */
+    public refreshGroupEditHighlight(groupId: string): void {
+        const allCtrls = this.allCtrls;
+        for (let i = 0, len = allCtrls.length; i < len; ++i) {
+            const ctrl = allCtrls[i];
+            const column = ctrl.column;
+            if (ctrl.eGui && isColumnGroup(column) && column.getProvidedColumnGroup().groupId === groupId) {
+                (ctrl as HeaderGroupCellCtrl).refreshEditHighlight();
+            }
+        }
+    }
+
+    /** Once per column layout and print layout change; a column row's spanning cells take the heights in this walk. */
+    public onDisplayedColumnsChanged(
+        groupRowsHeight: number[] | null,
+        headerHeight: number,
+        changes: HeaderChanges
+    ): void {
+        const isPrintLayout = _isDomLayout(this.gos, 'print');
+        const layoutChanged = isPrintLayout !== this.isPrintLayout;
+        this.isPrintLayout = isPrintLayout;
+        this.onVirtualColumnsChanged(false, layoutChanged);
+        // cells made in this layout were laid out when created
+        const relayout = this.cellsLayoutVersion !== this.beans.visibleCols.layoutVersion;
+        this.walkCells(changes, relayout, groupRowsHeight, headerHeight);
+        if (layoutChanged) {
+            this.refreshCellPositions(true);
+        }
+    }
+
+    /** One walk of the drawn cells: lays them out when `relayout`, and follows `changes`. */
+    public walkCells(
+        changes: HeaderChanges,
+        relayout: boolean,
+        groupRowsHeight: number[] | null,
+        headerHeight: number
+    ): void {
+        // each kind of cell ignores the changes it does not follow
+        const followed = changes._bits !== 0;
+        const spans = relayout && groupRowsHeight !== null;
+        const allCtrls = this.allCtrls;
+        for (let i = 0, len = relayout || followed ? allCtrls.length : 0; i < len; ++i) {
+            const ctrl = allCtrls[i];
+            if (!ctrl.eGui) {
+                continue;
+            }
+            // a cell made in this layout was laid out, its span height too, as it was made
+            if (relayout && ctrl.onDisplayedColumnsChanged() && spans && ctrl instanceof HeaderCellCtrl) {
+                ctrl.refreshSpanHeaderHeight(groupRowsHeight, headerHeight);
+            }
+            if (followed) {
+                ctrl.onGridChanges(changes);
+            }
+        }
+    }
+
+    public refreshCellPositions(sectionWidthsChanged: boolean): void {
         const allCtrls = this.allCtrls;
         for (let i = 0, len = allCtrls.length; i < len; ++i) {
             allCtrls[i].refreshPosition();
+        }
+        if (sectionWidthsChanged) {
+            this.comp?.refreshPinnedCellGroupWidths();
         }
     }
 
@@ -216,51 +281,46 @@ export class HeaderRowCtrl extends BeanStub implements CompBeanOwner {
     /** Pushed by `GridBodyCtrl.updateWidths`, so the row does not derive it from the viewport itself. */
     public setRowWidth(width: number): void {
         this.comp?.setWidth(`${width}px`);
-        this.refreshPinnedCellGroupWidths();
     }
 
-    private refreshPinnedCellGroupWidths(): void {
-        this.comp?.refreshPinnedCellGroupWidths();
-    }
-
-    private onRowHeightChanged(): void {
-        if (!this.comp) {
+    public onRowHeightChanged(groupRowsHeight: number[], headerHeight: number): void {
+        const comp = this.comp;
+        if (!comp) {
             return;
         }
-        const { topOffset, rowHeight } = this.getTopAndHeight();
+        const groupRows = groupRowsHeight.length;
+        const end = this.type === 'group' && this.rowIndex < groupRows ? this.rowIndex : groupRows;
+        let topOffset = 0;
+        for (let i = 0; i < end; ++i) {
+            topOffset += groupRowsHeight[i];
+        }
+        let rowHeight: number;
+        if (end < groupRows) {
+            rowHeight = groupRowsHeight[end];
+        } else if (this.type === 'column') {
+            rowHeight = headerHeight;
+        } else {
+            topOffset += headerHeight;
+            rowHeight = getFloatingFiltersHeight(this.beans);
+        }
 
         // header rows must be positioned with `top`: using transforms creates a stacking context per row,
         // which breaks spanHeaderHeight clipping when header and pinned lanes share the pinned-top host.
-        this.comp.setTop(`${topOffset}px`);
-        this.comp.setHeight(rowHeight + 'px');
+        if (topOffset !== this.drawnTop) {
+            this.drawnTop = topOffset;
+            comp.setTop(`${topOffset}px`);
+        }
+        if (rowHeight !== this.drawnHeight) {
+            this.drawnHeight = rowHeight;
+            comp.setHeight(rowHeight + 'px');
+        }
     }
 
-    public getTopAndHeight() {
-        let topOffset = 0;
-
-        const groupHeadersHeight = getGroupRowsHeight(this.beans);
-        for (let i = 0; i < groupHeadersHeight.length; i++) {
-            if (i === this.rowIndex && this.type === 'group') {
-                return { topOffset, rowHeight: groupHeadersHeight[i] };
-            }
-            topOffset += groupHeadersHeight[i];
-        }
-
-        const headerHeight = getColumnHeaderRowHeight(this.beans);
-        if (this.type === 'column') {
-            return { topOffset, rowHeight: headerHeight };
-        }
-        topOffset += headerHeight;
-
-        const filterHeight = getFloatingFiltersHeight(this.beans);
-        return { topOffset, rowHeight: filterHeight };
-    }
-
-    private onVirtualColumnsChanged(afterScroll: boolean = false, force: boolean = false): void {
+    public onVirtualColumnsChanged(afterScroll: boolean = false, force: boolean = false): void {
         if (!this.comp) {
             return;
         }
-        // Both `virtualColumnsChanged` and `displayedColumnsChanged` land here for one column change, and
+        // A rendered-columns layout and the displayed one can both land here for one column change, and
         // the version covers only the rendered sections, not a ctrl kept alive for focus outside them.
         const headerRowsVersion = this.beans.colViewport.headerRowsVersion;
         if (
@@ -416,7 +476,7 @@ export class HeaderRowCtrl extends BeanStub implements CompBeanOwner {
     }
 
     public focusHeader(column: AgColumn | AgColumnGroup, event?: KeyboardEvent): boolean {
-        const ctrl = this.allCtrls.find((ctrl) => ctrl.column == column);
+        const ctrl = this.getHeaderCellCtrl(column);
 
         if (!ctrl) {
             return false;

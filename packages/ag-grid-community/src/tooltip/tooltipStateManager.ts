@@ -230,11 +230,8 @@ function clipToGridViewport(
         if (column && !column.pinned) {
             const scale = viewport.offsetWidth ? bounds.width / viewport.offsetWidth : 1;
             const left = bounds.left + viewport.clientLeft * scale;
-            rect.left = Math.max(rect.left, left + beans.visibleCols.getLeftStickyColumnContainerWidth() * scale);
-            rect.right = Math.min(
-                rect.right,
-                left + (viewport.clientWidth - beans.visibleCols.getRightStickyColumnContainerWidth()) * scale
-            );
+            rect.left = Math.max(rect.left, left + beans.visibleCols.leftWidth * scale);
+            rect.right = Math.min(rect.right, left + (viewport.clientWidth - beans.visibleCols.rightWidth) * scale);
         }
         if (scrollingRow) {
             const scale = viewport.offsetHeight ? bounds.height / viewport.offsetHeight : 1;

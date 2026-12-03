@@ -2,6 +2,7 @@ import type { ChangedRowNodes } from '../clientSideRowModel/changedRowNodes';
 import type { Bean } from '../context/bean';
 import type { AgColumn } from '../entities/agColumn';
 import type { RowNode } from '../entities/rowNode';
+import type { ReactionSlot } from '../reactions';
 import type { AgGridCommon } from './iCommon';
 import type { IRowNode } from './iRowNode';
 
@@ -72,12 +73,16 @@ export interface IFormulaDataService extends Bean {
 }
 
 export interface IFormulaService extends Bean {
+    readonly optionReactions: ReactionSlot;
     active: boolean;
     hasCachedRows(): boolean;
     isEvaluationActive(): boolean;
     isFormula(value: unknown): value is `=${string}`;
     setFormulasActive(columns: AgColumn[]): void;
-    onColsRefreshed(): void;
+    /** Whether formula columns are present, so an options change switching formula support refreshes the columns. */
+    hasFormulaColumns(): boolean;
+    /** Called at each pass of a column update, before the rows refresh. */
+    refreshForColChanges(): void;
     resolveValue(col: AgColumn, row: RowNode): unknown;
     getDataSourceFormula(row: RowNode, col: AgColumn): string | undefined;
     getFormulaError(col: AgColumn, row: RowNode): Error | null;
@@ -105,6 +110,12 @@ export interface IFormulaService extends Bean {
      * rows and, if the row order or set changed, drop stale computed values while keeping parsed ASTs.
      */
     onRowsChanged(changedRowNodes: ChangedRowNodes | undefined, newData: boolean | undefined): void;
+    /** Drops `node`'s values now its data changed; `refresh` false leaves the repaint to {@link onRowsDataChanged}. */
+    onRowDataChanged(node: RowNode, refresh: boolean): void;
+    /** Called once a client-side row model update changed rows' data, to repaint the cells once. */
+    onRowsDataChanged(): void;
+    /** Called as any row model's rows refresh, before `modelUpdated`. */
+    onRowsRefreshed(): void;
     getFunction(name: string): ((params: FormulaFunctionParams) => unknown) | undefined;
     getFunctionNames(): string[];
 }

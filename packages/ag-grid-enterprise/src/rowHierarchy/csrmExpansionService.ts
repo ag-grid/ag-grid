@@ -21,24 +21,44 @@ export class CsrmExpansionService
 
     private events: RowGroupOpenedEvent[] | null = null;
     private dispatchExpandedDebounced: (() => void) | null = null;
+    /** The expanded ids a state set while a column change awaits its rows refresh gave, for that refresh. */
+    private deferredExpandedIds: Set<string> | null = null;
 
     public override destroy(): void {
         super.destroy();
         this.events = null;
         this.dispatchExpandedDebounced = null;
+        this.deferredExpandedIds = null;
     }
 
     public setExpansionState(state: RowGroupExpansionState): void {
-        const rowIdsToExpandSet = new Set(state.expandedRowGroupIds);
+        const expandedIds = new Set(state.expandedRowGroupIds);
+        if (this.beans.syncSvc.changes.rowChanges.isColumnsChange()) {
+            // the rows refresh this staged column change owes applies them to the groups it builds
+            this.deferredExpandedIds = expandedIds;
+        } else {
+            this.setExpandedIds(expandedIds);
+        }
+        this.onGroupExpandedOrCollapsed();
+    }
+
+    public applyDeferredState(): void {
+        const expandedIds = this.deferredExpandedIds;
+        if (expandedIds) {
+            this.deferredExpandedIds = null;
+            this.setExpandedIds(expandedIds);
+        }
+    }
+
+    private setExpandedIds(expandedIds: Set<string>): void {
         this.beans.rowModel.forEachNode((node) => {
             const id = node.id;
             if (!id) {
                 return;
             }
 
-            node._expanded = rowIdsToExpandSet.has(id);
+            node._expanded = expandedIds.has(id);
         });
-        this.onGroupExpandedOrCollapsed();
     }
 
     private getInternalExpansionState(allowCollapsed = false) {
@@ -205,6 +225,10 @@ export class CsrmExpansionService
             this.dispatchExpandedDebounced = dispatch;
         }
         dispatch();
+    }
+
+    public isExpandedEventQueued(): boolean {
+        return this.events !== null;
     }
 
     public dispatchExpandedEvents(): void {

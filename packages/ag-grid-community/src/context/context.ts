@@ -3,6 +3,7 @@ import type { AgBeanCollection, AgSingletonBeanClass, ClassImp, IAriaAnnouncemen
 import type { AlignedGridsService } from '../alignedGrids/alignedGridsService';
 import type { ApiFunctionService } from '../api/apiFunctionService';
 import type { GridApi } from '../api/gridApi';
+import type { AutoGenerateColumnsService } from '../autoGenerateColumns/autoGenerateColumnsService';
 import type { FilterStage } from '../clientSideRowModel/filterStage';
 import type { SortStage } from '../clientSideRowModel/sortStage';
 import type { ColumnAutosizeService } from '../columnAutosize/columnAutosizeService';
@@ -81,7 +82,6 @@ import type { IMenuFactory } from '../interfaces/iMenuFactory';
 import type { IMultiFilterService } from '../interfaces/iMultiFilterService';
 import type { IFilterPanelService, ISelectableFilterService } from '../interfaces/iNewFiltersToolPanel';
 import type { IPdfCreator } from '../interfaces/iPdfCreator';
-import type { IPinnedRowModel } from '../interfaces/iPinnedRowModel';
 import type { IPivotColDefService } from '../interfaces/iPivotColDefService';
 import type { IPivotResultColsService } from '../interfaces/iPivotResultColsService';
 import type { IRowChildrenService } from '../interfaces/iRowChildrenService';
@@ -122,11 +122,11 @@ import type { TouchService } from '../misc/touchService';
 import type { CellNavigationService } from '../navigation/cellNavigationService';
 import type { HeaderNavigationService } from '../navigation/headerNavigationService';
 import type { NavigationService } from '../navigation/navigationService';
-import type { PageBoundsListener } from '../pagination/pageBoundsListener';
 import type { PageBoundsService } from '../pagination/pageBoundsService';
 import type { PaginationAutoPageSizeService } from '../pagination/paginationAutoPageSizeService';
 import type { PaginationService } from '../pagination/paginationService';
 import type { PinnedColumnService } from '../pinnedColumns/pinnedColumnService';
+import type { PinnedRowModel } from '../pinnedRowModel/pinnedRowModel';
 import type { AutoWidthCalculator } from '../rendering/autoWidthCalculator';
 import type { CellFlashService } from '../rendering/cell/cellFlashService';
 import type { ColumnDelayRenderService } from '../rendering/columnDelayRenderService';
@@ -282,7 +282,6 @@ interface CoreBeanCollection extends AgBeanCollection<
     AgGridCommon<any, any>,
     GridOptionsService
 > {
-    pageBoundsListener: PageBoundsListener;
     environment: Environment;
     rowRenderer: RowRenderer;
     valueSvc: ValueService;
@@ -327,6 +326,7 @@ interface CoreBeanCollection extends AgBeanCollection<
     agVersionsText: string;
     pivotResultCols?: IPivotResultColsService;
     autoColSvc?: IAutoColService;
+    autoGenColsSvc?: AutoGenerateColumnsService;
     selectionColSvc?: SelectionColService;
     rowNumbersSvc?: IRowNumbersService;
     colDefFactory?: ColumnDefFactory;
@@ -345,7 +345,7 @@ interface CoreBeanCollection extends AgBeanCollection<
     overlays?: OverlayService;
     errorOverlay?: ErrorOverlayService;
     issueEvents?: IssueEventService;
-    pinnedRowModel?: IPinnedRowModel;
+    pinnedRowModel?: PinnedRowModel;
     menuSvc?: MenuService;
     apiEventSvc?: ApiEventService;
     undoRedo?: UndoRedoService;
@@ -457,7 +457,6 @@ type UntypedBeanNames =
     | 'advFilterExpSvc'
     | 'advFilterSetSvc'
     | 'advSettingsMenuFactory'
-    | 'autoGenColsSvc'
     | 'agChartsExports'
     | 'chartCrossFilterSvc'
     | 'chartMenuItemMapper'
@@ -472,11 +471,7 @@ type UntypedBeanNames =
     | 'menuItemMapper'
     | 'menuUtils'
     | 'ssrmBlockUtils'
-    | 'ssrmExpandListener'
-    | 'ssrmFilterListener'
-    | 'ssrmListenerUtils'
     | 'ssrmNodeManager'
-    | 'ssrmSortSvc'
     | 'ssrmStoreFactory'
     | 'ssrmStoreUtils'
     | 'statusBarSvc'

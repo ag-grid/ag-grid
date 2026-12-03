@@ -32,17 +32,16 @@ export class GridHeaderCtrl extends BeanStub {
         // for setting ag-pivot-on / ag-pivot-off CSS classes
         this.addManagedEventListeners({
             columnPivotModeChanged: this.onPivotModeChanged.bind(this, beans),
-            displayedColumnsChanged: this.onDisplayedColumnsChanged.bind(this, beans),
         });
 
         this.onPivotModeChanged(beans);
+        // registered first: the body reads the height the header announces from this control
+        ctrlsSvc.register('gridHeaderCtrl', this);
         this.setupHeaderHeight();
 
         const listener = this.onHeaderContextMenu.bind(this);
         _addManagedElementListeners(this, this.eGui, { contextmenu: listener });
         touchSvc?.mockHeaderContextMenu(this, listener);
-
-        ctrlsSvc.register('gridHeaderCtrl', this);
     }
 
     public setHeaderRowFocusableElements(eFocusableElements: HTMLElement[]): void {
@@ -66,9 +65,9 @@ export class GridHeaderCtrl extends BeanStub {
     }
 
     private setupHeaderHeight(): void {
-        const listener = this.setHeaderHeight.bind(this);
-        listener();
+        this.setHeaderHeight();
 
+        const listener = this.onColumnHeaderHeightChanged.bind(this);
         this.addManagedPropertyListeners(
             [
                 'headerHeight',
@@ -80,24 +79,43 @@ export class GridHeaderCtrl extends BeanStub {
             listener
         );
 
-        this.addManagedEventListeners({
-            headerRowsChanged: listener,
-            displayedColumnsChanged: listener,
-            columnHeaderHeightChanged: listener,
-            // Deferred to a frame to avoid a feedback loop.
-            columnGroupHeaderHeightChanged: _throttleToFrame(this, () => this.beans, listener),
-            stylesChanged: listener,
-            advancedFilterEnabledChanged: listener,
-        });
+        this.addManagedEventListeners({ stylesChanged: listener });
     }
 
-    private setHeaderHeight(): void {
-        const { beans } = this;
+    /** A column's auto header height, a header height option or the styles changed. */
+    public onColumnHeaderHeightChanged(): void {
+        const beans = this.beans;
+        const groupRowsHeight = getGroupRowsHeight(beans);
+        const headerHeight = getColumnHeaderRowHeight(beans);
+        this.setHeaderHeight(groupRowsHeight, headerHeight);
+        beans.ctrlsSvc.getHeaderRowContainerCtrl()?.placeRows(groupRowsHeight, headerHeight);
+    }
+
+    /** A group's auto header height changed: the rows move at once, the header a frame later (no feedback loop). */
+    public onColumnGroupHeaderHeightChanged(): void {
+        this.setHeaderHeightNextFrame();
+        this.beans.ctrlsSvc.getHeaderRowContainerCtrl()?.placeRows();
+    }
+
+    private readonly setHeaderHeightNextFrame = _throttleToFrame(
+        this,
+        () => this.beans,
+        () => this.setHeaderHeight()
+    );
+
+    /** The header's height from its rows and options; the rows' owner calls it when their count changes. */
+    public setHeaderHeight(
+        groupRowsHeight: number[] = getGroupRowsHeight(this.beans),
+        headerHeight: number = getColumnHeaderRowHeight(this.beans)
+    ): void {
+        const beans = this.beans;
 
         let totalHeaderHeight: number = 0;
 
-        const groupHeight = getGroupRowsHeight(beans).reduce((prev, curr) => prev + curr, 0);
-        const headerHeight = getColumnHeaderRowHeight(beans);
+        let groupHeight = 0;
+        for (let i = 0, len = groupRowsHeight.length; i < len; ++i) {
+            groupHeight += groupRowsHeight[i];
+        }
 
         if (beans.filterManager?.hasFloatingFilters()) {
             totalHeaderHeight += getFloatingFiltersHeight(beans);
@@ -114,10 +132,18 @@ export class GridHeaderCtrl extends BeanStub {
 
         if (this.headerHeight !== totalHeaderHeight) {
             this.headerHeight = totalHeaderHeight;
-            this.eventSvc.dispatchEvent({
-                type: 'headerHeightChanged',
-            });
+            beans.visibleCols.invalidateScrollCheck(); // the body's share of the viewport moved
+            beans.ctrlsSvc.getHeaderRowContainerCtrl()?.onHeaderHeightChanged(groupRowsHeight, headerHeight);
+            this.onHeightChanged();
         }
+    }
+
+    /** The viewport, the vertical scrollbar and the body's pinned sections follow the header's height or content. */
+    public onHeightChanged(): void {
+        const ctrlsSvc = this.beans.ctrlsSvc;
+        ctrlsSvc.get('scrolling')?.viewportSizeFeature?.onSectionHeightsChanged();
+        ctrlsSvc.get('fakeVScrollComp')?.onScrollVisibilityChanged();
+        ctrlsSvc.getGridBodyCtrl()?.setPinnedRowsHeights();
     }
 
     private onPivotModeChanged(beans: BeanCollection): void {
@@ -127,11 +153,17 @@ export class GridHeaderCtrl extends BeanStub {
         this.comp.toggleCss('ag-pivot-off', !pivotMode);
     }
 
-    private onDisplayedColumnsChanged(beans: BeanCollection): void {
-        const columns = beans.visibleCols.allCols;
+    /** Follows the displayed columns, as their owner raises `displayedColumnsChanged`. */
+    public onDisplayedColumnsChanged(): void {
+        const columns = this.beans.visibleCols.allCols;
         const shouldAllowOverflow = columns.some((col) => col.isSpanHeaderHeight());
 
         this.comp.toggleCss('ag-header-allow-overflow', shouldAllowOverflow);
+        const rowContainer = this.beans.ctrlsSvc.getHeaderRowContainerCtrl();
+        // the header rows' layout of the same change measured them; a container mounting later sizes the header itself
+        if (rowContainer) {
+            this.setHeaderHeight(rowContainer.laidOutGroupRowsHeight, rowContainer.laidOutHeaderHeight);
+        }
     }
 
     protected onTabKeyDown(e: KeyboardEvent): void {

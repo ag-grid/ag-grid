@@ -50,7 +50,7 @@ import type { RefreshRowsParams } from '../../interfaces/iCellsParams';
 import type { ColumnPinnedType } from '../../interfaces/iColumn';
 import type { WithoutGridCommon } from '../../interfaces/iCommon';
 import type { HorizontalSection, HorizontalSectionMap } from '../../interfaces/iGridSection';
-import type { DataChangedEvent, IRowNode } from '../../interfaces/iRowNode';
+import type { CellChangedEvent, DataChangedEvent, IRowNode } from '../../interfaces/iRowNode';
 import type { RowPosition } from '../../interfaces/iRowPosition';
 import type { UserCompDetails } from '../../interfaces/iUserCompDetails';
 import type { GetNoteParams } from '../../interfaces/notes';
@@ -71,6 +71,21 @@ type RowType = 'Normal' | 'FullWidth' | 'FullWidthLoading' | 'FullWidthGroup' | 
 let instanceIdSequence = 0;
 /** Never mutated, so every row with no style shares it, and React sees the same reference. */
 const NO_ROW_STYLE: RowStyle = {};
+
+// What a held draw owes a row: a data set outranks an update, redrawing without a flash; one pass applies all.
+const OWED_DATA_UPDATE = 1;
+const OWED_DATA_SET = 2;
+const OWED_INDEX = 4;
+const OWED_CELLS = 8;
+const OWED_CELLS_FLASH = 16;
+const OWED_CELLS_RERENDER = 32;
+/** The owed cells' refresh params, indexed by its flash and rerender flags. */
+const OWED_CELLS_PARAMS = [
+    { suppressFlash: true },
+    { suppressFlash: false },
+    { suppressFlash: true, rerender: true },
+    { suppressFlash: false, rerender: true },
+] as const;
 export type RowCtrlInstanceId = BrandedType<string, 'RowCtrlInstanceId'>;
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
@@ -125,6 +140,8 @@ export interface RowGui {
     element: HTMLElement;
     /** React's bean for the mounted comp, else the row ctrl itself. */
     compBean: BeanStub<any>;
+    /** The bits of the edit classes this comp shows, kept by `_applyRowEditStyles`. */
+    editStyles: number;
 }
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
@@ -149,7 +166,7 @@ export class RowCtrl extends BeanStub<RowCtrlEvent> implements CompBeanOwner {
 
     private rowGui: RowGui | undefined;
     public compBean: BeanStub<any> | undefined = undefined;
-    private readonly rowModeFeature: IRowModeFeature;
+    public readonly rowModeFeature: IRowModeFeature;
     private mappedPinnedWidths: MappedPinnedCellGroupWidths | undefined = undefined;
 
     /** A spanned row's cell height belongs to the rows it covers, so auto height reaches it via the span. */
@@ -167,8 +184,8 @@ export class RowCtrl extends BeanStub<RowCtrlEvent> implements CompBeanOwner {
 
     /** Bound to the element of the comp it was made for, so it goes with that comp. */
     private rowDragComp: Component | undefined = undefined;
-
-    private paginationPage: number;
+    /** Whether this row is the source of a manually pinned row, as its `ag-row-pinned-source` class shows. */
+    private pinnedSource: boolean;
 
     private lastMouseDownOnDragger = false;
 
@@ -182,6 +199,12 @@ export class RowCtrl extends BeanStub<RowCtrlEvent> implements CompBeanOwner {
     public businessKey: string | null = null;
     private businessKeyForNodeFunc: ((node: IRowNode<any>) => string) | undefined;
 
+    /** The row renderer's `rowCtrlsMade` once this row was made: a refresh asked before it skips it. */
+    public readonly madeAt: number;
+    /** The values the row showed in spans since split, by column: a cell it makes for one flashes if it differs. */
+    public splitValues: Map<AgColumn, any> | null = null;
+    /** The `OWED_*` flags of what the held rows' draw owes it, flushed by {@link refreshOwed}; 0 when none. */
+    private owed = 0;
     /** Kept so that a comp attached later draws them too. */
     private overlays: RowOverlays = null;
 
@@ -202,12 +225,10 @@ export class RowCtrl extends BeanStub<RowCtrlEvent> implements CompBeanOwner {
         super();
         this.beans = beans;
         this.gos = beans.gos;
-        this.paginationPage = beans.pagination?.getCurrentPage() ?? 0;
-        // Transformed rows create stacking contexts which prevent spanned centre cells,
-        // regular pinned cells, and spanned pinned cells from being layered independently.
-        // Top positioning keeps those sections in the same stacking context, allowing
-        // pinned sections to remain synchronised by native CSS sticky positioning.
-        this.useTopPositioning = !!(this.gos.get('suppressRowTransform') || this.gos.get('enableCellSpan'));
+        this.pinnedSource = isPinnedSource(rowNode);
+        const rowRenderer = beans.rowRenderer;
+        this.madeAt = ++rowRenderer.rowCtrlsMade;
+        this.useTopPositioning = rowRenderer.useTopPositioning;
 
         this.instanceId = (rowNode.id + '-' + instanceIdSequence++) as RowCtrlInstanceId;
         this.rowId = _escapeString(rowNode.id);
@@ -260,7 +281,7 @@ export class RowCtrl extends BeanStub<RowCtrlEvent> implements CompBeanOwner {
 
     public setComp(rowComp: IRowComp, element: HTMLElement, compBean: BeanStub<any> | undefined): void {
         const rowRenderer = this.beans.rowRenderer;
-        const rowGui: RowGui = { rowComp, element, compBean: setupCompBean(this, compBean) };
+        const rowGui: RowGui = { rowComp, element, compBean: setupCompBean(this, compBean), editStyles: 0 };
         this.rowGui = rowGui;
 
         this.initialiseRowComp();
@@ -281,7 +302,16 @@ export class RowCtrl extends BeanStub<RowCtrlEvent> implements CompBeanOwner {
 
     public unsetComp(): void {
         this.destroyRowDragComp();
+        this.releaseDomData();
         this.rowGui = undefined;
+    }
+
+    /** Clears the row element's link to this ctrl, read by events on it. */
+    private releaseDomData(): void {
+        const rowGui = this.rowGui;
+        if (rowGui !== undefined) {
+            _setDomData(this.gos, rowGui.element, DOM_DATA_KEY_ROW_CTRL, null);
+        }
     }
 
     public isCacheable(): boolean {
@@ -315,7 +345,7 @@ export class RowCtrl extends BeanStub<RowCtrlEvent> implements CompBeanOwner {
 
         this.rowModeFeature.initialiseComp();
 
-        const { rowComp, element, compBean } = rowGui;
+        const { rowComp, element } = rowGui;
 
         const initialRowClasses = this.getInitialRowClasses();
         for (const name of initialRowClasses) {
@@ -342,7 +372,6 @@ export class RowCtrl extends BeanStub<RowCtrlEvent> implements CompBeanOwner {
 
         // DOM DATA
         _setDomData(gos, element, DOM_DATA_KEY_ROW_CTRL, this);
-        compBean.addDestroyFunc(() => _setDomData(gos, element, DOM_DATA_KEY_ROW_CTRL, null));
 
         // adding hover functionality adds listener to this row, so we
         // do it lazily in an animation frame
@@ -470,11 +499,20 @@ export class RowCtrl extends BeanStub<RowCtrlEvent> implements CompBeanOwner {
      * Overridden by SpannedRowCtrl
      */
     public getNewCellCtrl(col: AgColumn): CellCtrl | undefined {
-        const isCellSpan = this.beans.rowSpanSvc?.isCellSpanning(col, this.rowNode);
-        if (isCellSpan) {
+        const { beans, rowNode } = this;
+        const rowSpanSvc = beans.rowSpanSvc;
+        if (rowSpanSvc?.isCellSpanning(col, rowNode)) {
             return undefined;
         }
-        return new CellCtrl(col, this.rowNode, this.beans, this, null);
+        const cellCtrl = new CellCtrl(col, rowNode, beans, this, null);
+        const splitValues = this.splitValues;
+        if (splitValues?.has(col)) {
+            const shown = splitValues.get(col);
+            const equals = col.colDef.equals;
+            const value = cellCtrl.value;
+            cellCtrl.flashWhenDrawn = equals ? !equals(shown, value) : shown !== value;
+        }
+        return cellCtrl;
     }
 
     /**
@@ -631,7 +669,7 @@ export class RowCtrl extends BeanStub<RowCtrlEvent> implements CompBeanOwner {
 
     private addListeners(): void {
         const { beans, gos, rowNode } = this;
-        const { expansionSvc, eventSvc, rowSpanSvc } = beans;
+        const { expansionSvc, eventSvc } = beans;
 
         this.addManagedListeners(this.rowNode, {
             heightChanged: () => this.onRowHeightChanged(),
@@ -648,55 +686,23 @@ export class RowCtrl extends BeanStub<RowCtrlEvent> implements CompBeanOwner {
 
         this.addManagedListeners(rowNode, {
             dataChanged: this.onRowNodeDataChanged.bind(this),
-            cellChanged: this.postProcessCss.bind(this),
+            cellChanged: this.onCellChanged.bind(this),
             rowHighlightChanged: this.onRowNodeHighlightChanged.bind(this),
             draggingChanged: this.postProcessRowDragging.bind(this),
             uiLevelChanged: this.onUiLevelChanged.bind(this),
-            rowPinned: this.onRowPinned.bind(this),
         });
 
         // a cell kept for its edit can go once the edit ends or its pending value is reverted
         const releaseAfterEdit = () => this.rowModeFeature.releaseKeptCells?.(true);
         this.addManagedListeners(eventSvc, {
-            paginationPixelOffsetChanged: this.onPaginationPixelOffsetChanged.bind(this),
             heightScaleChanged: this.onTopChanged.bind(this),
-            headerHeightChanged: this.onTopChanged.bind(this),
-            headerRowsChanged: this.updateRowIndexes.bind(this),
-            advancedFilterEnabledChanged: this.updateRowIndexes.bind(this),
-            // Manual row pinning (`isRowPinned`) can change pinned row counts without changing a body row's rowIndex.
-            // Recompute aria row index whenever pinned rows change so absolute row order stays correct.
-            pinnedRowsChanged: this.onPinnedRowsChanged.bind(this),
-            pinnedRowDataChanged: this.onPinnedRowsChanged.bind(this),
             stickyBottomOffsetChanged: this.onStickyBottomOffsetChanged.bind(this),
-            displayedColumnsChanged: this.onDisplayedColumnsChanged.bind(this),
-            displayedColumnsWidthChanged: this.refreshPinnedCellGroupWidths.bind(this),
-            leftPinnedWidthChanged: this.refreshPinnedCellGroupWidths.bind(this),
-            rightPinnedWidthChanged: this.refreshPinnedCellGroupWidths.bind(this),
-            virtualColumnsChanged: this.onVirtualColumnsChanged.bind(this),
             cellFocused: this.onCellFocusChanged.bind(this),
             cellFocusCleared: this.onCellFocusChanged.bind(this),
             cellEditingStopped: releaseAfterEdit,
             batchEditingStopped: releaseAfterEdit,
             cellEditValuesChanged: releaseAfterEdit,
-            paginationChanged: this.onPaginationChanged.bind(this),
-            modelUpdated: () => {
-                this.refreshAriaLevel();
-                // Pinned bottom rows depend on displayed row count for absolute aria row index.
-                if (this.rowNode.rowPinned === 'bottom') {
-                    this.updateRowIndexes();
-                }
-                this.refreshFirstAndLastRowStyles();
-            },
         });
-
-        if (rowSpanSvc?.active) {
-            // when spans change, need to verify that cells are correctly skipped/rendered
-            this.addManagedListeners(rowSpanSvc, {
-                spannedCellsUpdated: ({ pinned }) => {
-                    this.rowModeFeature.onSpannedCellsUpdated(pinned);
-                },
-            });
-        }
 
         this.addManagedPropertyListeners(
             ['rowStyle', 'getRowStyle', 'rowClass', 'getRowClass', 'rowClassRules'],
@@ -713,26 +719,74 @@ export class RowCtrl extends BeanStub<RowCtrlEvent> implements CompBeanOwner {
         });
     }
 
-    /** Should only ever be triggered on source rows (i.e. not on pinned siblings) */
-    private onRowPinned(): void {
-        this.rowGui?.rowComp.toggleCss('ag-row-pinned-source', !!this.rowNode.pinnedSibling);
-    }
-
     private onRowNodeDataChanged(event: DataChangedEvent): void {
-        this.refreshRow({
-            suppressFlash: !event.update,
-            newData: !event.update,
-        });
+        const newData = !event.update;
+        const syncSvc = this.beans.syncSvc;
+        // a held draw may drop the row: it is refreshed once the draw kept it, or left it animating out
+        if (this.owed !== 0 || syncSvc.drawHolds !== 0) {
+            this.owe(newData ? OWED_DATA_SET : OWED_DATA_UPDATE);
+        } else {
+            this.refreshRow({ suppressFlash: newData, newData });
+        }
     }
 
-    public refreshRow(params?: RefreshRowsParams & { newData?: boolean }): void {
-        // a row whose type changed is drawn anew, as each type renders differently
-        if (getRowTypeForNode(this.beans, this.rowNode) !== this.rowType) {
-            this.beans.rowRenderer.redrawRow(this.rowNode);
+    /** Owes `flags` to the held rows' draw, which refreshes the row with them. */
+    private owe(flags: number): void {
+        const owed = this.owed;
+        if (owed === 0) {
+            this.beans.rowRenderer.oweRowRefresh(this);
+        }
+        this.owed = owed | flags;
+    }
+
+    /** Called by the row renderer while the draws are held: each cell refreshes once, as the row's refresh. */
+    public oweCellsRefresh(flash: boolean, rerender: boolean): void {
+        this.owe(OWED_CELLS | (flash ? OWED_CELLS_FLASH : 0) | (rerender ? OWED_CELLS_RERENDER : 0));
+    }
+
+    /** Applies the owed index, data and cells to a row still alive: once the held draw ran, or as it animates out. */
+    public refreshOwed(): void {
+        const owed = this.owed;
+        this.owed = 0;
+        // a row animating out is called whether or not it owes anything
+        if (owed === 0 || !this.isAlive()) {
             return;
         }
+        const indexChanged = (owed & OWED_INDEX) !== 0;
+        const rerender = (owed & OWED_CELLS_RERENDER) !== 0;
+        if ((owed & (OWED_DATA_UPDATE | OWED_DATA_SET)) !== 0) {
+            // one pass: the row and each cell take the index, then each cell its data
+            const newData = (owed & OWED_DATA_SET) !== 0;
+            this.refreshRow({ suppressFlash: newData, newData, rerender }, indexChanged);
+            return;
+        }
+        if (indexChanged) {
+            this.applyRowIndex();
+        }
+        if ((owed & OWED_CELLS) !== 0) {
+            const params = OWED_CELLS_PARAMS[(owed & (OWED_CELLS_FLASH | OWED_CELLS_RERENDER)) >> 4];
+            const cellCtrls = this.getAllCellCtrls();
+            for (let i = 0, len = cellCtrls.length; i < len; ++i) {
+                cellCtrls[i].refreshOrDestroyCell(params);
+            }
+        }
+    }
 
-        this.rowModeFeature.refreshRow(params ?? {});
+    public refreshRow(
+        params?: RefreshRowsParams & { newData?: boolean; rerender?: boolean },
+        indexChanged = false
+    ): void {
+        const { beans, rowNode } = this;
+        // a row whose type changed is drawn anew, as each type renders differently
+        if (getRowTypeForNode(beans, rowNode) !== this.rowType) {
+            beans.rowRenderer.redrawRow(rowNode);
+            return;
+        }
+        if (indexChanged && rowNode.rowIndex != null) {
+            this.updateRowFocused();
+            this.updateRowIndexes();
+        }
+        this.rowModeFeature.refreshRow(params ?? {}, indexChanged);
     }
 
     public refreshSpans(): void {
@@ -743,6 +797,12 @@ export class RowCtrl extends BeanStub<RowCtrlEvent> implements CompBeanOwner {
      *  absent while no column spans or for a row drawing no cells. */
     public getColSpans(): number[] | undefined {
         return this.rowModeFeature.getColSpans?.();
+    }
+
+    private onCellChanged(event: CellChangedEvent): void {
+        // Cell ctrls outlive their comps: React mounts a row a task later, and a change in between must reach them.
+        this.rowModeFeature.onCellChanged?.(event);
+        this.postProcessCss();
     }
 
     private postProcessCss(): void {
@@ -787,14 +847,6 @@ export class RowCtrl extends BeanStub<RowCtrlEvent> implements CompBeanOwner {
         const { rowNode, rowGui } = this;
         const dragging = rowNode.dragging;
         rowGui?.rowComp.toggleCss('ag-row-dragging', dragging);
-    }
-
-    private onDisplayedColumnsChanged(): void {
-        this.rowModeFeature.onDisplayedColumnsChanged();
-    }
-
-    private onVirtualColumnsChanged(): void {
-        this.rowModeFeature.onVirtualColumnsChanged();
     }
 
     public getRowPosition(): RowPosition {
@@ -1089,7 +1141,7 @@ export class RowCtrl extends BeanStub<RowCtrlEvent> implements CompBeanOwner {
         }
 
         // Only the source of the pinned row gets this class
-        if (!rowNode.isRowPinned() && rowNode.pinnedSibling) {
+        if (isPinnedSource(rowNode)) {
             classes.push('ag-row-pinned-source');
         }
 
@@ -1135,11 +1187,15 @@ export class RowCtrl extends BeanStub<RowCtrlEvent> implements CompBeanOwner {
             classes.push('ag-row-top-positioned');
         }
 
-        if (this.isFirstRowOnPage()) {
+        // recorded as drawn, so the next refresh toggles only a change
+        const firstRowOnPage = this.isFirstRowOnPage();
+        const lastRowOnPage = this.isLastRowOnPage();
+        this.firstRowOnPage = firstRowOnPage;
+        this.lastRowOnPage = lastRowOnPage;
+        if (firstRowOnPage) {
             classes.push('ag-row-first');
         }
-
-        if (this.isLastRowOnPage()) {
+        if (lastRowOnPage) {
             classes.push('ag-row-last');
         }
 
@@ -1329,6 +1385,7 @@ export class RowCtrl extends BeanStub<RowCtrlEvent> implements CompBeanOwner {
         this.dispatchLocalEvent(event);
         this.beans.eventSvc.dispatchEvent(event);
         this.destroyRowDragComp();
+        this.releaseDomData();
         destroyCompBean(this);
         this.rowModeFeature.destroy();
         super.destroy();
@@ -1360,20 +1417,27 @@ export class RowCtrl extends BeanStub<RowCtrlEvent> implements CompBeanOwner {
         }
     }
 
-    private onPinnedRowsChanged(): void {
-        this.updateRowIndexes();
-        this.refreshFirstAndLastRowStyles();
-    }
-
-    private onPaginationChanged(): void {
-        const currentPage = this.beans.pagination?.getCurrentPage() ?? 0;
-        // it is possible this row is in the new page, but the page number has changed, which means
-        // it needs to reposition itself relative to the new page
-        if (this.paginationPage !== currentPage) {
-            this.paginationPage = currentPage;
+    /** Called by the row renderer on a row kept through a draw: its rows, manual pins or page changed. */
+    public onRowsChanged(levelsRefreshed: boolean, pinsChanged: boolean, offsetMoved: boolean): void {
+        const rowNode = this.rowNode;
+        if (levelsRefreshed) {
+            this.refreshAriaLevel();
+        }
+        // the aria row index counts the pinned top rows, and for a pinned bottom row the displayed rows
+        if (pinsChanged || rowNode.rowPinned === 'bottom') {
+            this.updateRowIndexes();
+        }
+        if (pinsChanged) {
+            const pinnedSource = isPinnedSource(rowNode);
+            if (this.pinnedSource !== pinnedSource) {
+                this.pinnedSource = pinnedSource;
+                this.rowGui?.rowComp.toggleCss('ag-row-pinned-source', pinnedSource);
+            }
+        }
+        // a row kept through a page change, or a height change above its page, is positioned against the new offset
+        if (offsetMoved) {
             this.onTopChanged();
         }
-
         this.refreshFirstAndLastRowStyles();
     }
 
@@ -1383,11 +1447,6 @@ export class RowCtrl extends BeanStub<RowCtrlEvent> implements CompBeanOwner {
             return;
         }
         this.setRowTop(rowTop);
-    }
-
-    private onPaginationPixelOffsetChanged(): void {
-        // the pixel offset is used when calculating rowTop to set on the row DIV
-        this.onTopChanged();
     }
 
     private onStickyBottomOffsetChanged(): void {
@@ -1502,7 +1561,18 @@ export class RowCtrl extends BeanStub<RowCtrlEvent> implements CompBeanOwner {
         return this.rowModeFeature.getOwnCellCtrl?.(column);
     }
 
-    protected onRowIndexChanged(): void {
+    private onRowIndexChanged(): void {
+        const syncSvc = this.beans.syncSvc;
+        // a held draw lays the columns out first, so the row and the cells it keeps take the index once
+        if (this.owed !== 0 || syncSvc.drawHolds !== 0) {
+            this.owe(OWED_INDEX);
+        } else {
+            this.applyRowIndex();
+        }
+    }
+
+    private applyRowIndex(): void {
+        this.rowModeFeature.onRowIndexChanged?.();
         // we only bother updating if the rowIndex is present. if it is not present, it means this row
         // is child of a group node, and the group node was closed, it's the only way to have no row index.
         // when this happens, row is about to be de-rendered, so we don't care, rowComp is about to die!
@@ -1535,7 +1605,7 @@ export class RowCtrl extends BeanStub<RowCtrlEvent> implements CompBeanOwner {
         return getAriaRowIndexForRow(beans, rowNode, rowIndex);
     }
 
-    private updateRowIndexes(): void {
+    public updateRowIndexes(): void {
         const { rowNode, rowGui, beans } = this;
 
         const { rowIndex } = rowNode;
@@ -1561,6 +1631,9 @@ export class RowCtrl extends BeanStub<RowCtrlEvent> implements CompBeanOwner {
         }
     }
 }
+
+/** The source of a manually pinned row: a row in the body with a copy in a pinned container. */
+const isPinnedSource = (rowNode: RowNode): boolean => !rowNode.rowPinned && !!rowNode.pinnedSibling;
 
 /** The 1-based, header- and pinned-lane-aware aria-rowindex for a row at the given index. */
 function getAriaRowIndexForRow(beans: BeanCollection, rowNode: RowNode, rowIndex: number): number {

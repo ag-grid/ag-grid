@@ -340,7 +340,8 @@ export class RowNode<TData = any>
      * Replaces the data on the `rowNode`. When this method is called, the grid refreshes the entire rendered row if it is displayed.
      */
     public setData(data: TData): void {
-        this.setDataCommon(data, 'set');
+        this._writeData(data, 'set');
+        this.beans.syncSvc.onRowDataSet();
     }
 
     // similar to setRowData, however it is expected that the data is the same data item. this
@@ -353,20 +354,13 @@ export class RowNode<TData = any>
      * Updates the data on the `rowNode`. When this method is called, the grid refreshes the entire rendered row if it is displayed.
      */
     public updateData(data: TData): void {
-        this.setDataCommon(data, 'update');
+        this._writeData(data, 'update');
+        this.beans.syncSvc.onRowDataSet();
     }
 
-    /**
-     * Like {@link updateData}, but does NOT mirror the data onto `this.sibling`. Used for
-     * row nodes whose sibling must not share data — e.g. the SSRM grand total node, whose
-     * sibling is the root.
-     */
-    public _updateDataNoSibling(data: TData): void {
-        this.setDataCommon(data, 'updateNoSibling');
-    }
-
-    private setDataCommon(data: TData, mode: 'set' | 'update' | 'updateNoSibling'): void {
-        const { valueCache, eventSvc } = this.beans;
+    /** Sets the data, copies too (`'updateNoSibling'` keeps `sibling`'s own); its caller tells the rows' readers. */
+    public _writeData(data: TData, mode: 'set' | 'update' | 'updateNoSibling'): void {
+        const { valueCache, syncSvc } = this.beans;
         const oldData = this.data;
         const update = mode !== 'set';
 
@@ -387,7 +381,8 @@ export class RowNode<TData = any>
             }
         }
 
-        eventSvc.dispatchEvent({ type: 'rowNodeDataChanged', node: this });
+        // before the pinned copy is written: an unpinnable row is unpinned here
+        syncSvc.onRowDataChanged(this);
 
         const pinnedSibling = this.pinnedSibling;
         if (pinnedSibling) {
@@ -395,7 +390,7 @@ export class RowNode<TData = any>
             pinnedSibling.__localEventService?.dispatchEvent(
                 pinnedSibling.createDataChangedEvent(data, oldData, update)
             );
-            eventSvc.dispatchEvent({ type: 'rowNodeDataChanged', node: pinnedSibling });
+            syncSvc.onRowDataChanged(pinnedSibling);
         }
     }
 

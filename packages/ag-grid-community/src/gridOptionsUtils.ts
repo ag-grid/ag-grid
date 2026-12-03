@@ -215,11 +215,8 @@ function getMasterDetailRowHeight(gos: GridOptionsService): { height: number; es
     return { height: 300, estimated: false };
 }
 
-/**
- * Calls `onChange` when the configured row height may have changed: the `rowHeight` option, or a theme row-height
- * parameter. Shared so that every row model reacts to both the same way rather than restating the triggers.
- */
-/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
+/** Calls `onChange` when a theme row-height parameter changes.
+ *  @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export function _addRowHeightChangedListener(bean: BeanStub, onChange: () => void): void {
     bean.addManagedEventListeners({
         stylesChanged: (e: StylesChangedEvent) => {
@@ -228,7 +225,6 @@ export function _addRowHeightChangedListener(bean: BeanStub, onChange: () => voi
             }
         },
     });
-    bean.addManagedPropertyListener('rowHeight', onChange);
 }
 
 // we don't allow dynamic row height for virtual paging
@@ -281,12 +277,6 @@ export function _isAnimateRows(gos: GridOptionsService) {
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export function _isGroupRowsSticky(gos: GridOptionsService): boolean {
     return !(gos.get('paginateChildRows') || gos.get('groupHideOpenParents') || _isDomLayout(gos, 'print'));
-}
-
-/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
-export function _isColumnsSortingCoupledToGroup(gos: GridOptionsService): boolean {
-    const autoGroupColumnDef = gos.get('autoGroupColumnDef');
-    return !autoGroupColumnDef?.comparator && !gos.get('treeData');
 }
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
