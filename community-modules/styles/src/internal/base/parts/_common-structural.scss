@@ -811,8 +811,8 @@
         right: var(--ag-internal-pinned-right-sticky-offset, 0px);
     }
 
-    .ag-rtl .ag-row .ag-grid-scrolling-cells,
-    .ag-rtl .ag-spanned-row .ag-grid-scrolling-cells {
+    .ag-rtl .ag-row .ag-grid-scrolling-cells:not(.ag-grid-scrolling-cells-with-pinned),
+    .ag-rtl .ag-spanned-row .ag-grid-scrolling-cells:not(.ag-grid-scrolling-cells-with-pinned) {
         // when scrollable, offset for the vertical scrollbar on the left in rtl.
         margin-left: var(--ag-internal-pinned-left-sticky-offset, 0px);
     }
@@ -830,6 +830,11 @@
 
     .ag-spanning-container .ag-cell {
         pointer-events: auto;
+    }
+
+    .ag-row-pinned-section:where(.ag-row-position-transform) {
+        // Isolate layout only where transforms already isolate stacking, so legacy spans can escape their rows.
+        contain: size layout;
     }
 
     .ag-pinned-left-rows,
@@ -870,8 +875,14 @@
         z-index: auto;
     }
 
-    .ag-pinned-row-placeholder {
-        flex: 0 0 auto;
+    .ag-grid-scrolling-cells-with-pinned {
+        // Reserve the shared pinned lanes without adding spacer boxes to every row's flex layout.
+        // rtl:ignore
+        margin-left: calc(
+            var(--ag-internal-pinned-left-width, 0px) + var(--ag-internal-pinned-left-sticky-offset, 0px)
+        );
+        // rtl:ignore
+        margin-right: var(--ag-internal-pinned-right-width, 0px);
     }
 
     .ag-row-position-absolute {

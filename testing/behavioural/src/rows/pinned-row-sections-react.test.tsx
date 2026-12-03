@@ -1,8 +1,8 @@
-import { act, cleanup, render, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import React, { StrictMode } from 'react';
 import { flushSync } from 'react-dom';
 
-import type { ColDef, GridApi, RowStyle } from 'ag-grid-community';
+import type { ColDef, GridApi, ICellRendererParams, RowStyle } from 'ag-grid-community';
 import { AllCommunityModule, getGridElement } from 'ag-grid-community';
 import { AgGridReact } from 'ag-grid-react';
 
@@ -25,6 +25,7 @@ describe('shared pinned row sections (React)', () => {
                             { field: 'right', pinned: 'right' },
                         ]}
                         rowData={[{ left: 'Left', centre: 'Centre', right: 'Right' }]}
+                        rowClass="initial-row first-class"
                         {...styles({ fontSize: 14, opacity: 0.5, fontWeight: 'bold', '--row-accent': 'red' })}
                         onGridReady={(event) => (api = event.api)}
                     />
@@ -36,6 +37,8 @@ describe('shared pinned row sections (React)', () => {
             const fragments = Array.from(root.querySelectorAll<HTMLElement>('.ag-row-pinned-section'));
             expect(fragments).toHaveLength(2);
             for (const row of [centre, ...fragments]) {
+                expect(row.classList.contains('initial-row')).toBe(true);
+                expect(row.classList.contains('first-class')).toBe(true);
                 expect(row.style.fontSize).toBe('14px');
                 expect(row.style.fontWeight).toBe('bold');
                 expect(row.style.getPropertyValue('--row-accent')).toBe('red');
@@ -131,10 +134,19 @@ describe('shared pinned row sections (React)', () => {
 
     test('keeps ownership and live cells through pinning, row replacement and StrictMode remounts', async () => {
         let api: GridApi | undefined;
+        const rendererClick = vi.fn();
+        const rowClick = vi.fn();
         const columns: ColDef[] = [
             { field: 'left', pinned: 'left', spanRows: true },
             { field: 'centre', editable: true },
-            { field: 'right', pinned: 'right', editable: true },
+            {
+                field: 'right',
+                pinned: 'right',
+                editable: true,
+                cellRenderer: (params: ICellRendererParams) => (
+                    <button onClick={() => rendererClick(params.value)}>{params.value}</button>
+                ),
+            },
         ];
         const grid = (key: string, reversed: boolean) => (
             <StrictMode>
@@ -145,6 +157,7 @@ describe('shared pinned row sections (React)', () => {
                     enableCellSpan
                     animateRows={false}
                     ensureDomOrder
+                    onRowClicked={rowClick}
                     getRowId={({ data }) => data.id}
                     rowData={(reversed ? ['c', 'b', 'a'] : ['a', 'b', 'c']).map((id) => ({
                         id,
@@ -178,6 +191,18 @@ describe('shared pinned row sections (React)', () => {
             expect(root.querySelectorAll('.ag-spanned-cell[col-id="left"]')).toHaveLength(1);
         };
         await waitFor(expectOwnership);
+        const expectRightClick = async () => {
+            const before = rowClick.mock.calls.length;
+            const id = api!.getDisplayedRowAtIndex(0)!.id!;
+            fireEvent.click(getGridElement(api!)!.querySelector(`.ag-row[row-id="${id}"] [col-id="right"] button`)!);
+            expect(rendererClick).toHaveBeenLastCalledWith(id);
+            expect(rendererClick).toHaveBeenCalledTimes(before + 1);
+            await waitFor(() => expect(rowClick).toHaveBeenCalledTimes(before + 1));
+            expect(rowClick).toHaveBeenLastCalledWith(
+                expect.objectContaining({ data: expect.objectContaining({ id }) })
+            );
+        };
+        await expectRightClick();
         view.rerender(grid('first', true));
         await waitFor(() => expect(api!.getDisplayedRowAtIndex(0)!.id).toBe('c'));
         expectOwnership();
@@ -207,11 +232,13 @@ describe('shared pinned row sections (React)', () => {
             api!.applyColumnState({ state: [{ colId: 'right', pinned: 'right' }] });
         });
         await waitFor(expectOwnership);
+        await expectRightClick();
 
         const previous = api;
         view.rerender(grid('second', false));
         await waitFor(() => expect(api).not.toBe(previous));
         await waitFor(expectOwnership);
+        await expectRightClick();
         view.unmount();
         expect(document.querySelector('.ag-pinned-left-rows')).toBeNull();
         expect(document.querySelector('.ag-pinned-right-rows')).toBeNull();

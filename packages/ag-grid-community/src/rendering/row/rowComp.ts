@@ -77,8 +77,6 @@ export class RowComp extends Component {
     private readonly ePinnedRightSection: HTMLElement | undefined;
     private readonly ePinnedRightCells: HTMLElement | undefined;
     private readonly pinnedSections: PinnedRowSections | undefined;
-    private eLeftPlaceholder: HTMLElement | undefined;
-    private eRightPlaceholder: HTMLElement | undefined;
 
     private domOrder: boolean;
     private pinnedWidths: MappedPinnedCellGroupWidths | undefined = undefined;
@@ -208,22 +206,6 @@ export class RowComp extends Component {
         }
         const pinned = this.pinnedSections;
         if (pinned) {
-            if (widths.renderLeft) {
-                this.eLeftPlaceholder ??= _createElement({
-                    tag: 'div',
-                    cls: 'ag-pinned-row-placeholder',
-                    role: 'presentation',
-                });
-            }
-            if (widths.renderRight) {
-                this.eRightPlaceholder ??= _createElement({
-                    tag: 'div',
-                    cls: 'ag-pinned-row-placeholder',
-                    role: 'presentation',
-                });
-            }
-            refreshPinnedSection(eCenter, this.eLeftPlaceholder, widths.leftWidth, widths.renderLeft, 'before');
-            refreshPinnedSection(eCenter, this.eRightPlaceholder, widths.rightWidth, widths.renderRight, 'after');
             for (const side of ['left', 'right'] as const) {
                 const render = side === 'left' ? widths.renderLeft : widths.renderRight;
                 const section = side === 'left' ? this.ePinnedLeftSection : this.ePinnedRightSection;

@@ -169,12 +169,15 @@ const RowContainerComp = ({
     const buildSpanContainer = () => (
         <div className={spanClasses} ref={setSpanContainerRef} role={'presentation'}>
             {spannedRowCtrlsOrdered.map((rowCtrl) => (
-                <RowComp rowCtrl={rowCtrl} key={rowCtrl.instanceId}></RowComp>
+                <RowComp rowCtrl={rowCtrl} rowContainer={eSpanContainer.current!} key={rowCtrl.instanceId}></RowComp>
             ))}
         </div>
     );
 
-    const rows = rowCtrlsOrdered.map((rowCtrl) => <RowComp rowCtrl={rowCtrl} key={rowCtrl.instanceId}></RowComp>);
+    // Row controllers are supplied after the container ref is attached.
+    const rows = rowCtrlsOrdered.map((rowCtrl) => (
+        <RowComp rowCtrl={rowCtrl} rowContainer={eContainer.current!} key={rowCtrl.instanceId}></RowComp>
+    ));
 
     return (
         <div className={containerClasses} ref={setContainerRef} role={'presentation'}>

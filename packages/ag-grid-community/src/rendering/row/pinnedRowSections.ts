@@ -16,20 +16,35 @@ export class PinnedRowSections {
     private centre: HTMLElement | undefined;
     private initialised = false;
     private pendingRows: HTMLElement[] | undefined;
+    private ariaOwns: string | undefined;
+    private externalRows = false;
+    private readonly rowDestroyFuncs: Partial<Record<Side, () => void>> = {};
 
-    constructor(private readonly setupRow: (element: HTMLElement) => void) {}
+    constructor(private readonly setupRow: (element: HTMLElement) => (() => void) | undefined) {}
 
     public getRow(side: Side): HTMLElement {
-        let row = this.rows[side];
-        if (!row) {
-            row = this.rows[side] = _createElement({ tag: 'div', role: 'presentation' });
-            row.id = `${this.id}-${side}`;
-            this.copyRowState(row);
-            this.pendingRows ??= [];
-            this.pendingRows.push(row);
-            if (this.initialised) {
-                this.setupRow(row);
-            }
+        return this.rows[side] ?? this.addRow(side, _createElement({ tag: 'div', role: 'presentation' }));
+    }
+
+    public setExternalRow(side: Side, row: HTMLElement | null): void {
+        this.externalRows = true;
+        this.rowDestroyFuncs[side]?.();
+        delete this.rowDestroyFuncs[side];
+        if (row) {
+            this.addRow(side, row);
+        } else {
+            delete this.rows[side];
+        }
+    }
+
+    private addRow(side: Side, row: HTMLElement): HTMLElement {
+        this.rows[side] = row;
+        row.id = `${this.id}-${side}`;
+        this.copyRowState(row);
+        this.pendingRows ??= [];
+        this.pendingRows.push(row);
+        if (this.initialised) {
+            this.rowDestroyFuncs[side] = this.setupRow(row);
         }
         return row;
     }
@@ -40,7 +55,13 @@ export class PinnedRowSections {
 
     public initialise(): void {
         this.initialised = true;
-        this.forEachRow(this.setupRow);
+        for (const side of ['left', 'right'] as const) {
+            const row = this.rows[side];
+            if (row) {
+                this.copyRowClasses(row);
+                this.rowDestroyFuncs[side] = this.setupRow(row);
+            }
+        }
     }
 
     public setRowElement(element: HTMLElement, centre: HTMLElement): void {
@@ -56,6 +77,8 @@ export class PinnedRowSections {
         }
         this.element = element;
         this.centre = centre;
+        this.ariaOwns = undefined;
+        centre.classList.add('ag-grid-scrolling-cells-with-pinned');
         this.forEachRow((row) => this.copyRowState(row));
         this.pendingRows = undefined;
     }
@@ -65,7 +88,9 @@ export class PinnedRowSections {
         if (!element) {
             return;
         }
-        row.className = `${element.className} ag-row-pinned-section`;
+        if (this.initialised) {
+            this.copyRowClasses(row);
+        }
         row.style.cssText = element.style.cssText;
         for (const name of ['row-index', 'row-id', 'row-business-key']) {
             const value = element.getAttribute(name);
@@ -75,8 +100,14 @@ export class PinnedRowSections {
         }
     }
 
+    private copyRowClasses(row: HTMLElement): void {
+        if (this.element) {
+            row.className = `${this.element.className} ag-row-pinned-section`;
+        }
+    }
+
     public refresh(left: boolean, right: boolean): void {
-        if (!this.rows.left && !this.rows.right) {
+        if (!this.rows.left && !this.rows.right && this.ariaOwns == null) {
             return;
         }
         const element = this.element;
@@ -91,16 +122,23 @@ export class PinnedRowSections {
                 this.centre.id = `${this.id}-centre`;
             }
             // Include the DOM child too, so accessibility follows column order rather than ownership order.
-            element.setAttribute(
-                'aria-owns',
-                [left && this.rows.left?.id, this.centre?.id, right && this.rows.right?.id].filter(Boolean).join(' ')
-            );
-        } else {
+            const owns = [left && this.rows.left?.id, this.centre?.id, right && this.rows.right?.id]
+                .filter(Boolean)
+                .join(' ');
+            if (owns !== this.ariaOwns) {
+                element.setAttribute('aria-owns', owns);
+                this.ariaOwns = owns;
+            }
+        } else if (this.ariaOwns != null) {
             element.removeAttribute('aria-owns');
+            this.ariaOwns = undefined;
         }
     }
 
     private placeRow(parent: HTMLElement, side: Side, visible: boolean): void {
+        if (this.externalRows) {
+            return;
+        }
         const row = this.rows[side];
         if (!row) {
             return;
@@ -109,6 +147,13 @@ export class PinnedRowSections {
             row.remove();
             return;
         }
+        const container = PinnedRowSections.getContainer(parent, side);
+        if (row.parentElement !== container) {
+            container.appendChild(row);
+        }
+    }
+
+    public static getContainer(parent: HTMLElement, side: Side): HTMLElement {
         let pair = containers.get(parent);
         if (!pair) {
             pair = {};
@@ -123,9 +168,7 @@ export class PinnedRowSections {
             });
             parent.appendChild(container);
         }
-        if (row.parentElement !== container) {
-            container.appendChild(row);
-        }
+        return container;
     }
 
     public ensureDomOrder(previous: PinnedRowElements): void {
@@ -148,7 +191,8 @@ export class PinnedRowSections {
     }
 
     public toggleCss(name: string, on: boolean): void {
-        if (!name) {
+        // Initial classes are copied together after the source row has finished initialising.
+        if (!this.initialised || !name) {
             return;
         }
         // Match CssClassManager without splitting the usual single-class updates.
@@ -200,8 +244,18 @@ export class PinnedRowSections {
         return !!element && (!!this.rows.left?.contains(element) || !!this.rows.right?.contains(element));
     }
 
+    public clearRowBindings(): void {
+        for (const side of ['left', 'right'] as const) {
+            this.rowDestroyFuncs[side]?.();
+            delete this.rowDestroyFuncs[side];
+        }
+    }
+
     public detach(): void {
         this.initialised = false;
-        this.forEachRow((row) => row.remove());
+        this.clearRowBindings();
+        if (!this.externalRows) {
+            this.forEachRow((row) => row.remove());
+        }
     }
 }

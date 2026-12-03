@@ -268,6 +268,10 @@ export class RowCtrl extends BeanStub<RowCtrlEvent> implements CompBeanOwner {
         const rowRenderer = this.beans.rowRenderer;
         const rowGui: RowGui = { rowComp, element, compBean: setupCompBean(this, compBean), pinnedSections };
         this.rowGui = rowGui;
+        if (pinnedSections) {
+            // Animated fragments stay mounted after their controller's listeners and DOM data are released.
+            rowGui.compBean.addDestroyFunc(() => pinnedSections.clearRowBindings());
+        }
 
         this.initialiseRowComp();
         pinnedSections?.initialise();
@@ -292,17 +296,27 @@ export class RowCtrl extends BeanStub<RowCtrlEvent> implements CompBeanOwner {
         this.rowGui = undefined;
     }
 
-    public setupPinnedRow(element: HTMLElement): void {
+    public setupPinnedRow(element: HTMLElement): (() => void) | undefined {
         const gui = this.rowGui;
-        if (!gui) {
+        if (!gui || !this.active) {
             return;
         }
         _setDomData(this.gos, element, DOM_DATA_KEY_ROW_CTRL, this);
-        gui.compBean.addDestroyFunc(() => _setDomData(this.gos, element, DOM_DATA_KEY_ROW_CTRL, null));
-        this.addHoverFunctionality({ ...gui, element });
+        const removeHoverListeners = this.addHoverListeners({ ...gui, element });
         if (this.gos.get('rowDragEntireRow')) {
             this.addRowDragger(element);
         }
+        return () => {
+            for (const remove of removeHoverListeners) {
+                remove();
+            }
+            _setDomData(this.gos, element, DOM_DATA_KEY_ROW_CTRL, null);
+            const dragComp = this.rowDragComps?.get(element);
+            if (dragComp) {
+                this.destroyBean(dragComp, this.beans.context);
+                this.rowDragComps!.delete(element);
+            }
+        };
     }
 
     public containsElement(element: Element | null): boolean {
@@ -1177,6 +1191,9 @@ export class RowCtrl extends BeanStub<RowCtrlEvent> implements CompBeanOwner {
 
         // we use absolute position unless we are doing print layout
         classes.push(this.printLayout ? 'ag-row-position-relative' : 'ag-row-position-absolute');
+        if (!this.printLayout && !this.useTopPositioning) {
+            classes.push('ag-row-position-transform');
+        }
 
         if (this.isFirstRowOnPage()) {
             classes.push('ag-row-first');
@@ -1242,24 +1259,9 @@ export class RowCtrl extends BeanStub<RowCtrlEvent> implements CompBeanOwner {
 
         const { element, compBean } = eGui;
         const { rowNode, beans, gos } = this;
-        // step 1 - add listener, to set flag on row node
-        compBean.addManagedListeners(element, {
-            // We use pointer events here instead of mouse events, as pointer events
-            // are more reliable for hover detection, especially with touch devices
-            // or hybrid touch + mouse devices.
-            pointerenter: (e: PointerEvent) => {
-                if (e.pointerType === 'mouse') {
-                    rowNode.dispatchRowEvent('mouseEnter');
-                }
-            },
-            pointerleave: (e: PointerEvent) => {
-                if (e.pointerType === 'mouse') {
-                    rowNode.dispatchRowEvent('mouseLeave');
-                }
-            },
-        });
+        this.addHoverListeners(eGui);
 
-        // step 2 - listen for changes on row node (which any element can trigger)
+        // Subscribe once per row; all its fragments dispatch to the same row node.
         compBean.addManagedListeners(rowNode, {
             mouseEnter: () => {
                 // if hover turned off, we don't add the class. we do this here so that if the application
@@ -1272,6 +1274,22 @@ export class RowCtrl extends BeanStub<RowCtrlEvent> implements CompBeanOwner {
             },
             mouseLeave: () => {
                 this.resetHoveredStatus(element);
+            },
+        });
+    }
+
+    protected addHoverListeners({ element, compBean }: RowGui): (() => null)[] {
+        const rowNode = this.rowNode;
+        return compBean.addManagedListeners(element, {
+            pointerenter: (e: PointerEvent) => {
+                if (e.pointerType === 'mouse') {
+                    rowNode.dispatchRowEvent('mouseEnter');
+                }
+            },
+            pointerleave: (e: PointerEvent) => {
+                if (e.pointerType === 'mouse') {
+                    rowNode.dispatchRowEvent('mouseLeave');
+                }
             },
         });
     }

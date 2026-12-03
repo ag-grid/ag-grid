@@ -24,7 +24,7 @@ import CellComp from '../cells/cellComp';
 import { showJsComp } from '../jsComp';
 import { agFlushSync, agUseSyncExternalStore, getNextValueIfDifferent, isComponentStateless } from '../utils';
 
-const RowComp = ({ rowCtrl }: { rowCtrl: RowCtrl }) => {
+const RowComp = ({ rowCtrl, rowContainer }: { rowCtrl: RowCtrl; rowContainer: HTMLElement }) => {
     const { context } = useContext(BeansContext);
 
     const enableUses = useContext(RenderModeContext) === 'default';
@@ -38,6 +38,14 @@ const RowComp = ({ rowCtrl }: { rowCtrl: RowCtrl }) => {
             ? new PinnedRowSections((element) => rowCtrl.setupPinnedRow(element))
             : undefined
     );
+    const setPinnedLeftRow = useCallback(
+        (row: HTMLDivElement | null) => pinnedSections?.setExternalRow('left', row),
+        [pinnedSections]
+    );
+    const setPinnedRightRow = useCallback(
+        (row: HTMLDivElement | null) => pinnedSections?.setExternalRow('right', row),
+        [pinnedSections]
+    );
     const fullWidthAnchorRole = rowCtrl.getFullWidthAnchorRole();
 
     // Flag used to avoid problematic initialState setter funcs being called on a dead / non displayed row.
@@ -49,6 +57,7 @@ const RowComp = ({ rowCtrl }: { rowCtrl: RowCtrl }) => {
     const [rowId, setRowId] = useState<string | null>(() => rowCtrl.rowId);
     const [rowBusinessKey, setRowBusinessKey] = useState<string | null>(() => rowCtrl.businessKey);
     const [userStyles, setUserStyles] = useState<RowStyle | undefined>(() => rowCtrl.rowStyles);
+    const copiedUserStyles = useRef(userStyles);
     const [lanes] = useState(() => [
         new CellLane(rowCtrl.getInitialCellCtrls(0)),
         new CellLane(rowCtrl.getInitialCellCtrls(1)),
@@ -72,8 +81,6 @@ const RowComp = ({ rowCtrl }: { rowCtrl: RowCtrl }) => {
     const ePinnedLeftCells = useRef<HTMLDivElement | null>(null);
     const eScrollingCells = useRef<HTMLDivElement | null>(null);
     const ePinnedRightCells = useRef<HTMLDivElement | null>(null);
-    const eLeftPlaceholder = useRef<HTMLDivElement | null>(null);
-    const eRightPlaceholder = useRef<HTMLDivElement | null>(null);
     const fullWidthCompRef = useRef<ICellRenderer>();
     const fullWidthEmbeddedLeftCompRef = useRef<ICellRenderer>();
     const fullWidthEmbeddedCenterCompRef = useRef<ICellRenderer>();
@@ -220,8 +227,6 @@ const RowComp = ({ rowCtrl }: { rowCtrl: RowCtrl }) => {
                 eCenter.style.width = `${widths.centerWidth}px`;
                 eLeft?.style.setProperty('width', `${widths.leftWidth}px`);
                 eRight?.style.setProperty('width', `${widths.rightWidth}px`);
-                eLeftPlaceholder.current?.style.setProperty('width', `${widths.leftWidth}px`);
-                eRightPlaceholder.current?.style.setProperty('width', `${widths.rightWidth}px`);
             },
             showFullWidth: (compDetails) => {
                 embeddedFullWidthCompDetailsRef.current = undefined;
@@ -438,6 +443,11 @@ const RowComp = ({ rowCtrl }: { rowCtrl: RowCtrl }) => {
     });
 
     useLayoutEffect(() => {
+        // setRowElement already copies the styles from the first committed render.
+        if (copiedUserStyles.current === userStyles) {
+            return;
+        }
+        copiedUserStyles.current = userStyles;
         // Copy after React has converted numeric values and removed styles absent from this commit.
         pinnedSections?.copyStylesFromRow();
     }, [pinnedSections, userStyles]);
@@ -503,16 +513,15 @@ const RowComp = ({ rowCtrl }: { rowCtrl: RowCtrl }) => {
                 return section;
             }
             const side = sectionClass === 'ag-grid-pinned-left-cells' ? 'left' : 'right';
-            return (
-                <>
-                    <div
-                        className="ag-pinned-row-placeholder"
-                        role="presentation"
-                        ref={side === 'left' ? eLeftPlaceholder : eRightPlaceholder}
-                        style={{ width: `${width}px` }}
-                    />
-                    {createPortal(section, pinnedSections.getRow(side))}
-                </>
+            return createPortal(
+                <div
+                    className="ag-row-pinned-section"
+                    role="presentation"
+                    ref={side === 'left' ? setPinnedLeftRow : setPinnedRightRow}
+                >
+                    {section}
+                </div>,
+                PinnedRowSections.getContainer(rowContainer, side)
             );
         }
         return (
