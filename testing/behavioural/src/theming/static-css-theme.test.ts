@@ -13,6 +13,11 @@ import {
 } from 'ag-grid-community';
 import { ColumnMenuModule } from 'ag-grid-enterprise';
 
+import { VERSION } from '../version';
+
+const markerCss = (markers: string[], version = VERSION) =>
+    `.ag-measurement-container { ${markers.map((marker) => `${marker}: "${version}";`).join(' ')} }`;
+
 describe('staticCssTheme', () => {
     const gridMgr = new TestGridsManager({ modules: [ClientSideRowModelModule, ColumnMenuModule, ValidationModule] });
     let eGridDiv: HTMLElement;
@@ -27,8 +32,10 @@ describe('staticCssTheme', () => {
         consoleWarnSpy = vitest.spyOn(console, 'warn').mockImplementation(() => {});
         consoleErrorSpy = vitest.spyOn(console, 'error').mockImplementation(() => {});
         eLoadedMarkers = document.createElement('style');
-        eLoadedMarkers.textContent =
-            '.ag-measurement-container { --ag-static-css-loaded: 1; --ag-static-css-icon-set-quartz-regular-loaded: 1; }';
+        eLoadedMarkers.textContent = markerCss([
+            '--ag-static-css-loaded',
+            '--ag-static-css-icon-set-quartz-regular-loaded',
+        ]);
         document.head.appendChild(eLoadedMarkers);
         eGridDiv = document.createElement('div');
         document.body.appendChild(eGridDiv);
@@ -84,7 +91,7 @@ describe('staticCssTheme', () => {
     });
 
     test('applies the part classes of the chosen theme for parts that are not set', async () => {
-        eLoadedMarkers.textContent += '.ag-measurement-container { --ag-static-css-icon-set-balham-loaded: 1; }';
+        eLoadedMarkers.textContent += markerCss(['--ag-static-css-icon-set-balham-loaded']);
 
         await createGrid({ theme: staticCssTheme({ theme: 'balham', inputStyle: 'underlined' }) });
 
@@ -100,7 +107,7 @@ describe('staticCssTheme', () => {
     });
 
     test("applies override classes only for parts that replace the chosen theme's part", async () => {
-        eLoadedMarkers.textContent += '.ag-measurement-container { --ag-static-css-icon-set-alpine-loaded: 1; }';
+        eLoadedMarkers.textContent += markerCss(['--ag-static-css-icon-set-alpine-loaded']);
 
         await createGrid({
             theme: staticCssTheme({ theme: 'alpine', tabStyle: 'material', inputStyle: 'bordered' }),
@@ -111,8 +118,11 @@ describe('staticCssTheme', () => {
     });
 
     test('applies the linked icon set class with useLinkedImages', async () => {
-        eLoadedMarkers.textContent =
-            '.ag-measurement-container { --ag-static-css-loaded: 1; --ag-static-css-linked-loaded: 1; --ag-static-css-icon-set-quartz-regular-linked-loaded: 1; }';
+        eLoadedMarkers.textContent = markerCss([
+            '--ag-static-css-loaded',
+            '--ag-static-css-linked-loaded',
+            '--ag-static-css-icon-set-quartz-regular-linked-loaded',
+        ]);
 
         await createGrid({ theme: staticCssTheme({ useLinkedImages: true }) });
 
@@ -131,7 +141,7 @@ describe('staticCssTheme', () => {
     });
 
     test('updates the styled root classes when the theme option changes', async () => {
-        eLoadedMarkers.textContent += '.ag-measurement-container { --ag-static-css-icon-set-alpine-loaded: 1; }';
+        eLoadedMarkers.textContent += markerCss(['--ag-static-css-icon-set-alpine-loaded']);
         const api = await createGrid();
 
         api.setGridOption('theme', staticCssTheme({ theme: 'alpine', colorScheme: 'dark' }));
@@ -206,9 +216,11 @@ describe('staticCssTheme', () => {
         ['the iconSet option', { iconSet: 'quartzLight' }, 'icon-set-quartz-light'],
         ['useLinkedImages', { iconSet: 'quartzLight', useLinkedImages: true }, 'icon-set-quartz-light-linked'],
     ])('warns when the icon set file for %s has not loaded, naming the file', async (_, options, file) => {
-        eLoadedMarkers.textContent = options.useLinkedImages
-            ? '.ag-measurement-container { --ag-static-css-loaded: 1; --ag-static-css-linked-loaded: 1; }'
-            : '.ag-measurement-container { --ag-static-css-loaded: 1; }';
+        eLoadedMarkers.textContent = markerCss(
+            options.useLinkedImages
+                ? ['--ag-static-css-loaded', '--ag-static-css-linked-loaded']
+                : ['--ag-static-css-loaded']
+        );
 
         await createGrid({ theme: staticCssTheme(options) });
 
@@ -217,16 +229,16 @@ describe('staticCssTheme', () => {
         expect(String(warnings[0][1])).toContain(`ag-grid-community/css/${file}.css`);
     });
 
-    test.each<[string, boolean, string, string]>([
-        ['useLinkedImages is set without ag-grid-linked.css', true, '', 'ag-grid-linked.css'],
+    test.each<[string, boolean, string[], string]>([
+        ['useLinkedImages is set without ag-grid-linked.css', true, [], 'ag-grid-linked.css'],
         [
             'ag-grid-linked.css is loaded without useLinkedImages',
             false,
-            '--ag-static-css-linked-loaded: 1;',
+            ['--ag-static-css-linked-loaded'],
             'ag-grid.css',
         ],
-    ])('warns when %s, naming the file to load', async (_, useLinkedImages, marker, file) => {
-        eLoadedMarkers.textContent = `.ag-measurement-container { --ag-static-css-loaded: 1; ${marker} }`;
+    ])('warns when %s, naming the file to load', async (_, useLinkedImages, markers, file) => {
+        eLoadedMarkers.textContent = markerCss(['--ag-static-css-loaded', ...markers]);
 
         await createGrid({ theme: staticCssTheme({ useLinkedImages }) });
 
@@ -234,6 +246,22 @@ describe('staticCssTheme', () => {
         expect(warnings).toHaveLength(1);
         expect(String(warnings[0][1])).toContain(`ag-grid-community/css/${file}`);
         expect(diagnostics(consoleWarnSpy, 351)).toHaveLength(0);
+    });
+
+    test.each<[string, StaticCssThemeOptions, string]>([
+        ['ag-grid.css', {}, '--ag-static-css-loaded'],
+        ['icon-set-alpine.css', { iconSet: 'alpine' }, '--ag-static-css-icon-set-alpine-loaded'],
+    ])('warns when %s is from another version', async (file, options, marker) => {
+        eLoadedMarkers.textContent += markerCss(['--ag-static-css-icon-set-alpine-loaded']);
+        eLoadedMarkers.textContent += markerCss([marker], '35.0.0');
+
+        await createGrid({ theme: staticCssTheme(options) });
+
+        const warnings = diagnostics(consoleWarnSpy, 361);
+        expect(warnings).toHaveLength(1);
+        expect(String(warnings[0][1])).toContain(
+            `\`ag-grid-community/css/${file}\` is from AG Grid 35.0.0, but the grid is ${VERSION}`
+        );
     });
 
     test('checks the theme again when the theme option changes', async () => {

@@ -115,6 +115,7 @@ export class SparklineCellRenderer extends Component implements ICellRenderer {
                 container: this.eSparkline,
                 width,
                 height,
+                ...(this.env.getThemeType() === 'static' ? { injectStyles: false } : {}),
                 ...params.sparklineOptions,
                 ...(styleNonce ? { styleNonce } : {}),
                 data,

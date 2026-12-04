@@ -9,13 +9,19 @@ export interface _ThemeUseContext {
 }
 
 /**
- * What the grid uses of a theme, shared by Theming API and static CSS themes.
+ * @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time.
+ */
+export type _ThemeType = 'theming-api' | 'static' | 'legacy';
+
+/**
+ * What the grid uses of a theme, shared by Theming API, static CSS and legacy themes.
  * @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time.
  */
 export interface _ThemeHooks {
-    /** Whether the grid injects its own CSS with this theme, rather than the application loading it. */
-    readonly _injectsGridCss?: boolean;
+    readonly _type: _ThemeType;
     _getCssClasses(): [inheritClass: string, applyClass: string];
     /** Injects the CSS that belongs to the theme itself, e.g. its parts and params. */
     _startUse?(ctx: _ThemeUseContext): void;
+    /** Called when the grid stops using the theme, because the theme changed or the grid was destroyed. */
+    _stopUse?(): void;
 }

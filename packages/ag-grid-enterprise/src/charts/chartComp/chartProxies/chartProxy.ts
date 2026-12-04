@@ -27,6 +27,7 @@ export interface ChartProxyParams {
     parentElement: HTMLElement;
     grouping: boolean;
     styleNonce?: string;
+    injectStyles: boolean;
     getChartThemeName: () => string;
     getChartThemes: () => string[];
     getGridOptionsChartThemeOverrides: () => AgChartThemeOverrides | undefined;
@@ -233,6 +234,9 @@ export abstract class ChartProxy<
             height: 18,
         };
         common.context = this.chartProxyParams.context;
+        if (!this.chartProxyParams.injectStyles) {
+            common.injectStyles = false;
+        }
         const overrides = {
             common,
         };

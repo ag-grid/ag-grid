@@ -104,6 +104,7 @@ export const _STATIC_CSS_THEME_DEFAULT_PARTS: {
 
 class StaticCssThemeImpl implements _StaticCssThemeHooks {
     public readonly [staticCssThemeBrand] = true as const;
+    public readonly _type = 'static';
     private cssClasses?: [inheritClass: string, applyClass: string];
 
     constructor(public readonly options: Readonly<StaticCssThemeOptions>) {}
