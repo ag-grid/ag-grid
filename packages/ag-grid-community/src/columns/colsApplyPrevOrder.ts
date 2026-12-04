@@ -205,7 +205,7 @@ const partitionBySiblings = (
     return { followers, orphans };
 };
 
-/** A pivot result column of a created column follows the one before it in its group, as Values orders them. */
+/** A pivot result column of a created column follows the nearest kept column before it in its group (Values order). */
 const findCreatedPivotResultAnchor = (
     col: AgColumn,
     positionMap: Map<AgColumn, number>,
@@ -216,8 +216,19 @@ const findCreatedPivotResultAnchor = (
         return null;
     }
     const siblings = col.originalParent?.children;
-    const previous = siblings?.[siblings.indexOf(col) - 1];
-    return previous?.isColumn && positionMap.has(previous) ? previous : null;
+    if (!siblings) {
+        return null;
+    }
+    for (let i = siblings.indexOf(col) - 1; i >= 0; --i) {
+        const previous = siblings[i];
+        if (!previous.isColumn) {
+            return null;
+        }
+        if (positionMap.has(previous)) {
+            return previous;
+        }
+    }
+    return null;
 };
 
 /** Walk up the parent chain for a cousin already in `positionMap`, returning the highest-positioned one.

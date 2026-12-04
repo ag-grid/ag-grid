@@ -833,6 +833,56 @@ describe('duplicate columns - Duplicate Column menu item', () => {
         ]);
     });
 
+    test('copies joining Values together show their pivot result columns in Values order under every key', async () => {
+        const api = createGrid('dup-menu-pivot-result-batch', {
+            pivotMode: true,
+            columnDefs: [
+                { field: 'country', pivot: true },
+                { field: 'gold', aggFunc: 'sum', enableDuplicate: true },
+                { field: 'silver', aggFunc: 'sum' },
+                { field: 'id', enableDuplicate: true },
+            ],
+            initialState: {
+                userColumns: [
+                    { colId: 'duplicate_1', type: 'duplicate', created: true, sourceColId: 'id' },
+                    { colId: 'duplicate_2', type: 'duplicate', created: true, sourceColId: 'id' },
+                ],
+            },
+        });
+        const shown = () =>
+            api
+                .getAllDisplayedColumns()
+                .filter((col) => col.getColDef().pivotValueColumn != null)
+                .map((col) => [col.getColDef().pivotValueColumn!.getColId(), col.getColDef().pivotKeys![0]]);
+        await waitFor(() =>
+            expect(shown()).toEqual([
+                ['gold', 'IT'],
+                ['silver', 'IT'],
+                ['gold', 'UK'],
+                ['silver', 'UK'],
+            ])
+        );
+        api.applyColumnState({
+            state: [
+                { colId: 'gold', valueIndex: 0 },
+                { colId: 'duplicate_1', aggFunc: 'count', valueIndex: 1 },
+                { colId: 'duplicate_2', aggFunc: 'count', valueIndex: 2 },
+                { colId: 'silver', valueIndex: 3 },
+            ],
+        });
+        await waitFor(() => expect(api.getPivotResultColumns()?.length).toBe(8));
+        expect(shown()).toEqual([
+            ['gold', 'IT'],
+            ['duplicate_1', 'IT'],
+            ['duplicate_2', 'IT'],
+            ['silver', 'IT'],
+            ['gold', 'UK'],
+            ['duplicate_1', 'UK'],
+            ['duplicate_2', 'UK'],
+            ['silver', 'UK'],
+        ]);
+    });
+
     test('a listed duplicateColumn is omitted on a column it cannot copy, and the cell context menu has none', async () => {
         const sentinel = { name: 'Sentinel', action: () => {} };
         const api = createGrid('dup-menu-custom-list', {
