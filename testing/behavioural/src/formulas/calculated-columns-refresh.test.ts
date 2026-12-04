@@ -426,6 +426,54 @@ describe('calculated columns - refreshCalculatedColumns', () => {
         expect(api.getColumn('profit')!.getColDef().headerName).toBe('Bonus (processed)');
     });
 
+    test('raises no calculated column or column rebuild event for columns whose validation did not change, and does for one that did', async () => {
+        let blocked = false;
+        const events: string[] = [];
+        const record = (type: string) => (event: { column: { getColId(): string } }) => {
+            events.push(`${type}:${event.column.getColId()}`);
+        };
+        const recordGrid = (type: string) => () => {
+            events.push(`${type}:`);
+        };
+        const api = createGrid('refresh-unchanged-events', {
+            columnDefs: [
+                { field: 'sales' },
+                { colId: 'first', calculatedExpression: '[sales] + 1' },
+                { colId: 'second', calculatedExpression: '[sales] + 2' },
+                { colId: 'third', calculatedExpression: '[sales] + 3' },
+            ],
+            rowData,
+            calculatedColumns: {
+                getValidationErrors: (params) =>
+                    blocked && params.column?.getColId() === 'second' ? { calculatedExpression: ['Blocked'] } : null,
+            },
+            onCalculatedColumnChanged: record('changed'),
+            onCalculatedColumnValidationStateChanged: record('validity'),
+            onNewColumnsLoaded: recordGrid('newColumnsLoaded'),
+            onGridColumnsChanged: recordGrid('gridColumnsChanged'),
+            onDisplayedColumnsChanged: recordGrid('displayedColumnsChanged'),
+        });
+        await waitFor(() => expect(events).toContain('newColumnsLoaded:'));
+        await asyncSetTimeout(0);
+        events.length = 0;
+        expect(value(api, 'second')).toBe(22);
+
+        api.refreshCalculatedColumns();
+        api.refreshCalculatedColumns({ columns: ['first', 'third'] });
+        await asyncSetTimeout(0);
+        await asyncSetTimeout(0);
+        expect(events).toEqual([]);
+
+        blocked = true;
+        api.refreshCalculatedColumns();
+        expect(value(api, 'second')).toBe('#ERROR!');
+        await waitFor(() => expect(events).toContain('changed:second'));
+        await asyncSetTimeout(0);
+        expect(events).toEqual(
+            expect.arrayContaining(['newColumnsLoaded:', 'displayedColumnsChanged:', 'changed:second'])
+        );
+    });
+
     test('recalculates values even when validation is unchanged', () => {
         let multiplier = 2;
         const api = createGrid('refresh-values', {

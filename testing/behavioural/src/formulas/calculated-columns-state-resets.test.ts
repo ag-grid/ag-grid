@@ -637,6 +637,52 @@ describe('calculated columns - grid state persistence - resets and reclaims', ()
         expect(api.getColumn(toG)!.getParent()!.getGroupId()).toBe('g');
     });
 
+    test.each(['turned off after it was built', 'off before its first build', 'parked by resetColumnState'] as const)(
+        'setState moving a calculated column to another group while it has no built column throws nothing, and the column shows in that group once built: %s',
+        async (when) => {
+            const columnDefs = () => [
+                { groupId: 'g', headerName: 'G', children: [{ field: 'a' }, { field: 'b' }] },
+                { groupId: 'h', headerName: 'H', children: [{ colId: 'c', field: 'a' }] },
+            ];
+            const source = createGrid('state-regroup-unbuilt-source', {
+                rowData: STATIC_ROW_DATA,
+                columnDefs: columnDefs(),
+            });
+            const columnId = await addViaDialog(source, 'a', '[a] * 2');
+            const saved = source.getState();
+            expect(entryOf(saved, columnId).parentGroupId).toBe('g');
+            const moved = {
+                ...saved,
+                userColumns: saved.userColumns!.map((entry) => ({ ...entry, parentGroupId: 'h' })),
+            };
+
+            const api =
+                when === 'off before its first build'
+                    ? createGrid('state-regroup-unbuilt', {
+                          rowData: STATIC_ROW_DATA,
+                          columnDefs: columnDefs(),
+                          calculatedColumns: false,
+                          initialState: saved,
+                      })
+                    : source;
+            if (when === 'turned off after it was built') {
+                api.setGridOption('calculatedColumns', false);
+            } else if (when === 'parked by resetColumnState') {
+                api.resetColumnState();
+            }
+            expect(api.getColumn(columnId)).toBeNull();
+
+            api.setState(moved);
+            await asyncSetTimeout(0);
+            if (when !== 'parked by resetColumnState') {
+                expect(api.getColumn(columnId)).toBeNull();
+                api.setGridOption('calculatedColumns', true);
+            }
+            await waitFor(() => expect(api.getColumn(columnId)).not.toBeNull());
+            expect(api.getColumn(columnId)!.getParent()!.getGroupId()).toBe('h');
+        }
+    );
+
     test('a calculated column added from another keeps the group its entry names when setState moves that source to another group', async () => {
         const api = createGrid('state-regroup-source', {
             rowData: STATIC_ROW_DATA,
