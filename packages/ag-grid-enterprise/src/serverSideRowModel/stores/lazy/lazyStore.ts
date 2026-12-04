@@ -123,7 +123,7 @@ export class LazyStore extends BeanStub implements IServerSideStore {
     private destroyGrandTotalRow(): void {
         const grandTotalNode = this.getGrandTotalNode();
         if (grandTotalNode) {
-            this.parentRowNode.sibling = undefined as any;
+            this.parentRowNode.sibling = undefined;
             this.blockUtils.destroyRowNode(grandTotalNode);
         }
     }
@@ -859,11 +859,7 @@ export class LazyStore extends BeanStub implements IServerSideStore {
 
     // gets called 1) row count changed 2) cache purged
     public fireStoreUpdatedEvent(): void {
-        // this results in row model firing ModelUpdated.
-        // server side row model also updates the row indexes first
-        this.eventSvc.dispatchEvent({
-            type: 'storeUpdated',
-        });
+        (this.beans.rowModel as ServerSideRowModel).onStoreUpdated();
     }
 
     // gets called when row data updated, and no more refreshing needed

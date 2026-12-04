@@ -924,6 +924,8 @@ export const AG_GRID_LOCALE_SK_SK = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: 'Vybrať operátor spojenia v Pokročilom filtrovaní',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'Zmeniť veľkosť panela ${panelName}',
+    ariaValueToolPanelWidth: '${width} pixelov',
     ariaColumnPanelList: 'Zoznam stĺpcov',
     ariaFilterPanelList: 'Zoznam filtrov',
     ariaColumnPanelListCount: 'Zoznam stĺpcov, počet stĺpcov: ${count}',

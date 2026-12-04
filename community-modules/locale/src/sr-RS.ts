@@ -947,6 +947,8 @@ export const AG_GRID_LOCALE_SR_RS = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: 'Поље за избор оператора спајања у напредном градитељу филтера',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'Промени величину панела ${panelName}',
+    ariaValueToolPanelWidth: '${width} пиксела',
     ariaColumnPanelList: 'Листа колона',
     ariaFilterPanelList: 'Листа филтера',
     ariaColumnPanelListCount: 'Листа колона, број колона: ${count}',

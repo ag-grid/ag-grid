@@ -948,6 +948,8 @@ export const AG_GRID_LOCALE_HI_IN = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: 'उन्नत फ़िल्टर बिल्डर जॉइन ऑपरेटर चयन फ़ील्ड',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: '${panelName} पैनल का आकार बदलें',
+    ariaValueToolPanelWidth: '${width} पिक्सेल',
     ariaColumnPanelList: 'कॉलम सूची',
     ariaFilterPanelList: 'फ़िल्टर सूची',
     ariaColumnPanelListCount: 'कॉलम सूची ${count} कॉलम',

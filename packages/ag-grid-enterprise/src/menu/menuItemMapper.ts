@@ -103,6 +103,7 @@ export class MenuItemMapper extends BeanStub implements NamedBean {
             ({ node, column }: IMenuActionParams) => {
                 if (node) {
                     pinnedRowModel!.pinRow(node as RowNode, sideOrRemove ?? null, column as AgColumn);
+                    pinnedRowModel!.reportPinning();
                     return;
                 }
                 // pick selected cells / rows / columns
@@ -114,6 +115,7 @@ export class MenuItemMapper extends BeanStub implements NamedBean {
                         }
                     });
                 });
+                pinnedRowModel!.reportPinning(); // once for every row of the ranges
             };
 
         const getStockMenuItem = (
@@ -297,7 +299,7 @@ export class MenuItemMapper extends BeanStub implements NamedBean {
                                 rowGroupColsSvc.setColumns(rowGroupColsSvc.columns.slice(0, lockedGroups), source);
                         } else if (typeof showRowGroup === 'string') {
                             // Handle multiple auto group columns
-                            const underlyingColumn = colModel.getNonPivotCol(showRowGroup);
+                            const underlyingColumn = column!.showRowGroupSource;
                             const ungroupByName =
                                 underlyingColumn != null
                                     ? colNames.getDisplayNameForColumn(underlyingColumn, 'header')
@@ -305,7 +307,7 @@ export class MenuItemMapper extends BeanStub implements NamedBean {
                             name = getGroupingLocaleText(localeTextFunc, 'ungroupBy', ungroupByName!);
                             disabled = gos.get('functionsReadOnly') || isRowGroupColLocked(underlyingColumn, beans);
                             action = () => {
-                                rowGroupColsSvc.removeColumns([showRowGroup], source);
+                                rowGroupColsSvc.removeColumns([underlyingColumn], source);
                             };
                         } else {
                             // Handle primary column
@@ -619,7 +621,7 @@ export class MenuItemMapper extends BeanStub implements NamedBean {
                 case 'sortDescending':
                 case 'sortAbsoluteAscending':
                 case 'sortAbsoluteDescending': {
-                    if (!sortSvc || !column) {
+                    if (!column) {
                         return null;
                     }
 

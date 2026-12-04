@@ -60,7 +60,8 @@ describe('Row numbers header (React)', () => {
 
         // past the click guard that follows any resize
         const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 1000);
-        act(() => {
+        // async, so the range overlays the selection queues as a microtask render inside act
+        await act(async () => {
             rowNumberHeader(api!)!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
         });
         clock.mockRestore();
@@ -88,16 +89,16 @@ describe('Row numbers header (React)', () => {
         await waitFor(() => expect(rowNumberHeader(api!)).not.toBeNull());
         act(() => api!.setFocusedHeader(ROW_NUMBERS_COLUMN_ID));
         const press = (key: string) =>
-            act(() => {
+            act(async () => {
                 const target = document.activeElement!;
                 target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
                 target.dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true, cancelable: true }));
             });
         const rangeCount = () => api!.getCellRanges()?.length ?? 0;
 
-        press('Enter');
+        await press('Enter');
         const afterEnter = rangeCount();
-        press(' ');
+        await press(' ');
 
         expect([afterEnter, rangeCount()]).toEqual([0, 1]);
     });

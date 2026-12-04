@@ -936,6 +936,8 @@ export const AG_GRID_LOCALE_EN_US = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: 'Advanced Filter Builder Join Operator Select Field',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'Resize ${panelName} panel',
+    ariaValueToolPanelWidth: '${width} pixels',
     ariaColumnPanelList: 'Column List',
     ariaFilterPanelList: 'Filter List',
     ariaColumnPanelListCount: 'Column List ${count} Columns',

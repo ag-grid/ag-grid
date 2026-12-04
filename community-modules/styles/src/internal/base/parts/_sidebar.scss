@@ -8,14 +8,17 @@
     .ag-tool-panel-horizontal-resize {
         outline: none;
 
+        &:focus-visible {
+            box-shadow: none;
+        }
+
         &:is(:hover, :focus-visible)::after {
             content: '';
             position: absolute;
             top: 0;
             bottom: 0;
-            width: 7px;
+            width: 2px;
             pointer-events: none;
-            background-color: var(--ag-foreground-color);
 
             @media (forced-colors: active) {
                 background-color: Highlight;

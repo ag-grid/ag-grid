@@ -147,7 +147,7 @@ export class RangeService extends BeanStub implements NamedBean, IRangeService {
                 getHorizontalPosition: () => gridBodyCtrl.scrollFeature.getHScrollPosition().left,
                 setHorizontalPosition: (position) => gridBodyCtrl.scrollFeature.setHorizontalScrollPosition(position),
                 shouldSkipVerticalScroll: () => !_canScrollVertically(this.beans),
-                shouldSkipHorizontalScroll: () => !gridBodyCtrl.scrollFeature.isHorizontalScrollShowing(),
+                shouldSkipHorizontalScroll: () => !this.beans.scrollVisibleSvc.isHorizontalScrollShowing(),
                 getTopOffset: () => gridBodyCtrl.getTopPinnedRowsOffset(),
                 getBottomOffset: () => gridBodyCtrl.getBottomPinnedRowsOffset(),
             });
@@ -1291,8 +1291,8 @@ export class RangeService extends BeanStub implements NamedBean, IRangeService {
         compBean: BeanStub,
         column: AgColumn<any> | AgColumnGroup,
         headerComp: IHeaderCellComp
-    ): void {
-        compBean.createManagedBean(new RangeHeaderHighlightFeature(column, headerComp));
+    ): RangeHeaderHighlightFeature {
+        return compBean.createManagedBean(new RangeHeaderHighlightFeature(column, headerComp));
     }
 
     private setSelectionMode(allColumns: boolean) {

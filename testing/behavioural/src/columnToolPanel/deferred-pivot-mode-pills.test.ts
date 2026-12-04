@@ -103,13 +103,13 @@ describe('deferred column tool panel pivot mode - removing and reordering pills'
         const refreshDeferredUiSpy = vi.spyOn(toolPanel, 'refreshDeferredUi');
 
         expect(gridApi.getValueColumns().map((col) => col.getColId())).toEqual(['silver', 'bronze']);
-        expect(createPrimaryColumnComp(toolPanel, 'Bronze').isSelected()).toBe(true);
+        expect(createPrimaryColumnComp(toolPanel, 'sum(Bronze)').isSelected()).toBe(true);
 
         removeDropZonePill(toolPanelGui, 'sum(Bronze)');
 
         expect(gridApi.getValueColumns().map((col) => col.getColId())).toEqual(['silver', 'bronze']);
         expect(refreshDeferredUiSpy).toHaveBeenCalled();
-        expect(createPrimaryColumnComp(toolPanel, 'Bronze').isSelected()).toBe(false);
+        expect(createPrimaryColumnComp(toolPanel, 'sum(Bronze)').isSelected()).toBe(false);
 
         getApplyButton(toolPanelGui).click();
         await waitForNoLoadingRows(gridApi);

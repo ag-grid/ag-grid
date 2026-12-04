@@ -11,12 +11,14 @@ import {
 import type {
     AgColumn,
     AgProvidedColumnGroup,
+    BeanCollection,
     CalculatedColumnExpressionPicker,
     CalculatedColumnExpressionValidation,
     CalculatedColumnUpdate,
     CalculatedColumnValidationErrors,
     CalculatedColumnValidationReason,
     CalculatedColumnValidationState,
+    CalculatedColumnsGridOption,
     CalculatedColumnsOptions,
     CalculatedExpressionError,
     ColDef,
@@ -32,6 +34,8 @@ import type {
     NamedBean,
     RefreshCalculatedColumnsParams,
     UserColumnState,
+    _GridOptionReactions,
+    _ReactionSlot,
     _UserColumnService,
 } from 'ag-grid-community';
 import {
@@ -179,8 +183,12 @@ type PendingLiveApplyUpdate = {
     timeout?: number;
 };
 
+/** The options {@link CalculatedColumnsService.applyOptions} follows, applied by the column model's options pass. */
+const CALCULATED_COLS_OPTION_REACTIONS = { calculatedColumns: ['calculatedColumns'] } satisfies _GridOptionReactions;
+
 export class CalculatedColumnsService extends BeanStub implements NamedBean, ICalculatedColumnsService {
     public readonly beanName = 'calculatedColsSvc' as const;
+    public optionReactions: _ReactionSlot<typeof CALCULATED_COLS_OPTION_REACTIONS>;
 
     public readonly indicatorIcon: ColumnIndicatorIcon = {
         iconName: 'calculatedColumnsHeader',
@@ -206,6 +214,8 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
     // Guards the first lifecycle pass so the initial column set establishes a baseline without emitting events.
     private lifecycleInitialised = false;
     private knownCalculatedColumns = new Map<string, KnownCalculatedColumn>();
+    /** The declared columns as authored when the option turned on: the next lifecycle check compares with them. */
+    private turnedOnColumns: Map<string, KnownCalculatedColumn> | null = null;
     /** The columns operations changed in the current column update (a fact of the update, not the baselines'). */
     private readonly opCols = new Map<string, OpColEvents>();
     private readonly openDialogsByColId = new Map<string, OpenCalculatedColumnDialog>();
@@ -215,48 +225,53 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
     private readonly formulaErrorsByExpression = new Map<string, FormulaError | null>();
     // Guaranteed present: registered by CalculatedColumnsModule alongside this service.
     private userColumnSvc!: _UserColumnService;
+    private appliedCalculatedColumns: CalculatedColumnsGridOption | undefined;
+
+    public wireBeans(beans: BeanCollection): void {
+        this.optionReactions = beans.syncSvc.reactions.add(CALCULATED_COLS_OPTION_REACTIONS, ['columns']);
+    }
 
     public postConstruct(): void {
         this.userColumnSvc = this.beans.userColumnSvc!;
         this.userColumnSvc.registerOwner(() => this.isEnabled(), USER_OWNED_PROPERTIES);
-        this.addManagedEventListeners({
-            newColumnsLoaded: (event) => {
-                // a build staged behind this one replaces the columns it loaded, and is checked itself
-                if (!this.beans.colModel.hasStagedBuild()) {
-                    this.checkColumnLifecycle(event.source);
-                    this.checkValidationStates(event.source);
-                }
-            },
-        });
-        this.addManagedPropertyListener('calculatedColumns', ({ previousValue, currentValue }) => {
-            const enabled = _isCalculatedColumnsEnabled(currentValue);
-            const enablementChanged = enabled !== _isCalculatedColumnsEnabled(previousValue);
-            const previousOptions = typeof previousValue === 'object' ? previousValue : undefined;
-            const options = typeof currentValue === 'object' ? currentValue : undefined;
-            const rebuild = enablementChanged || (enabled && previousOptions?.processColDef !== options?.processColDef);
+        this.appliedCalculatedColumns = this.gos.get('calculatedColumns');
+    }
 
-            if (rebuild) {
-                if (enabled) {
-                    this.adoptUserColumns();
-                } else {
-                    this.clearDynamicColumnInstances();
+    public applyOptions(): boolean {
+        const previousValue = this.appliedCalculatedColumns;
+        const currentValue = this.gos.get('calculatedColumns');
+        this.appliedCalculatedColumns = currentValue;
+        const enabled = _isCalculatedColumnsEnabled(currentValue);
+        const enablementChanged = enabled !== _isCalculatedColumnsEnabled(previousValue);
+        const previousOptions = typeof previousValue === 'object' ? previousValue : undefined;
+        const options = typeof currentValue === 'object' ? currentValue : undefined;
+        const rebuild = enablementChanged || (enabled && previousOptions?.processColDef !== options?.processColDef);
+
+        const turnedOn = enablementChanged && enabled;
+        this.turnedOnColumns = turnedOn ? this.recordColumnsTurnedOn() : null;
+        if (rebuild) {
+            if (enabled) {
+                this.adoptUserColumns();
+            } else {
+                this.clearDynamicColumnInstances();
+            }
+            if (turnedOn) {
+                // the columns the user created tell their validity alone; the declared ones compare with the record
+                for (const colId of this.dynamicColumns.keys()) {
+                    this.opCols.set(colId, 'validity');
                 }
-                // the columns turned on or off, or processed anew, tell their validity alone
-                const colModel = this.beans.colModel;
-                for (const column of colModel.colDefList) {
+            } else {
+                // the columns turned off, or processed anew, tell their validity alone in the build that follows
+                for (const column of this.beans.colModel.colDefList) {
                     this.opCols.set(column.colId, 'validity');
                 }
                 this.markLayer('validity');
-                colModel.rebuildCols('gridOptionsChanged');
             }
-            if (
-                rebuild ||
-                (previousOptions?.suppressColumnHighlighting === true) !==
-                    (options?.suppressColumnHighlighting === true)
-            ) {
-                this.refreshOpenDialogHighlights();
-            }
-        });
+        }
+        if ((previousOptions?.suppressColumnHighlighting === true) !== (options?.suppressColumnHighlighting === true)) {
+            this.refreshOpenDialogHighlights();
+        }
+        return rebuild;
     }
 
     public isEnabled(): boolean {
@@ -373,7 +388,7 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
         for (const cellCtrl of cellCtrls) {
             cellCtrl.refreshCalculatedColumnCss();
         }
-        this.beans.ctrlsSvc.getHeaderRowContainerCtrl()?.refresh();
+        this.beans.ctrlsSvc.getHeaderRowContainerCtrl()?.onHeaderClassesChanged(column);
     }
 
     private refreshOpenDialogHighlights(): void {
@@ -438,9 +453,6 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
             }
             this.opCols.set(targetColId, null); // told below
             colModel.rebuildCols(source);
-            if (calcExpr !== undefined) {
-                this.beans.formula?.refreshFormulas(false);
-            }
         }
         const nextColumn = colModel.colsById[targetColId] ?? targetColumn;
         this.dispatchChangedEvents(
@@ -455,7 +467,6 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
             const expression = nextColumn.colDef.calculatedExpression ?? '';
             this.dispatchValidationChange(nextColumn, expression, previousState, state, source);
         }
-        this.refreshCalculatedColumn(targetColId);
     }
 
     private getFormulaError(expression: string): FormulaError | null {
@@ -1132,20 +1143,14 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
         this.beans.colModel.rebuildCols(source);
     }
 
+    /** In the caller's column update, whose end clears the marks also when nothing changed and no rebuild follows. */
     public setUserColumnsState(states: UserColumnState[] | undefined, source: ColumnEventType): void {
-        // its own column update, whose end clears the marks also when nothing changed and no rebuild follows
-        const colModel = this.beans.colModel;
-        colModel.beginColUpdate();
-        try {
-            this.markLayer(null); // the columns the state drops
-            const changed = this.userColumnSvc.setState(states);
-            // adopted so their edit/remove paths keep working; the held columns the state does not list are dropped
-            const adopted = this.adoptUserColumns();
-            if (changed || adopted) {
-                this.refreshDynamicColumns(source);
-            }
-        } finally {
-            colModel.endColUpdate();
+        this.markLayer(null); // the columns the state drops
+        const changed = this.userColumnSvc.setState(states);
+        // adopted so their edit/remove paths keep working; the held columns the state does not list are dropped
+        const adopted = this.adoptUserColumns();
+        if (changed || adopted) {
+            this.refreshDynamicColumns(source);
         }
     }
 
@@ -1802,9 +1807,14 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
         }
     }
 
+    public onColumnsLoaded(source: ColumnEventType): void {
+        this.checkColumnLifecycle(source);
+        this.checkValidationStates(source);
+    }
+
     /** Tells each column's lifecycle change since the baseline, but for those {@link opCols} takes in silently. */
     private checkColumnLifecycle(source: ColumnEventType): void {
-        const previousColumns = this.knownCalculatedColumns;
+        const previousColumns = this.takeColumnsTurnedOn() ?? this.knownCalculatedColumns;
         const nextColumns = new Map<string, KnownCalculatedColumn>();
         const shouldDispatch = this.lifecycleInitialised;
         const opCols = this.opCols;
@@ -1890,6 +1900,48 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
         if (changes?.calculatedExpression) {
             this.dispatchExpressionChangedEvent(commonParams, oldColDef.calculatedExpression ?? '');
         }
+    }
+
+    /** Each declared column the user did not remove, as authored, the user's change of it applied. */
+    private recordColumnsTurnedOn(): Map<string, KnownCalculatedColumn> {
+        const userColumnSvc = this.userColumnSvc;
+        const recorded = new Map<string, KnownCalculatedColumn>();
+        for (const column of this.beans.colModel.colDefList) {
+            const declared = column.userProvidedColDef;
+            // null for a column the user removed
+            const override = declared ? userColumnSvc.overrideFor(declared) : undefined;
+            if (override === null) {
+                continue;
+            }
+            const colDef = override ?? declared ?? column.colDef;
+            const authoredType = colDef.cellDataType;
+            // the type the column inferred, so resolving it reads no row again
+            const inferred = authoredType == null || authoredType === true;
+            recorded.set(column.colId, {
+                column,
+                colDef: inferred ? { ...colDef, cellDataType: column.colDef.cellDataType } : colDef,
+            });
+        }
+        return recorded;
+    }
+
+    /** The {@link turnedOnColumns} with the defaults and types the build used, those with an expression only. */
+    private takeColumnsTurnedOn(): Map<string, KnownCalculatedColumn> | null {
+        const turnedOn = this.turnedOnColumns;
+        if (turnedOn === null) {
+            return null;
+        }
+        this.turnedOnColumns = null;
+        const beans = this.beans;
+        turnedOn.forEach((entry, colId) => {
+            const colDef = _addColumnDefaultAndTypes(beans, entry.colDef, colId);
+            if (colDef.calculatedExpression === undefined) {
+                turnedOn.delete(colId);
+            } else {
+                entry.colDef = pickUserOwnedProperties(colDef);
+            }
+        });
+        return turnedOn;
     }
 
     /** Tells each column's validity change since the baseline, but those {@link opCols} takes in silently. */
@@ -1979,16 +2031,6 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
             value: name,
             label: name,
         }));
-    }
-
-    private refreshCalculatedColumn(colId: string): void {
-        window.setTimeout(() => {
-            const beans = this.beans;
-            const column = this.isAlive() && beans.colModel.colsById[colId];
-            if (column) {
-                beans.rowRenderer.refreshCells({ columns: [column], force: true });
-            }
-        }, 0);
     }
 }
 

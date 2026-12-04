@@ -1,4 +1,4 @@
-import { _observeResize, _setAriaControls, _setAriaLabel } from 'ag-stack';
+import { _observeResize, _setAriaControls, _setAriaLabel, _translateTokens } from 'ag-stack';
 
 import { Component, KeyCode, _stopPropagationForAgGrid } from 'ag-grid-community';
 
@@ -49,7 +49,12 @@ export class AgHorizontalResize extends Component {
     }
 
     public setDefinition(label: string, minWidth?: number, maxWidth?: number): void {
-        _setAriaLabel(this.getGui(), label);
+        _setAriaLabel(
+            this.getGui(),
+            _translateTokens(this.getLocaleTextFunc(), 'ariaLabelToolPanelResize', 'Resize ${panelName} panel', {
+                panelName: label,
+            })
+        );
         this.minWidth = minWidth ?? 100;
         this.maxWidth = maxWidth;
         this.refreshWidth();
@@ -126,6 +131,12 @@ export class AgHorizontalResize extends Component {
         eGui.setAttribute('aria-valuenow', String(width));
         eGui.setAttribute('aria-valuemin', String(min));
         eGui.setAttribute('aria-valuemax', String(max));
+        eGui.setAttribute(
+            'aria-valuetext',
+            _translateTokens(this.getLocaleTextFunc(), 'ariaValueToolPanelWidth', '${width} pixels', {
+                width: String(width),
+            })
+        );
     }
 
     private setWidth(width: number): number {

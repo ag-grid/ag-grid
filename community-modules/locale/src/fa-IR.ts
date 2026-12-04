@@ -924,6 +924,8 @@ export const AG_GRID_LOCALE_FA_IR = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: 'فیلد انتخاب عملگر پیوستن سازنده فیلتر پیشرفته',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'تغییر اندازهٔ پنل ${panelName}',
+    ariaValueToolPanelWidth: '${width} پیکسل',
     ariaColumnPanelList: 'فهرست ستون‌ها',
     ariaFilterPanelList: 'فهرست فیلترها',
     ariaColumnPanelListCount: 'فهرست ستون‌ها ${count} ستون',

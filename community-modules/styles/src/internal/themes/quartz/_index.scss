@@ -150,6 +150,12 @@
         }
     }
 
+    @media (forced-colors: none) {
+        .ag-tool-panel-horizontal-resize::after {
+            background-color: var(--ag-active-color);
+        }
+    }
+
     .ag-filter-toolpanel-search {
         height: initial;
         margin-top: var(--ag-widget-container-vertical-padding);

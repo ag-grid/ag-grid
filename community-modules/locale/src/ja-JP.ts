@@ -923,6 +923,8 @@ export const AG_GRID_LOCALE_JA_JP = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: '高度なフィルタービルダーの結合演算子選択フィールド',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: '${panelName}パネルのサイズを変更',
+    ariaValueToolPanelWidth: '${width}ピクセル',
     ariaColumnPanelList: '列リスト',
     ariaFilterPanelList: 'フィルターリスト',
     ariaColumnPanelListCount: '列リスト ${count} 列',

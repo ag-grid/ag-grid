@@ -3,15 +3,7 @@ title: "Column Definitions"
 description: "Column Definitions define each column within the $framework Data Grid. Configure and update column properties individually or apply defaults to all columns."
 ---
 
-{% if isFramework("javascript", "angular", "vue") %}
 Each column in the grid is defined using a Column Definition (`ColDef`). Columns are positioned in the grid according to the order the Column Definitions are specified in the Grid Options.
-{% /if %}
-
-{% if isFramework("react") %}
-{% videoSection id="aDCepyF_DUY" title="React Column Definitions" showHeader=true %}
-Each column in the grid is defined using a Column Definition (`ColDef`). Columns are positioned in the grid according to the order the Column Definitions are specified in the Grid Options.
-{% /videoSection %}
-{% /if %}
 
 {% gridExampleRunner title="Simple Definitions" name="simple" exampleHeight=300 /%}
 
@@ -133,7 +125,7 @@ In the example below, use the 'Sort Athlete' button to apply a column state.
 
 ### Updating Column Definitions
 
-To update an attribute by [Updating Column Definitions](./column-updating-definitions/#changing-column-definition), pass a new array of [Column Definitions](./column-definitions/) to the grid options.
+To update an attribute by [Updating Column Definitions](./column-updating-definitions/#updating-column-properties), pass a new array of [Column Definitions](./column-definitions/) to the grid options.
 
 {% if isFramework("javascript", "angular", "vue") %}
 

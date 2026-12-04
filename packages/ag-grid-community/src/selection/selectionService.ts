@@ -17,7 +17,7 @@ import {
 } from '../gridOptionsUtils';
 import type { IClientSideRowModel } from '../interfaces/iClientSideRowModel';
 import type { IRowNode } from '../interfaces/iRowNode';
-import type { ISelectionService, ISetNodesSelectedParams } from '../interfaces/iSelectionService';
+import type { ISelectionService, ISetNodesSelectedParams, SelectAllState } from '../interfaces/iSelectionService';
 import type { ServerSideRowGroupSelectionState, ServerSideRowSelectionState } from '../interfaces/selectionState';
 import { _isManualPinnedRow } from '../pinnedRowModel/pinnedRowUtils';
 import type { ChangedPath } from '../utils/changedPath';
@@ -577,36 +577,30 @@ export class SelectionService extends BaseSelectionService implements NamedBean,
         }
     }
 
-    public getSelectAllState(selectAll?: SelectAllMode): boolean | null {
+    public getSelectAllState(selectAll: SelectAllMode): SelectAllState {
         let selectedCount = 0;
         let notSelectedCount = 0;
+        let selectable = false;
+        const groupSelectsDescendants = this.groupSelectsDescendants;
 
         const nodes = this.getNodesToSelect(selectAll);
         for (let i = 0, len = nodes.length; i < len; ++i) {
             const node = nodes[i];
-            if (this.groupSelectsDescendants && node.group) {
+            const nodeSelectable = node.selectable;
+            selectable ||= nodeSelectable;
+            if (groupSelectsDescendants && node.group) {
                 continue;
             }
 
             if (node.isSelected()) {
                 selectedCount++;
-            } else if (node.selectable) {
+            } else if (nodeSelectable) {
                 // don't count non-selectable nodes!
                 notSelectedCount++;
             }
         }
 
-        return _calculateSelectAllState(selectedCount, notSelectedCount) ?? null;
-    }
-
-    public hasNodesToSelect(selectAll: SelectAllMode): boolean {
-        const nodes = this.getNodesToSelect(selectAll);
-        for (let i = 0, len = nodes.length; i < len; ++i) {
-            if (nodes[i].selectable) {
-                return true;
-            }
-        }
-        return false;
+        return { selected: _calculateSelectAllState(selectedCount, notSelectedCount) ?? null, selectable };
     }
 
     /**
@@ -866,7 +860,8 @@ export class SelectionService extends BaseSelectionService implements NamedBean,
     ): void {
         ++this.selectionBatchDepth;
         try {
-            if (this.isRowSelectable) {
+            // the call's end asks every row
+            if (this.isRowSelectable && !this.selectableOwed) {
                 this.updateSelectable(changedPath, changedRowNodes, true);
             }
             if (
@@ -882,7 +877,7 @@ export class SelectionService extends BaseSelectionService implements NamedBean,
 
     /** Applies isRowSelectable to the groups and root on `changedPath` (all of them without one) once their totals are final. */
     public updateGroupsSelectable(changedPath: ChangedPath | undefined): void {
-        if (!this.isRowSelectable || this.isRolledUpFromChildren()) {
+        if (!this.isRowSelectable || this.selectableOwed || this.isRolledUpFromChildren()) {
             return;
         }
         const rowModel = this.beans.rowModel;
@@ -983,21 +978,15 @@ export class SelectionService extends BaseSelectionService implements NamedBean,
             return;
         }
         this.pendingSelectionSource = null;
+        if (this.selectAllFeatures.size !== 0) {
+            this.oweSelectAllRefresh();
+        }
         this.eventSvc.dispatchEvent({
             type: 'selectionChanged',
             source,
             selectedNodes: this.getSelectedNodes(),
             serverSideState: null,
         });
-    }
-
-    /** Flushes a `selectionChanged` left pending by `removeFromSelection` when its refresh was deferred,
-     *  so an unrelated later batch can't emit it with the wrong source. */
-    public flushPendingSelectionChanged(): void {
-        const pendingSelectionSource = this.pendingSelectionSource;
-        if (this.selectionBatchDepth === 0 && pendingSelectionSource) {
-            this.dispatchSelectionChanged(pendingSelectionSource);
-        }
     }
 
     /** Closes the batch, in a `finally`; the outermost asks the changed rows, then emits one `selectionChanged`. */
@@ -1020,8 +1009,9 @@ export class SelectionService extends BaseSelectionService implements NamedBean,
                 dataChangedRows = this.dataChangedRows;
             }
         } finally {
-            if (--this.selectionBatchDepth === 0) {
-                this.flushPendingSelectionChanged();
+            const pendingSelectionSource = --this.selectionBatchDepth === 0 ? this.pendingSelectionSource : null;
+            if (pendingSelectionSource) {
+                this.dispatchSelectionChanged(pendingSelectionSource);
             }
         }
     }

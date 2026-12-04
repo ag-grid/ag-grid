@@ -5,7 +5,6 @@ import type { ColumnState } from './columns/columnStateUtils';
 import type { RowsDropParams } from './dragAndDrop/rowDragTypes';
 import type { ColDef } from './entities/colDef';
 import type { GridOptions } from './entities/gridOptions';
-import type { RowNode } from './entities/rowNode';
 import type { AgEventType, AgInternalEventType, AgPublicEventType, BuildEventTypeMap } from './eventTypes';
 import type { FilterRequestSource } from './filter/iColumnFilter';
 import type { IProvidedFilter } from './filter/provided/iProvidedFilter';
@@ -140,42 +139,25 @@ export type AgEventTypeParams<TData = any, TContext = any> = BuildEventTypeMap<
         rowResizeEnded: RowResizeEndedEvent<TData, TContext>;
         issueRaised: IssueRaisedEvent<TData, TContext>;
         // Internal events
-        scrollbarWidthChanged: ScrollbarWidthChangedEvent<TData, TContext>;
         keyShortcutChangedCellStart: KeyShortcutChangedCellStartEvent<TData, TContext>;
         keyShortcutChangedCellEnd: KeyShortcutChangedCellEndEvent<TData, TContext>;
-        pinnedHeightChanged: PinnedHeightChangedEvent<TData, TContext>;
         cellFocusCleared: CellFocusClearedEvent<TData, TContext>;
         fullWidthRowFocused: FullWidthRowFocusedEvent<TData, TContext>;
         checkboxChanged: CheckboxChangedEvent<TData, TContext>;
         heightScaleChanged: HeightScaleChangedEvent<TData, TContext>;
-        suppressMovableColumns: SuppressMovableColumnsEvent<TData, TContext>;
-        suppressMenuHide: SuppressMenuHideEvent<TData, TContext>;
-        suppressFieldDotNotation: SuppressFieldDotNotationEvent<TData, TContext>;
         columnPanelItemDragStart: ColumnPanelItemDragStartEvent<TData, TContext>;
         columnPanelItemDragEnd: ColumnPanelItemDragEndEvent<TData, TContext>;
         bodyHeightChanged: BodyHeightChangedEvent<TData, TContext>;
-        displayedColumnsWidthChanged: DisplayedColumnsWidthChangedEvent<TData, TContext>;
         scrollVisibilityChanged: ScrollVisibilityChangedEvent<TData, TContext>;
-        scrollGapChanged: ScrollOverflowChangedEvent<TData, TContext>;
         columnHoverChanged: ColumnHoverChangedEvent<TData, TContext>;
         flashCells: FlashCellsEvent<TData, TContext>;
-        paginationPixelOffsetChanged: PaginationPixelOffsetChangedEvent<TData, TContext>;
         displayedRowsChanged: DisplayedRowsChangedEvent<TData, TContext>;
-        leftPinnedWidthChanged: LeftPinnedWidthChangedEvent<TData, TContext>;
-        rightPinnedWidthChanged: RightPinnedWidthChangedEvent<TData, TContext>;
         rowContainerHeightChanged: RowContainerHeightChangedEvent<TData, TContext>;
-        headerHeightChanged: HeaderHeightChangedEvent<TData, TContext>;
-        columnGroupHeaderHeightChanged: ColumnGroupHeaderHeightChangedEvent<TData, TContext>;
-        columnHeaderHeightChanged: ColumnHeaderHeightChangedEvent<TData, TContext>;
         stylesChanged: StylesChangedEvent<TData, TContext>;
-        storeUpdated: StoreUpdatedEvent<TData, TContext>;
         filterDestroyed: FilterDestroyedEvent<TData, TContext>;
         filterHandlerDestroyed: FilterHandlerDestroyedEvent<TData, TContext>;
         filterClosed: FilterClosedEvent<TData, TContext>;
-        rowDataUpdateStarted: RowDataUpdateStartedEvent<TData, TContext>;
         rowCountReady: RowCountReadyEvent<TData, TContext>;
-        advancedFilterEnabledChanged: AdvancedFilterEnabledChangedEvent<TData, TContext>;
-        dataTypesInferred: DataTypesInferredEvent<TData, TContext>;
         fieldValueChanged: FieldValueChangedEvent<TData, TContext>;
         fieldPickerValueSelected: FieldPickerValueSelectedEvent<TData, TContext>;
         richSelectListRowSelected: RichSelectListRowSelectedEvent<TData, TContext>;
@@ -183,26 +165,16 @@ export type AgEventTypeParams<TData = any, TContext = any> = BuildEventTypeMap<
         alignedGridScroll: AlignedGridScrollEvent<TData, TContext>;
         alignedGridColumn: AlignedGridColumnEvent<TData, TContext>;
         gridOptionsChanged: GridOptionsChangedEvent<TData, TContext>;
-        chartTitleEdit: ChartTitleEditEvent<TData, TContext>;
-        recalculateRowBounds: RecalculateRowBoundsEvent<TData, TContext>;
         stickyTopOffsetChanged: StickyTopOffsetChangedEvent<TData, TContext>;
         stickyBottomOffsetChanged: StickyBottomOffsetChangedEvent<TData, TContext>;
-        overlayExclusiveChanged: AgEvent<'overlayExclusiveChanged'>;
-        rowNodeDataChanged: RowNodeDataChangedEvent<TData, TContext>;
         columnsReset: ColumnsResetEvent<TData, TContext>;
         cellEditValuesChanged: CellEditValuesChangedEvent<TData, any, TContext>;
-        filterSwitched: FilterSwitchedEvent<TData, TContext>;
         batchEditingStarted: BatchEditingStartedEvent<TData, TContext>;
         batchEditingStopped: BatchEditingStoppedEvent<TData, TContext>;
         bulkEditingStarted: BulkEditingStartedEvent<TData, TContext>;
         bulkEditingStopped: BulkEditingStoppedEvent<TData, TContext>;
-        headerRowsChanged: AgEvent<'headerRowsChanged'>;
         rowExpansionStateChanged: AgEvent<'rowExpansionStateChanged'>;
-        showRowGroupColsSetChanged: AgEvent<'showRowGroupColsSetChanged'>;
-        columnShowValuesAsChanged: AgEvent<'columnShowValuesAsChanged'>;
-        stringComparatorsChanged: StringComparatorsChangedEvent;
         rowDragVisibilityChanged: AgEvent<'rowDragVisibilityChanged'>;
-        columnHeaderEditHighlightChanged: ColumnHeaderEditHighlightChangedEvent;
         filterModifiedListened: AgEvent<'filterModifiedListened'>;
     }
 >;
@@ -337,21 +309,8 @@ export interface RowDataUpdatedEvent<TData = any, TContext = any> extends AgGlob
     TContext
 > {}
 
-export interface RowDataUpdateStartedEvent<TData = any, TContext = any> extends AgGlobalEvent<
-    'rowDataUpdateStarted',
-    TData,
-    TContext
-> {
-    rowData: TData[] | null;
-}
-
 export interface PinnedRowDataChangedEvent<TData = any, TContext = any> extends AgGlobalEvent<
     'pinnedRowDataChanged',
-    TData,
-    TContext
-> {}
-export interface PinnedHeightChangedEvent<TData = any, TContext = any> extends AgGlobalEvent<
-    'pinnedHeightChanged',
     TData,
     TContext
 > {}
@@ -410,7 +369,6 @@ export interface SelectionChangedEvent<TData = any, TContext = any> extends AgGl
     /** The SSRM selection state. This can be referred to when `selectedNodes` is `null`. This will be `null` when using a row model other than SSRM. */
     serverSideState: IServerSideSelectionState | IServerSideGroupSelectionState | null;
 }
-
 export type FilterChangedEventSourceType =
     'api' | 'quickFilter' | 'columnFilter' | 'advancedFilter' | 'gridInitializing';
 
@@ -521,11 +479,6 @@ export interface IssueRaisedEvent<TData = any, TContext = any> extends AgGlobalE
     attributedToThisGrid: boolean;
 }
 
-export interface DisplayedColumnsWidthChangedEvent<TData = any, TContext = any> extends AgGlobalEvent<
-    'displayedColumnsWidthChanged',
-    TData,
-    TContext
-> {} // not documented
 export interface ColumnHoverChangedEvent<TData = any, TContext = any> extends AgGlobalEvent<
     'columnHoverChanged',
     TData,
@@ -1012,12 +965,6 @@ export interface TooltipShowEvent<TData = any, TContext = any> extends TooltipEv
 
 export interface TooltipHideEvent<TData = any, TContext = any> extends TooltipEvent<'tooltipHide', TData, TContext> {}
 
-export interface PaginationPixelOffsetChangedEvent<TData = any, TContext = any> extends AgGlobalEvent<
-    'paginationPixelOffsetChanged',
-    TData,
-    TContext
-> {}
-
 export interface StickyTopOffsetChangedEvent extends AgEvent<'stickyTopOffsetChanged'> {
     offset: number;
 }
@@ -1036,20 +983,6 @@ export interface ColumnHeaderNameChangedEvent<TData = any, TContext = any> exten
      * `null` for column renames or a bulk change (e.g. state reset).
      */
     columnGroup: ProvidedColumnGroup | null;
-}
-
-export interface StringComparatorsChangedEvent extends AgEvent<'stringComparatorsChanged'> {
-    /** Whether the `accentedSort` grid option changed, so every column without its own `accentedSort` is affected. */
-    gridOption: boolean;
-    /** The columns whose colDef `accentedSort` or `caseInsensitiveSort` changed. */
-    columns: Column[];
-}
-
-export interface ColumnHeaderEditHighlightChangedEvent extends AgEvent<'columnHeaderEditHighlightChanged'> {
-    /** Set when a single column's header edit-highlight changed. Listeners can ignore other columns. */
-    colId?: string;
-    /** Set when a single provided column group's header edit-highlight changed. Listeners can ignore other groups. */
-    groupId?: string;
 }
 
 export interface CommonCellFocusParams {
@@ -1642,29 +1575,6 @@ export interface ScrollVisibilityChangedEvent<TData = any, TContext = any> exten
     TContext
 > {} // not documented
 
-export interface ScrollOverflowChangedEvent<TData = any, TContext = any> extends AgGlobalEvent<
-    'scrollGapChanged',
-    TData,
-    TContext
-> {} // not documented
-
-export interface StoreUpdatedEvent<TData = any, TContext = any> extends AgGlobalEvent<
-    'storeUpdated',
-    TData,
-    TContext
-> {} // not documented
-
-export interface LeftPinnedWidthChangedEvent<TData = any, TContext = any> extends AgGlobalEvent<
-    'leftPinnedWidthChanged',
-    TData,
-    TContext
-> {} // not documented
-export interface RightPinnedWidthChangedEvent<TData = any, TContext = any> extends AgGlobalEvent<
-    'rightPinnedWidthChanged',
-    TData,
-    TContext
-> {} // not documented
-
 export interface RowContainerHeightChanged<TData = any, TContext = any> extends AgGlobalEvent<
     'rowContainerHeightChanged',
     TData,
@@ -1686,20 +1596,6 @@ export interface DisplayedRowsChangedEvent<TData = any, TContext = any> extends 
 > {
     afterScroll: boolean;
 } // not documented
-
-export interface AdvancedFilterEnabledChangedEvent<TData = any, TContext = any> extends AgGlobalEvent<
-    'advancedFilterEnabledChanged',
-    TData,
-    TContext
-> {
-    enabled: boolean;
-}
-
-export interface DataTypesInferredEvent<TData = any, TContext = any> extends AgGlobalEvent<
-    'dataTypesInferred',
-    TData,
-    TContext
-> {}
 
 export interface FieldValueEvent<
     T extends AgEventType = 'fieldValueChanged',
@@ -1750,11 +1646,6 @@ export interface GridOptionsChangedEvent<TData = any, TContext = any> extends Ag
     options: GridOptions;
 }
 
-export interface ScrollbarWidthChangedEvent<TData = any, TContext = any> extends AgGlobalEvent<
-    'scrollbarWidthChanged',
-    TData,
-    TContext
-> {}
 export interface KeyShortcutChangedCellStartEvent<TData = any, TContext = any> extends AgGlobalEvent<
     'keyShortcutChangedCellStart',
     TData,
@@ -1770,44 +1661,11 @@ export interface HeightScaleChangedEvent<TData = any, TContext = any> extends Ag
     TData,
     TContext
 > {}
-export interface SuppressMovableColumnsEvent<TData = any, TContext = any> extends AgGlobalEvent<
-    'suppressMovableColumns',
-    TData,
-    TContext
-> {}
-export interface SuppressMenuHideEvent<TData = any, TContext = any> extends AgGlobalEvent<
-    'suppressMenuHide',
-    TData,
-    TContext
-> {}
-export interface SuppressFieldDotNotationEvent<TData = any, TContext = any> extends AgGlobalEvent<
-    'suppressFieldDotNotation',
-    TData,
-    TContext
-> {}
 export interface RowContainerHeightChangedEvent<TData = any, TContext = any> extends AgGlobalEvent<
     'rowContainerHeightChanged',
     TData,
     TContext
 > {}
-export interface HeaderHeightChangedEvent<TData = any, TContext = any> extends AgGlobalEvent<
-    'headerHeightChanged',
-    TData,
-    TContext
-> {}
-export interface ColumnHeaderHeightChangedEvent<TData = any, TContext = any> extends ColumnEvent<
-    'columnHeaderHeightChanged',
-    TData,
-    TContext
-> {}
-export interface ColumnGroupHeaderHeightChangedEvent<TData = any, TContext = any> extends AgGlobalEvent<
-    'columnGroupHeaderHeightChanged',
-    TData,
-    TContext
-> {
-    columnGroup: ColumnGroup | null;
-    source: 'autosizeColumnGroupHeaderHeight';
-}
 export interface StylesChangedEvent<TData = any, TContext = any> extends AgGlobalEvent<
     'stylesChanged',
     TData,
@@ -1846,16 +1704,6 @@ export interface SideBarUpdatedEvent<TData = any, TContext = any> extends AgGlob
     TData,
     TContext
 > {}
-export interface ChartTitleEditEvent<TData = any, TContext = any> extends AgGlobalEvent<
-    'chartTitleEdit',
-    TData,
-    TContext
-> {}
-export interface RecalculateRowBoundsEvent<TData = any, TContext = any> extends AgGlobalEvent<
-    'recalculateRowBounds',
-    TData,
-    TContext
-> {}
 export interface StickyTopOffsetChangedEvent<TData = any, TContext = any> extends AgGlobalEvent<
     'stickyTopOffsetChanged',
     TData,
@@ -1866,22 +1714,8 @@ export interface StickyBottomOffsetChangedEvent<TData = any, TContext = any> ext
     TData,
     TContext
 > {}
-export interface RowNodeDataChangedEvent<TData = any, TContext = any> extends AgGlobalEvent<
-    'rowNodeDataChanged',
-    TData,
-    TContext
-> {
-    node: RowNode<TData>;
-}
 export interface ColumnsResetEvent<TData = any, TContext = any> extends AgGlobalEvent<'columnsReset', TData, TContext> {
     source: ColumnEventType;
-}
-export interface FilterSwitchedEvent<TData = any, TContext = any> extends AgGlobalEvent<
-    'filterSwitched',
-    TData,
-    TContext
-> {
-    column: Column;
 }
 
 export interface FilterClosedEvent<TData = any, TContext = any> extends AgGlobalEvent<'filterClosed', TData, TContext> {

@@ -28,6 +28,7 @@ export type {
     Column,
     ColumnGroup,
     ColumnGroupShowType,
+    ColumnPinnedSide,
     ColumnPinnedType,
     ProvidedColumnGroup,
 } from './interfaces/iColumn';
@@ -594,11 +595,7 @@ export type { ICheckboxCellRendererParams } from './rendering/cellRenderers/chec
 export type { RowBounds, RowModelType } from './interfaces/iRowModel';
 
 // Client Side Row Model (CSRM)
-export type {
-    ClientSideRowModelStage,
-    ClientSideRowModelStep,
-    RefreshModelParams,
-} from './interfaces/iClientSideRowModel';
+export type { ClientSideRowModelStep } from './interfaces/iClientSideRowModel';
 export type { RowDataTransaction } from './interfaces/rowDataTransaction';
 export type { RowNodeTransaction } from './interfaces/rowNodeTransaction';
 export { PinnedRowModel } from './pinnedRowModel/pinnedRowModel';
@@ -908,7 +905,7 @@ export type {
     ValueParserLiteFunc,
     ValueParserLiteParams,
 } from './entities/dataType';
-export type { AccentedSortOptions, SortDef, SortDirection, SortType } from './interfaces/iSort';
+export type { AccentedSortOptions, SortDef, SortDirection, SortMissingValues, SortType } from './interfaces/iSort';
 
 // Grid Configuration
 export type {

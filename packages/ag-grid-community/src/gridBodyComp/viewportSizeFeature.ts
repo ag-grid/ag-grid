@@ -25,7 +25,7 @@ export class ViewportSizeFeature extends BeanStub {
         () => this.beans,
         () => this.onCenterViewportResized()
     );
-    private readonly scheduleViewportGeometryRefresh = _throttleToFrame(
+    public readonly onSectionHeightsChanged = _throttleToFrame(
         this,
         () => this.beans,
         () => this.onViewportGeometryChanged()
@@ -46,13 +46,8 @@ export class ViewportSizeFeature extends BeanStub {
             this.listenForResize();
         });
 
-        const scheduleViewportGeometryRefresh = this.scheduleViewportGeometryRefresh;
         this.addManagedEventListeners({
-            scrollbarWidthChanged: this.onScrollbarWidthChanged.bind(this),
             scrollVisibilityChanged: this.onViewportGeometryChanged.bind(this),
-            pinnedHeightChanged: scheduleViewportGeometryRefresh,
-            pinnedRowsChanged: scheduleViewportGeometryRefresh,
-            headerHeightChanged: scheduleViewportGeometryRefresh,
         });
 
         this.addManagedPropertyListeners(['alwaysShowHorizontalScroll', 'alwaysShowVerticalScroll'], () => {
@@ -82,10 +77,6 @@ export class ViewportSizeFeature extends BeanStub {
         super.destroy();
     }
 
-    private onScrollbarWidthChanged() {
-        this.checkViewportAndScrolls();
-    }
-
     private onViewportGeometryChanged(): void {
         if (!this.gridBodyCtrl) {
             return;
@@ -99,21 +90,25 @@ export class ViewportSizeFeature extends BeanStub {
         }
 
         if (this.centerContainerCtrl.isViewportInTheDOMTree()) {
-            const { pinnedCols, colFlex } = this.beans;
+            const { pinnedCols, colFlex, visibleCols, colAnimation } = this.beans;
             const gridBodyCtrl = this.gridBodyCtrl;
             // One resolution for the whole frame. It stays live, so the reads below still see the effect of
             // anything written in between.
             const style = window.getComputedStyle(gridBodyCtrl.eGridViewport);
             // The viewport has just resized, and the pinned-width rule is enforced against it.
-            gridBodyCtrl.refreshViewportWidth(_getInnerWidth(gridBodyCtrl.eGridViewport, style));
-            pinnedCols?.keepPinnedColumnsNarrowerThanViewport();
+            const viewportWidth = _getInnerWidth(gridBodyCtrl.eGridViewport, style);
+            gridBodyCtrl.refreshViewportWidth(viewportWidth);
+            const unpinned = !!pinnedCols?.keepPinnedColumnsNarrowerThanViewport(viewportWidth);
             this.checkViewportAndScrolls(style);
 
             // The width reported above, so the flex pass and the containers are sized from the same one.
             const newWidth = gridBodyCtrl.getReportedCenterWidth();
 
-            if (colFlex && newWidth !== colFlex.flexViewportWidth) {
-                gridBodyCtrl.cancelColumnWidthAnimation();
+            const reflexes = !!colFlex && newWidth !== colFlex.flexViewportWidth;
+            if (unpinned || (reflexes && visibleCols.lastFlexIndex !== -1)) {
+                colAnimation?.cancelWidthAnimation(); // what the viewport itself moves follows it at once
+            }
+            if (reflexes) {
                 colFlex.refreshFlexedColumns({
                     viewportWidth: newWidth,
                     updateBodyWidths: true,
@@ -127,7 +122,7 @@ export class ViewportSizeFeature extends BeanStub {
 
     // gets called every time the viewport size changes. we use this to check visibility of scrollbars
     // in the grid panel, and also to check size and position of viewport for row and column virtualisation.
-    private checkViewportAndScrolls(sharedStyle?: CSSStyleDeclaration): void {
+    public checkViewportAndScrolls(sharedStyle?: CSSStyleDeclaration): void {
         const gridBodyCtrl = this.gridBodyCtrl;
         if (!gridBodyCtrl) {
             return;

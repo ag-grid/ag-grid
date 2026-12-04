@@ -20,3 +20,18 @@ export function refreshDeferredToolPanelUi(beans: BeanCollection, params?: Colum
     const toolPanel = beans.sideBar?.comp.getToolPanelInstance(openedPanelId) as ColumnToolPanel | undefined;
     toolPanel?.refreshDeferredUi();
 }
+
+/** Discards what each deferred Columns tool panel staged, as a change made outside them applies at once. */
+export function discardDeferredToolPanelChanges(beans: BeanCollection): void {
+    const sideBar = beans.sideBar?.comp;
+    const toolPanels = sideBar?.getDef()?.toolPanels;
+    if (!toolPanels) {
+        return;
+    }
+    for (const def of toolPanels) {
+        if (typeof def === 'string' || def.toolPanel !== 'agColumnsToolPanel') {
+            continue;
+        }
+        (sideBar.getToolPanelInstance(def.id) as ColumnToolPanel | undefined)?.onExternalGridChange();
+    }
+}

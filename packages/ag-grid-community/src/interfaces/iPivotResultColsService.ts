@@ -39,6 +39,9 @@ export interface IPivotResultColsService {
      *  No-op with no pivot result cols applied: cleared ones are redefined by the build that shows them again. */
     recreateColDefsForSource(sourceCol: AgColumn, source: ColumnEventType): void;
 
+    /** `valueCol` was renamed: the generated pivot result cols made from it are re-derived as the update ends. */
+    onValueColRenamed(valueCol: AgColumn, source: ColumnEventType): void;
+
     /** Re-apply the stateful attributes of the pivot result cols derived from `sourceCol`, whose definition was set:
      *  at once, or for cleared ones at the build that shows them again. */
     reapplyStateForSource(sourceCol: AgColumn, source: ColumnEventType): void;

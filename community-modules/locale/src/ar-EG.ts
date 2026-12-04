@@ -922,6 +922,8 @@ export const AG_GRID_LOCALE_AR_EG = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: 'حقل اختيار مشغل الربط في منشئ الفلاتر المتقدمة',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'تغيير حجم لوحة ${panelName}',
+    ariaValueToolPanelWidth: '${width} بكسل',
     ariaColumnPanelList: 'قائمة الأعمدة',
     ariaFilterPanelList: 'قائمة المرشحات',
     ariaColumnPanelListCount: 'قائمة الأعمدة ${count} أعمدة',

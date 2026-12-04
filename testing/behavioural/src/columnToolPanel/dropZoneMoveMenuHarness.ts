@@ -111,6 +111,11 @@ export async function open(api: GridApi, zone: Zone, horizontal = false, name = 
     const item = pill(api, zone, horizontal, name);
     item.focus();
     fireEvent.contextMenu(item);
+    return findMenu(api);
+}
+
+/** The menu open in the grid, once it shows. */
+export function findMenu(api: GridApi) {
     return findByRole(getGridElement(api) as HTMLElement, 'menu');
 }
 

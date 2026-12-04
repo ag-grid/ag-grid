@@ -72,6 +72,22 @@ describe('Advanced Filter row position', () => {
         await expectTopSectionToReserveAdvancedFilterHeight();
     });
 
+    test('turning the advanced filter on and off reserves and frees the space for its bar', async () => {
+        const api = gridsManager.createGrid('myGrid', { columnDefs, rowData });
+        const gridViewport = document.querySelector<HTMLElement>('.ag-grid-viewport')!;
+        const reservedHeight = () =>
+            Number.parseFloat(gridViewport.style.getPropertyValue('--ag-internal-top-rows-height'));
+        await waitFor(() => expect(document.querySelectorAll('.ag-header-cell').length).toBe(columnDefs.length));
+        expect(reservedHeight()).toBe(0);
+
+        api.setGridOption('enableAdvancedFilter', true);
+        await expectTopSectionToReserveAdvancedFilterHeight();
+
+        api.setGridOption('enableAdvancedFilter', false);
+        await waitFor(() => expect(document.querySelector('.ag-advanced-filter-header')).toBeNull());
+        expect(reservedHeight()).toBe(0);
+    });
+
     test('React reserves space for the advanced filter bar when row data arrives after mount', async () => {
         const rendered = render(<AgGridReact columnDefs={columnDefs} enableAdvancedFilter={true} />);
 

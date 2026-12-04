@@ -19,6 +19,7 @@ import {
     _getRowHeightAsNumber,
     _getRowHeightForNode,
     _getRowIdCallback,
+    _isSortOrderChanged,
 } from 'ag-grid-community';
 
 import { _createRowNodeFooter } from '../../../aggregation/footerUtils';
@@ -44,8 +45,8 @@ export class LazyCache extends BeanStub {
     private focusSvc: FocusService;
     private nodeManager: NodeManager;
     private serverSideRowModel: ServerSideRowModel;
-    private rowNodeSorter?: RowNodeSorter;
-    private sortSvc?: SortService;
+    private rowNodeSorter: RowNodeSorter;
+    private sortSvc: SortService;
     /** The sort options the rows were last client-side sorted with. A comparator change rebuilds the options. */
     private sortedWith: SortOption[] | null = null;
     private lazyBlockLoadingSvc: LazyBlockLoadingService;
@@ -1132,7 +1133,7 @@ export class LazyCache extends BeanStub {
     public createOrUpdateGrandTotalNode(data: any): RowNode {
         const existingNode = this.store.getGrandTotalNode();
         if (existingNode) {
-            existingNode._updateDataNoSibling(data);
+            existingNode._writeData(data, 'updateNoSibling'); // its sibling is the root, which keeps its own data
             return existingNode;
         }
 
@@ -1165,13 +1166,11 @@ export class LazyCache extends BeanStub {
      * Client side sorting
      */
     public clientSideSortRows() {
-        const sortOptions = this.sortSvc?.getSortOptions() ?? [];
-        const isAnySort = sortOptions.some((opt) => opt.sort != null);
-        const rowNodeSorter = this.rowNodeSorter;
-        if (!isAnySort || !rowNodeSorter) {
+        const sortOptions = this.sortSvc.getSortOptions();
+        this.sortedWith = sortOptions;
+        if (!sortOptions.some((opt) => opt.sort != null)) {
             return;
         }
-        this.sortedWith = sortOptions;
 
         // the node map does not need entirely recreated, only the indexes need updated.
         const allNodes = new Array(this.nodeMap.getSize());
@@ -1179,19 +1178,17 @@ export class LazyCache extends BeanStub {
         nodesMap.forEach((lazyNode) => (allNodes[lazyNode.index] = lazyNode.node));
         nodesMap.clear();
 
-        const sortedNodes = rowNodeSorter.doFullSortInPlace(allNodes, sortOptions);
+        const sortedNodes = this.rowNodeSorter.doFullSortInPlace(allNodes, sortOptions);
         for (let i = 0, len = sortedNodes.length; i < len; ++i) {
             const node = sortedNodes[i];
             nodesMap.set({ id: node.id!, node, index: i });
         }
     }
 
-    /**
-     * Re-sorts the rows for changed comparators, unless already sorted with them, as when the sort changed in the same
-     * update. Returns whether it sorted.
-     */
+    /** Re-sorts the rows when their sort options now order them differently; whether it sorted. */
     public clientSideResortRows(): boolean {
-        if (this.sortSvc?.getSortOptions() === this.sortedWith) {
+        const sortedWith = this.sortedWith;
+        if (!sortedWith || !_isSortOrderChanged(sortedWith, this.sortSvc.getSortOptions())) {
             return false;
         }
         this.clientSideSortRows();

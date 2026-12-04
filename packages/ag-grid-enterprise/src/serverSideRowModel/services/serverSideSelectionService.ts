@@ -9,6 +9,7 @@ import type {
     RowNode,
     RowSelectionMode,
     SelectAllMode,
+    SelectAllState,
     SelectionEventSourceType,
     ServerSideRowGroupSelectionState,
     ServerSideRowSelectionState,
@@ -370,10 +371,6 @@ export class ServerSideSelectionService extends BaseSelectionService implements 
         return this.selectionStrategy.isEmpty();
     }
 
-    public hasNodesToSelect() {
-        return true;
-    }
-
     public selectAllRowNodes(params: { source: SelectionEventSourceType; selectAll?: SelectAllMode }): void {
         if (!_isRowSelection(this.gos)) {
             this.warn(132);
@@ -424,8 +421,8 @@ export class ServerSideSelectionService extends BaseSelectionService implements 
         this.dispatchSelectionChanged(params.source);
     }
 
-    public getSelectAllState(selectAll?: SelectAllMode): boolean | null {
-        return this.selectionStrategy.getSelectAllState(selectAll);
+    public getSelectAllState(selectAll: SelectAllMode): SelectAllState {
+        return { selected: this.selectionStrategy.getSelectAllState(selectAll), selectable: true };
     }
 
     // used by CSRM
@@ -457,6 +454,9 @@ export class ServerSideSelectionService extends BaseSelectionService implements 
         if (this.selectionBatchDepth > 0) {
             this.pendingSelectionSource = source; // the latest: a transaction's removals follow its updates
             return;
+        }
+        if (this.selectAllFeatures.size !== 0) {
+            this.oweSelectAllRefresh();
         }
         this.eventSvc.dispatchEvent({
             type: 'selectionChanged',

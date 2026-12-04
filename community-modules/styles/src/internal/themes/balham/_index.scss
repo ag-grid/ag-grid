@@ -187,4 +187,10 @@
     .ag-filter-card-title {
         font-weight: 600;
     }
+
+    @media (forced-colors: none) {
+        .ag-tool-panel-horizontal-resize::after {
+            background-color: var(--ag-balham-active-color);
+        }
+    }
 }

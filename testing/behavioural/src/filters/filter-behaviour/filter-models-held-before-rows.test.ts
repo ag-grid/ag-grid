@@ -11,6 +11,7 @@ import {
 } from 'ag-test-utils';
 
 import type {
+    ColDef,
     DoesFilterPassParams,
     FilterDisplayComp,
     FilterDisplayParams,
@@ -485,27 +486,6 @@ describe('filter models set before rows load are not lost before they apply', ()
         expect(api.isAnyFilterPresent()).toBe(true);
     });
 
-    test('a model held until the rows load tells filterChanged before rowDataUpdated', async () => {
-        const events: string[] = [];
-        const api: GridApi = gridsManager.createGrid('grid1', {
-            columnDefs: [
-                { field: 'country', cellDataType: 'text', filter: 'agTextColumnFilter' },
-                { field: 'notes', filter: 'agTextColumnFilter' },
-            ],
-            onFilterChanged: () => events.push('filterChanged'),
-            onRowDataUpdated: () => events.push('rowDataUpdated'),
-        });
-        await asyncSetTimeout(0);
-        api.setFilterModel({ country: { filterType: 'text', type: 'equals', filter: 'Ireland' } });
-        await asyncSetTimeout(0);
-        events.length = 0;
-
-        api.setGridOption('rowData', [{ country: 'Ireland' }, { country: 'Spain' }]);
-        await asyncSetTimeout(0);
-
-        expect(events).toEqual(['filterChanged', 'rowDataUpdated']);
-    });
-
     test('with filter handlers, a model set before rows load on a handler refusing the definition its inferred type gives applies once they load', async () => {
         const events: string[] = [];
         const api: GridApi = gridsManager.createGrid('grid1', {
@@ -740,4 +720,60 @@ describe('a change before rows load to a filter that has not taken the model set
             expect(api.getState().filter).toEqual(filter);
         }
     );
+});
+
+describe('a model held until the rows load tells rowDataUpdated, then filterChanged and one modelUpdated', () => {
+    const gridsManager = new TestGridsManager({
+        modules: [ClientSideRowModelModule, TextFilterModule, NumberFilterModule, AdvancedFilterModule],
+    });
+    const COLUMNS: ColDef[] = [
+        { field: 'country', cellDataType: 'text', filter: 'agTextColumnFilter' },
+        { field: 'age', filter: 'agNumberColumnFilter' },
+    ];
+    const ROWS_BY_AGE = [
+        { country: 'Ireland', age: 10 },
+        { country: 'Spain', age: 30 },
+    ];
+    const columnModel = (api: GridApi) =>
+        api.setFilterModel({ age: { filterType: 'number', type: 'greaterThan', filter: 20 } });
+    const advancedModel = (api: GridApi) =>
+        api.setAdvancedFilterModel({ filterType: 'number', colId: 'age', type: 'greaterThan', filter: 20 });
+    // the columns given again: one update loading them and the rows
+    const loads = {
+        'rows set': (api: GridApi) => api.updateGridOptions({ rowData: ROWS_BY_AGE }),
+        'columns and rows set in one call': (api: GridApi) =>
+            api.updateGridOptions({ columnDefs: [...COLUMNS], rowData: ROWS_BY_AGE }),
+        'rows added by a transaction': (api: GridApi) => api.applyTransaction({ add: ROWS_BY_AGE }),
+        'rows added by an async transaction': (api: GridApi) => {
+            api.applyTransactionAsync({ add: ROWS_BY_AGE });
+            api.flushAsyncTransactions();
+        },
+    };
+
+    afterEach(() => gridsManager.reset());
+
+    test.each<[string, string, (api: GridApi) => void, (api: GridApi) => void]>(
+        Object.entries(loads).flatMap(([name, load]) => [
+            ['column model', name, columnModel, load],
+            ['advanced model', name, advancedModel, load],
+        ])
+    )('%s, %s', async (model, _load, setModel, load) => {
+        const events: string[] = [];
+        const api: GridApi = gridsManager.createGrid('grid1', {
+            columnDefs: COLUMNS,
+            enableAdvancedFilter: model === 'advanced model',
+            onFilterChanged: () => events.push('filterChanged'),
+            onRowDataUpdated: () => events.push('rowDataUpdated'),
+            onModelUpdated: () => events.push('modelUpdated'),
+        });
+        await asyncSetTimeout(0);
+        setModel(api);
+        await asyncSetTimeout(0);
+        events.length = 0;
+
+        load(api);
+        await asyncSetTimeout(0);
+
+        expect([events, api.getDisplayedRowCount()]).toEqual([['rowDataUpdated', 'filterChanged', 'modelUpdated'], 1]);
+    });
 });

@@ -23,7 +23,7 @@ export class ClientSideNodeManager<TData = any> extends BeanStub {
     }
 
     public setNewRowData(rowData: TData[]): void {
-        this.dispatchRowDataUpdateStarted(rowData);
+        this.beans.dataTypeSvc?.onRowDataUpdateStarted(rowData, false);
 
         this.destroyAllNodes();
 
@@ -85,7 +85,7 @@ export class ClientSideNodeManager<TData = any> extends BeanStub {
 
     public setImmutableRowData(params: RefreshModelParams<TData>, rowData: TData[]): void {
         const { rootNode, gos } = this;
-        this.dispatchRowDataUpdateStarted(rowData);
+        this.beans.dataTypeSvc?.onRowDataUpdateStarted(rowData, false);
         const getRowIdFunc = _getRowIdCallback(this.beans)!;
         const changedRowNodes = params.changedRowNodes!;
         const { adds, updates } = changedRowNodes;
@@ -102,7 +102,7 @@ export class ClientSideNodeManager<TData = any> extends BeanStub {
                 prevIndex = oldIndex;
             }
             if (node.data !== data) {
-                node.updateData(data);
+                node._writeData(data, 'update');
                 if (!adds.has(node)) {
                     updates.add(node);
                 }
@@ -181,14 +181,17 @@ export class ClientSideNodeManager<TData = any> extends BeanStub {
         changedRowNodes: ChangedRowNodes<TData>,
         animate: boolean
     ): RowNodeTransaction<TData> {
-        this.dispatchRowDataUpdateStarted(rowDataTran.add);
-        if (this.beans.groupStage?.getNestedDataGetter()) {
+        const beans = this.beans;
+        const addData = rowDataTran.add ?? null;
+        if (beans.groupStage?.getNestedDataGetter()) {
             this.warn(268); // transactions not supported with treeDataChildrenField
             return { remove: [], update: [], add: [] };
         }
-        const getRowIdFunc = _getRowIdCallback(this.beans);
+        const getRowIdFunc = _getRowIdCallback(beans);
         const remove = this.executeRemove(getRowIdFunc, rowDataTran, changedRowNodes, animate);
         const update = this.executeUpdate(getRowIdFunc, rowDataTran, changedRowNodes);
+        // after the removals: a transaction removing every row starts what clearing the rows starts
+        beans.dataTypeSvc?.onRowDataUpdateStarted(addData, true);
         const add = this.executeAdd(rowDataTran, changedRowNodes);
         return { remove, update, add };
     }
@@ -256,7 +259,7 @@ export class ClientSideNodeManager<TData = any> extends BeanStub {
             const item = update[i];
             const rowNode = this.lookupNode(getRowIdFunc, item);
             if (rowNode) {
-                rowNode.updateData(item);
+                rowNode._writeData(item, 'update');
                 updateResult[writeIdx++] = rowNode;
                 if (!adds.has(rowNode)) {
                     updates.add(rowNode);
@@ -296,10 +299,6 @@ export class ClientSideNodeManager<TData = any> extends BeanStub {
             addIndex++;
         }
         return addedNodes;
-    }
-
-    private dispatchRowDataUpdateStarted(data?: TData[] | null): void {
-        this.eventSvc.dispatchEvent({ type: 'rowDataUpdateStarted', rowData: data ?? null });
     }
 
     private createRowNode(data: TData, level: number, sourceRowIndex?: number): RowNode<TData> {

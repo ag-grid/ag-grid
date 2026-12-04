@@ -27,6 +27,7 @@ import {
     PivotModule,
     RowGroupingModule,
     RowNumbersModule,
+    ServerSideRowModelApiModule,
     ServerSideRowModelModule,
     TreeDataModule,
     ViewportRowModelModule,
@@ -54,6 +55,7 @@ const gridsManager = new TestGridsManager({
         GridStateModule,
         CellSpanModule,
         InfiniteRowModelModule,
+        ServerSideRowModelApiModule,
         ServerSideRowModelModule,
         ViewportRowModelModule,
         CalculatedColumnsModule,
@@ -192,7 +194,7 @@ export function getSuggestionLabels(): string[] {
     );
 }
 
-// Picks an operator by moving the suggestion list's (AgAutocompleteList) highlight with the keyboard.
+// The suggestion list (AgAutocompleteList) selects by hover/keyboard, not by clicking a specific row.
 const OPERATOR_ORDER = ['+', '-', '*', '/', '^', '&', '=', '<>', '>', '>=', '<', '<='];
 export async function selectOperatorSuggestion(symbol: string): Promise<void> {
     const input = getExpressionInput();

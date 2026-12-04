@@ -1,4 +1,4 @@
-import type { AgPropertyChangedSource, IconValue } from 'ag-stack';
+import type { IconValue } from 'ag-stack';
 import { _fuzzySuggestions, _isStaticCssTheme, _staticCssGridFile } from 'ag-stack';
 
 import type { ApiFunction, ApiFunctionName } from '../api/iApiFunction';
@@ -9,6 +9,7 @@ import type { ColDef, ColGroupDef } from '../entities/colDef';
 import type { GridOptions } from '../entities/gridOptions';
 import type { AgPublicEventType } from '../eventTypes';
 import { INITIAL_GRID_OPTION_KEYS } from '../gridOptionsInitial';
+import type { PropertyChangedSource } from '../gridOptionsService';
 import type { AdvancedFilterModel } from '../interfaces/advancedFilterModel';
 import { _PUBLIC_EVENT_HANDLERS_MAP } from '../publicEventHandlersMap';
 import type { IconName } from '../utils/icon';
@@ -58,7 +59,7 @@ export class ValidationService extends BeanStub implements NamedBean {
         checkTheme();
     }
 
-    public warnOnInitialPropertyUpdate(source: AgPropertyChangedSource, key: string): void {
+    public warnOnInitialPropertyUpdate(source: PropertyChangedSource, key: string): void {
         if (source === 'api' && (INITIAL_GRID_OPTION_KEYS as any)[key]) {
             this.warn(22, { key });
         }

@@ -51,8 +51,8 @@ const RowComp = ({ rowCtrl }: { rowCtrl: RowCtrl }) => {
     const [overlays, setOverlays] = useState<RowOverlays>(null);
     const [fullWidthCompDetails, setFullWidthCompDetails] = useState<UserCompDetails>();
     const [embeddedFullWidthCompDetails, setEmbeddedFullWidthCompDetails] =
-        useState<HorizontalSectionMap<UserCompDetails>>();
-    const embeddedFullWidthCompDetailsRef = useRef<HorizontalSectionMap<UserCompDetails>>();
+        useState<Partial<HorizontalSectionMap<UserCompDetails>>>();
+    const embeddedFullWidthCompDetailsRef = useRef<Partial<HorizontalSectionMap<UserCompDetails>>>();
 
     // these styles have initial values, so element is placed into the DOM with them,
     // rather than an transition getting applied.
@@ -204,9 +204,9 @@ const RowComp = ({ rowCtrl }: { rowCtrl: RowCtrl }) => {
             showEmbeddedFullWidth: (compDetails) => {
                 setFullWidthCompDetails(undefined);
                 setEmbeddedSectionHasContent({ left: true, center: true, right: true });
-                fullWidthEmbeddedLeftParamsRef.current = compDetails.left.params;
-                fullWidthEmbeddedCenterParamsRef.current = compDetails.center.params;
-                fullWidthEmbeddedRightParamsRef.current = compDetails.right.params;
+                fullWidthEmbeddedLeftParamsRef.current = compDetails.left?.params;
+                fullWidthEmbeddedCenterParamsRef.current = compDetails.center?.params;
+                fullWidthEmbeddedRightParamsRef.current = compDetails.right?.params;
                 embeddedFullWidthCompDetailsRef.current = compDetails;
                 setEmbeddedFullWidthCompDetails(compDetails);
             },
@@ -259,7 +259,7 @@ const RowComp = ({ rowCtrl }: { rowCtrl: RowCtrl }) => {
                 const rightRef = fullWidthEmbeddedRightCompRef.current;
 
                 const currentDetails = embeddedFullWidthCompDetailsRef.current;
-                let nextDetails: HorizontalSectionMap<UserCompDetails> | undefined;
+                let nextDetails: Partial<HorizontalSectionMap<UserCompDetails>> | undefined;
 
                 const refreshSection = (
                     section: HorizontalSection,

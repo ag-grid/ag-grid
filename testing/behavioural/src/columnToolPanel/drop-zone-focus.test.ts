@@ -38,7 +38,7 @@ describe('drop zone removal focus', () => {
         });
         const grid = getGridElement(api)!;
         const list = grid.querySelector<HTMLElement>('.ag-column-select-list')!;
-        const gold = await waitFor(() => getByText(list, 'Gold').closest<HTMLElement>('.ag-virtual-list-item')!);
+        const gold = await waitFor(() => getByText(list, 'sum(Gold)').closest<HTMLElement>('.ag-virtual-list-item')!);
         const user = userEvent.setup();
         await user.click(gold);
         await user.tab();

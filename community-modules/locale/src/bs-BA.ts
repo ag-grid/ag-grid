@@ -950,6 +950,8 @@ export const AG_GRID_LOCALE_BS_BA = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: 'Graditelj naprednog filtera - polje za izbor operatora spajanja',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'Promijeni veličinu panela ${panelName}',
+    ariaValueToolPanelWidth: '${width} piksela',
     ariaColumnPanelList: 'Lista kolona',
     ariaFilterPanelList: 'Lista filtera',
     ariaColumnPanelListCount: 'Lista kolona, broj kolona: ${count}',

@@ -142,9 +142,6 @@ export class RowComp extends Component {
         };
 
         ctrl.setComp(compProxy, this.getGui(), undefined);
-        this.addDestroyFunc(() => {
-            ctrl.unsetComp();
-        });
     }
 
     private setOverlays(overlays: RowOverlays): void {
@@ -204,7 +201,7 @@ export class RowComp extends Component {
         compDetails.newAgStackInstance().then(callback);
     }
 
-    private showEmbeddedFullWidth(compDetails: HorizontalSectionMap<UserCompDetails>): void {
+    private showEmbeddedFullWidth(compDetails: Partial<HorizontalSectionMap<UserCompDetails>>): void {
         this.showEmbeddedFullWidthSection('left', compDetails.left, this.ePinnedLeftCells);
         this.showEmbeddedFullWidthSection('center', compDetails.center, this.eScrollingCells);
         this.showEmbeddedFullWidthSection('right', compDetails.right, this.ePinnedRightCells);
@@ -212,9 +209,12 @@ export class RowComp extends Component {
 
     private showEmbeddedFullWidthSection(
         section: HorizontalSection,
-        compDetails: UserCompDetails,
+        compDetails: UserCompDetails | undefined,
         sectionHost: HTMLElement | undefined
     ): void {
+        if (!compDetails) {
+            return;
+        }
         const host = sectionHost ?? this.getGui();
         const callback = (cellRenderer: ICellRendererComp) => {
             if (!this.isAlive()) {
@@ -368,6 +368,7 @@ export class RowComp extends Component {
     }
 
     public override destroy(): void {
+        this.rowCtrl.unsetComp();
         super.destroy();
         destroyCells(this.drawnLeft, -1); // passes count from 1, so no comp is kept
         destroyCells(this.drawnCenter, -1);

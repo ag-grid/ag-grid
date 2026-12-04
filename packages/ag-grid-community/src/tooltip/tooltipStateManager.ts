@@ -1,4 +1,4 @@
-import type { IComponent } from 'ag-stack';
+import type { IComponent, TooltipSidePlacement } from 'ag-stack';
 import { BaseTooltipStateManager, _isTooltipPosition } from 'ag-stack';
 
 import { _getBuiltInTooltipCompDetails, _getTooltipCompDetails } from '../components/framework/userCompUtils';
@@ -21,6 +21,9 @@ import type {
     TooltipPosition,
 } from './tooltipComponent';
 import type { ResolvedTooltip } from './tooltipFeature';
+
+const FILTER_VALIDATION_TOOLTIP_MAX_WIDTH = 300;
+const FILTER_VALIDATION_TOOLTIP_MIN_WIDTH = 200;
 
 export class TooltipStateManager extends BaseTooltipStateManager<
     BeanCollection,
@@ -71,7 +74,8 @@ export class TooltipStateManager extends BaseTooltipStateManager<
             return position;
         }
         if (this.isFilterValidation) {
-            return 'bottom-start';
+            // Beside the input, so it does not cover the other input of a range.
+            return this.gos.get('enableRtl') ? 'left' : 'right';
         }
         if (this.tooltipCtrl.control === 'toolPanel') {
             const sideBarOnLeft = this.beans.sideBar?.comp.getSideBarPosition() === 'left';
@@ -82,6 +86,18 @@ export class TooltipStateManager extends BaseTooltipStateManager<
             return this.gos.get('enableRtl') ? 'left' : 'right';
         }
         return this.tooltipCtrl.control ? 'top' : super.getTooltipPosition(tooltip, trigger);
+    }
+
+    protected override getTooltipSidePlacement(): TooltipSidePlacement | undefined {
+        if (!this.isFilterValidation) {
+            return undefined;
+        }
+        const group = this.tooltipCtrl.getPositionGroupElement?.();
+        return {
+            maxWidth: FILTER_VALIDATION_TOOLTIP_MAX_WIDTH,
+            minWidth: FILTER_VALIDATION_TOOLTIP_MIN_WIDTH,
+            getGroupRect: group ? () => this.getTooltipSourceRect(group) : undefined,
+        };
     }
 
     protected override getTooltipInteraction(tooltip?: ResolvedTooltip): boolean {
@@ -214,11 +230,8 @@ function clipToGridViewport(
         if (column && !column.pinned) {
             const scale = viewport.offsetWidth ? bounds.width / viewport.offsetWidth : 1;
             const left = bounds.left + viewport.clientLeft * scale;
-            rect.left = Math.max(rect.left, left + beans.visibleCols.getLeftStickyColumnContainerWidth() * scale);
-            rect.right = Math.min(
-                rect.right,
-                left + (viewport.clientWidth - beans.visibleCols.getRightStickyColumnContainerWidth()) * scale
-            );
+            rect.left = Math.max(rect.left, left + beans.visibleCols.leftWidth * scale);
+            rect.right = Math.min(rect.right, left + (viewport.clientWidth - beans.visibleCols.rightWidth) * scale);
         }
         if (scrollingRow) {
             const scale = viewport.offsetHeight ? bounds.height / viewport.offsetHeight : 1;

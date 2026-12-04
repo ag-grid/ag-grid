@@ -1,27 +1,33 @@
-import type { AgEvent } from 'ag-stack';
-import { _exists } from 'ag-stack';
+import { _areEqual, _exists } from 'ag-stack';
 
 import type { NamedBean } from '../context/bean';
 import { BeanStub } from '../context/beanStub';
+import type { BeanCollection } from '../context/context';
 import type { AgColumn } from '../entities/agColumn';
 import type { GetQuickFilterTextParams } from '../entities/colDef';
 import type { RowNode } from '../entities/rowNode';
 import type { FilterChangedEventSourceType } from '../events';
 import { _addGridCommonParams } from '../gridOptionsUtils';
 import type { QuickFilterState } from '../interfaces/gridState';
+import type { GridOptionReactions, ReactionSlot } from '../reactions';
 
-type QuickFilterServiceEvent = 'quickFilterChanged';
+/** The reactions of {@link QuickFilterService.applyOptions}; `columns`: the columns the filter reads change. */
+const QUICK_FILTER_OPTION_REACTIONS = {
+    text: ['quickFilterText'],
+    columns: ['includeHiddenColumnsInQuickFilter', 'applyQuickFilterBeforePivotOrAgg'],
+    parser: ['quickFilterMatcher', 'quickFilterParser'],
+} satisfies GridOptionReactions;
+export type QuickFilterOptionReactions = typeof QUICK_FILTER_OPTION_REACTIONS;
 
-export interface QuickFilterChangedEvent extends AgEvent<QuickFilterServiceEvent> {
-    /** Source to report on the resulting `filterChanged` event, when the change did not come from the user. */
-    source?: FilterChangedEventSourceType;
-}
-
-export class QuickFilterService extends BeanStub<QuickFilterServiceEvent> implements NamedBean {
+export class QuickFilterService extends BeanStub implements NamedBean {
     beanName = 'quickFilter' as const;
 
+    public optionReactions: ReactionSlot<QuickFilterOptionReactions>;
+
     // the columns the quick filter should use. this will be all primary columns plus the autoGroupColumns if any exist
-    private colsToUse: AgColumn[];
+    private colsToUse: AgColumn[] = [];
+    /** The `colModel.colDefsVersion` the rows' cached text was built for. */
+    private colDefsVersion = -1;
 
     private quickFilter: string | null = null;
     private quickFilterParts: string[] | null = null;
@@ -30,32 +36,37 @@ export class QuickFilterService extends BeanStub<QuickFilterServiceEvent> implem
     private stateSource?: FilterChangedEventSourceType;
     private matcher?: (quickFilterParts: string[], rowQuickFilterAggregateText: string) => boolean;
 
+    public wireBeans(beans: BeanCollection): void {
+        this.optionReactions = beans.syncSvc.reactions.add(QUICK_FILTER_OPTION_REACTIONS);
+    }
+
     public postConstruct(): void {
-        const resetListener = this.resetCache.bind(this);
         const gos = this.gos;
-        this.addManagedEventListeners({
-            columnPivotModeChanged: resetListener,
-            newColumnsLoaded: resetListener,
-            columnRowGroupChanged: resetListener,
-            columnVisible: () => {
-                if (!gos.get('includeHiddenColumnsInQuickFilter')) {
-                    this.resetCache();
-                }
-            },
-        });
-
-        this.addManagedPropertyListener('quickFilterText', (e) => this.setFilter(e.currentValue));
-        this.addManagedPropertyListeners(
-            ['includeHiddenColumnsInQuickFilter', 'applyQuickFilterBeforePivotOrAgg'],
-            () => this.onColumnConfigChanged()
-        );
-
         this.quickFilter = this.parseFilter(gos.get('quickFilterText'));
         this.parser = gos.get('quickFilterParser');
         this.matcher = gos.get('quickFilterMatcher');
         this.setFilterParts();
+    }
 
-        this.addManagedPropertyListeners(['quickFilterMatcher', 'quickFilterParser'], () => this.setParserAndMatcher());
+    /** Follows an options change: the filter, its columns and its parsing changed in a call re-filter the rows once. */
+    public applyOptions(): void {
+        const fired = this.optionReactions.take();
+        const textChanged = fired.text && this.setFilter(this.gos.get('quickFilterText'));
+        const parserChanged = fired.parser && this.setParserAndMatcher();
+        if (textChanged || parserChanged) {
+            this.setFilterParts();
+        }
+        let changed = textChanged || parserChanged;
+        if (fired.columns) {
+            // these options change every row's cached text
+            this.colDefsVersion = -1;
+            this.updateColsToUse();
+            changed = changed || this.isFilterPresent();
+        }
+        if (changed) {
+            // a state restore supplies its own source; a user edit of the quick filter has none
+            this.beans.filterManager!.onFilterChanged({ source: this.stateSource ?? 'quickFilter' });
+        }
     }
 
     // if we are using autoGroupCols, then they should be included for quick filter. this covers the
@@ -63,21 +74,38 @@ export class QuickFilterService extends BeanStub<QuickFilterServiceEvent> implem
     // a) user provides 'field' into autoGroupCol of normal grid, so now because a valid col to filter leafs on
     // b) using tree data and user depends on autoGroupCol for first col, and we also want to filter on this
     //    (tree data is a bit different, as parent rows can be filtered on, unlike row grouping)
-    public refreshCols(): void {
-        const { autoColSvc, colModel, gos, pivotResultCols } = this.beans;
-        const pivotMode = colModel.pivotMode;
+    private updateColsToUse(): boolean {
+        const { autoColSvc, colModel, gos, pivotResultCols, syncSvc } = this.beans;
+        const pivotResult = colModel.pivotMode && !gos.get('applyQuickFilterBeforePivotOrAgg');
         const groupAutoCols = autoColSvc?.columns;
         const providedCols = colModel.colDefList;
 
-        let columnsForQuickFilter =
-            (pivotMode && !gos.get('applyQuickFilterBeforePivotOrAgg') ? pivotResultCols?.pivotCols : providedCols) ??
-            [];
+        let columnsForQuickFilter = (pivotResult ? pivotResultCols?.pivotCols : providedCols) ?? [];
         if (groupAutoCols?.length) {
             columnsForQuickFilter = columnsForQuickFilter.concat(groupAutoCols);
         }
-        this.colsToUse = gos.get('includeHiddenColumnsInQuickFilter')
+        const colsToUse = gos.get('includeHiddenColumnsInQuickFilter')
             ? columnsForQuickFilter
             : columnsForQuickFilter.filter((col) => col.visible || col.rowGroupActive);
+        const colDefsVersion = colModel.colDefsVersion;
+        const colsChanged = !_areEqual(colsToUse, this.colsToUse);
+        // the rows' cached text is built from these columns and their definitions
+        if (colDefsVersion !== this.colDefsVersion || colsChanged) {
+            this.colDefsVersion = colDefsVersion;
+            this.resetCache();
+        }
+        this.colsToUse = colsToUse;
+        // the rows refresh builds the pivot result columns and filters by them next: there only a show or hide asks
+        return colsChanged && (!pivotResult || syncSvc.changes.columnsVisible);
+    }
+
+    /** Re-reads the matched columns; a change the rows did not make re-filters them while a quick filter is set. */
+    public refreshCols(): void {
+        if (!this.updateColsToUse() || !this.isFilterPresent()) {
+            return;
+        }
+        // inside a column update, or a rows refresh building pivot result columns before it filters
+        this.beans.filterManager!.recordFilterChange(true, true);
     }
 
     public isFilterPresent(): boolean {
@@ -98,6 +126,9 @@ export class QuickFilterService extends BeanStub<QuickFilterServiceEvent> implem
     }
 
     public resetCache(): void {
+        if (!this.gos.get('cacheQuickFilter')) {
+            return; // no row holds a text: only the cache writes one
+        }
         this.beans.rowModel.forEachNode((node) => (node.quickFilterAggregateText = null));
     }
 
@@ -116,8 +147,6 @@ export class QuickFilterService extends BeanStub<QuickFilterServiceEvent> implem
         if (text === undefined) {
             return;
         }
-        // The option write applies synchronously through this service's own property listener, so the
-        // source is readable by the dispatch it triggers and gone again by the time this returns.
         this.stateSource = source;
         try {
             this.gos.updateGridOptions({ options: { quickFilterText: text } });
@@ -143,42 +172,29 @@ export class QuickFilterService extends BeanStub<QuickFilterServiceEvent> implem
         return newFilter.toUpperCase();
     }
 
-    private setFilter(newFilter: string | undefined): void {
+    /** True when the filter changed. */
+    private setFilter(newFilter: string | undefined): boolean {
         if (newFilter != null && typeof newFilter !== 'string') {
             this.warn(70, { newFilter });
-            return;
+            return false;
         }
 
         const parsedFilter = this.parseFilter(newFilter);
-
-        if (this.quickFilter !== parsedFilter) {
-            this.quickFilter = parsedFilter;
-            this.setFilterParts();
-            this.dispatchLocalEvent<QuickFilterChangedEvent>({
-                type: 'quickFilterChanged',
-                source: this.stateSource,
-            });
+        if (this.quickFilter === parsedFilter) {
+            return false;
         }
+        this.quickFilter = parsedFilter;
+        return true;
     }
 
-    private setParserAndMatcher(): void {
+    /** True when the parser or matcher changed. */
+    private setParserAndMatcher(): boolean {
         const parser = this.gos.get('quickFilterParser');
         const matcher = this.gos.get('quickFilterMatcher');
         const hasChanged = parser !== this.parser || matcher !== this.matcher;
         this.parser = parser;
         this.matcher = matcher;
-        if (hasChanged) {
-            this.setFilterParts();
-            this.dispatchLocalEvent({ type: 'quickFilterChanged' });
-        }
-    }
-
-    private onColumnConfigChanged(): void {
-        this.refreshCols();
-        this.resetCache();
-        if (this.isFilterPresent()) {
-            this.dispatchLocalEvent({ type: 'quickFilterChanged' });
-        }
+        return hasChanged;
     }
 
     private doesRowPassNoCache(node: RowNode, filterPart: string): boolean {

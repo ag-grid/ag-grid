@@ -1,16 +1,22 @@
 import { _defaultComparator } from 'ag-stack';
 
 import { _csrmFirstLeaf } from '../clientSideRowModel/clientSideRowModelUtils';
-import type { ColumnModel } from '../columns/columnModel';
 import type { NamedBean } from '../context/bean';
 import { BeanStub } from '../context/beanStub';
 import type { BeanCollection } from '../context/context';
 import type { AgColumn } from '../entities/agColumn';
+import type { SortComparatorFn } from '../entities/colDef';
 import type { RowNode } from '../entities/rowNode';
 import { _isClientSideRowModel, _isGroupUseEntireRow } from '../gridOptionsUtils';
 import type { IFormulaService } from '../interfaces/formulas';
 import type { SortOption } from '../interfaces/iSortOption';
+import type { GridOptionReactions, ReactionSlot } from '../reactions';
 import type { ValueService } from '../valueService/valueService';
+
+/** The options {@link RowNodeSorter.applyOptions} follows, applied by the column model's options pass. */
+const ROW_NODE_SORTER_OPTION_REACTIONS = {
+    groupCoupling: ['treeData', 'autoGroupColumnDef'],
+} satisfies GridOptionReactions;
 
 // this logic is used by both SSRM and CSRM
 
@@ -18,30 +24,31 @@ import type { ValueService } from '../valueService/valueService';
 export class RowNodeSorter extends BeanStub implements NamedBean {
     beanName = 'rowNodeSorter' as const;
 
-    private pivotActive: boolean = false;
+    public optionReactions: ReactionSlot<typeof ROW_NODE_SORTER_OPTION_REACTIONS>;
+
+    /** Whether sorting a row group column sorts its groups: no `treeData` and no `autoGroupColumnDef.comparator`. */
+    public sortingCoupledToGroup = false;
+    /** Pivot mode with pivot columns, as the column model last assembled them; read per group row comparison. */
+    public pivotActive = false;
+
     private firstLeaf: (row: RowNode) => RowNode | undefined;
 
-    private colModel: ColumnModel;
     private formula: IFormulaService | undefined;
     private valueSvc: ValueService;
 
     public postConstruct(): void {
         this.firstLeaf = _isClientSideRowModel(this.gos) ? _csrmFirstLeaf : defaultGetLeaf;
+        this.applyOptions();
+    }
 
-        const updatePivotModeState = () => {
-            this.pivotActive = this.colModel.isPivotActive();
-        };
-
-        this.addManagedEventListeners({
-            columnPivotModeChanged: updatePivotModeState,
-            columnPivotChanged: updatePivotModeState,
-        });
-
-        updatePivotModeState();
+    /** Follows an options change: {@link sortingCoupledToGroup} reads `treeData` and `autoGroupColumnDef`. */
+    public applyOptions(): void {
+        const gos = this.gos;
+        this.sortingCoupledToGroup = !gos.get('autoGroupColumnDef')?.comparator && !gos.get('treeData');
     }
 
     public wireBeans(beans: BeanCollection): void {
-        this.colModel = beans.colModel;
+        this.optionReactions = beans.syncSvc.reactions.add(ROW_NODE_SORTER_OPTION_REACTIONS, ['columns']);
         this.formula = beans.formula;
         this.valueSvc = beans.valueSvc;
     }
@@ -55,27 +62,22 @@ export class RowNodeSorter extends BeanStub implements NamedBean {
         // Iterate columns, return the first that doesn't match. Comparators are resolved up front
         // (see _resolveSortOptions): a col comparator applies to every row; a row-group display col falls back
         // to its primary column's comparator for leaf rows only; otherwise the grid's default comparator is used.
+        const coupled = this.sortingCoupledToGroup;
         for (let i = 0, len = sortOptions.length; i < len; ++i) {
             const sortOption = sortOptions[i];
             const column = sortOption.column as AgColumn;
             const descending = sortOption.descending;
-            const coupledToGroup = sortOption.coupledToGroup;
-            const valueA = this.getValue(nodeA, column, coupledToGroup);
-            const valueB = this.getValue(nodeB, column, coupledToGroup);
+            const valueA = this.getValue(nodeA, column, coupled);
+            const valueB = this.getValue(nodeB, column, coupled);
 
             const comparator = sortOption.colComparator ?? (nodeA.group ? undefined : sortOption.leafComparator);
             let result: number;
-            if (comparator) {
+            if (sortOption.checksValues) {
+                result = this.compareCheckingValues(sortOption, comparator, nodeA, nodeB, valueA, valueB);
+            } else if (comparator) {
                 result = comparator(valueA, valueB, nodeA, nodeB, descending);
             } else {
-                const stringComparator = sortOption.stringComparator;
-                result = sortOption.absolute
-                    ? _defaultComparator(
-                          absoluteValueTransformer(valueA),
-                          absoluteValueTransformer(valueB),
-                          stringComparator
-                      )
-                    : _defaultComparator(valueA, valueB, stringComparator);
+                result = compareWithDefault(sortOption, valueA, valueB);
             }
 
             // user comparators can return NaN for unhandled undefined values; NaN is falsy → treated as equal.
@@ -87,8 +89,51 @@ export class RowNodeSorter extends BeanStub implements NamedBean {
         return 0;
     }
 
-    private getValue(node: RowNode, column: AgColumn, coupledToGroup: boolean): any {
-        if (coupledToGroup) {
+    /** `compareRowNodes` for an option placing missing values or formula errors; signed as the comparators are. */
+    private compareCheckingValues(
+        sortOption: SortOption,
+        comparator: SortComparatorFn | undefined,
+        nodeA: RowNode,
+        nodeB: RowNode,
+        valueA: any,
+        valueB: any
+    ): number {
+        const missingValues = nodeA.group ? sortOption.missingValues : sortOption.leafMissingValues;
+        if (missingValues !== 0) {
+            const numberA = unwrapAggResult(valueA);
+            const numberB = unwrapAggResult(valueB);
+            const missingA = numberA == null;
+            const missingB = numberB == null;
+            if (missingA || missingB) {
+                // placed the same way in both directions, so signed against the descending flip
+                const placed = missingA ? missingValues : -missingValues;
+                const signed = sortOption.descending ? -placed : placed;
+                return missingA === missingB ? 0 : signed;
+            }
+            if (!comparator) {
+                valueA = numberA;
+                valueB = numberB;
+            }
+        }
+        if (comparator) {
+            return comparator(valueA, valueB, nodeA, nodeB, sortOption.descending);
+        }
+        if (sortOption.formulaErrors) {
+            const formula = this.formula;
+            const column = sortOption.column as AgColumn;
+            // sort like `NaN`: equal to each other, after all other values ascending
+            if (formula?.isFormulaErrorValue(column, nodeA, valueA)) {
+                valueA = Number.NaN;
+            }
+            if (formula?.isFormulaErrorValue(column, nodeB, valueB)) {
+                valueB = Number.NaN;
+            }
+        }
+        return compareWithDefault(sortOption, valueA, valueB);
+    }
+
+    private getValue(node: RowNode, column: AgColumn, coupled: boolean): any {
+        if (coupled) {
             if (node.rowGroupColumn === column) {
                 return this.getGroupDataValue(node, column);
             }
@@ -139,6 +184,18 @@ const defaultGetLeaf = (row: RowNode): RowNode | undefined => {
         }
         childrenAfterGroup = node.childrenAfterGroup;
     }
+};
+
+/** The number value of an aggregation result (e.g. `avg`), as the default comparator compares it; other values as they are. */
+const unwrapAggResult = (value: any): any =>
+    typeof value === 'object' && value !== null && typeof value.toNumber === 'function' ? value.toNumber() : value;
+
+/** The grid's default comparator, for the option's sort type and string comparator. */
+const compareWithDefault = (sortOption: SortOption, valueA: any, valueB: any): number => {
+    const stringComparator = sortOption.stringComparator;
+    return sortOption.absolute
+        ? _defaultComparator(absoluteValueTransformer(valueA), absoluteValueTransformer(valueB), stringComparator)
+        : _defaultComparator(valueA, valueB, stringComparator);
 };
 
 const absoluteValueTransformer = (value: any): number | bigint | null => {

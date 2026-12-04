@@ -548,8 +548,8 @@ export class MoveColumnFeature extends BeanStub implements DropListener {
         const physicalX = draggingEvent.event.clientX - viewportRect.left;
 
         // physical edges of center section within viewport
-        const physicalLeftPinnedWidth = visibleCols.getLeftStickyColumnContainerWidth();
-        const physicalRightPinnedWidth = visibleCols.getRightStickyColumnContainerWidth();
+        const physicalLeftPinnedWidth = visibleCols.leftWidth;
+        const physicalRightPinnedWidth = visibleCols.rightWidth;
 
         const nearPhysicalLeft = physicalX < physicalLeftPinnedWidth + SCROLL_GAP_NEEDED_BEFORE_MOVE;
         const nearPhysicalRight =

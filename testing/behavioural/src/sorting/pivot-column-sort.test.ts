@@ -558,18 +558,20 @@ describe('pivot: interactive pivot column sorting (pivotSort)', () => {
         await waitFor(() => expect(getColumnOrder(api, 'all').filter((id) => id.startsWith('pivot_'))).toHaveLength(3));
 
         const state = api.getState();
+        // the stored columnOrder decides the result columns' order, as a hand move under a pivot sort round-trips
+        const storedOrder = getColumnOrder(api, 'all').filter((id) => id.startsWith('pivot_'));
         api.setState({
             ...state,
             pivot: { ...state.pivot!, pivotSortModel: [{ colId: 'year', sort: 'desc' }] },
         });
-        await waitFor(() => {
-            expect(api.getColumnState().find((s) => s.colId === 'year')!.pivotSort).toBe('desc');
-            expect(getColumnOrder(api, 'all').filter((id) => id.startsWith('pivot_'))).toEqual([
-                'pivot_year_2022_sales',
-                'pivot_year_2021_sales',
-                'pivot_year_2020_sales',
-            ]);
-        });
+        const pivotOrders = () => [
+            api.getColumnState().find((s) => s.colId === 'year')!.pivotSort,
+            getColumnOrder(api, 'all').filter((id) => id.startsWith('pivot_')),
+        ];
+        // final when setState returns: no pivot-sort layout shown first
+        expect(pivotOrders()).toEqual(['desc', storedOrder]);
+        await asyncSetTimeout(0);
+        expect(pivotOrders()).toEqual(['desc', storedOrder]);
 
         api.setState({
             ...state,
@@ -579,6 +581,26 @@ describe('pivot: interactive pivot column sorting (pivotSort)', () => {
             expect(api.getColumnState().find((s) => s.colId === 'year')!.pivotSort).toBeNull();
             expect(api.getState().pivot?.pivotSortModel).toEqual([{ colId: 'year', sort: null }]);
         });
+    });
+
+    test('setState sizes the pivot result columns before it returns', async () => {
+        const api = createPivotGrid();
+        await waitFor(() => expect(getColumnOrder(api, 'all').filter((id) => id.startsWith('pivot_'))).toHaveLength(3));
+        const state = api.getState();
+        const resized = 'pivot_year_2021_sales';
+        const columnSizingModel = state.columnSizing!.columnSizingModel.map((size) =>
+            size.colId === resized ? { ...size, width: 333 } : size
+        );
+        api.setState({ ...state, pivot: { ...state.pivot!, pivotMode: false } });
+        // pivot mode turned on by the call, so the result columns it sizes are built inside it
+        api.setState({ ...state, columnSizing: { columnSizingModel } });
+        const width = () => [
+            api.getColumn(resized)!.getActualWidth(),
+            api.getState().columnSizing!.columnSizingModel.find((size) => size.colId === resized)!.width,
+        ];
+        expect(width()).toEqual([333, 333]);
+        await asyncSetTimeout(0);
+        expect(width()).toEqual([333, 333]);
     });
 
     test('setting colDef.sort does not affect pivotSort and vice versa', async () => {
@@ -665,8 +687,7 @@ describe('pivot: interactive pivot column sorting (pivotSort)', () => {
         expect({
             events: pivotSortOnly,
             pivotSort: api.getColumnState().map((state) => state.pivotSort),
-            // how many times the rows refresh for it is not this test's
-            control: [...new Set(events)],
+            control: events,
         }).toEqual({
             events: ['columnResized'],
             pivotSort: ['asc', 'desc', 'asc'],

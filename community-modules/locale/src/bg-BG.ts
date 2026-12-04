@@ -928,6 +928,8 @@ export const AG_GRID_LOCALE_BG_BG = {
         'Разширен конструктор на филтри - Избиране на оператор за иницииране',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'Преоразмеряване на панела ${panelName}',
+    ariaValueToolPanelWidth: '${width} пиксела',
     ariaColumnPanelList: 'Списък с колони',
     ariaFilterPanelList: 'Списък с филтри',
     ariaColumnPanelListCount: 'Списък с колони, брой колони: ${count}',

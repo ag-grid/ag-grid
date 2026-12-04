@@ -82,6 +82,7 @@ export {
     isTooltipPosition as _isTooltipPosition,
     TOOLTIP_POSITIONS as _TOOLTIP_POSITIONS,
 } from './popup/tooltipPositionUtils';
+export type { TooltipSidePlacement } from './popup/tooltipPositionUtils';
 export { AgPositionableFeature } from './rendering/agPositionableFeature';
 export type { PositionableOptions, ResizableSides, ResizableStructure } from './rendering/agPositionableFeature';
 export { AutoScrollService } from './rendering/autoScrollService';

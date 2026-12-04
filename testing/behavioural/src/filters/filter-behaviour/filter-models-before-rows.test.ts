@@ -28,7 +28,14 @@ import {
 } from 'ag-grid-community';
 
 import type { Scenario } from './filterModelsBeforeRowsHarness';
-import { AGE_LT_20, BASE_COLS, ROWS, differences, setupAsWithRowsSuite } from './filterModelsBeforeRowsHarness';
+import {
+    AGE_LT_20,
+    BASE_COLS,
+    ROWS,
+    differences,
+    joinFilterChanged,
+    setupAsWithRowsSuite,
+} from './filterModelsBeforeRowsHarness';
 
 /** Asserts AG Grid logged warning `#id`, its message containing `phrase`, to the silenced `console.warn`. */
 const expectWarned = (warnSpy: MockInstance, id: number, phrase: string): void =>
@@ -271,7 +278,8 @@ describe.each([false, true])(
                 scenario.held ? { model: atCalls.model, settled } : { atCalls, settled, ...told };
             const withRows = await run(scenario, true);
             const withoutRows = await run(scenario, false);
-            expect(differences(compared(withoutRows), compared(withRows))).toEqual([]);
+            const joined = { ...withRows, events: joinFilterChanged(withRows.events) };
+            expect(differences(compared(withoutRows), compared(joined))).toEqual([]);
             expect(withRows.settled.displayed).toBe(scenario.displayed);
         });
     }

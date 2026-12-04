@@ -1,4 +1,3 @@
-import { _cancelColumnWidthAnimation } from '../columns/columnWidthAnimation';
 import { BeanStub } from '../context/beanStub';
 import { getDragSign } from '../entities/agColumn';
 import type { AgColumnGroup } from '../entities/agColumnGroup';
@@ -57,7 +56,7 @@ export class GroupResizeFeature extends BeanStub implements IHeaderResizeFeature
         this.dragTakeFromAdjacent = takeFromAdjacent;
         this.dragGroupWidth = columnGroup.getActualWidth();
         this.dragSign = getDragSign(this.gos.get('enableRtl'), columnGroup.pinnedLane);
-        _cancelColumnWidthAnimation(beans);
+        beans.colAnimation?.cancelWidthAnimation();
         this.toggleColumnResizing(true);
     }
 

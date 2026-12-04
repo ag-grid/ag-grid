@@ -3,6 +3,7 @@ import type { AgColumn, ColumnLane } from '../../entities/agColumn';
 import type { CellFocusedEvent } from '../../events';
 import type { RefreshRowsParams } from '../../interfaces/iCellsParams';
 import type { ColumnPinnedType } from '../../interfaces/iColumn';
+import type { CellChangedEvent } from '../../interfaces/iRowNode';
 import type { INotesFeature } from '../../interfaces/notes';
 import type { CellCtrl } from '../cell/cellCtrl';
 import type { ICellRenderer } from '../cellRenderers/iCellRenderer';
@@ -17,7 +18,8 @@ export type FullWidthTarget = {
 
 export interface IRowModeFeature {
     initialiseComp(): void;
-    refreshRow(params: RefreshRowsParams): void;
+    /** `indexChanged`: the row's index changed too, its cells told before each refreshes. */
+    refreshRow(params: RefreshRowsParams, indexChanged: boolean): void;
     shouldCreateCellSections(): boolean;
     getAllCellCtrls(): CellCtrl[];
     recreateCell(cellCtrl: CellCtrl): void;
@@ -27,7 +29,11 @@ export interface IRowModeFeature {
     isSuppressMouseEvent(mouseEvent: MouseEvent): boolean;
     onDisplayedColumnsChanged(): void;
     onVirtualColumnsChanged(): void;
-    onSpannedCellsUpdated(pinned: ColumnPinnedType): void;
+    onSpannedCellsUpdated(): void;
+    /** Tells the row's cells a cell's value changed; absent where the row draws no cells. */
+    onCellChanged?(event: CellChangedEvent): void;
+    /** Tells the row's cells its new index; absent where the row draws no cells. */
+    onRowIndexChanged?(): void;
 
     // Optional Features
     getModeCellRenderers?(): (ICellRenderer | null | undefined)[] | undefined;

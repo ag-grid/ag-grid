@@ -929,6 +929,8 @@ export const AG_GRID_LOCALE_ES_ES = {
         'Campo de selección de operador de unión del generador de filtro avanzado',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'Cambiar el tamaño del panel ${panelName}',
+    ariaValueToolPanelWidth: '${width} píxeles',
     ariaColumnPanelList: 'Lista de columnas',
     ariaFilterPanelList: 'Lista de filtros',
     ariaColumnPanelListCount: 'Lista de columnas, ${count} columnas',

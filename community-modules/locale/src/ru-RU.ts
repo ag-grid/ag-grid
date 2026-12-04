@@ -950,6 +950,8 @@ export const AG_GRID_LOCALE_RU_RU = {
         'Поле выбора оператора объединения в конструкторе расширенного фильтра',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'Изменить размер панели ${panelName}',
+    ariaValueToolPanelWidth: '${width} пикселей',
     ariaColumnPanelList: 'Список столбцов',
     ariaFilterPanelList: 'Список фильтров',
     ariaColumnPanelListCount: 'Список столбцов, количество столбцов: ${count}',

@@ -925,6 +925,8 @@ export const AG_GRID_LOCALE_DA_DK = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: 'Avanceret Filter Builder Join Operator Vælg Felt',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'Tilpas størrelsen på panelet ${panelName}',
+    ariaValueToolPanelWidth: '${width} pixels',
     ariaColumnPanelList: 'Kolonner Liste',
     ariaFilterPanelList: 'Filter Liste',
     ariaColumnPanelListCount: 'Kolonner Liste, ${count} kolonner',

@@ -2,16 +2,18 @@ import { _isExpressionString, _parseBigIntOrNull } from 'ag-stack';
 
 import type {
     AgColumn,
+    BeanCollection,
     CellValueChangedEvent,
     FormulaFunctionParams,
     IFormulaDataService,
     IFormulaService,
     NamedBean,
     RowNode,
-    RowNodeDataChangedEvent,
     _ChangedRowNodes,
+    _GridOptionReactions,
+    _ReactionSlot,
 } from 'ag-grid-community';
-import { BeanStub, _convertColumnEventSourceType } from 'ag-grid-community';
+import { BeanStub } from 'ag-grid-community';
 
 import { getRestrictedReferenceMessage } from '../calculatedColumns/calculatedColumnUtils';
 import { parseFormula } from './ast/parsers';
@@ -24,6 +26,7 @@ import { evalAst, formulaVisitorSetVisited, formulaVisitorSetVisiting, unresolve
 import SUPPORTED_FUNCTIONS from './functions/supportedFuncs';
 import { shiftNode } from './functions/utils';
 import type { FormulaErrorId, FormulaErrorType } from './i18n';
+import { isFormulaErrorType } from './i18n';
 import { isValidFunctionName } from './refUtils';
 
 /** Shared params object for `rowRenderer.refreshCells`, hoisted to avoid per-call allocation. */
@@ -38,6 +41,11 @@ interface FormulaFrame {
     ast: FormulaNode;
     unresolvedDepIterator: Generator<Addr>;
 }
+
+/** Options that may switch formula support: the column model refreshes if {@link FormulaService.hasFormulaColumns}. */
+const FORMULA_OPTION_REACTIONS = {
+    formulaSupport: ['masterDetail', 'enableCellExpressions'],
+} satisfies _GridOptionReactions;
 
 export class FormulaService extends BeanStub implements IFormulaService, NamedBean, FormulaResolver {
     public readonly beanName = 'formula' as const;
@@ -99,10 +107,16 @@ export class FormulaService extends BeanStub implements IFormulaService, NamedBe
     /** Calculated columns use formula evaluation without enabling editable formula behaviours. */
     private calculatedColumnsActive = false;
 
-    /** The `colDefsVersion` the references were last rebuilt and the cache dropped for. */
+    /** The `colDefsVersion` the references and the cache were last checked for. */
     private refreshedColDefsVersion = -1;
+    /** The `colsMovedVersion` the references were last checked for. */
+    private refreshedColsMovedVersion = -1;
     /** Set when the active state changes, until the column refresh that changed it settles. */
     private activeChanged = false;
+
+    public hasFormulaColumns(): boolean {
+        return this.formulaColumnsPresent;
+    }
 
     public hasCachedRows(): boolean {
         return this.cachedResult.size > 0;
@@ -146,18 +160,25 @@ export class FormulaService extends BeanStub implements IFormulaService, NamedBe
         }
     }
 
-    public onColsRefreshed(): void {
-        if (this.activeChanged) {
+    /** New definitions or an active state change drop every cached formula; a new order re-evaluates the moved refs. */
+    public refreshForColChanges(): void {
+        const { colDefsVersion, colsMovedVersion } = this.beans.colModel;
+        const colDefsChanged = colDefsVersion !== this.refreshedColDefsVersion;
+        const colsMoved = colsMovedVersion !== this.refreshedColsMovedVersion;
+        this.refreshedColDefsVersion = colDefsVersion;
+        this.refreshedColsMovedVersion = colsMovedVersion;
+        const activeChanged = this.activeChanged;
+        if (activeChanged || (colDefsChanged && this.isEvaluationActive())) {
             this.activeChanged = false;
-            this.refreshForCols();
+            this.rebuildColRefMap();
+            this.refreshFormulas(false);
+            // a mode change (value, editor, error style) redraws every formula cell
+            this.beans.rowRenderer.refreshAllCells(activeChanged, true);
+        } else if (colsMoved && this.isEvaluationActive() && this.rebuildColRefMap() && this.cachedResult.size !== 0) {
+            // the columns are the same instances: parsed ASTs stay, absolute refs re-resolve by label
+            ++this.valueCacheVersion;
+            this.beans.rowRenderer.refreshAllCells(false, true);
         }
-    }
-
-    /** Rebuilds the references and drops every cached formula, whose columns may have been recreated. */
-    private refreshForCols(): void {
-        this.rebuildColRefMap();
-        this.refreshFormulas(true);
-        this.refreshedColDefsVersion = this.beans.colModel.colDefsVersion;
     }
 
     public isEvaluationActive(): boolean {
@@ -202,41 +223,20 @@ export class FormulaService extends BeanStub implements IFormulaService, NamedBe
         return true;
     }
 
+    public optionReactions: _ReactionSlot<typeof FORMULA_OPTION_REACTIONS>;
+
+    public wireBeans(beans: BeanCollection): void {
+        this.optionReactions = beans.syncSvc.reactions.add(FORMULA_OPTION_REACTIONS);
+    }
+
     public postConstruct(): void {
         this.setupFunctions();
         this.formulaDataSvc = this.beans.formulaDataSvc;
 
         const onCellValueChanged = (event: CellValueChangedEvent) => {
-            this.onRowDataChanged(event.node as RowNode);
+            this.onRowDataChanged(event.node as RowNode, true);
         };
 
-        const onRowNodeDataChanged = (event: RowNodeDataChangedEvent) => {
-            this.onRowDataChanged(event.node as RowNode);
-        };
-
-        const onNewColumnsLoaded = () => {
-            // skipped when the column refresh of these definitions already did it
-            if (this.isEvaluationActive() && this.refreshedColDefsVersion !== this.beans.colModel.colDefsVersion) {
-                this.refreshForCols();
-            }
-        };
-        const onColumnMoved = () => {
-            if (!this.isEvaluationActive()) {
-                return;
-            }
-            // Rebuild unconditionally: `col.formulaRef` is read by the header and formula input,
-            // and absolute `COLUMN("A",true)` refs resolve via `colRefMap`, so both must reflect
-            // the new order even when no formula has been evaluated yet.
-            this.rebuildColRefMap();
-            if (this.cachedResult.size === 0) {
-                return;
-            }
-            // Column instances are stable across a reorder — only their positions changed. Parsed
-            // ASTs keep referring to the right colIds; only absolute `COLUMN("A",true)` refs pick
-            // up different columns via colRefMap. Bumping the value version re-evaluates surviving
-            // cells while preserving their parsed ASTs.
-            this.bumpValueCacheAndRefresh();
-        };
         const onPinnedRowsChanged = () => {
             const cache = this.cachedResult;
             if (!this.isEvaluationActive() || cache.size === 0) {
@@ -257,39 +257,27 @@ export class FormulaService extends BeanStub implements IFormulaService, NamedBe
                 }
             }
             if (dropped) {
-                this.beans.rowRenderer.refreshCells(REFRESH_CELLS_PARAMS);
+                this.beans.rowRenderer.refreshAllCells(true, true);
             }
         };
-        const onModelUpdated = () => {
-            if (this.beans.rowModel.getType() === 'clientSide' || !this.isEvaluationActive()) {
-                return;
-            }
-            // SSRM / Infinite / Viewport don't expose per-block changed-row sets, so we conservatively
-            // invalidate the entire cache on every model/store update.
-            this.refreshFormulas(true);
-        };
-
-        // there is no need to check for treeData here because the columnModel
-        // already calls `refreshAll` when treeData is updated
-        this.addManagedPropertyListeners(['masterDetail', 'enableCellExpressions'], (e) => {
-            if (this.formulaColumnsPresent) {
-                this.beans.colModel.refreshAll(_convertColumnEventSourceType(e.source));
-            }
-        });
 
         this.addManagedListeners(this.beans.eventSvc, {
             cellValueChanged: onCellValueChanged,
-            rowNodeDataChanged: onRowNodeDataChanged,
-            newColumnsLoaded: onNewColumnsLoaded,
-            columnMoved: onColumnMoved,
-            modelUpdated: onModelUpdated,
-            storeUpdated: onModelUpdated,
             pinnedRowDataChanged: onPinnedRowsChanged,
             pinnedRowsChanged: onPinnedRowsChanged,
         });
     }
 
-    private onRowDataChanged(node: RowNode): void {
+    public onRowsRefreshed(): void {
+        if (this.beans.rowModel.getType() === 'clientSide' || !this.isEvaluationActive()) {
+            return;
+        }
+        // SSRM / Infinite / Viewport don't expose per-block changed-row sets, so we conservatively
+        // invalidate the entire cache on every model/store update.
+        this.refreshFormulas(true);
+    }
+
+    public onRowDataChanged(node: RowNode, refresh: boolean): void {
         if (!this.active && !this.calculatedColumnsActive) {
             return;
         }
@@ -301,7 +289,18 @@ export class FormulaService extends BeanStub implements IFormulaService, NamedBe
         // Evict this row's formulas so same-row calculated columns re-evaluate, then invalidate every
         // cached value because an editable formula in another row may reference the changed row.
         this.dropRow(node);
-        this.bumpValueCacheAndRefresh(false);
+        ++this.valueCacheVersion;
+        if (refresh) {
+            // a changed row's cells flash, in an update too
+            this.beans.rowRenderer.refreshAllCells(false, false);
+        }
+    }
+
+    public onRowsDataChanged(): void {
+        if (!this.isEvaluationActive()) {
+            return;
+        }
+        this.beans.rowRenderer.refreshAllCells(false, false);
     }
 
     public override destroy(): void {
@@ -340,9 +339,8 @@ export class FormulaService extends BeanStub implements IFormulaService, NamedBe
     }
 
     /**
-     * Called by CSRM after every model refresh. Drops cache entries for destroyed / updated rows
-     * and, when surviving values could be affected by row changes, bumps the value version so they
-     * recompute on next read while keeping parsed ASTs.
+     * Called by CSRM after each refresh: drops removed rows' entries (an updated row's go as its data is written)
+     * and, when row changes could affect surviving values, bumps the value version, keeping parsed ASTs.
      */
     public onRowsChanged(changed: _ChangedRowNodes | undefined, newData: boolean | undefined): void {
         if (!this.active && !this.calculatedColumnsActive) {
@@ -350,7 +348,8 @@ export class FormulaService extends BeanStub implements IFormulaService, NamedBe
         }
 
         if (newData) {
-            this.refreshFormulas(true);
+            this.refreshFormulas(false);
+            this.beans.rowRenderer.refreshAllCells(true, true);
             return;
         }
 
@@ -363,9 +362,6 @@ export class FormulaService extends BeanStub implements IFormulaService, NamedBe
             for (const row of removals) {
                 this.dropRow(row);
             }
-            for (const row of updates) {
-                this.dropRow(row);
-            }
 
             // Bump only when something could actually invalidate surviving formulas:
             //   - reordered: absolute-index row refs (`ROW("N",true)`) resolve to a different row
@@ -375,7 +371,12 @@ export class FormulaService extends BeanStub implements IFormulaService, NamedBe
             needsRefresh = reordered || removals.length > 0 || adds.size > 0 || updates.size > 0;
         }
 
-        if (needsRefresh) {
+        const beans = this.beans;
+        if (!changed && beans.syncSvc.updateDepth > 0) {
+            // a column update's own rows refresh: its cells refresh once, as the update's columns are redrawn
+            ++this.valueCacheVersion;
+            beans.rowRenderer.refreshAllCells(false, true);
+        } else if (needsRefresh) {
             this.bumpValueCacheAndRefresh();
         }
     }
@@ -384,9 +385,9 @@ export class FormulaService extends BeanStub implements IFormulaService, NamedBe
      * Bulk-invalidate every cached value via a version bump (ASTs preserved) and repaint.
      * O(1); entries become stale on next read.
      */
-    private bumpValueCacheAndRefresh(forceRefresh: boolean = true): void {
+    private bumpValueCacheAndRefresh(): void {
         this.valueCacheVersion++;
-        this.beans.rowRenderer.refreshCells(forceRefresh ? REFRESH_CELLS_PARAMS : undefined);
+        this.beans.rowRenderer.refreshAllCells(true, true);
     }
 
     /**
@@ -456,21 +457,19 @@ export class FormulaService extends BeanStub implements IFormulaService, NamedBe
     }
 
     /**
-     * Rebuild the A1-style label -> AgColumn map from the current primary column order.
+     * Rebuild the A1-style label -> AgColumn map from the current primary column order; whether a label moved.
      * Does NOT touch the formula cache; callers are responsible for invalidating values if needed.
      */
-    private rebuildColRefMap() {
+    private rebuildColRefMap(): boolean {
         const { beans, colRefMap, colToRefMap } = this;
         colRefMap.clear();
         colToRefMap.clear();
 
         if (!this.isEvaluationActive()) {
-            return;
+            return false;
         }
         const list = beans.colModel.colsList;
-        if (!list) {
-            return;
-        }
+        let labelsChanged = false;
 
         let idx = 0;
         for (let i = 0, len = list.length; i < len; ++i) {
@@ -490,11 +489,14 @@ export class FormulaService extends BeanStub implements IFormulaService, NamedBe
             }
             if (col.formulaRef !== label) {
                 col.formulaRef = label;
+                labelsChanged = true;
+                col.headerChanged();
                 col.dispatchColEvent('formulaRefChanged', 'api');
             }
             colRefMap.set(label, col);
             colToRefMap.set(col, label);
         }
+        return labelsChanged;
     }
 
     /** Lookup a column by A1-style reference label, e.g. "A", "AB". */
@@ -618,7 +620,11 @@ export class FormulaService extends BeanStub implements IFormulaService, NamedBe
     }
 
     public isFormulaErrorValue(column: AgColumn, node: RowNode | null, value: unknown): boolean {
-        if (!(column.allowFormula || column.isCalculatedCol) || typeof value !== 'string' || !node) {
+        if (
+            !(column.allowFormula || column.isCalculatedCol) ||
+            !isFormulaErrorType(value) || // skips the cache lookups when sorting
+            !node
+        ) {
             return false;
         }
         const cell = this.cachedResult.get(node)?.get(column);

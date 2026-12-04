@@ -12,7 +12,7 @@ import type {
     IColsService,
     _ColumnChangedEventType,
 } from 'ag-grid-community';
-import { BeanStub, _dispatchColumnChangedEvent } from 'ag-grid-community';
+import { BeanStub } from 'ag-grid-community';
 
 export abstract class BaseColsService extends BeanStub implements IColsService {
     protected colModel: ColumnModel;
@@ -32,10 +32,7 @@ export abstract class BaseColsService extends BeanStub implements IColsService {
     private extractColsWithValue: Set<AgColumn> | null = null;
 
     /** Cols changed since the last flush; non-null = dirty. Dispatched once by {@link dispatchColChange}. */
-    public pendingChanged: Set<AgColumn> | null = null;
-
-    /** A staged change moved the active set/order → re-stamp indexes once at flush ({@link flushReindex}). */
-    private reindexPending = false;
+    private pendingChanged: Set<AgColumn> | null = null;
 
     /** Bucket an indexed col, opening {@link extractColsWithIndex} lazily. */
     protected extractAddColWithIndex(col: AgColumn, key: number): void {
@@ -84,6 +81,7 @@ export abstract class BaseColsService extends BeanStub implements IColsService {
     protected resetActiveCols(cols: AgColumn[]): void {
         this.activeColSet = new Set(cols);
         this.colsCache = cols;
+        this.onColumnsChanged();
     }
 
     /** Activate/deactivate a col (O(1)): flag + per-col events via {@link writeColActive}, membership here, and
@@ -137,6 +135,7 @@ export abstract class BaseColsService extends BeanStub implements IColsService {
         }
         this.activeColSet = targetSet;
         this.colsCache = targetArr ?? (sameOrder ? before : null); // an unchanged result keeps its array
+        this.onColumnsChanged();
     }
 
     /** After a flush, dispatch batched per-col side-effects (rowGroup `columnVisible`). Default no-op. */
@@ -175,7 +174,6 @@ export abstract class BaseColsService extends BeanStub implements IColsService {
         if (pending === null) {
             return 'none';
         }
-        this.reindexPending = true;
         return membership ? 'membership' : 'reorder';
     }
 
@@ -203,12 +201,18 @@ export abstract class BaseColsService extends BeanStub implements IColsService {
         if (change === 'none') {
             return; // identical membership + order — nothing to refresh or dispatch
         }
-        colModel.beginColUpdate();
+        const syncSvc = this.beans.syncSvc;
+        syncSvc.beginUpdate();
         try {
             this.applyActiveCols(before, orderedSet, orderedArr, source, true);
-            colModel.stageColChanges(source, change); // animated refresh, run when the update ends
+            // an animated refresh, run when the update ends; a reorder keeps the set, so raises no legacy event
+            if (change === 'membership') {
+                colModel.stageMembershipChange(source);
+            } else {
+                colModel.stageColRefresh(source);
+            }
         } finally {
-            colModel.endColUpdate();
+            syncSvc.endUpdate();
         }
     }
 
@@ -235,12 +239,6 @@ export abstract class BaseColsService extends BeanStub implements IColsService {
         return res;
     }
 
-    /** Stage a membership/order change of one col: mark the set for re-index at flush + record for dispatch. */
-    protected stageColChange(col: AgColumn): void {
-        this.reindexPending = true;
-        this.pendingColChangeSet().add(col);
-    }
-
     /** Stages, in their order in `before`, the cols a removal moved: the first removed one and every one after it. */
     protected stageRemovedFrom(before: AgColumn[]): void {
         const active = this.activeColSet;
@@ -252,21 +250,19 @@ export abstract class BaseColsService extends BeanStub implements IColsService {
         this.stageColsFrom(before, i);
     }
 
-    /** {@link stageColChange} for `cols` from `start` on, in their order. */
+    /** Records `cols` from `start` on, in their order, for the next {@link dispatchColChange}. */
     private stageColsFrom(cols: AgColumn[], start: number): void {
         const len = cols.length;
         if (start >= len) {
             return;
         }
-        this.reindexPending = true;
         const pending = this.pendingColChangeSet();
         for (let i = start; i < len; ++i) {
             pending.add(cols[i]);
         }
     }
 
-    /** Record a col for the next {@link dispatchColChange} WITHOUT a re-index — for value-only changes that
-     *  keep the active set/order unchanged (a `Set` dedupes the payload). */
+    /** Records a col for the next {@link dispatchColChange} (a `Set` dedupes the payload). */
     protected recordColChange(col: AgColumn): void {
         this.pendingColChangeSet().add(col);
     }
@@ -280,15 +276,6 @@ export abstract class BaseColsService extends BeanStub implements IColsService {
         return pending;
     }
 
-    /** Re-stamp active-col indexes once if a staged change moved the set; called when the column update ends, before
-     *  refresh/dispatch read the stamped positions. */
-    public flushReindex(): void {
-        if (this.reindexPending) {
-            this.reindexPending = false;
-            this.onColumnsChanged();
-        }
-    }
-
     /** Dispatch this service's staged change (if any); called when the column update that staged it ends. */
     public dispatchColChange(source: ColumnEventType): void {
         // Drain batched side-effects (rowGroup visibility) unconditionally, so they're never stranded.
@@ -296,7 +283,7 @@ export abstract class BaseColsService extends BeanStub implements IColsService {
         const pending = this.pendingChanged;
         if (pending) {
             this.pendingChanged = null;
-            _dispatchColumnChangedEvent(this.eventSvc, this.eventName, Array.from(pending), source);
+            this.colModel.dispatchColumnChangedEvent(this.eventName, Array.from(pending), source);
         }
     }
 
@@ -315,10 +302,11 @@ export abstract class BaseColsService extends BeanStub implements IColsService {
         this.onColsSet();
 
         const colModel = this.colModel;
+        const syncSvc = this.beans.syncSvc;
         // a removal reports the cols it moves up, so it needs the order before it
         const before = add ? null : this.columns;
         const sizeBefore = this.activeColSet.size;
-        colModel.beginColUpdate();
+        syncSvc.beginUpdate();
         try {
             let changed = false;
             for (let i = 0, len = keys.length; i < len; ++i) {
@@ -337,9 +325,10 @@ export abstract class BaseColsService extends BeanStub implements IColsService {
             } else {
                 this.stageRemovedFrom(before);
             }
-            colModel.stageColChanges(src, 'membership'); // add/remove → animated refresh, run when the update ends
+            this.onColumnsChanged();
+            colModel.stageMembershipChange(src); // add/remove → animated refresh, run when the update ends
         } finally {
-            colModel.endColUpdate();
+            syncSvc.endUpdate();
         }
     }
 
@@ -390,7 +379,6 @@ export abstract class BaseColsService extends BeanStub implements IColsService {
         if (asNewGrid || this.colsCache !== previousCols) {
             this.onColsSet(); // a reset, or a build changing them
         }
-        this.onColumnsChanged();
         this.extractColsWithIndex = null;
         this.extractColsWithValue = null;
     }
@@ -410,14 +398,17 @@ export abstract class BaseColsService extends BeanStub implements IColsService {
     }
 
     public sortByPendingState(_source: ColumnEventType, pass: ColsStatePass): void {
-        if (pass.changed) {
-            const cols = this.columns;
-            const sorted = cols.length > 0 ? this.sortPendingCols(cols, pass) : null;
-            if (sorted !== null && !_areEqual(sorted, cols)) {
-                this.resetActiveCols(sorted);
-            }
+        if (!pass.changed) {
+            return;
         }
-        this.onColumnsChanged();
+        const cols = this.columns;
+        const sorted = cols.length > 0 ? this.sortPendingCols(cols, pass) : null;
+        if (sorted !== null && !_areEqual(sorted, cols)) {
+            this.resetActiveCols(sorted);
+            this.beans.syncSvc.changes.columnState = true; // a reorder alone raises no event to record it
+        } else {
+            this.onColumnsChanged(); // the pass's activations
+        }
     }
 
     /** A sorted copy of `cols`, or null to keep their order; never sorts `cols`, which callers may hold. */

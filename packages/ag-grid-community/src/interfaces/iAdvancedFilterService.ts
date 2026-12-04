@@ -1,11 +1,17 @@
 import type { FilterChangedEventSourceType } from '../events';
+import type { ReactionSlot } from '../reactions';
 import type { AdvancedFilterModel } from './advancedFilterModel';
 import type { IAdvancedFilterCtrl } from './iAdvancedFilterCtrl';
 import type { IRowNode } from './iRowNode';
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export interface IAdvancedFilterService {
+    readonly optionReactions: ReactionSlot;
     isEnabled(): boolean;
+
+    /** Follows an options call that changed `enableAdvancedFilter`, telling each reader of the enabled state on a
+     *  switch. */
+    applyOptions(): void;
 
     isFilterPresent(): boolean;
 
@@ -27,4 +33,8 @@ export interface IAdvancedFilterService {
     getCtrl(): IAdvancedFilterCtrl;
 
     updateValidity(): boolean;
+
+    /** Applies the models held until cell data types were inferred, then re-reads the expression and its value lists
+     *  by those types. */
+    onDataTypesInferred(): void;
 }

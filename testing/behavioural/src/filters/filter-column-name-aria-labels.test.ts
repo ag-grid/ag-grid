@@ -58,6 +58,24 @@ describe('Filter controls name their column', () => {
     const operatorLabel = () =>
         popup().querySelector('.ag-filter-select .ag-picker-field-wrapper')!.getAttribute('aria-label');
 
+    test.each<[string, ColDef, 'text' | 'date']>([
+        ['text', { field: 'value', filter: 'agTextColumnFilter' }, 'text'],
+        ['date', { field: 'awarded', filter: 'agDateColumnFilter', cellDataType: 'dateString' }, 'date'],
+    ])('%s filter', async (_name, colDef, inputType) => {
+        const api = await gridsManager.createGridAndWait('grid1', {
+            columnDefs: [{ ...colDef, headerName: 'Country', floatingFilter: true }],
+            rowData: ROW_DATA,
+        });
+        const colId = colDef.field!;
+        expect(await floatingFilterButtonLabel(api, colId)).toBe('Open Country Filter Menu');
+
+        const harness = await ColumnFilterHarness.open(api, colId, 'floatingFilter');
+
+        expect(popup().getAttribute('aria-label')).toBe('Country Column Filter');
+        expect(operatorLabel()).toBe('Country Filtering Operator');
+        expect(harness.input(inputType).getAttribute('aria-label')).toBe('Country Filter Value');
+    });
+
     test('range inputs name the column on both ends', async () => {
         const api = await gridsManager.createGridAndWait('grid1', {
             columnDefs: [{ field: 'total', filter: 'agNumberColumnFilter' }],
@@ -296,6 +314,310 @@ describe('Filter controls name their column', () => {
         );
     });
 
+    const AGG_ROW_DATA = [
+        { a: 'p', n: 1 },
+        { a: 'q', n: 2 },
+    ];
+
+    test('labels follow the aggregation function, suppressAggFuncInHeader and the grouping going', async () => {
+        const api = await gridsManager.createGridAndWait('grid1', {
+            columnDefs: [
+                { field: 'a', rowGroup: true, hide: true },
+                { field: 'n', aggFunc: 'sum', filter: 'agNumberColumnFilter', floatingFilter: true },
+                {
+                    field: 'd',
+                    aggFunc: 'first',
+                    cellDataType: 'dateString',
+                    filter: 'agDateColumnFilter',
+                    floatingFilter: true,
+                },
+            ],
+            rowData: AGG_ROW_DATA.map((row) => ({ ...row, d: '2024-01-01' })),
+        });
+        const expectLabels = (name: string) =>
+            waitFor(() => expect(floatingFilterLabels(api, 'n')).toEqual(labelsOf(name, 'n')));
+        // the date floating filter also holds a read-only text input, named 'Date Filter Input'
+        const dateLabels = () => {
+            const cell = TestGridsManager.getHTMLElement(api)!.querySelector('.ag-floating-filter[col-id="d"]');
+            return {
+                button: cell?.querySelector('.ag-floating-filter-button button')?.getAttribute('aria-label') ?? null,
+                dateInput:
+                    cell?.querySelector('.ag-date-floating-filter-wrapper input')?.getAttribute('aria-label') ?? null,
+            };
+        };
+
+        await expectLabels('sum(N)');
+        expect(dateLabels()).toEqual({ button: 'Open first(D) Filter Menu', dateInput: 'first(D) Filter Input' });
+
+        api.setColumnAggFunc('n', 'max');
+        await expectLabels('max(N)');
+
+        api.setColumnAggFunc('d', 'last');
+        await waitFor(() =>
+            expect(dateLabels()).toEqual({ button: 'Open last(D) Filter Menu', dateInput: 'last(D) Filter Input' })
+        );
+
+        api.setGridOption('suppressAggFuncInHeader', true);
+        await expectLabels('N');
+
+        api.setGridOption('suppressAggFuncInHeader', false);
+        await expectLabels('max(N)');
+
+        api.setRowGroupColumns([]);
+        await expectLabels('N');
+    });
+
+    test('an open filter popup and its labels after a reopen follow the aggregation function, a rename, suppressAggFuncInHeader and the grouping going', async () => {
+        const api = await gridsManager.createGridAndWait('grid1', {
+            columnDefs: [
+                { field: 'a', rowGroup: true, hide: true },
+                { field: 'n', aggFunc: 'sum', filter: 'agNumberColumnFilter', floatingFilter: true },
+            ],
+            rowData: AGG_ROW_DATA,
+        });
+        const popupLabels = (harness: ColumnFilterHarness) => ({
+            popup: popup().getAttribute('aria-label'),
+            operator: operatorLabel(),
+            value: harness.input('number').getAttribute('aria-label'),
+        });
+        const labelsNamed = (name: string) => ({
+            popup: `${name} Column Filter`,
+            operator: `${name} Filtering Operator`,
+            value: `${name} Filter Value`,
+        });
+        const reopen = async () => {
+            popup().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+            await waitFor(() => expect(document.querySelector('.ag-filter-menu')).toBeNull());
+            return ColumnFilterHarness.open(api, 'n', 'floatingFilter');
+        };
+
+        let harness = await ColumnFilterHarness.open(api, 'n', 'floatingFilter');
+        expect(popupLabels(harness)).toEqual(labelsNamed('sum(N)'));
+
+        api.setColumnAggFunc('n', 'max');
+        await waitFor(() => expect(popupLabels(harness)).toEqual(labelsNamed('max(N)')));
+        harness = await reopen();
+        expect(popupLabels(harness)).toEqual(labelsNamed('max(N)'));
+
+        api.applyColumnState({ state: [{ colId: 'n', headerName: 'Revenue' }] });
+        await waitFor(() => expect(popupLabels(harness)).toEqual(labelsNamed('max(Revenue)')));
+
+        api.setGridOption('suppressAggFuncInHeader', true);
+        await waitFor(() => expect(popupLabels(harness)).toEqual(labelsNamed('Revenue')));
+
+        api.setGridOption('suppressAggFuncInHeader', false);
+        api.setRowGroupColumns([]);
+        await waitFor(() => expect(popupLabels(harness)).toEqual(labelsNamed('Revenue')));
+        harness = await reopen();
+        expect(popupLabels(harness)).toEqual(labelsNamed('Revenue'));
+    });
+
+    test('inputs follow the aggregation function and suppressAggFuncInHeader under a button label without the column name', async () => {
+        const api = await gridsManager.createGridAndWait('grid1', {
+            columnDefs: [
+                { field: 'a', rowGroup: true, hide: true },
+                { field: 'n', aggFunc: 'sum', filter: 'agNumberColumnFilter', floatingFilter: true },
+            ],
+            rowData: AGG_ROW_DATA,
+            localeText: { ariaFilterMenuOpenForColumn: 'Open Filter Menu' },
+        });
+        const expectInput = (name: string) =>
+            waitFor(() =>
+                expect(floatingFilterLabels(api, 'n')).toEqual({
+                    colId: 'n',
+                    button: 'Open Filter Menu',
+                    input: `${name} Filter Input`,
+                })
+            );
+
+        await expectInput('sum(N)');
+
+        api.setColumnAggFunc('n', 'max');
+        await expectInput('max(N)');
+
+        api.setGridOption('suppressAggFuncInHeader', true);
+        await expectInput('N');
+    });
+
+    test('a custom floating filter is built again once by a change of its own column name, and not by a change leaving the name or changing another column', async () => {
+        const counts: Record<string, { built: number; destroyed: number; refreshes: number }> = {
+            n: { built: 0, destroyed: 0, refreshes: 0 },
+            m: { built: 0, destroyed: 0, refreshes: 0 },
+        };
+        class FloatingFilter {
+            private readonly eGui = document.createElement('div');
+            private colId = '';
+            public init(params: { column: { getColId(): string } }): void {
+                this.colId = params.column.getColId();
+                ++counts[this.colId].built;
+            }
+            public getGui(): HTMLElement {
+                return this.eGui;
+            }
+            public onParentModelChanged(): void {}
+            public refresh(): void {
+                ++counts[this.colId].refreshes;
+            }
+            public destroy(): void {
+                ++counts[this.colId].destroyed;
+            }
+        }
+        const valueColumn = (field: string): ColDef => ({
+            field,
+            aggFunc: 'sum',
+            filter: 'agNumberColumnFilter',
+            floatingFilter: true,
+            floatingFilterComponent: FloatingFilter,
+        });
+        const api = await gridsManager.createGridAndWait('grid1', {
+            enableFilterHandlers: true,
+            columnDefs: [{ field: 'a', rowGroup: true, hide: true }, valueColumn('n'), valueColumn('m')],
+            rowData: [
+                { a: 'p', n: 1, m: 3 },
+                { a: 'q', n: 2, m: 4 },
+            ],
+        });
+        const observed = () => ({
+            labels: {
+                n: floatingFilterLabels(api, 'n').button,
+                m: floatingFilterLabels(api, 'm').button,
+            },
+            counts: { n: { ...counts.n }, m: { ...counts.m } },
+        });
+        const count = (built: number, destroyed: number, refreshes: number) => ({ built, destroyed, refreshes });
+        expect(await floatingFilterButtonLabel(api, 'n')).toBe('Open sum(N) Filter Menu');
+        expect(observed()).toEqual({
+            labels: { n: 'Open sum(N) Filter Menu', m: 'Open sum(M) Filter Menu' },
+            counts: { n: count(1, 0, 0), m: count(1, 0, 0) },
+        });
+
+        api.setColumnAggFunc('n', 'max');
+        await waitFor(() =>
+            expect(observed()).toEqual({
+                labels: { n: 'Open max(N) Filter Menu', m: 'Open sum(M) Filter Menu' },
+                counts: { n: count(2, 1, 0), m: count(1, 0, 0) },
+            })
+        );
+
+        api.applyColumnState({ state: [{ colId: 'n', sort: 'asc' }] });
+        await asyncSetTimeout(0);
+
+        expect(observed()).toEqual({
+            labels: { n: 'Open max(N) Filter Menu', m: 'Open sum(M) Filter Menu' },
+            counts: { n: count(2, 1, 0), m: count(1, 0, 0) },
+        });
+
+        api.setGridOption('suppressAggFuncInHeader', true);
+        await waitFor(() =>
+            expect(observed()).toEqual({
+                labels: { n: 'Open N Filter Menu', m: 'Open M Filter Menu' },
+                counts: { n: count(3, 2, 0), m: count(2, 1, 0) },
+            })
+        );
+    });
+
+    test('a custom floating filter is built again once when one call renames its column and changes its aggregation function, and not by a rename alone, whatever else its call or a later one changes', async () => {
+        const counts: Record<string, { built: number; destroyed: number }> = {
+            n: { built: 0, destroyed: 0 },
+            m: { built: 0, destroyed: 0 },
+        };
+        class FloatingFilter {
+            private readonly eGui = document.createElement('div');
+            private colId = '';
+            public init(params: { column: { getColId(): string } }): void {
+                this.colId = params.column.getColId();
+                ++counts[this.colId].built;
+            }
+            public getGui(): HTMLElement {
+                return this.eGui;
+            }
+            public onParentModelChanged(): void {}
+            public destroy(): void {
+                ++counts[this.colId].destroyed;
+            }
+        }
+        const valueColumn = (field: string): ColDef => ({
+            field,
+            aggFunc: 'sum',
+            filter: 'agNumberColumnFilter',
+            floatingFilter: true,
+            floatingFilterComponent: FloatingFilter,
+        });
+        const api = await gridsManager.createGridAndWait('grid1', {
+            enableFilterHandlers: true,
+            columnDefs: [{ field: 'a', rowGroup: true, hide: true }, valueColumn('n'), valueColumn('m')],
+            rowData: [
+                { a: 'p', n: 1, m: 3 },
+                { a: 'q', n: 2, m: 4 },
+            ],
+        });
+        const observed = () => ({
+            labels: { n: floatingFilterLabels(api, 'n').button, m: floatingFilterLabels(api, 'm').button },
+            counts: { n: { ...counts.n }, m: { ...counts.m } },
+        });
+        expect(await floatingFilterButtonLabel(api, 'n')).toBe('Open sum(N) Filter Menu');
+
+        api.applyColumnState({
+            state: [
+                { colId: 'n', aggFunc: 'avg' },
+                { colId: 'm', headerName: 'Revenue' },
+            ],
+        });
+        await waitFor(() =>
+            expect(observed()).toEqual({
+                labels: { n: 'Open avg(N) Filter Menu', m: 'Open sum(Revenue) Filter Menu' },
+                counts: { n: { built: 2, destroyed: 1 }, m: { built: 1, destroyed: 0 } },
+            })
+        );
+
+        api.applyColumnState({ state: [{ colId: 'm', headerName: 'Income', aggFunc: 'avg' }] });
+        await waitFor(() =>
+            expect(observed()).toEqual({
+                labels: { n: 'Open avg(N) Filter Menu', m: 'Open avg(Income) Filter Menu' },
+                counts: { n: { built: 2, destroyed: 1 }, m: { built: 2, destroyed: 1 } },
+            })
+        );
+
+        api.setColumnAggFunc('n', 'max');
+        await waitFor(() => expect(observed().labels.n).toBe('Open max(N) Filter Menu'));
+        await asyncSetTimeout(0);
+        expect(observed().counts).toEqual({ n: { built: 3, destroyed: 2 }, m: { built: 2, destroyed: 1 } });
+
+        api.applyColumnState({ state: [{ colId: 'm', headerName: 'Profit' }] });
+        await waitFor(() => expect(observed().labels.m).toBe('Open avg(Profit) Filter Menu'));
+        api.setColumnAggFunc('n', 'min');
+        await waitFor(() => expect(observed().labels.n).toBe('Open min(N) Filter Menu'));
+        await asyncSetTimeout(0);
+
+        expect(observed()).toEqual({
+            labels: { n: 'Open min(N) Filter Menu', m: 'Open avg(Profit) Filter Menu' },
+            counts: { n: { built: 4, destroyed: 3 }, m: { built: 2, destroyed: 1 } },
+        });
+
+        api.applyColumnState({ state: [{ colId: 'm', headerName: 'Cost' }] });
+        api.setGridOption('columnDefs', [
+            { field: 'a', rowGroup: true, hide: true },
+            { ...valueColumn('n'), aggFunc: 'min' },
+            { ...valueColumn('m'), aggFunc: 'avg', floatingFilterComponentParams: { redefined: true } },
+        ]);
+        await waitFor(() => expect(observed().labels.m).toMatch(/\(Cost\)/));
+        await asyncSetTimeout(0);
+        const redefined = observed().counts;
+        api.applyColumnState({
+            state: [
+                { colId: 'n', aggFunc: 'avg' },
+                { colId: 'm', headerName: 'Spend' },
+            ],
+        });
+        await waitFor(() => expect(observed().labels.m).toMatch(/\(Spend\)/));
+        await asyncSetTimeout(0);
+
+        expect(observed().counts).toEqual({
+            n: { built: redefined.n.built + 1, destroyed: redefined.n.destroyed + 1 },
+            m: redefined.m,
+        });
+    });
+
     test('custom floating filters of pivot result columns, redefined when one call renames their value column and changes its aggregation function, are refreshed once and not built again', async () => {
         const lifecycle = { built: 0, destroyed: 0, refreshes: 0 };
         class FloatingFilter {
@@ -348,6 +670,78 @@ describe('Filter controls name their column', () => {
         expect(lifecycle).toEqual({ ...before, refreshes: before.refreshes + 2 });
     });
 
+    test('a floating filter showing a read-only model stays read-only when its column name changes', async () => {
+        const api = await gridsManager.createGridAndWait('grid1', {
+            columnDefs: [
+                { field: 'a', rowGroup: true, hide: true },
+                { field: 'n', aggFunc: 'sum', filter: 'agNumberColumnFilter', floatingFilter: true },
+                { field: 't', aggFunc: 'count', filter: 'agTextColumnFilter', floatingFilter: true },
+            ],
+            rowData: [
+                { a: 'p', n: 1, t: 'x1' },
+                { a: 'q', n: 2, t: 'x2' },
+            ],
+        });
+        api.setFilterModel({
+            n: { filterType: 'number', type: 'inRange', filter: 1, filterTo: 5 },
+            t: {
+                filterType: 'text',
+                operator: 'OR',
+                conditions: [
+                    { filterType: 'text', type: 'contains', filter: '1' },
+                    { filterType: 'text', type: 'contains', filter: '2' },
+                ],
+            },
+        });
+        const observed = () => {
+            const readColumn = (colId: string) => {
+                const cell = TestGridsManager.getHTMLElement(api)!.querySelector(
+                    `.ag-floating-filter[col-id="${colId}"]`
+                )!;
+                return {
+                    button: cell.querySelector('.ag-floating-filter-button button')!.getAttribute('aria-label'),
+                    shownInputs: Array.from(cell.querySelectorAll('input'))
+                        .filter((input) => !input.closest('.ag-hidden'))
+                        .map((input) => ({ readOnly: input.readOnly, value: input.value })),
+                };
+            };
+            return { n: readColumn('n'), t: readColumn('t') };
+        };
+
+        await waitFor(() =>
+            expect(observed().n.shownInputs.map((input) => input.readOnly && input.value !== '')).toEqual([true])
+        );
+        const before = observed();
+        expect({
+            buttons: [before.n.button, before.t.button],
+            shown: [before.n.shownInputs.length, before.t.shownInputs.length],
+            readOnly: [...before.n.shownInputs, ...before.t.shownInputs].map(
+                (input) => input.readOnly && input.value !== ''
+            ),
+        }).toEqual({
+            buttons: ['Open sum(N) Filter Menu', 'Open count(T) Filter Menu'],
+            shown: [1, 1],
+            readOnly: [true, true],
+        });
+
+        api.setColumnAggFunc('n', 'max');
+        api.setColumnAggFunc('t', 'first');
+        await waitFor(() =>
+            expect(observed()).toEqual({
+                n: { ...before.n, button: 'Open max(N) Filter Menu' },
+                t: { ...before.t, button: 'Open first(T) Filter Menu' },
+            })
+        );
+
+        api.setGridOption('suppressAggFuncInHeader', true);
+        await waitFor(() =>
+            expect(observed()).toEqual({
+                n: { ...before.n, button: 'Open N Filter Menu' },
+                t: { ...before.t, button: 'Open T Filter Menu' },
+            })
+        );
+    });
+
     test('a column with no header name keeps the unnamed labels', async () => {
         const api = await gridsManager.createGridAndWait('grid1', {
             columnDefs: [{ field: 'value', headerName: '', filter: 'agTextColumnFilter', floatingFilter: true }],
@@ -363,21 +757,42 @@ describe('Filter controls name their column', () => {
         expect(harness.input('text').getAttribute('aria-label')).toBe('Filter Value');
     });
 
-    test.each<[string, ColDef, 'text' | 'date']>([
-        ['text', { field: 'value', filter: 'agTextColumnFilter' }, 'text'],
-        ['date', { field: 'awarded', filter: 'agDateColumnFilter', cellDataType: 'dateString' }, 'date'],
-    ])('%s filter', async (_name, colDef, inputType) => {
+    test('a custom floating filter built again as suppressAggFuncInHeader changes its column name opens its column filter', async () => {
+        const built: { showParentFilter: () => void }[] = [];
+        class FloatingFilter {
+            private readonly eGui = document.createElement('div');
+            public init(params: { showParentFilter: () => void }): void {
+                built.push(params);
+            }
+            public getGui(): HTMLElement {
+                return this.eGui;
+            }
+            public onParentModelChanged(): void {}
+        }
         const api = await gridsManager.createGridAndWait('grid1', {
-            columnDefs: [{ ...colDef, headerName: 'Country', floatingFilter: true }],
-            rowData: ROW_DATA,
+            enableFilterHandlers: true,
+            columnDefs: [
+                { field: 'a', rowGroup: true, hide: true },
+                {
+                    field: 'n',
+                    aggFunc: 'sum',
+                    filter: 'agNumberColumnFilter',
+                    floatingFilter: true,
+                    floatingFilterComponent: FloatingFilter,
+                },
+            ],
+            rowData: [{ a: 'p', n: 1 }],
         });
-        const colId = colDef.field!;
-        expect(await floatingFilterButtonLabel(api, colId)).toBe('Open Country Filter Menu');
+        expect(await floatingFilterButtonLabel(api, 'n')).toBe('Open sum(N) Filter Menu');
+        expect(built).toHaveLength(1);
 
-        const harness = await ColumnFilterHarness.open(api, colId, 'floatingFilter');
+        api.setGridOption('suppressAggFuncInHeader', true);
+        await waitFor(() => expect(built).toHaveLength(2));
+        expect(popup()).toBeNull();
 
-        expect(popup().getAttribute('aria-label')).toBe('Country Column Filter');
-        expect(operatorLabel()).toBe('Country Filtering Operator');
-        expect(harness.input(inputType).getAttribute('aria-label')).toBe('Country Filter Value');
+        built[1].showParentFilter();
+
+        await waitFor(() => expect(popup()).not.toBeNull());
+        expect(await floatingFilterButtonLabel(api, 'n')).toBe('Open N Filter Menu');
     });
 });

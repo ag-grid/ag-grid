@@ -947,6 +947,8 @@ export const AG_GRID_LOCALE_BN_IN = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: 'অ্যাডভান্সড ফিল্টার বিল্ডার জয়েন অপারেটর নির্বাচন ফিল্ড',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: '${panelName} প্যানেলের আকার পরিবর্তন করুন',
+    ariaValueToolPanelWidth: '${width} পিক্সেল',
     ariaColumnPanelList: 'কলাম তালিকা',
     ariaFilterPanelList: 'ফিল্টার তালিকা',
     ariaColumnPanelListCount: 'কলাম তালিকা ${count} কলাম',

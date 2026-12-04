@@ -212,6 +212,55 @@ describe('calculated columns - calculatedColumns.processColDef', () => {
         });
 
         test.each([
+            { order: 'calculatedColumns first', keys: ['calculatedColumns', 'columnTypes'] },
+            { order: 'columnTypes first', keys: ['columnTypes', 'calculatedColumns'] },
+        ])(
+            'sourceColumn of a second column added from the auto group column is null when turning calculated columns back on groups the first one by initialRowGroup in the update that ungroups g, and that column from the next build on ($order)',
+            async (row) => {
+                const r1Id = { value: '' };
+                const processColDef = vi.fn<ProcessColDef>((params) =>
+                    params.colDef.colId === r1Id.value ? { ...params.colDef, initialRowGroup: true } : undefined
+                );
+                const api = createGrid(`pcd-source-auto-second-on-${row.keys[0]}`, {
+                    ...GROUPED_BY_TYPE,
+                    calculatedColumns: { processColDef },
+                });
+                await waitForColumn(api, 'ag-Grid-AutoColumn');
+                const r1 = await addViaDialog(api, 'ag-Grid-AutoColumn', '[a] * 2');
+                const r2 = await addViaDialog(api, 'ag-Grid-AutoColumn', '[b] * 2');
+                r1Id.value = r1;
+                api.setGridOption('calculatedColumns', false);
+                const autoColumnBefore = api.getColumn('ag-Grid-AutoColumn');
+                expect(autoColumnBefore).not.toBeNull();
+                processColDef.mockClear();
+
+                const update: Partial<GridOptions> = {};
+                for (const key of row.keys) {
+                    if (key === 'calculatedColumns') {
+                        update.calculatedColumns = { processColDef };
+                    } else {
+                        update.columnTypes = { t: { rowGroup: false } };
+                    }
+                }
+                api.updateGridOptions(update);
+
+                const callsForR2 = processColDef.mock.calls.filter(([params]) => params.colDef.colId === r2);
+                expect(api.getColumn(r1)).not.toBeNull();
+                expect(api.getColumn(r2)).not.toBeNull();
+                expect(api.getColumn(r1)!.isRowGroupActive()).toBe(true);
+                expect(api.getColumn('ag-Grid-AutoColumn')).toBe(autoColumnBefore);
+                expect(callsForR2.map(([params]) => params.sourceColumn)).toEqual([null]);
+
+                processColDef.mockClear();
+                api.setGridOption('columnTypes', { t: { rowGroup: false, width: 90 } });
+
+                const nextCallsForR2 = processColDef.mock.calls.filter(([params]) => params.colDef.colId === r2);
+                expect(api.getColumn('ag-Grid-AutoColumn')).toBe(autoColumnBefore);
+                expect(nextCallsForR2.map(([params]) => params.sourceColumn === autoColumnBefore)).toEqual([true]);
+            }
+        );
+
+        test.each([
             {
                 outcome: 'an unknown reference in the build whose callback groups, then valid from the next build',
                 enabled: true,

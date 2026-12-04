@@ -18,6 +18,7 @@ import {
     _getCheckboxLocation,
     _getCheckboxes,
     _getInnerCellRendererDetails,
+    _isDomLayout,
     _isRowSelection,
     _isStopPropagationForAgGrid,
     _stopPropagationForAgGrid,
@@ -138,26 +139,36 @@ export class GroupCellRendererCtrl extends BeanStub implements IGroupCellRendere
 
     /**
      * Determines if this cell should be rendered, as when using embeddedFullWidthRows
-     * only one group cell should be rendered.
+     * or print layout only one group cell should be rendered.
      *
-     * if [enableRTL] all but pinned right cells should be skipped if available
-     * otherwise prioritise pinned left cell if available
+     * In print layout only the center viewport has width, so all other cells are skipped.
+     * Otherwise, if [enableRTL] all but pinned right cells should be skipped if available,
+     * otherwise prioritise pinned left cell if available,
      * otherwise center viewport.
      *
-     * @returns whether the cell should be skipped due to embedded full width rows
+     * @returns whether the cell should be skipped due to embedded full width rows or print layout
      */
     private isEmbeddedRowMismatch(): boolean {
-        if (!this.params.fullWidth || !this.gos.get('embedFullWidthRows')) {
+        const { gos, params } = this;
+        if (!params.fullWidth) {
+            return false;
+        }
+
+        const pinnedLeftCell = params.pinned === 'left';
+        const pinnedRightCell = params.pinned === 'right';
+        const bodyCell = !pinnedLeftCell && !pinnedRightCell;
+
+        if (_isDomLayout(gos, 'print')) {
+            return !bodyCell;
+        }
+
+        if (!gos.get('embedFullWidthRows')) {
             return false;
         }
 
         const { visibleCols } = this.beans;
 
-        const pinnedLeftCell = this.params.pinned === 'left';
-        const pinnedRightCell = this.params.pinned === 'right';
-        const bodyCell = !pinnedLeftCell && !pinnedRightCell;
-
-        if (this.gos.get('enableRtl')) {
+        if (gos.get('enableRtl')) {
             if (visibleCols.rightCols.length > 0) {
                 return !pinnedRightCell;
             }

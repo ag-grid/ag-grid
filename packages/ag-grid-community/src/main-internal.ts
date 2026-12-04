@@ -37,11 +37,7 @@ export type { IColumnHeaderEditService } from './interfaces/columnHeaderEdit';
 export { _getClientSideRowModel, _getServerSideRowModel, _getViewportRowModel } from './api/rowModelApiUtils';
 export { ChangedRowNodes as _ChangedRowNodes } from './clientSideRowModel/changedRowNodes';
 export { _csrmFirstLeaf, _csrmReorderAllLeafs } from './clientSideRowModel/clientSideRowModelUtils';
-export {
-    _dispatchColumnChangedEvent,
-    _dispatchGroupHeaderNameChangedEvent,
-    dispatchColumnVisibleEvent,
-} from './columns/columnEventUtils';
+export { _dispatchGroupHeaderNameChangedEvent, dispatchColumnVisibleEvent } from './columns/columnEventUtils';
 export { _buildColumnTree } from './columns/columnTree/columnTreeBuilder';
 export type { ColumnIdAllocator } from './columns/columnTree/matching/columnIdAllocator';
 export { _addColumnDefaultAndTypes, _createUserColumn } from './columns/colDefUtils';
@@ -250,7 +246,6 @@ export {
     _isCellSelectionEnabled,
     _isClientSideRowModel,
     _isColumnMenuAnchoringEnabled,
-    _isColumnsSortingCoupledToGroup,
     _isDomLayout,
     _isFullWidthGroupRow,
     _isGetRowHeightFunction,
@@ -312,6 +307,12 @@ export type { IAggFuncService } from './interfaces/iAggFuncService';
 export type { IAggregatedChildrenSvc as _IAggregatedChildrenSvc } from './interfaces/iAggregatedChildrenSvc';
 export type { ICellRangeFeature } from './interfaces/iCellRangeFeature';
 export type { IAutoColService } from './interfaces/iAutoColService';
+export type { RowChanges as _RowChanges } from './gridChanges';
+export type {
+    GridOptionReactions as _GridOptionReactions,
+    FiredReactions as _FiredReactions,
+    ReactionSlot as _ReactionSlot,
+} from './reactions';
 export type { IClientSideRowModel } from './interfaces/iClientSideRowModel';
 export type { IClipboardService } from './interfaces/iClipboardService';
 export type {
@@ -361,11 +362,12 @@ export type { IPinnedSectionCompHost } from './interfaces/iPinnedSectionCompHost
 export type { IPinnedRowModel } from './interfaces/iPinnedRowModel';
 export type { IPivotColDefService } from './interfaces/iPivotColDefService';
 export type { IPivotResultColsService } from './interfaces/iPivotResultColsService';
-export type { IRangeSelectionExtension, IRangeService } from './interfaces/IRangeService';
+export type { IRangeHighlightFeature, IRangeSelectionExtension, IRangeService } from './interfaces/IRangeService';
 export type { IRowChildrenService } from './interfaces/iRowChildrenService';
 export type { IRowModel } from './interfaces/iRowModel';
 
 export type {
+    GroupingResult as _GroupingResult,
     IRowNodeAggregationStage as _IRowNodeAggregationStage,
     IRowNodeFilterAggregateStage as _IRowNodeFilterAggregateStage,
     IRowNodeFilterStage as _IRowNodeFilterStage,
@@ -375,7 +377,9 @@ export type {
     IRowNodeSortStage as _IRowNodeSortStage,
     NestedDataGetter,
 } from './interfaces/iRowNodeStage';
-export type { ISelectionService, ISetNodesSelectedParams } from './interfaces/iSelectionService';
+export { STAGE_GROUP as _STAGE_GROUP } from './interfaces/iRowNodeStage';
+export type { RefreshModelParams as _RefreshModelParams } from './interfaces/iClientSideRowModel';
+export type { ISelectionService, ISetNodesSelectedParams, SelectAllState } from './interfaces/iSelectionService';
 export type { IServerSideRowModel } from './interfaces/iServerSideRowModel';
 export type { IShowRowGroupColsService } from './interfaces/iShowRowGroupColsService';
 export type { GroupValueResult, IShowRowGroupColsValueService } from './interfaces/iShowRowGroupColsValueService';
@@ -383,7 +387,7 @@ export type { IShowValuesAsService, ShowValuesAsMenuOverrides } from './interfac
 export type { ISideBar, ISideBarService } from './interfaces/iSideBar';
 export type { SortOption } from './interfaces/iSortOption';
 export { _getColumnStringComparator } from './sort/accentedSort';
-export { _resolveSortComparator, _resolveSortOptions } from './sort/sortOptionUtils';
+export { _isSortOrderChanged, _resolveSortComparator, _resolveSortOptions } from './sort/sortOptionUtils';
 export type { IAutoCompleteComponentParams } from './interfaces/iAutoComplete';
 export type { IToolbarComp, IToolbarService } from './interfaces/iToolbar';
 export type { IStickyRowFeature, IStickyRowService } from './interfaces/iStickyRows';

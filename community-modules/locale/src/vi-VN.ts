@@ -924,6 +924,8 @@ export const AG_GRID_LOCALE_VI_VN = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: 'Bộ lọc nâng cao - Chọn toán tử nối',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'Thay đổi kích thước bảng ${panelName}',
+    ariaValueToolPanelWidth: '${width} điểm ảnh',
     ariaColumnPanelList: 'Danh sách Cột',
     ariaFilterPanelList: 'Danh sách Bộ lọc',
     ariaColumnPanelListCount: 'Danh sách Cột ${count} Cột',

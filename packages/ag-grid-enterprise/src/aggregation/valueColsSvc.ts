@@ -96,7 +96,6 @@ export class ValueColsSvc extends BaseColsService implements NamedBean, IValueCo
         this.bucketByKey(col, key);
     }
 
-    // Imperative-only (the base gates on `runSideEffects`); the state/agg-func paths set the func explicitly.
     protected override onColActiveChanged(column: AgColumn, active: boolean, source: ColumnEventType): void {
         // A newly-active col with no agg-func picks up the default for its cell-data type.
         const aggFuncSvc = this.aggFuncSvc;
@@ -123,9 +122,10 @@ export class ValueColsSvc extends BaseColsService implements NamedBean, IValueCo
         if (!column) {
             return;
         }
+        const syncSvc = this.beans.syncSvc;
         // read only for a removal, which reports the value cols it shifts up as removeColumns does
         const before = column.aggregationActive && !isAggFuncSet(aggFunc) ? this.columns : null;
-        colModel.beginColUpdate();
+        syncSvc.beginUpdate();
         try {
             const change = this.applyAggFunc(column, aggFunc, source);
             if (change === AGG_UNCHANGED) {
@@ -136,14 +136,17 @@ export class ValueColsSvc extends BaseColsService implements NamedBean, IValueCo
             // keeps positions and re-aggregates event-driven, so just record it for dispatch (no reindex/rebuild).
             if (before !== null) {
                 this.stageRemovedFrom(before);
-            } else if (membershipChanged) {
-                this.stageColChange(column);
             } else {
                 this.recordColChange(column);
             }
-            colModel.stageColChanges(source, membershipChanged ? 'membership' : 'dispatch');
+            if (membershipChanged) {
+                this.onColumnsChanged();
+                colModel.stageMembershipChange(source);
+            } else {
+                colModel.stageColDispatch(source);
+            }
         } finally {
-            colModel.endColUpdate();
+            syncSvc.endUpdate();
         }
     }
 
@@ -167,7 +170,9 @@ export class ValueColsSvc extends BaseColsService implements NamedBean, IValueCo
                 this.warn(33); // stateItem.aggFunc must be a string — invalid (object / function) values.
                 return;
             }
-            this.applyAggFunc(column, aggFunc, source);
+            if (this.applyAggFunc(column, aggFunc, source) === AGG_MEMBERSHIP) {
+                pass.changed = true; // (de)activation moves the value columns' positions
+            }
         } else if (typeof valueIndex === 'number' && !column.aggregationActive) {
             // An index without an aggFunc still activates the column (a default aggFunc is assigned on
             // activation), matching the `rowGroupIndex`/`pivotIndex` semantics where the index alone is enough.

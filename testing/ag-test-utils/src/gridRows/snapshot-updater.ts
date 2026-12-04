@@ -40,12 +40,17 @@ interface Replacement {
     indentFixed: boolean;
 }
 
-export function getSnapshotUpdateMode(): 'update' | 'dry' | undefined {
-    return (globalThis as any).__gridRowsSnapshotUpdateMode as 'update' | 'dry' | undefined;
+let snapshotUpdateMode: 'update' | 'dry' | undefined;
+/** The mismatches recorded since the last {@link processSnapshotUpdates}. */
+const snapshotUpdates: SnapshotMismatch[] = [];
+
+/** Turns update mode on for the test file starting; its `afterAll` then calls {@link processSnapshotUpdates}. */
+export function startSnapshotUpdates(mode: 'update' | 'dry'): void {
+    snapshotUpdateMode = mode;
 }
 
-function getUpdatesArray(): SnapshotMismatch[] | undefined {
-    return (globalThis as any).__gridRowsSnapshotUpdates as SnapshotMismatch[] | undefined;
+export function getSnapshotUpdateMode(): 'update' | 'dry' | undefined {
+    return snapshotUpdateMode;
 }
 
 /** Records a snapshot mismatch for later rewriting; called from the check methods in update mode. */
@@ -55,8 +60,7 @@ export function recordSnapshotMismatch(
     label: string,
     methodName?: string
 ): void {
-    const updates = getUpdatesArray();
-    if (!updates) {
+    if (!snapshotUpdateMode) {
         return;
     }
 
@@ -66,7 +70,7 @@ export function recordSnapshotMismatch(
         return;
     }
 
-    updates.push({
+    snapshotUpdates.push({
         file: callSite.file,
         line: callSite.line,
         column: callSite.column,
@@ -123,15 +127,14 @@ function logWarning(message: string): void {
 
 /** Processes all recorded mismatches for the current suite; called from afterAll in vitest.setup.ts. */
 export async function processSnapshotUpdates(currentTestFile?: string): Promise<void> {
-    const updates = getUpdatesArray();
-    const mode = getSnapshotUpdateMode()!;
+    const mode = snapshotUpdateMode!;
 
     // Nothing to do if no mismatches and no current file to indent-fix
-    if (!updates?.length && !currentTestFile) {
+    if (!snapshotUpdates.length && !currentTestFile) {
         return;
     }
 
-    const mismatches = updates?.splice(0) ?? []; // drain the array
+    const mismatches = snapshotUpdates.splice(0);
 
     const ts = await import('typescript');
 

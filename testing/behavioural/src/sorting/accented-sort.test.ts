@@ -9,8 +9,12 @@ describe('accentedSort locale and collator options', () => {
         modules: [ClientSideRowModelModule, RowGroupingModule, TreeDataModule],
     });
 
+    // without the row grouping modules the grid sorts its rows through the community sort stage
+    const communityGridMgr = new TestGridsManager({ modules: [ClientSideRowModelModule] });
+
     afterEach(() => {
         gridMgr.reset();
+        communityGridMgr.reset();
         vi.restoreAllMocks();
     });
 
@@ -200,6 +204,154 @@ describe('accentedSort locale and collator options', () => {
 
         api.setGridOption('accentedSort', false);
         expect(displayed()).toEqual(['Anna', 'Ola', 'Zoe', 'Åsa', 'Örjan']);
+    });
+
+    test('a new accentedSort, of the autoGroupColumnDef or the grid, re-sorts tree data once and animated like a sort change', async () => {
+        let sorts = 0;
+        const animated: boolean[] = [];
+        const api = createGrid('accented-tree-auto-col', {
+            columnDefs: [{ field: 'v' }],
+            treeData: true,
+            getDataPath: (data) => data.path,
+            autoGroupColumnDef: { sort: 'asc' },
+            rowData: ['z', 'é', 'f', 'e'].map((key) => ({ path: [key], v: 1 })),
+            animateRows: true,
+            ensureDomOrder: false,
+            postSortRows: () => {
+                sorts++;
+            },
+            onModelUpdated: (event) => {
+                animated.push(!!event.animate);
+            },
+        });
+        const displayedAfter = async (action: () => void) => {
+            await asyncSetTimeout(0);
+            sorts = 0;
+            animated.length = 0;
+            action();
+            const keys: string[] = [];
+            api.forEachNodeAfterFilterAndSort((node) => keys.push(String(node.key)));
+            await asyncSetTimeout(0);
+            return { keys, sorts, animated: [...animated] };
+        };
+
+        // With accentedSort, an accented letter sorts beside its base letter.
+        expect(
+            await displayedAfter(() => api.setGridOption('autoGroupColumnDef', { sort: 'asc', accentedSort: true }))
+        ).toEqual({
+            keys: ['e', 'é', 'f', 'z'],
+            sorts: 1,
+            animated: [true],
+        });
+        expect(await displayedAfter(() => api.setGridOption('autoGroupColumnDef', { sort: 'asc' }))).toEqual({
+            keys: ['e', 'f', 'z', 'é'],
+            sorts: 1,
+            animated: [true],
+        });
+        expect(
+            await displayedAfter(() => api.applyColumnState({ state: [{ colId: 'ag-Grid-AutoColumn', sort: 'desc' }] }))
+        ).toEqual({
+            keys: ['é', 'z', 'f', 'e'],
+            sorts: 1,
+            animated: [true],
+        });
+        expect(await displayedAfter(() => api.setGridOption('accentedSort', true))).toEqual({
+            keys: ['z', 'f', 'é', 'e'],
+            sorts: 1,
+            animated: [true],
+        });
+    });
+
+    test('a new accentedSort, of the autoGroupColumnDef or the grid, refreshes no rows of tree data while nothing is sorted', async () => {
+        let sorts = 0;
+        let modelUpdates = 0;
+        const api = createGrid('accented-tree-unsorted', {
+            columnDefs: [{ field: 'v' }],
+            treeData: true,
+            getDataPath: (data) => data.path,
+            rowData: ['z', 'é', 'f', 'e'].map((key) => ({ path: [key], v: 1 })),
+            postSortRows: () => {
+                sorts++;
+            },
+            onModelUpdated: () => {
+                modelUpdates++;
+            },
+        });
+        const displayedAfter = async (action: () => void) => {
+            await asyncSetTimeout(0);
+            sorts = 0;
+            modelUpdates = 0;
+            action();
+            const keys: string[] = [];
+            api.forEachNodeAfterFilterAndSort((node) => keys.push(String(node.key)));
+            await asyncSetTimeout(0);
+            return { keys, sorts, modelUpdates };
+        };
+
+        expect(await displayedAfter(() => api.setGridOption('autoGroupColumnDef', { accentedSort: true }))).toEqual({
+            keys: ['z', 'é', 'f', 'e'],
+            sorts: 0,
+            modelUpdates: 0,
+        });
+        expect(await displayedAfter(() => api.setGridOption('accentedSort', true))).toEqual({
+            keys: ['z', 'é', 'f', 'e'],
+            sorts: 0,
+            modelUpdates: 0,
+        });
+        // the comparator just set sorts the rows once the group column is sorted
+        expect(
+            await displayedAfter(() => api.applyColumnState({ state: [{ colId: 'ag-Grid-AutoColumn', sort: 'asc' }] }))
+        ).toEqual({ keys: ['e', 'é', 'f', 'z'], sorts: 1, modelUpdates: 1 });
+    });
+
+    test('without row grouping, a new accentedSort grid option refreshes no rows while nothing is sorted, and re-sorts a sorted grid once, animated like a sort change, unless the value is equal', async () => {
+        let sorts = 0;
+        const animated: boolean[] = [];
+        const api = communityGridMgr.createGrid('accented-community-option', {
+            columnDefs: [{ field: 'name' }],
+            rowData: names.map((name) => ({ name })),
+            animateRows: true,
+            ensureDomOrder: false,
+            postSortRows: () => {
+                sorts++;
+            },
+            onModelUpdated: (event) => {
+                animated.push(!!event.animate);
+            },
+        });
+        const displayedAfter = async (action: () => void) => {
+            await asyncSetTimeout(0);
+            sorts = 0;
+            animated.length = 0;
+            action();
+            const values: string[] = [];
+            api.forEachNodeAfterFilterAndSort((node) => values.push(node.data.name));
+            await asyncSetTimeout(0);
+            return { values, sorts, animated: [...animated] };
+        };
+
+        expect(await displayedAfter(() => api.setGridOption('accentedSort', { locales: 'de' }))).toEqual({
+            values: names,
+            sorts: 0,
+            animated: [],
+        });
+        // the comparator set while nothing sorted orders the rows once the column is sorted
+        expect(await displayedAfter(() => api.applyColumnState({ state: [{ colId: 'name', sort: 'asc' }] }))).toEqual({
+            values: ['Anna', 'Åsa', 'Ola', 'Örjan', 'Zoe'],
+            sorts: 1,
+            animated: [true],
+        });
+        // an equal value, as a framework re-creates it, keeps the comparator
+        expect(await displayedAfter(() => api.setGridOption('accentedSort', { locales: 'de' }))).toEqual({
+            values: ['Anna', 'Åsa', 'Ola', 'Örjan', 'Zoe'],
+            sorts: 0,
+            animated: [],
+        });
+        expect(await displayedAfter(() => api.setGridOption('accentedSort', false))).toEqual({
+            values: ['Anna', 'Ola', 'Zoe', 'Åsa', 'Örjan'],
+            sorts: 1,
+            animated: [true],
+        });
     });
 
     test('a new autoGroupColumnDef accentedSort refreshes no rows while nothing is sorted', async () => {

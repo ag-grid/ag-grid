@@ -879,6 +879,35 @@ describe('ag-grid grouping sorting', () => {
             expect(groupKeys(api)).toEqual(['C', 'C/1', 'B', 'B/1', 'A', 'A/2', 'A/1']);
         });
 
+        test('two custom group columns showing one row grouped column: it has the sort of the sorted one', () => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [
+                    { colId: 'group', showRowGroup: 'country', cellRenderer: 'agGroupCellRenderer' },
+                    { colId: 'group2', showRowGroup: 'country' },
+                    { field: 'country', rowGroup: true, hide: true },
+                ],
+                groupDisplayType: 'custom',
+                animateRows: false,
+                rowData,
+                getRowId: (params) => params.data.id,
+            });
+
+            api.applyColumnState({ state: [{ colId: 'group2', sort: 'desc' }] });
+            expect(sorts(api, 'country', 'group', 'group2')).toEqual([
+                ['country', 'desc'],
+                ['group', null],
+                ['group2', 'desc'],
+            ]);
+
+            // both sorted: the first one's
+            api.applyColumnState({ state: [{ colId: 'group', sort: 'asc' }] });
+            expect(sorts(api, 'country', 'group', 'group2')).toEqual([
+                ['country', 'asc'],
+                ['group', 'asc'],
+                ['group2', 'desc'],
+            ]);
+        });
+
         test('a sort model naming only the group column, and an autoGroupColumnDef sort set at runtime', () => {
             const api = gridsManager.createGrid('myGrid', {
                 columnDefs: [
@@ -1205,6 +1234,40 @@ describe('ag-grid grouping sorting', () => {
             {
                 name: 'a comparator uncoupling the group column',
                 change: (api: GridApi) => api.setGridOption('autoGroupColumnDef', { comparator: () => 0 }),
+                modelUpdates: 0,
+            },
+            {
+                name: 'the column no longer grouped',
+                change: (api: GridApi) => api.setRowGroupColumns([]),
+                modelUpdates: 1,
+            },
+        ])(
+            'a row grouped column sort the group column cleared stays cleared after $name, which redraws the rows only to regroup them',
+            async (row) => {
+                const { api, events } = await createGrid({ columnDefs: columnDefs({ sort: 'asc' }) });
+                expect(rowOrder(api)).toEqual(['A', 'B', 'C']);
+                api.applyColumnState({ state: [{ colId: G, sort: null }] });
+                await asyncSetTimeout(0);
+                expect([sorts(api, ['country']), rowOrder(api)]).toEqual([['country:null:null:null'], ['B', 'A', 'C']]);
+                events.length = 0;
+                let modelUpdates = 0;
+                api.addEventListener('modelUpdated', () => ++modelUpdates);
+
+                row.change(api);
+                await asyncSetTimeout(0);
+                expect([sorts(api, ['country']), rowOrder(api), events, modelUpdates]).toEqual([
+                    ['country:null:null:null'],
+                    ['B', 'A', 'C'],
+                    [],
+                    row.modelUpdates,
+                ]);
+            }
+        );
+
+        test.each([
+            {
+                name: 'a comparator uncoupling the group column',
+                change: (api: GridApi) => api.setGridOption('autoGroupColumnDef', { comparator: () => 0 }),
             },
             { name: 'the column no longer grouped', change: (api: GridApi) => api.setRowGroupColumns([]) },
         ])('a row grouped column sort the group column cleared stays cleared after $name', async (row) => {
@@ -1255,6 +1318,58 @@ describe('ag-grid grouping sorting', () => {
                 rows: ['C', 'B', 'A'],
                 events: [`grid:gridOptionsChanged:${G},country`],
                 modelUpdates: 1,
+            });
+        });
+    });
+    describe('a group column header shows the sort of the columns it groups by, after a regroup', () => {
+        const groupHeaderSort = () => {
+            const header = document.querySelector('.ag-header-cell[col-id="ag-Grid-AutoColumn"]')!;
+            const iconShown = (name: string) => {
+                const icon = header.querySelector('.ag-sort-' + name + '-icon');
+                return !!icon && !icon.classList.contains('ag-hidden');
+            };
+            return {
+                ascending: iconShown('ascending'),
+                descending: iconShown('descending'),
+                ariaSort: header.getAttribute('aria-sort'),
+            };
+        };
+        const regroups: Record<string, (api: GridApi) => void> = {
+            columnDefs: (api) =>
+                api.setGridOption('columnDefs', [
+                    { field: 'sport', rowGroup: false, hide: true, sort: 'asc' },
+                    { field: 'year', rowGroup: true, hide: true, sort: 'desc' },
+                    { field: 'gold' },
+                ]),
+            setRowGroupColumns: (api) => api.setRowGroupColumns(['year']),
+            applyColumnState: (api) =>
+                api.applyColumnState({
+                    state: [
+                        { colId: 'sport', rowGroup: false },
+                        { colId: 'year', rowGroup: true },
+                    ],
+                }),
+        };
+        test.each(Object.keys(regroups))('regrouped by %s', async (how) => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [
+                    { field: 'sport', rowGroup: true, hide: true, sort: 'asc' },
+                    { field: 'year', hide: true, sort: 'desc' },
+                    { field: 'gold' },
+                ],
+                rowData: [
+                    { sport: 'A', year: 2001, gold: 1 },
+                    { sport: 'B', year: 2000, gold: 2 },
+                ],
+            });
+            await asyncSetTimeout(0);
+            const before = groupHeaderSort();
+            regroups[how](api);
+            await asyncSetTimeout(0);
+
+            expect({ before, after: groupHeaderSort() }).toEqual({
+                before: { ascending: true, descending: false, ariaSort: 'ascending' },
+                after: { ascending: false, descending: true, ariaSort: 'descending' },
             });
         });
     });

@@ -30,6 +30,8 @@ export interface TooltipCtrl<TLocation extends string, TDetails extends TooltipD
     getTextElement?(): HTMLElement | undefined;
     /** Positioning target when the pointer and focus source spans more than its label. */
     getPositionElement?(): HTMLElement | undefined;
+    /** Neighbouring content, e.g. the other inputs of a range, that a side-placed tooltip falls back to clearing. */
+    getPositionGroupElement?(): HTMLElement | undefined;
     /** The container receiving keyboard focus when it is outside the pointer source. */
     getFocusElement?(): HTMLElement;
     /** The accessible owner when keyboard focus is managed outside the tooltip source. */

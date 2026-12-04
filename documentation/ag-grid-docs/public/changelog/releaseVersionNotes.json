@@ -1,5 +1,9 @@
 [
     {
+        "release version": "37.0.0",
+        "markdown": "/releases/37_0_0.md"
+    },
+    {
         "release version": "36.3.0",
         "markdown": "/releases/36_3_0.md"
     },

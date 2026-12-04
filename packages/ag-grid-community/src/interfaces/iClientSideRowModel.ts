@@ -1,8 +1,8 @@
 import type { ChangedRowNodes } from '../clientSideRowModel/changedRowNodes';
-import type { GridOptions } from '../entities/gridOptions';
 import type { RowNode } from '../entities/rowNode';
 import type { ChangedPath } from '../utils/changedPath';
 import type { ForEachNodeCallback, IRowModel } from './iRowModel';
+import type { ClientSideRowModelStage } from './iRowNodeStage';
 import type { RowDataTransaction } from './rowDataTransaction';
 import type { RowNodeTransaction } from './rowNodeTransaction';
 
@@ -10,16 +10,17 @@ import type { RowNodeTransaction } from './rowNodeTransaction';
 export type ClientSideRowModelStep =
     'everything' | 'group' | 'filter' | 'sort' | 'map' | 'aggregate' | 'filter_aggregates' | 'pivot' | 'nothing';
 
-// Internal type - without `everything`
-export type ClientSideRowModelStage =
-    'group' | 'filter' | 'sort' | 'map' | 'aggregate' | 'filter_aggregates' | 'pivot' | 'nothing';
-
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export interface IClientSideRowModel<TData = any> extends IRowModel {
     /** The root row containing all the rows */
     readonly rootNode: RowNode | null;
     readonly rowCountReady: boolean;
+    /** Whether a grouping has held rows: the state restored against rows waits for it. */
+    readonly rowsLoaded: boolean;
     hierarchical: boolean;
+
+    /** Applies the row options an options change changed; inside the column update when the change has one. */
+    applyOptions(): void;
 
     updateRowData(rowDataTran: RowDataTransaction<TData>): RowNodeTransaction<TData> | null;
 
@@ -53,12 +54,10 @@ export interface IClientSideRowModel<TData = any> extends IRowModel {
     onRowHeightChangedDebounced(): void;
 }
 
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export interface RefreshModelParams<TData = any> {
     /** how much of the pipeline to execute */
     step: ClientSideRowModelStage;
-
-    /** The set of changed grid options, if any */
-    changedProps?: Set<keyof GridOptions<TData>>;
 
     /**
      * true if the row data changed, due to a setRowData, immutable row data or a transaction, or an update of the row data.
@@ -75,9 +74,6 @@ export interface RefreshModelParams<TData = any> {
      * A data structure that holds the affected row nodes, if this was an update and not a full reload.
      */
     changedRowNodes?: ChangedRowNodes<TData>;
-
-    /** The changedPath, if any */
-    changedPath?: ChangedPath;
 
     /**
      * if NOT new data, then this flag tells grid to check if rows already

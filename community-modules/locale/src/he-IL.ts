@@ -922,6 +922,8 @@ export const AG_GRID_LOCALE_HE_IL = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: 'בחר שדה אופרטור הצטרפות בבונה הסינון המתקדם',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'שינוי גודל החלונית ${panelName}',
+    ariaValueToolPanelWidth: '${width} פיקסלים',
     ariaColumnPanelList: 'רשימת עמודות',
     ariaFilterPanelList: 'רשימת מסננים',
     ariaColumnPanelListCount: 'רשימת עמודות ${count} עמודות',
