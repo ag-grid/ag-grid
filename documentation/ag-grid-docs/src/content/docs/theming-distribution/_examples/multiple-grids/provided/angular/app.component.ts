@@ -37,7 +37,6 @@ ModuleRegistry.registerModules([AllCommunityModule]);
                         [columnDefs]="columnDefs"
                         [defaultColDef]="defaultColDef"
                         [rowData]="rowData"
-                        [loadThemeGoogleFonts]="true"
                         [theme]="theme1"
                     />
                 </div>
@@ -47,7 +46,6 @@ ModuleRegistry.registerModules([AllCommunityModule]);
                         [columnDefs]="columnDefs"
                         [defaultColDef]="defaultColDef"
                         [rowData]="rowData"
-                        [loadThemeGoogleFonts]="true"
                         [theme]="theme2"
                     />
                 </div>
@@ -63,7 +61,6 @@ ModuleRegistry.registerModules([AllCommunityModule]);
                         [columnDefs]="columnDefs"
                         [defaultColDef]="defaultColDef"
                         [rowData]="rowData"
-                        [loadThemeGoogleFonts]="true"
                         [theme]="theme3"
                     />
                 </div>
@@ -73,7 +70,6 @@ ModuleRegistry.registerModules([AllCommunityModule]);
                         [columnDefs]="columnDefs"
                         [defaultColDef]="defaultColDef"
                         [rowData]="rowData"
-                        [loadThemeGoogleFonts]="true"
                         [theme]="theme3"
                     />
                 </div>
