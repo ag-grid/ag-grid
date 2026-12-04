@@ -98,6 +98,7 @@ Only loaded rows in view are passed to the handlers, with these differences:
 - Full width rows are passed like other rows.
 - The [grand total row](#grand-total-row) is passed while it is on screen.
 - A group total row keeps its group row subscribed, so the totals stay up to date after the group row scrolls out of view. The group total row itself is never passed.
+- A row pinned by the user with [row pinning](./row-pinning/) keeps its source row subscribed, wherever the grid scrolls.
 - Rows in `pinnedTopRowData` and `pinnedBottomRowData` and [detail rows](./server-side-model-master-detail/) are never passed.
 
 No rows are subscribed with `domLayout: 'print'`. With `'autoHeight'` every loaded row counts as in view, so keep the normal layout for grids with many rows.

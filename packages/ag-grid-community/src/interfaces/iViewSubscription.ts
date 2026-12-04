@@ -66,7 +66,7 @@ export interface ViewSubscriptionOptions<TData = any, TContext = any> {
     /**
      * Called with rows that came into view and loaded. Each row is passed once, until it is passed to `unsubscribeRows`.
      * Called when the grid is ready, when `viewSubscriptionActive` is set back to `true`, or when a hidden grid can be seen again,
-     * with the rows already in view, even if there are none.
+     * with the rows already in view.
      * Called synchronously, and a returned promise is not awaited, so queue slow work and return straight away.
      */
     subscribeRows(rows: ViewRow<TData>[], params: ViewSubscriptionParams<TData, TContext>): void;
