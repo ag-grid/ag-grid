@@ -60,6 +60,13 @@ class UIColumnModel implements VirtualListModel {
 const PRIMARY_COLS_LIST_PANEL_CLASS = 'ag-column-select-list';
 
 type AgPrimaryColsListEvent = 'groupExpanded' | 'selectionChanged';
+
+/** What a list rebuild carries from the old group items to the new ones, matched by groupId. */
+interface GroupStates {
+    expanded: { [groupId: string]: boolean };
+    /** The group the open header name editor edits, when this list showed it. */
+    editedGroup: AgProvidedColumnGroup | null;
+}
 export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
     private colModel: ColumnModel;
 
@@ -342,7 +349,7 @@ export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
         const params = this.params;
         this.loadInitialState();
 
-        const expandedStates = this.getExpandedStates();
+        const groupStates = this.getGroupStates();
 
         const pivotModeActive = this.colModel.pivotMode;
         const deferApply = isDeferredMode(params);
@@ -362,7 +369,7 @@ export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
             this.buildTreeFromProvidedColumnDefs();
         }
 
-        this.setExpandedStates(expandedStates);
+        this.setGroupStates(groupStates);
 
         this.markFilteredColumns();
         this.flattenAndFilterModel();
@@ -383,8 +390,10 @@ export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
         return this.displayedColsList;
     }
 
-    private getExpandedStates(): { [key: string]: boolean } {
+    private getGroupStates(): GroupStates {
         const res: { [id: string]: boolean } = {};
+        const editTarget = this.beans.colHeaderEditSvc?.getEditedPanelGroup() ?? null;
+        let editedGroup: AgProvidedColumnGroup | null = null;
 
         if (this.allColsTree) {
             this.forEachItem((item) => {
@@ -395,6 +404,9 @@ export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
                 if (colGroup) {
                     // group should always exist, this is defensive
                     res[colGroup.groupId] = item.expanded;
+                    if (colGroup === editTarget) {
+                        editedGroup = colGroup;
+                    }
                 }
             });
         }
@@ -408,13 +420,11 @@ export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
             }
         }
 
-        return res;
+        return { expanded: res, editedGroup };
     }
 
-    private setExpandedStates(states: { [key: string]: boolean }): void {
-        if (!this.allColsTree) {
-            return;
-        }
+    private setGroupStates({ expanded: states, editedGroup }: GroupStates): void {
+        let followedGroup: AgProvidedColumnGroup | null = null;
 
         // the restored state only names expanded groups, so every group it omits is collapsed
         const hasRestoredState = !!this.restoredExpandedGroupIds;
@@ -430,8 +440,15 @@ export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
                 if (groupExistedLastTime || hasRestoredState) {
                     item.expanded = !!expanded;
                 }
+                if (colGroup.groupId === editedGroup?.groupId) {
+                    followedGroup = colGroup;
+                }
             }
         });
+        // an editor opened on a group this panel showed edits the group now in its place, or detaches
+        if (editedGroup) {
+            this.beans.colHeaderEditSvc?.followPanelGroup(followedGroup);
+        }
     }
 
     private buildTreeFromWhatGridIsDisplaying(): void {
@@ -455,11 +472,11 @@ export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
         this.customColumnLayout = colDefs;
         this.loadInitialState();
 
-        const expandedStates = this.getExpandedStates();
+        const groupStates = this.getGroupStates();
         this.applyColumnLayout(colDefs);
         // the rebuilt tree defaults every group to `expandGroupsByDefault`, so expansion - live, or
         // restored from grid state - has to be re-applied and the list re-flattened
-        this.setExpandedStates(expandedStates);
+        this.setGroupStates(groupStates);
         this.markFilteredColumns();
         this.flattenAndFilterModel();
     }
