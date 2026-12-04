@@ -582,7 +582,7 @@
 
 .ag-loading {
     /* full width loading rows set these to line the spinner up with the group hierarchy */
-    padding-left: calc(
+    padding-inline-start: calc(
         var(--ag-cell-horizontal-padding) + var(--ag-internal-loading-row-offset, 0px) +
             var(--ag-internal-loading-row-level, 0) * var(--ag-row-group-indent-size)
     );
