@@ -1,4 +1,5 @@
 import type { IEnvironment } from '../interfaces/iEnvironment';
+import { _isBrowserSafari } from '../utils/browser';
 import { VERSION } from '../version';
 import sharedCSS from './shared/shared.css';
 
@@ -85,6 +86,17 @@ export const _injectGlobalCSS = (
             styleContainer.insertBefore(el, styleContainer.querySelector(':not(title, meta)'));
         }
         injections.push(newInjection);
+    }
+
+    // WebKit has a bug where it doesn't apply styles while any existing
+    // stylesheet is loading, meaning that while font files are loading, the
+    // grid has no styles. But adding and removing a rule from the stylesheet
+    // seems to kick it out of this behaviour.
+    const sheet = el.sheet;
+    if (sheet && _isBrowserSafari()) {
+        const index = sheet.cssRules.length;
+        sheet.insertRule(':root{}', index);
+        sheet.deleteRule(index);
     }
 };
 
