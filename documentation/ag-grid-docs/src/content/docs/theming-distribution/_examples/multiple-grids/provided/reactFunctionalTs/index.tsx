@@ -18,7 +18,6 @@ const GridExample = () => {
                     <div style={{ flex: 1 }}>
                         {
                             <AgGridReact
-                                loadThemeGoogleFonts
                                 theme={themeQuartz}
                                 columnDefs={columnDefs}
                                 rowData={rowData}
@@ -29,7 +28,6 @@ const GridExample = () => {
                     <div style={{ flex: 1 }}>
                         {
                             <AgGridReact
-                                loadThemeGoogleFonts
                                 theme={themeMaterial}
                                 columnDefs={columnDefs}
                                 rowData={rowData}
@@ -46,7 +44,6 @@ const GridExample = () => {
                     <div style={{ flex: 1 }} className="green-header">
                         {
                             <AgGridReact
-                                loadThemeGoogleFonts
                                 theme={themeOpal}
                                 columnDefs={columnDefs}
                                 rowData={rowData}
@@ -57,7 +54,6 @@ const GridExample = () => {
                     <div style={{ flex: 1 }} className="red-header">
                         {
                             <AgGridReact
-                                loadThemeGoogleFonts
                                 theme={themeOpal}
                                 columnDefs={columnDefs}
                                 rowData={rowData}
