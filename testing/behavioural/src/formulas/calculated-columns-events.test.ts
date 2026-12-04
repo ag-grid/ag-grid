@@ -1,6 +1,6 @@
 import { waitFor } from '@testing-library/dom';
 import { ALL_SEVERITIES, GridColumns, GridRows, asyncSetTimeout, clickMenuOption } from 'ag-test-utils';
-import { onTestFinished, test, vi } from 'vitest';
+import { onTestFinished, vi } from 'vitest';
 
 import type {
     CalculatedUserColumnState,
@@ -328,7 +328,7 @@ describe('ag-grid calculated columns', () => {
         expect(told).toEqual(['revenue=B', 'cost=C', 'profit=D']);
     });
 
-    test.skip('a rendered cell is refreshed once when the first calculated column turns formulas on', async () => {
+    test('a rendered cell is refreshed once when the first calculated column turns formulas on', async () => {
         let refreshes = 0;
         class CountingRenderer implements ICellRendererComp {
             private readonly eGui = document.createElement('span');
@@ -358,7 +358,7 @@ describe('ag-grid calculated columns', () => {
         expect(refreshes).toBe(1);
     });
 
-    test.skip('a sort applied by column state refreshes no formula cell, as it changes no formula value', async () => {
+    test('a sort applied by column state refreshes no formula cell, as it changes no formula value', async () => {
         const refreshed: string[] = [];
         class CountingRenderer implements ICellRendererComp {
             private readonly eGui = document.createElement('span');
@@ -394,7 +394,7 @@ describe('ag-grid calculated columns', () => {
         expect({ rowIds, refreshed }).toEqual({ rowIds: ['r2', 'r1'], refreshed: [] });
     });
 
-    test.skip('a cell first drawn by the update turning formulas on is drawn once', () => {
+    test('a cell first drawn by the update turning formulas on is drawn once', () => {
         const drawn: string[] = [];
         class CountingRenderer implements ICellRendererComp {
             private readonly eGui = document.createElement('span');
@@ -914,7 +914,7 @@ describe('ag-grid calculated columns', () => {
             expect(warn.mock.calls.flat().join(' ')).toContain('warning #319');
         });
 
-        test.skip('one updateGridOptions changing calculatedColumns with columnDefs or defaultColDef raises newColumnsLoaded and columnEverythingChanged once each, from the api', async () => {
+        test('one updateGridOptions changing calculatedColumns with columnDefs or defaultColDef raises newColumnsLoaded and columnEverythingChanged once each, from the api', async () => {
             enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [306, 319] });
             const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
             onTestFinished(() => warn.mockRestore());
@@ -967,7 +967,7 @@ describe('ag-grid calculated columns', () => {
             expect(warn.mock.calls.flat().join(' ')).toContain('warning #319');
         });
 
-        test.skip('calculatedColumns turned on with a column default tells an invalid column after newColumnsLoaded, with its source', async () => {
+        test('calculatedColumns turned on with a column default tells an invalid column after newColumnsLoaded, with its source', async () => {
             enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [319] });
             const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
             onTestFinished(() => warn.mockRestore());
@@ -1051,6 +1051,29 @@ describe('ag-grid calculated columns', () => {
                 change: { calculatedColumns: true, defaultColDef: { headerName: 'H' } } satisfies Partial<GridOptions>,
                 columns: ['a', 'b', 'calc', 'bad'],
                 warns: true,
+            },
+            {
+                name: 'a user-created column the new definitions drop',
+                gridOptions: {
+                    columnDefs: [{ field: 'a' }, { field: 'b' }],
+                    initialState: {
+                        userColumns: [
+                            {
+                                colId: 'u',
+                                type: 'calculated',
+                                created: true,
+                                parentGroupId: null,
+                                properties: [{ property: 'calculatedExpression', value: '[a] + [b]' }],
+                            },
+                        ],
+                    },
+                } satisfies Partial<GridOptions>,
+                change: {
+                    calculatedColumns: true,
+                    columnDefs: [{ field: 'a' }, { field: 'b' }, { field: 'c' }],
+                } satisfies Partial<GridOptions>,
+                columns: ['a', 'b', 'c'],
+                warns: false,
             },
             {
                 name: 'an expression from a column type',
@@ -1146,7 +1169,7 @@ describe('ag-grid calculated columns', () => {
             expect(warn.mock.calls.flat().join(' ')).toContain('warning #319');
         });
 
-        test.skip('one call replacing calculatedColumns.processColDef with a column default calls it once for a user-created column', async () => {
+        test('one call replacing calculatedColumns.processColDef with a column default calls it once for a user-created column', async () => {
             const first = vi.fn(() => undefined);
             const api = createGrid('calculated-toggle-process-col-def', {
                 calculatedColumns: { processColDef: first },
@@ -1182,7 +1205,7 @@ describe('ag-grid calculated columns', () => {
             expect(first).not.toHaveBeenCalled();
         });
 
-        test.skip.each([
+        test.each([
             {
                 name: 'fix',
                 columnDefs: columnDefs('[a]'),

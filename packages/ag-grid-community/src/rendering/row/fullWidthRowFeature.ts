@@ -131,7 +131,7 @@ export class FullWidthRowFeature extends BeanStub implements IRowModeFeature {
 
     public onVirtualColumnsChanged(): void {}
 
-    public onSpannedCellsUpdated(_pinned: ColumnPinnedSide): void {}
+    public onSpannedCellsUpdated(): void {}
 
     public createFullWidthCompDetails(eRow: HTMLElement, pinned: ColumnPinnedSide, adopt = false): UserCompDetails {
         const { rowCtrl } = this;

@@ -38,7 +38,7 @@ export class ColumnIndicatorIconsFeature extends BeanStub {
         if (eIconContent) {
             eIcon.appendChild(eIconContent);
         }
-        _setupColumnIndicatorIcon(this, beans, column, icon, eIcon);
+        icon.addRefreshListeners(this, column, _setupColumnIndicatorIcon(this, beans, column, icon, eIcon));
         return eIcon;
     }
 }

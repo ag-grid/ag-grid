@@ -273,7 +273,7 @@ describe('Grid body width push (React)', () => {
         expect(rootClasses()).toEqual({ hasLeftClass: true, autoHeight: true });
     });
 
-    test.skip('lays out no pinned lane in print layout, and restores it when the layout returns to normal', async () => {
+    test('lays out no pinned lane in print layout, and restores it when the layout returns to normal', async () => {
         const api = await renderGrid({
             columnDefs: [{ colId: 'left', width: 120, pinned: 'left' }, { colId: 'a' }],
             rowData: [{}],

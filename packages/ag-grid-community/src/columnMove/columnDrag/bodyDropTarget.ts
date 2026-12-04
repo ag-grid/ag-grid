@@ -166,8 +166,8 @@ export class BodyDropTarget extends BeanStub implements DropTarget {
         const rect = this.eGridViewport.getBoundingClientRect();
         const x = draggingEvent.event.clientX - rect.left;
         const { visibleCols } = this.beans;
-        const leftPinnedWidth = visibleCols.getLeftStickyColumnContainerWidth();
-        const rightPinnedWidth = visibleCols.getRightStickyColumnContainerWidth();
+        const leftPinnedWidth = visibleCols.leftWidth;
+        const rightPinnedWidth = visibleCols.rightWidth;
 
         let section: ColumnPinnedSide = null;
         if (x < leftPinnedWidth) {

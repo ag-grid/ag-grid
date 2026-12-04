@@ -1,5 +1,4 @@
 import type { RowNode } from '../entities/rowNode';
-import type { RefreshModelParams } from '../interfaces/iClientSideRowModel';
 import type { IRowNode } from '../interfaces/iRowNode';
 
 /**
@@ -80,12 +79,6 @@ export type ChangedPath = ChangedRowsPath | ChangedCellsPath;
 export interface IChangedPathFactory {
     /** Creates a `ChangedCellsPath` when `trackCells` is true, otherwise a `ChangedRowsPath`. */
     newPath(trackCells: boolean): ChangedPath;
-
-    /**
-     * Creates a ChangedRowsPath on `params` if hierarchical and conditions warrant it.
-     * Adds rootNode to the newly created changedPath. No-op if changedPath already exists or grid is flat.
-     */
-    ensureRowsPath(params: RefreshModelParams, rootNode: IRowNode | null | undefined): ChangedPath | undefined;
 }
 
 const forEachGroupDepthFirst = (children: RowNode[], callback: (rowNode: RowNode) => void): void => {

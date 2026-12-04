@@ -46,7 +46,7 @@ The example below demonstrates updating column definitions. Note the following:
 
 When providing new [Column Definitions](./column-definitions/) to the grid, the order in which they are provided
 is the order in which the columns are displayed. This can mean that when overwriting columns with a new set of columns,
-any columns moved by the user will have their position reset.
+any columns moved by the user will have their position reset. Changing column defaults, such as `defaultColDef`, `columnTypes` or `dataTypeDefinitions`, keeps the column order, apart from the pivot result columns with `enableStrictPivotColumnOrder`, which go back to their strict order.
 
 If you instead want to prioritise the order of the columns as they appear in the grid, set the grid property `maintainColumnOrder` to `true`.
 

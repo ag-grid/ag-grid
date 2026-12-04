@@ -3,23 +3,27 @@ import type {
     BeanCollection,
     ChangedCellsPath,
     ChangedPath,
-    ClientSideRowModelStage,
     ColAggFunc,
     ColDef,
     ColumnModel,
-    GridOptions,
     IAggFunc,
     IAggFuncService,
     IPivotResultColsService,
     NamedBean,
     RowNode,
     ValueService,
+    _GridOptionReactions,
     _IRowNodeAggregationStage,
+    _ReactionSlot,
 } from 'ag-grid-community';
 import { BeanStub, _forEachChangedGroupDepthFirst, _getGrandTotalRow, _getGroupAggFiltering } from 'ag-grid-community';
 
 import type { AggDataEventCols } from './aggDataUtils';
 import { getNodesFromMappedSet, setAggData, setAggDataWithSiblings } from './aggDataUtils';
+
+const AGG_STAGE_OPTION_REACTIONS = {
+    refresh: ['getGroupRowAgg', 'alwaysAggregateAtRootLevel', 'suppressAggFilteredOnly', 'grandTotalRow'],
+} satisfies _GridOptionReactions;
 
 /** Pre-resolved value column metadata for the per-group aggregation loop. */
 interface ResolvedValueColumn {
@@ -51,13 +55,11 @@ type ResolvedPivotData = ResolvedPivotColumn[];
 export class AggregationStage extends BeanStub implements NamedBean, _IRowNodeAggregationStage {
     beanName = 'aggStage' as const;
 
-    public readonly step: ClientSideRowModelStage = 'aggregate';
-    public readonly refreshProps: (keyof GridOptions<any>)[] = [
-        'getGroupRowAgg',
-        'alwaysAggregateAtRootLevel',
-        'suppressAggFilteredOnly',
-        'grandTotalRow',
-    ];
+    public optionReactions: _ReactionSlot<typeof AGG_STAGE_OPTION_REACTIONS>;
+
+    public wireBeans(beans: BeanCollection): void {
+        this.optionReactions = beans.syncSvc.reactions.add(AGG_STAGE_OPTION_REACTIONS, ['rows', 'rowModel']);
+    }
 
     /** Tracks whether the previous execute() call produced aggData, so we only clear once on transition. */
     private hadAgg = false;

@@ -21,6 +21,15 @@ export function setupCompBean(ctrl: BeanStub<any> & CompBeanOwner, compBean: Bea
     return compBean ?? ctrl;
 }
 
+/** Called as React unmounts a comp, after destroying its bean: true when that bean was the ctrl's last mount's. */
+export function unsetCompBean(ctrl: CompBeanOwner, compBean: BeanStub<any> | undefined): boolean {
+    if (compBean === undefined || compBean !== ctrl.compBean) {
+        return false; // nothing mounted, or a later mount's bean, whose comp stays
+    }
+    ctrl.compBean = undefined;
+    return true;
+}
+
 /** Destroys the comp's bean if the comp is still mounted as its ctrl dies; an unmounted comp destroyed its own. */
 export function destroyCompBean(ctrl: CompBeanOwner): void {
     const compBean = ctrl.compBean;

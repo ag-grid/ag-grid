@@ -27,10 +27,6 @@ import { ROW_CONTAINER_NAMES } from './rowContainer/rowContainerCtrl';
 import type { ScrollVisibleService } from './scrollVisibleService';
 
 const CSS_CLASS_CELL_SELECTABLE = 'ag-selectable';
-const CSS_CLASS_COLUMN_MOVING = 'ag-column-moving';
-const CSS_CLASS_COLUMN_WIDTH_ANIMATION = 'ag-animate-autosize';
-/** The 0.2s width transition plus a few frames, as a transition starts at the first style recalc after the writes. */
-const COLUMN_WIDTH_ANIMATION_MS = 250;
 
 export interface PinnedSectionState {
     height: number;
@@ -81,20 +77,17 @@ export class GridBodyCtrl extends BeanStub {
     private eBottom: HTMLElement;
     private topPinnedRowsHeight = 0;
     private bottomPinnedRowsHeight = 0;
+    /** The pinned row model's section heights these sections were laid out for. */
+    private laidOutPinnedTopHeight = 0;
+    private laidOutPinnedBottomHeight = 0;
 
     public stickyTopHeight: number = 0;
     public stickyBottomHeight: number = 0;
 
     private reportedViewportWidth: number | null = null;
     private scrollableAreaWidth: number | null = null;
-    // -1 so the first push writes 0px too, which a detail grid needs to stop inheriting its master's widths
-    private pinnedLeftWidth = -1;
-    private pinnedRightWidth = -1;
 
     public scrollFeature: GridBodyScrollFeature;
-
-    private columnWidthAnimationDepth = 0;
-    private columnWidthAnimationTimeout: number | undefined;
 
     public setComp(
         comp: IGridBodyComp,
@@ -138,8 +131,7 @@ export class GridBodyCtrl extends BeanStub {
         this.disableBrowserDragging();
         this.addStopEditingWhenGridLosesFocus();
         this.updatePinnedColumnStickyOffsets();
-        this.updatePinnedWidths();
-        this.updateScrollingClasses();
+        this.onPinnedWidthChanged();
 
         // Every completion of the registered set, not just the first: React may re-create a consumer,
         // and it is sized by this push rather than by asking.
@@ -153,31 +145,17 @@ export class GridBodyCtrl extends BeanStub {
         const toggleRowResizeStyle = this.toggleRowResizeStyles.bind(this);
         const updatePinnedColumnStickyOffsets = this.updatePinnedColumnStickyOffsets.bind(this);
 
-        const onPinnedWidthChanged = () => {
-            this.updatePinnedWidths();
+        this.addManagedPropertyListener('domLayout', ({ currentValue, previousValue }) => {
+            // print layout zeroes the pinned widths
+            if (currentValue === 'print' || previousValue === 'print') {
+                this.onPinnedWidthChanged();
+            }
             this.updateWidths();
-            this.updateScrollingClasses();
-        };
-
-        // Wrappers, not `bind`: both take an optional measured width, which an event argument would fill.
-        const updateWidths = (): void => this.updateWidths();
-        const updateViewportGeometry = (): void => this.updateViewportGeometry();
-
-        this.addManagedPropertyListener('domLayout', updateWidths);
+        });
 
         this.addManagedEventListeners({
             gridColumnsChanged: this.onGridColumnsChanged.bind(this),
-            displayedColumnsChanged: updateWidths,
-            displayedColumnsWidthChanged: updateWidths,
-            leftPinnedWidthChanged: onPinnedWidthChanged,
-            rightPinnedWidthChanged: onPinnedWidthChanged,
             scrollVisibilityChanged: this.onScrollVisibilityChanged.bind(this),
-            scrollbarWidthChanged: updateViewportGeometry,
-            scrollGapChanged: this.updateScrollingClasses.bind(this),
-            pinnedRowDataChanged: setPinnedRowsHeights,
-            pinnedHeightChanged: setPinnedRowsHeights,
-            pinnedRowsChanged: setPinnedRowsHeights,
-            headerHeightChanged: setPinnedRowsHeights,
             stylesChanged: setPinnedRowsHeights,
             gridSizeChanged: () => {
                 // Reported, so a width change announces itself; a height-only resize still re-pushes,
@@ -189,7 +167,6 @@ export class GridBodyCtrl extends BeanStub {
             },
             columnRowGroupChanged: setGridRootRole,
             columnPivotChanged: setGridRootRole,
-            modelUpdated: setGridRootRole,
             rowResizeStarted: toggleRowResizeStyle,
             rowResizeEnded: toggleRowResizeStyle,
         });
@@ -214,7 +191,6 @@ export class GridBodyCtrl extends BeanStub {
     private onGridColumnsChanged(): void {
         const columns = this.beans.colModel.colsList;
         this.comp.setColumnCount(columns.length);
-        this.updateWidths();
         // Row-group / pivot columns declared in the initial column defs are only populated by the time the
         // grid columns are refreshed, which is after this ctrl is constructed.
         this.setGridRole();
@@ -224,17 +200,16 @@ export class GridBodyCtrl extends BeanStub {
         // No re-measure: `ViewportSizeFeature` answers the same event by measuring once and pushing the width.
         this.setStickyWidth(this.scrollVisibleSvc.verticalScrollShowing);
         this.updateViewportGeometry();
-        this.updateScrollingClasses();
     }
 
-    private updateViewportGeometry(viewportWidth: number = this.getReportedViewportWidth()): void {
+    public updateViewportGeometry(viewportWidth: number = this.getReportedViewportWidth()): void {
         this.updateWidths(viewportWidth);
         this.updatePinnedColumnStickyOffsets();
         this.updateGridViewportWidth(viewportWidth);
     }
 
     /** The one place the horizontal widths are worked out; consumers are pushed the result. */
-    private updateWidths(viewportWidth: number = this.getReportedViewportWidth()): void {
+    public updateWidths(viewportWidth: number = this.getReportedViewportWidth()): void {
         const verticalScrollShowing = this.scrollVisibleSvc.verticalScrollShowing;
         const scrollbarWidth = this.getVerticalScrollbarWidth(verticalScrollShowing);
         // Collapsing the scroll range lets the browser clamp the scroll position, which the next report
@@ -302,7 +277,7 @@ export class GridBodyCtrl extends BeanStub {
 
     private getPinnedWidth(): number {
         const { visibleCols } = this.beans;
-        return visibleCols.getLeftStickyColumnContainerWidth() + visibleCols.getRightStickyColumnContainerWidth();
+        return visibleCols.leftWidth + visibleCols.rightWidth;
     }
 
     /** For sizes re-pushed whenever the width changes, so they cannot be fresher than the report driving
@@ -360,6 +335,12 @@ export class GridBodyCtrl extends BeanStub {
         return _getScrollLeft(this.eGridViewport, this.gos.get('enableRtl'));
     }
 
+    /** The scroll position the pushed widths allow, which a browser applies only once the rows follow them. */
+    public getClampedHorizontalScrollLeft(): number {
+        const maxScrollLeft = (this.scrollableAreaWidth ?? 0) - this.getReportedViewportWidth();
+        return Math.min(this.getHorizontalScrollLeft(), Math.max(0, maxScrollLeft));
+    }
+
     public setHorizontalScrollLeft(value: number): void {
         _setScrollLeft(this.eGridViewport, value, this.gos.get('enableRtl'));
     }
@@ -392,6 +373,16 @@ export class GridBodyCtrl extends BeanStub {
     }
 
     private setGridRole(): void {
+        if (!this.applyGridRole()) {
+            return;
+        }
+        for (const rowCtrl of this.beans.rowRenderer.getAllRowCtrls()) {
+            rowCtrl.refreshAriaLevel();
+        }
+    }
+
+    /** Sets the grid's role; whether it changed. */
+    private applyGridRole(): boolean {
         const { rowGroupColsSvc, colModel, gos } = this;
 
         let isTreeGrid = gos.get('treeData');
@@ -408,12 +399,11 @@ export class GridBodyCtrl extends BeanStub {
         }
 
         this.comp.setGridRole(isTreeGrid ? 'treegrid' : 'grid');
-        if (this.isTreeGrid !== isTreeGrid) {
-            this.isTreeGrid = isTreeGrid;
-            for (const rowCtrl of this.beans.rowRenderer.getAllRowCtrls()) {
-                rowCtrl.refreshAriaLevel();
-            }
+        if (this.isTreeGrid === isTreeGrid) {
+            return false;
         }
+        this.isTreeGrid = isTreeGrid;
+        return true;
     }
 
     private addFocusListeners(elements: HTMLElement[]): void {
@@ -452,88 +442,38 @@ export class GridBodyCtrl extends BeanStub {
         }
     }
 
-    // used by ColumnAnimationService
-    public setColumnMovingCss(moving: boolean): void {
-        this.comp.setColumnMovingCss(CSS_CLASS_COLUMN_MOVING, moving);
-    }
-
-    /** Animates the column widths and positions laid out until the matching `finishColumnWidthAnimation`; nestable. */
-    public startColumnWidthAnimation(): void {
-        this.columnWidthAnimationDepth++;
-        const gos = this.gos;
-        if (!gos.get('animateColumnResizing') || gos.get('enableRtl')) {
-            return;
-        }
-        window.clearTimeout(this.columnWidthAnimationTimeout);
-        this.columnWidthAnimationTimeout = undefined;
-        this.comp.setColumnMovingCss(CSS_CLASS_COLUMN_WIDTH_ANIMATION, true);
-    }
-
-    /**
-     * `skipTransition` removes the class before any style recalc sees it, so nothing laid out since animates. It does
-     * so even while an outer window, such as a pending async auto-size, is still open.
-     */
-    public finishColumnWidthAnimation(skipTransition?: boolean): void {
-        const depth = Math.max(0, this.columnWidthAnimationDepth - 1);
-        this.columnWidthAnimationDepth = depth;
-        if (skipTransition) {
-            this.removeColumnWidthAnimation();
-            return;
-        }
-        if (depth > 0 || !this.eGridBody.classList.contains(CSS_CLASS_COLUMN_WIDTH_ANIMATION)) {
-            return;
-        }
-        window.clearTimeout(this.columnWidthAnimationTimeout);
-        // The class must outlive the width writes: a transition only starts if a style recalc sees it.
-        this.columnWidthAnimationTimeout = window.setTimeout(() => {
-            this.columnWidthAnimationTimeout = undefined;
-            if (this.isAlive()) {
-                this.comp.setColumnMovingCss(CSS_CLASS_COLUMN_WIDTH_ANIMATION, false);
-            }
-        }, COLUMN_WIDTH_ANIMATION_MS);
-    }
-
-    /** Ends any open or lingering animation window so widths written next apply immediately. */
-    public cancelColumnWidthAnimation(): void {
-        this.removeColumnWidthAnimation();
-    }
-
-    private removeColumnWidthAnimation(): void {
-        window.clearTimeout(this.columnWidthAnimationTimeout);
-        this.columnWidthAnimationTimeout = undefined;
-        this.comp.setColumnMovingCss(CSS_CLASS_COLUMN_WIDTH_ANIMATION, false);
+    /** Sets a class of the column animations, owned by the column animation service. */
+    public setColumnAnimationCss(cssClass: string, on: boolean): void {
+        this.comp.setColumnMovingCss(cssClass, on);
     }
 
     public setCellTextSelection(selectable: boolean = false): void {
         this.comp.setCellSelectableCss(CSS_CLASS_CELL_SELECTABLE, selectable);
     }
 
-    private updateScrollingClasses(): void {
+    public updateScrollingClasses(): void {
         const {
             eGridBody: { classList },
             scrollVisibleSvc,
-            beans: { visibleCols },
         } = this;
         classList.toggle('ag-body-vertical-content-no-gap', !scrollVisibleSvc.verticalScrollGap);
         classList.toggle('ag-body-horizontal-content-no-gap', !scrollVisibleSvc.horizontalScrollGap);
-        classList.toggle('ag-has-left-pinned-cols', visibleCols.getLeftStickyColumnContainerWidth() > 0);
-        classList.toggle('ag-has-right-pinned-cols', visibleCols.getRightStickyColumnContainerWidth() > 0);
     }
 
     /** Read by the sticky group header labels' offsets. */
-    private updatePinnedWidths(): void {
+    public onPinnedWidthChanged(): void {
         const visibleCols = this.beans.visibleCols;
-        const leftWidth = visibleCols.getLeftStickyColumnContainerWidth();
-        const rightWidth = visibleCols.getRightStickyColumnContainerWidth();
+        // print layout lays every column out in the centre
+        const printLayout = _isDomLayout(this.gos, 'print');
+        const leftWidth = printLayout ? 0 : visibleCols.leftWidth;
+        const rightWidth = printLayout ? 0 : visibleCols.rightWidth;
+        // written on the first call too, 0px included: a detail grid stops inheriting its master's widths
         const style = this.eGridViewport.style;
-        if (leftWidth !== this.pinnedLeftWidth) {
-            this.pinnedLeftWidth = leftWidth;
-            style.setProperty('--ag-internal-pinned-left-width', `${leftWidth}px`);
-        }
-        if (rightWidth !== this.pinnedRightWidth) {
-            this.pinnedRightWidth = rightWidth;
-            style.setProperty('--ag-internal-pinned-right-width', `${rightWidth}px`);
-        }
+        style.setProperty('--ag-internal-pinned-left-width', `${leftWidth}px`);
+        style.setProperty('--ag-internal-pinned-right-width', `${rightWidth}px`);
+        const classList = this.eGridBody.classList;
+        classList.toggle('ag-has-left-pinned-cols', leftWidth > 0);
+        classList.toggle('ag-has-right-pinned-cols', rightWidth > 0);
     }
 
     private updatePinnedColumnStickyOffsets(): void {
@@ -564,7 +504,11 @@ export class GridBodyCtrl extends BeanStub {
         this.beans.editSvc?.addStopEditingWhenGridLosesFocus([this.eGridViewport, this.eBottom, this.eTop]);
     }
 
-    public updateRowCount(): void {
+    /** Called by each draw of the rows; a rows refresh settles the grid's role first, which the rows drawn read. */
+    public updateRowCount(rowsRefreshed = false): void {
+        if (rowsRefreshed) {
+            this.applyGridRole();
+        }
         const headerCount = getAriaHeaderRowCount(this.beans);
 
         const { rowModel, pinnedRowModel } = this.beans;
@@ -686,17 +630,33 @@ export class GridBodyCtrl extends BeanStub {
         return this.eGridViewport.scrollTop - oldScrollPosition;
     }
 
-    private setPinnedRowsHeights(): void {
+    /** Called by the pinned row model as its sections' total heights may have changed. */
+    public onPinnedHeightsChanged(): void {
+        const pinnedRowModel = this.pinnedRowModel;
+        if (
+            pinnedRowModel?.getPinnedTopTotalHeight() === this.laidOutPinnedTopHeight &&
+            pinnedRowModel.getPinnedBottomTotalHeight() === this.laidOutPinnedBottomHeight
+        ) {
+            return;
+        }
+        this.setPinnedRowsHeights();
+        this.ctrlsSvc.get('fakeVScrollComp')?.queueContainerHeightSync();
+        this.ctrlsSvc.get('scrolling')?.viewportSizeFeature?.onSectionHeightsChanged();
+    }
+
+    public setPinnedRowsHeights(): void {
         const { pinnedRowModel } = this;
 
-        const pinnedTopHeight = pinnedRowModel?.getPinnedTopTotalHeight();
-        const pinnedBottomHeight = pinnedRowModel?.getPinnedBottomTotalHeight();
+        const pinnedTopHeight = pinnedRowModel?.getPinnedTopTotalHeight() ?? 0;
+        const pinnedBottomHeight = pinnedRowModel?.getPinnedBottomTotalHeight() ?? 0;
+        this.laidOutPinnedTopHeight = pinnedTopHeight;
+        this.laidOutPinnedBottomHeight = pinnedBottomHeight;
 
         const { environment } = this.beans;
         const borderAdjustment = environment.getPinnedRowBorderWidth();
 
-        const normalisedPinnedTopHeight = (pinnedTopHeight ?? 0) + (pinnedTopHeight ? borderAdjustment : 0);
-        const normalisedPinnedBottomHeight = (pinnedBottomHeight ?? 0) + (pinnedBottomHeight ? borderAdjustment : 0);
+        const normalisedPinnedTopHeight = pinnedTopHeight + (pinnedTopHeight ? borderAdjustment : 0);
+        const normalisedPinnedBottomHeight = pinnedBottomHeight + (pinnedBottomHeight ? borderAdjustment : 0);
         this.topPinnedRowsHeight = normalisedPinnedTopHeight;
         this.bottomPinnedRowsHeight = normalisedPinnedBottomHeight;
 

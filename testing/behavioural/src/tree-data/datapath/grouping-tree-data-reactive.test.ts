@@ -1,5 +1,4 @@
 import { GridColumns, GridRows, TestGridsManager, asyncSetTimeout, getRowsSnapshot } from 'ag-test-utils';
-import { test } from 'vitest';
 
 import { ClientSideRowModelModule } from 'ag-grid-community';
 import type { GridOptions } from 'ag-grid-community';
@@ -287,7 +286,7 @@ describe('ag-grid grouping treeData is reactive', () => {
         });
     });
 
-    test.skip('toggling treeData regroups the rows it holds, each row node kept, with no rowDataUpdated', async () => {
+    test('toggling treeData regroups the rows it holds, each row node kept, with no rowDataUpdated', async () => {
         let rowDataUpdated = 0;
         const api = gridsManager.createGrid('toggled', {
             columnDefs: [{ field: 'g', rowGroup: true }],

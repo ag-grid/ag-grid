@@ -1,5 +1,5 @@
 import { asyncSetTimeout } from 'ag-test-utils';
-import { test, vi } from 'vitest';
+import { vi } from 'vitest';
 
 import type { CalculatedColumnProcessColDefParams, GridApi, GridOptions } from 'ag-grid-community';
 
@@ -211,7 +211,7 @@ describe('calculated columns - calculatedColumns.processColDef', () => {
             }
         });
 
-        test.skip.each([
+        test.each([
             { order: 'calculatedColumns first', keys: ['calculatedColumns', 'columnTypes'] },
             { order: 'columnTypes first', keys: ['columnTypes', 'calculatedColumns'] },
         ])(

@@ -13,6 +13,7 @@ import {
     setNativeInputValue,
     uninstallFilterLayoutMock,
 } from 'ag-test-utils';
+import { onTestFinished } from 'vitest';
 import type { MockInstance } from 'vitest';
 
 import type {
@@ -734,10 +735,21 @@ describe.each([false, true])('Read-only floating filter inputs (enableFilterHand
         installFilterLayoutMock();
     });
     afterAll(() => uninstallFilterLayoutMock());
+    let warnSpy: MockInstance | undefined;
     beforeEach(() => {
         enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [348] });
+        warnSpy = enableFilterHandlers ? undefined : vi.spyOn(console, 'warn').mockImplementation(() => {});
     });
-    afterEach(() => gridsManager.reset());
+    afterEach(() => {
+        try {
+            if (warnSpy) {
+                expectWarned(warnSpy, 348, '`enableFilterHandlers: false` is deprecated');
+            }
+        } finally {
+            warnSpy?.mockRestore();
+            gridsManager.reset();
+        }
+    });
 
     const createWithModel = async (colDef: ColDef, model: object): Promise<GridApi> => {
         const api = await gridsManager.createGridAndWait('grid1', {
@@ -1001,6 +1013,8 @@ describe('Read-only floating filter of a legacy custom child in a multi filter',
     }
 
     test('clearing the shown child shows the other child', async () => {
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        onTestFinished(() => warnSpy.mockRestore());
         const api = await gridsManager.createGridAndWait('grid1', {
             columnDefs: [
                 {
@@ -1031,5 +1045,6 @@ describe('Read-only floating filter of a legacy custom child in a multi filter',
         );
         await waitFor(() => expect(floating.inputs().map((input) => input.value)).toEqual(['a']));
         expect(api.getDisplayedRowCount()).toBe(2);
+        expectWarned(warnSpy, 343, 'A custom filter component is used without `enableFilterHandlers` set');
     });
 });

@@ -8,7 +8,6 @@ import {
     fireGridPointerDown,
     waitForEvent,
 } from 'ag-test-utils';
-import { test } from 'vitest';
 import type { MockInstance } from 'vitest';
 
 import type { GridApi, GridOptions, ICellRendererComp, ICellRendererParams, IHeaderComp } from 'ag-grid-community';
@@ -483,7 +482,7 @@ describe('Row Numbers Cell Selection', () => {
     const rowNumberCells = (api: GridApi) =>
         Array.from(getGridElement(api)!.querySelectorAll<HTMLElement>(`.ag-cell[col-id="${ROW_NUMBERS_COLUMN_ID}"]`));
 
-    test.skip('a rowNumbers update redefining the column refreshes each custom renderer once, whether it adds a valueFormatter or changes the width', async () => {
+    test('a rowNumbers update redefining the column refreshes each custom renderer once, whether it adds a valueFormatter or changes the width', async () => {
         const { CountingRowNumberRenderer, inits, refreshes } = countingRowNumberRenderer();
         const [api] = await createGrid({
             columnDefs,

@@ -14,7 +14,7 @@ import {
     getVisibleTooltips,
     waitForTooltips,
 } from 'ag-test-utils';
-import { onTestFinished, test, vi } from 'vitest';
+import { onTestFinished, vi } from 'vitest';
 
 import type { ColDef, ColGroupDef, Column, GridApi, GridOptions } from 'ag-grid-community';
 import {
@@ -633,7 +633,7 @@ describe('Column Mutations', () => {
             `);
         });
 
-        test.skip('an update of columnDefs and defaultColDef together loads the columns once, with both applied', async () => {
+        test('an update of columnDefs and defaultColDef together loads the columns once, with both applied', async () => {
             let newColumnsLoaded = 0;
             const api = gridsManager.createGrid('myGrid', {
                 rowData: [{ a: 1, b: 2 }],
@@ -656,7 +656,7 @@ describe('Column Mutations', () => {
             }).toEqual({ newColumnsLoaded: 1, widths: { a: 120, b: 120, c: 120 } });
         });
 
-        test.skip('an update of columnDefs and columnTypes together loads the columns once, with both applied', async () => {
+        test('an update of columnDefs and columnTypes together loads the columns once, with both applied', async () => {
             let newColumnsLoaded = 0;
             const api = gridsManager.createGrid('myGrid', {
                 rowData: [{ a: 1, b: 2 }],

@@ -1,5 +1,4 @@
 import { TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
-import { test } from 'vitest';
 
 import type { GridApi, GridOptions, GridParams } from 'ag-grid-community';
 import { ClientSideRowModelModule, ColumnAutoSizeModule, VanillaFrameworkOverrides } from 'ag-grid-community';
@@ -53,7 +52,7 @@ describe('columnDefs set before the grid is ready', () => {
         });
     });
 
-    test.skip('on a grid created without columns: the columns and rows set in one call load once', async () => {
+    test('on a grid created without columns: the columns and rows set in one call load once', async () => {
         const result = await createAndSet({}, (api) =>
             api.updateGridOptions({ columnDefs: [{ field: 'a' }, { field: 'b' }], rowData: [{ a: 1, b: 2 }] })
         );

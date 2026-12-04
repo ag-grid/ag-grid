@@ -20,9 +20,9 @@ export function getPrintLayoutOffset(
     if (isRtl) {
         let sectionWidth: number;
         if (lane === 0) {
-            sectionWidth = visibleCols.getLeftStickyColumnContainerWidth();
+            sectionWidth = visibleCols.leftWidth;
         } else if (lane === 2) {
-            sectionWidth = visibleCols.getRightStickyColumnContainerWidth();
+            sectionWidth = visibleCols.rightWidth;
         } else {
             sectionWidth = visibleCols.bodyWidth;
         }
@@ -33,7 +33,7 @@ export function getPrintLayoutOffset(
         return physicalLeft;
     }
 
-    const leftWidth = visibleCols.getLeftStickyColumnContainerWidth();
+    const leftWidth = visibleCols.leftWidth;
     if (lane === 2) {
         return leftWidth + visibleCols.bodyWidth + physicalLeft;
     }
@@ -52,4 +52,4 @@ export const getAnchoredPosition = (
     rightAnchored: boolean,
     isRtl: boolean,
     visibleCols: VisibleColsService
-): number => (rightAnchored && !isRtl ? visibleCols.getRightStickyColumnContainerWidth() - offset - width : offset);
+): number => (rightAnchored && !isRtl ? visibleCols.rightWidth - offset - width : offset);

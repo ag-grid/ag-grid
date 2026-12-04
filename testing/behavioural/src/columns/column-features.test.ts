@@ -23,7 +23,6 @@ import {
     nextAnimationFrame,
 } from 'ag-test-utils';
 import { triggerResizeObservers } from 'ag-test-utils/polyfills/mockResizeObserver';
-import { test } from 'vitest';
 
 import type {
     ColDef,
@@ -1715,7 +1714,7 @@ describe('Column Features', () => {
             `);
         });
 
-        test.skip('a move made after an earlier animation ended animates for its whole transition', async () => {
+        test('a move made after an earlier animation ended animates for its whole transition', async () => {
             const api = gridsManager.createGrid('myGrid', {
                 columnDefs: [{ colId: 'a' }, { colId: 'b' }, { colId: 'c' }, { colId: 'd' }],
             });

@@ -3,7 +3,6 @@
  * Tests instantiate the full grid via TestGridsManager and exercise public APIs.
  */
 import { ALL_SEVERITIES, GridColumns, GridRows, TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
-import { test } from 'vitest';
 
 import type { ColDef, Column, DataTypeDefinitions, GridApi } from 'ag-grid-community';
 import {
@@ -1273,7 +1272,7 @@ describe('Column Mutations - applyColumnState', () => {
             expect(api.getColumnState().map((s) => `${s.colId}:${s.width}`)).toEqual(['a:200', 'b:80']);
         });
 
-        test.skip('a multi-column sort set before inference, clearing a sort its column definition gives, is kept whole', async () => {
+        test('a multi-column sort set before inference, clearing a sort its column definition gives, is kept whole', async () => {
             const api = gridsManager.createGrid('multiSortKeptOverInference', {
                 columnTypes: { wide: { width: 222 } },
                 dataTypeDefinitions: {
@@ -1311,7 +1310,7 @@ describe('Column Mutations - applyColumnState', () => {
             });
         });
 
-        test.skip('a flex pass before inference does not keep a col from the width of its inferred column type', async () => {
+        test('a flex pass before inference does not keep a col from the width of its inferred column type', async () => {
             const api = gridsManager.createGrid('flexBeforeInference', {
                 columnTypes: { narrow: { width: 80 } },
                 dataTypeDefinitions: {
@@ -1333,7 +1332,7 @@ describe('Column Mutations - applyColumnState', () => {
             expect(api.getColumnState().map((s) => `${s.colId}:${s.width}`)).toEqual(['a:80', 'f:920']);
         });
 
-        test.skip('showing a flex col before inference does not keep a col from the width of its inferred column type', async () => {
+        test('showing a flex col before inference does not keep a col from the width of its inferred column type', async () => {
             const api = gridsManager.createGrid('showFlexBeforeInference', {
                 columnTypes: { narrow: { width: 80 } },
                 dataTypeDefinitions: {
@@ -1355,7 +1354,7 @@ describe('Column Mutations - applyColumnState', () => {
             expect(api.getColumnState().map((s) => `${s.colId}:${s.width}`)).toEqual(['a:80', 'f:920']);
         });
 
-        test.skip('a columnDefs update before inference does not keep a col from the width of its inferred column type', async () => {
+        test('a columnDefs update before inference does not keep a col from the width of its inferred column type', async () => {
             const api = gridsManager.createGrid('colDefsBeforeInference', {
                 columnTypes: { narrow: { width: 80 } },
                 dataTypeDefinitions: {
@@ -1400,7 +1399,7 @@ describe('Column Mutations - applyColumnState', () => {
             expect(api.getColumnState().map((s) => `${s.colId}:${s.width}`)).toEqual(['a:150', 'b:200']);
         });
 
-        test.skip('a width applied before a columnDefs update that keeps the col stays over the inferred width, the other col takes it', async () => {
+        test('a width applied before a columnDefs update that keeps the col stays over the inferred width, the other col takes it', async () => {
             const api = gridsManager.createGrid('appliedThenKeepingColDefs', {
                 columnTypes: { narrow: { width: 80 } },
                 dataTypeDefinitions: {
@@ -1425,7 +1424,7 @@ describe('Column Mutations - applyColumnState', () => {
             expect(api.getColumnState().map((s) => `${s.colId}:${s.width}`)).toEqual(['a:150', 'b:80']);
         });
 
-        test.skip('a col removed by a columnDefs update and added again is new: it takes the inferred width, not the width applied before', async () => {
+        test('a col removed by a columnDefs update and added again is new: it takes the inferred width, not the width applied before', async () => {
             const api = gridsManager.createGrid('removedThenReadded', {
                 columnTypes: { narrow: { width: 80 } },
                 dataTypeDefinitions: {
@@ -1452,7 +1451,7 @@ describe('Column Mutations - applyColumnState', () => {
             expect(api.getColumnState().map((s) => `${s.colId}:${s.width}`)).toEqual(['a:80', 'b:80']);
         });
 
-        test.skip('a width applied before the first inference wins over it only: a later inference after rowData cleared and columnDefs updated applies its own column type', async () => {
+        test('a width applied before the first inference wins over it only: a later inference after rowData cleared and columnDefs updated applies its own column type', async () => {
             const api = gridsManager.createGrid('appliedThenReinferred', {
                 columnTypes: { narrow: { width: 80 }, wide: { width: 300 } },
                 dataTypeDefinitions: {
@@ -1489,7 +1488,7 @@ describe('Column Mutations - applyColumnState', () => {
             expect(widths()).toEqual(['a:300']);
         });
 
-        test.skip('a col removed and added again by columnDefs updates in the same turn as the width applied is new: it takes the inferred width', async () => {
+        test('a col removed and added again by columnDefs updates in the same turn as the width applied is new: it takes the inferred width', async () => {
             const api = gridsManager.createGrid('removedThenReaddedSync', {
                 columnTypes: { narrow: { width: 80 } },
                 dataTypeDefinitions: {
@@ -1581,7 +1580,7 @@ describe('Column Mutations - applyColumnState', () => {
             expect(api.getColumnState().map((s) => `${s.colId}:${s.width}`)).toEqual(['a:300']);
         });
 
-        test.skip('a width the app sets before the data arrives is kept on a column that can infer its data type only after a columnDefs update', async () => {
+        test('a width the app sets before the data arrives is kept on a column that can infer its data type only after a columnDefs update', async () => {
             const dataTypeDefinitions: DataTypeDefinitions = {
                 narrowNumber: {
                     baseDataType: 'number',
@@ -1605,7 +1604,7 @@ describe('Column Mutations - applyColumnState', () => {
             expect(api.getColumnState().map((s) => `${s.colId}:${s.width}`)).toEqual(['a:80', 'b:300']);
         });
 
-        test.skip('a width the app sets before the data arrives is kept when no column waits for inference yet', async () => {
+        test('a width the app sets before the data arrives is kept when no column waits for inference yet', async () => {
             const dataTypeDefinitions: DataTypeDefinitions = {
                 narrowNumber: {
                     baseDataType: 'number',
@@ -1632,7 +1631,7 @@ describe('Column Mutations - applyColumnState', () => {
             expect(api.getColumnState().map((s) => `${s.colId}:${s.width}`)).toEqual(['a:80', 'b:300']);
         });
 
-        test.skip('a width the app sets while the grid has rows is not kept over the inferred type, after a transaction adding no rows', async () => {
+        test('a width the app sets while the grid has rows is not kept over the inferred type, after a transaction adding no rows', async () => {
             const dataTypeDefinitions: DataTypeDefinitions = {
                 narrowNumber: {
                     baseDataType: 'number',
@@ -1660,37 +1659,40 @@ describe('Column Mutations - applyColumnState', () => {
             expect(api.getColumnState().map((s) => `${s.colId}:${s.width}`)).toEqual(['a:80', 'b:80']);
         });
 
-        test.each([{ emptiedBy: 'clearing the rows', empty: (api: GridApi) => api.setGridOption('rowData', []) }])(
-            'a width the app sets after $emptiedBy is kept over the type the next load infers',
-            async (row) => {
-                const dataTypeDefinitions: DataTypeDefinitions = {
-                    narrowNumber: {
-                        baseDataType: 'number',
-                        extendsDataType: 'number',
-                        columnTypes: ['narrow'],
-                        dataTypeMatcher: (value) => typeof value === 'number',
-                    },
-                };
-                const api = gridsManager.createGrid('appWidthAfterRowsEmptied', {
-                    columnTypes: { narrow: { width: 80 } },
-                    dataTypeDefinitions,
-                    getRowId: (params) => String(params.data.id),
-                    columnDefs: [{ field: 'a' }, { colId: 'b' }],
-                    rowData: [{ id: 1, a: 1, b: 2 }],
-                });
-                await asyncSetTimeout(0);
+        test.each([
+            { emptiedBy: 'clearing the rows', empty: (api: GridApi) => api.setGridOption('rowData', []) },
+            {
+                emptiedBy: 'a transaction removing every row',
+                empty: (api: GridApi) => api.applyTransaction({ remove: [{ id: 1 }] }),
+            },
+        ])('a width the app sets after $emptiedBy is kept over the type the next load infers', async (row) => {
+            const dataTypeDefinitions: DataTypeDefinitions = {
+                narrowNumber: {
+                    baseDataType: 'number',
+                    extendsDataType: 'number',
+                    columnTypes: ['narrow'],
+                    dataTypeMatcher: (value) => typeof value === 'number',
+                },
+            };
+            const api = gridsManager.createGrid('appWidthAfterRowsEmptied', {
+                columnTypes: { narrow: { width: 80 } },
+                dataTypeDefinitions,
+                getRowId: (params) => String(params.data.id),
+                columnDefs: [{ field: 'a' }, { colId: 'b' }],
+                rowData: [{ id: 1, a: 1, b: 2 }],
+            });
+            await asyncSetTimeout(0);
 
-                row.empty(api);
-                api.applyColumnState({ state: [{ colId: 'b', width: 300 }] });
-                api.setGridOption('columnDefs', [{ field: 'a' }, { colId: 'b', field: 'b' }]);
-                api.setGridOption('rowData', [{ id: 2, a: 3, b: 4 }]);
-                await asyncSetTimeout(0);
+            row.empty(api);
+            api.applyColumnState({ state: [{ colId: 'b', width: 300 }] });
+            api.setGridOption('columnDefs', [{ field: 'a' }, { colId: 'b', field: 'b' }]);
+            api.setGridOption('rowData', [{ id: 2, a: 3, b: 4 }]);
+            await asyncSetTimeout(0);
 
-                expect(api.getColumnState().map((s) => `${s.colId}:${s.width}`)).toEqual(['a:80', 'b:300']);
-            }
-        );
+            expect(api.getColumnState().map((s) => `${s.colId}:${s.width}`)).toEqual(['a:80', 'b:300']);
+        });
 
-        test.skip('a width the app set before an earlier data load is not kept over the type a later load infers', async () => {
+        test('a width the app set before an earlier data load is not kept over the type a later load infers', async () => {
             const dataTypeDefinitions: DataTypeDefinitions = {
                 narrowNumber: {
                     baseDataType: 'number',
@@ -1719,7 +1721,7 @@ describe('Column Mutations - applyColumnState', () => {
             expect(api.getColumnState().map((s) => `${s.colId}:${s.width}`)).toEqual(['a:80', 'b:80']);
         });
 
-        test.skip('a column type width from dataTypeDefinitions set before the data arrives applies to the columns the app did not size', async () => {
+        test('a column type width from dataTypeDefinitions set before the data arrives applies to the columns the app did not size', async () => {
             const api = gridsManager.createGrid('lateDataTypeDefinitions', {
                 columnTypes: { narrow: { width: 80 } },
                 dataTypeDefinitions: {},
@@ -1737,33 +1739,6 @@ describe('Column Mutations - applyColumnState', () => {
                 },
             });
             api.setGridOption('rowData', [{ a: 1, b: 2 }]);
-            await asyncSetTimeout(0);
-
-            expect(api.getColumnState().map((s) => `${s.colId}:${s.width}`)).toEqual(['a:80', 'b:300']);
-        });
-
-        test('a width the app sets after the rows are cleared is kept over the type the next load infers', async () => {
-            const dataTypeDefinitions: DataTypeDefinitions = {
-                narrowNumber: {
-                    baseDataType: 'number',
-                    extendsDataType: 'number',
-                    columnTypes: ['narrow'],
-                    dataTypeMatcher: (value) => typeof value === 'number',
-                },
-            };
-            const api = gridsManager.createGrid('appWidthAfterRowsCleared', {
-                columnTypes: { narrow: { width: 80 } },
-                dataTypeDefinitions,
-                getRowId: (params) => String(params.data.id),
-                columnDefs: [{ field: 'a' }, { colId: 'b' }],
-                rowData: [{ id: 1, a: 1, b: 2 }],
-            });
-            await asyncSetTimeout(0);
-
-            api.setGridOption('rowData', []);
-            api.applyColumnState({ state: [{ colId: 'b', width: 300 }] });
-            api.setGridOption('columnDefs', [{ field: 'a' }, { colId: 'b', field: 'b' }]);
-            api.setGridOption('rowData', [{ id: 2, a: 3, b: 4 }]);
             await asyncSetTimeout(0);
 
             expect(api.getColumnState().map((s) => `${s.colId}:${s.width}`)).toEqual(['a:80', 'b:300']);
@@ -1803,7 +1778,7 @@ describe('Column Mutations - applyColumnState', () => {
             expect(widths()).toEqual(['a:500', 'b:500']);
         });
 
-        test.skip('a sort the app sets before inference is kept over the sort the column definition gives', async () => {
+        test('a sort the app sets before inference is kept over the sort the column definition gives', async () => {
             const api = gridsManager.createGrid('sortKeptOverColDefSort', {
                 columnTypes: { narrow: { width: 80 } },
                 dataTypeDefinitions: {

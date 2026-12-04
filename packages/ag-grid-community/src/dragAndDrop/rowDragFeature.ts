@@ -13,6 +13,7 @@ import { _getRowIdCallback, _isClientSideRowModel } from '../gridOptionsUtils';
 import type { IClientSideRowModel } from '../interfaces/iClientSideRowModel';
 import type { IRowModel } from '../interfaces/iRowModel';
 import type { IRowNode } from '../interfaces/iRowNode';
+import { STAGE_GROUP } from '../interfaces/iRowNodeStage';
 import type { ISelectionService } from '../interfaces/iSelectionService';
 import type { DragAndDropIcon, DropTarget } from './dragAndDropService';
 import { DragSourceType } from './dragAndDropService';
@@ -669,7 +670,7 @@ export class RowDragFeature extends BeanStub implements DropTarget {
         const changedRowNodes = new ChangedRowNodes();
         changedRowNodes.reordered = true;
         clientSideRowModel.refreshModel({
-            step: 'group',
+            step: STAGE_GROUP,
             keepRenderedRows: true,
             animate: !this.gos.get('suppressAnimationFrame'),
             changedRowNodes,

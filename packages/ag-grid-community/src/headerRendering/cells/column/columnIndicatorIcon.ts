@@ -5,14 +5,15 @@ import type { BeanCollection } from '../../../context/context';
 import type { AgColumn } from '../../../entities/agColumn';
 import type { ColumnIndicatorIcon } from '../../../interfaces/iColumnIndicatorIcon';
 
-/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
+/** Shows `icon` for `column` in `eIcon` with its tooltip; returns the refresh its owner calls as they change.
+ *  @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export function _setupColumnIndicatorIcon(
-    owner: Pick<BeanStub, 'createOptionalManagedBean' | 'addManagedListeners' | 'addManagedEventListeners'>,
+    owner: Pick<BeanStub, 'createOptionalManagedBean'>,
     beans: BeanCollection,
     column: AgColumn,
     icon: ColumnIndicatorIcon,
     eIcon: HTMLElement
-): void {
+): () => void {
     const tooltipFeature = owner.createOptionalManagedBean(
         beans.tooltipSvc?.createTooltip({
             getGui: () => eIcon,
@@ -28,6 +29,6 @@ export function _setupColumnIndicatorIcon(
             eIcon.title = icon.getTooltip(column) ?? '';
         }
     };
-    icon.addRefreshListeners(owner, column, refresh);
     refresh();
+    return refresh;
 }

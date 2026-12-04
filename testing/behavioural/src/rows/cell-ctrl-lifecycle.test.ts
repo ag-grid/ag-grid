@@ -1,5 +1,5 @@
 import { TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
-import { onTestFinished, test, vi } from 'vitest';
+import { onTestFinished, vi } from 'vitest';
 
 import type { ColDef, GridApi, ICellRendererParams } from 'ag-grid-community';
 import {
@@ -158,7 +158,7 @@ describe('cell ctrl lifecycle', () => {
         });
     });
 
-    test.skip('a cell renderer hiding another column of its row as its column is shown leaves the row with the cells of the shown columns', async () => {
+    test('a cell renderer hiding another column of its row as its column is shown leaves the row with the cells of the shown columns', async () => {
         let hidden = false;
         const api = gridsManager.createGrid('myGrid', {
             columnDefs: [

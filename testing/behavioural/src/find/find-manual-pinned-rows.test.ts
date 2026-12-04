@@ -1,7 +1,6 @@
 import { waitFor } from '@testing-library/dom';
 import { userEvent } from '@testing-library/user-event';
 import { TestGridsManager, asyncSetTimeout, clickMenuOption } from 'ag-test-utils';
-import { test } from 'vitest';
 
 import { ClientSideRowModelModule, GridStateModule, PinnedRowModule } from 'ag-grid-community';
 import { ContextMenuModule, FindModule } from 'ag-grid-enterprise';
@@ -15,7 +14,7 @@ describe('Find with manually pinned rows', () => {
         gridMgr.reset();
     });
 
-    test.skip('counts a pinned copy as soon as a pin changes, once per change', async () => {
+    test('counts a pinned copy as soon as a pin changes, once per change', async () => {
         const findChanged = vi.fn();
         const api = await gridMgr.createGridAndWait('findPinnedRows', {
             columnDefs: [{ field: 'sport' }],

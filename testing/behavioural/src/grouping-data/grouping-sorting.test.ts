@@ -1,5 +1,4 @@
 import { GridColumns, GridRows, TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
-import { test } from 'vitest';
 
 import type { ColDef, ColumnState, GridApi, GridOptions } from 'ag-grid-community';
 import {
@@ -1351,7 +1350,7 @@ describe('ag-grid grouping sorting', () => {
                     ],
                 }),
         };
-        test.skip.each(Object.keys(regroups))('regrouped by %s', async (how) => {
+        test.each(Object.keys(regroups))('regrouped by %s', async (how) => {
             const api = gridsManager.createGrid('myGrid', {
                 columnDefs: [
                     { field: 'sport', rowGroup: true, hide: true, sort: 'asc' },

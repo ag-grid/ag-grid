@@ -4,8 +4,10 @@ import { ALL_SEVERITIES, GridColumns, GridRows, TestGridsManager } from 'ag-test
 import { vi } from 'vitest';
 
 import type { ColDef, GridApi, GridOptions, Module } from 'ag-grid-community';
-import { ClientSideRowModelModule, ValidationModule, enableDevValidations } from 'ag-grid-community';
+import { ClientSideRowModelModule, GridStateModule, ValidationModule, enableDevValidations } from 'ag-grid-community';
 import { CalculatedColumnsModule, FormulaModule, PivotModule, RowGroupingModule } from 'ag-grid-enterprise';
+
+import { clickDialogButton, getCalculatedColumnDialog, setExpression } from './calculatedColumnDialog';
 
 // Calculated-column behaviour in PIVOT mode. A calculated column stays active under pivot, evaluating
 // against the primary columns on leaf rows, and works in every pivot role: as a non-value primary column
@@ -16,6 +18,7 @@ describe('calculated columns - pivot mode', () => {
     const gridsManager = new TestGridsManager({
         modules: [
             ClientSideRowModelModule,
+            GridStateModule,
             CalculatedColumnsModule,
             FormulaModule,
             PivotModule,
@@ -65,6 +68,31 @@ describe('calculated columns - pivot mode', () => {
         { field: 'revenue', aggFunc: 'sum' },
         { field: 'cost', aggFunc: 'sum' },
     ];
+
+    test('getState().userColumns follows a calculated value column edited in pivot mode', async () => {
+        const sources: string[] = [];
+        const api = createGrid('pivot-user-columns', {
+            onStateUpdated: (event) => sources.push(...event.sources),
+            pivotMode: true,
+            rowData,
+            columnDefs: [
+                ...pivotColumnDefs,
+                { colId: 'profit', calculatedExpression: '[revenue] - [cost]', cellDataType: 'number', aggFunc: 'sum' },
+            ],
+        });
+        await waitFor(() => expect(sources).toContain('gridInitializing'));
+        const resultColsBefore = api.getPivotResultColumns()!.map((col) => col.getColId());
+        api.openCalculatedColumnDialog('profit');
+        await waitFor(() => getCalculatedColumnDialog());
+        setExpression('[revenue] * 2');
+        clickDialogButton('Apply');
+        await waitFor(() => expect(sources).toContain('userColumns'));
+        const entry = api.getState().userColumns!.find((userColumn) => userColumn.colId === 'profit');
+        expect({
+            expression: entry?.properties?.find((property) => property.property === 'calculatedExpression')?.value,
+            resultCols: api.getPivotResultColumns()!.map((col) => col.getColId()),
+        }).toEqual({ expression: '[revenue] * 2', resultCols: resultColsBefore });
+    });
 
     test('calc col stays active under an active pivot and remains a resolvable primary column', async () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});

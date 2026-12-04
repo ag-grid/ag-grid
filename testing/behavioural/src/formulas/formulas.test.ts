@@ -1,5 +1,5 @@
 import { GridColumns, GridRows, TestGridsManager, applyTransactionChecked, asyncSetTimeout } from 'ag-test-utils';
-import { test, vi } from 'vitest';
+import { vi } from 'vitest';
 import type { MockInstance } from 'vitest';
 
 import type { GridOptions, ICellRendererComp, ICellRendererParams, Module } from 'ag-grid-community';
@@ -950,7 +950,7 @@ describe('ag-grid formulas general behaviour', () => {
         expect(letters()).toEqual(['ag-Grid-RowNumbersColumn ', 'b A', 'a B', 'out C']);
     });
 
-    test.skip('columnDefs updates reordering the columns and changing a formula column, then changing what a formula reads, refresh each formula cell once, showing the new results before the changed column reports it', async () => {
+    test('columnDefs updates reordering the columns and changing a formula column, then changing what a formula reads, refresh each formula cell once, showing the new results before the changed column reports it', async () => {
         const counts = { inits: 0, refreshes: 0 };
         class CountingRenderer implements ICellRendererComp {
             private readonly eGui = document.createElement('span');

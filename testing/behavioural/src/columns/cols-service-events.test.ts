@@ -1,5 +1,4 @@
 import { ALL_SEVERITIES, TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
-import { test } from 'vitest';
 
 import type { Column, GridApi, GridOptions } from 'ag-grid-community';
 import { ClientSideRowModelModule, enableDevValidations } from 'ag-grid-community';
@@ -395,7 +394,7 @@ describe('Cols service events', () => {
             expect(api.getRowGroupColumns().map((c) => c.getColId())).toEqual(['b', 'a', 'c']);
         });
 
-        test.skip('a column listener grouping by another column and setting the column definitions raises one columnEverythingChanged per call', async () => {
+        test('a column listener grouping by another column and setting the column definitions raises one columnEverythingChanged per call', async () => {
             const api = gridsManager.createGrid('g', baseOptions());
             await asyncSetTimeout(0);
             const everything = captureEverythingChanged(api);
@@ -461,8 +460,7 @@ describe('Cols service events', () => {
             expect(everything.length).toBe(1);
         });
 
-        // TODO: disabled due to AG-19381 - re-enable once fixed
-        test.skip('a defaultColDef change in a grid grouping by a column raises it once, and one resize and one pin event for the group column and the others together', async () => {
+        test('a defaultColDef change in a grid grouping by a column raises it once, and one resize and one pin event for the group column and the others together', async () => {
             const api = gridsManager.createGrid('g', {
                 ...baseOptions(),
                 columnDefs: [
@@ -545,7 +543,7 @@ describe('Cols service events', () => {
             });
         });
 
-        test.skip('a dataTypeDefinitions change in a grid grouping by a column raises it once, and one resize and one pin event', async () => {
+        test('a dataTypeDefinitions change in a grid grouping by a column raises it once, and one resize and one pin event', async () => {
             const api = gridsManager.createGrid('g', {
                 ...baseOptions(),
                 columnDefs: [

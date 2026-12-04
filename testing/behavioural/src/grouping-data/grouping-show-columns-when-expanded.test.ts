@@ -7,7 +7,6 @@ import {
     asyncSetTimeout,
     cachedJSONObjects,
 } from 'ag-test-utils';
-import { test } from 'vitest';
 
 import type { AutoGroupColumnDef, GridApi, GridOptions } from 'ag-grid-community';
 import {
@@ -1388,7 +1387,7 @@ describe('ag-grid groupHideColumnsUntilExpanded', () => {
         ]);
     });
 
-    test.skip('moving a row group column to the top shows its group column, until expanded as for any other, then collapseAll keeps only that one', async () => {
+    test('moving a row group column to the top shows its group column, until expanded as for any other, then collapseAll keeps only that one', async () => {
         const api = gridsManager.createGrid('myGrid', {
             columnDefs: [
                 { field: 'country', rowGroup: true, hide: true },
@@ -1978,7 +1977,7 @@ describe('ag-grid groupHideColumnsUntilExpanded', () => {
             ],
         ];
 
-        test.skip.each(removeCountryGrouping)(
+        test.each(removeCountryGrouping)(
             'removing the country row group with %s shows the year group column, expanded or collapsed',
             async (_path, removeCountryRowGroup) => {
                 const api = gridsManager.createGrid('myGrid', {
@@ -2019,7 +2018,7 @@ describe('ag-grid groupHideColumnsUntilExpanded', () => {
             }
         );
 
-        test.skip('with three levels, making the deepest level the only row group shows its group column', async () => {
+        test('with three levels, making the deepest level the only row group shows its group column', async () => {
             const api = gridsManager.createGrid('myGrid', {
                 columnDefs: [
                     { field: 'country', rowGroup: true, hide: true },
@@ -2043,7 +2042,7 @@ describe('ag-grid groupHideColumnsUntilExpanded', () => {
         });
     });
 
-    test.skip('the quick filter reads a group column only while its level is shown: the rows follow expandAll, collapseAll and the option', async () => {
+    test('the quick filter reads a group column only while its level is shown: the rows follow expandAll, collapseAll and the option', async () => {
         const api = gridsManager.createGrid('myGrid', {
             columnDefs: [
                 { field: 'country', rowGroup: true, hide: true },
@@ -2470,7 +2469,7 @@ describe('ag-grid auto group columns cannot be hidden or shown by the user', () 
         events: [],
     });
 
-    test.skip('setColumnsVisible(false) on the auto columns is ignored, multiple columns then a single one', async () => {
+    test('setColumnsVisible(false) on the auto columns is ignored, multiple columns then a single one', async () => {
         const { api, autoColumnVisibleEvents } = createGrid({ groupDisplayType: 'multipleColumns' });
         expect(getVisibleAutoGroupColIds(api)).toEqual(MULTI_IDS);
 
@@ -2482,7 +2481,7 @@ describe('ag-grid auto group columns cannot be hidden or shown by the user', () 
         expect(await readAutoColumns(api, autoColumnVisibleEvents, SINGLE_IDS)).toEqual(shown(SINGLE_IDS));
     });
 
-    test.skip('applyColumnState hide: true on each of the multiple auto columns is ignored', async () => {
+    test('applyColumnState hide: true on each of the multiple auto columns is ignored', async () => {
         const { api, autoColumnVisibleEvents } = createGrid({ groupDisplayType: 'multipleColumns' });
         expect(getVisibleAutoGroupColIds(api)).toEqual(MULTI_IDS);
 
@@ -2562,7 +2561,7 @@ describe('ag-grid auto group columns cannot be hidden or shown by the user', () 
             });
         }
 
-        test.skip('setColumnsVisible on an auto column is ignored: false on the displayed one, true on one a collapsed group hides, false on one the expansion shows', async () => {
+        test('setColumnsVisible on an auto column is ignored: false on the displayed one, true on one a collapsed group hides, false on one the expansion shows', async () => {
             const { api, autoColumnVisibleEvents } = createCollapsedGrid();
             expect(getVisibleAutoGroupColIds(api)).toEqual(COUNTRY);
 
@@ -2579,7 +2578,7 @@ describe('ag-grid auto group columns cannot be hidden or shown by the user', () 
             expect(getVisibleAutoGroupColIds(api)).toEqual([...COUNTRY, ...YEAR]);
         });
 
-        test.skip('applyColumnState hide on an auto column is ignored: true on the displayed one, false on one a collapsed group hides', async () => {
+        test('applyColumnState hide on an auto column is ignored: true on the displayed one, false on one a collapsed group hides', async () => {
             const { api, autoColumnVisibleEvents } = createCollapsedGrid();
             expect(getVisibleAutoGroupColIds(api)).toEqual(COUNTRY);
 
@@ -2594,7 +2593,7 @@ describe('ag-grid auto group columns cannot be hidden or shown by the user', () 
             expect(getVisibleAutoGroupColIds(api)).toEqual(COUNTRY);
         });
 
-        test.skip('column state and grid state report each auto column as the grid shows it, collapsed, expanded and collapsed again', async () => {
+        test('column state and grid state report each auto column as the grid shows it, collapsed, expanded and collapsed again', async () => {
             const { api, autoColumnVisibleEvents } = createCollapsedGrid();
             const BOTH = [...COUNTRY, ...YEAR];
             const read = async () => {
@@ -2606,21 +2605,13 @@ describe('ag-grid auto group columns cannot be hidden or shown by the user', () 
                 };
             };
 
-            expect(await read()).toEqual({
-                displayed: COUNTRY,
-                hiddenByColumnState: YEAR,
-                hiddenByGridState: YEAR,
-            });
+            expect(await read()).toEqual({ displayed: COUNTRY, hiddenByColumnState: YEAR, hiddenByGridState: YEAR });
 
             api.setRowNodeExpanded(api.getRowNode('row-group-country-Ireland')!, true, false, true);
             expect(await read()).toEqual({ displayed: BOTH, hiddenByColumnState: [], hiddenByGridState: [] });
 
             api.collapseAll();
-            expect(await read()).toEqual({
-                displayed: COUNTRY,
-                hiddenByColumnState: YEAR,
-                hiddenByGridState: YEAR,
-            });
+            expect(await read()).toEqual({ displayed: COUNTRY, hiddenByColumnState: YEAR, hiddenByGridState: YEAR });
         });
 
         test('column state and grid state report the auto column hidden until expanded, before an expand and after collapseAll', async () => {
@@ -2675,7 +2666,7 @@ describe('ag-grid auto group columns cannot be hidden or shown by the user', () 
             ];
         }
 
-        test.skip.each<[string, AutoGroupColumnDef]>([
+        test.each<[string, AutoGroupColumnDef]>([
             ['hide: true', { hide: true }],
             ['initialHide: true', { initialHide: true }],
         ])(
@@ -2723,20 +2714,17 @@ describe('ag-grid auto group columns cannot be hidden or shown by the user', () 
             hiddenColIds: [AUTO_YEAR, 'athlete', 'country', 'year'],
         };
 
-        test.skip('initialState hiddenColIds naming the group columns is ignored: every group column is shown', async () => {
+        test('initialState hiddenColIds naming the group columns is ignored: every group column is shown', async () => {
             const { api, autoColumnVisibleEvents } = createGrid({
                 groupDisplayType: 'multipleColumns',
-                initialState: {
-                    rowGroup: { groupColIds: ['country', 'year'] },
-                    columnVisibility: { hiddenColIds },
-                },
+                initialState: { rowGroup: { groupColIds: ['country', 'year'] }, columnVisibility: { hiddenColIds } },
             });
 
             expect(await observeColumns(api)).toEqual(everyAutoColumnShown);
             expect(autoColumnVisibleEvents).toEqual([]);
         });
 
-        test.skip('setState hiddenColIds naming the group columns is ignored: every group column stays shown', async () => {
+        test('setState hiddenColIds naming the group columns is ignored: every group column stays shown', async () => {
             const { api, autoColumnVisibleEvents } = createGrid({ groupDisplayType: 'multipleColumns' });
             await asyncSetTimeout(0);
             autoColumnVisibleEvents.length = 0;
@@ -2747,15 +2735,12 @@ describe('ag-grid auto group columns cannot be hidden or shown by the user', () 
             expect(autoColumnVisibleEvents).toEqual([]);
         });
 
-        test.skip('initialState hiddenColIds naming the group columns, with groupHideColumnsUntilExpanded, shows the top group column, and the next level once a group is expanded', async () => {
+        test('initialState hiddenColIds naming the group columns, with groupHideColumnsUntilExpanded, shows the top group column, and the next level once a group is expanded', async () => {
             const api = createGrid({
                 groupDisplayType: 'multipleColumns',
                 groupHideColumnsUntilExpanded: true,
                 groupDefaultExpanded: 0,
-                initialState: {
-                    rowGroup: { groupColIds: ['country', 'year'] },
-                    columnVisibility: { hiddenColIds },
-                },
+                initialState: { rowGroup: { groupColIds: ['country', 'year'] }, columnVisibility: { hiddenColIds } },
             }).api;
 
             expect(await observeColumns(api)).toEqual(collapsedWithOption);
@@ -2765,7 +2750,7 @@ describe('ag-grid auto group columns cannot be hidden or shown by the user', () 
             expect(await observeColumns(api)).toEqual(everyAutoColumnShown);
         });
 
-        test.skip('setState hiddenColIds naming the group columns, with groupHideColumnsUntilExpanded, leaves the group columns as the grid shows them, collapsed and expanded', async () => {
+        test('setState hiddenColIds naming the group columns, with groupHideColumnsUntilExpanded, leaves the group columns as the grid shows them, collapsed and expanded', async () => {
             const { api, autoColumnVisibleEvents } = createGrid({
                 groupDisplayType: 'multipleColumns',
                 groupHideColumnsUntilExpanded: true,

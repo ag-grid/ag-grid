@@ -4,17 +4,28 @@ import type {
     AgColumn,
     BeanCollection,
     ChangedPath,
-    ClientSideRowModelStage,
-    GridOptions,
+    ColumnEventType,
     IPivotResultColsService,
     NamedBean,
     RowNode,
     SortDirection,
+    _GridOptionReactions,
     _IRowNodePivotStage,
+    _ReactionSlot,
 } from 'ag-grid-community';
 import { BeanStub, _defaultPivotSort, _forEachChangedGroupDepthFirst } from 'ag-grid-community';
 
 import type { PivotColDefService } from './pivotColDefService';
+
+const PIVOT_STAGE_OPTION_REACTIONS = {
+    refresh: [
+        'removePivotHeaderRowWhenSingleValueColumn',
+        'pivotRowTotals',
+        'pivotColumnGroupTotals',
+        'suppressExpandablePivotGroups',
+        'enableStrictPivotColumnOrder',
+    ],
+} satisfies _GridOptionReactions;
 
 const EXCEEDED_MAX_UNIQUE_VALUES = 'Exceeded maximum allowed pivot column count.';
 
@@ -27,19 +38,15 @@ const mapToObject = (map: Map<string, any>): Record<string, any> => {
 export class PivotStage extends BeanStub implements NamedBean, _IRowNodePivotStage {
     beanName = 'pivotStage' as const;
 
-    public readonly step: ClientSideRowModelStage = 'pivot';
-    public readonly refreshProps: (keyof GridOptions)[] = [
-        'removePivotHeaderRowWhenSingleValueColumn',
-        'pivotRowTotals',
-        'pivotColumnGroupTotals',
-        'suppressExpandablePivotGroups',
-        'enableStrictPivotColumnOrder',
-    ];
+    public optionReactions: _ReactionSlot;
+    /** An option the pivot result columns are built from changed: the next run rebuilds them. */
+    private optionsChanged = false;
 
     private pivotResultCols: IPivotResultColsService;
     private pivotColDefSvc: PivotColDefService;
 
     public wireBeans(beans: BeanCollection) {
+        this.optionReactions = beans.syncSvc.reactions.add(PIVOT_STAGE_OPTION_REACTIONS, ['rows', 'rowModel']);
         this.pivotResultCols = beans.pivotResultCols!;
         this.pivotColDefSvc = beans.pivotColDefSvc as PivotColDefService;
     }
@@ -57,10 +64,16 @@ export class PivotStage extends BeanStub implements NamedBean, _IRowNodePivotSta
 
     private maxUniqueValues: number = -1;
 
+    public applyOptions(): void {
+        this.optionsChanged ||= this.optionReactions.fired !== 0;
+    }
+
     /** Returns `true` if the changedPath should be deactivated (e.g. pivot columns changed). */
-    public execute(changedPath: ChangedPath | undefined, changedProps: Set<keyof GridOptions> | undefined): boolean {
+    public execute(changedPath: ChangedPath | undefined): boolean {
+        const optionsChanged = this.optionsChanged;
+        this.optionsChanged = false;
         if (this.beans.colModel.isPivotActive()) {
-            return this.executePivotOn(changedPath, changedProps);
+            return this.executePivotOn(changedPath, optionsChanged);
         } else {
             return this.executePivotOff();
         }
@@ -78,12 +91,10 @@ export class PivotStage extends BeanStub implements NamedBean, _IRowNodePivotSta
         return false;
     }
 
-    private executePivotOn(
-        changedPath: ChangedPath | undefined,
-        changedProps: Set<keyof GridOptions> | undefined
-    ): boolean {
+    private executePivotOn(changedPath: ChangedPath | undefined, optionsChanged: boolean): boolean {
         const { valueColsSvc, gos, rowGroupColsSvc, pivotColsSvc } = this.beans;
-        const numberOfAggregationColumns = valueColsSvc?.columns.length ?? 1;
+        const valueCols = valueColsSvc!.columns;
+        const numberOfAggregationColumns = valueCols.length;
 
         // As unique values creates one column per aggregation column, divide max columns by number of aggregation columns
         // to get the max number of unique values.
@@ -109,19 +120,16 @@ export class PivotStage extends BeanStub implements NamedBean, _IRowNodePivotSta
 
         const uniqueValuesChanged = this.setUniqueValues(uniqueValues);
 
-        const aggregationColumns = valueColsSvc?.columns ?? [];
-        const aggregationColumnsHash = aggregationColumns
-            .map((column) => `${column.getId()}-${column.colDef.headerName}`)
-            .join('#');
-        const aggregationFuncsHash = aggregationColumns.map((column) => column.aggFunc?.toString()).join('#');
+        const aggregationColumnsHash = valueColNamesHash(valueCols);
+        const aggregationFuncsHash = valueCols.map((column) => column.aggFunc?.toString()).join('#');
 
         // A new `columns` array: the value cols or their order changed (one replaced by a new col with its id too).
         const aggregationColumnsChanged =
             this.aggregationColumnsHashLastTime !== aggregationColumnsHash ||
-            this.aggregationColumnsLastTime !== aggregationColumns;
+            this.aggregationColumnsLastTime !== valueCols;
         const aggregationFuncsChanged = this.aggregationFuncsHashLastTime !== aggregationFuncsHash;
         this.aggregationColumnsHashLastTime = aggregationColumnsHash;
-        this.aggregationColumnsLastTime = aggregationColumns;
+        this.aggregationColumnsLastTime = valueCols;
         this.aggregationFuncsHashLastTime = aggregationFuncsHash;
 
         const groupColumnsHash = (rowGroupColsSvc?.columns ?? []).map((column) => column.getId()).join('#');
@@ -136,8 +144,6 @@ export class PivotStage extends BeanStub implements NamedBean, _IRowNodePivotSta
         const pivotOrderChanged = !_areEqual(pivotOrder, this.pivotOrderLastTime);
         this.pivotOrderLastTime = pivotOrder;
 
-        const anyGridOptionsChanged = this.refreshProps.some((p) => changedProps?.has(p));
-
         if (
             this.lastTimeFailed ||
             uniqueValuesChanged ||
@@ -145,7 +151,7 @@ export class PivotStage extends BeanStub implements NamedBean, _IRowNodePivotSta
             groupColumnsChanged ||
             aggregationFuncsChanged ||
             pivotOrderChanged ||
-            anyGridOptionsChanged
+            optionsChanged
         ) {
             const pivotColumnGroupDefs = this.pivotColDefSvc.createPivotColumnDefs(this.uniqueValues);
             this.pivotResultCols.setPivotResultCols(pivotColumnGroupDefs, 'rowModelUpdated');
@@ -156,6 +162,11 @@ export class PivotStage extends BeanStub implements NamedBean, _IRowNodePivotSta
         }
         this.lastTimeFailed = false;
         return false;
+    }
+
+    public refreshColDefs(source: ColumnEventType): void {
+        this.aggregationColumnsHashLastTime = valueColNamesHash(this.beans.valueColsSvc!.columns);
+        this.pivotResultCols.setPivotResultCols(this.pivotColDefSvc.createPivotColumnDefs(this.uniqueValues), source);
     }
 
     private setUniqueValues(newValues: Map<string, any>): boolean {
@@ -319,3 +330,7 @@ function computePivotOrder(
     }
     return result;
 }
+
+/** The names the value columns show their pivot result headers with (an override wins over the definition's). */
+const valueColNamesHash = (valueCols: AgColumn[]): string =>
+    valueCols.map((column) => column.headerNameOverride ?? column.colDef.headerName).join('#');

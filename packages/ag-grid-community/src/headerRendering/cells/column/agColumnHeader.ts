@@ -3,7 +3,7 @@ import { RefPlaceholder, _removeFromParent, _setDisplayed, _toString } from 'ag-
 import { _getInnerHeaderCompDetails } from '../../../components/framework/userCompUtils';
 import type { UserComponentFactory } from '../../../components/framework/userComponentFactory';
 import type { AgColumn } from '../../../entities/agColumn';
-import { _isColumnsSortingCoupledToGroup, _isLegacyMenuEnabled } from '../../../gridOptionsUtils';
+import { _isLegacyMenuEnabled } from '../../../gridOptionsUtils';
 import type { IHeaderComp, IHeaderParams, IInnerHeaderComponent } from '../../../interfaces/iHeader';
 import type { PopupToggleResult } from '../../../misc/menu/menuService';
 import type { SortIndicatorComp } from '../../../sort/sortIndicatorComp';
@@ -83,8 +83,10 @@ export class AgColumnHeader extends Component implements IHeaderComp {
     // All the elements are optional, as they are not guaranteed to be present if the user provides a custom template
     private readonly eFilter?: HTMLElement = RefPlaceholder;
     private readonly eShowValuesAs?: HTMLElement = RefPlaceholder;
+    private showValuesAsRefresh: (() => void) | null = null;
     public eFilterButton?: HTMLElement = RefPlaceholder;
-    private eSortIndicator?: SortIndicatorComp = RefPlaceholder;
+    /** Read by the header cell, which refreshes its icons as the column is redefined. */
+    public eSortIndicator?: SortIndicatorComp = RefPlaceholder;
     public eMenu?: HTMLElement = RefPlaceholder;
     private readonly eLabel?: HTMLElement = RefPlaceholder;
     private readonly eText?: HTMLElement = RefPlaceholder;
@@ -113,8 +115,6 @@ export class AgColumnHeader extends Component implements IHeaderComp {
     private currentRef: string | null | undefined;
     private currentFilterButton: boolean;
     private currentFilterIcon: boolean;
-    /** Whether the sort indicator listened to the row group columns' sort when it was set up. */
-    private currentSortCoupled: boolean;
     private currentIcons: unknown;
     private currentShowRowGroup: string | boolean | undefined;
 
@@ -143,9 +143,8 @@ export class AgColumnHeader extends Component implements IHeaderComp {
             (this.currentSuppressMenuHide != null && this.shouldSuppressMenuHide() != this.currentSuppressMenuHide) ||
             params.enableFilterButton != this.currentFilterButton ||
             params.enableFilterIcon != this.currentFilterIcon ||
-            _isColumnsSortingCoupledToGroup(this.gos) != this.currentSortCoupled ||
-            !_mergedEqual(column.colDef.icons, this.currentIcons) ||
-            column.showRowGroup !== this.currentShowRowGroup
+            column.showRowGroup !== this.currentShowRowGroup ||
+            !_mergedEqual(column.colDef.icons, this.currentIcons)
         ) {
             return false;
         }
@@ -363,7 +362,6 @@ export class AgColumnHeader extends Component implements IHeaderComp {
         const { sortSvc } = this.beans;
         const { enableSorting, column } = this.params;
         this.currentSort = enableSorting;
-        this.currentSortCoupled = _isColumnsSortingCoupledToGroup(this.gos);
 
         // eSortIndicator will not be present when customers provided custom header
         // templates, in that case, we need to look for provided sort elements and
@@ -395,11 +393,20 @@ export class AgColumnHeader extends Component implements IHeaderComp {
         // we set up the indicator prior to the check for whether this column is sortable, as it allows the indicator to
         // set up the multi sort indicator which can appear irrelevant of whether this column can itself be sorted.
         // this can occur in the case of a non-sortable group display column.
+        if (enableSorting) {
+            sortSvc.refreshHeaderStyles(this, column as AgColumn);
+        }
+    }
+
+    /** Called by the header cell as a sort, a name or the row grouping changes; `indicator`: the indicator follows. */
+    public refreshSortStyles(indicator: boolean): void {
+        if (indicator) {
+            this.eSortIndicator?.refresh();
+        }
         if (!this.currentSort) {
             return;
         }
-
-        sortSvc.setupHeader(this, column as AgColumn);
+        this.beans.sortSvc.refreshHeaderStyles(this, this.params.column as AgColumn);
     }
 
     private setupColumnRefIndicator(): void {
@@ -430,7 +437,12 @@ export class AgColumnHeader extends Component implements IHeaderComp {
         }
         const column = params.column as AgColumn;
         this.addInIcon('calculatedColumnsHeader', eCalculatedColumn, column);
-        _setupColumnIndicatorIcon(this, this.beans, column, calculatedColsSvc.indicatorIcon, eCalculatedColumn);
+        const icon = calculatedColsSvc.indicatorIcon;
+        icon.addRefreshListeners(
+            this,
+            column,
+            _setupColumnIndicatorIcon(this, this.beans, column, icon, eCalculatedColumn)
+        );
     }
 
     private setupFilterIcon(): void {
@@ -446,14 +458,26 @@ export class AgColumnHeader extends Component implements IHeaderComp {
     }
 
     private setupShowValuesAsIcon(): void {
-        const { eShowValuesAs, params } = this;
-        const { showValuesAsSvc } = this.beans;
+        const eShowValuesAs = this.eShowValuesAs;
+        const showValuesAsSvc = this.beans.showValuesAsSvc;
         if (!eShowValuesAs || !showValuesAsSvc) {
             return;
         }
-        const column = params.column as AgColumn;
+        const column = this.params.column as AgColumn;
         this.addInIcon('showValuesAs', eShowValuesAs, column);
-        _setupColumnIndicatorIcon(this, this.beans, column, showValuesAsSvc.indicatorIcon, eShowValuesAs);
+        // the header cell refreshes it as the mode, or the grouping it applies to, changes
+        this.showValuesAsRefresh = _setupColumnIndicatorIcon(
+            this,
+            this.beans,
+            column,
+            showValuesAsSvc.indicatorIcon,
+            eShowValuesAs
+        );
+    }
+
+    /** Called by the header cell as the column's show-values mode, or the grouping it applies to, changes. */
+    public refreshShowValuesAs(): void {
+        this.showValuesAsRefresh?.();
     }
 
     private setupFilterButton(): void {

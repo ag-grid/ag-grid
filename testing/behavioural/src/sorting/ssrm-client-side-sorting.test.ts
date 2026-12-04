@@ -1,6 +1,5 @@
 import { GridColumns, GridRows, TestGridsManager, asyncSetTimeout, waitForEvent } from 'ag-test-utils';
 import { waitForNoLoadingRows } from 'ag-test-utils/ssrm-test-utils';
-import { test } from 'vitest';
 
 import type { GridApi, GridOptions, IServerSideGetRowsParams } from 'ag-grid-community';
 import { AllEnterpriseModule } from 'ag-grid-enterprise';
@@ -1586,6 +1585,45 @@ describe('SSRM Client-Side Sorting', () => {
         expect(modelUpdatedCount).toBe(0);
     });
 
+    test('changing accentedSort after the sort is cleared does not re-sort the loaded rows', async () => {
+        const rowData = ['b', 'á', 'a', 'c'].map((name) => ({ name }));
+        let modelUpdatedCount = 0;
+        const api = gridsManager.createGrid(null, {
+            columnDefs: [{ field: 'name' }],
+            rowModelType: 'serverSide',
+            serverSideEnableClientSideSort: true,
+            serverSideDatasource: {
+                getRows: (params) => params.success({ rowData: [...rowData], rowCount: rowData.length }),
+            },
+            onModelUpdated: () => modelUpdatedCount++,
+        });
+        await waitForNoLoadingRows(api);
+        api.applyColumnState({ state: [{ colId: 'name', sort: 'asc' }] });
+        await waitForNoLoadingRows(api);
+        api.applyColumnState({ defaultState: { sort: null } });
+        await waitForNoLoadingRows(api);
+        await asyncSetTimeout(0);
+        const shownAfterClear = getDisplayedValues(api, 'name');
+        modelUpdatedCount = 0;
+
+        api.setGridOption('accentedSort', true);
+        await asyncSetTimeout(0);
+        api.setGridOption('accentedSort', false);
+        await asyncSetTimeout(0);
+        expect({ modelUpdatedCount, shown: getDisplayedValues(api, 'name') }).toEqual({
+            modelUpdatedCount: 0,
+            shown: shownAfterClear,
+        });
+
+        // with the sort active again, the same option change re-sorts
+        api.applyColumnState({ state: [{ colId: 'name', sort: 'asc' }] });
+        await waitForNoLoadingRows(api);
+        await asyncSetTimeout(0);
+        api.setGridOption('accentedSort', true);
+        await asyncSetTimeout(0);
+        expect(getDisplayedValues(api, 'name')).toEqual(['a', 'á', 'b', 'c']);
+    });
+
     test('changing the auto group column accentedSort re-sorts the loaded tree rows client-side', async () => {
         const rowData = ['Zoe', 'Åsa', 'Anna', 'Örjan', 'Ola'].map((name) => ({ name, group: false }));
         let getRowsCalls = 0;
@@ -1638,7 +1676,7 @@ describe('SSRM Client-Side Sorting', () => {
         expect(modelUpdatedCount).toBe(1);
     });
 
-    test.skip('changing the accentedSort of a sorted group column while adding a sort re-sorts the groups', async () => {
+    test('changing the accentedSort of a sorted group column while adding a sort re-sorts the groups', async () => {
         const rowData = ['Zed', 'Éire', 'Fiji'].map((country) => ({ country }));
         let modelUpdatedCount = 0;
         const api = gridsManager.createGrid(null, {

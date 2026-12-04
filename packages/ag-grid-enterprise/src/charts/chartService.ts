@@ -180,7 +180,7 @@ export class ChartService extends BeanStub implements NamedBean, IChartService {
 
         if (model.modelType === 'pivot') {
             // if required enter pivot mode
-            this.gos.updateGridOptions({ options: { pivotMode: true }, source: 'pivotChart' as any });
+            this.gos.updateGridOptions({ options: { pivotMode: true }, source: 'pivotChart' });
 
             cellRange = this.createCellRange(undefined, true);
             pivotChart = true;
@@ -222,7 +222,7 @@ export class ChartService extends BeanStub implements NamedBean, IChartService {
 
     public createPivotChart(params: CreatePivotChartParams, fromApi?: boolean): ChartRef | undefined {
         // if required enter pivot mode
-        this.gos.updateGridOptions({ options: { pivotMode: true }, source: 'pivotChart' as any });
+        this.gos.updateGridOptions({ options: { pivotMode: true }, source: 'pivotChart' });
 
         const cellRange = this.createCellRange(undefined, true);
 

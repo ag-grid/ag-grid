@@ -1,6 +1,5 @@
 import { waitFor } from '@testing-library/dom';
 import { GridColumns, GridRows, TestGridsManager, asyncSetTimeout, waitForNoLoadingRows } from 'ag-test-utils';
-import { test } from 'vitest';
 
 import type {
     Column,
@@ -307,7 +306,7 @@ describe('SSRM pivot (characterisation)', () => {
         `);
     });
 
-    test.skip('a column update changing the pivot columns of a grid with no datasource resets the store once', async () => {
+    test('a column update changing the pivot columns of a grid with no datasource resets the store once', async () => {
         const api: GridApi = gridsManager.createGrid('ssrm', {
             columnDefs: [{ field: 'country', rowGroup: true }, { field: 'year' }, { field: 'gold', aggFunc: 'sum' }],
             pivotMode: true,
@@ -329,7 +328,7 @@ describe('SSRM pivot (characterisation)', () => {
         });
     });
 
-    test.skip('a block load returning the same pivotResultFields keeps the pivot result columns unchanged', async () => {
+    test('a block load returning the same pivotResultFields keeps the pivot result columns unchanged', async () => {
         const fields = ['2000_gold', '2000_unknown', '2004_gold'];
         let loads = 0;
         const api: GridApi = await gridsManager.createGridAndWait('ssrmPivotReload', {
@@ -444,7 +443,7 @@ describe('SSRM pivot (characterisation)', () => {
         gold,
     ];
 
-    test.skip('renaming a value column with applyColumnState renames the generated pivot result headers in the same call as a grid named so from the start, with no new getRows request', async () => {
+    test('renaming a value column with applyColumnState renames the generated pivot result headers in the same call as a grid named so from the start, with no new getRows request', async () => {
         const getRows = vi.fn();
         const api: GridApi = await gridsManager.createGridAndWait('ssrm', {
             columnDefs: renameColumnDefs({ field: 'gold', aggFunc: 'sum' }),

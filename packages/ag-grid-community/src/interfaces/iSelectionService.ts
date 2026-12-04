@@ -4,6 +4,7 @@ import type { AgColumn } from '../entities/agColumn';
 import type { GridOptions, SelectAllMode } from '../entities/gridOptions';
 import type { RowNode } from '../entities/rowNode';
 import type { SelectionEventSourceType } from '../events';
+import type { ReactionSlot } from '../reactions';
 import type { RowCtrl } from '../rendering/row/rowCtrl';
 import type { CheckboxSelectionComponent } from '../selection/checkboxSelectionComponent';
 import type { SelectAllFeature } from '../selection/selectAllFeature';
@@ -11,8 +12,21 @@ import type { ChangedPath } from '../utils/changedPath';
 import type { IRowNode } from './iRowNode';
 import type { ServerSideRowGroupSelectionState, ServerSideRowSelectionState } from './selectionState';
 
+/** `selected`: true when all are selected, null when some; `selectable`: whether any row can be selected.
+ *  @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
+export interface SelectAllState {
+    selected: boolean | null;
+    selectable: boolean;
+}
+
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export interface ISelectionService {
+    readonly optionReactions: ReactionSlot;
+    /** Called by the sync service with an options call's reactions, before any rows refresh of the call;
+     *  `rowsChanging`: the call changes the row model's options, so the rows are asked as the call ends. */
+    applyOptions(rowsChanging: boolean): void;
+    /** Called as an options call ends: asks every row when its selection options changed with its rows. */
+    updateOwedSelectable(): void;
     getSelectionState(): string[] | ServerSideRowSelectionState | ServerSideRowGroupSelectionState | null;
     setSelectionState(
         state: string[] | ServerSideRowSelectionState | ServerSideRowGroupSelectionState | undefined,
@@ -20,15 +34,14 @@ export interface ISelectionService {
         clearSelection?: boolean
     ): void;
     getSelectedNodes(): RowNode<any>[];
+    /** Called as a row's data is set outside a model update: the row is asked whether it is selectable again. */
+    onRowDataChanged(rowNode: RowNode): void;
     getSelectedRows(): any[];
     getSelectionCount(): number;
     setNodesSelected(params: ISetNodesSelectedParams): number;
     /** Drops a node leaving the model from the selection. Event-free; the single `selectionChanged`
      *  (carrying `source`) is emitted when the refresh's selection batch ends. CSRM only. */
     removeFromSelection?(node: RowNode, source: SelectionEventSourceType): void;
-    /** Dispatches the coalesced `selectionChanged` left pending by `removeFromSelection` when the refresh
-     *  that would normally flush it is deferred. CSRM only. */
-    flushPendingSelectionChanged?(): void;
     /** Asks the row again, removes the selection it holds itself if `isRowSelectable` rejects it, and shows the row's selection. Server-side only. */
     refreshRowSelection?(rowNode: RowNode): void;
     /**
@@ -50,18 +63,26 @@ export interface ISelectionService {
     reset(source: SelectionEventSourceType): void;
     getBestCostNodeSelection(): RowNode[] | undefined;
     isEmpty(): boolean;
-    /**
-     * @param selectAll See `MultiRowSelectionOptions.selectAll`
-     * @returns all nodes including unselectable nodes which are the target of this selection attempt
-     */
-    getSelectAllState(selectAll?: SelectAllMode): boolean | null;
-    hasNodesToSelect(selectAll?: SelectAllMode): boolean;
+    /** The select-all checkbox's state over the rows `selectAll` targets. */
+    getSelectAllState(selectAll: SelectAllMode): SelectAllState;
     selectAllRowNodes(params: { source: SelectionEventSourceType; selectAll?: SelectAllMode }): void;
     deselectAllRowNodes(params: { source: SelectionEventSourceType; selectAll?: SelectAllMode }): void;
     createCheckboxSelectionComponent(): CheckboxSelectionComponent;
     registerCheckbox(rowNode: RowNode, checkbox: CheckboxSelectionComponent): void;
     unregisterCheckbox(rowNode: RowNode, checkbox: CheckboxSelectionComponent): void;
     createSelectAllFeature(column: AgColumn): SelectAllFeature | undefined;
+    /** The mounted select-all checkboxes; a caller with none to tell skips the calls below. */
+    readonly selectAllFeatures: ReadonlySet<SelectAllFeature>;
+    registerSelectAllFeature(feature: SelectAllFeature): void;
+    unregisterSelectAllFeature(feature: SelectAllFeature): void;
+    /** Set as the selection or the page changes inside a call: its select-all checkboxes follow as it ends. */
+    readonly selectAllOwed: boolean;
+    /** Called as the selection or the page changes with select-all checkboxes mounted: they follow as the call ends. */
+    oweSelectAllRefresh(): void;
+    /** Called by the header as the displayed columns change; `fromColumnMoved`: a drag moved them, unannounced. */
+    showOrHideSelectAll(fromColumnMoved: boolean): void;
+    /** Called by the sync service as a call that changed the selection or the page ends. */
+    refreshSelectAll(): void;
     onRowCtrlSelected(rowCtrl: RowCtrl, hasFocusFunc: () => void): void;
     /** `column` is `undefined` on a full-width row. */
     announceAriaRowSelection(rowNode: RowNode, column: AgColumn | undefined): void;

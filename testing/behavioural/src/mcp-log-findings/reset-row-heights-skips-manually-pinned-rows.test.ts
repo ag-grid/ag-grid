@@ -73,7 +73,7 @@ describe('row heights of manually pinned rows', () => {
         },
     });
 
-    test.skip('resetRowHeights works the pinned rows out again and re-stacks both sections, reporting no pin change', async () => {
+    test('resetRowHeights works the pinned rows out again and re-stacks both sections, reporting no pin change', async () => {
         const heights: Record<string, number> = { a: 30, b: 30, c: 30, d: 30 };
         const pinChanges: string[] = [];
         let paginationChanges = 0;

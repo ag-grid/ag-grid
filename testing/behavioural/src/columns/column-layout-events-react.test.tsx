@@ -169,7 +169,7 @@ describe('rows drawing a column change (React)', () => {
         await waitFor(() => expect(renderedCells()).toEqual({ 0: shown, 1: shown }));
     });
 
-    test.skip('with ensureDomOrder, after mount settles, a sort and equal columnDefs commit React 0 times, removing the only column group once and adding it 3 times', async () => {
+    test('with ensureDomOrder, after mount settles, a sort and equal columnDefs commit React 0 times, with or without a column group, removing the only column group once and adding it 3 times', async () => {
         onTestFinished(() => {
             vi.useRealTimers();
         });
@@ -214,13 +214,15 @@ describe('rows drawing a column change (React)', () => {
         const equalDefs = await commitsOf(() => api!.setGridOption('columnDefs', flat()));
         const groupAdded = await commitsOf(() => api!.setGridOption('columnDefs', grouped()));
         await waitFor(() => expect(document.querySelector('.ag-header-group-cell')).not.toBeNull());
+        const sortWithGroup = await commitsOf(() => api!.applyColumnState({ state: [{ colId: 'gold', sort: 'asc' }] }));
         const groupRemoved = await commitsOf(() => api!.setGridOption('columnDefs', flat()));
         await waitFor(() => expect(document.querySelector('.ag-header-group-cell')).toBeNull());
 
-        expect({ sort, equalDefs, groupAdded, groupRemoved }).toEqual({
+        expect({ sort, equalDefs, groupAdded, sortWithGroup, groupRemoved }).toEqual({
             sort: 0,
             equalDefs: 0,
             groupAdded: 3,
+            sortWithGroup: 0,
             groupRemoved: 1,
         });
         view.unmount();

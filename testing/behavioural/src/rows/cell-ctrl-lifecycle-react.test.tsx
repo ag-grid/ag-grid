@@ -1,7 +1,7 @@
 import { act, cleanup, render, waitFor } from '@testing-library/react';
 import { asyncSetTimeout } from 'ag-test-utils';
 import React from 'react';
-import { onTestFinished, test, vi } from 'vitest';
+import { onTestFinished, vi } from 'vitest';
 
 import type { ColDef, GridApi } from 'ag-grid-community';
 import {
@@ -332,7 +332,7 @@ describe('cell ctrl lifecycle (react)', () => {
         }
     );
 
-    test.skip('a cell shown and redefined before React mounts it draws its new definition', async () => {
+    test('a cell shown and redefined before React mounts it draws its new definition', async () => {
         const columnDefs = (value: string, hideA: boolean): ColDef[] => [
             { colId: 'a', hide: hideA, valueGetter: () => `a${value}` },
             { colId: 'b', valueGetter: () => `b${value}` },

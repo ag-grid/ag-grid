@@ -48,10 +48,6 @@ export class AdvancedFilterCtrl extends BeanStub<AdvancedFilterCtrlEvent> implem
 
         this.ctrlsSvc.whenReady(this, () => this.setAdvancedFilterComp());
 
-        this.addManagedEventListeners({
-            advancedFilterEnabledChanged: ({ enabled }) => this.onEnabledChanged(enabled),
-        });
-
         this.addManagedPropertyListener('advancedFilterParent', () => this.updateComps());
         this.addManagedPropertyListener('advancedFilterBuilderParams', (event) => {
             if (event.currentValue?.suppressFullScreenButton !== event.previousValue?.suppressFullScreenButton) {
@@ -98,6 +94,10 @@ export class AdvancedFilterCtrl extends BeanStub<AdvancedFilterCtrlEvent> implem
 
     public getHeaderHeight(): number {
         return this.eHeaderComp?.getHeight() ?? 0;
+    }
+
+    public onHeaderRowsChanged(): void {
+        this.eHeaderComp?.setAriaRowIndex();
     }
 
     public setInputDisabled(disabled: boolean): void {
@@ -188,7 +188,8 @@ export class AdvancedFilterCtrl extends BeanStub<AdvancedFilterCtrlEvent> implem
         return { width, height, minWidth };
     }
 
-    private onEnabledChanged(enabled: boolean): void {
+    /** Called by its service on a switch. */
+    public onEnabledChanged(enabled: boolean): void {
         this.enabled = enabled;
         if (!enabled) {
             this.toggleFilterBuilder({ source: 'api', force: false }); // the API cannot hide it once disabled
@@ -199,9 +200,7 @@ export class AdvancedFilterCtrl extends BeanStub<AdvancedFilterCtrlEvent> implem
     private updateComps(): void {
         this.setAdvancedFilterComp();
         this.syncHeaderComp();
-        this.eventSvc.dispatchEvent({
-            type: 'headerHeightChanged',
-        });
+        this.ctrlsSvc.get('gridHeaderCtrl')?.onHeightChanged();
     }
 
     private setAdvancedFilterComp(): void {

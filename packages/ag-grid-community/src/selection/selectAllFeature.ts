@@ -7,7 +7,7 @@ import { BeanStub } from '../context/beanStub';
 import type { BeanCollection } from '../context/context';
 import type { AgColumn } from '../entities/agColumn';
 import type { GridOptions, SelectAllMode } from '../entities/gridOptions';
-import type { DisplayedColumnsChangedEvent, SelectionEventSourceType } from '../events';
+import type { SelectionEventSourceType } from '../events';
 import {
     _addGridCommonParams,
     _getCheckboxLocation,
@@ -53,16 +53,7 @@ export class SelectAllFeature extends BeanStub {
         cbSelectAll.addCss('ag-header-select-all');
         _setAriaRole(cbSelectAll.getGui(), 'presentation');
         this.showOrHideSelectAll();
-
-        const updateStateOfCheckbox = this.updateStateOfCheckbox.bind(this);
-
-        this.addManagedEventListeners({
-            newColumnsLoaded: () => this.showOrHideSelectAll(),
-            displayedColumnsChanged: this.onDisplayedColumnsChanged.bind(this),
-            selectionChanged: updateStateOfCheckbox,
-            paginationChanged: updateStateOfCheckbox,
-            modelUpdated: updateStateOfCheckbox,
-        });
+        this.beans.selectionSvc!.registerSelectAllFeature(this);
 
         this.addManagedPropertyListener('rowSelection', ({ currentValue, previousValue }) => {
             const getSelectAll = (rowSelection: GridOptions['rowSelection']) =>
@@ -90,14 +81,8 @@ export class SelectAllFeature extends BeanStub {
         });
     }
 
-    private onDisplayedColumnsChanged(e: DisplayedColumnsChangedEvent): void {
-        if (!this.isAlive()) {
-            return;
-        }
-        this.showOrHideSelectAll(e.source === 'uiColumnMoved');
-    }
-
-    private showOrHideSelectAll(fromColumnMoved: boolean = false): void {
+    /** Called by the header cell as its column is redefined or the displayed columns change. */
+    public showOrHideSelectAll(fromColumnMoved: boolean = false): void {
         const cbSelectAllVisible = this.isCheckboxSelection();
         this.cbSelectAllVisible = cbSelectAllVisible;
         this.cbSelectAll.setDisplayed(cbSelectAllVisible);
@@ -112,22 +97,18 @@ export class SelectAllFeature extends BeanStub {
         this.refreshSelectAllLabel(fromColumnMoved);
     }
 
-    private updateStateOfCheckbox(): void {
+    /** Called by the selection service as the selection or the page changes, once per call. */
+    public updateStateOfCheckbox(): void {
         if (!this.cbSelectAllVisible || this.processingEventFromCheckbox) {
             return;
         }
 
         this.processingEventFromCheckbox = true;
 
-        const selectAllMode = this.getSelectAllMode();
-        const selectionSvc = this.beans.selectionSvc!;
         const cbSelectAll = this.cbSelectAll;
-
-        const allSelected = selectionSvc.getSelectAllState(selectAllMode);
-        cbSelectAll.setValue(allSelected!);
-
-        const hasNodesToSelect = selectionSvc.hasNodesToSelect(selectAllMode);
-        cbSelectAll.setDisabled(!hasNodesToSelect);
+        const state = this.beans.selectionSvc!.getSelectAllState(this.getSelectAllMode());
+        cbSelectAll.setValue(state.selected!);
+        cbSelectAll.setDisabled(!state.selectable);
 
         this.refreshSelectAllLabel();
 
@@ -261,6 +242,7 @@ export class SelectAllFeature extends BeanStub {
     }
 
     public override destroy(): void {
+        this.beans.selectionSvc?.unregisterSelectAllFeature(this);
         super.destroy();
         (this.cbSelectAll as any) = undefined;
         (this.headerCellCtrl as any) = undefined;

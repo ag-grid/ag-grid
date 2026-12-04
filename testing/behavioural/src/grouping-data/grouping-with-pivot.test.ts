@@ -8,7 +8,6 @@ import {
     asyncSetTimeout,
     setRowDataChecked,
 } from 'ag-test-utils';
-import { test } from 'vitest';
 import * as XLSX from 'xlsx';
 
 import type { GridApi, GridOptions } from 'ag-grid-community';
@@ -1647,7 +1646,7 @@ describe('pivot mode without row groups, while no row passes', () => {
         grandTotal: undefined,
     });
 
-    test.skip.each<GridOptions>([
+    test.each<GridOptions>([
         {},
         // the total row stands for the grand total row, so none is kept even while no row is shown
         { grandTotalRow: 'bottom', alwaysShowGrandTotalRow: true },
@@ -1661,7 +1660,7 @@ describe('pivot mode without row groups, while no row passes', () => {
         expect(await shown(api)).toEqual(totalRowShown);
     });
 
-    test.skip('rows all removed by a transaction leave it as a grid created empty, and come back with their total', async () => {
+    test('rows all removed by a transaction leave it as a grid created empty, and come back with their total', async () => {
         const api = gridsManager.createGrid('emptied', pivotWithoutGroups({ rowData }));
         expect(await shown(api)).toEqual(totalRowShown);
 
@@ -1674,7 +1673,7 @@ describe('pivot mode without row groups, while no row passes', () => {
         expect(await shown(api)).toEqual(totalRowShown);
     });
 
-    test.skip.each([false, true])(
+    test.each([false, true])(
         'rows all filtered out show no total row, as grouped pivot shows no group (suppressAggFilteredOnly: %s)',
         async (suppressAggFilteredOnly) => {
             const api = gridsManager.createGrid('filtered', pivotWithoutGroups({ rowData, suppressAggFilteredOnly }));
@@ -1698,7 +1697,7 @@ describe('pivot mode without row groups, while no row passes', () => {
         }
     );
 
-    test.skip.each<[string, GridOptions['groupAggFiltering'], string[]]>([
+    test.each<[string, GridOptions['groupAggFiltering'], string[]]>([
         ['by default', undefined, ['a', 'b']],
         ['with groupAggFiltering', true, ['a', 'b']],
         ['with groupAggFiltering on rows alone', (params) => !params.node.group, ['b']],
@@ -1727,7 +1726,7 @@ describe('pivot mode without row groups, while no row passes', () => {
         }
     );
 
-    test.skip('a grand total row from grouping is dropped once the root stands for it, with or without values', async () => {
+    test('a grand total row from grouping is dropped once the root stands for it, with or without values', async () => {
         const api = gridsManager.createGrid('noValues', {
             columnDefs: [{ field: 'country' }, { field: 'sales' }],
             rowData,

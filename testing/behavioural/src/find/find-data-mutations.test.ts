@@ -210,11 +210,14 @@ describe('Find Data Mutations', () => {
             await waitFor(() => expect(api.findGetTotalMatches()).toBe(1));
         });
 
-        test.each<[string, boolean, number[]]>([
+        test.each([
+            ['a transaction', false, [1, 1]],
+            ['row data by id', false, [1, 1]],
+            ['a transaction with the model update suppressed', true, [1]],
             ['a transaction adding a row', false, [1]],
             ['row data by id adding a row', false, [1]],
             ['a transaction updating no loaded row', false, [0]],
-        ])(
+        ] as const)(
             'an update through %s raises findChanged with the model update, and once more after it if row data changed',
             async (via, suppressModelUpdateAfterUpdateTransaction, expected) => {
                 const api = await gridMgr.createGridAndWait('myGrid', {

@@ -8,7 +8,6 @@ import {
     installFilterLayoutMock,
     uninstallFilterLayoutMock,
 } from 'ag-test-utils';
-import { test } from 'vitest';
 
 import type { ColDef, GetQuickFilterTextParams, GridApi } from 'ag-grid-community';
 import {
@@ -508,7 +507,7 @@ describe('Quick Filter — applyQuickFilterBeforePivotOrAgg', () => {
         });
     });
 
-    test.skip('in pivot mode a pivot result column hidden then shown through column state: the rows follow, one modelUpdated each', async () => {
+    test('in pivot mode a pivot result column hidden then shown through column state: the rows follow, one modelUpdated each', async () => {
         const api = gridsManager.createGrid('grid', {
             columnDefs: [
                 { field: 'country', rowGroup: true },
@@ -564,7 +563,7 @@ describe('Quick Filter — applyQuickFilterBeforePivotOrAgg', () => {
         });
     });
 
-    test.skip('a column hidden then shown through column state on a grouped grid: the rows follow, one modelUpdated each', async () => {
+    test('a column hidden then shown through column state on a grouped grid: the rows follow, one modelUpdated each', async () => {
         const api = gridsManager.createGrid('grid', {
             columnDefs: [{ field: 'country', rowGroup: true, hide: true }, { field: 'sport' }, { field: 'year' }],
             groupDefaultExpanded: -1,
@@ -618,7 +617,7 @@ describe('Quick Filter — tree data group column', () => {
     beforeAll(() => setupAgTestIds());
     afterEach(() => gridsManager.reset());
 
-    test.skip('the rows follow the tree data group column going and coming back with treeDataDisplayType, one modelUpdated each', async () => {
+    test('the rows follow the tree data group column going and coming back with treeDataDisplayType, one modelUpdated each', async () => {
         const api = gridsManager.createGrid('grid', {
             treeData: true,
             getDataPath: (data) => data.path,
