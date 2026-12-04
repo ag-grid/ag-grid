@@ -73,7 +73,7 @@ export abstract class BaseSingleColService extends BeanStub {
         const statePinned = state.pinned;
         const pinned = statePinned === undefined ? col.pinned : statePinned;
         if (!pinned && ((stateFlex === undefined ? col.flex : stateFlex) ?? 0) > 0) {
-            // a flexing column takes no colDef width, as `AgColumn.reapplyColDef`; a pinned one never flexes
+            // a flexing column takes no colDef width, as `AgColumn.applyColDefState`; a pinned one never flexes
             state.width = undefined;
         } else if (width == null || this.keepsColDefWidth(col, width, prevWidth)) {
             state.width = Math.max(col.actualWidth, col.minWidth);

@@ -208,6 +208,12 @@
                 "url": "./auto-generate-columns/#customising-generated-columns"
             }
         },
+        "processDuplicateColDef": {
+            "more": {
+                "name": "Customising Copies",
+                "url": "./duplicate-columns/#customising-copies"
+            }
+        },
         "defaultColDef": {
             "more": {
                 "name": "Default Column Definition",

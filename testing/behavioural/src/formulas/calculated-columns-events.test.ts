@@ -727,7 +727,7 @@ describe('ag-grid calculated columns', () => {
 
         const removedColumn = api.getColumn('profit');
         showColumnMenu(api, 'profit');
-        await clickMenuOption('Remove Calculated Column');
+        await clickMenuOption('Remove Column');
 
         await waitFor(() =>
             expect(removed).toHaveBeenCalledWith(

@@ -789,7 +789,7 @@ export class HeaderCellCtrl extends AbstractHeaderCellCtrl<IHeaderCellComp, AgCo
 
     private refreshAriaCalculatedColumn(): void {
         let description: string | null = null;
-        if (this.column.isCalculatedCol) {
+        if (this.column.calculated) {
             const translate = this.getLocaleTextFunc();
             description = translate('ariaCalculatedColumn', 'Calculated column');
         }

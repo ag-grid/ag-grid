@@ -8,7 +8,7 @@ test.agExample(import.meta, () => {
             const header = agIdFor.headerCell('grossMargin');
             await header.hover();
             await header.locator('.ag-header-cell-menu-button').click();
-            await expect(page.getByRole('menuitem', { name: 'Remove Calculated Column' })).toHaveAttribute(
+            await expect(page.getByRole('menuitem', { name: 'Remove Column' })).toHaveAttribute(
                 'aria-disabled',
                 'true'
             );

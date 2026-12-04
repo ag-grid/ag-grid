@@ -19,7 +19,6 @@ import type { ColumnNameService } from '../columns/columnNameService';
 import type { ColumnViewportService } from '../columns/columnViewportService';
 import type { DataTypeService } from '../columns/dataTypeService';
 import type { SelectionColService } from '../columns/selectionColService';
-import type { UserColumnService } from '../columns/userColumns/userColumnService';
 import type { VisibleColsService } from '../columns/visibleColsService';
 import type { AgComponentUtils } from '../components/framework/agComponentUtils';
 import type { FrameworkComponentWrapper } from '../components/framework/frameworkComponentWrapper';
@@ -65,6 +64,7 @@ import type { IColumnStateUpdateStrategy } from '../interfaces/iColumnStateUpdat
 import type { AgGridCommon } from '../interfaces/iCommon';
 import type { IContextMenuService } from '../interfaces/iContextMenu';
 import type { ICsvCreator } from '../interfaces/iCsvCreator';
+import type { IDuplicateColumnsService } from '../interfaces/iDuplicateColumns';
 import type { IExcelCreator } from '../interfaces/iExcelCreator';
 import type {
     IExpansionService,
@@ -107,6 +107,7 @@ import type { ISideBarService } from '../interfaces/iSideBar';
 import type { IStickyRowService } from '../interfaces/iStickyRows';
 import type { ITestIdService } from '../interfaces/iTestIdService';
 import type { IToolbarService } from '../interfaces/iToolbar';
+import type { IUserColumnsService } from '../interfaces/iUserColumns';
 import type { IWatermark } from '../interfaces/iWatermark';
 import type { IMasterDetailService } from '../interfaces/masterDetail';
 import type { INotesDataService, INotesService } from '../interfaces/notes';
@@ -406,7 +407,6 @@ interface CoreBeanCollection extends AgBeanCollection<
     tooltipSvc?: TooltipService;
     tooltipTouchSvc?: TooltipTouchCoordinator;
     colGroupSvc: ColumnGroupService;
-    userColumnSvc?: UserColumnService;
     rowAutoHeight?: RowAutoHeightService;
     rowChildrenSvc?: IRowChildrenService;
     footerSvc?: IFooterService;
@@ -433,6 +433,8 @@ interface CoreBeanCollection extends AgBeanCollection<
     formula?: IFormulaService;
     formulaInputManager?: IFormulaInputManagerService;
     calculatedColsSvc?: ICalculatedColumnsService;
+    userColsSvc?: IUserColumnsService;
+    duplicateColsSvc?: IDuplicateColumnsService;
     notesDataSvc?: INotesDataService;
     notesSvc?: INotesService;
     colHeaderEditSvc?: IColumnHeaderEditService;

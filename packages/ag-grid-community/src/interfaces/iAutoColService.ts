@@ -17,7 +17,7 @@ export interface IAutoColService {
 
     /** Those of `columns` the next `refreshCols` keeps for the grouping `build` declares before its callbacks run,
      *  `extraCols` (columns the build has not made yet) grouped as they declare. */
-    getKeptCols(build: ColumnTreeBuild, extraCols: readonly AgColumn[]): Set<AgColumn>;
+    getKeptCols(build: ColumnTreeBuild, extraCols: readonly AgColumn[] | null): Set<AgColumn>;
 
     /** Re-derives the multi auto col of `column`, whose header name it copies, after `column` was renamed. */
     onHeaderNameChanged(column: AgColumn, source: ColumnEventType): void;

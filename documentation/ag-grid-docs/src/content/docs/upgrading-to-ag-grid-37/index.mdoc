@@ -44,6 +44,7 @@ To automate the upgrade, use the [`ag-update` AI skill](./skills), which reads t
 - The minimum TypeScript version is now 5.9.3.
 - Error ids for warnings retired in AG Grid 37 are no longer part of the `ErrorId` type. Remove them from any `suppress` list passed to `enableDevValidations()` or `ValidationModule.with()`.
 - `exportDataAsCsv`, `exportDataAsExcel`, `exportMultipleSheetsAsExcel` and `exportDataAsPdf` now return a `Promise<void>`, so an export can be awaited, and a failing export rejects the Promise instead of throwing. Lint rules such as `no-floating-promises` may flag existing calls. The new `exportStart` and `exportEnd` events report export progress.
+- `GridState.userColumns` entries are typed `CalculatedUserColumnState | DuplicateUserColumnState`. Code assigning an entry to `CalculatedUserColumnState`, or passing it where one is expected, must first check `type !== 'duplicate'`. Saved states load unchanged.
 
 ### TypeScript Type Corrections
 
@@ -153,6 +154,11 @@ This does not reproduce the exact previous appearance. Focus and built-in contro
 ### Column Drop Zones
 
 - Drop zone pills have a new look and behaviour. Each pill now shows a menu button that opens the pill menu, the remove (X) button is gone, and clicking a Values pill sorts its column. The pill menu now includes sort, Move to and Remove Field items, which are also passed to `getColumnDropZoneMenuItems` in `defaultItems`. See [Drop Zone Menus](./tool-panel-columns-customising/#drop-zone-menus) for how pills and their menus now behave.
+
+### Calculated Columns
+
+- **Remove Calculated Column** is now **Remove Column**, with the `columnRemove` icon (a cross) instead of a minus. In the column menu, **Edit Calculated Column** moves next to it, out of the section holding **Add Calculated Column**. The Columns Tool Panel's context menu now offers it too.
+- The `removeCalculatedColumn` menu token is unchanged. The `calculatedColumnRemove` locale key is no longer in the locale bundles; a value set in `localeText`, or a `calculatedColumnRemove` icon, still applies to calculated columns. See [Calculated Columns](./calculated-columns/).
 
 ### Columns Tool Panel
 

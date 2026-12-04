@@ -41,7 +41,6 @@ export { _dispatchGroupHeaderNameChangedEvent, dispatchColumnVisibleEvent } from
 export { _buildColumnTree } from './columns/columnTree/columnTreeBuilder';
 export type { ColumnIdAllocator } from './columns/columnTree/matching/columnIdAllocator';
 export { _addColumnDefaultAndTypes, _createUserColumn } from './columns/colDefUtils';
-export { UserColumnService as _UserColumnService } from './columns/userColumns/userColumnService';
 export { _isCalculatedColumnsEnabled, _normaliseCalculatedExpression } from './columns/calculatedColumnUtils';
 export { BaseSingleColService as _BaseSingleColService } from './columns/baseSingleColService';
 export { _setColGroupHeaderNameOverride } from './columns/columnGroups/columnGroupState';
@@ -348,6 +347,8 @@ export type {
     KeptHierarchyLevels,
 } from './interfaces/iGroupHierarchyColService';
 export type { ColumnTreeBuild, ColumnTreeEdit, ColumnTreePadder } from './columns/columnTree/columnTreeBuilder';
+export type { IDuplicateColumnsService } from './interfaces/iDuplicateColumns';
+export type { IUserColumnsService } from './interfaces/iUserColumns';
 
 export type { IMenuFactory, ShowMenuAfterButtonClickOptions } from './interfaces/iMenuFactory';
 export type { IMultiFilterService } from './interfaces/iMultiFilterService';

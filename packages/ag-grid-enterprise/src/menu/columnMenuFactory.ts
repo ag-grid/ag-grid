@@ -21,6 +21,7 @@ import { _resolveColumnMenuItems } from './columnMenuItemsResolver';
 import { getColumnMenuHeaderCtrl } from './columnMoveMenuUtils';
 import type { MenuItemMapper } from './menuItemMapper';
 import { MENU_ITEM_SEPARATOR, _normaliseSeparators } from './menuSeparators';
+import { _getRemoveColumnToken } from './userColumnMenuItems';
 
 export class ColumnMenuFactory extends BeanStub implements NamedBean {
     beanName = 'colMenuFactory' as const;
@@ -177,19 +178,34 @@ export class ColumnMenuFactory extends BeanStub implements NamedBean {
             result.push('showValuesAsSubMenu');
         }
 
-        if (beans.calculatedColsSvc?.isEnabled() === true && isPrimary) {
+        const calculatedColumns = beans.calculatedColsSvc?.isEnabled() === true && isPrimary;
+        const duplicable = beans.duplicateColsSvc?.getDuplicateSource(column) != null;
+        if (calculatedColumns || duplicable) {
             result.push(MENU_ITEM_SEPARATOR);
-            if (!colModel.pivotMode) {
+            if (calculatedColumns && !colModel.pivotMode) {
                 result.push('calculatedColumn');
             }
-            if (column?.isCalculatedCol) {
-                result.push('editCalculatedColumn', 'removeCalculatedColumn');
+            if (duplicable) {
+                result.push('duplicateColumn');
             }
             result.push(MENU_ITEM_SEPARATOR);
         }
 
-        if (column && beans.colHeaderEditSvc?.isEditable(column)) {
-            result.push(MENU_ITEM_SEPARATOR, 'editColumnName', MENU_ITEM_SEPARATOR);
+        const removeToken = _getRemoveColumnToken(column);
+        if (removeToken === 'removeCalculatedColumn') {
+            result.push(MENU_ITEM_SEPARATOR, 'editCalculatedColumn', removeToken, MENU_ITEM_SEPARATOR);
+        } else {
+            const headerEditable = beans.colHeaderEditSvc?.isEditable(column) === true;
+            if (headerEditable || removeToken) {
+                result.push(MENU_ITEM_SEPARATOR);
+                if (headerEditable) {
+                    result.push('editColumnName');
+                }
+                if (removeToken) {
+                    result.push(removeToken);
+                }
+                result.push(MENU_ITEM_SEPARATOR);
+            }
         }
 
         if (allowPinning || allowValueAgg) {

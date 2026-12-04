@@ -238,7 +238,7 @@ export function _applyColumnState(
     const syncSvc = beans.syncSvc;
     syncSvc.beginUpdate(source);
     try {
-        const { colModel, calculatedColsSvc, selectionColSvc, autoColSvc, rowNumbersSvc, colAnimation } = beans;
+        const { colModel, userColsSvc, selectionColSvc, autoColSvc, rowNumbersSvc, colAnimation } = beans;
         const state = params.state;
         if (state && !Array.isArray(state)) {
             beans.log.warn(32); // state is not an array
@@ -246,9 +246,9 @@ export function _applyColumnState(
         }
         colAnimation?.start();
 
-        // Via the calc svc, re-add the calc cols this state names that a reset parked: a state op raises no calc events
-        if (state && calculatedColsSvc?.restoreDynamicColumnDefs(state)) {
-            calculatedColsSvc.refreshDynamicColumns(source);
+        // re-add the created cols this state names that a reset parked: a state op raises no calc events
+        if (state) {
+            userColsSvc?.restoreUserColumnDefs(state, source);
         }
 
         const providedCols = colModel.colDefList;
@@ -534,18 +534,13 @@ export function _resetColumnState(beans: BeanCollection, source: ColumnEventType
     syncSvc.beginUpdate();
     try {
         beans.colAnimation?.start();
-        const { colModel, autoColSvc, selectionColSvc, calculatedColsSvc } = beans;
+        const { colModel, autoColSvc, selectionColSvc, userColsSvc } = beans;
         const { rowGroupColsSvc, pivotColsSvc, valueColsSvc } = beans;
 
-        // Restores the original calc cols with no calc events, before `clear()`: parking reads its user-column entries
-        const dynamicColsReset = calculatedColsSvc?.resetDynamicColumnDefs(true) ?? false;
-        const userColumnsCleared = beans.userColumnSvc?.clear() ?? false;
-        if (calculatedColsSvc) {
-            if (dynamicColsReset || userColumnsCleared) {
-                calculatedColsSvc.refreshDynamicColumns(source);
-            }
-        } else if (userColumnsCleared) {
-            colModel.rebuildCols(source);
+        if (userColsSvc) {
+            userColsSvc.parkUserColumns(source);
+        } else {
+            beans.stateSvc?.resetUserColumnDefs(); // the section's holder without the engine
         }
 
         // One state per column: `colDefList` is `colDefTree`'s flat leaf set (same count), sizing the array exactly.
@@ -724,7 +719,7 @@ function orderLiveColsLikeState(beans: BeanCollection, params: ApplyColumnStateP
         beans.log.warn(39);
         return;
     }
-    beans.calculatedColsSvc?.markPlacedByOrder(finalOrder, 0, finalOrder.length);
+    beans.userColsSvc?.markPlacedByOrder(finalOrder, 0, finalOrder.length);
     colModel.colsList = finalOrder;
     colModel.markColsListIndexDirty();
 }

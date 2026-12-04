@@ -114,6 +114,9 @@ The following menu items are shown by default based on the column's configuratio
 - `rowGroup`: "Group by _column_" or "Un-Group by _column_". Appears only when the column allows row grouping.
 - `value`: "Add _column_ to values" or "Remove _column_ from values". Adds or removes the column as an aggregated value (the **Values** section). Appears only when the column allows aggregation.
 - `pivot`: "Add _column_ to labels" or "Remove _column_ from labels". Adds or removes the column as a pivot column label (the **Column Labels** section). Appears only in pivot mode when the column allows pivoting.
+- `duplicateColumn`: "Duplicate Column", or "Duplicate Calculated Column" on a [calculated column](./calculated-columns/). Adds a copy of the column. Appears only when the column sets `enableDuplicate`, see [Duplicate Columns](./duplicate-columns/).
+- `removeColumn`: "Remove Column". Removes a copy made with Duplicate Column. Appears on a copy; on a calculated column it acts as `removeCalculatedColumn`.
+- `removeCalculatedColumn`: "Remove Column". Removes a calculated column. Appears only on a calculated column, and is disabled when the column is read-only.
 - `moveUp`: "Move Up". Moves the column or group one available position up the list.
 - `moveDown`: "Move Down". Moves the column or group one available position down the list.
 
@@ -189,7 +192,7 @@ Move Up and Move Down reorder pills within a section, not grid columns. Both are
 
 **Remove Field** removes the column from the section, like pressing the {% kbd "Delete" /%} key on the focused pill. It is disabled when the pill cannot be removed.
 
-With [Read Only Functions](./tool-panel-columns-configuration/#read-only-functions), or for a locked group column (`groupLockGroupColumns`), sort items remain available, Move Up, Move Down, Remove Field and Value Aggregation are disabled, and Move to items are not shown. Show Values As stays available, as it does in the column menu. With [Deferred Updates](./tool-panel-columns-deferred-updates/), every menu action is staged until **Apply** is clicked.
+With [Read Only Functions](./tool-panel-columns-configuration/#read-only-functions), or for a locked group column (`groupLockGroupColumns`), sort items remain available, Move Up, Move Down, Remove Field and Value Aggregation are disabled, and Move to items are not shown. Show Values As stays available, as it does in the column menu. With [Deferred Updates](./tool-panel-columns-deferred-updates/), every menu action is staged until **Apply** is clicked, except Duplicate Column and Remove Column in the [Context Menu](#context-menu), which apply at once and keep what is staged.
 
 #### Customising Drop Zone Menus
 

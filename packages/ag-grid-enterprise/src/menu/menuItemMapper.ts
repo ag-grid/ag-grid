@@ -25,6 +25,7 @@ import { PIVOT_TOKEN, SCROLL_INTO_VIEW_TOKEN, VALUE_TOKEN, columnMenuTokenLabel 
 import { getColumnMoveMenuItem } from './columnMoveMenuUtils';
 import { validateMenuItem } from './menuItemValidations';
 import { MENU_ITEM_SEPARATOR, _normaliseSeparators } from './menuSeparators';
+import { _createUserColumnMenuItem } from './userColumnMenuItems';
 
 const SORT_MENU_ITEM_TO_MENU_ACTION_PARAMS: Record<
     string,
@@ -584,7 +585,7 @@ export class MenuItemMapper extends BeanStub implements NamedBean {
                     };
                 }
                 case 'editCalculatedColumn': {
-                    if (!calculatedColsSvc?.isEnabled() || !column?.isCalculatedCol) {
+                    if (!calculatedColsSvc?.isEnabled() || !column?.calculated) {
                         return null;
                     }
                     const headerPosition = focusSvc.focusedHeader ?? { headerRowIndex: 0, column };
@@ -604,14 +605,9 @@ export class MenuItemMapper extends BeanStub implements NamedBean {
                 }
 
                 case 'removeCalculatedColumn':
-                    return calculatedColsSvc?.isEnabled() && column?.isCalculatedCol
-                        ? {
-                              name: localeTextFunc('calculatedColumnRemove', 'Remove Calculated Column'),
-                              icon: _createIconNoSpan('calculatedColumnRemove', beans, null),
-                              disabled: !!column.colDef.calculatedColumnReadOnly,
-                              action: () => calculatedColsSvc.removeCalculatedColumn(column),
-                          }
-                        : null;
+                case 'removeColumn':
+                case 'duplicateColumn':
+                    return _createUserColumnMenuItem(beans, key, column, source);
                 case 'editColumnName': {
                     const editTarget = column ?? columnGroup;
                     return editTarget ? (colHeaderEditSvc?.getEditColumnNameMenuItem(editTarget) ?? null) : null;

@@ -3,7 +3,8 @@ import type { AgColumn } from '../entities/agColumn';
 import type { TooltipLocation } from '../tooltip/tooltipComponent';
 import type { IconName } from '../utils/icon';
 
-/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
+/** A marker that follows changes to its column and shows a tooltip.
+ *  @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export interface ColumnIndicatorIcon {
     iconName: IconName;
     cls: string;

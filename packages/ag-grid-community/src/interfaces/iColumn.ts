@@ -243,6 +243,13 @@ export interface Column<TValue = any>
      * Equivalent: `getDefinition` */
     getColDef(): ColDef<any, TValue>;
 
+    /** Returns `true` for a calculated column while calculated columns are enabled, one made with Duplicate Calculated
+     *  Column included. Returns `false` for pivot result columns. */
+    isCalculated(): boolean;
+
+    /** Returns `true` for a copy made with Duplicate Column, a `#REF!` copy included. */
+    isDuplicate(): boolean;
+
     /**
      * Returns the unique ID for the column.
      *

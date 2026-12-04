@@ -34,6 +34,7 @@ import type {
     ShowValuesAsState,
     SideBarState,
     SortState,
+    UserColumnState,
 } from '../../interfaces/gridState';
 import type { IClientSideRowModel } from '../../interfaces/iClientSideRowModel';
 import type { RowGroupBulkExpansionState, RowGroupExpansionState } from '../../interfaces/iExpansionService';
@@ -81,6 +82,8 @@ export class StateService extends BeanStub implements NamedBean {
     private rowCountReadyState: GridState | null = null;
     /** The initial state until the first rows are drawn. */
     private firstDataRenderedState: GridState | null = null;
+    /** The `userColumns` section as given, held while no calculated or duplicate columns module is registered. */
+    private userColumnsWithoutEngine: UserColumnState[] | undefined;
 
     public postConstruct(): void {
         const { gos, ctrlsSvc, colDelayRenderSvc } = this.beans;
@@ -145,6 +148,15 @@ export class StateService extends BeanStub implements NamedBean {
         // Release memory
         clearTimeout(this.suppressEndTimer);
         this.queuedUpdateSources.clear();
+    }
+
+    /** Drops the section held without the engine at a `columnDefs` update or a column reset: nothing can restore it. */
+    public resetUserColumnDefs(): void {
+        if (this.userColumnsWithoutEngine === undefined) {
+            return;
+        }
+        this.userColumnsWithoutEngine = undefined;
+        this.beans.syncSvc.changes.columnGroupState = true; // the grid state reads the user columns with the groups
     }
 
     public getState(): GridState {
@@ -235,8 +247,7 @@ export class StateService extends BeanStub implements NamedBean {
         this.setColumnGroupState(state, source, ignoreSet);
     }
 
-    /** Recreates the user-column layer (columns the user created at runtime, plus their overrides and
-     *  removals of declared columns) and rebuilds the column tree when it changed. */
+    /** Restores the columns the user created at runtime, and their changes and removals of declared columns. */
     private setUserColumnsState(
         state: GridState,
         source: 'gridInitializing' | 'api',
@@ -245,11 +256,12 @@ export class StateService extends BeanStub implements NamedBean {
         if (ignoreSet?.has('userColumns') || (!state.userColumns && source !== 'api')) {
             return;
         }
-        const { userColumnSvc, calculatedColsSvc, colModel } = this.beans;
-        if (calculatedColsSvc) {
-            calculatedColsSvc.setUserColumnsState(state.userColumns, source);
-        } else if (userColumnSvc!.setState(state.userColumns)) {
-            colModel.rebuildCols(source);
+        const userColsSvc = this.beans.userColsSvc;
+        if (userColsSvc) {
+            userColsSvc.setUserColumnsState(state.userColumns, source);
+        } else if (!_jsonEquals(this.userColumnsWithoutEngine, state.userColumns)) {
+            this.userColumnsWithoutEngine = state.userColumns;
+            this.beans.colModel.rebuildCols(source); // as a changed section does on a grid with its module
         }
     }
 
@@ -1152,7 +1164,8 @@ export class StateService extends BeanStub implements NamedBean {
         if (changes.columnGroupState) {
             changes.columnGroupState = false;
             next.columnGroup = this.getColumnGroupState();
-            next.userColumns = this.beans.userColumnSvc!.getState();
+            const userColsSvc = this.beans.userColsSvc;
+            next.userColumns = userColsSvc ? userColsSvc.getUserColumnsState() : this.userColumnsWithoutEngine;
         }
         const sources: (keyof GridState)[] = [];
         let orderChanged = false;
