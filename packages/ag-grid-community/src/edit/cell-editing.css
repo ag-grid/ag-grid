@@ -58,7 +58,7 @@
 }
 
 .ag-cell-inline-editing:where(.ag-right-aligned-cell)
-    :where(.ag-cell-editor:is(.ag-text-field, .ag-number-field))
+    :where(.ag-cell-editor:is(.ag-text-field, .ag-number-field, .ag-date-field))
     .ag-input-field-input {
     text-align: right;
     padding-inline: var(--ag-input-padding-start) calc(var(--ag-cell-horizontal-padding) - var(--ag-border-width));

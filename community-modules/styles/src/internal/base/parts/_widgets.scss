@@ -714,7 +714,7 @@
     }
 
     .ag-right-aligned-cell.ag-cell-inline-editing
-        .ag-cell-editor:is(.ag-text-field, .ag-number-field)
+        .ag-cell-editor:is(.ag-text-field, .ag-number-field, .ag-date-field)
         .ag-input-field-input {
         @include ag.unthemed-rtl(
             (
