@@ -7,7 +7,7 @@ import {
     createGrid,
     enableDevValidations,
 } from 'ag-grid-community';
-import { ColumnMenuModule, DuplicateColumnsModule } from 'ag-grid-enterprise';
+import { ColumnMenuModule, DuplicateColumnsModule, RowGroupingModule } from 'ag-grid-enterprise';
 
 if (process.env.NODE_ENV !== 'production') {
     // Enable extended validations only for development
@@ -20,6 +20,7 @@ ModuleRegistry.registerModules([
     DuplicateColumnsModule,
     GridStateModule,
     NumberFilterModule,
+    RowGroupingModule,
 ]);
 
 type SalesRow = {
@@ -31,9 +32,9 @@ type SalesRow = {
 
 const columnDefs: ColDef<SalesRow>[] = [
     { field: 'product', minWidth: 180 },
-    { field: 'region' },
-    { field: 'revenue', filter: 'agNumberColumnFilter' },
-    { field: 'cost', filter: 'agNumberColumnFilter' },
+    { field: 'region', rowGroup: true, hide: true },
+    { field: 'revenue', filter: 'agNumberColumnFilter', aggFunc: 'sum' },
+    { field: 'cost', filter: 'agNumberColumnFilter', aggFunc: 'sum' },
 ];
 
 const rowData: SalesRow[] = [
@@ -58,8 +59,21 @@ const gridOptions: GridOptions<SalesRow> = {
         minWidth: 120,
         enableDuplicate: true,
     },
+    autoGroupColumnDef: {
+        minWidth: 160,
+    },
+    groupDefaultExpanded: -1,
     initialState: {
+        rowGroup: { groupColIds: ['region'] },
+        columnVisibility: { hiddenColIds: ['region'] },
         userColumns: [{ colId: 'revenueCopy', type: 'duplicate', created: true, sourceColId: 'revenue' }],
+        aggregation: {
+            aggregationModel: [
+                { colId: 'revenue', aggFunc: 'sum' },
+                { colId: 'revenueCopy', aggFunc: 'avg' },
+                { colId: 'cost', aggFunc: 'sum' },
+            ],
+        },
     },
 };
 
@@ -72,6 +86,17 @@ function restoreState() {
         return;
     }
     gridApi.setState(savedState);
+}
+
+function addCostCopy() {
+    const state = gridApi.getState();
+    const userColumns = (state.userColumns ?? []).filter((userColumn) => userColumn.colId !== 'costCopy');
+    userColumns.push({ colId: 'costCopy', type: 'duplicate', created: true, sourceColId: 'cost' });
+    gridApi.setState({ ...state, userColumns });
+}
+
+function removeCopies() {
+    gridApi.setState({ ...gridApi.getState(), userColumns: [] });
 }
 
 document.addEventListener('DOMContentLoaded', () => {
