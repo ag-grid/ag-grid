@@ -1010,6 +1010,7 @@ export const AG_GRID_LOCALE_CS_CZ = {
     duplicateColumn: 'Duplikovat sloupec',
     duplicateCalculatedColumn: 'Duplikovat vypočítaný sloupec',
     removeColumn: 'Odebrat sloupec',
+    duplicateColumnTooltip: 'Duplikát sloupce ${source}',
     calculatedColumnTitle: 'Název',
     calculatedColumnType: 'Typ',
     calculatedColumnExpression: 'Výraz',

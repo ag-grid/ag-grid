@@ -1010,6 +1010,7 @@ export const AG_GRID_LOCALE_NB_NO = {
     duplicateColumn: 'Dupliser kolonne',
     duplicateCalculatedColumn: 'Dupliser beregnet kolonne',
     removeColumn: 'Fjern kolonne',
+    duplicateColumnTooltip: 'Duplikat av ${source}',
     calculatedColumnTitle: 'Tittel',
     calculatedColumnType: 'Type',
     calculatedColumnExpression: 'Uttrykk',

@@ -1036,6 +1036,7 @@ export const AG_GRID_LOCALE_RU_RU = {
     duplicateColumn: 'Дублировать столбец',
     duplicateCalculatedColumn: 'Дублировать вычисляемый столбец',
     removeColumn: 'Удалить столбец',
+    duplicateColumnTooltip: 'Дубликат ${source}',
     calculatedColumnTitle: 'Заголовок',
     calculatedColumnType: 'Тип',
     calculatedColumnExpression: 'Выражение',

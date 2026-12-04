@@ -1009,6 +1009,7 @@ export const AG_GRID_LOCALE_JA_JP = {
     duplicateColumn: '列を複製',
     duplicateCalculatedColumn: '計算列を複製',
     removeColumn: '列を削除',
+    duplicateColumnTooltip: '${source} の複製',
     calculatedColumnTitle: 'タイトル',
     calculatedColumnType: '種類',
     calculatedColumnExpression: '式',

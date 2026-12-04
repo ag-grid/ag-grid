@@ -1037,6 +1037,7 @@ export const AG_GRID_LOCALE_MS_MY = {
     duplicateColumn: 'Gandakan Lajur',
     duplicateCalculatedColumn: 'Gandakan Lajur Dikira',
     removeColumn: 'Buang Lajur',
+    duplicateColumnTooltip: 'Pendua ${source}',
     calculatedColumnTitle: 'Tajuk',
     calculatedColumnType: 'Jenis',
     calculatedColumnExpression: 'Ungkapan',

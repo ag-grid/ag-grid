@@ -1034,6 +1034,7 @@ export const AG_GRID_LOCALE_LV_LV = {
     duplicateColumn: 'Dublēt kolonnu',
     duplicateCalculatedColumn: 'Dublēt aprēķināto kolonnu',
     removeColumn: 'Noņemt kolonnu',
+    duplicateColumnTooltip: '${source} dublikāts',
     calculatedColumnTitle: 'Nosaukums',
     calculatedColumnType: 'Tips',
     calculatedColumnExpression: 'Izteiksme',

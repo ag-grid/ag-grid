@@ -18,12 +18,12 @@ export class ColumnIndicatorIconsFeature extends BeanStub {
         eName.classList.add('ag-column-indicator-name');
         eWrapper.appendChild(eName);
 
-        const { calculatedColsSvc, showValuesAsSvc } = this.beans;
+        const { calculatedColsSvc, duplicateColsSvc, showValuesAsSvc } = this.beans;
         const column = this.column;
         if (column.calculated) {
             eName.before(this.createIcon(calculatedColsSvc!.indicatorIcon));
         } else if (column.isDuplicate()) {
-            eName.before(this.createMarker('columnDuplicate', 'ag-duplicate-column-icon'));
+            eName.before(this.createIcon(duplicateColsSvc!.indicatorIcon));
         }
         if (showValuesAsSvc) {
             eName.after(this.createIcon(showValuesAsSvc.indicatorIcon));

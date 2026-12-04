@@ -1033,6 +1033,7 @@ export const AG_GRID_LOCALE_ET_EE = {
     duplicateColumn: 'Dubleeri veerg',
     duplicateCalculatedColumn: 'Dubleeri arvutatud veerg',
     removeColumn: 'Eemalda veerg',
+    duplicateColumnTooltip: '${source} duplikaat',
     calculatedColumnTitle: 'Pealkiri',
     calculatedColumnType: 'Tüüp',
     calculatedColumnExpression: 'Avaldis',

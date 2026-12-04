@@ -1011,6 +1011,7 @@ export const AG_GRID_LOCALE_DA_DK = {
     duplicateColumn: 'Dupliker kolonne',
     duplicateCalculatedColumn: 'Dupliker beregnet kolonne',
     removeColumn: 'Fjern kolonne',
+    duplicateColumnTooltip: 'Duplikat af ${source}',
     calculatedColumnTitle: 'Titel',
     calculatedColumnType: 'Type',
     calculatedColumnExpression: 'Udtryk',

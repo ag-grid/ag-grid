@@ -1011,6 +1011,7 @@ export const AG_GRID_LOCALE_UK_UA = {
     duplicateColumn: 'Дублювати стовпець',
     duplicateCalculatedColumn: 'Дублювати обчислюваний стовпець',
     removeColumn: 'Видалити стовпець',
+    duplicateColumnTooltip: 'Дублікат ${source}',
     calculatedColumnTitle: 'Назва',
     calculatedColumnType: 'Тип',
     calculatedColumnExpression: 'Вираз',

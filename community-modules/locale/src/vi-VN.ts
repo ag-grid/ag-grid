@@ -1010,6 +1010,7 @@ export const AG_GRID_LOCALE_VI_VN = {
     duplicateColumn: 'Nhân bản cột',
     duplicateCalculatedColumn: 'Nhân bản cột tính toán',
     removeColumn: 'Xóa cột',
+    duplicateColumnTooltip: 'Bản sao của ${source}',
     calculatedColumnTitle: 'Tiêu đề',
     calculatedColumnType: 'Loại',
     calculatedColumnExpression: 'Biểu thức',

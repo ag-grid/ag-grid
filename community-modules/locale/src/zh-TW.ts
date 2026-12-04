@@ -1008,6 +1008,7 @@ export const AG_GRID_LOCALE_ZH_TW = {
     duplicateColumn: '複製欄位',
     duplicateCalculatedColumn: '複製計算欄位',
     removeColumn: '移除欄位',
+    duplicateColumnTooltip: '${source} 的副本',
     calculatedColumnTitle: '標題',
     calculatedColumnType: '類型',
     calculatedColumnExpression: '運算式',

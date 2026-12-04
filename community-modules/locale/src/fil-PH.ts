@@ -1041,6 +1041,7 @@ export const AG_GRID_LOCALE_FIL_PH = {
     duplicateColumn: 'I-duplicate ang Column',
     duplicateCalculatedColumn: 'I-duplicate ang Kinalkulang Column',
     removeColumn: 'Alisin ang Column',
+    duplicateColumnTooltip: 'Duplicate ng ${source}',
     calculatedColumnTitle: 'Pamagat',
     calculatedColumnType: 'Uri',
     calculatedColumnExpression: 'Expression',

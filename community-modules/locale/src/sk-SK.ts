@@ -1010,6 +1010,7 @@ export const AG_GRID_LOCALE_SK_SK = {
     duplicateColumn: 'Duplikovať stĺpec',
     duplicateCalculatedColumn: 'Duplikovať vypočítaný stĺpec',
     removeColumn: 'Odstrániť stĺpec',
+    duplicateColumnTooltip: 'Duplikát ${source}',
     calculatedColumnTitle: 'Názov',
     calculatedColumnType: 'Typ',
     calculatedColumnExpression: 'Výraz',

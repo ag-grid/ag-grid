@@ -459,10 +459,19 @@ export class AgColumnHeader extends Component implements IHeaderComp {
     }
 
     private setupDuplicateColumnIcon(): void {
-        const eDuplicateColumn = this.eDuplicateColumn;
-        if (eDuplicateColumn) {
-            this.addInIcon('columnDuplicate', eDuplicateColumn, this.params.column as AgColumn);
+        const { eDuplicateColumn, params } = this;
+        const { duplicateColsSvc } = this.beans;
+        if (!eDuplicateColumn || !duplicateColsSvc) {
+            return;
         }
+        const column = params.column as AgColumn;
+        this.addInIcon('columnDuplicate', eDuplicateColumn, column);
+        const icon = duplicateColsSvc.indicatorIcon;
+        icon.addRefreshListeners(
+            this,
+            column,
+            _setupColumnIndicatorIcon(this, this.beans, column, icon, eDuplicateColumn)
+        );
     }
 
     private setupFilterIcon(): void {

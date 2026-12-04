@@ -1032,6 +1032,7 @@ export const AG_GRID_LOCALE_TH_TH = {
     duplicateColumn: 'ทำซ้ำคอลัมน์',
     duplicateCalculatedColumn: 'ทำซ้ำคอลัมน์คำนวณ',
     removeColumn: 'ลบคอลัมน์',
+    duplicateColumnTooltip: 'ซ้ำจาก ${source}',
     calculatedColumnTitle: 'ชื่อเรื่อง',
     calculatedColumnType: 'ชนิด',
     calculatedColumnExpression: 'นิพจน์',

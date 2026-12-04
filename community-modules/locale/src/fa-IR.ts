@@ -1010,6 +1010,7 @@ export const AG_GRID_LOCALE_FA_IR = {
     duplicateColumn: 'تکثیر ستون',
     duplicateCalculatedColumn: 'تکثیر ستون محاسبه‌شده',
     removeColumn: 'حذف ستون',
+    duplicateColumnTooltip: 'نسخه تکراری از ${source}',
     calculatedColumnTitle: 'عنوان',
     calculatedColumnType: 'نوع',
     calculatedColumnExpression: 'عبارت',
