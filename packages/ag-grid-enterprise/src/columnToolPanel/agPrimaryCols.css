@@ -1,8 +1,9 @@
+/* Keep the header and list minimum heights when the surrounding panel needs to scroll. */
 .ag-column-select {
     position: relative;
     display: flex;
     flex-direction: column;
-    overflow: hidden;
+    overflow: clip;
     flex: 3 1 0px;
 }
 
@@ -58,6 +59,9 @@
 .ag-column-select-list {
     flex: 1 1 0px;
     overflow: hidden;
+
+    /* Keep one complete item accessible, including the virtual list's vertical padding. */
+    min-height: calc(var(--ag-list-item-height) + var(--ag-widget-container-vertical-padding));
 }
 
 .ag-column-select-add-group-indent {
