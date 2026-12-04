@@ -146,6 +146,10 @@ const COL_FLAG_CELLS_REDEFINED = 0x00400000;
 const COL_FLAG_HEADER_CHANGED = 0x00800000;
 /** With {@link COL_FLAG_HEADER_CHANGED}: redefined, so its floating filter rebuilds. */
 const COL_FLAG_HEADER_REDEFINED = 0x01000000;
+/** Made as a copy with Duplicate Column; fixed for the column's life. */
+const COL_FLAG_COPY = 0x02000000;
+/** Its definition's `hide` is its own default: a redefinition leaves its visibility as the user did. */
+const COL_FLAG_HIDE_KEPT = 0x04000000;
 
 // Runtime wrapper around a (logic-free) column definition, holding all runtime state plus logic.
 // Child of either the original or the displayed tree; each group class implements only its own tree's interface.
@@ -300,13 +304,12 @@ export class AgColumn<TValue = any>
         public userProvidedColDef: ColDef<any, TValue> | null,
         public readonly colId: string,
         public readonly primary: boolean,
-        public readonly colKind: ColKind
+        public readonly colKind: ColKind,
+        isCopy = false
     ) {
         super();
         this.colIdSanitised = _escapeString(colId)!;
-        if (userProvidedColDef?.field != null) {
-            this.colFlags = COL_FLAG_OWN_FIELD;
-        }
+        this.colFlags = (userProvidedColDef?.field != null ? COL_FLAG_OWN_FIELD : 0) | (isCopy ? COL_FLAG_COPY : 0);
     }
 
     public override destroy() {
@@ -402,20 +405,20 @@ export class AgColumn<TValue = any>
         return true;
     }
 
-    /** Re-apply `def` to a reused column. Stateful attrs are only (re)applied when the user authored the
-     *  definitions (`newColDefs`); an internal rebuild (e.g. calc-col add) must leave live state intact. `merged`:
-     *  `def` merged with the defaults and column types, when the caller already made it. */
+    /** Re-apply `def` to a reused column, its live state kept: a build given new definitions applies their state
+     *  at its commit. `merged`: `def` merged with the defaults and column types, when the caller already made it. */
     public reapplyColDef(
         def: ColDef,
         source: ColumnEventType,
-        newColDefs: boolean,
         merged = _addColumnDefaultAndTypes(this.beans, def, this.colId)
     ): void {
         this.setColDef(merged, def, source);
-        if (newColDefs) {
-            this.applyColDefState(merged.hide, source);
-            this.beans.pivotResultCols?.reapplyStateForSource(this, source);
-        }
+    }
+
+    /** At the commit of a build given new definitions: the state its redefinition gives, its pivot results' too. */
+    public applyRedefinedState(source: ColumnEventType): void {
+        this.applyColDefState((this.colFlags & COL_FLAG_HIDE_KEPT) === 0 ? this.colDef.hide : undefined, source);
+        this.beans.pivotResultCols?.reapplyStateForSource(this, source);
     }
 
     /** Applies the stateful attributes of the column's merged colDef, with `hide` as given (`undefined`: kept). */
@@ -943,6 +946,15 @@ export class AgColumn<TValue = any>
     public getColDef(): ColDef<any, TValue> {
         return this.colDef;
     }
+
+    public isCalculated(): boolean {
+        return this.isCalculatedCol;
+    }
+
+    public isDuplicate(): boolean {
+        return (this.colFlags & COL_FLAG_COPY) !== 0;
+    }
+
     public getDefinition(): AbstractColDef<any, TValue> {
         return this.colDef;
     }
@@ -986,6 +998,11 @@ export class AgColumn<TValue = any>
     /** Set once, by the column build that creates it. */
     public markIdGenerated(): void {
         this.colFlags |= COL_FLAG_ID_GENERATED;
+    }
+
+    /** Set once, by the service that creates it. */
+    public markHideKept(): void {
+        this.colFlags |= COL_FLAG_HIDE_KEPT;
     }
 
     /** Whether the user's definition set `colDef.field` when `colDef` was last set. */

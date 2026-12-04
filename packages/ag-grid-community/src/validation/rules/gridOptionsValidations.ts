@@ -121,6 +121,7 @@ export const GRID_OPTIONS_MODULES: Partial<Record<keyof GridOptions, RequiredMod
     allowContextMenuWithControlKey: 'ContextMenu',
     autoSizeStrategy: 'ColumnAutoSize',
     calculatedColumns: 'CalculatedColumns',
+    processDuplicateColDef: 'DuplicateColumns',
     columnHeaderEdit: 'ColumnHeaderEdit',
     cellSelection: 'CellSelection',
     columnHoverHighlight: 'ColumnHover',

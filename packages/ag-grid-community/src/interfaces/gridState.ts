@@ -221,8 +221,27 @@ export interface CalculatedUserColumnState {
     removed?: boolean;
 }
 
+/** A copy of a column the user made with Duplicate Column. */
+export interface DuplicateUserColumnState {
+    colId: string;
+    type: 'duplicate';
+    /** The user created this column; it exists only because of this entry. */
+    created: true;
+    /** `colId` of the column it copies: restoring builds the copy from that column's definition. */
+    sourceColId: string;
+    /** `groupId` of the group to restore the copy into when its source is missing; absent or `null` for the top
+     *  level. */
+    parentGroupId?: string | null;
+    /** Absent on a copy, declared so code reading it on any entry compiles. */
+    properties?: undefined;
+    /** Absent on a copy, declared so code reading it on any entry compiles. */
+    calculatedExpressionError?: undefined;
+    /** Absent on a copy, declared so code reading it on any entry compiles. */
+    removed?: undefined;
+}
+
 /** One entry of the `userColumns` state section. Kinds other than `'calculated'` join this union with a required `type`. */
-export type UserColumnState = CalculatedUserColumnState;
+export type UserColumnState = CalculatedUserColumnState | DuplicateUserColumnState;
 
 export interface ColumnHeaderNameColumnState {
     colId: string;
@@ -313,7 +332,7 @@ export interface GridState {
     /** The per-column "Show Values As" mode (column state) */
     showValuesAs?: ShowValuesAsState;
     /**
-     * Columns the user created or removed at runtime, such as Calculated Columns,
+     * Columns the user created or removed at runtime, such as Calculated Columns and copies made with Duplicate Column,
      * along with the column definition properties they changed. Unlike the other sections, which configure
      * existing columns, this section can create and remove them.
      */

@@ -36,7 +36,7 @@ export class ColumnMoveService extends BeanStub implements NamedBean {
         source: ColumnEventType,
         finished: boolean = true
     ): void {
-        const { colModel, syncSvc, visibleCols, calculatedColsSvc, colAnimation } = this.beans;
+        const { colModel, syncSvc, visibleCols, userColsSvc, colAnimation } = this.beans;
         const gridColumns = colModel.colsList;
 
         // we want to pull all the columns out first and put them into an ordered list
@@ -76,7 +76,7 @@ export class ColumnMoveService extends BeanStub implements NamedBean {
             colAnimation?.start();
             const at = index < 0 ? Math.max(0, gridColumns.length - len + index) : index;
             let changesOrder = false;
-            for (let i = 0, n = calculatedColsSvc ? len : 0; i < n && !changesOrder; ++i) {
+            for (let i = 0, n = userColsSvc ? len : 0; i < n && !changesOrder; ++i) {
                 changesOrder = gridColumns[at + i] !== movedColumns[i];
             }
             for (let i = 0, count = proposed.length; i < count; ++i) {
@@ -84,7 +84,7 @@ export class ColumnMoveService extends BeanStub implements NamedBean {
             }
             colModel.markColsListIndexDirty();
             if (changesOrder) {
-                calculatedColsSvc?.markPlacedByOrder(gridColumns, at, at + len);
+                userColsSvc?.markPlacedByOrder(gridColumns, at, at + len);
             }
             visibleCols.refresh(source, false);
             this.eventSvc.dispatchEvent({

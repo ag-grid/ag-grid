@@ -158,7 +158,15 @@ export class ColumnModel extends BeanStub implements NamedBean {
     /** Applies an options change that fired its or its services' reactions, or `formulaRefresh`. */
     public applyOptions(eventSource: PropertyChangedSource, formulaRefresh: boolean, changes: GridChanges): void {
         const beans = this.beans;
-        const { autoColSvc, selectionColSvc, rowNumbersSvc, rowNodeSorter, dataTypeSvc, calculatedColsSvc } = beans;
+        const {
+            autoColSvc,
+            selectionColSvc,
+            rowNumbersSvc,
+            rowNodeSorter,
+            dataTypeSvc,
+            calculatedColsSvc,
+            duplicateColsSvc,
+        } = beans;
         // all false when only its services' reactions fired
         const fired = this.optionReactions.take();
         const gos = this.gos;
@@ -198,7 +206,8 @@ export class ColumnModel extends BeanStub implements NamedBean {
         const selectionChanged = !!selectionFired?.rowSelection && !!selectionColSvc?.applyOptions();
         // before the definitions' build: its calculated column events compare with the definitions before the call
         const calculatedRebuild = !!calculatedColsSvc?.optionReactions.fired && calculatedColsSvc.applyOptions();
-        // a build of the definitions, or the calculated columns' own, reassembles the columns as a refresh would
+        const duplicateRebuild = !!duplicateColsSvc?.optionReactions.fired && duplicateColsSvc.applyOptions();
+        // a build of the definitions, or the calculated or duplicate columns' own, reassembles them as a refresh would
         let refresh = !colDefs && (selectionChanged || fired.refresh || formulaRefresh);
         if (colDefs) {
             // the first build initialises the grid; a later one, new defaults too, redefines every column from both
@@ -210,8 +219,8 @@ export class ColumnModel extends BeanStub implements NamedBean {
             // a strict pivot order is reset by a configuration change; any other order the user made is kept
             const resetOrder = this.showingPivotResult && !!gos.get('enableStrictPivotColumnOrder');
             this.buildFromColDefs(source, true, true, resetOrder);
-        } else if (calculatedRebuild && !colDefs) {
-            // the option's own build, told as an options change however it was set
+        } else if ((calculatedRebuild || duplicateRebuild) && !colDefs) {
+            // the options' own build, told as an options change however they were set
             this.rebuildCols('gridOptionsChanged');
         } else if (refresh) {
             this.refreshAll(source);
@@ -616,11 +625,11 @@ export class ColumnModel extends BeanStub implements NamedBean {
         if (prevOrder != null && showingPivotResult && !!pivotColsSvc?.hasInteractivePivotSort()) {
             prevOrder = pivotColsSvc.reRankByPivotGroupOrder(colsList, prevOrder, colsById);
         }
-        const calculatedColsSvc = beans.calculatedColsSvc;
+        const userColsSvc = beans.userColsSvc;
         const ordered =
             prevOrder == null
-                ? (calculatedColsSvc?.seatCalculatedCols(colsList, colsById, null) ?? colsList)
-                : applyPrevColumnsOrder(colsList, colsById, prevOrder, calculatedColsSvc);
+                ? (userColsSvc?.seatUserCols(colsList, colsById, null) ?? colsList)
+                : applyPrevColumnsOrder(colsList, colsById, prevOrder, userColsSvc);
         const finalColsList = placeLockedColumns(ordered, gos);
         const colsListChanged = !_areEqual(finalColsList, oldColsList);
         if (colsListChanged) {
@@ -787,11 +796,10 @@ export class ColumnModel extends BeanStub implements NamedBean {
     /** `defaultsChanged`: the defaults and column types changed too, so the build re-derives the generated columns. */
     public setColumnDefs(columnDefs: (ColDef | ColGroupDef)[], source: ColumnEventType, defaultsChanged: boolean) {
         const beans = this.beans;
-        // Declaring the column set afresh reclaims the columns from the user: the layer goes with it, and
-        // is cleared here rather than by an owning service so it also clears with no owner registered.
-        beans.userColumnSvc?.clear();
-        beans.calculatedColsSvc?.resetDynamicColumnDefs();
-        this.colDefs = columnDefs;
+        // The columns the user created go, except copies made with Duplicate Column.
+        this.colDefs = columnDefs; // first: the user columns kept are those the new definitions do not declare
+        beans.userColsSvc?.resetUserColumnDefs();
+        beans.stateSvc?.clearUserColumnsWithoutEngine();
         this.buildFromColDefs(source, true, defaultsChanged, true);
     }
 

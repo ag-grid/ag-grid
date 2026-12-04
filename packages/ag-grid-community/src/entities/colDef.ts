@@ -377,6 +377,13 @@ export interface ColDef<TData = any, TValue = any> extends AbstractColDef<TData,
      * @agModule `CalculatedColumnsModule`
      */
     calculatedColumnReadOnly?: boolean;
+    /**
+     * Set to `true` to let users duplicate this column from the grid UI.
+     * The copy is independent of this column and saved in Grid State.
+     * @default false
+     * @agModule `DuplicateColumnsModule`
+     */
+    enableDuplicate?: boolean;
     /** Function or expression. Gets the value from your data for display. */
     valueGetter?: string | ValueGetterFunc<TData, TValue>;
     /** A function or expression to format a value, should return a string. */

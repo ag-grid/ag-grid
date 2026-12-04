@@ -117,8 +117,7 @@ export class GroupHierarchyColService extends BeanStub implements NamedBean, IGr
                         gos.validateColDef(colDef, colId, true);
                     }
                     if (build.newColDefs) {
-                        // a named part's `hide` is the level's own default, so it stays as the user leaves it
-                        col.applyColDefState(typeof part === 'string' ? undefined : colDef.hide, build.source);
+                        build.stateAtCommit.push(col);
                     }
                 } else {
                     // no suffix is a sibling level's part id, which keptLevel leaves to that level
@@ -129,6 +128,9 @@ export class GroupHierarchyColService extends BeanStub implements NamedBean, IGr
                     }
                     gos.validateColDef(colDef, colId, true);
                     col = new AgColumn(colDef, null, colId, true, 'hierarchy');
+                    if (typeof part === 'string') {
+                        col.markHideKept(); // a named part's `hide` is the level's own default
+                    }
                     col.derivedFromCol = sourceCol;
                     col.createdBuildToken = build.buildToken;
                     beans.context.createBean(col);

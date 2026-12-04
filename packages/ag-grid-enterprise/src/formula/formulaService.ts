@@ -820,7 +820,8 @@ export class FormulaService extends BeanStub implements IFormulaService, NamedBe
 
     private makeFormulaFrame(address: Addr): FormulaFrame {
         const blocked =
-            address.column.isCalculatedCol && this.beans.calculatedColsSvc?.getExpressionError(address.column);
+            address.column.isCalculatedCol &&
+            this.beans.calculatedColsSvc?.getExpressionError(address.column);
         if (blocked) {
             // reject before traversing dependencies, including when another formula reads this column
             if (blocked.reason === 'customValidation') {

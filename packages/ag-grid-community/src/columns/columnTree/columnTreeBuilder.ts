@@ -47,8 +47,10 @@ export interface ColumnTreeBuild {
     /** User cols by the key their id was made from (none: left out), in build order; several of a key: an array. */
     colsByKey: Map<string | null, AgColumn | AgColumn[]>;
     source: ColumnEventType;
-    /** The user (re)set the definitions: reused cols re-apply stateful attrs ({@link AgColumn.reapplyColDef}). */
+    /** The user (re)set the definitions: reused cols take their stateful attrs at the commit. */
     newColDefs: boolean;
+    /** The reused cols `newColDefs` redefined, in order: {@link AgColumn.applyRedefinedState} at the commit. */
+    stateAtCommit: AgColumn[];
     buildToken: number;
     /** Padding-wrapper cache of the hierarchy and calc cols path; `null` for pivot result trees, which never splice. */
     wrapperCache: ColWrapperCache | null;
@@ -59,7 +61,7 @@ export interface ColumnTreeBuild {
 }
 
 /** Build a balanced column tree from `defs` (columns matched as Matching Columns documents), with a primary build's
- *  hierarchy and calculated columns, destroying the nodes of `previous` it did not keep (rebuilt as a callback throws).
+ *  hierarchy and created columns, destroying the nodes of `previous` it did not keep (rebuilt as a callback throws).
  *  @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export function _buildColumnTree(
     beans: BeanCollection,
@@ -76,7 +78,7 @@ export function _buildColumnTree(
         const build = builder.build();
         if (primaryColumns) {
             beans.groupHierarchyColSvc?.contributeTo(build, builder.ids, builder.keptHierarchyLevels);
-            beans.calculatedColsSvc?.contributeTo(build, builder);
+            beans.userColsSvc?.contributeTo(build, builder);
         }
         finalizeColumnTree(build, previous);
         return build;
@@ -117,8 +119,12 @@ const restampBuild = (build: ColumnTreeBuild): void => {
     }
 };
 
-/** Commits the build's splices and destroys the nodes of `previous` it did not keep. */
+/** Applies the queued state, commits the build's splices and destroys the nodes of `previous` it did not keep. */
 const finalizeColumnTree = (build: ColumnTreeBuild, previous: ColumnTreeBuild | null): void => {
+    const redefined = build.stateAtCommit;
+    for (let i = 0, len = redefined.length; i < len; ++i) {
+        redefined[i].applyRedefinedState(build.source);
+    }
     build.edit?.commit(build);
     build.edit = null; // the build outlives this rebuild as the next one's input: its splices are over
     const buildToken = build.buildToken;
@@ -182,7 +188,7 @@ class ColumnTreeBuilder implements ColumnTreePadder {
         this.paddingDef = (paddingDef ?? null) as ColGroupDef | null;
         const ids = new ColumnIdAllocator(colModel.colsById, previous?.buildToken, colModel.nextBuildToken());
         this.ids = ids;
-        beans.calculatedColsSvc?.beginBuild(ids);
+        beans.userColsSvc?.beginBuild(ids);
         const matched = matchColumns(beans, ids, previous, defaultColGroupDef, defs);
         this.matched = matched;
         const columns: AgColumn[] = [];
@@ -204,6 +210,7 @@ class ColumnTreeBuilder implements ColumnTreePadder {
             edit: null,
             colIds: null,
             failure,
+            stateAtCommit: [],
         };
     }
 
@@ -233,7 +240,12 @@ class ColumnTreeBuilder implements ColumnTreePadder {
         }
 
         if (this.prevGroupsById !== undefined) {
-            this.reservePaddingChains(matched.leafClaims); // a first build keeps no column
+            this.reservePaddingChains(matched.leafClaims, null); // a first build keeps no column
+            // a created column padded in its emptied group keeps that padding as a definition's column does
+            const created = this.primaryColumns ? this.beans.userColsSvc?.getInstances() : undefined;
+            if (created?.length) {
+                this.reservePaddingChains(created, this.result.wrapperCache);
+            }
         }
 
         const paddingDef = this.paddingDef;
@@ -267,7 +279,10 @@ class ColumnTreeBuilder implements ColumnTreePadder {
         } else if (result.failure === null || column.getUserProvidedColDef() !== def) {
             // reapplied here, not on its match, so in definition order; restoring, one the aborted walk missed is kept
             const merged = this.keptHierarchyLevels?.get(column)?.mergedDef;
-            column.reapplyColDef(def, result.source, result.newColDefs, merged);
+            column.reapplyColDef(def, result.source, merged);
+            if (result.newColDefs) {
+                result.stateAtCommit.push(column);
+            }
         }
         if (key === undefined) {
             key = _builtKeyOf(column); // claimed apart from its key: as its definition now reads
@@ -296,8 +311,8 @@ class ColumnTreeBuilder implements ColumnTreePadder {
         return column;
     }
 
-    /** Holds and marks for reuse the padding chains of `cols` no definition's id or field claims. */
-    private reservePaddingChains(cols: readonly (AgColumn | undefined)[]): void {
+    /** Holds and marks for reuse the padding chains of `cols` no definition's id or field claims, but the cache's. */
+    private reservePaddingChains(cols: readonly (AgColumn | undefined)[], wrapperCache: ColWrapperCache | null): void {
         const ids = this.ids;
         const reserved = -ids.buildToken;
         const innermostLevel = this.matched.treeDepth - 1;
@@ -307,7 +322,8 @@ class ColumnTreeBuilder implements ColumnTreePadder {
             if (
                 !innermost?.padding ||
                 innermost.level !== innermostLevel ||
-                innermost.buildToken === reserved // shared by several leaves: reserved by the first
+                innermost.buildToken === reserved || // shared by several leaves: reserved by the first
+                wrapperCache?.has(col!)
             ) {
                 continue;
             }

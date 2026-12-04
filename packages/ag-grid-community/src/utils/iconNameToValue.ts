@@ -63,6 +63,8 @@ export const ICON_NAME_TO_VALUE: Record<IconName, IconValue> = {
     calculatedColumnAdd: 'plus',
     calculatedColumnEdit: 'edit',
     calculatedColumnRemove: 'minus',
+    columnDuplicate: 'copy',
+    columnRemove: 'cross',
     columnHeaderEdit: 'edit',
     maximize: 'maximize',
     minimize: 'minimize',

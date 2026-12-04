@@ -13,10 +13,11 @@ export function _createUserColumn(
     userColDef: ColDef,
     colId: string,
     isPrimary: boolean,
-    buildToken: number
+    buildToken: number,
+    isCopy = false
 ): AgColumn {
     const merged = _addColumnDefaultAndTypes(beans, userColDef, colId);
-    const column = new AgColumn(merged, userColDef, colId, isPrimary, 'user');
+    const column = new AgColumn(merged, userColDef, colId, isPrimary, 'user', isCopy);
     column.buildToken = buildToken;
     column.createdBuildToken = buildToken;
     beans.context.createBean(column);
@@ -62,6 +63,7 @@ export function _addColumnDefaultAndTypes(
         // `cellDataType: true` in provided def would overwrite inferred result type otherwise
         res.cellDataType = cellDataType;
     }
+    beans.userColsSvc?.resolveColDef(res, colId);
 
     dataTypeSvc?.postProcess(res, colId);
     dataTypeSvc?.validateColDef(res, colDef, defaultColDef, colId);
