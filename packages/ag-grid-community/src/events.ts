@@ -13,7 +13,7 @@ import type { CellRange, CellRangeParams } from './interfaces/IRangeService';
 import type { GridState } from './interfaces/gridState';
 import type { CalculatedColumnProperty } from './interfaces/iCalculatedColumns';
 import type { ChartType } from './interfaces/iChartOptions';
-import type { Column, ColumnEventName, ColumnGroup, ColumnPinnedType, ProvidedColumnGroup } from './interfaces/iColumn';
+import type { Column, ColumnEventName, ColumnGroup, ColumnPinnedSide, ProvidedColumnGroup } from './interfaces/iColumn';
 import type { AgGridCommon, WithoutGridCommon } from './interfaces/iCommon';
 import type { IFilterComp } from './interfaces/iFilter';
 import type { FindMatch } from './interfaces/iFind';
@@ -1206,8 +1206,8 @@ export interface ColumnVisibleEvent<TData = any, TContext = any> extends ColumnE
 }
 
 export interface ColumnPinnedEvent<TData = any, TContext = any> extends ColumnEvent<'columnPinned', TData, TContext> {
-    /** Either 'left', 'right', or null (it not pinned) */
-    pinned: ColumnPinnedType;
+    /** The side the columns were pinned to, or `null` if unpinned or pinned to different sides. */
+    pinned: ColumnPinnedSide;
 }
 
 export interface ColumnHeaderMouseOverEvent<TData = any, TContext = any> extends AgGlobalEvent<
