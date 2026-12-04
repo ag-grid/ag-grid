@@ -708,6 +708,12 @@
                                     "isEnterprise": true
                                 }
                             ]
+                        },
+                        {
+                            "type": "item",
+                            "title": "Duplicate Columns",
+                            "path": "duplicate-columns",
+                            "isEnterprise": true
                         }
                     ]
                 },
