@@ -129,6 +129,24 @@ export class GroupHierarchyColService extends BeanStub implements NamedBean, IGr
         levelPartIds.length = 0;
     }
 
+    /** A copy's parts: it drops the roles that make its source take part in grouping, so its source's count too. */
+    private copyHierarchyParts(
+        copy: AgColumn,
+        build: ColumnTreeBuild
+    ): (GroupHierarchyParts | string | ColDef)[] | null {
+        const colDef = copy.colDef;
+        const parts = colDef.groupHierarchy;
+        if (parts == null) {
+            return null; // cost only: no lookup for a copy without levels
+        }
+        if (takesPartInGrouping(colDef)) {
+            return parts;
+        }
+        const sourceColId = this.beans.userColsSvc!.getSourceColId(copy.colId); // copies come from it
+        const source = sourceColId === null ? undefined : build.colsById.get(sourceColId);
+        return source !== undefined && takesPartInGrouping(source.colDef) ? parts : null;
+    }
+
     /** Pushes the levels of `sources` onto `columns`; a copy's, as the copy, outlive a `columnDefs` update. */
     private addLevels(
         build: ColumnTreeBuild,
@@ -141,7 +159,7 @@ export class GroupHierarchyColService extends BeanStub implements NamedBean, IGr
         const config = gos.get('groupHierarchyConfig');
         for (let i = 0, len = sources.length; i < len; ++i) {
             const sourceCol = sources[i];
-            const parts = hierarchyPartsForCol(sourceCol.colDef);
+            const parts = copies ? this.copyHierarchyParts(sourceCol, build) : hierarchyPartsForCol(sourceCol.colDef);
             if (parts == null) {
                 continue;
             }
@@ -349,25 +367,22 @@ const makeHierarchyColId = (
     return `${GROUP_HIERARCHY_COLUMN_ID_PREFIX}-${sourceColId}-${part}`;
 };
 
+/** Whether `def` takes part in row grouping or pivoting, so its `groupHierarchy` makes levels. */
+const takesPartInGrouping = (def: ColDef): boolean =>
+    !!def.rowGroup ||
+    !!def.enableRowGroup ||
+    def.rowGroupIndex != null ||
+    !!def.initialRowGroup ||
+    def.initialRowGroupIndex != null ||
+    !!def.pivot ||
+    !!def.enablePivot ||
+    def.pivotIndex != null ||
+    !!def.initialPivot ||
+    def.initialPivotIndex != null;
+
 /** The hierarchy parts iff the col is eligible for hierarchy generation, else null. */
 const hierarchyPartsForCol = (def: ColDef): (GroupHierarchyParts | string | ColDef)[] | null => {
     const parts = def.groupHierarchy;
-    // unset on nearly every column, so read first; then they count only for a col taking part in row-group / pivot
-    if (
-        parts == null ||
-        (!def.rowGroup &&
-            !def.enableRowGroup &&
-            def.rowGroupIndex == null &&
-            !def.initialRowGroup &&
-            def.initialRowGroupIndex == null &&
-            !def.pivot &&
-            !def.enablePivot &&
-            def.pivotIndex == null &&
-            !def.initialPivot &&
-            def.initialPivotIndex == null)
-    ) {
-        return null;
-    }
-
-    return parts;
+    // unset on nearly every column, so read first
+    return parts == null || !takesPartInGrouping(def) ? null : parts;
 };

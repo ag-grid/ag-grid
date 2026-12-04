@@ -198,6 +198,10 @@ export class UserColumnsService extends BeanStub implements NamedBean, IUserColu
         return properties ? { ...def, ...properties } : undefined;
     }
 
+    public getSourceColId(colId: string): string | null {
+        return this.records.get(colId)?.sourceColId ?? null;
+    }
+
     public getUserColumnsState(): UserColumnState[] | undefined {
         const entries = this.entries;
         if (entries.size === 0) {

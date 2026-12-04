@@ -883,6 +883,61 @@ describe('duplicate columns - restored from grid state', () => {
         });
     });
 
+    test.each([
+        {
+            role: 'source rowGroup',
+            source: { rowGroup: true },
+            copy: {},
+            grouped: ['yr', 'date', 'yr_1', 'duplicate_1'],
+        },
+        {
+            role: 'source rowGroupIndex',
+            source: { rowGroupIndex: 0 },
+            copy: {},
+            grouped: ['yr', 'date', 'yr_1', 'duplicate_1'],
+        },
+        { role: 'source pivot', source: { pivot: true }, copy: {}, grouped: ['yr_1', 'duplicate_1'] },
+        { role: 'copy enableRowGroup', source: {}, copy: { enableRowGroup: true }, grouped: ['yr', 'duplicate_1'] },
+        { role: 'neither', source: {}, copy: {}, grouped: ['duplicate_1'] },
+    ] satisfies { role: string; source: ColDef; copy: ColDef; grouped: string[] }[])(
+        'a copy of a hierarchy column groups by its own level when it or its source takes part in grouping: $role',
+        async ({ source, copy, grouped }) => {
+            const api = createGrid('dup-hierarchy-role-only', {
+                rowData: [{ id: 'r1', date: new Date(2000, 1, 2) }],
+                columnDefs: [
+                    {
+                        field: 'date',
+                        ...source,
+                        groupHierarchy: [{ colId: 'yr', valueGetter: (params) => params.data?.date.getFullYear() }],
+                    },
+                ],
+                processDuplicateColDef: (params) => ({ ...params.colDef, ...copy }),
+                initialState: { userColumns: [duplicate('duplicate_1', 'date')] },
+            });
+            await waitFor(() => expect(api.getColumn('duplicate_1')).not.toBeNull());
+
+            api.applyColumnState({ state: [{ colId: 'duplicate_1', rowGroup: true }] });
+
+            expect(api.getRowGroupColumns().map((col) => col.getColId())).toEqual(grouped);
+        }
+    );
+
+    test('a #REF! copy given a groupHierarchy by processDuplicateColDef makes no levels', async () => {
+        const api = createGrid('dup-hierarchy-ref', {
+            rowData: [{ id: 'r1', date: new Date(2000, 1, 2) }],
+            columnDefs: [{ field: 'date' }],
+            processDuplicateColDef: (params) => ({
+                ...params.colDef,
+                enableRowGroup: false,
+                groupHierarchy: [{ colId: 'yr', valueGetter: (params) => params.data?.date.getFullYear() }],
+            }),
+            initialState: { userColumns: [duplicate('duplicate_1', 'missing')] },
+        });
+        await waitFor(() => expect(api.getColumn('duplicate_1')).not.toBeNull());
+
+        expect(order(api)).toEqual(['date', 'duplicate_1']);
+    });
+
     test("a columnDefs update keeps the width and pinning the user gave a copy's hierarchy level, as the copy keeps its own", async () => {
         const levelId = 'ag-Grid-HierarchyColumn-duplicate_1-year';
         const columnDefs = [{ field: 'date', enableRowGroup: true, groupHierarchy: ['year'] }];

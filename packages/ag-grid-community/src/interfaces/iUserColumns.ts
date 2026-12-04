@@ -19,6 +19,8 @@ export interface IUserColumnsService extends Bean {
     /** Merge hook: a created column's definition, defaults and column types merged in, as its kind resolves it. */
     resolveColDef(colDef: ColDef, colId: string): ColDef;
     getUserColumnsState(): UserColumnState[] | undefined;
+    /** The colId of the column `colId` copies; `null` when `colId` is no copy. */
+    getSourceColId(colId: string): string | null;
     /** The created columns' previous instances, standing in for them in a build that has not made them yet. */
     getInstances(): readonly AgColumn[] | null;
     /** As a build starts: reserves in `ids` the colIds {@link contributeTo} builds. */
