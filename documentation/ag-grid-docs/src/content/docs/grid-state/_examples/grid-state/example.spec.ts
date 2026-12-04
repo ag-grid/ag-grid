@@ -24,7 +24,7 @@ function stripHistory(dom: string): string {
 
 type Page = Parameters<typeof serializeGridDom>[0];
 
-const recreateButton = (page: Page) => page.getByRole('button', { name: 'Recreate with Current State', exact: true });
+const recreateButton = (page: Page) => page.getByRole('button', { name: 'Recreate with State', exact: true });
 
 // Group header cells carry no colId-based test id that survives a rename, so locate them by the
 // name they currently display.

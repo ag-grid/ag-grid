@@ -5,8 +5,7 @@
         "landingPageHighlight": "Multiple Aggregations per Column, Streaming Updates for SSRM, Tooltip Improvements, Accessibility Improvements, Performance Improvements",
         "highlights": [
             {
-                "text": "Multiple Aggregations per Column",
-                "path": "./aggregation-columns/#multiple-aggregations-per-column"
+                "text": "Multiple Aggregations per Column"
             },
             {
                 "text": "Streaming Updates for SSRM",

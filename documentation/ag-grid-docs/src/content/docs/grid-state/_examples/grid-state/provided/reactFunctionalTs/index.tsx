@@ -54,7 +54,6 @@ const GridExample = () => {
             enableRowGroup: true,
             enablePivot: true,
             enableValue: true,
-            enableDuplicate: true,
             headerNameEditable: true,
         };
     }, []);
@@ -124,7 +123,7 @@ const GridExample = () => {
                 <div className="example-wrapper">
                     <div className="example-controls">
                         <div className="controls-row">
-                            <button onClick={recreateWithCurrentState}>Recreate with Current State</button>
+                            <button onClick={recreateWithCurrentState}>Recreate with State</button>
                             <button onClick={saveState}>Save State</button>
                             <button onClick={recreateWithNoState}>Recreate without State</button>
                             <button onClick={setState}>Set State</button>
