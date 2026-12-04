@@ -199,7 +199,7 @@
     content: '';
     position: absolute;
     inset-block: 0;
-    inset-inline: var(--ag-side-button-selected-focus-underline-inset) 0;
+    inset-inline: var(--ag-side-button-selected-focus-shadow-inset) 0;
     box-shadow: inset var(--ag-focus-shadow);
     pointer-events: none;
 }

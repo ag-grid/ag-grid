@@ -33,6 +33,7 @@ const rowData: any[] = (() => {
 const createThemedGrid = (theme: Theme, selector: string) => {
     const gridOptions: GridOptions<IOlympicData> = {
         theme,
+        loadThemeGoogleFonts: true,
         columnDefs,
         rowData,
         defaultColDef: {

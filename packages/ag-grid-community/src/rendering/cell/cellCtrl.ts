@@ -69,6 +69,7 @@ const CSS_CELL_FIRST_RIGHT_PINNED = 'ag-cell-first-right-pinned';
 const CSS_CELL_LAST_LEFT_PINNED = 'ag-cell-last-left-pinned';
 const CSS_CELL_NOT_INLINE_EDITING = 'ag-cell-not-inline-editing';
 const CSS_CELL_WRAP_TEXT = 'ag-cell-wrap-text';
+const CSS_NUMERIC_CELL = 'ag-numeric-cell';
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export interface ICellComp {
@@ -1030,6 +1031,7 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
         comp.toggleCss(CSS_AUTO_HEIGHT, autoHeight);
         comp.toggleCss(CSS_NORMAL_HEIGHT, !autoHeight);
         this.setCalculatedColumnCss();
+        this.setNumericCss();
     }
 
     public onColumnHover(): void {
@@ -1048,6 +1050,7 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
 
         this.setWrapText();
         this.setCalculatedColumnCss();
+        this.setNumericCss();
 
         if (this.editSvc?.isEditing(this)) {
             this.editSvc?.handleColDefChanged(this);
@@ -1062,6 +1065,10 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
         const value = this.column.colDef.wrapText === true;
 
         this.comp.toggleCss(CSS_CELL_WRAP_TEXT, value);
+    }
+
+    private setNumericCss(): void {
+        this.comp.toggleCss(CSS_NUMERIC_CELL, this.column.isNumeric);
     }
 
     private setCalculatedColumnCss(): void {

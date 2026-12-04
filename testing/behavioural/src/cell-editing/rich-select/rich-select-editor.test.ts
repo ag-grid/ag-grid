@@ -109,6 +109,17 @@ describe('Rich Select cell editor', () => {
         await waitFor(() => expect(getAllRows(api)[0].data.a).toBe('Alpha'));
     });
 
+    test('every list item has a tick, for the selected item to show', async () => {
+        const api = await createGrid({ columnDefs: [baseColDef()], rowData: [{ a: 'Beta' }] });
+        const gridDiv = getGridElement(api)! as HTMLElement;
+        const popup = await openEditor(api, gridDiv, 0, 'a');
+
+        await waitFor(() => expect(getRows(popup)).toHaveLength(3));
+        for (const row of getRows(popup)) {
+            expect(row.querySelector('.ag-rich-select-row-tick')).not.toBeNull();
+        }
+    });
+
     // 1. Opening the editor renders the values list; clicking an item commits it and closes the popup.
     test('opening renders the values list, clicking an item commits and closes the popup', async () => {
         const api = await createGrid({

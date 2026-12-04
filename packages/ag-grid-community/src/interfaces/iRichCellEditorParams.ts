@@ -26,6 +26,8 @@ export interface RichSelectParams<TValue = any> extends AgPickerFieldParams<AgCo
     multiSelect?: boolean;
     suppressDeselectAll?: boolean;
     suppressMultiSelectPillRenderer?: boolean;
+    /** Show a tick on the selected list item, reserving space for it on every item. For pickers that hold a value. */
+    selectedTick: boolean;
 
     placeholder?: string;
     initialInputValue?: string;

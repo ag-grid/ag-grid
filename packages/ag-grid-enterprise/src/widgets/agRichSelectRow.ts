@@ -80,6 +80,9 @@ export class RichSelectRow<TValue> extends Component<HighlightTooltipEventType> 
     }
 
     private appendSelectedTick(): void {
+        if (!this.params.selectedTick) {
+            return;
+        }
         const eTick = _createElement({ tag: 'div', cls: 'ag-rich-select-row-tick', attrs: { 'aria-hidden': 'true' } });
         const eIcon = _createIconNoSpan('richSelectSelected', this.beans);
         if (eIcon) {

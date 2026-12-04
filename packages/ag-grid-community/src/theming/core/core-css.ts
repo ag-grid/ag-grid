@@ -100,14 +100,14 @@ export interface CoreParams extends SharedThemeParams {
     chartMenuPanelWidth: LengthValue;
 
     /**
-     * Color of the dots for the palettes not shown in the chart editing panel for integrated charts
+     * Background color of the dots for the palettes not shown in the chart editing panel for integrated charts
      */
-    chartMenuPaletteDotColor: ColorValue;
+    chartMenuPaletteDotBackgroundColor: ColorValue;
 
     /**
-     * Color of a dot for a palette not shown in the chart editing panel for integrated charts, when hovered
+     * Background color of a dot for a palette not shown in the chart editing panel for integrated charts, when hovered
      */
-    chartMenuPaletteDotHoverColor: ColorValue;
+    chartMenuPaletteDotHoverBackgroundColor: ColorValue;
 
     /**
      * Border of the palette dots in the chart editing panel for integrated charts
@@ -212,7 +212,7 @@ export interface CoreParams extends SharedThemeParams {
     /**
      * Border around cells being edited whose value fails validation. Replaces `cellEditingBorder` while the value is invalid, so if you customise the width or style of `cellEditingBorder`, set them here too.
      */
-    cellEditingErrorBorder: BorderValue;
+    cellEditingInvalidBorder: BorderValue;
 
     /**
      * Shadow for cells being edited
@@ -380,7 +380,7 @@ export interface CoreParams extends SharedThemeParams {
     cellFontFamily: FontFamilyValue;
 
     /**
-     * Font family for numbers in right-aligned cells, pagination, the status bar and the Find match count, or `inherit` to use the font of the containing component
+     * Font family for cells in numeric columns, pagination, the status bar and the Find match count, or `inherit` to use the font of the containing component
      */
     numericFontFamily: FontFamilyValue;
 
@@ -769,7 +769,7 @@ export interface CoreParams extends SharedThemeParams {
     /**
      * Distance the focus ring of the selected tab in the sidebar is inset from the underline side, so that the underline doesn't cover it. Themes with a visible underline set this to the underline width.
      */
-    sideButtonSelectedFocusUnderlineInset: LengthValue;
+    sideButtonSelectedFocusShadowInset: LengthValue;
 
     /**
      * Color of the underline below the selected tab in the sidebar, or 'transparent' to disable the underline effect
@@ -1083,7 +1083,7 @@ export const coreDefaults: Readonly<Omit<CoreParams, keyof SharedThemeParams>> =
     },
     sideButtonBarTopPadding: 0,
     sideButtonSelectedUnderlineWidth: 2,
-    sideButtonSelectedFocusUnderlineInset: 0,
+    sideButtonSelectedFocusShadowInset: 0,
     sideButtonSelectedUnderlineColor: 'transparent',
     sideButtonSelectedUnderlineTransitionDuration: 0,
     sideButtonBackgroundColor: 'transparent',
@@ -1203,8 +1203,8 @@ export const coreDefaults: Readonly<Omit<CoreParams, keyof SharedThemeParams>> =
     },
     chartMenuPanelWidth: 260,
     chartMenuLabelColor: foregroundMix(0.8),
-    chartMenuPaletteDotColor: foregroundMix(0.2),
-    chartMenuPaletteDotHoverColor: foregroundMix(0.35),
+    chartMenuPaletteDotBackgroundColor: foregroundMix(0.2),
+    chartMenuPaletteDotHoverBackgroundColor: foregroundMix(0.35),
     chartMenuPaletteDotBorder: false,
     chartMenuThumbnailBackgroundColor: 'transparent',
     chartMenuThumbnailSelectedBackgroundColor: { ref: 'chartMenuThumbnailBackgroundColor' },
@@ -1215,7 +1215,7 @@ export const coreDefaults: Readonly<Omit<CoreParams, keyof SharedThemeParams>> =
         width: { ref: 'rangeSelectionBorderWidth' },
         color: accentColor,
     },
-    cellEditingErrorBorder: {
+    cellEditingInvalidBorder: {
         width: { ref: 'rangeSelectionBorderWidth' },
         color: { ref: 'invalidColor' },
     },

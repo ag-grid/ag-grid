@@ -135,7 +135,7 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
     private readonly valueFormatter: (value: TValue | TValue[] | null | undefined) => string;
     private valueFormatted: string | undefined;
 
-    constructor(config?: RichSelectParams<TValue>) {
+    constructor(config: RichSelectParams<TValue>) {
         const valueFormatter = resolveRichSelectValueFormatter<TValue>(config?.valueFormatter);
         const resolvedAgComponents = config?.agComponents?.includes(AgInputTextFieldSelector)
             ? config.agComponents
