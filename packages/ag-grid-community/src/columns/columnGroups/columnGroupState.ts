@@ -59,6 +59,7 @@ export const _setColGroupHeaderNameOverride = (
         overrides.set(groupId, headerName);
     }
     colModel.getColGroup(groupId)?.dispatchGroupEvent('headerNameChanged');
+    beans.colHeaderEditSvc?.refreshEditedName();
     return true;
 };
 
