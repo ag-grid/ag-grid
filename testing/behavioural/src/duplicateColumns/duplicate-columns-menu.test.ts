@@ -1944,7 +1944,15 @@ describe('duplicate columns - Columns Tool Panel without a menu module', () => {
             calculated: await toolPanelEntries('Total'),
         }).toEqual({
             declared: ['Duplicate Column', 'separator', 'Move Up', 'Move Down'],
-            duplicate: ['Duplicate Column', 'separator', 'Remove Column', 'separator', 'Move Up', 'Move Down'],
+            duplicate: [
+                'Edit Column Name',
+                'Duplicate Column',
+                'separator',
+                'Remove Column',
+                'separator',
+                'Move Up',
+                'Move Down',
+            ],
             calculated: ['Remove Column', 'separator', 'Move Up', 'Move Down'],
         });
 

@@ -14,7 +14,6 @@ import {
 } from 'ag-grid-community';
 import {
     CalculatedColumnsModule,
-    ColumnHeaderEditModule,
     DuplicateColumnsModule,
     FormulaModule,
     PivotModule,
@@ -29,7 +28,6 @@ const gridsManager = new TestGridsManager({
         RowDragModule,
         TextEditorModule,
         CalculatedColumnsModule,
-        ColumnHeaderEditModule,
         DuplicateColumnsModule,
         FormulaModule,
         PivotModule,
