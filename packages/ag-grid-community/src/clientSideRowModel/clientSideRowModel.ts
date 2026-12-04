@@ -361,9 +361,12 @@ export class ClientSideRowModel extends BeanStub implements IClientSideRowModel,
             beans.syncSvc.beginUpdate();
         }
         try {
+            const wasRefreshingData = this.refreshingData;
             const params = this.loadRowData(rowData, load.allowImmutable);
             if (!params.rowDataUpdated) {
                 if (step === STAGE_NOTHING && !loadingChanged) {
+                    // no refresh runs to clear the flag the load set, so a later reMapRows would wait on it forever
+                    this.refreshingData = wasRefreshingData;
                     if (heightsReset) {
                         this.onRowHeightChanged();
                     }
