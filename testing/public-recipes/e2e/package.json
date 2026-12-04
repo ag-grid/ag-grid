@@ -1,6 +1,6 @@
 {
   "name": "ag-grid-public-e2e-testing-recipes",
-  "version": "36.3.0-beta.20261203.1141",
+  "version": "36.3.0-beta.20261204.1721",
   "description": "Public E2E testing recipes for AG Grid",
   "author": "AG Grid <info@ag-grid.com>",
   "main": "index.js",
@@ -8,7 +8,7 @@
   "devDependencies": {
     "@playwright/test": "^1.64.1",
     "@types/node": "^24.19.2",
-    "ag-grid-community": "36.3.0-beta.20261203.1141",
+    "ag-grid-community": "36.3.0-beta.20261204.1721",
     "playwright": "^1.64.1"
   }
 }
