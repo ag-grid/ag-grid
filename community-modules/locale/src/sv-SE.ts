@@ -1013,6 +1013,7 @@ export const AG_GRID_LOCALE_SV_SE = {
     duplicateColumn: 'Duplicera kolumn',
     duplicateCalculatedColumn: 'Duplicera beräknad kolumn',
     removeColumn: 'Ta bort kolumn',
+    duplicateColumnTooltip: 'Dubblett av ${source}',
     calculatedColumnTitle: 'Titel',
     calculatedColumnType: 'Typ',
     calculatedColumnExpression: 'Uttryck',

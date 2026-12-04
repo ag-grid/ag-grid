@@ -1037,6 +1037,7 @@ export const AG_GRID_LOCALE_LT_LT = {
     duplicateColumn: 'Dubliuoti stulpelį',
     duplicateCalculatedColumn: 'Dubliuoti skaičiuojamąjį stulpelį',
     removeColumn: 'Pašalinti stulpelį',
+    duplicateColumnTooltip: '${source} dublikatas',
     calculatedColumnTitle: 'Pavadinimas',
     calculatedColumnType: 'Tipas',
     calculatedColumnExpression: 'Išraiška',

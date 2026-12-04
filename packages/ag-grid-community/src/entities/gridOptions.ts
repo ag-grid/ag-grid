@@ -2395,7 +2395,7 @@ export interface GridOptions<TData = any> {
      * Customise the context menu for pills in Row Group, Pivot and Values drop zones. Return `[]` to hide it.
      * By default the menu holds the applicable sort, Value Aggregation, Show Values As, Move to, move and Remove Field items,
      * which are passed as `defaultItems`.
-     * Called for every pill when it is created to determine menu availability for accessibility, and when opening a menu.
+     * Called each time a menu opens.
      * Independent of `columnMenuItems`, `getColumnMenuItems`, `mainMenuItems` and `getMainMenuItems`.
      * @agModule `RowGroupingPanelModule` / `ColumnsToolPanelModule`
      */

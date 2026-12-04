@@ -1014,6 +1014,7 @@ export const AG_GRID_LOCALE_BG_BG = {
     duplicateColumn: 'Дублиране на колона',
     duplicateCalculatedColumn: 'Дублиране на изчислена колона',
     removeColumn: 'Премахване на колона',
+    duplicateColumnTooltip: 'Дубликат на ${source}',
     calculatedColumnTitle: 'Заглавие',
     calculatedColumnType: 'Тип',
     calculatedColumnExpression: 'Израз',

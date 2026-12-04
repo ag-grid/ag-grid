@@ -1014,6 +1014,7 @@ export const AG_GRID_LOCALE_FI_FI = {
     duplicateColumn: 'Monista sarake',
     duplicateCalculatedColumn: 'Monista laskettu sarake',
     removeColumn: 'Poista sarake',
+    duplicateColumnTooltip: 'Kopio: ${source}',
     calculatedColumnTitle: 'Otsikko',
     calculatedColumnType: 'Tyyppi',
     calculatedColumnExpression: 'Lauseke',

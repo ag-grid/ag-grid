@@ -1033,6 +1033,7 @@ export const AG_GRID_LOCALE_SR_LATN_RS = {
     duplicateColumn: 'Dupliraj kolonu',
     duplicateCalculatedColumn: 'Dupliraj izračunatu kolonu',
     removeColumn: 'Ukloni kolonu',
+    duplicateColumnTooltip: 'Duplikat od ${source}',
     calculatedColumnTitle: 'Naslov',
     calculatedColumnType: 'Tip',
     calculatedColumnExpression: 'Izraz',

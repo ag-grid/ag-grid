@@ -1011,6 +1011,7 @@ export const AG_GRID_LOCALE_HR_HR = {
     duplicateColumn: 'Dupliciraj stupac',
     duplicateCalculatedColumn: 'Dupliciraj izračunati stupac',
     removeColumn: 'Ukloni stupac',
+    duplicateColumnTooltip: 'Duplikat od ${source}',
     calculatedColumnTitle: 'Naslov',
     calculatedColumnType: 'Vrsta',
     calculatedColumnExpression: 'Izraz',

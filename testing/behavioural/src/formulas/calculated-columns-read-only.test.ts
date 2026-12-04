@@ -2,7 +2,7 @@ import { getByRole, waitFor } from '@testing-library/dom';
 import '@testing-library/jest-dom/vitest';
 import userEvent from '@testing-library/user-event';
 import { asyncSetTimeout, clickMenuOption, getVisibleTooltips, waitForTooltips } from 'ag-test-utils';
-import { vi } from 'vitest';
+import { onTestFinished, vi } from 'vitest';
 
 import type { ColDef, GridState } from 'ag-grid-community';
 import { GridStateModule, LocaleModule, ModuleRegistry, ValidationModule } from 'ag-grid-community';
@@ -427,6 +427,36 @@ describe('calculated columns - read-only definitions', () => {
             expect(api.getColumn('profit')).toBeNull();
         }
     );
+
+    test('becoming read-only drops a debounced live edit still pending, which is never written when the delay ends', async () => {
+        const changed = vi.fn();
+        const api = createGrid('read-only-transition-debounced', {
+            columnDefs: columnDefs.map((colDef) => ({ ...colDef, calculatedColumnReadOnly: false })),
+            rowData,
+            calculatedColumns: { applyDebounce: 400 },
+            onCalculatedColumnChanged: changed,
+        });
+        await openEditDialogViaMenu(api, 'profit');
+        await asyncSetTimeout(0);
+        vi.useFakeTimers();
+        onTestFinished(() => {
+            vi.useRealTimers();
+        });
+        setExpression('[Revenue] * 3');
+        await vi.advanceTimersByTimeAsync(200);
+        expect(api.getColumn('profit')!.getColDef().calculatedExpression).toBe('[revenue] - [cost]');
+
+        updateCalculatedColumnDef(api, 'profit', { calculatedColumnReadOnly: true });
+        expect(document.querySelector('.ag-calculated-column-form')).toBeNull();
+        await vi.advanceTimersByTimeAsync(1000);
+
+        expect({
+            expression: api.getColumn('profit')!.getColDef().calculatedExpression,
+            value: api.getCellValue({ rowNode: api.getRowNode('r1')!, colKey: 'profit' }),
+            state: api.getState().userColumns,
+            changed: changed.mock.calls.length,
+        }).toEqual({ expression: '[revenue] - [cost]', value: 7, state: undefined, changed: 0 });
+    });
 
     test('application updates can change and remove read-only definitions', () => {
         const api = createGrid('read-only-programmatic', { columnDefs, rowData });

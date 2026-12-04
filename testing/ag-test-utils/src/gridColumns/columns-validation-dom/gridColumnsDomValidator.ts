@@ -1,6 +1,7 @@
 import type { Column, ColumnGroup, GridApi, SortDirection } from 'ag-grid-community';
 
 import { getGridHTMLElement } from '../../gridRows/gridHtmlRows';
+import { accessibleRowCells } from '../ariaTableCells';
 import type { GridColumnsErrors } from '../columns-validation/gridColumnsErrors';
 import type { GridColumns } from '../gridColumns';
 
@@ -35,6 +36,7 @@ export class GridColumnsDomValidator {
         // ── Group header cells ──────────────────────────────────────────────
         if (gridColumns.hasColumnGroups) {
             this.validateGroupHeaders(gridColumns, headerRoot);
+            this.validateGroupRowsTableModel(gridColumns, headerRoot);
         }
 
         // ── Stale header cells (cells in DOM that no longer correspond to a column/group)
@@ -161,6 +163,57 @@ export class GridColumnsDomValidator {
             ]) {
                 if (!row.querySelector(selector)) {
                     this.errors.default.add(`Header row is missing required cell group "${selector}".`);
+                }
+            }
+        }
+    }
+
+    /** Browsers place header cells by DOM order, so each exposed group row needs one cell per column header, in order:
+     *  a group's cell above one of its own columns, or an aria cell with its column's aria-colindex. */
+    private validateGroupRowsTableModel(gridColumns: GridColumns, headerRoot: HTMLElement): void {
+        const columnRow = headerRoot.querySelector('.ag-header-row-column');
+        if (!columnRow) {
+            return;
+        }
+        const leafIdsByGroupId = new Map<string, Set<string>>();
+        for (const group of this.collectGroups([
+            ...gridColumns.leftTree,
+            ...gridColumns.centerTree,
+            ...gridColumns.rightTree,
+        ])) {
+            leafIdsByGroupId.set(
+                String(group.getUniqueId()),
+                new Set(group.getDisplayedLeafColumns().map((col) => col.getColId()))
+            );
+        }
+        const columnCells = accessibleRowCells(columnRow);
+        for (const row of headerRoot.querySelectorAll('.ag-header-row-group:not([aria-hidden="true"])')) {
+            const rowIndex = row.getAttribute('aria-rowindex');
+            const cells = accessibleRowCells(row);
+            if (cells.length !== columnCells.length) {
+                this.errors.default.add(
+                    `Group header row ${rowIndex} has ${cells.length} column headers but the column header row has ` +
+                        `${columnCells.length}.`
+                );
+                continue;
+            }
+            for (let i = 0; i < cells.length; ++i) {
+                const cell = cells[i];
+                const columnCell = columnCells[i];
+                const colId = columnCell.getAttribute('col-id')!;
+                if (cell.classList.contains('ag-header-aria-cell')) {
+                    const ariaColIndex = cell.getAttribute('aria-colindex');
+                    if (ariaColIndex !== columnCell.getAttribute('aria-colindex')) {
+                        this.errors.default.add(
+                            `Group header row ${rowIndex}: the hidden cell above ${colId} has aria-colindex ` +
+                                `${ariaColIndex}, but ${colId} has ${columnCell.getAttribute('aria-colindex')}.`
+                        );
+                    }
+                } else if (!leafIdsByGroupId.get(cell.getAttribute('col-id')!)?.has(colId)) {
+                    this.errors.default.add(
+                        `Group header row ${rowIndex}: group ${cell.getAttribute('col-id')} is above ${colId}, ` +
+                            `which is not one of its columns.`
+                    );
                 }
             }
         }
@@ -512,20 +565,11 @@ export class GridColumnsDomValidator {
             }
 
             // ── aria-colspan attribute ───────────────────────────────────────
-            // Hidden columns keep their slots, so a group spans from its first leaf's index to its last's.
-            const leaves = group.getLeafColumns();
-            const lastLeaf = leaves[leaves.length - 1];
-            const lastIndex = lastLeaf ? expectedAriaColIndex.get(lastLeaf) : undefined;
-            if (expectedIndex !== undefined && lastIndex !== undefined) {
-                const expectedSpan = lastIndex - expectedIndex + 1;
-                const ariaColSpan = headerCell.getAttribute('aria-colspan');
-                const expectedColSpan = expectedSpan > 1 ? String(expectedSpan) : null;
-                if (ariaColSpan !== expectedColSpan) {
-                    groupErrors.add(
-                        `Group header cell aria-colspan is ${ariaColSpan} but expected ${expectedColSpan} ` +
-                            `(its first to last leaf col's positions, hidden cols included).`
-                    );
-                }
+            // Browsers place header cells by DOM order; WebKit takes aria-colspan as the span, which would
+            // double-count the hidden cells that give each of the group's other columns its own header.
+            const ariaColSpan = headerCell.getAttribute('aria-colspan');
+            if (ariaColSpan != null) {
+                groupErrors.add(`Group header cell has aria-colspan="${ariaColSpan}" but should not.`);
             }
 
             // ── ag-header-cell-wrap-text CSS class ──────────────────────────

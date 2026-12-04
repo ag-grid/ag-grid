@@ -1121,7 +1121,7 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
             }
         });
         dialog.addDestroyFunc(() => {
-            if (liveApply && !readOnly && this.isAlive() && !this.beans.context.isDestroyed()) {
+            if (!this.beans.context.isDestroyed()) {
                 this.flushLiveApplyUpdate(colId);
             } else {
                 this.cancelLiveApplyUpdate(colId);
@@ -1156,7 +1156,7 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
         event: MouseEvent | TouchEvent | KeyboardEvent | undefined,
         params: CalculatedColumnDialogRestoreFocusParams | undefined
     ): void {
-        if (!this.isAlive() || this.beans.context.isDestroyed()) {
+        if (this.beans.context.isDestroyed()) {
             return;
         }
         const eventSource = params?.eventSource;
@@ -1268,7 +1268,6 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
         const { context, colModel } = this.beans;
         if (
             this.liveCreationColumnIds.delete(colId) &&
-            this.isAlive() &&
             !context.isDestroyed() &&
             colModel.getCol(colId)?.calculated &&
             this.getOptions()?.processColDef

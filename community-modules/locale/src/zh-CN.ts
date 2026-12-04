@@ -1008,6 +1008,7 @@ export const AG_GRID_LOCALE_ZH_CN = {
     duplicateColumn: '复制列',
     duplicateCalculatedColumn: '复制计算列',
     removeColumn: '删除列',
+    duplicateColumnTooltip: '${source} 的副本',
     calculatedColumnTitle: '标题',
     calculatedColumnType: '类型',
     calculatedColumnExpression: '表达式',

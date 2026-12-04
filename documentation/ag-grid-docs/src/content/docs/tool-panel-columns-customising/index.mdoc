@@ -3,7 +3,7 @@ title: "Columns Tool Panel - Customisation"
 enterprise: true
 ---
 
-Customise how columns appear in the Columns Tool Panel: their styling and names, custom label renderers, expanding and collapsing column groups, the context menu and the drag image.
+Customise how columns appear in the Columns Tool Panel: their styling and names, custom label renderers, expanding and collapsing column groups, the column and drop zone menus and the drag image.
 
 ## Styling Columns
 
@@ -102,9 +102,9 @@ In the example below, `onGridReady` collapses all column groups in the tool pane
 The expanded column groups are saved and restored as part of [Grid State](./grid-state/).
 {% /note %}
 
-## Context Menu
+## Columns Section Menu
 
-Right-clicking or long-pressing a column or column group label opens a menu with items for moving, grouping, aggregating and pivoting. The menu can be customised, including with custom menu items.
+Right-clicking or long-pressing a column or column group label in the Columns section opens a menu with items for moving, grouping, aggregating and pivoting. The menu can be customised, including with custom menu items.
 
 ### Built-In Menu Items
 
@@ -143,66 +143,50 @@ The example below shows both the built-in items and this customisation. Note the
 
 {% gridExampleRunner title="Customising the Tool Panel Menu" name="customising-tool-panel-menu" exampleHeight=670 /%}
 
-### Drop Zone Menus
+## Drop Zone Menus
 
 Click the menu button of a pill in the Row Groups, Values or Column Labels sections, or in a [Row Group Panel](./grouping-group-panel/) or [Pivot Panel](./pivoting/#enabling-the-pivot-panel) above the grid, to open its menu. Right-clicking the pill opens the same menu. With a pill focused, {% kbd "⌥ Alt" /%}+{% kbd "↓" /%}, {% kbd "⇧ Shift" /%}+{% kbd "F10" /%} or the context-menu key opens it too.
 
 The menu button uses the same icon as the column header menu button, and is not a separate tab stop. It is shown even when `getColumnDropZoneMenuItems` returns `[]`, in which case it opens nothing.
 
+{% imageCaption imagePath="resources/drop-zone-menu.png" alt="The menu of a pill in the Values section of the Columns Tool Panel, showing Sort Ascending, Sort Descending, Value Aggregation, Show Values As, Move Up, Move Down and Remove Field" centered=true constrained=true width="18rem" /%}
+
 The menu shows only the items that apply to the pill, in this order:
 
-1. **Sort Ascending**, **Sort Descending** and **Clear Sort** (only when the column is sorted).
-2. **Value Aggregation** and **Show Values As** (Values pills only).
-3. **Move to Row Groups**, **Move to Values** and **Move to Column Labels**.
-4. **Move Up** and **Move Down**, or **Move Left** and **Move Right** in horizontal panels.
-5. **Remove Field**.
+| Item                                    | Token                             | Pills                     | Shown when                                                                                                                                                                                                                  |
+| --------------------------------------- | --------------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Sort Ascending**, **Sort Descending** | `sortAscending`, `sortDescending` | All                       | The column is sortable. Not shown on Values pills in pivot mode, or when `rowGroupPanelSuppressSort` (Row Groups pills) or `pivotPanelSuppressSort` (Column Labels pills) is set. See [Sort Items](#sort-items).            |
+| **Clear Sort**                          | `sortUnSort`                      | All                       | As Sort Ascending, and the column is sorted.                                                                                                                                                                                |
+| **Value Aggregation**                   | `valueAggSubMenu`                 | Values                    | Always, including in pivot mode. Offers the same functions as the [column menu](./column-menu/), with the current one checked. **None** removes the column from Values.                                                     |
+| **Show Values As**                      | `showValuesAsSubMenu`             | Values                    | `ShowValuesAsModule` is registered, the column sets `enableShowValuesAs`, and pivot mode is off. Offers the same options as the column menu's [Show Values As](./aggregation-show-values-as/) submenu.                      |
+| **Move to Row Groups**                  | `moveToRowGroups`                 | Values, Column Labels     | The column sets `enableRowGroup` and is not already in the section. See [Move To Items](#move-to-items).                                                                                                                    |
+| **Move to Values**                      | `moveToValues`                    | Row Groups, Column Labels | The column sets `enableValue` and is not already in the section.                                                                                                                                                            |
+| **Move to Column Labels**               | `moveToColumnLabels`              | Row Groups, Values        | The column sets `enablePivot`, is not already in the section, and pivot mode is on.                                                                                                                                         |
+| **Move Up**, **Move Down**              | `moveUp`, `moveDown`              | All, in vertical panels   | Always. Reorders pills within the section, not grid columns. Disabled for the first or last pill, a lone pill, and a pill that would cross a [locked group column](./grouping-group-panel/#prevent-changes-to-group-order). |
+| **Move Left**, **Move Right**           | `moveLeft`, `moveRight`           | All, in horizontal panels | As Move Up and Move Down.                                                                                                                                                                                                   |
+| **Remove Field**                        | `removeField`                     | All                       | Always. Removes the column from the section, like pressing {% kbd "Delete" /%} on the focused pill. Disabled when the pill cannot be removed.                                                                               |
 
-Separators divide the groups.
+With [Read Only Functions](./tool-panel-columns-configuration/#read-only-functions), or for a locked group column (`groupLockGroupColumns`), sort items remain available, Move Up, Move Down, Remove Field and Value Aggregation are disabled, and Move to items are not shown. Show Values As stays available, as it does in the column menu. With [Deferred Updates](./tool-panel-columns-deferred-updates/), every menu action is staged until **Apply** is clicked, except Duplicate Column and Remove Column in the [Columns Section Menu](#columns-section-menu), which apply at once and keep what is staged.
 
-#### Sort Items
+Customise the item labels with the `moveUp`, `moveDown`, `moveLeft`, `moveRight`, `moveToRowGroups`, `moveToValues`, `moveToColumnLabels`, `removeField`, `valueAggregation` and `showValuesAs` [locale keys](./localisation/).
 
-Sort items are shown when the column is sortable and sorting is available. They are not shown on:
-
-- Row Groups pills when `rowGroupPanelSuppressSort` is enabled.
-- Column Labels pills when `pivotPanelSuppressSort` is enabled.
-- Values pills in pivot mode.
+### Sort Items
 
 Sort Ascending and Sort Descending replace any other sorts, as in the column menu. On Column Labels pills the items set the column's [pivot sort](./pivoting-column-groups/#sorting-pivot-columns), so **Clear Sort** is shown by default as pivot sort defaults to ascending. On other pills they set the column's sort, and are not shown for a column that allows only [Absolute Sorting](./row-sorting/#absolute-sorting); **Clear Sort** is still shown when that column is sorted.
 
 Clicking a pill, or pressing {% kbd "↵ Enter" /%} on it, toggles the column's sort in every section including Values, except for Values pills in pivot mode. Pills show their sort direction. Clicking the menu button never sorts.
 
-#### Value Aggregation And Show Values As Items
+### Move To Items
 
-Values pills show **Value Aggregation**, with the same options as the [column menu](./column-menu/): the aggregation functions allowed for the column with the current one checked, and **None**, which removes the column from Values. It is shown on every Values pill, including in pivot mode.
+**Move to** items move the column as if its pill had been dragged to that section: the default aggregation function is applied when moving to Values, and column visibility is updated as it is for dragging (see [Prevent User Grouping from Hiding Columns](./grouping-group-panel/#prevent-user-grouping-from-hiding-columns)). They are shown only for primary columns, and only when the target section is shown, so the pill can be dragged there. A section is shown in the Columns Tool Panel of a visible side bar (open or collapsed), in the Row Groups or pivot panel above the grid (`rowGroupPanelShow` or `pivotPanelShow` other than `'never'`), or in a [Toolbar](./toolbar/) panel. Values is only shown in the Columns Tool Panel.
 
-**Show Values As** has the same options as the column menu's [Show Values As](./aggregation-show-values-as/) submenu. It is shown only when `ShowValuesAsModule` is registered and the column has `enableShowValuesAs` set, and not in pivot mode.
+### Customising Drop Zone Menus
 
-#### Move To Items
+Use `getColumnDropZoneMenuItems` to filter `defaultItems`, add custom items or return `[]` to hide a menu.
 
-**Move to** items move the column as if its pill had been dragged to that section: the default aggregation function is applied when moving to Values, and column visibility is updated as it is for dragging (see [Prevent User Grouping from Hiding Columns](./grouping-group-panel/#prevent-user-grouping-from-hiding-columns)). Each item is shown only when:
+{% apiDocumentation source="grid-options/properties.json" section="accessories" names=["getColumnDropZoneMenuItems"] /%}
 
-- the pill is not in that section, and the column is not already in it;
-- the column is a primary column that allows the section: `enableRowGroup`, `enableValue` or `enablePivot`;
-- for **Move to Column Labels**, pivot mode is on;
-- the section is shown, so the pill can be dragged there: in the Columns Tool Panel of a visible side bar (open or collapsed), in the Row Groups or pivot panel above the grid (`rowGroupPanelShow` or `pivotPanelShow` other than `'never'`), or in a [Toolbar](./toolbar/) panel. Values is only shown in the Columns Tool Panel.
-
-#### Move And Remove Items
-
-Move Up and Move Down reorder pills within a section, not grid columns. Both are always shown and are disabled when the pill cannot move, such as the first or last pill, a lone pill, or a pill that would cross a [locked group column](./grouping-group-panel/#prevent-changes-to-group-order). Horizontal panels use Move Left and Move Right.
-
-**Remove Field** removes the column from the section, like pressing the {% kbd "Delete" /%} key on the focused pill. It is disabled when the pill cannot be removed.
-
-With [Read Only Functions](./tool-panel-columns-configuration/#read-only-functions), or for a locked group column (`groupLockGroupColumns`), sort items remain available, Move Up, Move Down, Remove Field and Value Aggregation are disabled, and Move to items are not shown. Show Values As stays available, as it does in the column menu. With [Deferred Updates](./tool-panel-columns-deferred-updates/), every menu action is staged until **Apply** is clicked, except Duplicate Column and Remove Column in the [Context Menu](#context-menu), which apply at once and keep what is staged.
-
-#### Customising Drop Zone Menus
-
-Use `getColumnDropZoneMenuItems` to filter `defaultItems`, add custom items or return `[]` to hide a menu. It receives:
-
-- `column`: the column of the pill.
-- `source`: the function of the drop zone, `'rowGroup'`, `'pivot'` or `'aggregation'`.
-- `defaultItems`: the applicable items listed above.
-
-The callback runs for every pill when it is created, to determine whether it has a menu, and again when the menu opens. The menu shows what it returns, including custom items defined with a [`MenuItemDef`](./context-menu/#configuring-the-context-menu). For example, hide the Values menu and keep the others:
+The menu shows what the callback returns, including custom items defined with a [`MenuItemDef`](./context-menu/#configuring-the-context-menu). As the callback runs each time a menu opens, keep it free of side effects. For example, hide the Values menu and keep the others:
 
 ```javascript
 const gridOptions = {
@@ -211,17 +195,11 @@ const gridOptions = {
 };
 ```
 
-Built-in items are referenced by these tokens: `sortAscending`, `sortDescending`, `sortUnSort`, `valueAggSubMenu`, `showValuesAsSubMenu`, `moveToRowGroups`, `moveToValues`, `moveToColumnLabels`, `moveUp`, `moveDown`, `moveLeft`, `moveRight`, `removeField` and `separator`. A token that does not apply to the pill is dropped, for example `moveToValues` on a Values pill, `moveLeft` in a vertical panel, or `valueAggSubMenu` and `showValuesAsSubMenu` on any pill that is not in Values.
+Built-in items use the tokens in the table above, and a token that does not apply to the pill is dropped.
 
-Keep the callback free of side effects. Column menu items (`colDef.columnMenuItems`, `getColumnMenuItems`, `mainMenuItems` and `getMainMenuItems`) never appear in drop zone menus.
-
-Labels use [locale keys](./localisation/) named after the item tokens, and the `valueAggregation`, `noAggregation`, `showValuesAs` and `showValuesAsNone` keys for the Value Aggregation and Show Values As items. Icons use the `sortAscending`, `sortDescending`, `sortUnSort`, `rowGroupPanel`, `valuePanel`, `pivotPanel`, `menuMoveUp`, `menuMoveDown`, `menuMoveLeft`, `menuMoveRight`, `menuValue`, `showValuesAs` and `cancel` [icon keys](./custom-icons/).
-
-The example below adds a **Show details** item to Values pills. Open a Values pill's menu from its menu button to see it after the default items, and a Row Groups pill's menu to see that its menu is unchanged.
+The example below adds a **Show details** item to Values pills, which logs the column to the console. A Row Groups pill's menu is unchanged.
 
 {% gridExampleRunner title="Customising Drop Zone Menus" name="drop-zone-menu-items" exampleHeight=670 /%}
-
-{% apiDocumentation source="grid-options/properties.json" section="accessories" names=["getColumnDropZoneMenuItems"] /%}
 
 {% partial file="../shared-partials/_drag-and-drop-image-component.mdoc" /%}
 

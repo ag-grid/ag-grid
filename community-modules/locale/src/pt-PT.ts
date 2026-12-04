@@ -1014,6 +1014,7 @@ export const AG_GRID_LOCALE_PT_PT = {
     duplicateColumn: 'Duplicar coluna',
     duplicateCalculatedColumn: 'Duplicar coluna calculada',
     removeColumn: 'Remover coluna',
+    duplicateColumnTooltip: 'Duplicado de ${source}',
     calculatedColumnTitle: 'Título',
     calculatedColumnType: 'Tipo',
     calculatedColumnExpression: 'Expressão',

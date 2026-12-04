@@ -435,6 +435,46 @@ describe('calculated columns - placement after row grouping is cleared and set a
         }
     });
 
+    test('three columns added from an auto group column put in any order by api.moveColumns come back beside it in that order when row grouping is cleared and set again', async () => {
+        for (const maintainColumnOrder of [false, true]) {
+            gridsManager.reset();
+            const api = createGrid(`regroup-three-added-orders-${maintainColumnOrder}`, {
+                groupDisplayType: 'multipleColumns',
+                maintainColumnOrder,
+                rowData: [{ id: 'r1', region: 'EMEA', country: 'UK', revenue: 10, cost: 3 }],
+                columnDefs: LEAF_DEFS,
+            });
+            await waitFor(() => expect(order(api)).toEqual(expect.arrayContaining([regionAuto, countryAuto])));
+            const x1 = await addViaDialog(api, regionAuto, '[Revenue] - [Cost]');
+            const x2 = await addViaDialog(api, regionAuto, '[Revenue] - [Cost]');
+            const x3 = await addViaDialog(api, regionAuto, '[Revenue] - [Cost]');
+            const rest = [countryAuto, 'region', 'country', 'revenue', 'cost'];
+            const userOrders = [
+                [x1, x2, x3],
+                [x1, x3, x2],
+                [x2, x1, x3],
+                [x2, x3, x1],
+                [x3, x1, x2],
+                [x3, x2, x1],
+            ];
+
+            const regrouped: string[][] = [];
+            for (const userOrder of userOrders) {
+                api.moveColumns(userOrder, 1);
+                expect({ maintainColumnOrder, moved: order(api) }).toEqual({
+                    maintainColumnOrder,
+                    moved: [regionAuto, ...userOrder, ...rest],
+                });
+                await regroup(api);
+                regrouped.push(order(api));
+            }
+            expect({ maintainColumnOrder, regrouped }).toEqual({
+                maintainColumnOrder,
+                regrouped: userOrders.map((userOrder) => [regionAuto, ...userOrder, ...rest]),
+            });
+        }
+    });
+
     test('a column added from an auto group column moved away and moved back beside it comes back beside it when row grouping is cleared and set again', async () => {
         for (const maintainColumnOrder of [false, true]) {
             gridsManager.reset();

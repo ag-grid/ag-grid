@@ -1,4 +1,4 @@
-import { KeyCode, _getActiveDomElement, _last, _setAriaColSpan } from 'ag-stack';
+import { KeyCode, _addOrRemoveAttribute, _getActiveDomElement, _last } from 'ag-stack';
 
 import type { GroupResizeFeature } from '../../../columnResize/groupResizeFeature';
 import { _setColGroupOpen } from '../../../columns/columnGroups/columnGroupState';
@@ -8,7 +8,6 @@ import { _getHeaderGroupCompDetails } from '../../../components/framework/userCo
 import type { BeanStub } from '../../../context/beanStub';
 import type { AgColumn } from '../../../entities/agColumn';
 import type { AgColumnGroup } from '../../../entities/agColumnGroup';
-import { edgeLeafColumn } from '../../../entities/agColumnGroup';
 import type { HeaderClassParams } from '../../../entities/colDef';
 import type { ColumnEventType } from '../../../events';
 import type { HeaderChanges } from '../../../gridChanges';
@@ -74,10 +73,7 @@ export class HeaderGroupCellCtrl extends AbstractHeaderCellCtrl<
     private leafResizable = false;
     private eResize: HTMLElement | null = null;
     private ariaAnnouncement?: string;
-    /** Where `aria-colspan` goes: a header comp's own column header, else the cell. */
-    private ariaEl: HTMLElement | null = null;
-    /** The colspan last written to `ariaEl`; null for a new one. */
-    private drawnAriaColSpan: number | null = null;
+    private hiddenFromAt = false;
     private rangeHighlight?: IRangeHighlightFeature;
 
     public override wireComp(
@@ -91,13 +87,12 @@ export class HeaderGroupCellCtrl extends AbstractHeaderCellCtrl<
         const { colNames, rangeSvc } = beans;
         this.comp = comp;
         compBean = setupCompBean(this, compBean);
-        // ahead of `setGui`, whose displayed-columns refresh writes `aria-colspan`
-        this.ariaEl = eGui.querySelector<HTMLElement>('[role=columnheader]') ?? eGui;
-        this.drawnAriaColSpan = null;
         this.setGui(eGui, compBean);
+        _addOrRemoveAttribute(eGui, 'aria-hidden', this.hiddenFromAt ? 'true' : null);
         this.setupPosition();
 
         this.displayName = colNames.getDisplayNameForColumnGroup(column, 'header');
+        this.rowCtrl.onGroupDisplayNameChanged(column, this.displayName);
 
         this.addClasses();
         this.setupExpandable(compBean); // draws the header styles, which follow the expanded state
@@ -289,19 +284,21 @@ export class HeaderGroupCellCtrl extends AbstractHeaderCellCtrl<
             return false;
         }
         this.refreshLeafFeatures();
-        const ariaEl = this.ariaEl;
-        if (ariaEl === null) {
-            return true;
-        }
-        // hidden columns keep their aria slots, so the group spans from its first leaf's slot to its last's
-        const column = this.column;
-        const last = edgeLeafColumn(column, false, true);
-        const colSpan = last ? last.ariaColIndex - column.ariaColIndex + 1 : 1;
-        if (colSpan !== this.drawnAriaColSpan) {
-            this.drawnAriaColSpan = colSpan;
-            _setAriaColSpan(ariaEl, colSpan > 1 ? colSpan : undefined);
-        }
         return true;
+    }
+
+    public getDisplayName(): string | null {
+        return this.displayName;
+    }
+
+    /** Hides the cell from assistive technology while the row draws it above no column. */
+    public setHiddenFromAt(hidden: boolean): void {
+        if (hidden !== this.hiddenFromAt) {
+            this.hiddenFromAt = hidden;
+            if (this.eGui) {
+                _addOrRemoveAttribute(this.eGui, 'aria-hidden', hidden ? 'true' : null);
+            }
+        }
     }
 
     protected override setWidth(width: number): void {
@@ -458,6 +455,7 @@ export class HeaderGroupCellCtrl extends AbstractHeaderCellCtrl<
     private refreshDisplayName(): void {
         const displayName = this.beans.colNames.getDisplayNameForColumnGroup(this.column, 'header');
         this.displayName = displayName;
+        this.rowCtrl.onGroupDisplayNameChanged(this.column, displayName);
         const dragSource = this.dragSource;
         if (dragSource) {
             dragSource.dragItemName = displayName;

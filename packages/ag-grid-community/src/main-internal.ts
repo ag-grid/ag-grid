@@ -168,9 +168,9 @@ export { _getFilterValueSource } from './filter/filterValueService';
 export { FilterWrapperComp } from './filter/filterWrapperComp';
 export { _getDefaultFloatingFilterType } from './filter/floating/floatingFilterMapper';
 export {
+    _addReadOnlyFilterInputListeners,
     _clearFloatingFilterModel,
     _getFloatingFilterAriaLabel,
-    _openFilterOnReadOnlyInputClick,
 } from './filter/floating/floatingFilterUtils';
 export { _addFloatingFilterValueTooltip } from './filter/floating/provided/floatingFilterValueTooltip';
 export { _isUseApplyButton } from './filter/provided/providedFilterUtils';
@@ -296,7 +296,9 @@ export type {
     PinnedSectionWidths,
     PinnedSectionWidthsCache,
 } from './headerRendering/headerUtils';
-export type { HeaderRowCtrl, IHeaderRowComp } from './headerRendering/row/headerRowCtrl';
+export { HeaderAriaCellCtrl } from './headerRendering/row/headerAriaCellCtrl';
+export type { IHeaderAriaCellComp } from './headerRendering/row/headerAriaCellCtrl';
+export type { HeaderRowCell, HeaderRowCtrl, IHeaderRowComp } from './headerRendering/row/headerRowCtrl';
 export { HeaderRowContainerCtrl } from './headerRendering/rowContainer/headerRowContainerCtrl';
 export type { IHeaderRowsComp } from './headerRendering/rowContainer/headerRowContainerCtrl';
 export type { IAdvancedFilterCtrl } from './interfaces/iAdvancedFilterCtrl';

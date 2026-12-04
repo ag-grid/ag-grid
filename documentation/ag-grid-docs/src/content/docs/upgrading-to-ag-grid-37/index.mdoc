@@ -8,7 +8,7 @@ Multiple Aggregations per Column, Streaming Updates for SSRM, Tooltip Improvemen
 
 ## What's New
 
-AG Grid {% migrationVersion() %} adds important new features - Multiple Aggregations per Column, [Streaming Updates for SSRM](./server-side-model-updating-view-subscription/), [Tooltip Improvements](./tooltips/), [Accessibility Improvements](./accessibility/), Performance Improvements.
+AG Grid {% migrationVersion() %} adds important new features - [Multiple Aggregations per Column](./aggregation-columns/#multiple-aggregations-per-column), [Streaming Updates for SSRM](./server-side-model-updating-view-subscription/), [Tooltip Improvements](./tooltips/), [Accessibility Improvements](./accessibility/), Performance Improvements.
 
 <!--
 Documentation to the highest patch release of the major/minor
@@ -108,6 +108,9 @@ This does not reproduce the exact previous appearance. Focus and built-in contro
 - `headerClass` classes are now also added to the column's floating filter cell, and the `headerClass` callback receives `params.floatingFilter` (`true` for floating filter cells, `false` for column and column group header cells). To keep header-only styling, return classes only when `params.floatingFilter` is `false`, or narrow selectors with `.ag-header-cell:not(.ag-floating-filter)`.
 - A `headerClass` callback is now also called for every floating filter cell (every column has one when any column has a floating filter), including on pin and column definition changes, so callbacks with side effects run more often. See [Column Headers Styling](./column-headers-styling/#header-class).
 - In a multi-column sort, the sort index now shows on the far side of the sort icon from the header text, for example `Athlete ↑ 1`, where v36 showed `Athlete 1 ↑`. Right-aligned headers are unchanged. Set its colour with the `headerSortIndexTextColor` [theme parameter](./theming-parameters/). Custom header templates copied from the previous [Default Template](./column-headers-components/#default-template) keep the old order; move `eSortOrder` after the sort icons to match.
+- Each column group header row now has a `role="columnheader"` cell for every displayed column, so screen readers announce each column with its own groups. Visually hidden cells with the `ag-header-aria-cell` class repeat a group's name above its second and later columns. See [Accessibility](./accessibility/).
+- In tests, `getByRole('columnheader', { name: groupName })` and `getByText(groupName)` now match one element per column of the group, so a Playwright locator in strict mode fails. Find the visible cell by the group header's `col-id`, exclude `.ag-header-aria-cell`, or narrow the query with `.first()`. `getAllByRole('columnheader')` returns more cells, and a header row's text content repeats group names.
+- Column group header cells no longer have `aria-colspan`.
 
 ### Cell Editing
 
@@ -153,7 +156,7 @@ This does not reproduce the exact previous appearance. Focus and built-in contro
 
 ### Column Drop Zones
 
-- Drop zone pills have a new look and behaviour. Each pill now shows a menu button that opens the pill menu, the remove (X) button is gone, and clicking a Values pill sorts its column. The pill menu now includes sort, Move to and Remove Field items, which are also passed to `getColumnDropZoneMenuItems` in `defaultItems`. See [Drop Zone Menus](./tool-panel-columns-customising/#drop-zone-menus) for how pills and their menus now behave.
+- Drop zone pills have a new look and behaviour. Each pill now shows a menu button that opens the pill menu, the remove (X) button is gone, and clicking a Values pill sorts its column. The pill menu now includes sort, Value Aggregation and Show Values As (Values pills), Move to and Remove Field items, which are also passed to `getColumnDropZoneMenuItems` in `defaultItems`. See [Drop Zone Menus](./tool-panel-columns-customising/#drop-zone-menus) for how pills and their menus now behave.
 
 ### Calculated Columns
 

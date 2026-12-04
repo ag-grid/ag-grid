@@ -18,6 +18,7 @@ export * from './gridRows/rows-validation/gridRowsErrors';
 export * from './gridRows/rows-validation/bugs';
 export * from './gridColumns/gridColumns';
 export * from './gridColumns/gridColumnsOptions';
+export * from './gridColumns/ariaTableCells';
 export * from './gridColumns/columns-validation/gridColumnErrors';
 export * from './gridColumns/columns-validation/gridColumnsErrors';
 export * from './utils';

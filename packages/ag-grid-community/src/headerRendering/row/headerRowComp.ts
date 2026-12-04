@@ -1,4 +1,4 @@
-import { _addOrRemoveAttribute, _setAriaRowIndex } from 'ag-stack';
+import { _addOrRemoveAttribute, _setAriaColIndex, _setAriaRowIndex } from 'ag-stack';
 
 import { _createElement } from '../../utils/element';
 import { Component } from '../../widgets/component';
@@ -12,12 +12,14 @@ import { HeaderFilterCellComp } from '../cells/floatingFilter/headerFilterCellCo
 import type { HeaderFilterCellCtrl } from '../cells/floatingFilter/headerFilterCellCtrl';
 import type { PinnedSectionWidthsCache } from '../headerUtils';
 import { updatePinnedSectionWidths } from '../headerUtils';
-import type { HeaderRowCtrl, IHeaderRowComp } from './headerRowCtrl';
+import { HeaderAriaCellCtrl } from './headerAriaCellCtrl';
+import type { HeaderRowCell, HeaderRowCtrl, IHeaderRowComp } from './headerRowCtrl';
 
 export type HeaderRowType = 'group' | 'column' | 'filter';
 
 export class HeaderRowComp extends Component {
     private headerComps: { [key: HeaderCellCtrlInstanceId]: AbstractHeaderCellComp<AbstractHeaderCellCtrl> } = {};
+    private ariaCellEls: { [key: HeaderCellCtrlInstanceId]: HTMLElement } = {};
     private readonly ePinnedLeftCells: HTMLElement;
     private readonly ePinnedLeftWrapper: HTMLElement;
     private readonly eScrollingCells: HTMLElement;
@@ -91,52 +93,73 @@ export class HeaderRowComp extends Component {
         super.destroy();
     }
 
-    private setHeaderCtrls(
-        ctrls: AbstractHeaderCellCtrl[],
-        centreStart: number,
-        rightStart: number,
-        forceOrder: boolean
-    ): void {
+    private setHeaderCtrls(cells: HeaderRowCell[], centreStart: number, rightStart: number, forceOrder: boolean): void {
         if (!this.isAlive()) {
             return;
         }
 
         const oldComps = this.headerComps;
-        this.headerComps = {};
+        const oldAriaCellEls = this.ariaCellEls;
+        const headerComps: typeof oldComps = {};
+        const ariaCellEls: typeof oldAriaCellEls = {};
+        this.headerComps = headerComps;
+        this.ariaCellEls = ariaCellEls;
 
         const eLanes = this.eLanes;
-        for (let i = 0, len = ctrls.length; i < len; ++i) {
-            const ctrl = ctrls[i];
-            const id = ctrl.instanceId;
-            let comp = oldComps[id];
-            delete oldComps[id];
-
-            comp ??= this.createHeaderComp(ctrl);
-
-            const gui = comp.getGui();
-            const parent = eLanes[(i < centreStart ? 0 : 1) + (i < rightStart ? 0 : 1)];
-            if (gui.parentElement !== parent) {
-                parent.appendChild(gui);
+        const len = cells.length;
+        const guis: HTMLElement[] = new Array(len);
+        for (let i = 0; i < len; ++i) {
+            const cell = cells[i];
+            const id = cell.instanceId;
+            let gui: HTMLElement;
+            if (cell instanceof HeaderAriaCellCtrl) {
+                gui = oldAriaCellEls[id] ?? this.createAriaCellEl(cell);
+                delete oldAriaCellEls[id];
+                ariaCellEls[id] = gui;
+            } else {
+                const comp = oldComps[id] ?? this.createHeaderComp(cell);
+                delete oldComps[id];
+                headerComps[id] = comp;
+                gui = comp.getGui();
             }
-            this.headerComps[id] = comp;
+            guis[i] = gui;
         }
 
-        Object.values(oldComps).forEach((comp: AbstractHeaderCellComp<AbstractHeaderCellCtrl>) => {
+        // a new cell goes in before the next one already drawn, as body rows do, so the lane keeps column order
+        // without moving a drawn cell, which would cancel its slide transition
+        const laneStarts = [0, centreStart, rightStart, len];
+        for (let lane = 0; lane < 3; ++lane) {
+            const eLane = eLanes[lane];
+            let eNext: HTMLElement | null = null;
+            for (let i = laneStarts[lane + 1] - 1, start = laneStarts[lane]; i >= start; --i) {
+                const gui = guis[i];
+                const drawn = gui.parentElement === eLane;
+                if (!drawn && eNext) {
+                    eNext.before(gui);
+                } else if (!drawn) {
+                    eLane.appendChild(gui);
+                }
+                eNext = gui;
+            }
+        }
+
+        for (const comp of Object.values(oldComps)) {
             comp.getGui().remove();
             this.destroyBean(comp);
-        });
+        }
+        for (const eGui of Object.values(oldAriaCellEls)) {
+            eGui.remove();
+        }
 
         this.updatePinnedCellGroupWidths();
 
         if (forceOrder) {
-            // each lane's cells in the order of its run of `ctrls`
-            const headerComps = this.headerComps;
-            const laneStarts = [0, centreStart, rightStart, ctrls.length];
+            // each lane's cells in the order of its run of `cells`
             for (let lane = 0; lane < 3; ++lane) {
                 const eLane = eLanes[lane];
                 const start = laneStarts[lane];
                 for (let i = start, end = laneStarts[lane + 1]; i < end; ++i) {
-                    const gui = headerComps[ctrls[i].instanceId].getGui();
+                    const gui = guis[i];
                     const actual = eLane.children[i - start];
                     if (actual !== gui) {
                         actual.before(gui); // the lane holds its run's cells, so one is at each index
@@ -144,6 +167,19 @@ export class HeaderRowComp extends Component {
                 }
             }
         }
+    }
+
+    private createAriaCellEl(ctrl: HeaderAriaCellCtrl): HTMLElement {
+        const eGui = _createElement({ tag: 'div', cls: 'ag-header-aria-cell', role: 'columnheader' });
+        ctrl.setComp({
+            setText: (text) => (eGui.textContent = text),
+            setColIndex: (ariaColIndex) => _setAriaColIndex(eGui, ariaColIndex),
+            setPosition: (left, right) => {
+                eGui.style.left = left;
+                eGui.style.right = right;
+            },
+        });
+        return eGui;
     }
 
     private updatePinnedCellGroupWidths(): void {

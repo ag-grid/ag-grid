@@ -1009,6 +1009,7 @@ export const AG_GRID_LOCALE_UR_PK = {
     duplicateColumn: 'کالم کی نقل بنائیں',
     duplicateCalculatedColumn: 'محسوب کالم کی نقل بنائیں',
     removeColumn: 'کالم ہٹائیں',
+    duplicateColumnTooltip: '${source} کی نقل',
     calculatedColumnTitle: 'عنوان',
     calculatedColumnType: 'قسم',
     calculatedColumnExpression: 'اظہار',

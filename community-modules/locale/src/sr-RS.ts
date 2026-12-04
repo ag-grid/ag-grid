@@ -1033,6 +1033,7 @@ export const AG_GRID_LOCALE_SR_RS = {
     duplicateColumn: 'Дуплирај колону',
     duplicateCalculatedColumn: 'Дуплирај израчунату колону',
     removeColumn: 'Уклони колону',
+    duplicateColumnTooltip: 'Дупликат од ${source}',
     calculatedColumnTitle: 'Наслов',
     calculatedColumnType: 'Тип',
     calculatedColumnExpression: 'Израз',

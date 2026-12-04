@@ -15,9 +15,9 @@ import {
     AgInputTextFieldSelector,
     Component,
     _addFloatingFilterValueTooltip,
+    _addReadOnlyFilterInputListeners,
     _clearFloatingFilterModel,
     _getFloatingFilterAriaLabel,
-    _openFilterOnReadOnlyInputClick,
 } from 'ag-grid-community';
 
 import { SetFilter } from './setFilter';
@@ -51,7 +51,7 @@ export class SetFloatingFilterComp<V = string> extends Component implements IFlo
         this.eFloatingFilterText
             .setReadOnly(true)
             .onValueClear(() => _clearFloatingFilterModel(this.beans, this.params));
-        _openFilterOnReadOnlyInputClick(this, this.getGui(), () => this.params.showParentFilter());
+        _addReadOnlyFilterInputListeners(this, this.getGui(), () => this.params.showParentFilter());
 
         this.setParams(params);
         this.addManagedListeners(params.column as AgColumn, { headerNameChanged: () => this.refreshAriaLabel() });

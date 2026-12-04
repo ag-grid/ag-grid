@@ -1,6 +1,6 @@
 import { suite } from 'vitest';
 
-import type { ColDef, GridApi, GridOptions } from 'ag-grid-community';
+import type { ColDef, ColGroupDef, GridApi, GridOptions } from 'ag-grid-community';
 import { ClientSideRowModelModule, ColumnApiModule, ScrollApiModule } from 'ag-grid-community';
 
 import { BenchGridsManager, bench, scrollStep, sweep } from './bench-utils';
@@ -16,6 +16,30 @@ const buildCols = (count: number, pinned = 0): ColDef[] => {
             width: 120,
             pinned: i < pinned ? 'left' : undefined,
         });
+    }
+    return cols;
+};
+
+const buildGroupedCols = (blocks: number): (ColDef | ColGroupDef)[] => {
+    const cols: (ColDef | ColGroupDef)[] = [];
+    let next = 0;
+    const leaves = (count: number): ColDef[] => {
+        const result: ColDef[] = [];
+        for (let i = 0; i < count; ++i, ++next) {
+            result.push({ colId: `c${next}`, field: `c${next}`, width: 120 });
+        }
+        return result;
+    };
+    for (let b = 0; b < blocks; ++b) {
+        cols.push(...leaves(1));
+        cols.push({
+            headerName: `g${b}`,
+            children: [
+                { headerName: `g${b}a`, children: leaves(3) },
+                { headerName: `g${b}b`, children: leaves(4) },
+            ],
+        });
+        cols.push(...leaves(2));
     }
     return cols;
 };
@@ -41,6 +65,7 @@ const memo = <T>(build: () => T): (() => T) => {
 
 const cols200 = memo(() => buildCols(200));
 const cols200Pinned = memo(() => buildCols(200, 3));
+const cols200Grouped = memo(() => buildGroupedCols(20));
 const cols20 = memo(() => buildCols(20));
 const rows1k = memo(() => buildRows(1000, 200));
 const rows10k = memo(() => buildRows(10_000, 20));
@@ -108,6 +133,15 @@ suite('scroll — horizontal and vertical virtualisation', () => {
     benchScroll(
         'horizontal scroll 200 cols (small steps)',
         { columnDefs: cols200(), rowData: rows1k() },
+        (api, viewport, i) => {
+            scrollStep(viewport, 600 + sweep(i) * 120, 0);
+            api.flushAllAnimationFrames();
+        }
+    );
+
+    benchScroll(
+        'horizontal scroll 200 grouped cols, 3 levels (small steps)',
+        { columnDefs: cols200Grouped(), rowData: rows1k() },
         (api, viewport, i) => {
             scrollStep(viewport, 600 + sweep(i) * 120, 0);
             api.flushAllAnimationFrames();

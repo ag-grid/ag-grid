@@ -1013,6 +1013,7 @@ export const AG_GRID_LOCALE_RO_RO = {
     duplicateColumn: 'Duplicare coloană',
     duplicateCalculatedColumn: 'Duplicare coloană calculată',
     removeColumn: 'Eliminare coloană',
+    duplicateColumnTooltip: 'Duplicat al ${source}',
     calculatedColumnTitle: 'Titlu',
     calculatedColumnType: 'Tip',
     calculatedColumnExpression: 'Expresie',

@@ -16,7 +16,7 @@ import type {
     NamedBean,
     UserColumnState,
 } from 'ag-grid-community';
-import { BeanStub, _createUserColumn, _mergedEqual, _toColumnId, _warnOnce, forEachColDef } from 'ag-grid-community';
+import { BeanStub, _createUserColumn, _toColumnId, _warnOnce, forEachColDef } from 'ag-grid-community';
 
 import {
     appendColumnToEmptyGroup,
@@ -639,7 +639,6 @@ export class UserColumnsService extends BeanStub implements NamedBean, IUserColu
         const previousStates = this.getUserColumnsState();
         const { entries, records, lastIndexByPrefix } = this;
         entries.clear();
-        let reseated = false;
         for (let i = 0, len = states?.length ?? 0; i < len; ++i) {
             const state = states![i];
             const colId = _toColumnId(state.colId);
@@ -672,21 +671,18 @@ export class UserColumnsService extends BeanStub implements NamedBean, IUserColu
             }
             // the column is kept; one outliving `columnDefs` updates keeps the definition it was made with
             if (!kind.survivesColumnDefs) {
-                if (!_mergedEqual(entry.colDef, existing.colDef)) {
-                    existing.colDef = entry.colDef;
-                }
+                existing.colDef = entry.colDef;
                 // An entry naming another group re-seats a built column, whose group a null instance would misread.
                 const instance = existing.instance;
                 if (instance !== null && entry.parentGroupId !== getParentGroupId(instance)) {
                     existing.anchorColId = this.findAnchorInGroup(entry.parentGroupId);
-                    reseated = true;
                 }
             }
             existing.parentGroupId = entry.parentGroupId;
             existing.expressionError = entry.expressionError;
             entries.set(colId, existing);
         }
-        let changed = reseated;
+        let changed = false;
         records.forEach((record, colId) => {
             if (entries.get(colId) === record) {
                 return;

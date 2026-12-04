@@ -1013,6 +1013,7 @@ export const AG_GRID_LOCALE_TR_TR = {
     duplicateColumn: 'Sütunu çoğalt',
     duplicateCalculatedColumn: 'Hesaplanan sütunu çoğalt',
     removeColumn: 'Sütunu kaldır',
+    duplicateColumnTooltip: '${source} kopyası',
     calculatedColumnTitle: 'Başlık',
     calculatedColumnType: 'Tür',
     calculatedColumnExpression: 'İfade',
