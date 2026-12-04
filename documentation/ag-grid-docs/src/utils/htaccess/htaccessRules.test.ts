@@ -236,14 +236,18 @@ describe('htaccessRules', () => {
                 [stagingContent, 'no-cache'],
             ]) {
                 const files = [compileHtaccess(content)];
-                for (const [uri, contentType] of [
-                    ['/react-data-grid/getting-started/index.html', 'text/html; charset=utf-8'],
-                    ['/react-data-grid/getting-started.md', 'text/markdown; charset=utf-8'],
-                    ['/index.md', 'text/markdown; charset=utf-8'],
+                for (const [uri, contentType, requestPath] of [
+                    ['/react-data-grid/getting-started/index.html', 'text/html; charset=utf-8', undefined],
+                    ['/react-data-grid/getting-started.md', 'text/markdown; charset=utf-8', undefined],
+                    [
+                        '/react-data-grid/getting-started.md',
+                        'text/markdown; charset=utf-8',
+                        '/react-data-grid/getting-started/',
+                    ],
+                    ['/index.md', 'text/markdown; charset=utf-8', '/'],
                 ]) {
-                    const headers = responseHeaders(files, { uri, status: 200, contentType });
+                    const headers = responseHeaders(files, { uri, requestPath, status: 200, contentType });
                     expect(headers.get('cache-control'), uri).toEqual([expected]);
-                    expect(headers.has('x-robots-tag'), uri).toBe(false);
                 }
             }
         });
@@ -599,7 +603,7 @@ describe('htaccessRules', () => {
         const getNoindexRules = (content: string) => content.split('\n').filter((l) => l.includes('X-Robots-Tag'));
 
         it('sets X-Robots-Tag: noindex on archived markdown only', () => {
-            const rules = getNoindexRules(productionContent);
+            const rules = getNoindexRules(productionContent).filter((l) => l.includes('REQUEST_URI'));
             expect(rules).toHaveLength(1);
             expect(rules[0]).toMatch(/^Header set X-Robots-Tag "noindex" /);
             const [, contentType] = rules[0].match(/%\{CONTENT_TYPE\} =~ m#([^#]+)#/)!;
@@ -619,6 +623,62 @@ describe('htaccessRules', () => {
             for (const live of ['/react-data-grid/getting-started.md', '/documentation-archive.md', '/index.md']) {
                 expect(new RegExp(path).test(live)).toBe(false);
             }
+        });
+    });
+
+    describe('.md addresses are noindexed, the pages they copy are not', () => {
+        const MARKDOWN = 'text/markdown; charset=utf-8';
+        const headersFor = (content: string, response: Parameters<typeof responseHeaders>[1]) =>
+            responseHeaders([compileHtaccess(content)], response).get('x-robots-tag');
+
+        it.each([
+            '/react-data-grid/cell-text-selection.md',
+            '/javascript-data-grid/community-vs-enterprise.md',
+            '/license-pricing.md',
+            '/compare/ag-grid-vs-tanstack-table.md',
+            '/index.md',
+            '/AGENTS.md',
+            '/charts/license-pricing.md',
+            '/studio/javascript/quick-start.md',
+        ])('%s sends X-Robots-Tag: noindex', (uri) => {
+            expect(headersFor(productionContent, { uri, status: 200, contentType: MARKDOWN })).toEqual(['noindex']);
+            expect(
+                headersFor(productionContent, { uri, query: 'v=1', status: 200, contentType: MARKDOWN }),
+                `${uri}?v=1`
+            ).toEqual(['noindex']);
+        });
+
+        it('noindexes a .md address whose dot the client escaped, as Apache serves the same file', () => {
+            const uri = '/react-data-grid/cell-text-selection.md';
+            const requestPath = '/react-data-grid/cell-text-selection%2Emd';
+            expect(headersFor(productionContent, { uri, requestPath, status: 200, contentType: MARKDOWN })).toEqual([
+                'noindex',
+            ]);
+        });
+
+        // Accept: text/markdown rewrites the page's own URL to its .md internally, so %{REQUEST_URI}
+        // and the content type are the .md's: only the request line tells the two apart.
+        it.each([
+            ['/react-data-grid/cell-text-selection/', '/react-data-grid/cell-text-selection.md'],
+            ['/compare/ag-grid-vs-tanstack-table/', '/compare/ag-grid-vs-tanstack-table.md'],
+            ['/', '/index.md'],
+        ])('%s keeps no X-Robots-Tag when it serves its markdown on Accept: text/markdown', (requestPath, uri) => {
+            expect(
+                headersFor(productionContent, { uri, requestPath, status: 200, contentType: MARKDOWN })
+            ).toBeUndefined();
+        });
+
+        it('keeps the HTML page free of it', () => {
+            const uri = '/react-data-grid/cell-text-selection/index.html';
+            const requestPath = '/react-data-grid/cell-text-selection/';
+            expect(
+                headersFor(productionContent, {
+                    uri,
+                    requestPath,
+                    status: 200,
+                    contentType: 'text/html; charset=utf-8',
+                })
+            ).toBeUndefined();
         });
     });
 
