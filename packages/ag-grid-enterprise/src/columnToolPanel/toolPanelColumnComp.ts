@@ -80,7 +80,8 @@ export class ToolPanelColumnComp extends Component {
         private readonly eventType: ColumnEventType,
         private readonly source: ColumnSelectionPanelSource,
         private readonly columnMove?: ToolPanelColumnMove,
-        private readonly refocusIfLost?: (eOldRow: HTMLElement) => void
+        private readonly refocusIfLost?: (eOldRow: HTMLElement) => void,
+        private readonly findCurrentRow?: () => HTMLElement | undefined
     ) {
         super();
         const { column, depth } = modelItem;
@@ -240,7 +241,8 @@ export class ToolPanelColumnComp extends Component {
                 this.eventType,
                 this.source,
                 this.columnMove,
-                this.refocusIfLost
+                this.refocusIfLost,
+                this.findCurrentRow
             )
         );
     }

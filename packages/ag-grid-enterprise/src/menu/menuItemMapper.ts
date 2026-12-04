@@ -579,7 +579,7 @@ export class MenuItemMapper extends BeanStub implements NamedBean {
                         icon: _createIconNoSpan('calculatedColumnAdd', beans, null),
                         action: () =>
                             calculatedColsSvc.openCalculatedColumnDialog(column, 'add', true, {
-                                eventSource: sourceElement(),
+                                getEventSource: sourceElement,
                                 headerPosition,
                             }),
                     };
@@ -598,7 +598,7 @@ export class MenuItemMapper extends BeanStub implements NamedBean {
                         icon: _createIconNoSpan('calculatedColumnEdit', beans, null),
                         action: () =>
                             calculatedColsSvc.openCalculatedColumnDialog(column, 'edit', true, {
-                                eventSource: sourceElement(),
+                                getEventSource: sourceElement,
                                 headerPosition,
                             }),
                     };

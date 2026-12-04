@@ -1,3 +1,5 @@
+import { _getActiveDomElement, _isNothingFocused } from 'ag-stack';
+
 import type {
     AgColumn,
     AgProvidedColumnGroup,
@@ -63,7 +65,8 @@ export class ToolPanelContextMenu extends Component {
         private readonly eventType: ColumnEventType,
         private readonly source: ColumnMenuItemsSource,
         private readonly columnMove?: ToolPanelColumnMove,
-        private readonly refocusIfLost?: (eOldRow: HTMLElement) => void
+        private readonly refocusIfLost?: (eOldRow: HTMLElement) => void,
+        private readonly findCurrentRow?: () => HTMLElement | undefined
     ) {
         super({ tag: 'div', cls: 'ag-menu' });
     }
@@ -178,7 +181,14 @@ export class ToolPanelContextMenu extends Component {
         // Without the menu module (which provides the mapper) any remaining stock string tokens (e.g. pin)
         // cannot be resolved, so keep the built definitions and drop the tokens.
         const mapped: (MenuItemDef | 'separator')[] = menuItemMapper
-            ? menuItemMapper.mapWithStockItems(expanded, column, null, undefined, () => this.getGui(), this.eventType)
+            ? menuItemMapper.mapWithStockItems(
+                  expanded,
+                  column,
+                  null,
+                  undefined,
+                  () => this.getCurrentRow(),
+                  this.eventType
+              )
             : expanded.filter(
                   (item): item is MenuItemDef | 'separator' => typeof item !== 'string' || item === MENU_ITEM_SEPARATOR
               );
@@ -377,6 +387,18 @@ export class ToolPanelContextMenu extends Component {
         return columnList.filter((col) => !predicate(col) || !toRemove.has(col));
     }
 
+    /** An item that outlives this menu, such as a dialog, restores focus after edits may have rebuilt the row. */
+    private getCurrentRow(): HTMLElement {
+        return this.parentEl.isConnected ? this.parentEl : (this.findCurrentRow?.() ?? this.parentEl);
+    }
+
+    /** Not when the chosen item moved focus elsewhere, such as into a dialog it opened. */
+    private restoreFocusToRow(): void {
+        if (this.getGui().contains(_getActiveDomElement(this.beans)) || _isNothingFocused(this.beans)) {
+            this.parentEl.focus();
+        }
+    }
+
     private displayContextMenu(
         menuItemsMapped: (MenuItemDef | 'separator')[],
         column: AgColumn | null,
@@ -387,7 +409,7 @@ export class ToolPanelContextMenu extends Component {
             menuContext: { column, columnGroup, node: null, value: null },
             ePopup: this.getGui(),
             positionBy: this.trigger instanceof KeyboardEvent ? this.parentEl : this.trigger,
-            restoreFocus: () => this.parentEl.focus(),
+            restoreFocus: () => this.restoreFocusToRow(),
             // the popup's own close steps, focus restore included, still run after this
             onClosed: () => this.destroyBean(this),
         });

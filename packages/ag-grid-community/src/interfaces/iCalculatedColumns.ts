@@ -207,7 +207,7 @@ export interface ICalculatedColumnsService extends Bean {
         mode: 'add' | 'edit',
         focusDialog?: boolean,
         restoreFocusParams?: {
-            eventSource?: HTMLElement;
+            getEventSource?: () => HTMLElement;
             headerPosition: HeaderPosition | null;
         }
     ): void;
