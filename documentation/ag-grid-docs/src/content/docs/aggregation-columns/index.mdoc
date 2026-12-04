@@ -56,9 +56,18 @@ const gridOptions = {
 };
 ```
 
-### Reordering Values
+### Values Menu
 
-Click the menu button of a pill in the **Values** section of the Columns Tool Panel, or right-click the pill, to open its menu, which offers sort, **Value Aggregation**, **Show Values As**, **Move to**, **Move Up**, **Move Down** and **Remove Field** items. Choose a function in **Value Aggregation** to change how the column is aggregated, or **None** to remove it from Values. With a pill focused, {% kbd "⌥ Alt" /%}+{% kbd "↓" /%}, {% kbd "⇧ Shift" /%}+{% kbd "F10" /%} or the context-menu key opens the same menu. Use `getColumnDropZoneMenuItems` with `source: 'aggregation'` to customise or suppress this menu. See [Drop Zone Menus](./tool-panel-columns-customising/#drop-zone-menus) for details.
+Click the menu button of a pill in the **Values** section of the Columns Tool Panel, or right-click the pill, to open its menu. The menu offers:
+
+- **Value Aggregation**: choose a function to change how the column is aggregated, or **None** to remove it from Values.
+- **Show Values As**: choose how values are displayed, as in the [column menu](./aggregation-show-values-as/).
+- **Move Up** and **Move Down**: reorder the pill within the **Values** section.
+- **Remove Field**: remove the column from Values.
+
+The menu also offers **Sort Ascending**, **Sort Descending**, **Clear Sort**, **Move to Row Groups** and **Move to Column Labels**. See [Drop Zone Menus](./tool-panel-columns-customising/#drop-zone-menus) for when each item is shown, and for keyboard access.
+
+Use `getColumnDropZoneMenuItems` with `source: 'aggregation'` to customise or suppress this menu.
 
 ### Allowed Functions
 

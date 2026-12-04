@@ -46,7 +46,7 @@ Pivoting is often controlled by end users rather than configured by developers. 
 The [Side Bar](./side-bar) is the most common control for pivoting as it allows users to toggle pivot mode (equivalent to setting the grid option `pivotMode`), as well as
 setting the [Row Grouped](./grouping), [Aggregated](./aggregation) and pivoted columns via right click context menus or drag and drop.
 
-In pivot mode, click the menu button of a pill in the **Values** section, or right-click the pill, to change its aggregation function from the **Value Aggregation** item. See [Drop Zone Menus](./tool-panel-columns-customising/#drop-zone-menus) for details.
+In pivot mode, click the menu button of a pill in the **Values** section of the Columns Tool Panel, or right-click the pill, to open its menu. Choose a function from **Value Aggregation** to change how the column is aggregated. See [Drop Zone Menus](./tool-panel-columns-customising/#drop-zone-menus) for the other items and when each is shown.
 
 {% gridExampleRunner title="Side Bar" name="side-bar" exampleHeight=600 /%}
 
@@ -103,9 +103,14 @@ const gridOptions = {
 
 ### Reordering Pivot Columns
 
-Open a pill's menu from its menu button, or right-click the pill, and choose **Move Left** or **Move Right** to change the pivot order. Vertical panels use **Move Up** and **Move Down**. With a pill focused, {% kbd "⌥ Alt" /%}+{% kbd "↓" /%}, {% kbd "⇧ Shift" /%}+{% kbd "F10" /%} or the context-menu key opens the same menu.
+The order of the pivot columns is set by the order of the pills in the **Column Labels** section of the Columns Tool Panel, or in the [Pivot Panel](#enabling-the-pivot-panel) above the grid. Click the menu button of a pill, or right-click the pill, to open its menu, then choose:
 
-The menu also offers sort, **Move to** and **Remove Field** items. See [Drop Zone Menus](./tool-panel-columns-customising/#drop-zone-menus) for availability and customisation. This panel uses `source: 'pivot'` in `getColumnDropZoneMenuItems`.
+- **Move Left** or **Move Right** in the Pivot Panel, where pills are arranged horizontally.
+- **Move Up** or **Move Down** in the Columns Tool Panel, where pills are arranged vertically.
+
+With a pill focused, {% kbd "⌥ Alt" /%}+{% kbd "↓" /%}, {% kbd "⇧ Shift" /%}+{% kbd "F10" /%} or the context-menu key opens the same menu.
+
+The menu also offers **Sort Ascending**, **Sort Descending** and **Clear Sort**, which set the [pivot sort](./pivoting-column-groups/#sorting-pivot-columns). See [Drop Zone Menus](./tool-panel-columns-customising/#drop-zone-menus) for the other items and when each is shown. Both locations use `source: 'pivot'` in `getColumnDropZoneMenuItems`.
 
 ## Pivot Mode vs Pivot Active
 
