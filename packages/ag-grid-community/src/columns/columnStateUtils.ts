@@ -18,7 +18,7 @@ import type { ShowValuesAsStateValue } from '../entities/colDef-showValuesAs';
 import type { ColumnEventType, ColumnsResetEvent } from '../events';
 import { _addGridCommonParams } from '../gridOptionsUtils';
 import type { ColsStatePass } from '../interfaces/iColsService';
-import type { ColumnPinnedType } from '../interfaces/iColumn';
+import type { ColumnPinnedSide, ColumnPinnedType } from '../interfaces/iColumn';
 import type { SortDef, SortDirection, SortType } from '../interfaces/iSort';
 import {
     _dispatchColumnChangedEvent,
@@ -101,7 +101,7 @@ interface ColumnStateChanges {
 interface ColumnStateBefore {
     width: number;
     hide: boolean;
-    pinned: ColumnPinnedType;
+    pinned: ColumnPinnedSide;
     sort: SortDirection;
     sortType: SortType | undefined;
     sortIndex: number | null;

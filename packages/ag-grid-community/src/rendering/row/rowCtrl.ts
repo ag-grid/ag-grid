@@ -47,7 +47,7 @@ import { getAriaHeaderRowCount, getPinnedSectionWidths } from '../../headerRende
 import type { BrandedType } from '../../interfaces/brandedType';
 import type { ProcessRowParams, RenderedRowEvent } from '../../interfaces/iCallbackParams';
 import type { RefreshRowsParams } from '../../interfaces/iCellsParams';
-import type { ColumnPinnedType } from '../../interfaces/iColumn';
+import type { ColumnPinnedSide } from '../../interfaces/iColumn';
 import type { WithoutGridCommon } from '../../interfaces/iCommon';
 import type { HorizontalSection, HorizontalSectionMap } from '../../interfaces/iGridSection';
 import type { DataChangedEvent, IRowNode } from '../../interfaces/iRowNode';
@@ -108,7 +108,7 @@ export interface IRowComp {
     /** `undefined` or one entry per renderer slot, empty where a slot has none; the caller skips both. */
     getFullWidthCellRenderers(): (ICellRenderer | null | undefined)[] | undefined;
     getFullWidthCellRendererParams(): ICellRendererParams | undefined;
-    getFullWidthCellRendererParamsForPinned?(pinned: ColumnPinnedType): ICellRendererParams | undefined;
+    getFullWidthCellRendererParamsForPinned?(pinned: ColumnPinnedSide): ICellRendererParams | undefined;
     setTop(top: string): void;
     setTransform(transform: string): void;
     setRowIndex(rowIndex: string): void;
@@ -116,7 +116,7 @@ export interface IRowComp {
     setRowBusinessKey(businessKey: string): void;
     setUserStyles(styles: RowStyle | undefined): void;
     refreshFullWidth(getUpdatedParams: () => ICellRendererParams): boolean;
-    refreshEmbeddedFullWidth?(getUpdatedParams: (pinned: ColumnPinnedType) => ICellRendererParams): boolean;
+    refreshEmbeddedFullWidth?(getUpdatedParams: (pinned: ColumnPinnedSide) => ICellRendererParams): boolean;
 }
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
@@ -899,7 +899,7 @@ export class RowCtrl extends BeanStub<RowCtrlEvent> implements CompBeanOwner {
         this.beans.eventSvc.dispatchEvent(rowEvent);
     }
 
-    public findInfoForEvent(event?: Event): { column: AgColumn; pinned: ColumnPinnedType } | undefined {
+    public findInfoForEvent(event?: Event): { column: AgColumn; pinned: ColumnPinnedSide } | undefined {
         return this.rowModeFeature.findInfoForEvent?.(event);
     }
 

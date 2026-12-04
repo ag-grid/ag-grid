@@ -5,7 +5,7 @@ import { BeanStub } from '../../context/beanStub';
 import type { AgColumn, ColumnLane } from '../../entities/agColumn';
 import type { RowNode } from '../../entities/rowNode';
 import type { RefreshRowsParams } from '../../interfaces/iCellsParams';
-import type { ColumnPinnedType } from '../../interfaces/iColumn';
+import type { ColumnPinnedSide } from '../../interfaces/iColumn';
 import type { CellCtrl } from '../cell/cellCtrl';
 import { _refreshCellRowSpan, _setCellColSpan } from '../cell/cellPositionFeature';
 import { _getCellCtrlForEventTarget, _suppressCellMouseEvent } from '../renderUtils';
@@ -141,7 +141,7 @@ export class NormalRowFeature extends BeanStub implements IRowModeFeature {
         this.updateColumnLists(true);
     }
 
-    public onSpannedCellsUpdated(pinned: ColumnPinnedType): void {
+    public onSpannedCellsUpdated(pinned: ColumnPinnedSide): void {
         if (pinned && !this.rowCtrl.rowNode.rowPinned) {
             return;
         }

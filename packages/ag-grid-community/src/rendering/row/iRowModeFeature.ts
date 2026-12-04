@@ -2,7 +2,7 @@ import type { BeanStub } from '../../context/beanStub';
 import type { AgColumn, ColumnLane } from '../../entities/agColumn';
 import type { CellFocusedEvent } from '../../events';
 import type { RefreshRowsParams } from '../../interfaces/iCellsParams';
-import type { ColumnPinnedType } from '../../interfaces/iColumn';
+import type { ColumnPinnedSide } from '../../interfaces/iColumn';
 import type { INotesFeature } from '../../interfaces/notes';
 import type { CellCtrl } from '../cell/cellCtrl';
 import type { ICellRenderer } from '../cellRenderers/iCellRenderer';
@@ -12,7 +12,7 @@ export type FullWidthTarget = {
     compBean: BeanStub;
     element: HTMLElement;
     column: AgColumn;
-    pinned: ColumnPinnedType;
+    pinned: ColumnPinnedSide;
 };
 
 export interface IRowModeFeature {
@@ -27,7 +27,7 @@ export interface IRowModeFeature {
     isSuppressMouseEvent(mouseEvent: MouseEvent): boolean;
     onDisplayedColumnsChanged(): void;
     onVirtualColumnsChanged(): void;
-    onSpannedCellsUpdated(pinned: ColumnPinnedType): void;
+    onSpannedCellsUpdated(pinned: ColumnPinnedSide): void;
 
     // Optional Features
     getModeCellRenderers?(): (ICellRenderer | null | undefined)[] | undefined;
@@ -51,7 +51,7 @@ export interface IRowModeFeature {
     // Target resolution
     getTargets?(): FullWidthTarget[];
     getTarget?(element?: EventTarget | null): FullWidthTarget | undefined;
-    findInfoForEvent?(event?: Event): { column: AgColumn; pinned: ColumnPinnedType } | undefined;
+    findInfoForEvent?(event?: Event): { column: AgColumn; pinned: ColumnPinnedSide } | undefined;
 
     // Notes
     getNotesFeature?(): INotesFeature | undefined;

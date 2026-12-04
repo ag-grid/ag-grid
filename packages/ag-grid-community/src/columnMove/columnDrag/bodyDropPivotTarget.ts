@@ -1,7 +1,7 @@
 import { BeanStub } from '../../context/beanStub';
 import type { DragAndDropIcon, GridDraggingEvent } from '../../dragAndDrop/dragAndDropService';
 import type { AgColumn } from '../../entities/agColumn';
-import type { ColumnPinnedType } from '../../interfaces/iColumn';
+import type { ColumnPinnedSide } from '../../interfaces/iColumn';
 import type { DropListener } from './bodyDropTarget';
 
 export class BodyDropPivotTarget extends BeanStub implements DropListener {
@@ -9,7 +9,7 @@ export class BodyDropPivotTarget extends BeanStub implements DropListener {
     private readonly columnsToGroup: AgColumn[] = [];
     private readonly columnsToPivot: AgColumn[] = [];
 
-    constructor(private readonly pinned: ColumnPinnedType) {
+    constructor(private readonly pinned: ColumnPinnedSide) {
         super();
     }
 

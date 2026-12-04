@@ -1,7 +1,7 @@
 import { BeanStub } from '../../context/beanStub';
 import type { DragAndDropIcon, DropTarget, GridDraggingEvent } from '../../dragAndDrop/dragAndDropService';
 import { DragSourceType } from '../../dragAndDrop/dragAndDropService';
-import type { ColumnPinnedType } from '../../interfaces/iColumn';
+import type { ColumnPinnedSide } from '../../interfaces/iColumn';
 import type { HorizontalSection } from '../../interfaces/iGridSection';
 import { BodyDropPivotTarget } from './bodyDropPivotTarget';
 import { MoveColumnFeature } from './moveColumnFeature';
@@ -19,7 +19,7 @@ export class BodyDropTarget extends BeanStub implements DropTarget {
     private eSecondaryContainers: HTMLElement[][];
     private eGridViewport: HTMLElement;
     private currentDropListener: DropListener | null = null;
-    private lastDetectedSection: ColumnPinnedType = null;
+    private lastDetectedSection: ColumnPinnedSide = null;
 
     private moveColumnFeatures: Record<HorizontalSection, MoveColumnFeature>;
     private bodyDropPivotTargets: Record<HorizontalSection, BodyDropPivotTarget>;
@@ -47,13 +47,13 @@ export class BodyDropTarget extends BeanStub implements DropTarget {
             }
             this.eSecondaryContainers = eSecondaryContainers;
         });
-        const buildMoveFeature = (type: ColumnPinnedType) => this.createManagedBean(new MoveColumnFeature(type));
+        const buildMoveFeature = (type: ColumnPinnedSide) => this.createManagedBean(new MoveColumnFeature(type));
         this.moveColumnFeatures = {
             left: buildMoveFeature('left'),
             center: buildMoveFeature(null),
             right: buildMoveFeature('right'),
         };
-        const buildDropTarget = (type: ColumnPinnedType) => this.createManagedBean(new BodyDropPivotTarget(type));
+        const buildDropTarget = (type: ColumnPinnedSide) => this.createManagedBean(new BodyDropPivotTarget(type));
         this.bodyDropPivotTargets = {
             left: buildDropTarget('left'),
             center: buildDropTarget(null),
@@ -162,14 +162,14 @@ export class BodyDropTarget extends BeanStub implements DropTarget {
             : this.moveColumnFeatures[section];
     }
 
-    private getPinnedSection(draggingEvent: GridDraggingEvent): ColumnPinnedType {
+    private getPinnedSection(draggingEvent: GridDraggingEvent): ColumnPinnedSide {
         const rect = this.eGridViewport.getBoundingClientRect();
         const x = draggingEvent.event.clientX - rect.left;
         const { visibleCols } = this.beans;
         const leftPinnedWidth = visibleCols.getLeftStickyColumnContainerWidth();
         const rightPinnedWidth = visibleCols.getRightStickyColumnContainerWidth();
 
-        let section: ColumnPinnedType = null;
+        let section: ColumnPinnedSide = null;
         if (x < leftPinnedWidth) {
             section = 'left';
         } else if (x > rect.width - rightPinnedWidth) {

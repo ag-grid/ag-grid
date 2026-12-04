@@ -7,7 +7,7 @@ import { DragSourceType } from '../../dragAndDrop/dragAndDropService';
 import type { AgColumn } from '../../entities/agColumn';
 import type { ColumnEventType } from '../../events';
 import type { GridBodyCtrl } from '../../gridBodyComp/gridBodyCtrl';
-import type { ColumnPinnedType } from '../../interfaces/iColumn';
+import type { ColumnPinnedSide } from '../../interfaces/iColumn';
 import { ColumnHighlightPosition } from '../../interfaces/iColumn';
 import type { ColumnMoveParams } from '../internalColumnMoveUtils';
 import {
@@ -45,7 +45,7 @@ export class MoveColumnFeature extends BeanStub implements DropListener {
     // the 'hold and pin' functionality
     private failedMoveAttempts: number;
 
-    constructor(private readonly pinned: ColumnPinnedType) {
+    constructor(private readonly pinned: ColumnPinnedSide) {
         super();
         this.isCenterContainer = !_exists(pinned);
     }
@@ -645,7 +645,7 @@ export class MoveColumnFeature extends BeanStub implements DropListener {
 
     private attemptToPinColumns(
         columns: AgColumn[] | undefined,
-        pinned?: ColumnPinnedType,
+        pinned?: ColumnPinnedSide,
         fromMoving: boolean = false
     ): number {
         const allowedCols = (columns ?? []).filter((c) => !c.colDef.lockPinned);
