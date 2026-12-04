@@ -1008,6 +1008,7 @@ export const AG_GRID_LOCALE_AR_EG = {
     duplicateColumn: 'تكرار العمود',
     duplicateCalculatedColumn: 'تكرار العمود المحسوب',
     removeColumn: 'إزالة العمود',
+    duplicateColumnTooltip: 'نسخة مكررة من ${source}',
     calculatedColumnTitle: 'العنوان',
     calculatedColumnType: 'النوع',
     calculatedColumnExpression: 'التعبير',

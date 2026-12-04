@@ -333,6 +333,47 @@ describe('column indicator icons in the Columns Tool Panel and chips', () => {
         }
     });
 
+    test('a duplicate shows the column it copies as a tooltip, in the list and header, following renames', async () => {
+        const api = createGrid([{ field: 'country' }, { field: 'gold', enableDuplicate: true }], {
+            enableBrowserTooltips: true,
+            initialState: {
+                userColumns: [{ colId: 'duplicate_1', type: 'duplicate', created: true, sourceColId: 'gold' }],
+            },
+        });
+        const expectTitles = (text: string) => {
+            listItem(api, 'Gold');
+            const listIcons = Array.from(
+                getGridElement(api)!.querySelectorAll<HTMLElement>('.ag-column-select-column .ag-duplicate-column-icon')
+            );
+            expect(headerIcon(api, 'duplicate_1', 'ag-duplicate-column-icon').title).toBe(text);
+            expect(listIcons.map((icon) => icon.title)).toEqual([text]);
+        };
+
+        await waitFor(() => expectTitles('Duplicate of Gold'));
+        api.applyColumnState({ state: [{ colId: 'gold', headerName: 'Medals' }] });
+        await waitFor(() => expectTitles('Duplicate of Medals'));
+    });
+
+    test('the duplicate tooltip gives tooltip callbacks their own location and the column', async () => {
+        const tooltipInteraction = vi.fn(() => false);
+        const api = createGrid([{ field: 'country' }, { field: 'gold', enableDuplicate: true }], {
+            tooltipShowDelay: 0,
+            tooltipSwitchShowDelay: 0,
+            tooltipInteraction,
+            initialState: {
+                userColumns: [{ colId: 'duplicate_1', type: 'duplicate', created: true, sourceColId: 'gold' }],
+            },
+        });
+
+        const icon = headerIcon(api, 'duplicate_1', 'ag-duplicate-column-icon');
+        fireEvent.mouseEnter(icon);
+        await waitFor(() =>
+            expect(tooltipInteraction).toHaveBeenCalledWith(
+                expect.objectContaining({ location: 'duplicateColumnIndicator', column: api.getColumn('duplicate_1') })
+            )
+        );
+    });
+
     test('browser formula tooltips follow renames of the columns they reference', async () => {
         const api = createGrid(tooltipColDefs, { enableBrowserTooltips: true });
         const expectTitles = (text: string) => {

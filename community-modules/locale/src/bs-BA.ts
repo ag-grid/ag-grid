@@ -1036,6 +1036,7 @@ export const AG_GRID_LOCALE_BS_BA = {
     duplicateColumn: 'Dupliciraj kolonu',
     duplicateCalculatedColumn: 'Dupliciraj izračunatu kolonu',
     removeColumn: 'Ukloni kolonu',
+    duplicateColumnTooltip: 'Duplikat od ${source}',
     calculatedColumnTitle: 'Naslov',
     calculatedColumnType: 'Tip',
     calculatedColumnExpression: 'Izraz',

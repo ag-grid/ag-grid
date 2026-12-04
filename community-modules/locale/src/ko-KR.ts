@@ -1009,6 +1009,7 @@ export const AG_GRID_LOCALE_KO_KR = {
     duplicateColumn: '열 복제',
     duplicateCalculatedColumn: '계산된 열 복제',
     removeColumn: '열 제거',
+    duplicateColumnTooltip: '${source}의 복제본',
     calculatedColumnTitle: '제목',
     calculatedColumnType: '유형',
     calculatedColumnExpression: '식',

@@ -1031,6 +1031,7 @@ export const AG_GRID_LOCALE_BN_BD = {
     duplicateColumn: 'কলাম ডুপ্লিকেট করুন',
     duplicateCalculatedColumn: 'গণনাকৃত কলাম ডুপ্লিকেট করুন',
     removeColumn: 'কলাম সরান',
+    duplicateColumnTooltip: '${source} এর ডুপ্লিকেট',
     calculatedColumnTitle: 'শিরোনাম',
     calculatedColumnType: 'ধরন',
     calculatedColumnExpression: 'এক্সপ্রেশন',

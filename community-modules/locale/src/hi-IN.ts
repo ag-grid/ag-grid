@@ -1034,6 +1034,7 @@ export const AG_GRID_LOCALE_HI_IN = {
     duplicateColumn: 'कॉलम डुप्लिकेट करें',
     duplicateCalculatedColumn: 'गणना किया गया कॉलम डुप्लिकेट करें',
     removeColumn: 'कॉलम हटाएं',
+    duplicateColumnTooltip: '${source} की डुप्लिकेट प्रति',
     calculatedColumnTitle: 'शीर्षक',
     calculatedColumnType: 'प्रकार',
     calculatedColumnExpression: 'अभिव्यक्ति',

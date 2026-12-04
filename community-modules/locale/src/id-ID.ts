@@ -1035,6 +1035,7 @@ export const AG_GRID_LOCALE_ID_ID = {
     duplicateColumn: 'Duplikat Kolom',
     duplicateCalculatedColumn: 'Duplikat Kolom Terhitung',
     removeColumn: 'Hapus Kolom',
+    duplicateColumnTooltip: 'Duplikat dari ${source}',
     calculatedColumnTitle: 'Judul',
     calculatedColumnType: 'Tipe',
     calculatedColumnExpression: 'Ekspresi',

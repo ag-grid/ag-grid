@@ -1014,6 +1014,7 @@ export const AG_GRID_LOCALE_EL_GR = {
     duplicateColumn: 'Αντιγραφή στήλης',
     duplicateCalculatedColumn: 'Αντιγραφή υπολογιζόμενης στήλης',
     removeColumn: 'Αφαίρεση στήλης',
+    duplicateColumnTooltip: 'Αντίγραφο του ${source}',
     calculatedColumnTitle: 'Τίτλος',
     calculatedColumnType: 'Τύπος',
     calculatedColumnExpression: 'Έκφραση',

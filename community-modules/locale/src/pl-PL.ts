@@ -1013,6 +1013,7 @@ export const AG_GRID_LOCALE_PL_PL = {
     duplicateColumn: 'Duplikuj kolumnę',
     duplicateCalculatedColumn: 'Duplikuj kolumnę obliczaną',
     removeColumn: 'Usuń kolumnę',
+    duplicateColumnTooltip: 'Duplikat: ${source}',
     calculatedColumnTitle: 'Tytuł',
     calculatedColumnType: 'Typ',
     calculatedColumnExpression: 'Wyrażenie',

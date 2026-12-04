@@ -1008,6 +1008,7 @@ export const AG_GRID_LOCALE_HE_IL = {
     duplicateColumn: 'שכפול עמודה',
     duplicateCalculatedColumn: 'שכפול עמודה מחושבת',
     removeColumn: 'הסרת עמודה',
+    duplicateColumnTooltip: 'שכפול של ${source}',
     calculatedColumnTitle: 'כותרת',
     calculatedColumnType: 'סוג',
     calculatedColumnExpression: 'ביטוי',

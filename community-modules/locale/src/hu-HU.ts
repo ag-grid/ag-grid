@@ -1017,6 +1017,7 @@ export const AG_GRID_LOCALE_HU_HU = {
     duplicateColumn: 'Oszlop duplikálása',
     duplicateCalculatedColumn: 'Számított oszlop duplikálása',
     removeColumn: 'Oszlop eltávolítása',
+    duplicateColumnTooltip: '${source} másolata',
     calculatedColumnTitle: 'Cím',
     calculatedColumnType: 'Típus',
     calculatedColumnExpression: 'Kifejezés',

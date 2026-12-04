@@ -1012,6 +1012,7 @@ export const AG_GRID_LOCALE_NL_NL = {
     duplicateColumn: 'Kolom dupliceren',
     duplicateCalculatedColumn: 'Berekende kolom dupliceren',
     removeColumn: 'Kolom verwijderen',
+    duplicateColumnTooltip: 'Duplicaat van ${source}',
     calculatedColumnTitle: 'Titel',
     calculatedColumnType: 'Type',
     calculatedColumnExpression: 'Expressie',

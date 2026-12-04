@@ -1,8 +1,11 @@
+import { _translateTokens } from 'ag-stack';
+
 import type {
     AgColumn,
     BeanCollection,
     ColDef,
     ColumnEventType,
+    ColumnIndicatorIcon,
     ColumnState,
     ColumnTreeBuild,
     IDuplicateColumnsService,
@@ -78,6 +81,19 @@ export class DuplicateColumnsService extends BeanStub implements NamedBean, IDup
     public readonly resolveColDef = keepStateOutOfColDef;
     public optionReactions: _ReactionSlot<typeof DUPLICATE_COLS_OPTION_REACTIONS>;
 
+    public readonly indicatorIcon: ColumnIndicatorIcon = {
+        iconName: 'columnDuplicate',
+        cls: 'ag-duplicate-column-icon',
+        tooltipLocation: 'duplicateColumnIndicator',
+        // Browser tooltips are written on refresh, and the source's name changes with its header.
+        addRefreshListeners: (bean, column, refresh) => {
+            bean.addManagedListeners(column, { colDefChanged: refresh });
+            bean.addManagedEventListeners({ newColumnsLoaded: refresh, columnHeaderNameChanged: refresh });
+        },
+        refresh: (column) => column.isDuplicate(),
+        getTooltip: (column) => this.getSourceTooltip(column),
+    };
+
     // Guaranteed present: registered by SharedUserColumnsModule, which DuplicateColumnsModule depends on.
     private userColsSvc!: UserColumnsService;
 
@@ -132,6 +148,19 @@ export class DuplicateColumnsService extends BeanStub implements NamedBean, IDup
         }
         const source = colsById.get(record.sourceColId!);
         return source === undefined ? undefined : this.copyColumn(source, colId);
+    }
+
+    private getSourceTooltip(column: AgColumn): string | null {
+        const sourceColId = this.userColsSvc.getSourceColId(column.colId);
+        if (sourceColId == null) {
+            return null;
+        }
+        const { colModel, colNames } = this.beans;
+        const source = colModel.colsById[sourceColId];
+        const name = (source && colNames.getDisplayNameForColumn(source, 'header')) || sourceColId;
+        return _translateTokens(this.getLocaleTextFunc(), 'duplicateColumnTooltip', 'Duplicate of ${source}', {
+            source: name,
+        });
     }
 
     public getDuplicateSource(column: AgColumn): AgColumn | null {
