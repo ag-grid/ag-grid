@@ -56,13 +56,7 @@
         transition: background-color 0.5s;
     }
 
-    .ag-row-last:not(.ag-row-first) .ag-cell-inline-editing {
-        bottom: 0;
-    }
-
     .ag-cell-inline-editing {
-        padding: var(--ag-grid-size);
-        height: calc(var(--ag-row-height) + var(--ag-grid-size) * 3);
         border-color: var(--ag-border-color) !important;
     }
 
