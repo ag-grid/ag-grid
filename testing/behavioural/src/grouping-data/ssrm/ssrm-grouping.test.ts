@@ -1,6 +1,5 @@
 import { waitFor } from '@testing-library/dom';
 import { GridRows, TestGridsManager, ssrmExpandAndLoadAll, unindentText, waitForNoLoadingRows } from 'ag-test-utils';
-import { test } from 'vitest';
 
 import type {
     GetRowIdParams,
@@ -433,13 +432,13 @@ describe('SSRM footer mirrors the group field value', () => {
         await ssrmExpandAndLoadAll(api);
         await waitForNoLoadingRows(api);
 
-        // Footer's 'grp' mirrors the group's `country` ('Ireland'), not the column's own `meta.label`.
+        // 'grp' names countryCol by field; its footer mirrors `country` ('Ireland'), not its own `meta.label`.
         await new GridRows(api, 'ssrm footer mirrors group field').check(`
-            ROOT id:ROOT_NODE_ID
-            └─┬ GROUP-leafGroup id:g-Ireland countryCol:"Ireland"
+            ROOT id:ROOT_NODE_ID grp:null
+            └─┬ GROUP-leafGroup id:g-Ireland countryCol:"Ireland" grp:"Ireland"
             · ├── LEAF id:ie-1 countryCol:"Ireland" grp:"meta-IE" sales:10
             · ├── LEAF id:ie-2 countryCol:"Ireland" grp:"meta-IE" sales:20
-            · └─ footer collapsed id:rowGroupFooter_g-Ireland countryCol:"Ireland" grp:"Ireland"
+            · └─ footer collapsed id:rowGroupFooter_g-Ireland countryCol:"Ireland" grp:"Total Ireland"
         `);
 
         const footerNode = api.getRowNode(GROUP_TOTAL_ROW_ID_PREFIX + 'g-Ireland')!;
@@ -602,7 +601,7 @@ describe('SSRM custom group column naming its grouped column', () => {
         },
     });
 
-    test.skip('a column whose colId is the name wins over one whose field is, for group total rows too', async () => {
+    test('a column whose colId is the name wins over one whose field is, for group total rows too', async () => {
         const api = await gridManager.createGridAndWait(null, {
             columnDefs: [
                 { colId: 'g', showRowGroup: 'country', cellRenderer: 'agGroupCellRenderer' },
@@ -637,7 +636,7 @@ describe('SSRM custom group column naming its grouped column', () => {
         ]);
     });
 
-    test.skip('sorting a group column naming its grouped column by field asks again for the level it shows', async () => {
+    test('sorting a group column naming its grouped column by field asks again for the level it shows', async () => {
         const requests: string[] = [];
         const api = await gridManager.createGridAndWait(null, {
             columnDefs: [

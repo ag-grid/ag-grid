@@ -90,7 +90,6 @@ export class ColumnMenuFactory extends BeanStub implements NamedBean {
             rowGroupColsSvc,
             colModel,
             expansionSvc,
-            sortSvc,
             menuSvc,
             pinnedCols,
             aggFuncSvc,
@@ -134,7 +133,7 @@ export class ColumnMenuFactory extends BeanStub implements NamedBean {
         const allowValueAgg =
             !isPrimary || (aggFuncSvc && column.isAllowValue() && (doingGrouping || grandTotalRow || treeData));
 
-        if (sortSvc && !isLegacyMenuEnabled && column.isSortable()) {
+        if (!isLegacyMenuEnabled && column.isSortable()) {
             const { isAbsoluteSort, isDefaultSort, isAscending, isDescending, direction } = _getDisplaySortForColumn(
                 column,
                 beans

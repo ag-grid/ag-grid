@@ -8,4 +8,8 @@ export interface ISetFilterService {
     clearPreservedValues(colId: string | string[] | undefined, onlyUnselected: boolean): void;
     /** Every column when `column` is omitted. */
     createPreservingFilters(column?: AgColumn): void;
+    /** Raised by the client-side row model with `rowCountReady`: a load waiting for the first rows reads them. */
+    onRowCountReady(): void;
+    /** Raised with `columnRowGroupChanged`: a group column's tree list keys are paths over the grouping. */
+    onRowGroupsChanged(): void;
 }

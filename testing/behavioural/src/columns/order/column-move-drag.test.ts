@@ -1,6 +1,5 @@
 import { waitFor } from '@testing-library/dom';
 import { DragEventDispatcher, TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
-import { test } from 'vitest';
 
 import type { ColDef, ColGroupDef, GridApi, GridOptions } from 'ag-grid-community';
 import { ClientSideRowModelModule, ColumnHoverModule, getGridElement } from 'ag-grid-community';
@@ -562,6 +561,19 @@ describe('column header drag reorder', () => {
         const hides = { hideIcon: true, notAllowed: false };
         const notAllowed = { hideIcon: false, notAllowed: true };
 
+        const autoApi = await gridsManager.createGridAndWait('autoGrid', {
+            columnDefs: [
+                { field: 'a', width: 100, rowGroup: true },
+                { field: 'b', width: 100 },
+            ],
+            rowData: [{ a: 1, b: 2 }],
+        });
+        expect(autoApi.getColumn('ag-Grid-AutoColumn')!.isVisible()).toBe(true);
+        const autoColumn = await dragOutOfGrid(autoApi, '.ag-header-cell[col-id="ag-Grid-AutoColumn"]', [
+            'ag-Grid-AutoColumn',
+        ]);
+        gridsManager.reset();
+
         const api = await gridsManager.createGridAndWait('myGrid', {
             columnDefs: [
                 { field: 'a', width: 100, lockVisible: true },
@@ -580,14 +592,19 @@ describe('column header drag reorder', () => {
         const plain = await dragOutOfGrid(api, '.ag-header-cell[col-id="b"]', ['b']);
         const group = await dragOutOfGrid(api, '.ag-header-group-cell-with-group', ['c', 'd']);
 
-        expect({ lockVisible, plain, group }).toEqual({
+        expect({ autoColumn, lockVisible, plain, group }).toEqual({
+            autoColumn: {
+                ghostIcon: notAllowed,
+                whileOut: { 'ag-Grid-AutoColumn': true },
+                released: { 'ag-Grid-AutoColumn': true },
+            },
             lockVisible: { ghostIcon: notAllowed, whileOut: { a: true }, released: { a: true } },
             plain: { ghostIcon: hides, whileOut: { b: false }, released: { b: false } },
             group: { ghostIcon: hides, whileOut: { c: true, d: false }, released: { c: true, d: false } },
         });
     });
 
-    test.skip('dragging a group column header out of the grid with groupHideColumnsUntilExpanded keeps it, as the grid shows it, and hides a plain column', async () => {
+    test('dragging a group column header out of the grid with groupHideColumnsUntilExpanded keeps it, as the grid shows it, and hides a plain column', async () => {
         const visibleEvents: string[][] = [];
         const api = await gridsManager.createGridAndWait('myGrid', {
             columnDefs: [

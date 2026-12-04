@@ -254,7 +254,7 @@ export interface GridState {
     columnPinning?: ColumnPinningState;
     /** Column Sizes - width/flex (column state) */
     columnSizing?: ColumnSizingState;
-    /** Hidden Columns (column state) */
+    /** Hidden Columns (column state); group columns keep the visibility the grid gives them */
     columnVisibility?: ColumnVisibilityState;
     /** Column Header Names edited by end users (column state) */
     columnHeaderName?: ColumnHeaderNameState;
@@ -321,7 +321,7 @@ export interface GridState {
     /**
      * Set to `true` when `initialState` supplies some but not all of the column state sections.
      * Without it, the omitted sections are reset, overriding column definition values such as `hide`, `pinned`
-     * or `aggFunc`.
+     * or `aggFunc`; an omitted `columnSizing` or `columnOrder` keeps the column definitions' widths, flex and order.
      * - Not required when passing the whole state object retrieved from the grid.
      * - Ignored by `api.setState`; use the second argument `propertiesToIgnore` to leave sections untouched.
      */

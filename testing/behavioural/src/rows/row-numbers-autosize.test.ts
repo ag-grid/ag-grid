@@ -1,7 +1,7 @@
 import { waitFor } from '@testing-library/dom';
 import { ALL_SEVERITIES, TestGridsManager, asyncSetTimeout, mockGridLayout, waitForEvent } from 'ag-test-utils';
 import type { MockInstance } from 'vitest';
-import { onTestFinished, test } from 'vitest';
+import { onTestFinished } from 'vitest';
 
 import type { ColDef, ColumnResizedEvent, GridApi, GridOptions, RowNumbersOptions } from 'ag-grid-community';
 import {
@@ -398,7 +398,7 @@ describe('Row numbers column autosize', () => {
         });
     });
 
-    test.skip('turning rowNumbers on in a call that also builds the columns fits the column within the call', async () => {
+    test('turning rowNumbers on in a call that also builds the columns fits the column within the call', async () => {
         const api = await createGrid(1000, { rowNumbers: false });
         const fitted = {
             width: widthFor('1001'),
@@ -471,6 +471,26 @@ describe('Row numbers column autosize', () => {
         expect({ width, fitted: rowNumberWidth(api) }).toEqual({ width: 60, fitted: widthFor('1001') });
     });
 
+    test('a rowNumbers update before the first rows fit fits the column within the call, measuring it once', async () => {
+        const api = gridMgr.createGrid('myGrid', {
+            columnDefs: [{ field: 'id' }],
+            rowData: makeRows(1000),
+            rowNumbers: true,
+            getRowId: (params) => params.data.id,
+        });
+        measure.mockClear();
+        api.setGridOption('rowNumbers', { suppressCellSelectionIntegration: true });
+        const width = rowNumberWidth(api);
+        await waitForEvent('firstDataRendered', api);
+        await pastDebounce();
+
+        expect({ width, fitted: rowNumberWidth(api), measured: measure.mock.calls.length }).toEqual({
+            width: widthFor('1001'),
+            fitted: widthFor('1001'),
+            measured: 1,
+        });
+    });
+
     test('a row numbers column created again because a restored calculated column takes its id is fitted, with no forced row refresh', async () => {
         enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [273] });
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {}); // warning 273: the colId is taken
@@ -536,7 +556,7 @@ describe('Row numbers column autosize', () => {
         await expectWidth(api, '101');
     });
 
-    test.skip('resetting column state reports the row numbers resize once, with its other column events, and none when the fit keeps the width', async () => {
+    test('resetting column state reports the row numbers resize once, with its other column events, and none when the fit keeps the width', async () => {
         const api = await createGrid(97, {
             columnDefs: [{ field: 'id' }, { field: 'id', colId: 'copy' }],
             rowNumbers: { resizable: true },

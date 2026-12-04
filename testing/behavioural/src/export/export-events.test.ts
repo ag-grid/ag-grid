@@ -1,5 +1,6 @@
 import { waitFor } from '@testing-library/dom';
 import { ALL_SEVERITIES, TestGridsManager, asyncSetTimeout, objectUrls } from 'ag-test-utils';
+import { onTestFinished } from 'vitest';
 
 import type { GridApi, GridOptions } from 'ag-grid-community';
 import { ClientSideRowModelModule, CsvExportModule, enableDevValidations, getGridElement } from 'ag-grid-community';
@@ -153,13 +154,18 @@ describe('export start and end events', () => {
 
     test('no events are fired when the export is suppressed', async () => {
         enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [51, 160] });
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        onTestFinished(() => warnSpy.mockRestore());
         const { api, calls } = await createGrid({ suppressCsvExport: true, suppressExcelExport: true });
 
         await api.exportDataAsCsv();
         await api.exportDataAsExcel();
         await asyncSetTimeout(0);
 
-        expect(calls).toEqual([]);
+        expect({ calls, warned: warnSpy.mock.calls.map((args) => args[0]) }).toEqual({
+            calls: [],
+            warned: ['AG Grid: warning #51', 'AG Grid: warning #160'],
+        });
     });
 
     test('data getters do not fire events', async () => {

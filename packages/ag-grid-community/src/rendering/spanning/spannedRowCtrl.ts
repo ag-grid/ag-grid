@@ -53,6 +53,17 @@ export class SpannedRowCtrl extends RowCtrl {
         return cell.cellSpan === cellSpan;
     }
 
+    /** Sizes the cells over their spans again: only those whose span rows changed when `resizedOnly`. */
+    public resizeSpans(resizedOnly: boolean): void {
+        const cells = this.getAllCellCtrls();
+        for (let i = 0, len = cells.length; i < len; ++i) {
+            const cell = cells[i] as SpannedCellCtrl;
+            if (!resizedOnly || cell.isSpanResized()) {
+                cell.refreshSpan();
+            }
+        }
+    }
+
     /**
      * Below overrides are explicitly disabling styling and other unwanted behaviours for spannedRowCtrl
      */

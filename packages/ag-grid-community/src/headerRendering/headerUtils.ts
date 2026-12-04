@@ -53,10 +53,10 @@ export function getFloatingFilterMenuAnchor(beans: BeanCollection, column: AgCol
 
 export function getAriaHeaderRowCount(beans: BeanCollection): number {
     const { ctrlsSvc, colModel, filterManager } = beans;
-    const renderedHeaderRowCount = ctrlsSvc.getHeaderRowContainerCtrl()?.getRowCount();
-    const configuredHeaderRowCount =
+    // the configured rows walk every column, so only before the header has rendered its own
+    const baseHeaderRowCount =
+        ctrlsSvc.getHeaderRowContainerCtrl()?.getRowCount() ??
         Math.max(getHeaderRowCount(colModel), 0) + (filterManager?.hasFloatingFilters() ? 1 : 0);
-    const baseHeaderRowCount = renderedHeaderRowCount ?? configuredHeaderRowCount;
     return baseHeaderRowCount + (filterManager?.getHeaderRowCount() ?? 0);
 }
 
@@ -150,9 +150,9 @@ export interface PinnedSectionWidths {
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export function getPinnedSectionWidths(visibleCols: VisibleColsService, isPrint: boolean): PinnedSectionWidths {
-    const leftWidth = visibleCols.getLeftStickyColumnContainerWidth();
+    const leftWidth = visibleCols.leftWidth;
     const centerWidth = visibleCols.bodyWidth;
-    const rightWidth = visibleCols.getRightStickyColumnContainerWidth();
+    const rightWidth = visibleCols.rightWidth;
     if (isPrint) {
         // print layout renders every column in the scrolling lane
         return { leftWidth: 0, centerWidth: centerWidth + leftWidth + rightWidth, rightWidth: 0 };

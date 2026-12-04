@@ -43,10 +43,17 @@ describe('editable group header name (react)', () => {
         );
 
         const groupText = () => document.querySelector('.ag-header-group-text')?.textContent;
-        await waitFor(() => expect(groupText()).toBe('Group'));
+        // gridReady reaches the listener after the header can already be drawn
+        const api = await waitFor(() => {
+            expect({ groupText: groupText(), ready: gridApi !== undefined }).toEqual({
+                groupText: 'Group',
+                ready: true,
+            });
+            return gridApi!;
+        });
 
         act(() => {
-            gridApi!.setState({
+            api.setState({
                 columnGroup: {
                     openColumnGroupIds: [],
                     headerNames: [{ groupId: 'athleteGroup', headerName: 'Renamed' }],

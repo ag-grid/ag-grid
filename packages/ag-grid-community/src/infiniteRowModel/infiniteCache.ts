@@ -6,6 +6,7 @@ import type { IDatasource } from '../interfaces/iDatasource';
 import type { SortModelItem } from '../interfaces/iSortModelItem';
 import { _logIfDebug } from '../utils/log';
 import { InfiniteBlock } from './infiniteBlock';
+import type { InfiniteRowModel } from './infiniteRowModel';
 import type { RowNodeBlockLoader } from './rowNodeBlockLoader';
 
 export interface InfiniteCacheParams {
@@ -256,11 +257,7 @@ export class InfiniteCache extends BeanStub {
             // less than virtualRowCount (can happen if user scrolls down, server reduces dataset size).
             this.destroyAllBlocksPastVirtualRowCount();
 
-            // this results in both row models (infinite and server side) firing ModelUpdated,
-            // however server side row model also updates the row indexes first
-            this.eventSvc.dispatchEvent({
-                type: 'storeUpdated',
-            });
+            (this.beans.rowModel as InfiniteRowModel).dispatchModelUpdatedEvent();
         }
     }
 

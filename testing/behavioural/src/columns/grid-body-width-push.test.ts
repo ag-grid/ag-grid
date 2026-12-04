@@ -467,7 +467,7 @@ describe('Grid body width push', () => {
     const PINNED = { left: '120px', right: '150px', hasLeftClass: true, hasRightClass: true };
     const NOT_PINNED = { left: '0px', right: '0px', hasLeftClass: false, hasRightClass: false };
 
-    test.skip('lays out no pinned lane in print layout, and restores it when the layout returns to normal', async () => {
+    test('lays out no pinned lane in print layout, and restores it when the layout returns to normal', async () => {
         const api = gridsManager.createGrid('myGrid', {
             columnDefs: [
                 { colId: 'left', width: 120, pinned: 'left' },
@@ -489,7 +489,7 @@ describe('Grid body width push', () => {
         expect(pinnedLanes()).toEqual(PINNED);
     });
 
-    test.skip('a grid created in print layout has no pinned lane', async () => {
+    test('a grid created in print layout has no pinned lane', async () => {
         gridsManager.createGrid('myGrid', {
             columnDefs: [
                 { colId: 'left', width: 120, pinned: 'left' },

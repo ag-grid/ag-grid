@@ -41,7 +41,7 @@ export class ColumnHeaderEditService extends BeanStub implements NamedBean, ICol
     }
 
     public isHighlightedColumn(column: AgColumn): boolean {
-        return !this.isHighlightSuppressed() && this.editingTarget === column;
+        return this.editingTarget === column && !this.isHighlightSuppressed();
     }
 
     // by id: the columns tool panel edits its own copy of the group
@@ -54,21 +54,17 @@ export class ColumnHeaderEditService extends BeanStub implements NamedBean, ICol
     private setEditingTarget(target: EditTarget | null): void {
         const previous = this.editingTarget;
         this.editingTarget = target;
-        this.dispatchHighlightChanged(previous);
+        this.refreshHighlight(previous);
         if (target && target !== previous) {
-            this.dispatchHighlightChanged(target);
+            this.refreshHighlight(target);
         }
     }
 
-    private dispatchHighlightChanged(target: EditTarget | null): void {
+    private refreshHighlight(target: EditTarget | null): void {
         if (!target) {
             return;
         }
-        if (isProvidedColumnGroup(target)) {
-            this.beans.eventSvc.dispatchEvent({ type: 'columnHeaderEditHighlightChanged', groupId: target.groupId });
-        } else {
-            this.beans.eventSvc.dispatchEvent({ type: 'columnHeaderEditHighlightChanged', colId: target.getColId() });
-        }
+        this.beans.ctrlsSvc.getHeaderRowContainerCtrl()?.onEditHighlightChanged(target);
     }
 
     public isEditable(target: EditTarget): boolean {
@@ -90,15 +86,22 @@ export class ColumnHeaderEditService extends BeanStub implements NamedBean, ICol
 
     private applyHeaderName(target: EditTarget, headerName: string | null): void {
         if (isProvidedColumnGroup(target)) {
-            if (!_setColGroupHeaderNameOverride(this.beans, target.groupId, headerName)) {
-                return;
+            const beans = this.beans;
+            const syncSvc = beans.syncSvc;
+            // one column update, its grid event raised inside, as a column's rename does
+            syncSvc.beginUpdate();
+            try {
+                if (!_setColGroupHeaderNameOverride(beans, target.groupId, headerName)) {
+                    return;
+                }
+                _dispatchGroupHeaderNameChangedEvent(
+                    beans.eventSvc,
+                    getGridColumnGroup(beans, target),
+                    'uiColumnHeaderEdit'
+                );
+            } finally {
+                syncSvc.endUpdate();
             }
-            const { beans } = this;
-            _dispatchGroupHeaderNameChangedEvent(
-                beans.eventSvc,
-                getGridColumnGroup(beans, target),
-                'uiColumnHeaderEdit'
-            );
         } else {
             target.setHeaderNameOverride(headerName, 'uiColumnHeaderEdit');
         }

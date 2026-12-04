@@ -5,6 +5,7 @@ import type { Bean } from '../context/bean';
 import type { AgColumn } from '../entities/agColumn';
 import type { ColDef, ColKey } from '../entities/colDef';
 import type { CalculatedColumnExpressionValidation, ColumnEventType } from '../events';
+import type { ReactionSlot } from '../reactions';
 import type { UserColumnState } from './gridState';
 import type { Column } from './iColumn';
 import type { ColumnIndicatorIcon } from './iColumnIndicatorIcon';
@@ -198,6 +199,8 @@ export type CalculatedColumnUpdate<TData = any, TValue = any> = Partial<ColDef<T
 };
 
 export interface ICalculatedColumnsService extends Bean {
+    readonly optionReactions: ReactionSlot;
+
     refreshCalculatedColumns(params?: RefreshCalculatedColumnsParams): void;
     removeCalculatedColumn(column: AgColumn | null | undefined): void;
     openCalculatedColumnDialog(
@@ -212,6 +215,11 @@ export interface ICalculatedColumnsService extends Bean {
     /** Build-time dynamic calc-col hook: keep owned AgColumns alive and splice them at anchors (the user-column
      *  layer handles overrides/removals of `columnDefs`-declared cols); a grid column at one's id gives way. */
     contributeTo(build: ColumnTreeBuild, padder: ColumnTreePadder): void;
+    /** Raises the calculated column events a build's new columns owe, after `newColumnsLoaded`; not called while a
+     *  build staged behind it waits, as that one replaces its columns. */
+    onColumnsLoaded(source: ColumnEventType): void;
+    /** Follows an options change, reading `calculatedColumns`; whether the columns need a build for it. */
+    applyOptions(): boolean;
     /** As a build starts: reserves in `ids` the colIds `contributeTo` builds. */
     beginBuild(ids: ColumnIdAllocator): void;
     /** Records where a move or ordered state left `order[start..end)`: one away from its source stays there. */

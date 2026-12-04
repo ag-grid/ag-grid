@@ -9,7 +9,6 @@ import {
     installFilterLayoutMock,
     uninstallFilterLayoutMock,
 } from 'ag-test-utils';
-import { test } from 'vitest';
 
 import type {
     ColDef,
@@ -753,7 +752,7 @@ describe('a model held until the rows load tells rowDataUpdated, then filterChan
 
     afterEach(() => gridsManager.reset());
 
-    test.skip.each<[string, string, (api: GridApi) => void, (api: GridApi) => void]>(
+    test.each<[string, string, (api: GridApi) => void, (api: GridApi) => void]>(
         Object.entries(loads).flatMap(([name, load]) => [
             ['column model', name, columnModel, load],
             ['advanced model', name, advancedModel, load],

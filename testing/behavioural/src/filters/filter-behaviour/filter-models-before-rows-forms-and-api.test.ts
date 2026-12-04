@@ -11,7 +11,6 @@ import {
     installFilterLayoutMock,
     uninstallFilterLayoutMock,
 } from 'ag-test-utils';
-import { test } from 'vitest';
 
 import type { ColDef, GridApi, IDoesFilterPassParams, IFilterComp } from 'ag-grid-community';
 import {
@@ -89,6 +88,13 @@ const FILTER_FORMS: { form: string; col: ColDef; model: unknown }[] = [
 
 /** Each change made before rows load that leaves no model. */
 const ENTRY_PATHS: { path: string; beforeRows: (api: GridApi, model: any) => void }[] = [
+    {
+        path: 'set then cleared',
+        beforeRows: (api, model) => {
+            api.setFilterModel({ age: model });
+            api.setFilterModel(null);
+        },
+    },
     {
         path: 'column cleared holding nothing',
         beforeRows: (api) => void api.setColumnFilterModel('age', null).then(() => api.onFilterChanged()),
@@ -350,7 +356,7 @@ describe('filter models set before rows load, through the filter manager API', (
         `);
     });
 
-    test.skip('models set before the rows arrive apply as they load, told by one filterChanged naming each column', async () => {
+    test('models set before the rows arrive apply as they load, told by one filterChanged naming each column', async () => {
         const changes: unknown[] = [];
         const api: GridApi = gridsManager.createGrid('grid1', {
             columnDefs: threeFilterCols,

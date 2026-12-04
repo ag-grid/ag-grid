@@ -595,11 +595,7 @@ export type { ICheckboxCellRendererParams } from './rendering/cellRenderers/chec
 export type { RowBounds, RowModelType } from './interfaces/iRowModel';
 
 // Client Side Row Model (CSRM)
-export type {
-    ClientSideRowModelStage,
-    ClientSideRowModelStep,
-    RefreshModelParams,
-} from './interfaces/iClientSideRowModel';
+export type { ClientSideRowModelStep } from './interfaces/iClientSideRowModel';
 export type { RowDataTransaction } from './interfaces/rowDataTransaction';
 export type { RowNodeTransaction } from './interfaces/rowNodeTransaction';
 export { PinnedRowModel } from './pinnedRowModel/pinnedRowModel';

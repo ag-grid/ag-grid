@@ -14,7 +14,6 @@
  */
 import { waitFor } from '@testing-library/dom';
 import { DragEventDispatcher, TestGridsManager, asyncSetTimeout, mockGridLayout } from 'ag-test-utils';
-import { test } from 'vitest';
 
 import type { AgEvent, AutoSizeColumnsTriggerParams, ColDef, GridApi, GridOptions } from 'ag-grid-community';
 import {
@@ -1000,7 +999,7 @@ describe('Continuous Column Autosize', () => {
             });
         });
 
-        test.skip('a fitCellContents grid whose rows are all filtered out from the start is still asked on a column change', async () => {
+        test('a fitCellContents grid whose rows are all filtered out from the start is still asked on a column change', async () => {
             vi.useFakeTimers();
             const reasons: string[] = [];
             const api = gridsManager.createGrid(

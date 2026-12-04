@@ -1,6 +1,6 @@
 import { waitFor } from '@testing-library/dom';
 import { ALL_SEVERITIES, GridColumns, GridRows, asyncSetTimeout, waitForNoLoadingRows } from 'ag-test-utils';
-import { onTestFinished, test } from 'vitest';
+import { onTestFinished } from 'vitest';
 
 import { AgColumn, DragSourceType, enableDevValidations, getGridElement } from 'ag-grid-community';
 import type { GridApi, IColumnStateUpdateStrategy } from 'ag-grid-community';
@@ -658,7 +658,7 @@ describe('deferred column tool panel pivot mode - staging changes and committing
         },
     ];
 
-    test.skip('one Apply tells two staged changes in the order staged: a row group then pivot mode, a move, a sort, a hide or a width; a value or pivot column then pivot mode; pivot mode or a move then a row group', async () => {
+    test('one Apply tells two staged changes in the order staged: a row group then pivot mode, a move, a sort, a hide or a width; a value or pivot column then pivot mode; pivot mode or a move then a row group', async () => {
         const { gridApi, toolPanel } = await createDeferredNonPivotGrid([
             { field: 'athlete', enableRowGroup: true, enablePivot: true },
             { field: 'age', enableValue: true },
@@ -825,7 +825,7 @@ describe('deferred column tool panel pivot mode - staging changes and committing
         });
     });
 
-    test.skip('one Apply committing a dragged-in row group and a column hide is one column change for grid listeners', async () => {
+    test('one Apply committing a dragged-in row group and a column hide is one column change for grid listeners', async () => {
         const { gridApi, toolPanel, toolPanelGui } = await createDeferredNonPivotGrid([
             { field: 'athlete', enableRowGroup: true },
             { field: 'age' },
@@ -880,7 +880,7 @@ describe('deferred column tool panel pivot mode - staging changes and committing
         });
     });
 
-    test.skip('one Apply committing a dragged-in row group and a column reordered in the list ends in the order the panel showed', async () => {
+    test('one Apply committing a dragged-in row group and a column reordered in the list ends in the order the panel showed', async () => {
         const { gridApi, toolPanel, toolPanelGui } = await createDeferredNonPivotGrid([
             { field: 'athlete', enableRowGroup: true },
             { field: 'age' },
@@ -932,7 +932,7 @@ describe('deferred column tool panel pivot mode - staging changes and committing
         });
     });
 
-    test.skip('an aggregation throwing while the commit switches pivot mode off leaves pivot mode off and the grid told of it', async () => {
+    test('an aggregation throwing while the commit switches pivot mode off leaves pivot mode off and the grid told of it', async () => {
         let aggregationArmed = false;
         const { gridApi, toolPanel } = await createDeferredNonPivotGrid([
             { field: 'country', rowGroup: true, enableRowGroup: true, enablePivot: true },
@@ -964,9 +964,7 @@ describe('deferred column tool panel pivot mode - staging changes and committing
 
         // the next calls run in full: a rowData update aggregates its rows, and the next Apply is told
         gridApi.setGridOption('rowData', [rowData[2]]);
-        await waitFor(() => expect(gridApi.getDisplayedRowAtIndex(0)?.aggData).toEqual({ gold: 2 }), {
-            timeout: 500,
-        });
+        await waitFor(() => expect(gridApi.getDisplayedRowAtIndex(0)?.aggData).toEqual({ gold: 2 }), { timeout: 500 });
         getUpdateStrategy(toolPanel).setPivotMode(true, true, 'toolPanelUi');
         commitChanges(toolPanel);
         await waitFor(() => expect(pivotModeChanges).toEqual([false, true]), { timeout: 500 });

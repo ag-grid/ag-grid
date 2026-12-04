@@ -792,8 +792,8 @@ export interface GridOptions<TData = any> {
      */
     cacheQuickFilter?: boolean;
     /**
-     * Hidden columns are excluded from the Quick Filter by default.
-     * To include hidden columns, set to `true`.
+     * Hidden columns are excluded from the Quick Filter by default, except those hidden because they are row grouped.
+     * To include every hidden column, set to `true`.
      * @default false
      * @agModule `QuickFilterModule`
      */
@@ -3574,7 +3574,9 @@ export interface MultiRowSelectionOptions<TData = any, TValue = any, TContext = 
     ctrlASelectsRows?: boolean;
 }
 
-/** Configuration for the `autoGroupColumnDef` property. Equivalent to `ColDef` but without the `colId` as this is defined by the grid. */
+/**
+ * Configuration for the `autoGroupColumnDef` property. Equivalent to `ColDef` but without the `colId` as this is
+ * defined by the grid. `hide` and `initialHide` are ignored: the grid decides when its group columns show. */
 export type AutoGroupColumnDef<TData = any, TValue = any> = Omit<ColDef<TData, TValue>, 'colId'>;
 
 /** Subset of ColDef allowing for customisation of the Selection column, currently used for checkbox selection */

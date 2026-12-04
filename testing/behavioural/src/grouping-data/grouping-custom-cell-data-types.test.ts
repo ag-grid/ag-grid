@@ -354,7 +354,7 @@ describe('grouping providing custom cell data types', () => {
 
         expect([typeof before, api.getColumn('obj')!.getColDef().comparator === before]).toEqual(['function', true]);
     });
-    test.skip.each<[string, RowGroupingDisplayType | undefined, string[]]>([
+    test.each<[string, RowGroupingDisplayType | undefined, string[]]>([
         ['one group column', undefined, ['ag-Grid-AutoColumn']],
         ['a group column per row group', 'multipleColumns', ['ag-Grid-AutoColumn-country', 'ag-Grid-AutoColumn-sport']],
     ])(

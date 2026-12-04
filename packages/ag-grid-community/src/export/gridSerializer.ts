@@ -288,9 +288,6 @@ export class GridSerializer extends BeanStub implements NamedBean {
 
     private replicateSortedOrder(rows: RowNode[]) {
         const { sortSvc, rowNodeSorter } = this.beans;
-        if (!sortSvc || !rowNodeSorter) {
-            return;
-        }
         const sortOptions = sortSvc.getSortOptions();
         const compareNodes = (rowA: RowNode, rowB: RowNode): number => {
             if (rowA.rowIndex != null && rowB.rowIndex != null) {

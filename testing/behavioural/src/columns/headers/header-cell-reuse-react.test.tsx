@@ -252,6 +252,46 @@ describe('React header cell reuse', () => {
         await waitFor(() => expect(highlighted()).toEqual(['c1', 'c3']));
     });
 
+    it('group and floating filter header cells keep their focus-managed class as columns are pinned, hidden and shown', async () => {
+        const apiRef: { current?: GridApi } = {};
+        const container = render(
+            <React.StrictMode>
+                <AgGridReact
+                    rowData={rowData}
+                    columnDefs={[
+                        { groupId: 'g', headerName: 'G', children: columnDefs.slice(0, 2) },
+                        ...columnDefs.slice(2),
+                    ]}
+                    defaultColDef={{ filter: true, floatingFilter: true }}
+                    modules={[AllCommunityModule]}
+                    onGridReady={(e: GridReadyEvent) => {
+                        apiRef.current = e.api;
+                    }}
+                />
+            </React.StrictMode>
+        ).container;
+        const unmanaged = () =>
+            Array.from(container.querySelectorAll('.ag-header-group-cell, .ag-floating-filter'), (el) =>
+                el.classList.contains('ag-focus-managed') ? null : (el.getAttribute('col-id') ?? el.className)
+            ).filter((id) => id !== null);
+        await waitFor(() => expect(container.querySelectorAll('.ag-floating-filter').length).toBe(ids.length));
+        const states = [unmanaged()];
+
+        act(() => apiRef.current!.setColumnsPinned(['c0', 'c3'], 'left'));
+        await act(async () => {
+            await asyncSetTimeout(0);
+        });
+        states.push(unmanaged());
+        act(() => apiRef.current!.setColumnsVisible(['c4'], false));
+        act(() => apiRef.current!.setColumnsVisible(['c4'], true));
+        await act(async () => {
+            await asyncSetTimeout(0);
+        });
+        states.push(unmanaged());
+
+        expect(states).toEqual([[], [], []]);
+    });
+
     it('a header asked for focus before it mounts takes it, also from an input, unless focus has since moved out of the grid', async () => {
         const apiRef: { current?: GridApi } = {};
         render(
@@ -566,7 +606,7 @@ describe('React header cell reuse', () => {
         await waitFor(() => expect(headerText()).toBe('avg(Gold)'));
     });
 
-    it.skip("a value column's header names its aggregation function once tree data is turned on, and drops it when turned off", async () => {
+    it("a value column's header names its aggregation function once tree data is turned on, and drops it when turned off", async () => {
         const apiRef: { current?: GridApi } = {};
         render(
             <AgGridReact
@@ -618,7 +658,7 @@ describe('React header cell reuse', () => {
         await waitFor(() => expect(tabIndexes()).toEqual({ rows: ['0'], cells: ['-1', '-1'] }));
     });
 
-    it.skip("a column's own listeners find its header redrawn, also ones added before its header cell was drawn", async () => {
+    it("a column's own listeners find its header redrawn, also ones added before its header cell was drawn", async () => {
         const apiRef: { current?: GridApi } = {};
         render(
             <AgGridReact

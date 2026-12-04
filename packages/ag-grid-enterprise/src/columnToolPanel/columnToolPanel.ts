@@ -176,7 +176,6 @@ export class ColumnToolPanel extends Component implements IColumnToolPanel, IToo
                     columnVisible: resetListener,
                     columnRowGroupChanged: resetListener,
                     columnValueChanged: resetListener,
-                    columnShowValuesAsChanged: resetListener,
                     columnPivotChanged: resetListener,
                     columnPivotModeChanged: resetListener,
                     newColumnsLoaded: resetListener,
@@ -290,7 +289,7 @@ export class ColumnToolPanel extends Component implements IColumnToolPanel, IToo
         this.resetDeferredState();
     };
 
-    private readonly onExternalGridChange = (): void => {
+    public readonly onExternalGridChange = (): void => {
         if (!this.isDeferModeEnabled || this.isCommitting) {
             return;
         }

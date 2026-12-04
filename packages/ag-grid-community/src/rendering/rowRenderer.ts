@@ -12,9 +12,10 @@ import type { EditService } from '../edit/editService';
 import type { AgColumn } from '../entities/agColumn';
 import { _getRowAbove } from '../entities/positionUtils';
 import type { RowNode } from '../entities/rowNode';
-import type { BodyScrollEvent, CellFocusedEvent, ColumnEvent, PaginationChangedEvent } from '../events';
+import type { BodyScrollEvent, CellFocusedEvent } from '../events';
 import type { FocusService } from '../focusService';
 import type { GridBodyCtrl } from '../gridBodyComp/gridBodyCtrl';
+import { ROW_CONTAINER_NAMES } from '../gridBodyComp/rowContainer/rowContainerCtrl';
 import {
     _addGridCommonParams,
     _getRowHeightAsNumber,
@@ -31,9 +32,9 @@ import type { IRowModel } from '../interfaces/iRowModel';
 import type { IRowNode, RowPinnedType } from '../interfaces/iRowNode';
 import type { RowPosition } from '../interfaces/iRowPosition';
 import type { IStickyRowFeature } from '../interfaces/iStickyRows';
-import type { PageBoundsService } from '../pagination/pageBoundsService';
+import type { PageBoundsService, PageChange } from '../pagination/pageBoundsService';
 import type { CellCtrl } from './cell/cellCtrl';
-import { _refreshCellPosition } from './cell/cellPositionFeature';
+import { _refreshCellPosition, _refreshCellRowSpan } from './cell/cellPositionFeature';
 import type { RowCtrlInstanceId } from './row/rowCtrl';
 import { RowCtrl, getRowTypeForNode } from './row/rowCtrl';
 import type { RowContainerHeightService } from './rowContainerHeightService';
@@ -53,8 +54,25 @@ const ROW_ANIMATION_TIMEOUT = 400;
 
 const ROWS_DRAWN = 0;
 const ROWS_DRAWING = 1;
-/** A draw ended by a throw: the rendered range may not be all drawn, so the next redraw draws it. */
+/** A draw ended by a throw: the rendered range may not be all drawn, so the next draw draws it whole. */
 const ROWS_DRAW_INTERRUPTED = 2;
+
+// What the next flush draws, each request adding its flags, so a kept or animated draw yields to one that is not.
+const OWED_DRAW_BODY = 1;
+const OWED_DRAW_PINNED = 2;
+const OWED_DRAW_REMAKE = 4;
+const OWED_DRAW_NO_ANIMATE = 8;
+/** New rows were loaded: the body scrolls to the top. */
+const OWED_DRAW_NEW_DATA = 16;
+/** Another page is shown: the body scrolls to the top. */
+const OWED_DRAW_NEW_PAGE = 32;
+/** The rows refreshed: a tree grid's kept rows re-read their level. */
+const OWED_DRAW_ROWS_REFRESHED = 64;
+/** A body row's data or a spanning column changed: the body's spanned rows follow the spans, though no draw does. */
+const OWED_DRAW_BODY_SPANS = 128;
+/** A pinned row's data or a spanning column changed: the pinned rows' spanned rows follow the spans. */
+const OWED_DRAW_PINNED_SPANS = 256;
+const OWED_DRAW_INTERRUPTED = OWED_DRAW_BODY | OWED_DRAW_PINNED;
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export class RowRenderer extends BeanStub implements NamedBean {
@@ -84,9 +102,6 @@ export class RowRenderer extends BeanStub implements NamedBean {
 
     private gridBodyCtrl: GridBodyCtrl;
 
-    /** The columns the cell listeners are on, copied as `colsList` can be reordered in place. */
-    private listenedCols: AgColumn[] = [];
-
     public firstRenderedRow: number;
     public lastRenderedRow: number;
 
@@ -102,6 +117,14 @@ export class RowRenderer extends BeanStub implements NamedBean {
 
     private pinningLeft: boolean;
     private pinningRight: boolean;
+    /** The row ctrls made so far: each row's `madeAt`. */
+    public rowCtrlsMade = 0;
+    /** Rows positioned by `top`: a transform's stacking context keeps spanned and pinned cells from layering apart. */
+    public useTopPositioning: boolean;
+    /** The page's pixel offset moved since the kept rows were last told. */
+    private pixelOffsetMoved = false;
+    /** The `displayedOrderVersion` at the cells' last `onDisplayedColumnsChanged`. */
+    private cellsOrderVersion = -1;
 
     public firstVisibleVPixel: number;
     public lastVisibleVPixel: number;
@@ -111,6 +134,12 @@ export class RowRenderer extends BeanStub implements NamedBean {
     // renderer they call an API method that results in another pass of the refresh,
     // then it will be trying to draw rows in the middle of a refresh.
     private drawState: RowDrawState = ROWS_DRAWN;
+    /** The `OWED_DRAW_*` flags of what the next {@link flushOwedDraw} draws. */
+    public owedDraw = 0;
+    /** The task flushing the spans owed outside a call, so the changes of one task share one pass. */
+    private spansTimeout: number | null = null;
+    /** The rows owed an index, data or cells refresh while the draws were held, by {@link refreshOwedRows}. */
+    public owedRows: RowCtrl[] | null = null;
 
     private printLayout: boolean;
     private embedFullWidthRows: boolean;
@@ -119,6 +148,9 @@ export class RowRenderer extends BeanStub implements NamedBean {
     private dataFirstRenderedFired = false;
 
     public postConstruct(): void {
+        const gos = this.gos;
+        // both options are initial, so every row shares this
+        this.useTopPositioning = !!(gos.get('suppressRowTransform') || gos.get('enableCellSpan'));
         this.ctrlsSvc.whenReady(this, (p) => {
             this.gridBodyCtrl = p.gridBodyCtrl;
             this.initialise();
@@ -127,10 +159,6 @@ export class RowRenderer extends BeanStub implements NamedBean {
 
     private initialise(): void {
         this.addManagedEventListeners({
-            paginationChanged: this.onPageLoaded.bind(this),
-            pinnedRowDataChanged: this.onPinnedRowDataChanged.bind(this),
-            pinnedRowsChanged: this.onPinnedRowsChanged.bind(this),
-            displayedColumnsChanged: this.onDisplayedColumnsChanged.bind(this),
             bodyScroll: this.onBodyScroll.bind(this),
             bodyHeightChanged: this.redraw.bind(this, {}),
         });
@@ -175,15 +203,7 @@ export class RowRenderer extends BeanStub implements NamedBean {
 
         const { stickyRowSvc, gos, showRowGroupCols } = this.beans;
         if (showRowGroupCols) {
-            const refreshShowRowGroupCells = () => {
-                const columns = showRowGroupCols.columns;
-                if (columns.length) {
-                    this.refreshCells({ columns, force: true });
-                }
-            };
-            this.addManagedPropertyListener('showOpenedGroup', refreshShowRowGroupCells);
-            // the auto-group colDef is unchanged when row groups change, so no colDefChanged re-renders these cells
-            this.addManagedEventListeners({ columnRowGroupChanged: refreshShowRowGroupCells });
+            this.addManagedPropertyListener('showOpenedGroup', () => this.refreshShowRowGroupCells(this.rowCtrlsMade));
         }
 
         if (stickyRowSvc) {
@@ -205,6 +225,37 @@ export class RowRenderer extends BeanStub implements NamedBean {
         this.embedFullWidthRows = this.printLayout || gos.get('embedFullWidthRows');
 
         this.redrawAfterModelUpdate();
+    }
+
+    /** Re-renders the group cells, whose colDef a regroup keeps, of the rows made before it, up to `rowsMade`. */
+    public refreshShowRowGroupCells(rowsMade: number): void {
+        const columns = this.beans.showRowGroupCols?.columns;
+        if (!columns?.length) {
+            return;
+        }
+        const params = { force: true, newData: false };
+        const rowCtrls = this.getAllRowCtrls();
+        for (let i = 0, len = rowCtrls.length; i < len; ++i) {
+            const rowCtrl = rowCtrls[i];
+            if (rowCtrl.madeAt > rowsMade) {
+                continue;
+            }
+            for (let j = 0, colsLen = columns.length; j < colsLen; ++j) {
+                rowCtrl.getOwnCellCtrl(columns[j])?.refreshOrDestroyCell(params);
+            }
+        }
+    }
+
+    /** Refreshes every drawn cell, or while the draws are held owes it to each drawn row: a row made later is fresh. */
+    public refreshAllCells(force: boolean, suppressFlash: boolean): void {
+        if (this.beans.syncSvc.drawHolds === 0) {
+            this.refreshCells({ force, suppressFlash });
+            return;
+        }
+        const rowCtrls = this.getAllRowCtrls();
+        for (let i = 0, len = rowCtrls.length; i < len; ++i) {
+            rowCtrls[i].oweCellsRefresh(!suppressFlash, force);
+        }
     }
 
     private initialiseCache(): void {
@@ -328,27 +379,9 @@ export class RowRenderer extends BeanStub implements NamedBean {
                     }
                 }
             },
-            displayedColumnsChanged: () => {
-                const rowCtrls = this.getAllRowCtrls();
-                for (let i = 0, len = rowCtrls.length; i < len; ++i) {
-                    const cellCtrls = rowCtrls[i].getAllCellCtrls();
-                    for (let j = 0, cellsLen = cellCtrls.length; j < cellsLen; ++j) {
-                        cellCtrls[j].onDisplayedColumnsChanged();
-                    }
-                }
-            },
         });
 
         this.setupRangeSelectionListeners();
-
-        // add listeners to the grid columns
-        this.refreshListenersToColumnsForCellComps();
-        // if the grid columns change, then refresh the listeners again
-        this.addManagedEventListeners({
-            gridColumnsChanged: this.refreshListenersToColumnsForCellComps.bind(this),
-        });
-
-        this.addDestroyFunc(this.removeGridColumnListeners.bind(this));
     }
 
     private readonly onCellSelectionChanged = (): void => {
@@ -376,63 +409,116 @@ export class RowRenderer extends BeanStub implements NamedBean {
         }
     }
 
-    private removeGridColumnListeners(): void {
-        const cols = this.listenedCols;
-        for (let i = 0, len = cols.length; i < len; ++i) {
-            cols[i].__removeEventListener('colDefChanged', this.onColDefChanged);
-        }
-        this.listenedCols = [];
-    }
-
-    // this function adds listeners onto all the grid columns, which are the column that we could have cellComps for.
-    // when the grid columns change, we add listeners again. in an ideal design, each CellComp would just register to
-    // the column it belongs to on creation, however this was a bottleneck with the number of cells, so do it here
-    // once instead.
-    private refreshListenersToColumnsForCellComps(): void {
-        this.removeGridColumnListeners();
-
-        const cols = this.colModel.colsList.slice();
-        for (let i = 0, len = cols.length; i < len; ++i) {
-            cols[i].__addEventListener('colDefChanged', this.onColDefChanged);
-        }
-        this.listenedCols = cols;
-    }
-
-    private readonly onColDefChanged = (event: ColumnEvent): void => {
-        const col = event.column as AgColumn;
-        const rowCtrls = this.getAllRowCtrls();
-        for (let i = 0, len = rowCtrls.length; i < len; ++i) {
-            rowCtrls[i].getOwnCellCtrl(col)?.onColDefChanged();
-        }
-    };
-
-    /** Called by the visible columns once every left and width is set; a cell writes only what moved, so a span rewritten later costs one write. */
-    public refreshCellPositions(): void {
+    /** Redraws the redefined columns' cells in the rows made up to `rowsMade`, before the `colDefChanged` listeners. */
+    public refreshRedefinedCells(rowsMade: number): void {
         const beans = this.beans;
-        const rowCtrls = this.getAllRowCtrls();
-        for (let i = 0, len = rowCtrls.length; i < len; ++i) {
-            const cellCtrls = rowCtrls[i].getAllCellCtrls();
-            for (let j = 0, cellsLen = cellCtrls.length; j < cellsLen; ++j) {
-                _refreshCellPosition(beans, cellCtrls[j]);
+        const cols = this.colModel.getAllCols();
+        let rowCtrls: RowCtrl[] | null = null;
+        for (let i = 0, len = cols.length; i < len; ++i) {
+            const col = cols[i];
+            if (!col.takeCellsRedefined()) {
+                continue;
+            }
+            rowCtrls ??= this.getAllRowCtrls();
+            for (let j = 0, rowLen = rowCtrls.length; j < rowLen; ++j) {
+                const rowCtrl = rowCtrls[j];
+                if (rowCtrl.madeAt > rowsMade) {
+                    continue;
+                }
+                const cellCtrl = rowCtrl.getOwnCellCtrl(col);
+                if (cellCtrl) {
+                    // a new definition can add, change or drop a legacy `rowSpan`
+                    _refreshCellRowSpan(beans, cellCtrl);
+                    cellCtrl.onColDefChanged();
+                }
             }
         }
     }
 
-    /** Called by the visible columns with the columns that left or reached a pinned edge, null where none did. */
-    public refreshPinnedEdgeCells(
-        prevLastLeft: AgColumn | null,
-        newLastLeft: AgColumn | null,
-        prevFirstRight: AgColumn | null,
-        newFirstRight: AgColumn | null
+    /** Lays the cells out once per column layout, with what changed in it; a cell writes only what moved. */
+    public layOutCells(
+        displayedChanged: boolean,
+        renderedChanged: boolean,
+        positionsChanged: boolean,
+        widthsChanged: boolean,
+        pinnedEdgeCols: readonly (AgColumn | null)[] | null,
+        rowsMade: number
     ): void {
-        const rowCtrls = this.getAllRowCtrls();
+        if (displayedChanged) {
+            this.onDisplayedColumnsChanged();
+        }
+        const orderVersion = this.visibleCols.displayedOrderVersion;
+        const refreshCells = orderVersion !== this.cellsOrderVersion;
+        this.cellsOrderVersion = orderVersion;
+        const placeCells = positionsChanged || widthsChanged;
+        const walkCells = refreshCells || placeCells;
+        // only rebuilding or refreshing cells can destroy one before the walk reaches it
+        const cellsMayDie = displayedChanged || renderedChanged || refreshCells;
+        const beans = this.beans;
+        const rowCtrls = this.getLaidOutRowCtrls();
         for (let i = 0, len = rowCtrls.length; i < len; ++i) {
             const rowCtrl = rowCtrls[i];
-            refreshPinnedEdges(rowCtrl, prevLastLeft);
-            refreshPinnedEdges(rowCtrl, newLastLeft);
-            refreshPinnedEdges(rowCtrl, prevFirstRight);
-            refreshPinnedEdges(rowCtrl, newFirstRight);
+            // a cell renderer can redraw the rows while an earlier row is laid out
+            if (!rowCtrl.isAlive()) {
+                continue;
+            }
+            // made since this layout was asked, as the update redrew the rows: its cells read the columns as laid out
+            if (rowCtrl.madeAt > rowsMade) {
+                continue;
+            }
+            // the cells this layout makes read the columns as laid out: only those the row had are told
+            const rowModeFeature = rowCtrl.rowModeFeature;
+            const cellCtrls = walkCells ? rowModeFeature.getAllCellCtrls() : null;
+            if (displayedChanged) {
+                rowModeFeature.onDisplayedColumnsChanged();
+            } else if (renderedChanged) {
+                rowModeFeature.onVirtualColumnsChanged();
+            }
+            if (widthsChanged) {
+                rowCtrl.refreshPinnedCellGroupWidths();
+            }
+            if (cellCtrls !== null) {
+                for (let j = 0, cellsLen = cellCtrls.length; j < cellsLen; ++j) {
+                    const cellCtrl = cellCtrls[j];
+                    if (cellsMayDie && !cellCtrl.isAlive()) {
+                        continue;
+                    }
+                    if (refreshCells) {
+                        cellCtrl.onDisplayedColumnsChanged();
+                    }
+                    if (placeCells) {
+                        _refreshCellPosition(beans, cellCtrl);
+                    }
+                }
+            }
+            if (pinnedEdgeCols !== null) {
+                // only the cells of the columns that gained or lost an edge
+                for (let j = 0, edgesLen = pinnedEdgeCols.length; j < edgesLen; ++j) {
+                    const col = pinnedEdgeCols[j];
+                    if (col !== null) {
+                        rowCtrl.getOwnCellCtrl(col)?.refreshPinnedEdges();
+                    }
+                }
+            }
         }
+    }
+
+    /** Rewrites the index attributes of the rows and kept detail rows, as the header rows above them changed. */
+    public updateRowIndexes(): void {
+        const rowCtrls = this.getLaidOutRowCtrls();
+        for (let i = 0, len = rowCtrls.length; i < len; ++i) {
+            rowCtrls[i].updateRowIndexes();
+        }
+    }
+
+    /** The rendered rows, and the detail rows kept while collapsed, as those are shown again as they are. */
+    private getLaidOutRowCtrls(): RowCtrl[] {
+        const rowCtrls = this.getAllRowCtrls();
+        const cachedRowCtrls = this.cachedRowCtrls?.getEntries();
+        if (cachedRowCtrls?.length) {
+            pushAll(rowCtrls, cachedRowCtrls);
+        }
+        return rowCtrls;
     }
 
     private onDomLayoutChanged(): void {
@@ -460,19 +546,144 @@ export class RowRenderer extends BeanStub implements NamedBean {
         this.removeRowCtrls(rowIndexesToRemove);
     }
 
-    private onPageLoaded(event: PaginationChangedEvent): void {
-        const params: RefreshViewParams = {
-            recycleRows: event.keepRenderedRows,
-            animate: event.animate,
-            newData: event.newData,
-            newPage: event.newPage,
-            // because this is a model updated event (not pinned rows), we
-            // can skip updating the pinned rows. this is needed so that if user
-            // is doing transaction updates, the pinned rows are not getting constantly
-            // trashed - or editing cells in pinned rows are not refreshed and put into read mode
-            onlyBody: true,
-        };
-        this.redrawAfterModelUpdate(params);
+    /** Owes a draw of the page's rows: a rows refresh, or the page or its size changed. */
+    public owePageDraw(change: PageChange, rowsRefreshed: boolean): void {
+        this.owedDraw |=
+            OWED_DRAW_BODY |
+            (change.keepRenderedRows ? 0 : OWED_DRAW_REMAKE) |
+            (change.animate ? 0 : OWED_DRAW_NO_ANIMATE) |
+            (change.newData ? OWED_DRAW_NEW_DATA : 0) |
+            (change.newPage ? OWED_DRAW_NEW_PAGE : 0) |
+            (rowsRefreshed ? OWED_DRAW_ROWS_REFRESHED : 0);
+        if (this.beans.syncSvc.drawHolds !== 0) {
+            return;
+        }
+        this.flushOwedDraw();
+    }
+
+    /** Called by a row whose index or data changed while the draws are held, once until it is refreshed. */
+    public oweRowRefresh(rowCtrl: RowCtrl): void {
+        const owedRows = this.owedRows;
+        if (owedRows === null) {
+            this.owedRows = [rowCtrl];
+        } else {
+            owedRows.push(rowCtrl);
+        }
+    }
+
+    /** Refreshes the rows owed their new data, after the draw and the column layout: a row or cell gone is not. */
+    public refreshOwedRows(): void {
+        const dataRows = this.owedRows;
+        if (dataRows === null) {
+            return;
+        }
+        this.owedRows = null;
+        for (let i = 0, len = dataRows.length; i < len; ++i) {
+            dataRows[i].refreshOwed();
+        }
+    }
+
+    /** Owes a draw of the pinned rows: their pins or their data changed. */
+    public owePinnedDraw(): void {
+        this.owedDraw |= OWED_DRAW_PINNED;
+        if (this.beans.syncSvc.drawHolds !== 0) {
+            return;
+        }
+        this.flushOwedDraw();
+    }
+
+    /** Owes the spanned rows of the regions whose spans changed undrawn: drawn as the call ends, else a task later. */
+    public oweSpans(body: boolean, pinned: boolean): void {
+        this.owedDraw |= (body ? OWED_DRAW_BODY_SPANS : 0) | (pinned ? OWED_DRAW_PINNED_SPANS : 0);
+        if (this.spansTimeout === null && this.beans.syncSvc.drawHolds === 0) {
+            this.spansTimeout = window.setTimeout(() => {
+                this.spansTimeout = null;
+                this.flushOwedDraw();
+            }, 0);
+        }
+    }
+
+    /** Draws what a held call, update or rows refresh owes as it ends, then refreshes the rows owed their new data. */
+    public flushOwedDraws(): void {
+        try {
+            this.flushOwedDraw();
+        } finally {
+            // after a throw too: the rows the draw kept show their new data
+            if (this.owedRows !== null) {
+                this.refreshOwedRows();
+            }
+        }
+    }
+
+    /** Draws what is owed once: the page's rows and the pinned rows; then the rows kept are told, then the pins. */
+    public flushOwedDraw(): void {
+        let owed = this.owedDraw;
+        if (owed === 0) {
+            return;
+        }
+        if (this.drawState === ROWS_DRAW_INTERRUPTED) {
+            owed |= OWED_DRAW_INTERRUPTED;
+        }
+        const body = (owed & OWED_DRAW_BODY) !== 0;
+        const pinned = (owed & OWED_DRAW_PINNED) !== 0;
+        const rowsRefreshed = (owed & OWED_DRAW_ROWS_REFRESHED) !== 0;
+        // the pinned rows are drawn only when owed, so an edit in one is not ended by a body draw
+        const params: RefreshViewParams | null = body
+            ? {
+                  rowsRefreshed,
+                  recycleRows: (owed & OWED_DRAW_REMAKE) === 0,
+                  animate: (owed & OWED_DRAW_NO_ANIMATE) === 0,
+                  newData: (owed & OWED_DRAW_NEW_DATA) !== 0,
+                  newPage: (owed & OWED_DRAW_NEW_PAGE) !== 0,
+                  onlyBody: true,
+                  withPinned: pinned,
+              }
+            : null;
+        // taken whole first: what a listener owes during this draw is drawn by the next flush
+        this.owedDraw = 0;
+        // the rows this draw makes read what it changed and the rebuilt spans: only those made before it are told
+        const rowsMade = this.rowCtrlsMade;
+        const { rowSpanSvc, spannedRowRenderer } = this.beans;
+        const spans = !!rowSpanSvc?.active;
+        if (spans) {
+            rowSpanSvc!.buildSpans();
+        }
+        if (body || pinned) {
+            const gridBodyCtrl = this.gridBodyCtrl;
+            const wasTreeGrid = gridBodyCtrl?.isTreeGrid;
+            // the rows refreshed before the body is ready are drawn as it starts
+            if (gridBodyCtrl) {
+                if (params) {
+                    this.redrawAfterModelUpdate(params);
+                } else {
+                    this.redrawPinnedRows();
+                }
+            }
+            // only the rows of a grid that is or was a tree grid show a level
+            const levelsRefreshed = rowsRefreshed && !!(wasTreeGrid || gridBodyCtrl?.isTreeGrid);
+            this.refreshKeptRows(rowsMade, levelsRefreshed, pinned);
+            if (spannedRowRenderer) {
+                // kept spans follow the rebuilt spans and rows; a body span on the last row, the pinned-bottom rows too
+                spannedRowRenderer.resizeBodySpans(rowsMade);
+                spannedRowRenderer.resizePinnedSpans(rowsMade);
+            }
+        } else if (spannedRowRenderer) {
+            // no draw builds the spanned rows of the regions whose spans changed
+            if ((owed & OWED_DRAW_PINNED_SPANS) !== 0) {
+                spannedRowRenderer.createCtrls('top', true);
+                spannedRowRenderer.createCtrls('bottom', true);
+            }
+            if ((owed & OWED_DRAW_BODY_SPANS) !== 0) {
+                spannedRowRenderer.createCtrls('center', true);
+            }
+        }
+        if (spans) {
+            const pinnedOnly = (owed & (OWED_DRAW_BODY | OWED_DRAW_BODY_SPANS)) === 0;
+            this.refreshSpannedCells(pinnedOnly, rowsMade);
+            rowSpanSvc!.dropSplits();
+            rowSpanSvc!.dispatchLocalEvent({ type: 'spannedCellsUpdated', pinned: pinnedOnly });
+        }
+        this.beans.pinnedRowModel?.raiseOwedRowPinned();
     }
 
     /**
@@ -555,17 +766,67 @@ export class RowRenderer extends BeanStub implements NamedBean {
         return newRowCtrls;
     }
 
-    private onPinnedRowDataChanged(): void {
-        // recycling rows in order to ensure cell editing is not cancelled
-        const params: RefreshViewParams = {
-            recycleRows: true,
-        };
-
-        this.redrawAfterModelUpdate(params);
+    private redrawPinnedRows(): void {
+        this.getLockOnRefresh();
+        try {
+            this.refreshPinnedRowComps();
+            this.dispatchDisplayedRowsChanged();
+            this.drawState = ROWS_DRAWN;
+        } finally {
+            this.releaseLockOnRefresh();
+        }
     }
 
-    private onPinnedRowsChanged(): void {
-        this.redrawAfterModelUpdate({ recycleRows: true });
+    /** Tells the rows made up to `rowsMade` their spans changed: only the pinned rows when `pinnedOnly`. */
+    private refreshSpannedCells(pinnedOnly: boolean, rowsMade: number): void {
+        if (!pinnedOnly) {
+            const rowCtrls = this.getAllRowCtrls();
+            for (let i = 0, len = rowCtrls.length; i < len; ++i) {
+                const rowCtrl = rowCtrls[i];
+                if (rowCtrl.madeAt > rowsMade) {
+                    continue;
+                }
+                rowCtrl.rowModeFeature.onSpannedCellsUpdated();
+            }
+            return;
+        }
+        const spannedRowRenderer = this.beans.spannedRowRenderer;
+        const pinnedCtrls = [
+            this.topRowCtrls,
+            this.bottomRowCtrls,
+            spannedRowRenderer?.getCtrls('top'),
+            spannedRowRenderer?.getCtrls('bottom'),
+        ];
+        for (let i = 0, len = pinnedCtrls.length; i < len; ++i) {
+            const ctrls = pinnedCtrls[i];
+            for (let j = 0, ctrlCount = ctrls?.length ?? 0; j < ctrlCount; ++j) {
+                const rowCtrl = ctrls![j];
+                if (rowCtrl.madeAt > rowsMade) {
+                    continue;
+                }
+                rowCtrl.rowModeFeature.onSpannedCellsUpdated();
+            }
+        }
+    }
+
+    /** Called by the page bounds as the page's pixel offset moves: the next kept rows pass re-positions them. */
+    public onPixelOffsetMoved(): void {
+        this.pixelOffsetMoved = true;
+    }
+
+    /** Tells the rows made up to `rowsMade`, kept through the draw since, what the draw drew and why. */
+    private refreshKeptRows(rowsMade: number, levelsRefreshed: boolean, pinsChanged: boolean): void {
+        // a row made since the last pass was positioned against the offset of its making, which a move rewrites
+        const offsetMoved = this.pixelOffsetMoved;
+        this.pixelOffsetMoved = false;
+        const rowCtrls = this.getAllRowCtrls();
+        for (let i = 0, len = rowCtrls.length; i < len; ++i) {
+            const rowCtrl = rowCtrls[i];
+            if (rowCtrl.madeAt > rowsMade) {
+                continue;
+            }
+            rowCtrl.onRowsChanged(levelsRefreshed, pinsChanged, offsetMoved);
+        }
     }
 
     public redrawRow(rowNode: RowNode, suppressEvent = false) {
@@ -643,8 +904,7 @@ export class RowRenderer extends BeanStub implements NamedBean {
     }
 
     private redrawAfterModelUpdate(params: RefreshViewParams = {}): void {
-        // a draw that threw is redone whole, so an update of the body alone also draws the pinned rows
-        const onlyBody = params.onlyBody && this.drawState !== ROWS_DRAW_INTERRUPTED;
+        const onlyBody = params.onlyBody;
         this.getLockOnRefresh();
         try {
             const focusedCell = this.beans.focusSvc?.getFocusCellToUseAfterRefresh();
@@ -688,10 +948,12 @@ export class RowRenderer extends BeanStub implements NamedBean {
             }
             this.updateAllRowCtrls();
 
-            this.gridBodyCtrl.updateRowCount();
+            this.gridBodyCtrl.updateRowCount(params.rowsRefreshed);
 
             if (!onlyBody) {
                 this.refreshPinnedRowComps(gos.get('enableRowPinning') ? recycleRows : undefined);
+            } else if (params.withPinned) {
+                this.refreshPinnedRowComps();
             }
 
             this.dispatchDisplayedRowsChanged();
@@ -851,10 +1113,18 @@ export class RowRenderer extends BeanStub implements NamedBean {
         const res: RowCtrl[] = [];
         pushAll(res, this.topRowCtrls);
         pushAll(res, this.bottomRowCtrls);
-        pushAll(res, this.getStickyTopRowCtrls());
-        pushAll(res, this.getStickyBottomRowCtrls());
+        const stickyRowFeature = this.stickyRowFeature;
+        if (stickyRowFeature) {
+            pushAll(res, stickyRowFeature.stickyTopRowCtrls);
+            pushAll(res, stickyRowFeature.stickyBottomRowCtrls);
+        }
         this.beans.spannedRowRenderer?.pushAllCtrls(res);
-        pushAll(res, Object.values(this.rowCtrlsByRowIndex));
+        const bodyRowCtrls = Object.values(this.rowCtrlsByRowIndex);
+        // most grids have only body rows, whose list is then the result
+        if (res.length === 0) {
+            return bodyRowCtrls;
+        }
+        pushAll(res, bodyRowCtrls);
         return res;
     }
 
@@ -1005,6 +1275,10 @@ export class RowRenderer extends BeanStub implements NamedBean {
     }
 
     public override destroy(): void {
+        const spansTimeout = this.spansTimeout;
+        if (spansTimeout !== null) {
+            clearTimeout(spansTimeout);
+        }
         this.eventSvc.removeListener('cellSelectionChanged', this.onCellSelectionChanged);
         this.removeAllRowComps(true);
         // the pinned rows are no rendered rows, so removing those spares them
@@ -1073,8 +1347,11 @@ export class RowRenderer extends BeanStub implements NamedBean {
     // 3) ensure index visible (which is a scroll)
     public redraw(params: { afterScroll?: boolean; force?: boolean } = {}) {
         if (this.drawState === ROWS_DRAW_INTERRUPTED) {
-            // the draw that threw may have stopped before any of its steps, so all of them are redone
-            this.redrawAfterModelUpdate({ recycleRows: true });
+            // the draw that threw may have stopped before any of its steps
+            this.owedDraw |= OWED_DRAW_BODY | OWED_DRAW_NO_ANIMATE;
+        }
+        if ((this.owedDraw & OWED_DRAW_BODY) !== 0) {
+            this.flushOwedDraw();
             return;
         }
 
@@ -1124,7 +1401,8 @@ export class RowRenderer extends BeanStub implements NamedBean {
             // AfterScroll results in flushSync in React but we need to disable flushSync for sticky row group changes to avoid flashing
             this.dispatchDisplayedRowsChanged(afterScroll && !hasStickyRowChanges);
         } catch (e) {
-            if (this.drawState === ROWS_DRAWN) {
+            // a throw inside a locked draw was handled as the lock was released; one inside another's draw is its
+            if (this.drawState === ROWS_DRAWN && (this.owedDraw & OWED_DRAW_BODY) === 0) {
                 this.drawState = ROWS_DRAW_INTERRUPTED;
                 this.showDrawnRows();
             }
@@ -1237,7 +1515,17 @@ export class RowRenderer extends BeanStub implements NamedBean {
         }
     }
 
+    /** Builds the spanned rows from the rows drawn, then tells the row containers to show both. */
     private dispatchDisplayedRowsChanged(afterScroll: boolean = false): void {
+        this.beans.spannedRowRenderer?.createAllCtrls();
+        // a container not set up yet reads the rows when it is, and a destroyed one is still registered
+        const ctrlsSvc = this.ctrlsSvc;
+        for (let i = 0, len = ROW_CONTAINER_NAMES.length; i < len; ++i) {
+            const container = ctrlsSvc.get(ROW_CONTAINER_NAMES[i]);
+            if (container?.isAlive()) {
+                container.onDisplayedRowsChanged(afterScroll);
+            }
+        }
         this.eventSvc.dispatchEvent({
             type: 'displayedRowsChanged',
             afterScroll,
@@ -1352,6 +1640,9 @@ export class RowRenderer extends BeanStub implements NamedBean {
                 continue;
             }
 
+            if (animate) {
+                rowCtrl.refreshOwed();
+            }
             rowCtrl.destroyFirstPass(!animate);
             if (animate) {
                 const instanceId = rowCtrl.instanceId;
@@ -1502,11 +1793,18 @@ export class RowRenderer extends BeanStub implements NamedBean {
 
         // See AG-7018
         _requestAnimationFrame(this.beans, () => {
-            this.beans.eventSvc.dispatchEvent({
+            if (!this.isAlive()) {
+                return;
+            }
+            const beans = this.beans;
+            beans.eventSvc.dispatchEvent({
                 type: 'firstDataRendered',
                 firstRow: this.firstRenderedRow,
                 lastRow: this.lastRenderedRow,
             });
+            // after the event, whose report follows it, then the state read against the pinned rows
+            beans.pinnedRowModel?.applyIsRowPinned();
+            beans.stateSvc?.onFirstDataRendered();
         });
     }
 
@@ -1525,9 +1823,8 @@ export class RowRenderer extends BeanStub implements NamedBean {
             pageBounds.getLastRow()
         );
         if (rowModelHeightsChanged || stickyHeightsChanged) {
-            this.eventSvc.dispatchEvent({
-                type: 'recalculateRowBounds',
-            });
+            pageBounds.calculatePages();
+            this.beans.spannedRowRenderer?.resizeBodySpans();
         }
 
         if (stickyHeightsChanged || rowModelHeightsChanged || pinnedRowHeightsChanged) {
@@ -1750,6 +2047,10 @@ interface RefreshViewParams {
     recycleRows?: boolean;
     animate?: boolean;
     onlyBody?: boolean;
+    /** With `onlyBody`: the pinned rows are drawn too, keeping their rows. */
+    withPinned?: boolean;
+    /** The rows refreshed: the grid's role is settled again, which the rows' aria level reads. */
+    rowsRefreshed?: boolean;
     // when new data, grid scrolls back to top
     newData?: boolean;
     newPage?: boolean;
@@ -1799,12 +2100,6 @@ export function isRowInMap(rowNode: RowNode, rowKeysMap: RowKeysByPinned): boole
 
 /** A row with no id yet, such as one still loading, is known only by its node. */
 const rowKey = (rowNode: IRowNode): string | IRowNode => rowNode.id ?? rowNode;
-
-const refreshPinnedEdges = (rowCtrl: RowCtrl, col: AgColumn | null): void => {
-    if (col !== null) {
-        rowCtrl.getOwnCellCtrl(col)?.refreshPinnedEdges();
-    }
-};
 
 const pushAll = <T>(res: T[], items: T[]): void => {
     for (let i = 0, len = items.length; i < len; ++i) {

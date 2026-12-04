@@ -10,7 +10,6 @@ import {
     installFilterLayoutMock,
     uninstallFilterLayoutMock,
 } from 'ag-test-utils';
-import { test } from 'vitest';
 
 import type {
     FilterChangedEvent,
@@ -1090,7 +1089,7 @@ describe('filter options changed with row or column options in one call', () => 
         ],
     ];
 
-    test.skip.each(cases)(
+    test.each(cases)(
         'columnDefs with %s refresh the rows once, after the filter changes and the column events, in either key order',
         async (name, initial, option, shown, source) => {
             const hideHabitat = name.startsWith('includeHidden');
@@ -1131,7 +1130,7 @@ describe('filter options changed with row or column options in one call', () => 
         }
     );
 
-    test.skip.each<[string, GridOptions<Animal>, 'rowDataUpdated' | 'pinnedRowDataChanged', string[], number]>([
+    test.each<[string, GridOptions<Animal>, 'rowDataUpdated' | 'pinnedRowDataChanged', string[], number]>([
         [
             'rowData',
             { rowData: [...ANIMALS, { name: 'Whale', habitat: 'Ocean', lifespan: 90 }] },
@@ -1180,17 +1179,17 @@ describe('filter options changed with row or column options in one call', () => 
     );
 
     test.each<[string, Partial<GridOptions<Animal>>, string[]]>([
+        ['refresh the rows once', {}, ['filterChanged api', 'modelUpdated']],
         [
-            'and groupAggFiltering between them raise filterChanged with the source of each, in option order',
+            'and groupAggFiltering between them refresh the rows once',
             { groupAggFiltering: true },
-            [
-                'filterChanged api',
-                'modelUpdated',
-                'filterChanged undefined',
-                'modelUpdated',
-                'filterChanged api',
-                'modelUpdated',
-            ],
+            ['filterChanged api', 'modelUpdated'],
+        ],
+        // the quick filter applies first, naming the call's one refresh
+        [
+            'and quickFilterText refresh the rows once',
+            { quickFilterText: 'a' },
+            ['filterChanged quickFilter', 'modelUpdated'],
         ],
     ])('an external filter and alwaysPassFilter set in one call %s', async (_title, extra, expected) => {
         const api: GridApi<Animal> = gridsManager.createGrid('grid1', {

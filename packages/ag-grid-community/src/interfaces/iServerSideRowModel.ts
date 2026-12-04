@@ -18,6 +18,8 @@ export interface IServerSideRowModel<TData = any> extends IRowModel {
     getBlockStates(): void;
     setRowCount(rowCount: number, isLastRowIndexKnown?: boolean): void;
     applyRowData(rowDataParams: LoadSuccessParams<TData>, startRow: number, route: string[]): void;
+    /** Called by the Advanced Filter on a switch: reloads a store loaded with another filter model. */
+    onAdvancedFilterEnabledChanged(): void;
 
     /**
      * @deprecated v33.1.0 - use `gridApi.onRowHeightChanged()` instead

@@ -4,7 +4,6 @@ import { isProvidedColumnGroup } from '../../entities/agProvidedColumnGroup';
 import type { ColumnEventType } from '../../events';
 import { _dispatchGroupHeaderNameChangedEvent } from '../columnEventUtils';
 import { _toColumnId } from '../columnUtils';
-import { _setColumnWidthAnimation } from '../columnWidthAnimation';
 
 interface ColGroupState {
     groupId: string;
@@ -38,19 +37,22 @@ export const _setColGroupOpen = (
 /**
  * @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time.
  * Sets (or with `null`, clears) a group's header name override and fires `headerNameChanged` on the grid's group.
- * Callers dispatch the grid-level `columnHeaderNameChanged` event, so a batch of renames can share one.
- * Returns whether the name changed.
+ * Callers dispatch the grid-level `columnHeaderNameChanged` event, so a batch of renames can share one, inside the
+ * column update whose end tells the state. Returns whether the name changed.
  */
 export const _setColGroupHeaderNameOverride = (
     beans: BeanCollection,
     groupId: string,
     headerName: string | null
 ): boolean => {
-    const { colModel } = beans;
+    const { colModel, syncSvc } = beans;
     const overrides = colModel.groupHeaderNameOverrides;
     if ((overrides.get(groupId) ?? null) === headerName) {
         return false;
     }
+    const changes = syncSvc.changes;
+    changes.columnState = true;
+    changes.columnGroupState = true;
     if (headerName == null) {
         overrides.delete(groupId);
     } else {
@@ -65,7 +67,7 @@ export const _setColGroupState = (
     stateItems: ColGroupState[],
     source: ColumnEventType
 ): void => {
-    const { colAnimation, visibleCols, eventSvc, colModel } = beans;
+    const { visibleCols, eventSvc, colModel, syncSvc, colAnimation } = beans;
     const groupsById = colModel.colsGroupsById;
     const stateLen = stateItems.length;
     if (!groupsById.size || !stateLen) {
@@ -73,10 +75,8 @@ export const _setColGroupState = (
     }
 
     // one update, so a group is told once every group holds its state and the columns are laid out
-    colModel.beginColUpdate();
+    syncSvc.beginUpdate();
     try {
-        colAnimation?.start();
-        _setColumnWidthAnimation(beans, true);
         let impactedGroups: AgProvidedColumnGroup[] | null = null;
         let renamedGroups: AgProvidedColumnGroup[] | null = null;
         for (let i = 0; i < stateLen; ++i) {
@@ -109,6 +109,8 @@ export const _setColGroupState = (
         }
 
         if (impactedGroups) {
+            colAnimation?.start();
+            colAnimation?.startWidthAnimation();
             visibleCols.refresh(source, true);
             eventSvc.dispatchEvent({
                 type: 'columnGroupOpened',
@@ -117,9 +119,7 @@ export const _setColGroupState = (
             });
         }
     } finally {
-        _setColumnWidthAnimation(beans, false);
-        colAnimation?.finish();
-        colModel.endColUpdate();
+        syncSvc.endUpdate();
     }
 };
 

@@ -364,12 +364,13 @@ describe('group order maintenance / sort isolation', () => {
 
         api.applyColumnState({ state: [{ colId: 'manualDisplay', sort: 'asc' }] });
 
+        // `showRowGroup: 'country'` names customCountry by field: its group rows show as by colId
         await new GridRows(api, 'field-resolved showRowGroup: groups by country, leaves by own data').check(`
-            ROOT id:ROOT_NODE_ID
-            ├─┬ LEAF_GROUP id:row-group-customCountry-France ag-Grid-AutoColumn:"France"
+            ROOT id:ROOT_NODE_ID manualDisplay:null
+            ├─┬ LEAF_GROUP id:row-group-customCountry-France ag-Grid-AutoColumn:"France" manualDisplay:"France"
             │ ├── LEAF id:5 customCountry:"France" manualDisplay:"Yvette"
             │ └── LEAF id:4 customCountry:"France" manualDisplay:"Zeta"
-            └─┬ LEAF_GROUP id:row-group-customCountry-Italy ag-Grid-AutoColumn:"Italy"
+            └─┬ LEAF_GROUP id:row-group-customCountry-Italy ag-Grid-AutoColumn:"Italy" manualDisplay:"Italy"
             · ├── LEAF id:2 customCountry:"Italy" manualDisplay:"Alpha"
             · ├── LEAF id:3 customCountry:"Italy" manualDisplay:"Bravo"
             · └── LEAF id:1 customCountry:"Italy" manualDisplay:"Charlie"

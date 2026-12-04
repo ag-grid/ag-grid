@@ -509,9 +509,56 @@ describe('Find Options', () => {
         }
         const rows: OneCallRow[] = [
             {
+                name: 'findSearchValue before columnDefs',
+                initial: { columnDefs: [{ field: 'a' }], rowData: [{ a: 'xy', b: 'x' }], findSearchValue: 'y' },
+                update: { findSearchValue: 'x', columnDefs: [{ field: 'a' }, { field: 'b' }] },
+                total: 2,
+                activeKept: false,
+            },
+            {
+                name: 'columnDefs before findSearchValue',
+                initial: { columnDefs: [{ field: 'a' }], rowData: [{ a: 'xy', b: 'x' }], findSearchValue: 'y' },
+                update: { columnDefs: [{ field: 'a' }, { field: 'b' }], findSearchValue: 'x' },
+                total: 2,
+                activeKept: false,
+            },
+            {
+                name: 'findOptions before columnDefs',
+                initial: {
+                    columnDefs: [{ field: 'a' }],
+                    rowData: [{ a: 'Xx', b: 'x' }],
+                    findSearchValue: 'x',
+                    findOptions: { caseSensitive: true },
+                },
+                update: { findOptions: { caseSensitive: false }, columnDefs: [{ field: 'a' }, { field: 'b' }] },
+                total: 3,
+                activeKept: false,
+            },
+            {
+                name: 'groupSuppressBlankHeader before columnDefs',
+                initial: { columnDefs: [{ field: 'a' }], rowData: [{ a: 'x', b: 'x' }], findSearchValue: 'x' },
+                update: { groupSuppressBlankHeader: true, columnDefs: [{ field: 'a' }, { field: 'b' }] },
+                total: 2,
+                activeKept: true,
+            },
+            {
+                name: 'showOpenedGroup before columnDefs',
+                initial: { columnDefs: [{ field: 'a' }], rowData: [{ a: 'x', b: 'x' }], findSearchValue: 'x' },
+                update: { showOpenedGroup: true, columnDefs: [{ field: 'a' }, { field: 'b' }] },
+                total: 2,
+                activeKept: true,
+            },
+            {
                 name: 'findSearchValue with a header option',
                 initial: { columnDefs: [{ field: 'a' }], rowData: [{ a: 'xy' }, { a: 'x' }], findSearchValue: 'y' },
                 update: { suppressMenuHide: true, findSearchValue: 'x' },
+                total: 2,
+                activeKept: false,
+            },
+            {
+                name: 'findSearchValue before rowData',
+                initial: { columnDefs: [{ field: 'a' }], rowData: [{ a: 'y' }], findSearchValue: 'y' },
+                update: { findSearchValue: 'x', rowData: [{ a: 'x' }, { a: 'x' }] },
                 total: 2,
                 activeKept: false,
             },

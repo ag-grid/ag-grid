@@ -1384,7 +1384,7 @@ describe('Column Flex with animateColumnResizing', () => {
         }
     });
 
-    test.skip('a viewport resize with no flex column to re-flex keeps a running width animation', async () => {
+    test('a viewport resize with no flex column to re-flex keeps a running width animation', async () => {
         const originalGridWidth = mockGridLayout.gridWidth;
         try {
             const api = gridsManager.createGrid('myGrid', {
@@ -1451,7 +1451,7 @@ describe('Column Flex with animateColumnResizing', () => {
         expect(isAnimating(api)).toBe(false);
     });
 
-    test.skip('a resize by hand straight after an animated change applies at once, through the API, the keyboard on a column header or on a group header', () => {
+    test('a resize by hand straight after an animated change applies at once, through the API, the keyboard on a column header or on a group header', () => {
         const api = gridsManager.createGrid('myGrid', {
             columnDefs: [
                 { colId: 'a' },
@@ -1487,13 +1487,46 @@ describe('Column Flex with animateColumnResizing', () => {
         expect(isAnimating(api)).toBe(false);
     });
 
+    test('a resize by the keyboard on a column header or on a group header straight after an animated change applies', () => {
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: [
+                { colId: 'a' },
+                { colId: 'b' },
+                { colId: 'c' },
+                { groupId: 'g', children: [{ colId: 'd' }, { colId: 'e' }] },
+            ],
+            defaultColDef: { width: 200, resizable: true },
+            animateColumnResizing: true,
+        });
+
+        api.setColumnsVisible(['c'], false);
+        expect(isAnimating(api)).toBe(true);
+        api.setColumnWidths([{ key: 'a', newWidth: 250 }]);
+
+        api.setColumnsVisible(['c'], true);
+        expect(isAnimating(api)).toBe(true);
+        const header = api.getGridElement()!.querySelector<HTMLElement>('.ag-header-cell[col-id="b"]')!;
+        header.focus();
+        header.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', altKey: true, bubbles: true }));
+        expect(api.getColumn('b')!.getActualWidth()).toBeGreaterThan(200);
+
+        const groupWidth = () => api.getColumn('d')!.getActualWidth() + api.getColumn('e')!.getActualWidth();
+        api.setColumnsVisible(['c'], false);
+        expect(isAnimating(api)).toBe(true);
+        const groupWidthBefore = groupWidth();
+        const groupHeader = api.getGridElement()!.querySelector<HTMLElement>('.ag-header-group-cell')!;
+        groupHeader.focus();
+        groupHeader.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', altKey: true, bubbles: true }));
+        expect(groupWidth()).toBeGreaterThan(groupWidthBefore);
+    });
+
     describe('restoring a state', () => {
         const stateGridsManager = new TestGridsManager({
             modules: [ClientSideRowModelModule, ColumnApiModule, GridStateModule],
         });
         afterEach(() => stateGridsManager.reset());
 
-        test.skip('neither animates the widths it sets nor slides the columns it moves', async () => {
+        test('neither animates the widths it sets nor slides the columns it moves', async () => {
             const api = stateGridsManager.createGrid('myGrid', {
                 columnDefs: [{ colId: 'a' }, { colId: 'b' }],
                 defaultColDef: { width: 200 },
@@ -1522,7 +1555,7 @@ describe('Column Flex with animateColumnResizing', () => {
             expect(api.getGridElement()!.querySelector('.ag-column-moving')).toBeNull();
         });
 
-        test.skip.each<[string, (api: GridApi) => void, string[]]>([
+        test.each<[string, (api: GridApi) => void, string[]]>([
             [
                 'a state restore',
                 (api) => api.setState({ columnOrder: { orderedColIds: ['b', 'a', 'd', 'c'] } }),
@@ -1612,38 +1645,5 @@ describe('Column Flex with animateColumnResizing', () => {
                 'b:250',
             ]);
         });
-    });
-
-    test('a resize by the keyboard on a column header or on a group header straight after an animated change applies', () => {
-        const api = gridsManager.createGrid('myGrid', {
-            columnDefs: [
-                { colId: 'a' },
-                { colId: 'b' },
-                { colId: 'c' },
-                { groupId: 'g', children: [{ colId: 'd' }, { colId: 'e' }] },
-            ],
-            defaultColDef: { width: 200, resizable: true },
-            animateColumnResizing: true,
-        });
-
-        api.setColumnsVisible(['c'], false);
-        expect(isAnimating(api)).toBe(true);
-        api.setColumnWidths([{ key: 'a', newWidth: 250 }]);
-
-        api.setColumnsVisible(['c'], true);
-        expect(isAnimating(api)).toBe(true);
-        const header = api.getGridElement()!.querySelector<HTMLElement>('.ag-header-cell[col-id="b"]')!;
-        header.focus();
-        header.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', altKey: true, bubbles: true }));
-        expect(api.getColumn('b')!.getActualWidth()).toBeGreaterThan(200);
-
-        const groupWidth = () => api.getColumn('d')!.getActualWidth() + api.getColumn('e')!.getActualWidth();
-        api.setColumnsVisible(['c'], false);
-        expect(isAnimating(api)).toBe(true);
-        const groupWidthBefore = groupWidth();
-        const groupHeader = api.getGridElement()!.querySelector<HTMLElement>('.ag-header-group-cell')!;
-        groupHeader.focus();
-        groupHeader.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', altKey: true, bubbles: true }));
-        expect(groupWidth()).toBeGreaterThan(groupWidthBefore);
     });
 });

@@ -7,7 +7,7 @@ import {
     asyncSetTimeout,
     getGridHTMLElement,
 } from 'ag-test-utils';
-import { onTestFinished, test } from 'vitest';
+import { onTestFinished } from 'vitest';
 
 import type { ColDef, ColGroupDef, GridApi, GridOptions, IRowNode, ModelUpdatedEvent } from 'ag-grid-community';
 import {
@@ -239,7 +239,7 @@ describe('Auto-Generate Column Defs', () => {
             );
         });
 
-        test.skip('rowData with a column default in one call builds the generated columns once and keeps the initial state, in either key order', async () => {
+        test('rowData with a column default in one call builds the generated columns once and keeps the initial state, in either key order', async () => {
             const stateGridsManager = new TestGridsManager({
                 modules: [ClientSideRowModelModule, AutoGenerateColumnsModule, GridStateModule],
             });
@@ -1374,7 +1374,7 @@ describe('Auto-Generate Column Defs', () => {
 
         const loadedOnce = ['newColumnsLoaded', 'rowDataUpdated', 'modelUpdated:newData=true,keep=false'];
 
-        test.skip('a grid created with rowData loads its generated columns and rows once', async () => {
+        test('a grid created with rowData loads its generated columns and rows once', async () => {
             const events: string[] = [];
             const api = groupingGridsManager.createGrid('myGrid', {
                 autoGenerateColumnDefs: true,
@@ -1394,7 +1394,7 @@ describe('Auto-Generate Column Defs', () => {
             });
         });
 
-        test.skip('setting rowData on a grid created without rowData, then again with other keys, loads columns and rows once each time', async () => {
+        test('setting rowData on a grid created without rowData, then again with other keys, loads columns and rows once each time', async () => {
             const api = groupingGridsManager.createGrid('myGrid', { autoGenerateColumnDefs: true });
 
             const first = await recordCall(api, () => api.setGridOption('rowData', rowsA));
@@ -1404,7 +1404,7 @@ describe('Auto-Generate Column Defs', () => {
             expect(second).toEqual({ events: loadedOnce, columnIds: ['id', 'c', 'b'], rows: rowsB });
         });
 
-        test.skip.each([
+        test.each([
             ['groupDisplayType', { groupDisplayType: 'groupRows' }],
             ['groupTotalRow', { groupTotalRow: 'bottom' }],
         ] as const)(
@@ -1428,7 +1428,7 @@ describe('Auto-Generate Column Defs', () => {
             }
         );
 
-        test.skip('with getRowId set, changing rowData keeps the rendered rows', async () => {
+        test('with getRowId set, changing rowData keeps the rendered rows', async () => {
             const api = groupingGridsManager.createGrid('myGrid', {
                 autoGenerateColumnDefs: true,
                 rowData: rowsA,

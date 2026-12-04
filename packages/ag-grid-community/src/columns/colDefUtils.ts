@@ -47,6 +47,17 @@ export function _addColumnDefaultAndTypes(
 
     _mergeDeep(res, colDef, false, true);
 
+    // a pivot result column aggregates per-leaf values: only its own def gives it these
+    const pivotValueColumn = colDef.pivotValueColumn as AgColumn | null | undefined;
+    if (pivotValueColumn !== undefined) {
+        if (colDef.aggValueGetter === undefined && res.aggValueGetter !== undefined) {
+            delete res.aggValueGetter;
+        }
+        if (pivotValueColumn?.isCalculatedCol && colDef.allowFormula === undefined && res.allowFormula !== undefined) {
+            delete res.allowFormula;
+        }
+    }
+
     if (cellDataType !== undefined) {
         // `cellDataType: true` in provided def would overwrite inferred result type otherwise
         res.cellDataType = cellDataType;

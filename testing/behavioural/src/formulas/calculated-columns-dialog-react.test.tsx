@@ -1,5 +1,5 @@
 import { act, cleanup, render, waitFor } from '@testing-library/react';
-import { asyncSetTimeout, clickMenuOption, mockGridLayout } from 'ag-test-utils';
+import { asyncSetTimeout, clickMenuOption, mockGridLayout, openMenuOption } from 'ag-test-utils';
 import React from 'react';
 import { expect } from 'vitest';
 
@@ -49,7 +49,9 @@ describe('calculated columns - the dialog in React', () => {
         await act(async () => {
             api.showColumnMenu('a');
         });
-        await clickMenuOption('Add Calculated Column');
+        // the live dialog adds its column as it opens, which re-renders the body
+        const addOption = await openMenuOption('Add Calculated Column');
+        act(() => addOption.closest<HTMLElement>('.ag-menu-option')!.click());
         await waitFor(() => getCalculatedColumnDialog());
         await act(async () => {
             setExpression('[a] - [b]');

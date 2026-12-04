@@ -27,6 +27,7 @@ describe('regrouping and new rowData in one call', () => {
 
     test.each([
         ['columnDefs first', false, false],
+        ['rowData first', true, false],
         ['columnDefs first, groupMaintainOrder', false, true],
     ])('keeps the existing groups in place and appends new ones (%s)', (_name, rowDataFirst, groupMaintainOrder) => {
         const api = gridsManager.createGrid<Medal>('regroup-with-row-data', {
@@ -157,7 +158,10 @@ describe('regrouping and new rowData in one call give the rows of the two calls,
         ],
     ];
 
-    const byIdAndReload = scenarios.map(([name, scenario]): [string, boolean, Scenario] => [name, false, scenario]);
+    const byIdAndReload = scenarios.flatMap(([name, scenario]): [string, boolean, Scenario][] => [
+        [name, true, scenario],
+        [name, false, scenario],
+    ]);
 
     test.each(byIdAndReload)(
         '%s (by row id: %s)',
@@ -254,7 +258,7 @@ describe('a grouping option and new rowData by id in one call give the rows of a
         ['groupAllowUnbalanced off', { pivotMode: false, groupAllowUnbalanced: true }, { groupAllowUnbalanced: false }],
     ];
 
-    test.skip.each(cases)('%s', (_name, initialOptions, change) => {
+    test.each(cases)('%s', (_name, initialOptions, change) => {
         const createGrid = (id: string, options: Options, rowData: Result[]) =>
             gridsManager.createGrid<Result>(id, {
                 getRowId: (params) => params.data.id,

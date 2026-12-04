@@ -90,6 +90,14 @@ const SCENARIOS: Scenario[] = [
         displayed: ROWS.length,
     },
     {
+        name: 'a whole model set then cleared',
+        beforeRows: (api) => {
+            api.setFilterModel({ age: AGE_LT_20 });
+            api.setFilterModel(null);
+        },
+        displayed: ROWS.length,
+    },
+    {
         name: 'a column model set then the whole model cleared',
         beforeRows: (api) => {
             void api.setColumnFilterModel('athlete', { filterType: 'text', type: 'contains', filter: 'Mi' });

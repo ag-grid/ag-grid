@@ -81,14 +81,18 @@ describe('Row Selection Grid Options', () => {
                 });
                 const sources: string[] = [];
                 api.addEventListener('selectionChanged', (event) => sources.push(event.source));
+                const firstChange = waitForEvent('selectionChanged', api);
+                const secondChange = waitForEvent('selectionChanged', api, 2);
 
                 api.setNodesSelected({ nodes: [api.getRowNode('0')!], newValue: true, source: 'api' });
                 api.setNodesSelected({ nodes: [api.getRowNode('1')!], newValue: true, source: 'checkboxSelected' });
 
-                await waitFor(() => expect(sources).toEqual(['checkboxSelected']));
+                await firstChange;
+                expect(sources).toEqual(['checkboxSelected']);
                 assertSelectedRowsByIndex([1], api);
                 api.deselectAll();
-                await waitFor(() => expect(sources).toEqual(['checkboxSelected', 'apiSelectAll']));
+                await secondChange;
+                expect(sources).toEqual(['checkboxSelected', 'apiSelectAll']);
             });
 
             test.each(['self', 'descendants'] as const)(
@@ -106,6 +110,7 @@ describe('Row Selection Grid Options', () => {
                     });
                     const sources: string[] = [];
                     api.addEventListener('selectionChanged', (event) => sources.push(event.source));
+                    const firstChange = waitForEvent('selectionChanged', api, 3);
 
                     api.deselectAll();
                     api.selectAll();
@@ -114,7 +119,8 @@ describe('Row Selection Grid Options', () => {
                     api.deselectAll();
                     api.setNodesSelected({ nodes: [api.getRowNode('1')!], newValue: true, source: 'checkboxSelected' });
 
-                    await waitFor(() => expect(sources).toEqual(['apiSelectAll', 'apiSelectAll', 'checkboxSelected']));
+                    await firstChange;
+                    expect(sources).toEqual(['apiSelectAll', 'apiSelectAll', 'checkboxSelected']);
                 }
             );
 
@@ -176,14 +182,18 @@ describe('Row Selection Grid Options', () => {
                         api.setNodesSelected({ nodes: [api.getRowNode('a')!, api.getRowNode('b')!], newValue: true });
                         const sources: string[] = [];
                         api.addEventListener('selectionChanged', (event) => sources.push(event.source));
+                        const firstChange = waitForEvent('selectionChanged', api);
+                        const secondChange = waitForEvent('selectionChanged', api, 2);
 
                         await makeRugbyUnselectable(path, api, serverRows);
 
-                        await waitFor(() => expect(sources).toEqual(['selectableChanged']));
+                        await firstChange;
+                        expect(sources).toEqual(['selectableChanged']);
                         expect(api.getRowNode('a')!.isSelected()).toBe(false);
                         expect(api.getRowNode('b')!.isSelected()).toBe(true);
                         api.deselectAll();
-                        await waitFor(() => expect(sources).toEqual(['selectableChanged', 'apiSelectAll']));
+                        await secondChange;
+                        expect(sources).toEqual(['selectableChanged', 'apiSelectAll']);
                     }
                 );
 
@@ -193,15 +203,19 @@ describe('Row Selection Grid Options', () => {
                     api.setNodesSelected({ nodes: [api.getRowNode('a')!, api.getRowNode('b')!], newValue: true });
                     const sources: string[] = [];
                     api.addEventListener('selectionChanged', (event) => sources.push(event.source));
+                    const firstChange = waitForEvent('selectionChanged', api);
+                    const secondChange = waitForEvent('selectionChanged', api, 2);
                     const rowSelectedIds: (string | undefined)[] = [];
                     api.addEventListener('rowSelected', (event) => rowSelectedIds.push(event.node.id));
 
                     await makeRugbyUnselectable('a reload', api, grid.serverRows);
 
-                    await waitFor(() => expect(sources).toEqual(['selectableChanged']));
+                    await firstChange;
+                    expect(sources).toEqual(['selectableChanged']);
                     expect(rowSelectedIds).toEqual([]);
                     api.deselectAll();
-                    await waitFor(() => expect(sources).toEqual(['selectableChanged', 'apiSelectAll']));
+                    await secondChange;
+                    expect(sources).toEqual(['selectableChanged', 'apiSelectAll']);
                 });
 
                 test('an isRowSelectable change that makes two selected rows un-selectable deselects both and emits one selectionChanged', async () => {
@@ -211,6 +225,8 @@ describe('Row Selection Grid Options', () => {
                     api.setNodesSelected({ nodes: ['a', 'b'].map((id) => api.getRowNode(id)!), newValue: true });
                     const sources: string[] = [];
                     api.addEventListener('selectionChanged', (event) => sources.push(event.source));
+                    const firstChange = waitForEvent('selectionChanged', api);
+                    const secondChange = waitForEvent('selectionChanged', api, 2);
 
                     api.setGridOption('rowSelection', {
                         mode: 'multiRow',
@@ -218,11 +234,13 @@ describe('Row Selection Grid Options', () => {
                         isRowSelectable: (node) => node.data.sport === 'golf',
                     });
 
-                    await waitFor(() => expect(sources).toEqual(['selectableChanged']));
+                    await firstChange;
+                    expect(sources).toEqual(['selectableChanged']);
                     expect(['a', 'b', 'c'].map((id) => api.getRowNode(id)!.isSelected())).toEqual([false, false, true]);
                     expect(api.getServerSideSelectionState()).toEqual(stateWithOnlyGolf);
                     api.deselectAll();
-                    await waitFor(() => expect(sources).toEqual(['selectableChanged', 'apiSelectAll']));
+                    await secondChange;
+                    expect(sources).toEqual(['selectableChanged', 'apiSelectAll']);
                 });
 
                 test('after select all, a row an edit makes un-selectable shows unselected and the selection state is unchanged', async () => {
@@ -231,14 +249,18 @@ describe('Row Selection Grid Options', () => {
                     const selectionState = api.getServerSideSelectionState();
                     const sources: string[] = [];
                     api.addEventListener('selectionChanged', (event) => sources.push(event.source));
+                    const firstChange = waitForEvent('selectionChanged', api);
+                    const secondChange = waitForEvent('selectionChanged', api, 2);
 
                     api.getRowNode('a')!.setDataValue('sport', 'football');
 
-                    await waitFor(() => expect(sources).toEqual(['selectableChanged']));
+                    await firstChange;
+                    expect(sources).toEqual(['selectableChanged']);
                     expect(['a', 'b', 'c'].map((id) => api.getRowNode(id)!.isSelected())).toEqual([false, true, true]);
                     expect(api.getServerSideSelectionState()).toEqual(selectionState);
                     api.deselectAll();
-                    await waitFor(() => expect(sources).toEqual(['selectableChanged', 'apiSelectAll']));
+                    await secondChange;
+                    expect(sources).toEqual(['selectableChanged', 'apiSelectAll']);
                 });
 
                 test('after select all, a row an edit makes selectable again shows selected again', async () => {
@@ -247,13 +269,17 @@ describe('Row Selection Grid Options', () => {
                     api.getRowNode('a')!.setDataValue('sport', 'football');
                     const sources: string[] = [];
                     api.addEventListener('selectionChanged', (event) => sources.push(event.source));
+                    const firstChange = waitForEvent('selectionChanged', api);
+                    const secondChange = waitForEvent('selectionChanged', api, 2);
 
                     api.getRowNode('a')!.setDataValue('sport', 'rugby');
 
-                    await waitFor(() => expect(sources).toEqual(['selectableChanged']));
+                    await firstChange;
+                    expect(sources).toEqual(['selectableChanged']);
                     expect(['a', 'b', 'c'].map((id) => api.getRowNode(id)!.isSelected())).toEqual([true, true, true]);
                     api.deselectAll();
-                    await waitFor(() => expect(sources).toEqual(['selectableChanged', 'apiSelectAll']));
+                    await secondChange;
+                    expect(sources).toEqual(['selectableChanged', 'apiSelectAll']);
                 });
 
                 test('after select all, deselecting a row again once it is un-selectable keeps it deselected', async () => {
@@ -281,15 +307,19 @@ describe('Row Selection Grid Options', () => {
 
                     const sources: string[] = [];
                     api.addEventListener('selectionChanged', (event) => sources.push(event.source));
+                    const firstChange = waitForEvent('selectionChanged', api);
+                    const secondChange = waitForEvent('selectionChanged', api, 2);
 
                     api.setServerSideSelectionState(stateWithRugby);
 
-                    await waitFor(() => expect(sources).toEqual(['api']));
+                    await firstChange;
+                    expect(sources).toEqual(['api']);
                     expect(api.getServerSideSelectionState()).toEqual(stateWithoutRugby);
                     expect(api.getRowNode('a')!.isSelected()).toBe(false);
                     expect(api.getRowNode('b')!.isSelected()).toBe(true);
                     api.deselectAll();
-                    await waitFor(() => expect(sources).toEqual(['api', 'apiSelectAll']));
+                    await secondChange;
+                    expect(sources).toEqual(['api', 'apiSelectAll']);
                 });
 
                 test('a paste whose first cell rejects a selected row and whose last accepts it again keeps it selected', async () => {
@@ -345,18 +375,22 @@ describe('Row Selection Grid Options', () => {
                         api.selectAll();
                         const sources: string[] = [];
                         api.addEventListener('selectionChanged', (event) => sources.push(event.source));
+                        const firstChange = waitForEvent('selectionChanged', api);
+                        const secondChange = waitForEvent('selectionChanged', api, 2);
 
                         api[apply]({ remove: [{ id: 'c' }] });
                         api.flushServerSideAsyncTransactions();
 
-                        await waitFor(() => expect(sources).toEqual(['rowDataChanged']));
+                        await firstChange;
+                        expect(sources).toEqual(['rowDataChanged']);
                         expect(api.getServerSideSelectionState()).toEqual(
                             groupSelects === 'self'
                                 ? { selectAll: true, toggledNodes: [] }
                                 : { selectAllChildren: true }
                         );
                         api.deselectAll();
-                        await waitFor(() => expect(sources).toEqual(['rowDataChanged', 'apiSelectAll']));
+                        await secondChange;
+                        expect(sources).toEqual(['rowDataChanged', 'apiSelectAll']);
                     }
                 );
 
@@ -366,10 +400,12 @@ describe('Row Selection Grid Options', () => {
                     api.setNodesSelected({ nodes: [api.getRowNode('c')!], newValue: false });
                     const sources: string[] = [];
                     api.addEventListener('selectionChanged', (event) => sources.push(event.source));
+                    const firstChange = waitForEvent('selectionChanged', api);
 
                     api.applyServerSideTransaction({ remove: [{ id: 'c' }] });
 
-                    await waitFor(() => expect(sources).toEqual(['rowDataChanged']));
+                    await firstChange;
+                    expect(sources).toEqual(['rowDataChanged']);
                     expect(api.getServerSideSelectionState()).toEqual(
                         groupSelects === 'self' ? { selectAll: true, toggledNodes: [] } : { selectAllChildren: true }
                     );
@@ -380,13 +416,17 @@ describe('Row Selection Grid Options', () => {
                     api.setNodesSelected({ nodes: ['a', 'b', 'c'].map((id) => api.getRowNode(id)!), newValue: true });
                     const sources: string[] = [];
                     api.addEventListener('selectionChanged', (event) => sources.push(event.source));
+                    const firstChange = waitForEvent('selectionChanged', api);
+                    const secondChange = waitForEvent('selectionChanged', api, 2);
 
                     api.applyServerSideTransaction({ update: [{ id: 'a', sport: 'football' }], remove: [{ id: 'c' }] });
 
-                    await waitFor(() => expect(sources).toEqual(['rowDataChanged']));
+                    await firstChange;
+                    expect(sources).toEqual(['rowDataChanged']);
                     expect(['a', 'b'].map((id) => api.getRowNode(id)!.isSelected())).toEqual([false, true]);
                     api.deselectAll();
-                    await waitFor(() => expect(sources).toEqual(['rowDataChanged', 'apiSelectAll']));
+                    await secondChange;
+                    expect(sources).toEqual(['rowDataChanged', 'apiSelectAll']);
                 });
             });
 
@@ -409,6 +449,8 @@ describe('Row Selection Grid Options', () => {
                 api.setNodesSelected({ nodes: [api.getRowNode('a')!, api.getRowNode('b')!], newValue: true });
                 const sources: string[] = [];
                 api.addEventListener('selectionChanged', (event) => sources.push(event.source));
+                const firstChange = waitForEvent('selectionChanged', api);
+                const secondChange = waitForEvent('selectionChanged', api, 2);
 
                 api.setGridOption('rowSelection', {
                     mode: 'multiRow',
@@ -416,10 +458,12 @@ describe('Row Selection Grid Options', () => {
                     isRowSelectable: (node) => node.data.sport !== 'rugby',
                 });
 
-                await waitFor(() => expect(sources).toEqual(['api']));
+                await firstChange;
+                expect(sources).toEqual(['api']);
                 expect(['a', 'b'].map((id) => api.getRowNode(id)!.isSelected())).toEqual([false, false]);
                 api.selectAll();
-                await waitFor(() => expect(sources).toEqual(['api', 'apiSelectAll']));
+                await secondChange;
+                expect(sources).toEqual(['api', 'apiSelectAll']);
             });
 
             test('switching groupSelects with nothing selected fires no selectionChanged', async () => {
@@ -436,12 +480,14 @@ describe('Row Selection Grid Options', () => {
                 });
                 const sources: string[] = [];
                 api.addEventListener('selectionChanged', (event) => sources.push(event.source));
+                const firstChange = waitForEvent('selectionChanged', api);
 
                 api.setGridOption('rowSelection', { mode: 'multiRow', groupSelects: 'descendants' });
                 api.setGridOption('rowSelection', { mode: 'multiRow', groupSelects: 'self' });
                 api.setNodesSelected({ nodes: [api.getRowNode('a')!], newValue: true, source: 'checkboxSelected' });
 
-                await waitFor(() => expect(sources).toEqual(['checkboxSelected']));
+                await firstChange;
+                expect(sources).toEqual(['checkboxSelected']);
             });
 
             test('row-clicks are ignored by default', async () => {

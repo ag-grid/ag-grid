@@ -12,11 +12,17 @@ export class CellSpan {
 
     public readonly spannedNodes: Set<RowNode> = new Set();
     private lastNode: RowNode;
+    /** The value the span shows: its first row's, as the build that made or kept it read it. */
+    public value: any;
+    /** `value` before the build that last kept the span. */
+    public previousValue: any;
 
     constructor(
         public readonly col: AgColumn,
-        public readonly firstNode: RowNode
+        public readonly firstNode: RowNode,
+        value: any
     ) {
+        this.value = value;
         this.addSpannedNode(firstNode);
     }
 
@@ -25,7 +31,9 @@ export class CellSpan {
      * Head is used as a comparison as this is the row used to render this cell
      * Even if the row data changes, the cell will properly reflect the correct value.
      */
-    public reset(): void {
+    public reset(value: any): void {
+        this.previousValue = this.value;
+        this.value = value;
         this.spannedNodes.clear();
         this.addSpannedNode(this.firstNode);
     }
@@ -94,13 +102,16 @@ export class RowSpanCache {
     private topValueNodeMap: Map<RowNode, CellSpan> | null = null;
     private bottomValueNodeMap: Map<RowNode, CellSpan> | null = null;
 
+    /** The rows the builds took out of a span, each with the value the span showed, until given to the rows drawn. */
+    public splitValues: Map<RowNode, any> | null = null;
+
     constructor(
         private readonly beans: BeanCollection,
         public readonly column: AgColumn
     ) {}
 
     public buildCache(pinned: 'top' | 'center' | 'bottom'): void {
-        const { gos, pinnedRowModel, rowModel, valueSvc, pagination } = this.beans;
+        const { gos, pinnedRowModel, rowModel, valueSvc, pagination, filterManager } = this.beans;
         const column = this.column;
         const colDef = column.colDef;
 
@@ -141,8 +152,9 @@ export class RowSpanCache {
 
             // if level or key is different, cells do not span.
             if (
-                node.level !== lastNode?.level || // no span across groups
+                lastNode == null ||
                 node.footer ||
+                node.level !== lastNode.level || // no span across groups
                 (spanData && node.rowIndex - 1 !== spanData?.getLastNode().rowIndex) // no span if rows not contiguous (SSRM)
             ) {
                 setNewHead(node, valueSvc.getValueFromData(column, node));
@@ -172,10 +184,10 @@ export class RowSpanCache {
             if (!spanData) {
                 const oldSpan = oldMap?.get(lastNode);
                 if (oldSpan?.firstNode === lastNode) {
-                    oldSpan.reset();
+                    oldSpan.reset(lastValue);
                     spanData = oldSpan;
                 } else {
-                    spanData = new CellSpan(column, lastNode);
+                    spanData = new CellSpan(column, lastNode, lastValue);
                 }
                 newMap.set(lastNode, spanData);
             }
@@ -202,6 +214,26 @@ export class RowSpanCache {
                 pinnedRowModel?.forEachPinnedRow('bottom', checkNodeForCache);
                 this.bottomValueNodeMap = newMap;
                 break;
+        }
+
+        // a split span's new cell flashes when its value differs from the span's, as a refreshed cell would
+        if (
+            oldMap !== null &&
+            column.enableCellChangeFlash &&
+            !filterManager?.isSuppressFlashingCellsBecauseFiltering()
+        ) {
+            oldMap.forEach((span, node) => {
+                if (newMap.get(node) === span) {
+                    return;
+                }
+                const shown = newMap.get(span.firstNode) === span ? span.previousValue : span.value;
+                let splitValues = this.splitValues;
+                if (splitValues === null) {
+                    splitValues = new Map();
+                    this.splitValues = splitValues;
+                }
+                splitValues.set(node, shown);
+            });
         }
     }
 

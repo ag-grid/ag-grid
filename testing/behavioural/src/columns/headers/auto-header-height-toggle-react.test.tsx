@@ -42,7 +42,7 @@ describe('React autoHeaderHeight toggle', () => {
         });
     });
 
-    it.skip('keeps a group header row at its measured auto height when the header is refreshed', async () => {
+    it('keeps a group header row at its measured auto height when the header is refreshed', async () => {
         // the outer group's header wraps to 90px; every other header keeps its default height
         mockGridLayout.init();
         mockGridLayout.useRealOffsetDimensions = true;

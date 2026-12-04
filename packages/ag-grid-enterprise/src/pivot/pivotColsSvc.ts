@@ -16,19 +16,6 @@ export class PivotColsSvc extends OrderedColsService implements NamedBean, IPivo
 
     public cleared: { colIds: string[]; by: object } | null = null;
 
-    public postConstruct(): void {
-        this.addManagedEventListeners({
-            columnValueChanged: () => {
-                // In pivot mode the sort cache filters by value-col membership (driven by aggFunc);
-                // an in-place aggFunc change doesn't rebuild columns, so invalidate it.
-                const beans = this.beans;
-                if (beans.colModel.pivotMode) {
-                    beans.sortSvc?.invalidate();
-                }
-            },
-        });
-    }
-
     protected override onColsSet(): void {
         this.cleared = null;
     }

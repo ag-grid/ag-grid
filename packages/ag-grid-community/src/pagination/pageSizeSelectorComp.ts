@@ -85,7 +85,8 @@ export class PageSizeSelectorComp extends Component {
         } else if (this.hasEmptyOption) {
             this.selectPageSizeComp.setValue('');
         } else {
-            this.toggleSelectDisplay(true);
+            // from the options: raised inside an options call, this precedes the property listener hiding the selector
+            this.toggleSelectDisplay(this.shouldShowPageSizeSelector());
         }
     }
 

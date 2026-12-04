@@ -261,7 +261,7 @@ describe('Horizontal scrollbar while columns slide', () => {
 
     const horizontalScrollbarHeight = () => query<HTMLElement>('.ag-body-horizontal-scroll').style.height;
 
-    test.skip('shows when the new column layout overflows, before the slide ends', async () => {
+    test('shows when the new column layout overflows, before the slide ends', async () => {
         vi.useFakeTimers();
         const api = gridsManager.createGrid('myGrid', {
             columnDefs: [
@@ -308,7 +308,7 @@ describe('Horizontal scrollbar while columns slide', () => {
             suppressColumnMoveAnimation,
         });
 
-    test.skip('shows when a column is shown into an overflowing layout, before the slide ends, and stays once it ends', async () => {
+    test('shows when a column is shown into an overflowing layout, before the slide ends, and stays once it ends', async () => {
         vi.useFakeTimers();
         const api = gridsManager.createGrid('myGrid', {
             columnDefs: [
@@ -584,7 +584,7 @@ describe('Vertical scrollbar and scroll gap while columns slide', () => {
     const gridBody = () => query<HTMLElement>('.ag-grid-viewport').parentElement!;
     const hasHorizontalGap = () => !gridBody().classList.contains('ag-body-horizontal-content-no-gap');
 
-    test.skip('shows the vertical scrollbar the new layout needs before the slide ends, and keeps it while columns slide out', async () => {
+    test('shows the vertical scrollbar the new layout needs before the slide ends, and keeps it while columns slide out', async () => {
         vi.useFakeTimers();
         const api = gridsManager.createGrid('myGrid', {
             columnDefs: [
@@ -650,7 +650,7 @@ describe('Vertical scrollbar and scroll gap while columns slide', () => {
         });
     });
 
-    test.skip('closes the gap right of the columns before the slide ends when columns fill the width, and opens it after the slide when columns leave', async () => {
+    test('closes the gap right of the columns before the slide ends when columns fill the width, and opens it after the slide when columns leave', async () => {
         vi.useFakeTimers();
         const api = gridsManager.createGrid('myGrid', {
             columnDefs: [

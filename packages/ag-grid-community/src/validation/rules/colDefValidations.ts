@@ -2,6 +2,7 @@ import { _hasCalculatedExpression, _isCalculatedColumnsEnabled } from '../../col
 import type { UserComponentName } from '../../context/context';
 import { _isSortDefValid, isSortDirectionValid } from '../../entities/agColumn';
 import type { AbstractColDef, ColDef, ColGroupDef, ColumnMenuTab } from '../../entities/colDef';
+import type { GridOptions } from '../../entities/gridOptions';
 import type { SortMissingValues } from '../../interfaces/iSort';
 import { _errMsg, toStringWithNullUndefined } from '../logging';
 import type { Deprecations, ModuleValidation, OptionsValidator, Validations } from '../validationTypes';
@@ -13,6 +14,17 @@ const SORT_MISSING_VALUES: SortMissingValues[] = ['first', 'last', 'inOrder'];
 
 function quote(s: string): string {
     return `"${s}"`;
+}
+
+/** The column's select-all options take effect only with the legacy `rowSelection: 'multiple'`. */
+function legacyHeaderCheckboxWarning(name: string, replacement: string, gridOptions: GridOptions): string | null {
+    const rowSelection = gridOptions.rowSelection;
+    if (rowSelection === 'multiple') {
+        return null;
+    }
+    return typeof rowSelection === 'object'
+        ? `${name} has no effect with the rowSelection object, use rowSelection.${replacement} instead`
+        : `${name} is only supported with rowSelection=multiple`;
 }
 
 const COLUMN_DEFINITION_DEPRECATIONS: () => Deprecations<ColDef | ColGroupDef> = () => ({
@@ -224,18 +236,18 @@ const COLUMN_DEFINITION_VALIDATIONS: () => Validations<ColDef | ColGroupDef> = (
         },
         headerCheckboxSelection: {
             supportedRowModels: ['clientSide', 'serverSide'],
-            validate: () =>
-                'headerCheckboxSelection has no effect with the rowSelection object, use rowSelection.headerCheckbox instead',
+            validate: (_options, gridOptions) =>
+                legacyHeaderCheckboxWarning('headerCheckboxSelection', 'headerCheckbox', gridOptions),
         },
         headerCheckboxSelectionCurrentPageOnly: {
             supportedRowModels: ['clientSide'],
-            validate: () =>
-                'headerCheckboxSelectionCurrentPageOnly has no effect with the rowSelection object, use rowSelection.selectAll instead',
+            validate: (_options, gridOptions) =>
+                legacyHeaderCheckboxWarning('headerCheckboxSelectionCurrentPageOnly', 'selectAll', gridOptions),
         },
         headerCheckboxSelectionFilteredOnly: {
             supportedRowModels: ['clientSide'],
-            validate: () =>
-                'headerCheckboxSelectionFilteredOnly has no effect with the rowSelection object, use rowSelection.selectAll instead',
+            validate: (_options, gridOptions) =>
+                legacyHeaderCheckboxWarning('headerCheckboxSelectionFilteredOnly', 'selectAll', gridOptions),
         },
         headerValueGetter: {
             validate: (_options: AbstractColDef) => {

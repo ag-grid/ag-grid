@@ -11,7 +11,7 @@ import {
 } from 'ag-test-utils';
 import { waitForNoLoadingRows } from 'ag-test-utils/ssrm-test-utils';
 import type { MockInstance } from 'vitest';
-import { onTestFinished, test, vi } from 'vitest';
+import { onTestFinished, vi } from 'vitest';
 
 import type { ColumnState, GridApi, GridOptions, IRowNode, ValueGetterParams } from 'ag-grid-community';
 import {
@@ -1234,7 +1234,7 @@ describe('Filter + feature interaction', () => {
             expect(await unsortYearAndUpdateColumns()).toEqual(['ag-Grid-AutoColumn asc', 'country asc']);
         });
 
-        test.skip('a comparator given with masterDetail in one updateGridOptions call re-sorts the groups whatever the key order, and the formula column is refused once per service', async () => {
+        test('a comparator given with masterDetail in one updateGridOptions call re-sorts the groups whatever the key order, and the formula column is refused once per service', async () => {
             const forward = (valueA: string, valueB: string) => valueA.localeCompare(valueB);
             const update = (comparator: typeof forward, masterDetailFirst: boolean) =>
                 masterDetailFirst
@@ -1289,7 +1289,7 @@ describe('Filter + feature interaction', () => {
             ]);
         });
 
-        test.skip('filterParams given with masterDetail in one updateGridOptions call re-filter the rows whatever the key order, and the formula column is refused once per service', async () => {
+        test('filterParams given with masterDetail in one updateGridOptions call re-filter the rows whatever the key order, and the formula column is refused once per service', async () => {
             enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [295] });
             const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
             onTestFinished(() => {

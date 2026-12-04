@@ -21,18 +21,22 @@ import type { ColsStatePass } from '../interfaces/iColsService';
 import type { ColumnPinnedType } from '../interfaces/iColumn';
 import type { SortDef, SortDirection, SortType } from '../interfaces/iSort';
 import {
-    _dispatchColumnChangedEvent,
     _dispatchGroupHeaderNameChangedEvent,
     dispatchColumnPinnedEvent,
     dispatchColumnResizedEvent,
     dispatchColumnVisibleEvent,
 } from './columnEventUtils';
 import { _setColGroupHeaderNameOverride } from './columnGroups/columnGroupState';
-import { GROUP_AUTO_COLUMN_ID, SELECTION_COLUMN_ID, _toColumnId, getSortIndexFromColDef } from './columnUtils';
-import { _setColumnWidthAnimation, _startReorderingColumnWidthAnimation } from './columnWidthAnimation';
+import {
+    GROUP_AUTO_COLUMN_ID,
+    SELECTION_COLUMN_ID,
+    _getColumnStateFromColDef,
+    _toColumnId,
+    getSortIndexFromColDef,
+} from './columnUtils';
 
 export interface ColumnStateParams {
-    /** True if the column is hidden */
+    /** True if the column is hidden; a group column keeps the visibility the grid gives it */
     hide?: boolean | null;
     /** Width of the column in pixels */
     width?: number | null;
@@ -86,14 +90,14 @@ export interface ApplyColumnStateParams {
 }
 
 /** Pre-mutation snapshot; `dispatchColStateChanges` diffs against it to fire the right column events. */
-interface ColumnStateChanges {
+export interface ColumnStateChanges {
     /** The lists before the change, held as they are: a change replaces them, never edits one in place. */
     rowGroupColumns: AgColumn[] | undefined;
     pivotColumns: AgColumn[] | undefined;
     valueColumns: AgColumn[] | undefined;
     /** Per-column scalar snapshot keyed by colId; insertion order = capture order. */
     before: Map<string, ColumnStateBefore>;
-    /** Pre-mutation `colsList` ref. Unchanged ref ⇒ order untouched (only ever reassigned) ⇒ skip the O(n) diff. */
+    /** Pre-mutation `colsList` ref: unchanged ⇒ skip the O(n) diff (`moveColumns` reorders in place: `columnMoved`). */
     colsList: AgColumn[];
 }
 
@@ -154,7 +158,8 @@ export const updateSomeColumnState = (
     source: ColumnEventType
 ): void => {
     const { sortSvc, pinnedCols, colFlex } = beans;
-    if (hide !== undefined) {
+    // an auto group column's visibility is the grid's: always shown, or by groupHideColumnsUntilExpanded
+    if (hide !== undefined && column.colKind !== 'auto-group') {
         column.setVisible(!hide, source);
     }
     sortSvc.updateColSort(column, sort, source);
@@ -170,7 +175,7 @@ export const updateSomeColumnState = (
 };
 
 /** Show/hide columns — skips the full `_applyColumnState` rebuild (visibility can't change colsList membership/order).
- *  `filterLockedColumns` (UI paths) skips `lockVisible` cols; the API path passes `false`.
+ *  Never changes auto group cols; `filterLockedColumns` (UI paths) also skips `lockVisible` ones.
  *  @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export function _setColsVisible(
     beans: BeanCollection,
@@ -179,14 +184,17 @@ export function _setColsVisible(
     source: ColumnEventType,
     filterLockedColumns = false
 ): void {
-    const colModel = beans.colModel;
+    const { colModel, syncSvc } = beans;
     let changed: AgColumn[] | null = null;
-    colModel.beginColUpdate();
+    syncSvc.beginUpdate();
     try {
         for (let i = 0, len = keys.length; i < len; ++i) {
             const key = keys[i];
             const col = typeof key === 'string' ? colModel.getCol(key) : key;
-            if (col === undefined || (filterLockedColumns && col.colDef.lockVisible)) {
+            if (
+                col === undefined ||
+                (filterLockedColumns ? isColVisibilityLockedInUi(col) : col.colKind === 'auto-group')
+            ) {
                 continue;
             }
             if (col.visible !== visible) {
@@ -196,22 +204,22 @@ export function _setColsVisible(
             }
         }
         if (changed) {
-            const { colAnimation, eventSvc } = beans;
+            const { colAnimation, visibleCols } = beans;
             colAnimation?.start();
-            _setColumnWidthAnimation(beans, true);
-            try {
-                colModel.refreshColsDerivedState();
-                beans.visibleCols.refresh(source, false);
-                eventSvc.dispatchEvent({ type: 'columnEverythingChanged', source });
-                dispatchColumnVisibleEvent(eventSvc, changed, source);
-            } finally {
-                _setColumnWidthAnimation(beans, false);
-                colAnimation?.finish();
-            }
+            colAnimation?.startWidthAnimation();
+            colModel.refreshColsDerivedState();
+            visibleCols.refresh(source, false);
+            visibleCols.stageEverythingChanged(source);
+            dispatchColumnVisibleEvent(beans.eventSvc, changed, source);
         }
     } finally {
-        colModel.endColUpdate();
+        syncSvc.endUpdate();
     }
+}
+
+/** Whether a UI show or hide (`_setColsVisible` with `filterLockedColumns`) leaves the column as it is. */
+export function isColVisibilityLockedInUi(col: AgColumn): boolean {
+    return !!col.colDef.lockVisible || col.colKind === 'auto-group';
 }
 
 /** Apply `ColumnState` across two passes, then — once for the whole operation — re-order, refresh the
@@ -225,56 +233,35 @@ export function _applyColumnState(
     /** a primary column the state gives no `pivotSort` returns to its colDef's */
     pivotSortFromColDef = false,
     /** taken by a caller, in its column update, before the changes it made ahead of this state */
-    stateChanges?: ColumnStateChanges
+    taken?: ColumnStateChanges
 ): boolean {
-    const colModel = beans.colModel;
-    colModel.beginColUpdate(source);
+    const syncSvc = beans.syncSvc;
+    syncSvc.beginUpdate(source);
     try {
-        return applyColumnState(beans, params, source, leaveWidthOwnership, pivotSortFromColDef, stateChanges);
-    } finally {
-        colModel.endColUpdate();
-    }
-}
+        const { colModel, calculatedColsSvc, selectionColSvc, autoColSvc, rowNumbersSvc, colAnimation } = beans;
+        const state = params.state;
+        if (state && !Array.isArray(state)) {
+            beans.log.warn(32); // state is not an array
+            return false;
+        }
+        colAnimation?.start();
 
-function applyColumnState(
-    beans: BeanCollection,
-    params: ApplyColumnStateParams,
-    source: ColumnEventType,
-    leaveWidthOwnership: boolean,
-    pivotSortFromColDef: boolean,
-    taken: ColumnStateChanges | undefined
-): boolean {
-    const { colModel, colAnimation, calculatedColsSvc } = beans;
-    const state = params.state;
-    if (state && !Array.isArray(state)) {
-        beans.log.warn(32); // state is not an array
-        return false;
-    }
+        // Via the calc svc, re-add the calc cols this state names that a reset parked: a state op raises no calc events
+        if (state && calculatedColsSvc?.restoreDynamicColumnDefs(state)) {
+            calculatedColsSvc.refreshDynamicColumns(source);
+        }
 
-    // Re-add calc cols this state names that a prior reset parked — via the calc svc, so they raise no calc
-    // lifecycle/validation events (a state op, not a user calc-col change).
-    if (state && calculatedColsSvc?.restoreDynamicColumnDefs(state)) {
-        calculatedColsSvc.refreshDynamicColumns(source);
-    }
+        const providedCols = colModel.colDefList;
+        if (!providedCols.length && !selectionColSvc?.column && !rowNumbersSvc?.column && !autoColSvc?.columns.length) {
+            return false;
+        }
 
-    const providedCols = colModel.colDefList;
-    if (
-        !providedCols.length &&
-        !beans.selectionColSvc?.column &&
-        !beans.rowNumbersSvc?.column &&
-        !beans.autoColSvc?.columns.length
-    ) {
-        return false;
-    }
-
-    colAnimation?.start();
-    const finishWidthAnimation = _startReorderingColumnWidthAnimation(beans);
-    try {
+        colAnimation?.startWidthAnimation();
         // Capture once, before any mutation: the single dispatch below diffs the whole operation.
         const stateChanges = taken ?? captureColumnStateChanges(beans);
         const pass = newColumnStatePass(beans, params.defaultState, source, leaveWidthOwnership, pivotSortFromColDef);
 
-        // Pass 1 — primary cols. Structural: `refreshCols` (re)creates auto/pivot-result/service cols.
+        // Pass 1 — primary cols. Structural: the column model assembles the columns again where the state needs it.
         let unmatched = applyStateToCols(pass, state ?? null, providedCols, true);
 
         // Pass 2 — leftover states/defaults land on pass 1's pivot-result cols. Non-structural, no `refreshCols`.
@@ -289,8 +276,7 @@ function applyColumnState(
 
         return unmatched === null; // true ⇒ every provided state matched a column
     } finally {
-        finishWidthAnimation();
-        colAnimation?.finish();
+        syncSvc.endUpdate();
     }
 }
 
@@ -404,7 +390,7 @@ const hasSortTakers = (beans: BeanCollection, groupCol: AgColumn): boolean =>
         ?.getSourceColumnsForGroupColumn(groupCol)
         ?.some((col) => beans.sortSvc.getSortOwner(col) === groupCol);
 
-/** Primary-pass tail: order row-group/pivot cols, rebuild cols, then sync the (re)created service cols. */
+/** Primary-pass tail: order row-group/pivot cols, refresh the cols, then sync the service cols. */
 function applyStructuralStateChanges(
     pass: ColumnStatePass,
     autoColStates: ColumnState[] | null,
@@ -413,13 +399,12 @@ function applyStructuralStateChanges(
     const { beans, source } = pass;
     const { autoColSvc, selectionColSvc, rowGroupColsSvc, pivotColsSvc, valueColsSvc } = beans;
 
-    // Must run before refreshCols, which reads `service.columns` as-is to build auto cols + colsList
-    // (value-col order drives pivot result column order).
+    // Before the columns are assembled: the auto cols and the pivot result order are read from `service.columns`.
     rowGroupColsSvc?.sortByPendingState(source, pass.rowGroup);
     pivotColsSvc?.sortByPendingState(source, pass.pivot);
     valueColsSvc?.sortByPendingState(source, pass.value);
 
-    beans.colModel.refreshCols(false, source);
+    beans.colModel.refreshColsForState(source);
 
     const selectionCol = selectionColSvc?.column;
     const autoCols = autoColSvc?.columns ?? [];
@@ -461,6 +446,19 @@ function syncServiceColumnsWithState(
     }
 }
 
+/** Applies each column's stateful attributes from its colDef; the caller's update refreshes and raises events. */
+export function applyColDefStateToCols(
+    beans: BeanCollection,
+    cols: readonly AgColumn[],
+    source: ColumnEventType
+): void {
+    const pass = newColumnStatePass(beans, undefined, source, true, false);
+    for (let i = 0, len = cols.length; i < len; ++i) {
+        const col = cols[i];
+        applyFieldState(pass, col, _getColumnStateFromColDef(beans, col.colDef, col.colId));
+    }
+}
+
 /** Apply one `ColumnState`/`defaultState` to a column: field state always; membership only for primary cols. */
 function applyFieldState(pass: ColumnStatePass, column: AgColumn, stateItem: ColumnState | null): void {
     const { beans, defaultState, source } = pass;
@@ -485,11 +483,6 @@ function applyFieldState(pass: ColumnStatePass, column: AgColumn, stateItem: Col
         source
     );
 
-    const headerName = orDefault(stateItem?.headerName, defaultState?.headerName);
-    if (headerName !== undefined) {
-        column.setHeaderNameOverride(headerName, source);
-    }
-
     // a pinned column never flexes, so it takes the width whatever its flex; the flex goes after, as a width clears it
     if (flex == null || column.pinned) {
         const width = orDefault(stateItem?.width, defaultState?.width);
@@ -507,6 +500,11 @@ function applyFieldState(pass: ColumnStatePass, column: AgColumn, stateItem: Col
     }
     if (flex !== undefined) {
         beans.colFlex?.setColFlex(column, flex, source);
+    }
+
+    const headerName = orDefault(stateItem?.headerName, defaultState?.headerName);
+    if (headerName !== undefined) {
+        column.setHeaderNameOverride(headerName, source);
     }
 
     // Membership is for primary user cols only — never auto-group (primary, but generated) or non-primary cols.
@@ -532,83 +530,72 @@ function applyFieldState(pass: ColumnStatePass, column: AgColumn, stateItem: Col
  *  order, and fire `columnsReset`.
  *  @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export function _resetColumnState(beans: BeanCollection, source: ColumnEventType): void {
-    const colModel = beans.colModel;
-    colModel.beginColUpdate();
+    const { syncSvc, rowNumbersSvc, eventSvc, gos } = beans;
+    syncSvc.beginUpdate();
     try {
-        resetColumnState(beans, source);
-    } finally {
-        colModel.endColUpdate();
-    }
-}
+        beans.colAnimation?.start();
+        const { colModel, autoColSvc, selectionColSvc, calculatedColsSvc } = beans;
+        const { rowGroupColsSvc, pivotColsSvc, valueColsSvc } = beans;
 
-function resetColumnState(beans: BeanCollection, source: ColumnEventType): void {
-    const { colModel, autoColSvc, selectionColSvc, eventSvc, gos, colAnimation, calculatedColsSvc } = beans;
-    const { rowGroupColsSvc, pivotColsSvc, valueColsSvc, rowNumbersSvc } = beans;
-
-    // Park API/dialog-added calc cols and revert edits/removals of declared ones, so the reset below runs
-    // against the original set — via the calc svc, so the rebuild emits no calc lifecycle/validation events.
-    // Parking snapshots validation metadata from the user-column entries, so it must run before `clear()`.
-    const dynamicColsReset = calculatedColsSvc?.resetDynamicColumnDefs(true) ?? false;
-    const userColumnsCleared = beans.userColumnSvc?.clear() ?? false;
-    if (calculatedColsSvc) {
-        if (dynamicColsReset || userColumnsCleared) {
-            calculatedColsSvc.refreshDynamicColumns(source);
+        // Restores the original calc cols with no calc events, before `clear()`: parking reads its user-column entries
+        const dynamicColsReset = calculatedColsSvc?.resetDynamicColumnDefs(true) ?? false;
+        const userColumnsCleared = beans.userColumnSvc?.clear() ?? false;
+        if (calculatedColsSvc) {
+            if (dynamicColsReset || userColumnsCleared) {
+                calculatedColsSvc.refreshDynamicColumns(source);
+            }
+        } else if (userColumnsCleared) {
+            colModel.rebuildCols(source);
         }
-    } else if (userColumnsCleared) {
-        colModel.rebuildCols(source);
-    }
 
-    // Reset state per colDef, tracking max explicit value index so unindexed cols get fallback
-    // indexes after them. `colDefList` is `colDefTree`'s flat leaf set (same count), sizing the array exactly.
-    const selectionCol = selectionColSvc?.column ?? null;
-    const rowNumbersCol = rowNumbersSvc?.column ?? null;
-    const serviceColsLen = (selectionCol ? 1 : 0) + (rowNumbersCol ? 1 : 0);
-    const initialAutoCols = autoColSvc?.columns;
-    const initialAutoLen = initialAutoCols?.length ?? 0;
-    if (!colModel.colDefList.length && !serviceColsLen && !initialAutoLen) {
-        return;
-    }
-    const columnStates: ColumnState[] = new Array(initialAutoLen + serviceColsLen + colModel.colDefList.length);
-    let stateIdx = 0;
-    const addColState = (col: AgColumn) => {
-        const stateItem = getColumnStateFromColDef(beans, col);
-        stateItem.sortIndex ??= null; // clears every index the colDef does not give, reported per column as before
-        // row groups, pivots and value columns are extracted below, as on a new grid
-        stateItem.rowGroup = undefined;
-        stateItem.rowGroupIndex = undefined;
-        stateItem.pivot = undefined;
-        stateItem.pivotIndex = undefined;
-        stateItem.aggFunc = undefined;
-        stateItem.valueIndex = undefined;
-        columnStates[stateIdx++] = stateItem;
-    };
-
-    if (initialAutoCols) {
-        for (let i = 0; i < initialAutoLen; ++i) {
-            addColState(initialAutoCols[i]);
+        // One state per column: `colDefList` is `colDefTree`'s flat leaf set (same count), sizing the array exactly.
+        const selectionCol = selectionColSvc?.column ?? null;
+        const rowNumbersCol = rowNumbersSvc?.column ?? null;
+        const serviceColsLen = (selectionCol ? 1 : 0) + (rowNumbersCol ? 1 : 0);
+        const initialAutoCols = autoColSvc?.columns;
+        const initialAutoLen = initialAutoCols?.length ?? 0;
+        if (!colModel.colDefList.length && !serviceColsLen && !initialAutoLen) {
+            return;
         }
-    }
-    if (selectionCol) {
-        addColState(selectionCol);
-    }
-    if (rowNumbersCol) {
-        addColState(rowNumbersCol);
-        // its width is the row numbers fit's, applied once this state is
-        columnStates[stateIdx - 1].width = undefined;
-    }
-    // Captured before any mutation, the value extract's aggFunc writes included: one dispatch diffs the whole reset.
-    const stateChanges = captureColumnStateChanges(beans);
-    // Leaves in colDef declaration order (stable; colDefList can be permuted by a tool-panel reorder).
-    forEachColTreeLeaf(colModel.colDefTree, (col) => {
-        addColState(col);
-        rowGroupColsSvc?.extractCol(col, true, source);
-        pivotColsSvc?.extractCol(col, true, source);
-        valueColsSvc?.extractCol(col, true, source);
-    });
+        const columnStates: ColumnState[] = new Array(initialAutoLen + serviceColsLen + colModel.colDefList.length);
+        let stateIdx = 0;
+        const addColState = (col: AgColumn) => {
+            const stateItem = getColumnStateFromColDef(beans, col);
+            stateItem.sortIndex ??= null; // clears every index the colDef does not give, reported per column as before
+            // row groups, pivots and value columns are extracted below, as on a new grid
+            stateItem.rowGroup = undefined;
+            stateItem.rowGroupIndex = undefined;
+            stateItem.pivot = undefined;
+            stateItem.pivotIndex = undefined;
+            stateItem.aggFunc = undefined;
+            stateItem.valueIndex = undefined;
+            columnStates[stateIdx++] = stateItem;
+        };
 
-    colAnimation?.start();
-    const finishWidthAnimation = _startReorderingColumnWidthAnimation(beans);
-    try {
+        if (initialAutoCols) {
+            for (let i = 0; i < initialAutoLen; ++i) {
+                addColState(initialAutoCols[i]);
+            }
+        }
+        if (selectionCol) {
+            addColState(selectionCol);
+        }
+        if (rowNumbersCol) {
+            addColState(rowNumbersCol);
+            // its width is the row numbers fit's: _resetColumnState refits it once this state is applied
+            columnStates[stateIdx - 1].width = undefined;
+        }
+        // Captured before any mutation, the value extract's aggFunc writes included: one dispatch diffs the whole reset.
+        const stateChanges = captureColumnStateChanges(beans);
+        // Leaves in colDef declaration order (stable; colDefList can be permuted by a tool-panel reorder).
+        forEachColTreeLeaf(colModel.colDefTree, (col) => {
+            addColState(col);
+            rowGroupColsSvc?.extractCol(col, true, source);
+            pivotColsSvc?.extractCol(col, true, source);
+            valueColsSvc?.extractCol(col, true, source);
+        });
+
+        beans.colAnimation?.startWidthAnimation();
         rowGroupColsSvc?.commitExtract(source, true, false);
         pivotColsSvc?.commitExtract(source, true, false);
         valueColsSvc?.commitExtract(source, true, false);
@@ -620,6 +607,7 @@ function resetColumnState(beans: BeanCollection, source: ColumnEventType): void 
             colModel.colDefList,
             true
         );
+
         // every column returns to its column definition, so no width the user sized stays theirs
         const allCols = colModel.getAllCols();
         for (let i = 0, len = allCols.length; i < len; ++i) {
@@ -656,13 +644,13 @@ function resetColumnState(beans: BeanCollection, source: ColumnEventType): void 
 
         // Re-order + refresh + dispatch once, over the final (ordered) structure.
         finalizeChange(beans, { state: orderState, applyOrder: true }, source, stateChanges);
-        // fitted, as a new row numbers column is, to the rows the reset leaves
+        syncSvc.flushChanges();
+        // fitted, as a new row numbers column is, to the rows the reset leaves: one resize, with its column events
         rowNumbersSvc?.resetColumnState(source);
     } finally {
-        finishWidthAnimation();
-        colAnimation?.finish();
+        syncSvc.endUpdate();
     }
-
+    // after the update's column and layout events: the reset's last event
     eventSvc.dispatchEvent(_addGridCommonParams<ColumnsResetEvent>(gos, { type: 'columnsReset', source }));
 }
 
@@ -675,8 +663,9 @@ function finalizeChange(
     changes: ColumnStateChanges
 ): void {
     orderLiveColsLikeState(beans, params);
-    beans.visibleCols.refresh(source, false);
-    beans.eventSvc.dispatchEvent({ type: 'columnEverythingChanged', source });
+    const visibleCols = beans.visibleCols;
+    visibleCols.refresh(source, false);
+    visibleCols.stageEverythingChanged(source);
     dispatchColStateChanges(beans, source, changes);
 }
 
@@ -804,7 +793,13 @@ export function dispatchColStateChanges(
     const valueCols = beans.valueColsSvc?.columns;
     const valueListBefore = areSameColIds(changes.valueColumns, valueCols) ? null : (changes.valueColumns ?? []);
     dispatchColumnFieldChanges(beans, source, changes.before, valueListBefore, valueCols);
-    dispatchColumnMoved(beans, source, changes);
+    // after the rows' refresh when it rebuilds the pivot result columns
+    const rowChanges = beans.syncSvc.changes.rowChanges;
+    if (beans.colModel.pivotMode && rowChanges.isColumnsChange()) {
+        rowChanges.columnsMoved ??= { source, changes };
+    } else {
+        dispatchColumnMoved(beans, source, changes);
+    }
 }
 
 /** Fire `columnRowGroupChanged`/`columnPivotChanged` with {@link addListChanges}' cols when the col list changed. */
@@ -816,7 +811,7 @@ function dispatchColumnListChanged(
     after: AgColumn[] | undefined
 ): void {
     if (!areSameColIds(before, after)) {
-        _dispatchColumnChangedEvent(beans.eventSvc, eventType, addListChanges(null, before, after), source);
+        beans.colModel.dispatchColumnChangedEvent(eventType, addListChanges(null, before, after), source);
     }
 }
 
@@ -830,6 +825,7 @@ function dispatchColumnFieldChanges(
     valueCols: AgColumn[] | undefined
 ): void {
     const { eventSvc, sortSvc } = beans;
+    beans.visibleCols.flushLayout(); // the widths read below are the layout's flex widths
     sortSvc.getSortedCols(); // priorities saved first, so a state giving back the same one raises no sortChanged
     const allCols = beans.colModel.getAllCols();
     let changedValues: AgColumn[] | null = null;
@@ -873,23 +869,24 @@ function dispatchColumnFieldChanges(
         changedValues = addListChanges(changedValues, valueListBefore, valueCols);
     }
     if (changedValues) {
-        _dispatchColumnChangedEvent(eventSvc, 'columnValueChanged', changedValues, source);
+        beans.colModel.dispatchColumnChangedEvent('columnValueChanged', changedValues, source);
     }
     if (changedResizes) {
         dispatchColumnResizedEvent(eventSvc, changedResizes, true, source);
     }
     if (changedPinned) {
         dispatchColumnPinnedEvent(eventSvc, changedPinned, source);
+        beans.pinnedCols?.keepPinnedColumnsNarrowerThanViewport(undefined);
     }
     if (changedVisible) {
         dispatchColumnVisibleEvent(eventSvc, changedVisible, source);
     }
     if (changedSort) {
-        sortSvc.dispatchSortChangedEvents(source, changedSort);
+        sortSvc.reportSortChanges(source, changedSort);
     }
     // Pivot sort is isolated from sort - a pivotSort change fires columnPivotChanged to rebuild pivot columns.
     if (changedPivotSort) {
-        _dispatchColumnChangedEvent(eventSvc, 'columnPivotChanged', changedPivotSort, source);
+        beans.colModel.dispatchColumnChangedEvent('columnPivotChanged', changedPivotSort, source);
     }
 }
 
@@ -919,11 +916,11 @@ function addListChanges(
 
 /** Fire `columnMoved` for cols whose position changed vs others in both snapshots: compares before-order
  *  (Map insertion order) against current order position-by-position; a slot mismatch means that col moved. */
-function dispatchColumnMoved(beans: BeanCollection, source: ColumnEventType, changes: ColumnStateChanges): void {
+export function dispatchColumnMoved(beans: BeanCollection, source: ColumnEventType, changes: ColumnStateChanges): void {
     const colModel = beans.colModel;
     const after = colModel.colsList;
     if (after === changes.colsList) {
-        return; // Same array ref => order untouched (colsList never mutated in place)
+        return; // Same array ref => order untouched (`moveColumns`, the one in-place reorder, raises `columnMoved`)
     }
     const before = changes.before;
     const colsById = colModel.colsById;

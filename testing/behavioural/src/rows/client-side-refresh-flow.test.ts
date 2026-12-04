@@ -1,6 +1,5 @@
 import { waitFor } from '@testing-library/dom';
 import { GridRows, TestGridsManager, asyncSetTimeout, getRowHtmlElement } from 'ag-test-utils';
-import { test } from 'vitest';
 
 import type {
     ClientSideRowModelStep,
@@ -19,6 +18,7 @@ import {
     HighlightChangesModule,
     PaginationModule,
     RowApiModule,
+    RowSelectionModule,
     RowStyleModule,
 } from 'ag-grid-community';
 import { RowGroupingModule } from 'ag-grid-enterprise';
@@ -73,7 +73,7 @@ describe('the refreshes the client-side row model makes, as a user sees them', (
         gridsManager.reset();
     });
 
-    test('A: a grid created with columns and rows refreshes once, with new data', async () => {
+    test('a grid created with columns and rows refreshes once, with new data', async () => {
         const { log, options } = eventLog();
         gridsManager.createGrid('A', { ...options, columnDefs: columns, rowData: rows('UK', 'US') });
         await asyncSetTimeout(0);
@@ -81,7 +81,7 @@ describe('the refreshes the client-side row model makes, as a user sees them', (
         expect(log).toEqual(['RDU', 'MU a0 k0 n1']);
     });
 
-    test('B: a grid created with rows and no columns refreshes once, when its first columns come', async () => {
+    test('a grid created with rows and no columns refreshes once, when its first columns come', async () => {
         const { log, options } = eventLog();
         const api = gridsManager.createGrid('B', { ...options, rowData: rows('UK', 'US') });
         await asyncSetTimeout(0);
@@ -92,7 +92,7 @@ describe('the refreshes the client-side row model makes, as a user sees them', (
         expect({ beforeColumns, log }).toEqual({ beforeColumns: [], log: ['RDU', 'MU a0 k0 n1'] });
     });
 
-    test.skip('C: a grid with neither, then one call with both, refreshes once', async () => {
+    test('a grid with neither, then one call with both, refreshes once', async () => {
         const { log, options } = eventLog();
         const api = gridsManager.createGrid('C', { ...options });
         await asyncSetTimeout(0);
@@ -102,26 +102,34 @@ describe('the refreshes the client-side row model makes, as a user sees them', (
         expect(log).toEqual(['RDU', 'MU a0 k0 n1']);
     });
 
-    test('C2: rows set before the first columns refresh once, when the columns come', async () => {
-        const { log, options } = eventLog();
-        const api = gridsManager.createGrid('C2', { ...options });
-        await asyncSetTimeout(0);
-        api.setGridOption('rowData', rows('UK', 'US'));
-        await asyncSetTimeout(0);
-        const beforeColumns = [...log];
-        api.setGridOption('columnDefs', columns);
-        await asyncSetTimeout(0);
+    test.each([
+        ['rowData', (api: GridApi<Row>) => api.setGridOption('rowData', rows('UK', 'US'))],
+        ['a transaction', (api: GridApi<Row>) => api.applyTransaction({ add: rows('UK', 'US') })],
+    ])(
+        'rows first given by %s before the first columns refresh once, as new data, when the columns come',
+        async (_, giveRows) => {
+            const { log, options } = eventLog();
+            const api = gridsManager.createGrid('C2', { ...options });
+            await asyncSetTimeout(0);
+            giveRows(api);
+            await asyncSetTimeout(0);
+            const beforeColumns = [...log];
+            api.setGridOption('columnDefs', columns);
+            await asyncSetTimeout(0);
 
-        expect({ beforeColumns, log, order: topLevelOrder(api) }).toEqual({
-            beforeColumns: [],
-            log: ['RDU', 'MU a0 k0 n1'],
-            order: ['1', '2'],
-        });
-    });
+            expect({ beforeColumns, log, order: topLevelOrder(api) }).toEqual({
+                beforeColumns: [],
+                log: ['RDU', 'MU a0 k0 n1'],
+                order: ['1', '2'],
+            });
+        }
+    );
 
     test.each([
-        ['D: new rowData', false, {}, ['RDU', 'MU a0 k0 n1']],
-        ['D: new rowData', false, { getRowId }, ['RDU', 'MU a1 k1 n0']],
+        ['new rowData', false, {}, ['RDU', 'MU a0 k0 n1']],
+        ['new rowData', false, { getRowId }, ['RDU', 'MU a1 k1 n0']],
+        ['new rowData and columnDefs in one call', true, {}, ['RDU', 'MU a0 k0 n1']],
+        ['new rowData and columnDefs in one call', true, { getRowId }, ['RDU', 'MU a1 k1 n0']],
     ])('%s refreshes once (columns too: %s, by id: %o)', async (_, withColumns, extra, expected) => {
         const { log, options } = eventLog();
         const api = gridsManager.createGrid('DE', { ...options, ...extra, columnDefs: columns, rowData: rows('UK') });
@@ -134,7 +142,7 @@ describe('the refreshes the client-side row model makes, as a user sees them', (
         expect(log).toEqual(expected);
     });
 
-    test.skip('E2: a regroup and new rowData in one call refresh once, grouped by the new columns', async () => {
+    test('a regroup and new rowData in one call refresh once, grouped by the new columns', async () => {
         const { log, options } = eventLog();
         const api = gridsManager.createGrid('E2', { ...options, columnDefs: columns, rowData: rows('UK', 'US') });
         await asyncSetTimeout(0);
@@ -146,6 +154,12 @@ describe('the refreshes the client-side row model makes, as a user sees them', (
     });
 
     test.each([
+        [
+            'F2: in one call give the groups of two calls, columns first, in one refresh',
+            true,
+            ['RDU', 'MU a0 k1 n0'],
+            ['UK', 'US', 'FR', 'DE'],
+        ],
         [
             'F2b: as two calls keep the groups made first, the new one last',
             false,
@@ -175,7 +189,7 @@ describe('the refreshes the client-side row model makes, as a user sees them', (
         expect({ log, order: topLevelOrder(api) }).toEqual({ log: expectedLog, order: expectedOrder });
     });
 
-    test('G: a transaction refreshes once, kept and animated', async () => {
+    test('a transaction refreshes once, kept and animated', async () => {
         const { log, options } = eventLog();
         const api = gridsManager.createGrid('G', { ...options, getRowId, columnDefs: columns, rowData: rows('UK') });
         await asyncSetTimeout(0);
@@ -186,7 +200,7 @@ describe('the refreshes the client-side row model makes, as a user sees them', (
         expect(log).toEqual(['RDU', 'MU a1 k1 n0']);
     });
 
-    test('H: a sort, then two regroups, refresh once each', async () => {
+    test('a sort, then two regroups, refresh once each', async () => {
         const { log, options } = eventLog();
         const api = gridsManager.createGrid('H', {
             ...options,
@@ -209,7 +223,7 @@ describe('the refreshes the client-side row model makes, as a user sees them', (
         });
     });
 
-    test('I: loading rows shown, then hidden, refresh once each, neither kept nor animated', async () => {
+    test('loading rows shown, then hidden, refresh once each, neither kept nor animated', async () => {
         const { log, options } = eventLog();
         const api = gridsManager.createGrid('I', { ...options, columnDefs: columns, rowData: rows('UK') });
         await asyncSetTimeout(0);
@@ -227,7 +241,7 @@ describe('the refreshes the client-side row model makes, as a user sees them', (
         });
     });
 
-    test.skip('J: new rowData and a sort in columnDefs in one call refresh once, sorted', async () => {
+    test('new rowData and a sort in columnDefs in one call refresh once, sorted', async () => {
         const { log, options } = eventLog();
         const api = gridsManager.createGrid('J', { ...options, columnDefs: columns, rowData: rows('UK') });
         await asyncSetTimeout(0);
@@ -321,7 +335,7 @@ describe('the refreshes the client-side row model makes, as a user sees them', (
         });
     });
 
-    test.skip('a transaction applied while a refresh runs is grouped by a refresh run right after it, which reports no second rowDataUpdated', async () => {
+    test('a transaction applied while a refresh runs is grouped by a refresh run right after it, which reports no second rowDataUpdated', async () => {
         const { api, log, sortWhileArmed } = sortingGrid('nestedTransaction', (gridApi) =>
             gridApi.applyTransaction({ add: [{ id: '4', country: 'DE', value: 4 }] })
         );
@@ -339,7 +353,7 @@ describe('the refreshes the client-side row model makes, as a user sees them', (
         });
     });
 
-    test.skip('rowData a sort comparator sets while the rows refresh loads after that refresh, as its own', async () => {
+    test('rowData a sort comparator sets while the rows refresh loads after that refresh, as its own', async () => {
         const { api, log, sortWhileArmed } = sortingGrid('nestedRowData', (gridApi) =>
             gridApi.setGridOption('rowData', rows('DE', 'IT'))
         );
@@ -354,7 +368,7 @@ describe('the refreshes the client-side row model makes, as a user sees them', (
         });
     });
 
-    test.skip('rowData an external filter sets while a columnDefs update refreshes the rows loads after that refresh, grouped by the new columns', async () => {
+    test('rowData an external filter sets while a columnDefs update refreshes the rows loads after that refresh, grouped by the new columns', async () => {
         const { log, options } = eventLog();
         let armed = false;
         const api: GridApi<Row> = gridsManager.createGrid(
@@ -389,7 +403,43 @@ describe('the refreshes the client-side row model makes, as a user sees them', (
         });
     });
 
-    test.skip('a row an external filter removes by a transaction while the rows refresh is not shown once the refresh ends, the row it adds is', async () => {
+    test('rowData set after a refresh that threw is shown, not the rowData an external filter set during that refresh', async () => {
+        let step = 0;
+        const api: GridApi<Row> = gridsManager.createGrid(
+            'owedRowDataAfterThrow',
+            {
+                columnDefs: columns,
+                rowData: rows('UK', 'US'),
+                getRowId,
+                isExternalFilterPresent: () => true,
+                doesExternalFilterPass: () => {
+                    if (step === 1) {
+                        step = 2;
+                        api.setGridOption('rowData', [{ id: 'a1', country: 'DE', value: 5 }]);
+                    } else if (step === 2) {
+                        step = 3;
+                        throw new Error('filter failed');
+                    }
+                    return true;
+                },
+            },
+            { modules: [ExternalFilterModule] }
+        );
+        await asyncSetTimeout(0);
+        step = 1;
+        expect(() => api.onFilterChanged()).toThrow('filter failed');
+
+        api.setGridOption('rowData', [
+            { id: 'b1', country: 'FR', value: 7 },
+            { id: 'b2', country: 'ES', value: 8 },
+        ]);
+        const shown: string[] = [];
+        api.forEachNodeAfterFilterAndSort((node) => shown.push(`${node.data!.id}:${node.data!.country}`));
+
+        expect({ step, shown }).toEqual({ step: 3, shown: ['b1:FR', 'b2:ES'] });
+    });
+
+    test('a row an external filter removes by a transaction while the rows refresh is not shown once the refresh ends, the row it adds is', async () => {
         let armed = false;
         const rowData = rows('UK', 'US', 'FR');
         const api: GridApi<Row> = gridsManager.createGrid(
@@ -422,7 +472,7 @@ describe('the refreshes the client-side row model makes, as a user sees them', (
         `);
     });
 
-    test.skip('an external filter applying a transaction on every pass refreshes the rows once more, not again for its own change', async () => {
+    test('an external filter applying a transaction on every pass refreshes the rows once more, not again for its own change', async () => {
         let applying = false;
         let passes = 0;
         const rowData = rows('UK', 'US');
@@ -560,6 +610,106 @@ describe('the refreshes the client-side row model makes, as a user sees them', (
     });
 });
 
+describe('a grouping change in the same call as rowData by id, as two calls apply it', () => {
+    const gridsManager = new TestGridsManager({
+        modules: [ClientSideRowModelModule, RowApiModule, RowGroupingModule, RowSelectionModule],
+    });
+
+    afterEach(() => {
+        gridsManager.reset();
+    });
+
+    const lower = (country: string) => country.toLowerCase();
+    const groupBy = (extra: ColDef<Row>): ColDef<Row>[] => [
+        { field: 'id' },
+        { colId: 'g', rowGroup: true, hide: true, ...extra },
+        { field: 'value', aggFunc: 'sum' },
+    ];
+    const byCountry = groupBy({ field: 'country' });
+
+    /** Each form: the grid's columns and options before the call, and the option the call changes beside rowData. */
+    const forms: { form: string; before: GridOptions<Row>; change: GridOptions<Row> }[] = [
+        { form: 'row group columns', before: { columnDefs: columns }, change: { columnDefs: byCountry } },
+        { form: 'group field', before: { columnDefs: byCountry }, change: { columnDefs: groupBy({ field: 'value' }) } },
+        {
+            form: 'group valueGetter',
+            before: { columnDefs: byCountry },
+            change: { columnDefs: groupBy({ valueGetter: (params) => lower(params.data!.country) }) },
+        },
+        {
+            form: 'group keyCreator',
+            before: { columnDefs: byCountry },
+            change: { columnDefs: groupBy({ field: 'country', keyCreator: (params) => lower(params.value) }) },
+        },
+        {
+            form: 'group type',
+            before: { columnDefs: byCountry, columnTypes: { lower: { keyCreator: (params) => lower(params.value) } } },
+            change: { columnDefs: groupBy({ field: 'country', type: 'lower' }) },
+        },
+    ];
+
+    const before = (): Row[] => [
+        { id: '1', country: 'UK', value: 1 },
+        { id: '2', country: 'US', value: 2 },
+        { id: '3', country: '', value: 3 },
+        { id: '4', country: 'FR', value: 4 },
+    ];
+    /** The same rows reordered, one changed, one added: an order the groups made first must not take. */
+    const after = (): Row[] => [
+        { id: '4', country: 'FR', value: 4 },
+        { id: '3', country: '', value: 3 },
+        { id: '1', country: 'UK', value: 10 },
+        { id: '2', country: 'US', value: 2 },
+        { id: '5', country: 'DE', value: 5 },
+    ];
+
+    /** Each displayed row, top to bottom: a group's level, key, expansion and sum; a leaf's id and selection. */
+    const displayed = (api: GridApi<Row>) => {
+        const shownRows: string[] = [];
+        for (let i = 0, count = api.getDisplayedRowCount(); i < count; ++i) {
+            const node = api.getDisplayedRowAtIndex(i)!;
+            shownRows.push(
+                node.group
+                    ? `${node.level} ${node.key} ${node.expanded ? 'open' : 'closed'} ${node.aggData?.value}`
+                    : `${node.level} #${node.data!.id}${node.isSelected() ? ' selected' : ''}`
+            );
+        }
+        return shownRows;
+    };
+
+    /** A grid in its state before the call: the first group open, leaf 2 selected. */
+    const gridBefore = async (id: string, options: GridOptions<Row>) => {
+        const api = gridsManager.createGrid(id, {
+            ...options,
+            getRowId,
+            rowSelection: { mode: 'multiRow', groupSelects: 'self' },
+            rowData: before(),
+        });
+        await asyncSetTimeout(0);
+        api.getDisplayedRowAtIndex(0)!.setExpanded(true);
+        api.getRowNode('2')!.setSelected(true);
+        await asyncSetTimeout(0);
+        return api;
+    };
+
+    test.each(forms)(
+        '$form, rowData first: as the option then the rowData in two calls',
+        async ({ before: options, change }) => {
+            const twoCalls = await gridBefore('twoCalls', options);
+            twoCalls.updateGridOptions(change);
+            twoCalls.setGridOption('rowData', after());
+            await asyncSetTimeout(0);
+            const expected = displayed(twoCalls);
+
+            const api = await gridBefore('oneCall', options);
+            api.updateGridOptions({ rowData: after(), ...change });
+            await asyncSetTimeout(0);
+
+            expect(displayed(api)).toEqual(expected);
+        }
+    );
+});
+
 interface KeptRow {
     id: string;
     value: number;
@@ -684,7 +834,7 @@ describe('a row kept across one call, as the DOM shows it', () => {
         expect(renderedRows(api).map((row) => `${row.id}=${row.value}`)).toEqual(['b=3', 'c=5', 'a=25']);
     });
 
-    test.skip('a kept row changing type with its data is drawn as that type once, its row classes read once', async () => {
+    test('a kept row changing type with its data is drawn as that type once, its row classes read once', async () => {
         const classReads: string[] = [];
         const ruleReads: string[] = [];
         const renderers: string[] = [];
@@ -744,11 +894,7 @@ describe('a row kept across one call, as the DOM shows it', () => {
 
         api.applyTransaction({ update: [{ id: 'b', value: 5, full: true }] });
         await asyncSetTimeout(0);
-        const toFull = {
-            b: rowDom('b'),
-            renderers: [...renderers],
-            classReads: classReads.filter((id) => id === 'b'),
-        };
+        const toFull = { b: rowDom('b'), renderers: [...renderers], classReads: [...classReads] };
         resetReads();
 
         api.applyTransaction({ update: [{ id: 'b', value: 40, full: false }] });
@@ -756,7 +902,7 @@ describe('a row kept across one call, as the DOM shows it', () => {
         const toNormal = {
             b: rowDom('b'),
             renderers: [...renderers],
-            classReads: classReads.filter((id) => id === 'b'),
+            classReads: [...classReads],
         };
 
         expect(rowDom('c').big).toBe(true);
@@ -766,27 +912,21 @@ describe('a row kept across one call, as the DOM shows it', () => {
         await asyncSetTimeout(0);
         const kept = {
             c: rowDom('c'),
-            classReads: classReads.filter((id) => id === 'c'),
-            ruleReads: ruleReads.filter((id) => id === 'c'),
+            classReads: [...classReads],
+            ruleReads: [...ruleReads],
         };
 
+        // the updated row reads its classes once; each row the sort moves reads them once for its new index
         expect({ toFull, toNormal, kept }).toEqual({
             toFull: {
-                b: {
-                    rowIndex: '0',
-                    fullWidth: true,
-                    cells: 0,
-                    text: 'full b',
-                    valueClass: ['value-5'],
-                    big: false,
-                },
+                b: { rowIndex: '0', fullWidth: true, cells: 0, text: 'full b', valueClass: ['value-5'], big: false },
                 renderers: ['b'],
-                classReads: ['b'],
+                classReads: ['b', 'a'],
             },
             toNormal: {
                 b: { rowIndex: '2', fullWidth: false, cells: 2, text: null, valueClass: ['value-40'], big: true },
                 renderers: [],
-                classReads: ['b'],
+                classReads: ['b', 'a', 'c'],
             },
             kept: {
                 // a row class from getRowClass accumulates, one from a rule goes when the rule turns false
@@ -798,8 +938,8 @@ describe('a row kept across one call, as the DOM shows it', () => {
                     valueClass: ['value-30', 'value-2'],
                     big: false,
                 },
-                classReads: ['c'],
-                ruleReads: ['c'],
+                classReads: ['c', 'a'],
+                ruleReads: ['c', 'a'],
             },
         });
     });
@@ -933,7 +1073,7 @@ describe("a row whose data changes while a call holds the grid's drawing, as the
         });
     });
 
-    test.skip('a row set and updated, or updated and set, in one call is drawn as a set, without the flash an update alone gets', async () => {
+    test('a row set and updated, or updated and set, in one call is drawn as a set, without the flash an update alone gets', async () => {
         const grid = filteringGrid('setThenUpdate', (nodes) => {
             nodes.a.setData({ id: 'a', value: 10, label: 'a1' });
             nodes.a.updateData({ id: 'a', value: 10, label: 'a2' });
@@ -947,18 +1087,18 @@ describe("a row whose data changes while a call holds the grid's drawing, as the
 
         expect({
             ran,
-            updated: grid.refreshes.filter((r) => r.startsWith('b.')),
+            refreshes: grid.refreshes.sort(),
             flashed: grid.flashed(),
             dom: grid.dom(),
         }).toEqual({
             ran: true,
-            updated: ['b.label=b1'],
+            refreshes: ['b.label=b1'],
             flashed: ['b.label'],
             dom: [kept('a', 10, 'a2'), kept('b', 20, 'b1'), kept('c', 30, 'c2')],
         });
     });
 
-    test.skip('a row dropped by the call that changed its data is not refreshed, the rows it keeps are', async () => {
+    test('a row dropped by the call that changed its data is not refreshed, the rows it keeps are', async () => {
         const grid = filteringGrid('dropped', (nodes, hide) => {
             nodes.a.updateData({ id: 'a', value: 10, label: 'a1' });
             nodes.b.setData({ id: 'b', value: 20, label: 'b1' });
@@ -997,12 +1137,12 @@ describe("a row whose data changes while a call holds the grid's drawing, as the
         expect({
             updated,
             set,
-            updatedRefreshes: grid.refreshes.filter((refresh) => refresh.startsWith('a.')),
+            refreshes: grid.refreshes.sort(),
             classReads: grid.classReads,
         }).toEqual({
             updated: [kept('a', 11, 'a0'), kept('b', 20, 'b0'), kept('c', 30, 'c0')],
             set: [kept('a', 11, 'a0'), kept('b', 20, 'b1'), kept('c', 30, 'c0')],
-            updatedRefreshes: ['a.value=11'],
+            refreshes: ['a.value=11'],
             classReads: ['a', 'b'],
         });
     });
@@ -1024,7 +1164,7 @@ describe('a row a call moves, as the DOM and its row class reads show it', () =>
         gridsManager.reset();
     });
 
-    test.skip.each([
+    test.each([
         [
             'a sort in a column update',
             (api: GridApi<KeptRow>) => api.applyColumnState({ state: [{ colId: 'value', sort: 'desc' }] }),

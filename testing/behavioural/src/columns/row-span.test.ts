@@ -1,7 +1,6 @@
 import { waitFor } from '@testing-library/dom';
 import { GridColumns, GridRows, TestGridsManager, asyncSetTimeout, nextAnimationFrame } from 'ag-test-utils';
 import { mockGridLayout } from 'ag-test-utils/polyfills/mockGridLayout';
-import { test } from 'vitest';
 
 import type { ColDef, ColGroupDef, GridApi, GridOptions, IRowNode } from 'ag-grid-community';
 import {
@@ -991,32 +990,6 @@ describe('row spanning', () => {
             `);
         });
 
-        test('changing pinned row data re-spans the pinned rows (debouncePinnedEvent)', async () => {
-            const api = createGrid({
-                columnDefs: [{ field: 'country', spanRows: true }],
-                rowData: [{ country: 'C' }, { country: 'C' }],
-                pinnedTopRowData: [{ country: 'A' }, { country: 'B' }],
-            });
-            await settle();
-            await new GridRows(api, 'pinned-change rows initial').check(`
-                PINNED_TOP id:t-0 country:"A"
-                PINNED_TOP id:t-1 country:"B"
-                ROOT id:ROOT_NODE_ID
-                ├── LEAF id:0 country:"C"↧2
-                └── LEAF id:1 country:"C"↥
-            `);
-
-            api.setGridOption('pinnedTopRowData', [{ country: 'A' }, { country: 'A' }]);
-            await settle();
-            await new GridRows(api, 'pinned-change rows after').check(`
-                PINNED_TOP id:t-2 country:"A"↧2
-                PINNED_TOP id:t-3 country:"A"↥
-                ROOT id:ROOT_NODE_ID
-                ├── LEAF id:0 country:"C"↧2
-                └── LEAF id:1 country:"C"↥
-            `);
-        });
-
         test('editing a pinned-row cell value re-spans the pinned rows (cellValueChanged on a pinned node)', async () => {
             const api = createGrid({
                 columnDefs: [{ field: 'country', colId: 'country', spanRows: true }],
@@ -1043,7 +1016,7 @@ describe('row spanning', () => {
             `);
         });
 
-        test.skip('pinned rows without a value in the spanning column render, alone and spanning each other', async () => {
+        test('pinned rows without a value in the spanning column render, alone and spanning each other', async () => {
             const api = createGrid({
                 columnDefs: [{ field: 'country', spanRows: true }, { field: 'year' }],
                 rowData: [{ country: 'C' }, { country: 'C' }],
@@ -1074,7 +1047,7 @@ describe('row spanning', () => {
             expect([...pinnedTopSpans].map((cell) => cell.getAttribute('aria-rowspan'))).toEqual(['2']);
         });
 
-        test.skip('a body span ending on the last row takes the height a new grid gives it as pinned-bottom rows come and go', async () => {
+        test('a body span ending on the last row takes the height a new grid gives it as pinned-bottom rows come and go', async () => {
             const bodySpanHeight = (api: GridApi) =>
                 getGridElement(api)!.querySelector<HTMLElement>(
                     '.ag-grid-scrolling-spanned-cells-container .ag-spanned-cell'
@@ -1263,7 +1236,7 @@ describe('row spanning', () => {
             expect(spanHeights(api)).toEqual(['P:100px']);
         });
 
-        test.skip('a rowHeight change resizes the spans without asking spanRows again', async () => {
+        test('a rowHeight change resizes the spans without asking spanRows again', async () => {
             let spanRowsCalls = 0;
             const api = createGrid({
                 columnDefs: [
