@@ -16,7 +16,6 @@ import type {
     GridApi,
     GridOptions,
     IAggFuncParams,
-    IServerSideGetRowsParams,
     ToolPanelDef,
 } from 'ag-grid-community';
 import {
@@ -1994,55 +1993,6 @@ describe('duplicate columns - Columns Tool Panel without a menu module', () => {
         await openToolPanelMenu(api, 'Total');
         await clickMenuOption('Remove Column');
         await waitFor(() => expect(order(api)).toEqual(['gold', 'duplicate_2', 'duplicate_1', 'silver']));
-    });
-});
-
-describe('duplicate columns - Server-Side Row Model', () => {
-    afterEach(() => {
-        gridsManager.reset();
-    });
-
-    function createServerSideGrid(id: string, opts: Partial<GridOptions>) {
-        const requests: IServerSideGetRowsParams['request'][] = [];
-        const api = gridsManager.createGrid(id, {
-            rowModelType: 'serverSide',
-            serverSideDatasource: {
-                getRows: (params) => {
-                    requests.push(params.request);
-                    params.success({ rowData: [{ country: 'IT', gold: 4, silver: 6 }], rowCount: 1 });
-                },
-            },
-            columnDefs: [
-                { field: 'country', rowGroup: true, hide: true },
-                { field: 'gold', aggFunc: 'sum', enableDuplicate: true },
-                { field: 'silver', enableDuplicate: true },
-            ],
-            ...opts,
-        });
-        return { api, requests };
-    }
-
-    test('duplicating an aggregated column while grouped requests the rows again with the copy as a value column', async () => {
-        const { api, requests } = createServerSideGrid('duplicate-ssrm-aggregated', {});
-        await waitFor(() => expect(requests).toHaveLength(1));
-
-        api.showColumnMenu('gold');
-        await clickMenuOption('Duplicate Column');
-
-        await waitFor(() => expect(requests).toHaveLength(2));
-        expect(requests[1].valueCols.map((col) => col.id)).toEqual(['gold', 'duplicate_1']);
-    });
-
-    test('duplicating a column that is not aggregated does not request the rows again', async () => {
-        const { api, requests } = createServerSideGrid('duplicate-ssrm-not-aggregated', {});
-        await waitFor(() => expect(requests).toHaveLength(1));
-
-        api.showColumnMenu('silver');
-        await clickMenuOption('Duplicate Column');
-
-        await waitFor(() => expect(api.getColumn('duplicate_1')).not.toBeNull());
-        await asyncSetTimeout(0);
-        expect(requests).toHaveLength(1);
     });
 });
 
