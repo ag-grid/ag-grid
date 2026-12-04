@@ -52,6 +52,22 @@ describe('chart tool panel options - inherited values', () => {
         expect(shown.get(series('label.placement'))).toBe('inside');
     });
 
+    test('treemap tile padding slider shows and writes the tile itemPadding', async () => {
+        const itemPadding = series('tile.itemPadding');
+        let written: unknown;
+        const { shown, options } = await openFormatPanel('treemap', {
+            chartThemeOverrides: { treemap: { series: { tile: { itemPadding: 7 } } } },
+            interact: async (panel) => {
+                await panel.change(itemPadding, 0, 9);
+                written = panel.read(itemPadding);
+            },
+        });
+
+        expect(options.get(itemPadding)).toBe(7);
+        expect(shown.get(itemPadding)).toBe('7');
+        expect(written).toBe(9);
+    });
+
     test('a solid line dash shows as 0', async () => {
         const { shown, options } = await openFormatPanel('line');
 
