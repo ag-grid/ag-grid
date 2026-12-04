@@ -6,6 +6,9 @@ test.agExample(import.meta, () => {
         async ({ agIdFor, page }) => {
             await waitForGridContent(page);
 
+            const logs: string[] = [];
+            page.on('console', (msg) => logs.push(msg.text()));
+
             const option = (text: string) => page.locator('.ag-menu-option-text', { hasText: text });
 
             // right-click the Values pill: built-in items are kept and the custom item is appended
@@ -17,9 +20,8 @@ test.agExample(import.meta, () => {
             await expect(option('Show details')).toBeVisible();
 
             // the custom item runs its action
-            await expect(page.locator('#status')).not.toContainText('Details for');
             await option('Show details').click();
-            await expect(page.locator('#status')).toHaveText('Details for gold');
+            await expect(() => expect(logs).toContain('Details for gold')).toPass();
 
             // a Row Groups pill gets the default items only
             await agIdFor
