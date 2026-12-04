@@ -25,6 +25,7 @@ const paramTypes = [
     'image',
     'fontFamily',
     'fontWeight',
+    'fontStyle',
     'duration',
     'scrollbarWidth',
     'backdropFilter',
@@ -212,6 +213,8 @@ const quoteUnsafeChars = (font: string) =>
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export const fontWeightValueToCss = literalToCSS;
 
+const fontStyleValueToCss = literalToCSS;
+
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export const imageValueToCss = (value: ImageValue): string | false => {
     if (typeof value === 'string') {
@@ -301,6 +304,7 @@ const paramValidators: Record<
     image: imageValueToCss,
     fontFamily: fontFamilyValueToCss,
     fontWeight: fontWeightValueToCss,
+    fontStyle: fontStyleValueToCss,
     duration: durationValueToCss,
     scrollbarWidth: scrollbarWidthValueToCss,
     backdropFilter: backdropFilterValueToCss,

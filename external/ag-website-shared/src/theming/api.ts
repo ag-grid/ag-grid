@@ -5,6 +5,7 @@ export type {
     ColorValue,
     DurationValue,
     FontFamilyValue,
+    FontStyleValue,
     FontWeightValue,
     ImageValue,
     LengthValue,
@@ -27,6 +28,7 @@ export type ParamType =
     | 'image'
     | 'fontFamily'
     | 'fontWeight'
+    | 'fontStyle'
     | 'duration'
     | 'scrollbarWidth'
     | 'backdropFilter'

@@ -1234,6 +1234,7 @@ export type {
     ColorValue,
     DurationValue,
     FontFamilyValue,
+    FontStyleValue,
     FontWeightValue,
     ImageValue,
     LengthValue,

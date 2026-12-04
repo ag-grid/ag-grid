@@ -202,7 +202,8 @@
     }
 
     .ag-advanced-filter-builder-value-empty {
-        color: var(--ag-subtle-text-color);
+        color: var(--ag-advanced-filter-builder-empty-value-text-color);
+        font-style: var(--ag-advanced-filter-builder-empty-value-font-style);
     }
 }
 

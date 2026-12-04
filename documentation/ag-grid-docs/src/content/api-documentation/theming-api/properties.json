@@ -584,6 +584,8 @@
         "advancedFilterBuilderColumnPillColor": {},
         "advancedFilterBuilderOptionPillColor": {},
         "advancedFilterBuilderValuePillColor": {},
+        "advancedFilterBuilderEmptyValueTextColor": {},
+        "advancedFilterBuilderEmptyValueFontStyle": {},
         "advancedFilterBuilderButtonBarBorder": {},
         "advancedFilterBuilderIndentSize": {}
     },

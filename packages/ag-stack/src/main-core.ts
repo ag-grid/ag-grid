@@ -39,6 +39,7 @@ export type {
     ColorSchemeValue,
     ColorValue,
     FontFamilyValue,
+    FontStyleValue,
     FontWeightValue,
     ImageValue,
     LengthValue,

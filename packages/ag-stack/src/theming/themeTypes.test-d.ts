@@ -1,6 +1,12 @@
 import { describe, expectTypeOf, it } from 'vitest';
 
-import type { BackdropFilterValue, LengthValue, TextDecorationValue, WithParamTypes } from './themeTypes';
+import type {
+    BackdropFilterValue,
+    FontStyleValue,
+    LengthValue,
+    TextDecorationValue,
+    WithParamTypes,
+} from './themeTypes';
 
 describe('TextDecorationValue', () => {
     it('is the type of params named with a TextDecoration suffix', () => {
@@ -22,6 +28,20 @@ describe('TextDecorationValue', () => {
 
     it('rejects a bare length', () => {
         expectTypeOf<8>().not.toExtend<TextDecorationValue>();
+    });
+});
+
+describe('FontStyleValue', () => {
+    it('is the type of params named with a FontStyle suffix', () => {
+        expectTypeOf<WithParamTypes<{ headerFontStyle: unknown }>>().toEqualTypeOf<{
+            headerFontStyle: FontStyleValue;
+        }>();
+    });
+
+    it('accepts font-style keywords and references only', () => {
+        expectTypeOf<'italic'>().toExtend<FontStyleValue>();
+        expectTypeOf<{ ref: 'otherParam' }>().toExtend<FontStyleValue>();
+        expectTypeOf<'bold'>().not.toExtend<FontStyleValue>();
     });
 });
 
