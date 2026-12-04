@@ -192,7 +192,7 @@ export class AgColumn<TValue = any>
     public rowSpan: RowSpanFunc<any, TValue> | undefined = undefined;
     /** Read per cell on calculated columns (`formulaService.ensureCellFormula`/`fetchRawValue`). */
     public calculatedExpression: string | undefined = undefined;
-    /** Number-based `cellDataType` or a `numericColumn` type; read per cell for the numeric cell class. */
+    /** Number or bigint based `cellDataType`, or a `numericColumn` type; read per cell for the numeric cell class. */
     public isNumeric = false;
 
     // ── Layout / display ── read during rendering and header layout (per column, per refresh).
@@ -692,8 +692,10 @@ export class AgColumn<TValue = any>
 
     private initIsNumeric(colDef: ColDef<any, TValue>): void {
         const type = colDef.type;
+        const baseDataType = this.beans.dataTypeSvc?.getBaseDataType(this);
         this.isNumeric =
-            this.beans.dataTypeSvc?.getBaseDataType(this) === 'number' ||
+            baseDataType === 'number' ||
+            baseDataType === 'bigint' ||
             (type != null && convertColumnTypes(type).some((t) => t.trim() === 'numericColumn'));
     }
 

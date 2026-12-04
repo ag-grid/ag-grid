@@ -155,18 +155,31 @@ describe('Cell Custom Styles', () => {
                 columnDefs: [
                     { field: 'inferred' },
                     { field: 'explicit', cellDataType: 'number' },
+                    { field: 'inferredBigint' },
+                    { field: 'explicitBigint', cellDataType: 'bigint' },
                     { field: 'typed', type: 'numericColumn' },
                     { field: 'rightAlignedText', type: 'rightAligned' },
                     { field: 'text' },
                     { field: 'noInference', cellDataType: false },
                 ],
                 rowData: [
-                    { inferred: 1, explicit: 2, typed: '3', rightAlignedText: 'abc', text: 'xyz', noInference: 4 },
+                    {
+                        inferred: 1,
+                        explicit: 2,
+                        inferredBigint: 5n,
+                        explicitBigint: 6n,
+                        typed: '3',
+                        rightAlignedText: 'abc',
+                        text: 'xyz',
+                        noInference: 4,
+                    },
                 ],
             });
 
             expect(cell(api, 'inferred')).toHaveClass('ag-numeric-cell');
             expect(cell(api, 'explicit')).toHaveClass('ag-numeric-cell');
+            expect(cell(api, 'inferredBigint')).toHaveClass('ag-numeric-cell');
+            expect(cell(api, 'explicitBigint')).toHaveClass('ag-numeric-cell');
             expect(cell(api, 'typed')).toHaveClass('ag-numeric-cell', 'ag-right-aligned-cell');
             expect(cell(api, 'rightAlignedText')).toHaveClass('ag-right-aligned-cell');
             expect(cell(api, 'rightAlignedText')).not.toHaveClass('ag-numeric-cell');
