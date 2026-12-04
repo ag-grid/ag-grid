@@ -79,3 +79,16 @@ describe('text decoration params', () => {
         expect(toCss(8)).toBe(false);
     });
 });
+
+describe('font style params', () => {
+    const toCss = (value: unknown) => paramValueToCss('advancedFilterBuilderEmptyValueFontStyle', value, null);
+
+    it('are typed by the FontStyle name suffix', () => {
+        expect(getParamType('advancedFilterBuilderEmptyValueFontStyle')).toBe('fontStyle');
+    });
+
+    it('convert keywords and references', () => {
+        expect(toCss('italic')).toBe('italic');
+        expect(toCss({ ref: 'otherFontStyle' })).toBe('var(--ag-other-font-style)');
+    });
+});

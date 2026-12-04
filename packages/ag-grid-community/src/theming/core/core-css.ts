@@ -4,6 +4,7 @@ import type {
     ColorValue,
     DurationValue,
     FontFamilyValue,
+    FontStyleValue,
     FontWeightValue,
     LengthValue,
     ScaleValue,
@@ -33,6 +34,16 @@ export interface CoreParams extends SharedThemeParams {
      * Color of the column pills in the Advanced Filter Builder
      */
     advancedFilterBuilderColumnPillColor: ColorValue;
+
+    /**
+     * Font style of the placeholder text in value pills that have no value yet in the Advanced Filter Builder
+     */
+    advancedFilterBuilderEmptyValueFontStyle: FontStyleValue;
+
+    /**
+     * Color of the placeholder text in value pills that have no value yet in the Advanced Filter Builder
+     */
+    advancedFilterBuilderEmptyValueTextColor: ColorValue;
 
     /**
      * Amount that each level of the nesting in the advanced filter builder is indented by
@@ -690,7 +701,7 @@ export interface CoreParams extends SharedThemeParams {
     selectedRowTextColor: ColorValue;
 
     /**
-     * Borders above and below selected rows, drawn over the row borders so that adjacent selected rows share a line. Use the same width as `rowBorder`, as wider lines overlap the row content.
+     * Borders above and below selected rows, drawn over the row borders so that adjacent selected rows share a line. The colour and style can be changed freely, but any non-zero width draws the line over the edges of the neighbouring rows, so it covers part of any focus or range selection border next to a selected row. Use the same width as `rowBorder`, as wider lines also overlap the row content.
      */
     selectedRowBorder: BorderValue;
 
@@ -1268,6 +1279,8 @@ export const coreDefaults: Readonly<Omit<CoreParams, keyof SharedThemeParams>> =
     advancedFilterBuilderColumnPillColor: '#a6e194',
     advancedFilterBuilderOptionPillColor: '#f3c08b',
     advancedFilterBuilderValuePillColor: '#85c0e4',
+    advancedFilterBuilderEmptyValueTextColor: { ref: 'subtleTextColor' },
+    advancedFilterBuilderEmptyValueFontStyle: 'normal',
     filterPanelApplyButtonColor: backgroundColor,
     filterPanelApplyButtonBackgroundColor: accentColor,
     columnPanelApplyButtonColor: backgroundColor,

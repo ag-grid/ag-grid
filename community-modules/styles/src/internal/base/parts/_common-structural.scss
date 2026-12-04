@@ -1790,6 +1790,15 @@
         height: 100%;
     }
 
+    .ag-rich-select-row-content {
+        display: flex;
+        align-items: center;
+        align-self: stretch;
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+    }
+
     .ag-rich-select-field-input {
         flex: 1 1 auto;
         .ag-input-field-input {

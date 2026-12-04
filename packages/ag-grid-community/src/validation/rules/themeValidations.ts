@@ -102,7 +102,7 @@ type ValueSet<T extends string> = { readonly [K in T]: true };
 export const _STATIC_CSS_THEME_PARTS: {
     readonly [F in StaticCssThemePart]-?: ValueSet<NonNullable<StaticCssThemeOptions[F]>>;
 } = {
-    buttonStyle: { base: true, quartz: true, alpine: true, balham: true },
+    buttonStyle: { base: true, quartz: true, alpine: true, balham: true, opal: true },
     checkboxStyle: { default: true },
     colorScheme: {
         variable: true,
@@ -115,6 +115,7 @@ export const _STATIC_CSS_THEME_PARTS: {
         opalVariable: true,
         opalLight: true,
         opalDark: true,
+        opalDarkBlue: true,
     },
     columnDropStyle: { bordered: true, plain: true },
     iconSet: {
@@ -127,7 +128,7 @@ export const _STATIC_CSS_THEME_PARTS: {
         opal: true,
     },
     inputStyle: { base: true, bordered: true, underlined: true },
-    tabStyle: { base: true, quartz: true, alpine: true, material: true, rolodex: true },
+    tabStyle: { base: true, quartz: true, alpine: true, material: true, rolodex: true, opal: true },
 };
 
 const NON_PART_OPTIONS: ValueSet<Exclude<keyof StaticCssThemeOptions, StaticCssThemePart>> = {

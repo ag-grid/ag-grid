@@ -727,9 +727,8 @@
     }
 
     .ag-rich-select-row-tick {
-        // keeps the tick last when an async cell renderer appends its content after it
-        order: 1;
         display: flex;
+        flex-shrink: 0;
         margin-inline-start: auto;
         padding-inline: var(--ag-grid-size);
         visibility: hidden;

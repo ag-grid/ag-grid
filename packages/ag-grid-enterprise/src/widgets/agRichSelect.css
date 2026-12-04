@@ -58,10 +58,18 @@
     padding: 0 var(--ag-spacing);
 }
 
-.ag-rich-select-row-tick {
-    /* keeps it last when an async cell renderer appends its content after it */
-    order: 1;
+.ag-rich-select-row-content {
     display: flex;
+    align-items: center;
+    align-self: stretch;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.ag-rich-select-row-tick {
+    display: flex;
+    flex-shrink: 0;
     margin-inline-start: auto;
     padding-inline-start: var(--ag-spacing);
     visibility: hidden;

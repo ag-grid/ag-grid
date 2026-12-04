@@ -92,11 +92,11 @@ export const _STATIC_CSS_THEME_DEFAULT_PARTS: {
         columnDropStyle: 'plain',
     },
     opal: {
-        buttonStyle: 'quartz',
+        buttonStyle: 'opal',
         checkboxStyle: 'default',
         colorScheme: 'opalVariable',
         iconSet: 'opal',
-        tabStyle: 'quartz',
+        tabStyle: 'opal',
         inputStyle: 'bordered',
         columnDropStyle: 'bordered',
     },

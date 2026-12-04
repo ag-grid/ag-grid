@@ -9,6 +9,10 @@ import {
     colorSchemeLight,
     colorSchemeLightCold,
     colorSchemeLightWarm,
+    colorSchemeOpalDark,
+    colorSchemeOpalDarkBlue,
+    colorSchemeOpalLight,
+    colorSchemeOpalVariable,
     colorSchemeVariable,
     iconSetMaterial,
     iconSetOpal,
@@ -37,6 +41,10 @@ const colorSchemes = [
     { id: 'colorSchemeDarkWarm', value: colorSchemeDarkWarm },
     { id: 'colorSchemeDarkBlue', value: colorSchemeDarkBlue },
     { id: 'colorSchemeVariable', value: colorSchemeVariable },
+    { id: 'colorSchemeOpalLight', value: colorSchemeOpalLight },
+    { id: 'colorSchemeOpalDark', value: colorSchemeOpalDark },
+    { id: 'colorSchemeOpalDarkBlue', value: colorSchemeOpalDarkBlue },
+    { id: 'colorSchemeOpalVariable', value: colorSchemeOpalVariable },
 ];
 
 const iconSets = [
