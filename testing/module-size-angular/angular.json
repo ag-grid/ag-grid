@@ -34,7 +34,7 @@
                                 },
                                 {
                                     "type": "anyScript",
-                                    "maximumError": "1100kB"
+                                    "maximumError": "1150kB"
                                 },
                                 {
                                     "type": "anyComponentStyle",

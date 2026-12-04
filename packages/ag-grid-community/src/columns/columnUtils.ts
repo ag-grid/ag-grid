@@ -70,6 +70,12 @@ export function _toColumnId(id: string | number | null | undefined): string | nu
     return id == null ? null : String(id);
 }
 
+/** The column whose kind `column`'s header and menu show: itself, or a pivot result column's value column.
+ * @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
+export function _getKindColumn(column: AgColumn): AgColumn | null {
+    return column.primary ? column : (column.pivotValueColumn ?? null);
+}
+
 /** The first suffix from `from` whose `${base}_${suffix}` is not taken, the id rule of a column given a taken id. */
 export function _firstFreeSuffix(base: string, from: number, isTaken: (id: string) => boolean): number {
     let suffix = from;

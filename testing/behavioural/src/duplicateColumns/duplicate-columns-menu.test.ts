@@ -651,10 +651,11 @@ describe('duplicate columns - Duplicate Column menu item', () => {
         await waitFor(() => expect(api.getPivotResultColumns()?.length).toBe(4));
     });
 
-    test('a pivot result column of a copy shows no duplicate icon and offers no Remove Column, as one of a calculated column', async () => {
+    test('a pivot result column of a copy or a calculated column shows its icon and offers Remove Column, which takes the value column out under every key', async () => {
         const api = createGrid('dup-menu-pivot-result', {
             pivotMode: true,
             calculatedColumns: true,
+            enableBrowserTooltips: true,
             columnDefs: [
                 { field: 'country', pivot: true },
                 { field: 'gold', aggFunc: 'sum', enableDuplicate: true },
@@ -662,40 +663,224 @@ describe('duplicate columns - Duplicate Column menu item', () => {
             ],
         });
         await waitFor(() => expect(api.getPivotResultColumns()?.length).toBe(4));
-        const goldResult = api
-            .getPivotResultColumns()!
-            .find((col) => col.getColDef().pivotValueColumn?.getColId() === 'gold')!;
-        api.showColumnMenu(goldResult.getColId());
-        await clickMenuOption('Duplicate Column');
-        await waitFor(() => expect(api.getPivotResultColumns()?.length).toBe(6));
-        const resultOf = (valueColId: string) =>
+        const resultsOf = (valueColId: string) =>
             api
                 .getPivotResultColumns()!
-                .find((col) => col.getColDef().pivotValueColumn?.getColId() === valueColId)!
-                .getColId();
-        const icons = (colId: string) =>
-            Array.from(
-                getGridElement(api)!.querySelectorAll(
-                    `.ag-header-cell[col-id="${colId}"] :is(.ag-duplicate-column-icon, .ag-calculated-column-icon)`
-                )
-            ).length;
-        const copyResult = resultOf('duplicate_1');
-        const calculatedResult = resultOf('total');
+                .filter((col) => col.getColDef().pivotValueColumn?.getColId() === valueColId)
+                .map((col) => col.getColId());
+        api.showColumnMenu(resultsOf('gold')[0]);
+        await clickMenuOption('Duplicate Column');
+        await waitFor(() => expect(api.getPivotResultColumns()?.length).toBe(6));
+
+        const shownIconTitle = (colId: string, cls: string) => {
+            const icon = getGridElement(api)!.querySelector<HTMLElement>(`.ag-header-cell[col-id="${colId}"] .${cls}`);
+            return icon && !icon.classList.contains('ag-hidden') ? icon.title : null;
+        };
+        const headers = () =>
+            api
+                .getPivotResultColumns()!
+                .map((col) => [
+                    col.getColDef().pivotValueColumn!.getColId(),
+                    col.getColDef().pivotKeys,
+                    shownIconTitle(col.getColId(), 'ag-duplicate-column-icon'),
+                    shownIconTitle(col.getColId(), 'ag-calculated-column-icon'),
+                ]);
+        const copyTooltip = `Duplicate of ${api.getDisplayNameForColumn(api.getColumn('gold')!, 'header')}`;
+        // the copy shares Gold's name, so the expression names gold by its colId too
+        const expressionTooltip = 'Expression: [Gold (gold)] * 2';
         await waitFor(() =>
-            expect(getGridElement(api)!.querySelector(`.ag-header-cell[col-id="${copyResult}"]`)).not.toBeNull()
+            expect(headers()).toEqual([
+                ['gold', ['IT'], null, null],
+                ['duplicate_1', ['IT'], copyTooltip, null],
+                ['total', ['IT'], null, expressionTooltip],
+                ['gold', ['UK'], null, null],
+                ['duplicate_1', ['UK'], copyTooltip, null],
+                ['total', ['UK'], null, expressionTooltip],
+            ])
         );
-        const removable = async (colId: string, duplicateItem: string) =>
-            (await columnMenuEntries(api, colId, duplicateItem)).includes('Remove Column');
-        expect({
-            copy: { icons: icons(copyResult), removable: await removable(copyResult, 'Duplicate Column') },
-            calculated: {
-                icons: icons(calculatedResult),
-                removable: await removable(calculatedResult, 'Duplicate Calculated Column'),
-            },
-        }).toEqual({
-            copy: { icons: 0, removable: false },
-            calculated: { icons: 0, removable: false },
+
+        const announcement = () =>
+            getGridElement(api)!.querySelector('.ag-aria-description-container')?.textContent ?? '';
+        api.setFocusedHeader(resultsOf('total')[0]);
+        await waitFor(() => expect(announcement()).toContain('Calculated column'));
+        const calculatedAnnouncement = announcement();
+        api.setFocusedHeader(resultsOf('gold')[0]);
+        await waitFor(() => {
+            const text = announcement().replaceAll('\u{200B}', '').trim();
+            expect(text).not.toBe('');
+            expect(text).not.toBe(calculatedAnnouncement.replaceAll('\u{200B}', '').trim());
         });
+        expect(announcement()).not.toContain('Calculated column');
+
+        const columnItems = async (colId: string, duplicateItem: string) => {
+            const entries = await columnMenuEntries(api, colId, duplicateItem);
+            const from = entries.indexOf(duplicateItem);
+            return entries.slice(from, entries.indexOf('Autosize This Column', from));
+        };
+        expect({
+            copy: await columnItems(resultsOf('duplicate_1')[1], 'Duplicate Column'),
+            source: await columnItems(resultsOf('gold')[1], 'Duplicate Column'),
+            calculated: await columnItems(resultsOf('total')[1], 'Duplicate Calculated Column'),
+        }).toEqual({
+            copy: ['Duplicate Column', 'separator', 'Edit Column Name', 'Remove Column', 'separator'],
+            source: ['Duplicate Column', 'separator'],
+            calculated: ['Duplicate Calculated Column', 'separator', 'Remove Column', 'separator'],
+        });
+
+        api.showColumnMenu(resultsOf('duplicate_1')[1]);
+        await clickMenuOption('Remove Column');
+        await waitFor(() =>
+            expect(api.getPivotResultColumns()!.map((col) => col.getColDef().pivotValueColumn!.getColId())).toEqual([
+                'gold',
+                'total',
+                'gold',
+                'total',
+            ])
+        );
+        expect({
+            values: api.getValueColumns().map((col) => col.getColId()),
+            copy: api.getColumn('duplicate_1'),
+        }).toEqual({ values: ['gold', 'total'], copy: null });
+
+        api.showColumnMenu(resultsOf('total')[0]);
+        await clickMenuOption('Remove Column');
+        await waitFor(() =>
+            expect(api.getPivotResultColumns()!.map((col) => col.getColDef().pivotValueColumn!.getColId())).toEqual([
+                'gold',
+                'gold',
+            ])
+        );
+        expect(api.getColumn('total')).toBeNull();
+    });
+
+    test('a copy made from a pivot result column shows its result columns right of the source ones under every key, and one the user moves stays where it was moved', async () => {
+        const api = createGrid('dup-menu-pivot-result-order', {
+            pivotMode: true,
+            columnDefs: [
+                { field: 'country', pivot: true },
+                { field: 'gold', aggFunc: 'sum', enableDuplicate: true },
+                { field: 'silver', aggFunc: 'sum', enableDuplicate: true },
+                { field: 'id' },
+            ],
+        });
+        const shown = () =>
+            api
+                .getAllDisplayedColumns()
+                .filter((col) => col.getColDef().pivotValueColumn != null)
+                .map((col) => [col.getColDef().pivotValueColumn!.getColId(), col.getColDef().pivotKeys![0]]);
+        await waitFor(() =>
+            expect(shown()).toEqual([
+                ['gold', 'IT'],
+                ['silver', 'IT'],
+                ['gold', 'UK'],
+                ['silver', 'UK'],
+            ])
+        );
+        api.showColumnMenu(api.getPivotResultColumns()![0].getColId());
+        await clickMenuOption('Duplicate Column');
+        await waitFor(() =>
+            expect(shown()).toEqual([
+                ['gold', 'IT'],
+                ['duplicate_1', 'IT'],
+                ['silver', 'IT'],
+                ['gold', 'UK'],
+                ['duplicate_1', 'UK'],
+                ['silver', 'UK'],
+            ])
+        );
+
+        const copyIt = api
+            .getDisplayedCenterColumns()
+            .find((col) => col.getColDef().pivotValueColumn?.getColId() === 'duplicate_1')!;
+        const silverIt = api
+            .getDisplayedCenterColumns()
+            .find((col) => col.getColDef().pivotValueColumn?.getColId() === 'silver')!;
+        api.moveColumns([copyIt], api.getAllGridColumns().indexOf(silverIt));
+        api.applyColumnState({ state: [{ colId: 'silver', aggFunc: 'avg' }] });
+        await waitFor(() =>
+            expect(api.getPivotResultColumns()!.map((col) => col.getColDef().pivotValueColumn!.getAggFunc())).toContain(
+                'avg'
+            )
+        );
+        expect(shown()).toEqual([
+            ['gold', 'IT'],
+            ['silver', 'IT'],
+            ['duplicate_1', 'IT'],
+            ['gold', 'UK'],
+            ['duplicate_1', 'UK'],
+            ['silver', 'UK'],
+        ]);
+
+        // a declared column joining Values between two others still goes at the end of each group
+        api.applyColumnState({
+            state: [
+                { colId: 'gold', valueIndex: 0 },
+                { colId: 'id', aggFunc: 'count', valueIndex: 1 },
+                { colId: 'duplicate_1', valueIndex: 2 },
+                { colId: 'silver', valueIndex: 3 },
+            ],
+        });
+        await waitFor(() => expect(api.getPivotResultColumns()?.length).toBe(8));
+        expect(shown()).toEqual([
+            ['gold', 'IT'],
+            ['silver', 'IT'],
+            ['duplicate_1', 'IT'],
+            ['id', 'IT'],
+            ['gold', 'UK'],
+            ['duplicate_1', 'UK'],
+            ['silver', 'UK'],
+            ['id', 'UK'],
+        ]);
+    });
+
+    test('copies joining Values together show their pivot result columns in Values order under every key', async () => {
+        const api = createGrid('dup-menu-pivot-result-batch', {
+            pivotMode: true,
+            columnDefs: [
+                { field: 'country', pivot: true },
+                { field: 'gold', aggFunc: 'sum', enableDuplicate: true },
+                { field: 'silver', aggFunc: 'sum' },
+                { field: 'id', enableDuplicate: true },
+            ],
+            initialState: {
+                userColumns: [
+                    { colId: 'duplicate_1', type: 'duplicate', created: true, sourceColId: 'id' },
+                    { colId: 'duplicate_2', type: 'duplicate', created: true, sourceColId: 'id' },
+                ],
+            },
+        });
+        const shown = () =>
+            api
+                .getAllDisplayedColumns()
+                .filter((col) => col.getColDef().pivotValueColumn != null)
+                .map((col) => [col.getColDef().pivotValueColumn!.getColId(), col.getColDef().pivotKeys![0]]);
+        await waitFor(() =>
+            expect(shown()).toEqual([
+                ['gold', 'IT'],
+                ['silver', 'IT'],
+                ['gold', 'UK'],
+                ['silver', 'UK'],
+            ])
+        );
+        api.applyColumnState({
+            state: [
+                { colId: 'gold', valueIndex: 0 },
+                { colId: 'duplicate_1', aggFunc: 'count', valueIndex: 1 },
+                { colId: 'duplicate_2', aggFunc: 'count', valueIndex: 2 },
+                { colId: 'silver', valueIndex: 3 },
+            ],
+        });
+        await waitFor(() => expect(api.getPivotResultColumns()?.length).toBe(8));
+        expect(shown()).toEqual([
+            ['gold', 'IT'],
+            ['duplicate_1', 'IT'],
+            ['duplicate_2', 'IT'],
+            ['silver', 'IT'],
+            ['gold', 'UK'],
+            ['duplicate_1', 'UK'],
+            ['duplicate_2', 'UK'],
+            ['silver', 'UK'],
+        ]);
     });
 
     test('a listed duplicateColumn is omitted on a column it cannot copy, and the cell context menu has none', async () => {
