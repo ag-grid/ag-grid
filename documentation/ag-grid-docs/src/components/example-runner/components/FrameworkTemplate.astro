@@ -53,8 +53,17 @@ const {
 
 const isDev = getIsDev();
 
-const { entryFileName, files, scriptFiles, styleFiles, isEnterprise, isIntegratedCharts, isLocale, extras } =
-    generatedContents || {};
+const {
+    entryFileName,
+    files,
+    scriptFiles,
+    styleFiles,
+    packageStyleFiles,
+    isEnterprise,
+    isIntegratedCharts,
+    isLocale,
+    extras,
+} = generatedContents || {};
 const indexFragment = files['index.html'] ?? '';
 const headFragment = files?.['head.html'] ?? '';
 const appLocation = relativePath ? '' : exampleUrl;
@@ -94,6 +103,7 @@ const shouldShowTemplate = (framework: InternalFramework) => {
         isLocale={!!isLocale}
         scriptFiles={scriptFiles}
         styleFiles={styleFiles}
+        packageStyleFiles={packageStyleFiles}
         indexFragment={indexFragment!}
         appLocation={appLocation}
         extraStyles={extraStyles}

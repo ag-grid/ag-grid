@@ -86,14 +86,18 @@ The available parts are listed below. See the [Parts Reference](./theming-parts/
 - `checkboxStyle`: `'default'`
 - `columnDropStyle`: `'bordered'`, `'plain'`
 
-## Migrating from a named theme
+The `'variable'` and `'opalVariable'` colour schemes, which are the themes' defaults, follow the `data-ag-theme-mode` attribute (`light`, `dark` or `dark-blue`) on the `html` or `body` element. This example loads `ag-grid.css` and the icon set files, and lets you choose a theme, an icon set and a theme mode:
 
-For new applications we recommend starting with the default theme and customising it for your needs, but if you are migrating from a named theme you can import its default parameters and parts to start from a base closer to your existing application:
+{% gridExampleRunner title="Static CSS Themes" name="static-css-themes" /%}
+
+## Using a Built-in Theme
+
+Pass a `theme` to `staticCssTheme` to start from one of the [built-in themes](./themes/#built-in-themes), with its default parameters and parts. Any [part](#choosing-parts) you also pass replaces the theme's default for that part, for example to use Opal with its dark colour scheme:
 
 ```{% frameworkTransform=true %}
 const gridOptions = {
-    // equivalent to themeOpal
-    theme: staticCssTheme({ theme: 'opal' }),
+    // equivalent to themeOpal.withPart(colorSchemeOpalDark)
+    theme: staticCssTheme({ theme: 'opal', colorScheme: 'opalDark' }),
 }
 ```
 
@@ -135,10 +139,6 @@ import 'ag-grid-community/css/ag-grid-linked.css';
 // for staticCssTheme({ iconSet: 'quartzLight', useLinkedImages: true })
 import 'ag-grid-community/css/icon-set-quartz-light-linked.css';
 ```
-
-### Configuring your bundler for linked images
-
-Linked images do not need the `img-src data:` CSP directive, as long as your bundler does not turn them back into data URIs. Some bundlers inline small files as data URLs: Vite does this for files under 4 KiB in production builds, so set [`build.assetsInlineLimit`](https://vite.dev/config/build-options.html#build-assetsinlinelimit) to `0`.
 
 ## Fonts
 
