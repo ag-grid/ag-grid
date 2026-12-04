@@ -690,7 +690,7 @@ export interface CoreParams extends SharedThemeParams {
     selectedRowTextColor: ColorValue;
 
     /**
-     * Borders above and below selected rows, drawn over the row borders so that adjacent selected rows share a line. Use the same width as `rowBorder`, as wider lines overlap the row content.
+     * Borders above and below selected rows, drawn over the row borders so that adjacent selected rows share a line. The colour and style can be changed freely, but any non-zero width draws the line over the edges of the neighbouring rows, so it covers part of any focus or range selection border next to a selected row. Use the same width as `rowBorder`, as wider lines also overlap the row content.
      */
     selectedRowBorder: BorderValue;
 
