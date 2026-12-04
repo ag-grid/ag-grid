@@ -410,10 +410,8 @@ export class ToolPanelContextMenu extends Component {
         return !this.columnMove || isMoveBlocked(this.beans, this.columns, this.params);
     }
 
-    private getDefaultTokens(): (
-        DefaultToolPanelItem | UserColumnMenuItemKey | 'editCalculatedColumn' | 'separator'
-    )[] {
-        const tokens: (DefaultToolPanelItem | UserColumnMenuItemKey | 'editCalculatedColumn' | 'separator')[] = [];
+    private getDefaultTokens(): DefaultColumnMenuItem[] {
+        const tokens: DefaultColumnMenuItem[] = [];
         const { menuItemMap, columns } = this;
         // read-only functions omit grouping, aggregation and pivot actions
         const functionsReadOnly = this.gos.get('functionsReadOnly');
