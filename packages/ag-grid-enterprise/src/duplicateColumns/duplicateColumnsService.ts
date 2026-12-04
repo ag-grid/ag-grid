@@ -14,7 +14,7 @@ import type {
     _GridOptionReactions,
     _ReactionSlot,
 } from 'ag-grid-community';
-import { BeanStub, _addGridCommonParams, _applyColumnState, _toColumnId } from 'ag-grid-community';
+import { BeanStub, _addGridCommonParams, _applyColumnState, _getKindColumn, _toColumnId } from 'ag-grid-community';
 
 import type {
     UserColDefProcessor,
@@ -90,7 +90,7 @@ export class DuplicateColumnsService extends BeanStub implements NamedBean, IDup
             bean.addManagedListeners(column, { colDefChanged: refresh });
             bean.addManagedEventListeners({ newColumnsLoaded: refresh, columnHeaderNameChanged: refresh });
         },
-        refresh: (column) => column.isDuplicate(),
+        refresh: (column) => _getKindColumn(column)?.isDuplicate() === true,
         getTooltip: (column) => this.getSourceTooltip(column),
     };
 
@@ -151,7 +151,8 @@ export class DuplicateColumnsService extends BeanStub implements NamedBean, IDup
     }
 
     private getSourceTooltip(column: AgColumn): string | null {
-        const sourceColId = this.userColsSvc.getSourceColId(column.colId);
+        const copy = _getKindColumn(column);
+        const sourceColId = copy && this.userColsSvc.getSourceColId(copy.colId);
         if (sourceColId == null) {
             return null;
         }
@@ -164,8 +165,8 @@ export class DuplicateColumnsService extends BeanStub implements NamedBean, IDup
     }
 
     public getDuplicateSource(column: AgColumn): AgColumn | null {
-        const source = column.primary ? column : column.pivotValueColumn;
-        if (source == null) {
+        const source = _getKindColumn(column);
+        if (source === null) {
             return null;
         }
         const colDef = source.getColDef();
