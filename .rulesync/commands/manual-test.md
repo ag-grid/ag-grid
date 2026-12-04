@@ -31,7 +31,7 @@ The answer is the **chosen set**. The following steps act on it.
 
 ### 2a in the case of a docs URL
 
-Docs URLs follow the pattern: `https://ag-grid.com/javascript-data-grid/{pageName}/#{fragment}` - `ag-grid.com` may be a different URL or localhost, and the URL may use any framework prefix (`javascript-data-grid`, `react-data-grid`, `angular-data-grid`, `vue-data-grid`).
+Docs URLs follow the pattern: `https://ag-grid.com/javascript-data-grid/{pageName}/#{fragment}` - `ag-grid.com` may be a different URL or localhost (the dev port is not always 4610: get it from `npx tsx documentation/ag-grid-docs/scripts/dev-url.ts`), and the URL may use any framework prefix (`javascript-data-grid`, `react-data-grid`, `angular-data-grid`, `vue-data-grid`).
 
 1. Extract `pageName` from the URL path (last segment before trailing slash)
 2. Extract the fragment identifier if present (the part after `#`)

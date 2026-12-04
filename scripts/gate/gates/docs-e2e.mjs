@@ -65,7 +65,8 @@ Options:
                           builds: every example on the production one, plus the tests
                           naming reactFunctionalTs_Dev outright. Pin that instead to
                           run only those.
-  --url <url>             Set BASE_URL env var (default: https://localhost:4610)
+  --url <url>             Set BASE_URL env var (default: this checkout's dev server,
+                          https://localhost:<PORT>; see documentation/ag-grid-docs/scripts/dev-url.ts)
   --all-variants          Run every example against the production React variant too (or
                           ALL_FRAMEWORK_VARIANTS=true). By default examples run on one
                           React build: development locally, production in CI. Tests
@@ -98,7 +99,7 @@ Examples:
   ./docs-e2e.sh "toolbar" --grep "Quick filter"
   ./docs-e2e.sh --all-browsers
   ./docs-e2e.sh --framework reactFunctionalTs
-  ./docs-e2e.sh --url https://localhost:4610
+  ./docs-e2e.sh --url https://grid-staging.ag-grid.com
   ./docs-e2e.sh --headed
   ./docs-e2e.sh --ui
   ./docs-e2e.sh --focus-audit
