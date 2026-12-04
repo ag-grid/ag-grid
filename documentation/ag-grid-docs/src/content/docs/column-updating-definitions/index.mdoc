@@ -51,7 +51,7 @@ any columns moved by the user will have their position reset. Changing column de
 If you instead want to prioritise the order of the columns as they appear in the grid, set the grid property `maintainColumnOrder` to `true`.
 
 A column matched as described in [Changing Column Definitions](#matching-columns) keeps its place. After the Column Definitions are cleared, a column
-given again with a `colId` or `field` keeps its place too.
+given again with a `colId` or `field` keeps its place too. New group, selection and row number columns go first, with the other columns of their kind, and a new calculated column goes after its source column. Other new columns are added after the other columns of their group, else at the end.
 
 ```{% frameworkTransform=true %}
 const gridOptions = {
@@ -91,10 +91,7 @@ All stateful attributes of Column Definitions are as follows:
 | showValuesAs       | initialShowValuesAs  | The mode used to show this column's values relative to another value. |
 
 {% note %}
-If you are interested in changing Column State only and not the other parts of the column definitions, then consider
-working with the [Column State](./column-state/) API instead.
-
-Column State is part of Column Definitions so that these properties can be reactive. If you would rather not have the grid respond to Column Definition updates, use the [Column State](./column-state/) API directly.
+Column State is part of Column Definitions so that these properties can be reactive. To change Column State only, without the grid responding to Column Definition updates, use the [Column State](./column-state/) API instead.
 {% /note %}
 
 An Initial Attribute is applied only when the Column is created. A Stateful Attribute is applied when the Column is created or updated.
