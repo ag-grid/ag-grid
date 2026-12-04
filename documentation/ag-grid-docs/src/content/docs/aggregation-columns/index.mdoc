@@ -106,9 +106,19 @@ const gridOptions = {
 };
 ```
 
-### Several Functions on One Field
+### Multiple Aggregations per Column
 
-A column applies one aggregation function. To let users aggregate a field with several functions, set `enableDuplicate` on its column: users add a copy with **Duplicate Column** and choose another function for the copy. See [Duplicate Columns](./duplicate-columns/).
+A column applies one aggregation function. To let users aggregate a field with several functions, set `enableDuplicate` on its column: users add a copy with **Duplicate Column**, in the column's header menu or the [Columns Tool Panel](./tool-panel-columns/) context menu, and choose another function for the copy. See [Duplicate Columns](./duplicate-columns/).
+
+To try it in the example below:
+
+1. The example uses [initial state](./grid-state/) to start with **Gold** aggregated by `max` and a copy of it by `min`.
+2. Click **Clear Aggregations and Duplicates**.
+3. Add **Gold** to **Values** in the Columns Tool Panel: drag it into the section, or right-click it and choose **Add Gold to values**. Gold is aggregated by `max` again, the function it last had.
+4. Right-click **Gold** in the Columns Tool Panel and choose **Duplicate Column**.
+5. In **Values**, open the menu of the copy's pill, choose **Value Aggregation**, and select **Min**.
+
+{% gridExampleRunner title="Multiple Aggregations per Column" name="multiple-aggregations" exampleHeight=650 /%}
 
 ## Transforming Aggregated Values
 

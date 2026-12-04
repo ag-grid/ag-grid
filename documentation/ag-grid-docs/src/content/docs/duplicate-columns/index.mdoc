@@ -18,13 +18,13 @@ const gridOptions = {
 };
 ```
 
+In the example below:
+
+- The second Revenue column is a copy restored from initial state identified by the duplicate icon.
+- Choose **Duplicate Column** from a column's header menu to add a copy, and **Remove Column** to remove a copy.
+- Click **Save State**, add or remove copies, then click **Restore State** to return to the saved state.
+
 {% gridExampleRunner title="Duplicate Columns" name="duplicate-columns" /%}
-
-In the example:
-
-- The second Revenue column is a copy restored from the initial state. The duplicate icon before its name marks it as a copy.
-- Choose **Duplicate Column** from a column's header menu to add a copy, and **Remove Column** from a copy's header menu to remove it.
-- Click **Save State**, add or remove copies, then click **Restore State** to return to the saved copies.
 
 ## Duplicating a Column
 
@@ -37,8 +37,6 @@ In the example:
 - On a [calculated column](./calculated-columns/), the item reads **Duplicate Calculated Column** and adds another calculated column with the same expression.
 
 Copies stay when `columnDefs` is updated. A new definition declaring the `colId` of a copy replaces it.
-
-`column.isDuplicate()` returns `true` for a copy, a `#REF!` copy included. The column **Duplicate Calculated Column** adds is a calculated column: `column.isCalculated()` returns `true` for it and `column.isDuplicate()` returns `false`.
 
 ## Removing a Copy
 
@@ -68,19 +66,17 @@ const gridOptions = {
 
 `params.colDef` is made from the definition of the source column. For a copy made from the menu, it holds the aggregation and Show Values As the copy starts with, so a callback returning `{ ...params.colDef }` keeps them. The width and visibility users give a copy are kept when the callback runs again.
 
-The definition the callback returns cannot give a copy:
+The grid ignores these properties in the returned definition:
 
-- A sort, row grouping, pivot, Values order, selection checkboxes or row drag. These are ignored, as on the source column's definition.
-- A `calculatedExpression`. It is ignored: a copy stays a copy.
+- Sort, row grouping, pivot, Values order, selection checkboxes and row drag.
+- `calculatedExpression`, so a copy stays a copy.
 
-Its `aggFunc` and `showValuesAs` apply only when the copy is made, in place of the aggregation the copy takes from its column, so returning new ones later leaves an existing copy as it is.
+`aggFunc` and `showValuesAs` apply when the copy is made, and replace the aggregation it takes from its source column. Returning different values later does not change an existing copy.
 
-Copies of calculated columns are calculated columns, which [processColDef](./calculated-columns-dialog/#processcoldef) customises instead.
+Copies of calculated columns are calculated columns, which [calculatedColumns.processColDef](./calculated-columns-dialog/#processcoldef) customises instead.
 
 ## API Reference
 
 {% apiDocumentation source="column-properties/properties.json" section="duplicateColumns" names=["enableDuplicate"] /%}
 
 {% apiDocumentation source="grid-options/properties.json" section="columns" names=["processDuplicateColDef"] /%}
-
-{% interfaceDocumentation interfaceName="ProcessDuplicateColDefParams" /%}
