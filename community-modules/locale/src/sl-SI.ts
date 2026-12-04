@@ -1033,7 +1033,7 @@ export const AG_GRID_LOCALE_SL_SI = {
     duplicateColumn: 'Podvoji stolpec',
     duplicateCalculatedColumn: 'Podvoji izračunani stolpec',
     removeColumn: 'Odstrani stolpec',
-    duplicateColumnTooltip: 'Podvojitev ${source}',
+    duplicateColumnTooltip: 'Kopija ${source}',
     calculatedColumnTitle: 'Naslov',
     calculatedColumnType: 'Tip',
     calculatedColumnExpression: 'Izraz',
