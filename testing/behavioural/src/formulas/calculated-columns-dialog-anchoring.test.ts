@@ -497,6 +497,22 @@ describe('ag-grid calculated columns', () => {
             `);
     });
 
+    test('a calc col the user unpinned stays unpinned when defaultColDef changes', () => {
+        const api = createGrid('calculated-unpinned-default-col-def', {
+            defaultColDef: { width: 100 },
+            columnDefs: [{ field: 'revenue', pinned: 'left' }, { field: 'cost' }],
+            rowData: [{ id: 'r1', revenue: 10, cost: 4 }],
+        });
+        api.openAddCalculatedColumnDialog('revenue');
+        setExpression('[Revenue]');
+        closeDialog();
+        const made = api.getColumn('calculated_1')!.getPinned();
+
+        api.applyColumnState({ state: [{ colId: 'calculated_1', pinned: null }] });
+        api.setGridOption('defaultColDef', { width: 100, resizable: true });
+        expect({ made, later: api.getColumn('calculated_1')!.getPinned() }).toEqual({ made: 'left', later: null });
+    });
+
     test('a calc col the user unpinned stays unpinned when calculated columns are turned off and on', async () => {
         const api = createGrid('calculated-unpinned-off-on', {
             defaultColDef: { width: 100 },

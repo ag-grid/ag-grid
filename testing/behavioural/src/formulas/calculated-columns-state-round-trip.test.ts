@@ -382,6 +382,41 @@ describe('calculated columns - grid state persistence - saving and restoring a d
         expect(api.getState().userColumns).toEqual(userColumns);
     });
 
+    test('a created entry without an expression describes no column and is re-saved, through a state round trip', async () => {
+        const api = createGrid('state-created-no-expression', {
+            rowData: [{ id: 'r1', a: 5, b: 2 }],
+            columnDefs: [{ field: 'a' }, { field: 'b' }],
+            initialState: {
+                userColumns: [
+                    {
+                        colId: 'calc_1',
+                        created: true,
+                        properties: [{ property: 'headerName', value: 'No expression' }],
+                    },
+                    { colId: 'b', removed: true },
+                ],
+            },
+        });
+        await waitFor(() => expect(order(api)).toEqual(['a']));
+        const saved = api.getState().userColumns;
+        api.setState(api.getState());
+
+        expect({ saved, restored: api.getState().userColumns, order: order(api) }).toEqual({
+            saved: [
+                {
+                    colId: 'calc_1',
+                    type: 'calculated',
+                    created: true,
+                    parentGroupId: null,
+                    properties: [{ property: 'headerName', value: 'No expression' }],
+                },
+                { colId: 'b', type: 'calculated', removed: true },
+            ],
+            restored: saved,
+            order: ['a'],
+        });
+    });
+
     test('entries saved without a type restore as calculated columns and are re-saved with one', async () => {
         const api = createGrid('state-untyped-entries', {
             rowData: [{ id: 'r1', a: 5, b: 2 }],

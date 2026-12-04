@@ -621,7 +621,7 @@ describe('ag-grid calculated columns', () => {
         clickDialogButton('Apply');
 
         showColumnMenu(api, 'profit');
-        await clickMenuOption('Remove Calculated Column');
+        await clickMenuOption('Remove Column');
 
         // Poll until the event has arrived, then assert the count synchronously — polling the count
         // itself would resolve as soon as it hit 1, so a duplicate dispatch could never fail this.

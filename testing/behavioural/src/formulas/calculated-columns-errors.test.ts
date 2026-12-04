@@ -2,11 +2,17 @@ import { ALL_SEVERITIES, GridColumns, GridRows, TestGridsManager, waitForMissing
 import type { MockInstance } from 'vitest';
 import { vi } from 'vitest';
 
-import type { ValueFormatterFunc } from 'ag-grid-community';
+import type { ColDef, ValueFormatterFunc } from 'ag-grid-community';
 import { ClientSideRowModelModule, TextEditorModule, ValidationModule, enableDevValidations } from 'ag-grid-community';
 import { FormulaModule } from 'ag-grid-enterprise';
 
-import { createGrid, gridRowsOpts, setupCalculatedColumnsSuite } from './calculatedColumnsHarness';
+import {
+    closeDialog,
+    createGrid,
+    gridRowsOpts,
+    setExpression,
+    setupCalculatedColumnsSuite,
+} from './calculatedColumnsHarness';
 
 describe('ag-grid calculated columns', () => {
     setupCalculatedColumnsSuite();
@@ -201,6 +207,63 @@ describe('ag-grid calculated columns', () => {
             consoleWarnSpy?.mockRestore();
         }
     });
+
+    test.each(
+        (['defaultColDef', 'a column type in defaultColDef'] as const).flatMap((from) =>
+            (['dialog', 'grid state'] as const).map((createdBy) => ({ from, createdBy }))
+        )
+    )(
+        'a calculated column created through the $createdBy takes no value source or editor from $from',
+        ({ from, createdBy }) => {
+            const inherited: ColDef = {
+                field: 'revenue',
+                valueGetter: () => 'inherited',
+                valueSetter: () => true,
+                cellEditor: 'agTextCellEditor',
+                cellEditorSelector: () => undefined,
+            };
+            const api = createGrid(
+                `calculated-inherited-${from === 'defaultColDef' ? 'default' : 'type'}-${createdBy}`,
+                {
+                    rowData: [{ id: 'r1', revenue: 10 }],
+                    columnDefs: [{ field: 'revenue', valueGetter: (params) => params.data?.revenue }],
+                    columnTypes: { inherited },
+                    defaultColDef: from === 'defaultColDef' ? inherited : { type: 'inherited' },
+                    initialState:
+                        createdBy === 'grid state'
+                            ? {
+                                  userColumns: [
+                                      {
+                                          colId: 'calculated_1',
+                                          created: true,
+                                          properties: [{ property: 'calculatedExpression', value: '[revenue] * 2' }],
+                                      },
+                                  ],
+                              }
+                            : undefined,
+                }
+            );
+            if (createdBy === 'dialog') {
+                api.openAddCalculatedColumnDialog('revenue');
+                setExpression('[Revenue] * 2');
+                closeDialog();
+            }
+
+            const { field, valueGetter, valueSetter, cellEditor, cellEditorSelector } = api
+                .getColumn('calculated_1')!
+                .getColDef();
+            expect({ field, valueGetter, valueSetter, cellEditor, cellEditorSelector }).toEqual({
+                field: undefined,
+                valueGetter: undefined,
+                valueSetter: undefined,
+                cellEditor: undefined,
+                cellEditorSelector: undefined,
+            });
+            expect(
+                api.getCellValue({ rowNode: api.getRowNode('r1')!, colKey: 'calculated_1', useFormatter: false })
+            ).toBe(20);
+        }
+    );
 
     test('does not evaluate calculatedExpression with FormulaModule alone', async () => {
         // Suppress only the diagnostics this test asserts on; any other diagnostic still throws.

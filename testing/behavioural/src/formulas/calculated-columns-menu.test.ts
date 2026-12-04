@@ -35,9 +35,7 @@ describe('ag-grid calculated columns', () => {
 
         showColumnMenu(api, 'profit');
         await waitFor(() =>
-            expect(getOpenMenuEntries()).toEqual(
-                expect.arrayContaining(['Edit Calculated Column', 'Remove Calculated Column'])
-            )
+            expect(getOpenMenuEntries()).toEqual(expect.arrayContaining(['Edit Calculated Column', 'Remove Column']))
         );
         expect(getOpenMenuEntries()).not.toContain('Edit Column Name');
     });
@@ -77,7 +75,7 @@ describe('ag-grid calculated columns', () => {
         showColumnMenu(api, 'calculated_1');
         const entries = await waitFor(() => {
             const result = getOpenMenuEntries();
-            expect(result).toEqual(expect.arrayContaining(['Edit Calculated Column', 'Remove Calculated Column']));
+            expect(result).toEqual(expect.arrayContaining(['Edit Calculated Column', 'Remove Column']));
             return result;
         });
         expect(entries).not.toContain('Edit Column Name');
@@ -150,10 +148,10 @@ describe('ag-grid calculated columns', () => {
             return entries;
         });
         const addIndex = headerMenuEntries.indexOf('Add Calculated Column');
-        let removeIndex = headerMenuEntries.indexOf('Remove Calculated Column');
+        let removeIndex = headerMenuEntries.indexOf('Remove Column');
         expect(headerMenuEntries[addIndex - 1]).toBe('separator');
         expect(headerMenuEntries).toEqual(
-            expect.arrayContaining(['Add Calculated Column', 'Edit Calculated Column', 'Remove Calculated Column'])
+            expect.arrayContaining(['Add Calculated Column', 'Edit Calculated Column', 'Remove Column'])
         );
         expect(headerMenuEntries[removeIndex + 1]).toBe('separator');
 
@@ -167,11 +165,11 @@ describe('ag-grid calculated columns', () => {
 
         const contextMenuEntries = await waitFor(() => {
             const entries = getOpenMenuEntries();
-            expect(entries).toContain('Remove Calculated Column');
+            expect(entries).toContain('Remove Column');
             return entries;
         });
 
-        removeIndex = contextMenuEntries.indexOf('Remove Calculated Column');
+        removeIndex = contextMenuEntries.indexOf('Remove Column');
 
         expect(contextMenuEntries[removeIndex - 1]).toBe('separator');
         expect(contextMenuEntries[removeIndex + 1]).toBe('separator');

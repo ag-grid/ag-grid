@@ -787,6 +787,41 @@ describe('pivot with groupHierarchy (date-time)', () => {
             expect(api.getColumn(yearId)!.isVisible()).toBe(true);
         });
 
+        test.each([
+            {
+                name: 'a named part made inline takes its hide',
+                from: 'year',
+                shown: false,
+                visible: true,
+            },
+            {
+                name: 'an inline part made named keeps it shown',
+                from: 'inline',
+                shown: true,
+                visible: true,
+            },
+        ])('$name', async ({ from, shown, visible }) => {
+            const yearId = 'ag-Grid-HierarchyColumn-date-year';
+            const inline: ColDef = { colId: yearId, valueGetter: () => 2020, hide: from === 'year' ? false : true };
+            const def = (part: 'year' | ColDef): ColDef => ({ field: 'date', rowGroup: true, groupHierarchy: [part] });
+            const api = gridsManager.createGrid('hierarchyLevelPartForm', {
+                columnDefs: [def(from === 'year' ? 'year' : inline)],
+                rowData,
+            });
+            await asyncSetTimeout(0);
+            const before = api.getColumn(yearId);
+            if (shown) {
+                api.setColumnsVisible([yearId], true);
+            }
+
+            api.setGridOption('columnDefs', [def(from === 'year' ? inline : 'year')]);
+            await asyncSetTimeout(0);
+            expect({ kept: api.getColumn(yearId) === before, visible: api.getColumn(yearId)!.isVisible() }).toEqual({
+                kept: true,
+                visible,
+            });
+        });
+
         test('keeps the width the user gave it on an internal rebuild', async () => {
             const api = calcGridsManager.createGrid('hierarchyLevelRebuild', {
                 columnDefs: [dateDef({ width: 100 }, false)],

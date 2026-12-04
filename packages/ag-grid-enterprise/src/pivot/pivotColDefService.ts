@@ -531,7 +531,7 @@ export class PivotColDefService extends BeanStub implements NamedBean, IPivotCol
             colDef.hide = false;
 
             // Pivot results aggregate per-leaf values; deleted, as a key for `undefined` makes the def unequal.
-            if (valueColumn.isCalculatedCol) {
+            if (valueColumn.calculated) {
                 delete colDef.calculatedExpression;
                 delete colDef.allowFormula;
             }

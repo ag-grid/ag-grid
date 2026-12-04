@@ -14,9 +14,9 @@ import type {
     IFloatingFilterParent,
 } from '../floatingFilter';
 import {
+    _addReadOnlyFilterInputListeners,
     _clearFloatingFilterModel,
     _getFloatingFilterAriaLabel,
-    _openFilterOnReadOnlyInputClick,
 } from '../floatingFilterUtils';
 import { _addFloatingFilterValueTooltip } from './floatingFilterValueTooltip';
 
@@ -53,7 +53,7 @@ export class ReadOnlyFloatingFilter extends Component implements IFloatingFilter
             this.eFloatingFilterText
                 .setReadOnly(true)
                 .onValueClear(() => _clearFloatingFilterModel(this.beans, this.params));
-            _openFilterOnReadOnlyInputClick(this, this.getGui(), () => this.params.showParentFilter());
+            _addReadOnlyFilterInputListeners(this, this.getGui(), () => this.params.showParentFilter());
         }
         this.params = params;
         this.eFloatingFilterText.setClearButtonEnabled(!(params.filterParams as IProvidedFilterParams).readOnly);

@@ -821,6 +821,39 @@ describe('pivot column identity across columnDefs updates', () => {
         });
     });
 
+    test('the pivot result columns of a hierarchy level used as a value column take the width its definition sets again, as a value column’s do', async () => {
+        const defs = (width: number): ColDef[] => [
+            { field: 'country', rowGroup: true },
+            { field: 'sport', pivot: true },
+            { field: 'gold', aggFunc: 'sum', width },
+            {
+                field: 'year',
+                enableRowGroup: true,
+                groupHierarchy: [{ colId: 'g', valueGetter: (params) => params.data?.gold, aggFunc: 'sum', width }],
+            },
+        ];
+        const api = gridsManager.createGrid('myGrid', { columnDefs: defs(100), pivotMode: true });
+        applyTransactionChecked(api, { add: olympicLikeRows });
+        await asyncSetTimeout(0);
+        api.applyColumnState({
+            state: [
+                { colId: 'pivot_sport_Swimming_g', width: 333 },
+                { colId: 'pivot_sport_Swimming_gold', width: 333 },
+            ],
+        });
+
+        api.setGridOption('columnDefs', defs(250));
+        await asyncSetTimeout(0);
+        expect(
+            (api.getPivotResultColumns() ?? []).map((col) => `${col.getColId()} ${col.getActualWidth()}`).sort()
+        ).toEqual([
+            'pivot_sport_Gymnastics_g 250',
+            'pivot_sport_Gymnastics_gold 250',
+            'pivot_sport_Swimming_g 250',
+            'pivot_sport_Swimming_gold 250',
+        ]);
+    });
+
     test('a pivot result column keeps the width the user gave it over a default column width when another value column is removed, then pivot mode is turned off and on', async () => {
         const api = gridsManager.createGrid('myGrid', {
             columnDefs: [

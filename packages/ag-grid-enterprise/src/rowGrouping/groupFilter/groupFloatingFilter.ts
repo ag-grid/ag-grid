@@ -16,10 +16,10 @@ import {
     AgPromise,
     Component,
     _addFloatingFilterValueTooltip,
+    _addReadOnlyFilterInputListeners,
     _getDisplayHandler,
     _getFloatingFilterAriaLabel,
     _isGroupMultiAutoColumn,
-    _openFilterOnReadOnlyInputClick,
 } from 'ag-grid-community';
 
 import type { GroupFilter } from './groupFilter';
@@ -122,7 +122,7 @@ export class GroupFloatingFilterComp extends Component implements IFloatingFilte
             this.eFloatingFilterText = this.createManagedBean(new AgInputTextField());
 
             this.eFloatingFilterText.setReadOnly(true);
-            _openFilterOnReadOnlyInputClick(this, this.eFloatingFilterText.getGui(), () =>
+            _addReadOnlyFilterInputListeners(this, this.eFloatingFilterText.getGui(), () =>
                 this.params.showParentFilter()
             );
 

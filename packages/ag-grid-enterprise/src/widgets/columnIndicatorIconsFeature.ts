@@ -1,7 +1,7 @@
-import type { AgColumn, ColumnIndicatorIcon } from 'ag-grid-community';
+import type { AgColumn, ColumnIndicatorIcon, IconName } from 'ag-grid-community';
 import { BeanStub, _createElement, _createIconNoSpan, _setupColumnIndicatorIcon } from 'ag-grid-community';
 
-/** Wraps a column's name, outside the header, with the ƒx icon before it and the Show Values As icon after it. */
+/** Wraps a column's name outside the header: its kind's icon (ƒx, duplicate) before, Show Values As after. */
 export class ColumnIndicatorIconsFeature extends BeanStub {
     public readonly eWrapper: HTMLElement = _createElement({ tag: 'span', cls: 'ag-column-indicator-label' });
 
@@ -19,8 +19,11 @@ export class ColumnIndicatorIconsFeature extends BeanStub {
         eWrapper.appendChild(eName);
 
         const { calculatedColsSvc, showValuesAsSvc } = this.beans;
-        if (calculatedColsSvc && this.column.isCalculatedCol) {
-            eName.before(this.createIcon(calculatedColsSvc.indicatorIcon));
+        const column = this.column;
+        if (column.calculated) {
+            eName.before(this.createIcon(calculatedColsSvc!.indicatorIcon));
+        } else if (column.isDuplicate()) {
+            eName.before(this.createMarker('columnDuplicate', 'ag-duplicate-column-icon'));
         }
         if (showValuesAsSvc) {
             eName.after(this.createIcon(showValuesAsSvc.indicatorIcon));
@@ -29,16 +32,22 @@ export class ColumnIndicatorIconsFeature extends BeanStub {
 
     private createIcon(icon: ColumnIndicatorIcon): HTMLElement {
         const { beans, column } = this;
+        const eIcon = this.createMarker(icon.iconName, icon.cls);
+        icon.addRefreshListeners(this, column, _setupColumnIndicatorIcon(this, beans, column, icon, eIcon));
+        return eIcon;
+    }
+
+    private createMarker(iconName: IconName, cls: string): HTMLElement {
+        const { beans, column } = this;
         const eIcon = _createElement({
             tag: 'span',
-            cls: icon.cls,
+            cls,
             attrs: { 'aria-hidden': 'true' },
         });
-        const eIconContent = _createIconNoSpan(icon.iconName, beans, column);
+        const eIconContent = _createIconNoSpan(iconName, beans, column);
         if (eIconContent) {
             eIcon.appendChild(eIconContent);
         }
-        icon.addRefreshListeners(this, column, _setupColumnIndicatorIcon(this, beans, column, icon, eIcon));
         return eIcon;
     }
 }

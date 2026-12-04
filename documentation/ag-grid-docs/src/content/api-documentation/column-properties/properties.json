@@ -742,5 +742,15 @@
         },
         "calculatedExpression": {},
         "calculatedColumnReadOnly": {}
+    },
+    "duplicateColumns": {
+        "meta": {
+            "displayName": "Columns: Duplicate Columns",
+            "page": {
+                "name": "Duplicate Columns",
+                "url": "./duplicate-columns/"
+            }
+        },
+        "enableDuplicate": {}
     }
 }

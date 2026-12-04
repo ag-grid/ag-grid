@@ -21,6 +21,7 @@ import { HeaderCellMouseListenerFeature } from './headerCellMouseListenerFeature
 const COLUMN_REF_BIT = 1;
 const CALCULATED_COLUMN_BIT = 2;
 const SHOW_VALUES_AS_BIT = 4;
+const DUPLICATE_COLUMN_BIT = 8;
 
 function getHeaderCompElementParams(indicators: number): ElementParams {
     const hiddenAttrs = { 'aria-hidden': 'true' };
@@ -53,6 +54,14 @@ function getHeaderCompElementParams(indicators: number): ElementParams {
                               tag: 'span',
                               ref: 'eCalculatedColumn',
                               cls: 'ag-header-icon ag-calculated-column-icon',
+                              attrs: hiddenAttrs,
+                          }
+                        : null,
+                    indicators & DUPLICATE_COLUMN_BIT
+                        ? {
+                              tag: 'span',
+                              ref: 'eDuplicateColumn',
+                              cls: 'ag-header-icon ag-duplicate-column-icon',
                               attrs: hiddenAttrs,
                           }
                         : null,
@@ -92,6 +101,7 @@ export class AgColumnHeader extends Component implements IHeaderComp {
     private readonly eText?: HTMLElement = RefPlaceholder;
     private readonly eColRef?: HTMLElement = RefPlaceholder;
     private readonly eCalculatedColumn?: HTMLElement = RefPlaceholder;
+    private readonly eDuplicateColumn?: HTMLElement = RefPlaceholder;
 
     /**
      * Selectors for custom headers templates, i.e when the ag-sort-indicator is not present.
@@ -171,9 +181,11 @@ export class AgColumnHeader extends Component implements IHeaderComp {
             // take account of any newlines & whitespace before/after the actual template
             return paramsTemplate?.trim ? paramsTemplate.trim() : paramsTemplate;
         }
+        const column = params.column as AgColumn;
         return (
             (formula?.active ? COLUMN_REF_BIT : 0) |
-            ((params.column as AgColumn).isCalculatedCol ? CALCULATED_COLUMN_BIT : 0) |
+            (column.calculated ? CALCULATED_COLUMN_BIT : 0) |
+            (column.isDuplicate() ? DUPLICATE_COLUMN_BIT : 0) |
             (showValuesAsSvc ? SHOW_VALUES_AS_BIT : 0)
         );
     }
@@ -205,6 +217,7 @@ export class AgColumnHeader extends Component implements IHeaderComp {
         this.setupSort();
         this.setupColumnRefIndicator();
         this.setupCalculatedColumnIcon();
+        this.setupDuplicateColumnIcon();
         rowNumbersSvc?.setupForHeader(this);
         this.setupFilterIcon();
         this.setupFilterButton();
@@ -443,6 +456,13 @@ export class AgColumnHeader extends Component implements IHeaderComp {
             column,
             _setupColumnIndicatorIcon(this, this.beans, column, icon, eCalculatedColumn)
         );
+    }
+
+    private setupDuplicateColumnIcon(): void {
+        const eDuplicateColumn = this.eDuplicateColumn;
+        if (eDuplicateColumn) {
+            this.addInIcon('columnDuplicate', eDuplicateColumn, this.params.column as AgColumn);
+        }
     }
 
     private setupFilterIcon(): void {

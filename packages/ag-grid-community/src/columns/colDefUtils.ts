@@ -13,13 +13,23 @@ export function _createUserColumn(
     userColDef: ColDef,
     colId: string,
     isPrimary: boolean,
-    buildToken: number
+    buildToken: number,
+    isCopy = false,
+    initialState?: ColDef // column state it starts with over its definition's, which its definition does not keep
 ): AgColumn {
     const merged = _addColumnDefaultAndTypes(beans, userColDef, colId);
-    const column = new AgColumn(merged, userColDef, colId, isPrimary, 'user');
+    const column = new AgColumn(
+        initialState === undefined ? merged : { ...merged, ...initialState },
+        userColDef,
+        colId,
+        isPrimary,
+        'user',
+        isCopy
+    );
     column.buildToken = buildToken;
     column.createdBuildToken = buildToken;
     beans.context.createBean(column);
+    column.colDef = merged; // made with the state, so a later build's equal definition redefines nothing
     return column;
 }
 
@@ -31,7 +41,7 @@ export function _addColumnDefaultAndTypes(
     isAutoCol?: boolean
 ): ColDef {
     const { gos, dataTypeSvc } = beans;
-    const res: ColDef = {} as ColDef;
+    let res: ColDef = {} as ColDef;
 
     const defaultColDef = gos.get('defaultColDef');
     _mergeDeep(res, defaultColDef, false, true);
@@ -53,7 +63,7 @@ export function _addColumnDefaultAndTypes(
         if (colDef.aggValueGetter === undefined && res.aggValueGetter !== undefined) {
             delete res.aggValueGetter;
         }
-        if (pivotValueColumn?.isCalculatedCol && colDef.allowFormula === undefined && res.allowFormula !== undefined) {
+        if (pivotValueColumn?.calculated && colDef.allowFormula === undefined && res.allowFormula !== undefined) {
             delete res.allowFormula;
         }
     }
@@ -62,6 +72,7 @@ export function _addColumnDefaultAndTypes(
         // `cellDataType: true` in provided def would overwrite inferred result type otherwise
         res.cellDataType = cellDataType;
     }
+    res = beans.userColsSvc?.resolveColDef(res, colId) ?? res;
 
     dataTypeSvc?.postProcess(res, colId);
     dataTypeSvc?.validateColDef(res, colDef, defaultColDef, colId);

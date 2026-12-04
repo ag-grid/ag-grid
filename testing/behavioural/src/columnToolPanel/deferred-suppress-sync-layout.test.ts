@@ -273,7 +273,7 @@ describe('deferred column tool panel with suppressSyncLayoutWithGrid', () => {
             });
         });
 
-        test('commit does not trigger external reset (isCommitting guard)', async () => {
+        test('commit does not trigger external reset', async () => {
             const { gridApi, toolPanel, toolPanelGui } = await createGrid({ suppressSyncLayoutWithGrid: false });
             const athlete = gridApi.getColumn('athlete')! as AgColumn;
 

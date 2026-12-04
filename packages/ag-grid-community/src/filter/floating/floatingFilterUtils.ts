@@ -59,18 +59,25 @@ export function _clearFloatingFilterModel<P extends object>(
 
 /**
  * @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time.
- * Clicking a read-only input inside `eContainer` opens the filter popup. The keyboard still focuses the input.
+ * Clicking a read-only input inside `eContainer` opens the filter popup. The keyboard still focuses the input,
+ * with the caret at the start so the arrow keys can read a summary wider than the input.
  */
-export function _openFilterOnReadOnlyInputClick(
+export function _addReadOnlyFilterInputListeners(
     comp: Component,
     eContainer: HTMLElement,
     showParentFilter: () => void
 ): void {
-    const isReadOnlyInput = (target: EventTarget | null): boolean => {
+    const isReadOnlyInput = (target: EventTarget | null): target is HTMLInputElement => {
         const element = target as HTMLInputElement | null;
         return element?.tagName === 'INPUT' && element.readOnly;
     };
     _addManagedElementListeners(comp, eContainer, {
+        focusin: (event: FocusEvent) => {
+            const target = event.target;
+            if (isReadOnlyInput(target)) {
+                target.setSelectionRange(0, 0);
+            }
+        },
         // Focusing on mouse-down would flash the input's focus style before the popup opens.
         mousedown: (event: MouseEvent) => {
             if (isReadOnlyInput(event.target)) {

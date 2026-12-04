@@ -2,14 +2,14 @@ import { _pushToMapArray } from 'ag-stack';
 
 import type { AgColumn } from '../entities/agColumn';
 import type { AgProvidedColumnGroup } from '../entities/agProvidedColumnGroup';
-import type { ICalculatedColumnsService } from '../interfaces/iCalculatedColumns';
+import type { IUserColumnsService } from '../interfaces/iUserColumns';
 import { _isMatchedAtId } from './columnTree/matching/columnMatcher';
 
 export const applyPrevColumnsOrder = (
     colsList: AgColumn[],
     colsById: Record<string, AgColumn>,
     prevOrder: AgColumn[],
-    calculatedColsSvc: ICalculatedColumnsService | undefined
+    userColsSvc: IUserColumnsService | undefined
 ): AgColumn[] => {
     const colsListLen = colsList.length;
     const prevOrderLen = prevOrder.length;
@@ -50,8 +50,8 @@ export const applyPrevColumnsOrder = (
         return preservedOrder; // all preserved — order already correct
     }
     if (preservedOrder.length === 0) {
-        // no preserved anchors; keep current order (service cols already at head), calculated cols seated
-        return calculatedColsSvc?.seatCalculatedCols(colsList, colsById, colPositionMap) ?? colsList;
+        // no preserved anchors; keep current order (service cols already at head), created cols seated
+        return userColsSvc?.seatUserCols(colsList, colsById, colPositionMap) ?? colsList;
     }
 
     // Phase 2: bucket new cols. New service col -> after the preserved service col it trails (front if none),
@@ -89,7 +89,7 @@ export const applyPrevColumnsOrder = (
     }
 
     // Phase 4: emit forward — front service cols, each preserved col with its trailing service cols then
-    // group-sibling followers, then orphans; calculated cols are then seated after their sources.
+    // group-sibling followers, then orphans; created cols are then seated after their sources.
     const result = new Array<AgColumn>(colsListLen);
     let pos = 0;
     for (let i = 0, len = serviceFront.length; i < len; ++i) {
@@ -114,7 +114,7 @@ export const applyPrevColumnsOrder = (
     for (let i = 0, len = noSiblings.length; i < len; ++i) {
         result[pos++] = noSiblings[i];
     }
-    return calculatedColsSvc?.seatCalculatedCols(result, colsById, colPositionMap) ?? result;
+    return userColsSvc?.seatUserCols(result, colsById, colPositionMap) ?? result;
 };
 
 /**

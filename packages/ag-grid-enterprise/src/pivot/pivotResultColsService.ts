@@ -245,7 +245,7 @@ export class PivotResultColsService extends BeanStub implements NamedBean, IPivo
             const pivotCol = deps[i];
             const newColDef = pivotColDefSvc.recreateColDef(pivotCol.colDef);
             if (merge) {
-                pivotCol.reapplyColDef(newColDef, source, false);
+                pivotCol.reapplyColDef(newColDef, source);
             } else {
                 pivotCol.setColDef(newColDef, newColDef, source);
             }

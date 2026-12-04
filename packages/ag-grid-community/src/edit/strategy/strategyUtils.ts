@@ -77,7 +77,7 @@ export function isCellEditable(beans: BeanCollection, editPosition: Required<Edi
     const rowNode = editPosition.rowNode;
     const colDef = column.getColDef();
 
-    if (column.isCalculatedCol) {
+    if (column.calculated) {
         return false;
     }
 

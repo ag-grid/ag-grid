@@ -71,7 +71,7 @@ export const _resolveSortOptions = (options: SortOption[], colModel: ColumnModel
         const missingValues =
             sortMissingValues && !isUserSortComparator(colComparator) ? MISSING_VALUES_RESULTS[sortMissingValues] : 0;
         const leafMissingValues = isUserSortComparator(leafComparator) ? 0 : missingValues;
-        const formulaErrors = column.allowFormula || column.isCalculatedCol;
+        const formulaErrors = column.allowFormula || column.calculated;
         sortOption.colComparator = colComparator;
         sortOption.leafComparator = leafComparator;
         sortOption.descending = sortOption.sort === 'desc';

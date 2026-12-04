@@ -71,6 +71,10 @@ describe('column indicator icons in the Columns Tool Panel and chips', () => {
         return visibleIcon(host, 'ag-calculated-column-icon');
     }
 
+    function duplicateIcon(host: HTMLElement): HTMLElement | null {
+        return visibleIcon(host, 'ag-duplicate-column-icon');
+    }
+
     function showValuesAsIcon(host: HTMLElement): HTMLElement | null {
         return visibleIcon(host, 'ag-show-values-as-icon');
     }
@@ -131,6 +135,41 @@ describe('column indicator icons in the Columns Tool Panel and chips', () => {
             expectCalcIconBeforeName(chipIn(api, 'toolPanel', 'Profit Pivot'));
         });
         expect(calcIcon(chipIn(api, 'header', 'Country'))).toBeNull();
+    });
+
+    test('a duplicate shows the duplicate icon before its name in the list and chips; a created calculated column shows only ƒx', async () => {
+        const api = createGrid([{ field: 'country' }, { field: 'gold', enableDuplicate: true }, calcDef], {
+            initialState: {
+                userColumns: [
+                    { colId: 'duplicate_1', type: 'duplicate', created: true, sourceColId: 'gold' },
+                    {
+                        colId: 'calculated_1',
+                        created: true,
+                        properties: [
+                            { property: 'calculatedExpression', value: '[gold] * 2' },
+                            { property: 'headerName', value: 'Profit Copy' },
+                        ],
+                    },
+                ],
+            },
+        });
+        api.applyColumnState({ state: [{ colId: 'duplicate_1', rowGroup: true }] });
+        const iconBeforeName = (host: HTMLElement) => {
+            const icon = duplicateIcon(host);
+            return icon === null ? null : icon.nextElementSibling?.contains(nameEl(host)) === true;
+        };
+
+        await waitFor(() => expectCalcIconBeforeName(listItem(api, 'Profit Copy')));
+        listItem(api, 'Gold');
+        const goldItems = Array.from(
+            getGridElement(api)!.querySelectorAll<HTMLElement>('.ag-column-select-column')
+        ).filter((el) => nameEl(el).textContent === 'Gold');
+        expect({
+            gold: goldItems.map(iconBeforeName),
+            chip: iconBeforeName(chipIn(api, 'header', 'Gold')),
+            calculatedCopy: iconBeforeName(listItem(api, 'Profit Copy')),
+            country: iconBeforeName(listItem(api, 'Country')),
+        }).toEqual({ gold: [null, true], chip: true, calculatedCopy: null, country: null });
     });
 
     test('Show Values As icon shows after the name in the list and Values chip, and not when the header hides it', async () => {

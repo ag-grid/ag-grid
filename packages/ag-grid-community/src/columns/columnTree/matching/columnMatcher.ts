@@ -4,9 +4,9 @@ import type { BeanCollection } from '../../../context/context';
 import type { AgColumn } from '../../../entities/agColumn';
 import type { AgProvidedColumnGroup } from '../../../entities/agProvidedColumnGroup';
 import type { ColDef, ColGroupDef } from '../../../entities/colDef';
+import type { IUserColumnsService } from '../../../interfaces/iUserColumns';
 import { _mergedEqual } from '../../../utils/mergeDeep';
 import { _toColumnId } from '../../columnUtils';
-import type { UserColumnService } from '../../userColumns/userColumnService';
 import type { ColumnTreeBuild } from '../columnTreeBuilder';
 import type { ColumnIdAllocator } from './columnIdAllocator';
 
@@ -49,9 +49,9 @@ export const matchColumns = (
     defaultColGroupDef: Partial<ColGroupDef> | undefined,
     defs: (ColDef | ColGroupDef)[]
 ): ColumnMatch => {
-    const userCols = beans.userColumnSvc;
+    const userColsSvc = beans.userColsSvc;
     // the common grid has no user columns
-    const matcher = new LeafMatcher(ids, previous, userCols?.hasEntries() ? userCols : undefined);
+    const matcher = new LeafMatcher(ids, previous, userColsSvc?.hasUserColumns() ? userColsSvc : undefined);
     matcher.walk(defs, 0, matcher.top);
     ids.learn(matcher.declared, matcher.fields, matcher.positional);
     const { leafDefs, leafClaims, leafColIds, leafKeys, treeDepth, anonymousGroups } = matcher;
@@ -92,7 +92,7 @@ class LeafMatcher {
     constructor(
         private readonly ids: ColumnIdAllocator,
         private readonly previous: ColumnTreeBuild | null,
-        private readonly userColumnSvc: UserColumnService | undefined
+        private readonly userColsSvc: IUserColumnsService | undefined
     ) {}
 
     public walk(children: (ColDef | ColGroupDef)[], depth: number, place: Interned): void {
@@ -133,7 +133,7 @@ class LeafMatcher {
     }
 
     private addLeaf(def: ColDef, place: Interned): void {
-        const override = this.userColumnSvc?.overrideFor(def);
+        const override = this.userColsSvc?.overrideFor(def);
         const leafDef = override === undefined ? def : override;
         const leaf = this.leafDefs.length;
         this.leafDefs.push(leafDef);

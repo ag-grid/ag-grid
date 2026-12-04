@@ -4377,6 +4377,123 @@ describe('Column Mutations', () => {
             }).toEqual({ order: before, grouped: ['b'], values: [] });
         });
 
+        test("a columnDefs update a throwing callback interrupts leaves every column's width, sort, pin and visibility as they were, and raises no column state event", async () => {
+            const armed = { on: false };
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [{ field: 'a' }, { field: 'b' }],
+                rowData: [{ a: 1, b: 'boom' }],
+                dataTypeDefinitions: throwingMatcher(armed),
+            });
+            await asyncSetTimeout(0);
+            const events: string[] = [];
+            for (const type of ['columnResized', 'columnPinned', 'sortChanged', 'columnVisible'] as const) {
+                api.addEventListener(type, () => events.push(type));
+            }
+            const state = () =>
+                api.getColumnState().map(({ colId, width, sort, pinned, hide }) => [colId, width, sort, pinned, hide]);
+            const newDefs = (): ColDef[] => [
+                { field: 'a', width: 300, sort: 'asc', pinned: 'left' },
+                { field: 'b', hide: true },
+            ];
+            armed.on = true;
+
+            expect(() => api.setGridOption('columnDefs', newDefs())).toThrow('matcher failed');
+            await asyncSetTimeout(0);
+            const aborted = { state: state(), events: events.splice(0) };
+            armed.on = false;
+            api.setGridOption('rowData', [{ a: 2, b: 'boom' }]);
+            api.setGridOption('columnDefs', newDefs());
+            await asyncSetTimeout(0);
+
+            expect({ aborted, applied: { state: state(), events: events.sort() } }).toEqual({
+                aborted: {
+                    state: [
+                        ['a', 200, null, null, false],
+                        ['b', 200, null, null, false],
+                    ],
+                    events: [],
+                },
+                applied: {
+                    state: [
+                        ['a', 300, 'asc', 'left', false],
+                        ['b', 200, null, null, true],
+                    ],
+                    events: ['columnPinned', 'columnResized', 'columnVisible', 'sortChanged'],
+                },
+            });
+        });
+
+        test("a defaultColDef change a calculated column's processColDef interrupts leaves every column at its width and visibility, a hierarchy level's too", async () => {
+            const armed = { on: false };
+            const api = gridsManager.createGrid(
+                'myGrid',
+                {
+                    columnDefs: [
+                        { field: 'a' },
+                        { field: 'b' },
+                        { field: 'd', rowGroup: true, groupHierarchy: [{ colId: 'y', valueGetter: () => 1 }] },
+                    ],
+                    rowData: [{ a: 1, b: 2, d: 3 }],
+                    calculatedColumns: {
+                        processColDef: (params) => {
+                            if (armed.on && params.colDef.colId === 'calc2') {
+                                throw new Error('processColDef failed');
+                            }
+                            return undefined;
+                        },
+                    },
+                    initialState: {
+                        userColumns: [
+                            {
+                                colId: 'calc1',
+                                created: true,
+                                properties: [{ property: 'calculatedExpression', value: '[a] + 1' }],
+                            },
+                            {
+                                colId: 'calc2',
+                                created: true,
+                                properties: [{ property: 'calculatedExpression', value: '[b] + 1' }],
+                            },
+                        ],
+                    },
+                },
+                { modules: [CalculatedColumnsModule] }
+            );
+            const widths = () =>
+                api.getAllGridColumns().map((col) => [col.getColId(), col.getActualWidth(), col.isVisible()]);
+            armed.on = true;
+
+            expect(() => api.setGridOption('defaultColDef', { width: 300, hide: true })).toThrow(
+                'processColDef failed'
+            );
+            await asyncSetTimeout(0);
+            const aborted = widths();
+            armed.on = false;
+            api.setGridOption('rowData', [{ a: 2, b: 3, d: 4 }]);
+            api.setGridOption('defaultColDef', { width: 300, hide: true });
+
+            expect({ aborted, applied: widths() }).toEqual({
+                aborted: [
+                    ['ag-Grid-AutoColumn', 200, true],
+                    ['y', 200, true],
+                    ['a', 200, true],
+                    ['b', 200, true],
+                    ['d', 200, true],
+                    ['calc1', 200, true],
+                    ['calc2', 200, true],
+                ],
+                applied: [
+                    ['ag-Grid-AutoColumn', 300, true],
+                    ['y', 300, false],
+                    ['a', 300, false],
+                    ['b', 300, false],
+                    ['d', 300, false],
+                    ['calc1', 300, false],
+                    ['calc2', 300, false],
+                ],
+            });
+        });
+
         test('a pivot result build a throwing callback interrupts throws, the pivot result columns shown as they were', () => {
             const armed = { on: false };
             const defaultColDef: ColDef = {};

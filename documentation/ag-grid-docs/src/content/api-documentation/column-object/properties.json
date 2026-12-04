@@ -17,6 +17,8 @@
         "getColDef": {},
         "getDisplayName": {},
         "getUserProvidedColDef": {},
+        "isCalculated": {},
+        "isDuplicate": {},
         "isColumn": {}
     },
     "editing": {

@@ -106,6 +106,10 @@ const gridOptions = {
 };
 ```
 
+### Several Functions on One Field
+
+A column applies one aggregation function. To let users aggregate a field with several functions, set `enableDuplicate` on its column: users add a copy with **Duplicate Column** and choose another function for the copy. See [Duplicate Columns](./duplicate-columns/).
+
 ## Transforming Aggregated Values
 
 To change the value an aggregated column shows on group rows, set the `aggValueGetter` column definition property

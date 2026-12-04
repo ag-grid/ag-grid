@@ -660,10 +660,7 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
         // expression), so it must not count as value-less here — otherwise it force-refreshes every
         // pass and flashes on changes to unrelated columns instead of only when its value changes.
         const noValueProvided =
-            column.field == null &&
-            column.valueGetter == null &&
-            column.showRowGroup == null &&
-            !column.isCalculatedCol;
+            column.field == null && column.valueGetter == null && column.showRowGroup == null && !column.calculated;
 
         const newData = params?.newData ?? false;
         const forceRefresh = noValueProvided || (params && (params.force || newData));
@@ -1073,7 +1070,7 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
 
     private setCalculatedColumnCss(): void {
         const calculatedColsSvc = this.beans.calculatedColsSvc;
-        const isCalculatedColumn = calculatedColsSvc != null && this.column.isCalculatedCol;
+        const isCalculatedColumn = calculatedColsSvc != null && this.column.calculated;
 
         if (isCalculatedColumn || this.calculatedColumnCssApplied) {
             this.comp.toggleCss(CSS_CALCULATED_COLUMN, isCalculatedColumn);
@@ -1089,7 +1086,7 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
     }
 
     private isCalculatedColumn(): boolean {
-        return this.column.isCalculatedCol;
+        return this.column.calculated;
     }
 
     public refreshCalculatedColumnCss(): void {

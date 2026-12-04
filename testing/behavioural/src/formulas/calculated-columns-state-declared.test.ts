@@ -5,6 +5,7 @@ import { onTestFinished, vi } from 'vitest';
 import type { CalculatedUserColumnState, GridApi, GridOptions, GridState } from 'ag-grid-community';
 import { AgProvidedColumnGroup, enableDevValidations } from 'ag-grid-community';
 
+import { calculatedEntryOf } from './calculatedColumnsState';
 import {
     STATIC_ROW_DATA,
     UNTYPED_PROPERTIES,
@@ -170,7 +171,7 @@ describe('calculated columns - grid state persistence - overrides of columnDefs-
         expect(api.getState().userColumns).toEqual(savedState.userColumns);
 
         // A changed expression must re-apply, otherwise the guard would be swallowing real updates.
-        const entry = savedState.userColumns![0];
+        const entry = calculatedEntryOf(savedState)!;
         api.setState({
             ...savedState,
             userColumns: [
@@ -223,9 +224,8 @@ describe('calculated columns - grid state persistence - overrides of columnDefs-
     });
 
     test('an edit to a declared calc col with no colId is not applied, and cannot be misapplied to another column', async () => {
-        // `calculatedExpression` without a `colId` is warned against (#319), so this covers what the layer
-        // does when the developer ignores that: identity falls back to the build's positional ids, which
-        // the layer cannot match, so nothing the user does through the dialog takes effect.
+        // Without a `colId` (warned, #319) identity falls back to positional ids no saved `userColumns` entry can
+        // match, so nothing the user does through the dialog takes effect.
         enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [319] });
         // Suppression stops the throw but not the log, by design, so hold the console and assert #319 fires.
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -683,6 +683,38 @@ describe('calculated columns - grid state persistence - overrides of columnDefs-
         // without columnOrder the state keeps the current order: the returning column goes last
         await waitFor(() => expect(order(api)).toEqual(['a', 'b', 'top', 'x']));
         expect(api.getColumn('top')!.getOriginalParent()).toBe(padding);
+    });
+
+    test('a created column under an emptied group above leaf level keeps its padding when a removed declared column comes back', async () => {
+        const api = createGrid('state-created-emptied-group-padding-kept', {
+            rowData: [{ id: 'r1', a: 10, x: 2, b: 3, c: 1 }],
+            columnDefs: [
+                { field: 'a' },
+                { field: 'x' },
+                { groupId: 'g', headerName: 'G', children: [{ colId: 'declared', calculatedExpression: '[a] + [b]' }] },
+                {
+                    groupId: 'p',
+                    headerName: 'P',
+                    children: [{ groupId: 'q', headerName: 'Q', children: [{ field: 'c' }] }],
+                },
+            ],
+        });
+        const dyn: CalculatedUserColumnState = {
+            colId: 'dyn',
+            created: true,
+            parentGroupId: 'g',
+            properties: [{ property: 'calculatedExpression', value: '[a] * 2' }],
+        };
+        api.setState({ userColumns: [{ colId: 'x', removed: true }, { colId: 'declared', removed: true }, dyn] });
+        await waitFor(() => expect(order(api)).toEqual(['a', 'c', 'dyn']));
+        const padding = api.getColumn('dyn')!.getOriginalParent()!;
+        const paddingId = padding.getGroupId();
+
+        api.setState({ userColumns: [{ colId: 'declared', removed: true }, dyn] });
+        // without columnOrder the state keeps the current order: the returning column goes last
+        await waitFor(() => expect(order(api)).toEqual(['a', 'c', 'dyn', 'x']));
+        expect(api.getColumn('dyn')!.getOriginalParent()).toBe(padding);
+        expect(padding.getGroupId()).toBe(paddingId);
     });
 
     test('a created column at the top level among groups keeps only itself in its padding once a column added from it goes', async () => {

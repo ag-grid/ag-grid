@@ -1,12 +1,12 @@
 import { TestGridsManager } from 'ag-test-utils';
 
-import type { GridState, Module } from 'ag-grid-community';
-import { ClientSideRowModelModule, GridStateModule, ValidationModule } from 'ag-grid-community';
+import type { GridState } from 'ag-grid-community';
+import { ClientSideRowModelModule, ColumnApiModule, GridStateModule, ValidationModule } from 'ag-grid-community';
 
 // The calculated-columns module being absent is a different grid setup, so it needs its own manager.
 describe('calculated columns - grid state persistence without the calculated columns module', () => {
     const gridsManager = new TestGridsManager({
-        modules: [ClientSideRowModelModule, GridStateModule, ValidationModule] as Module[],
+        modules: [ClientSideRowModelModule, ColumnApiModule, GridStateModule, ValidationModule],
     });
 
     beforeEach(() => {
@@ -62,16 +62,39 @@ describe('calculated columns - grid state persistence without the calculated col
         expect(api.getState().userColumns).toEqual(userColumns);
     });
 
-    test('setting columnDefs clears the layer when the module is not registered', () => {
+    test('setting columnDefs or resetting the column state clears userColumns when the module is not registered', () => {
+        const userColumns: GridState['userColumns'] = [{ colId: 'b', type: 'calculated', removed: true }];
         const api = gridsManager.createGrid('state-no-module-clear', {
             rowData: [{ id: 'r1', a: 5, b: 2 }],
             columnDefs: [{ field: 'a' }, { field: 'b' }],
-            initialState: { userColumns: [{ colId: 'b', removed: true }] },
+            initialState: { userColumns },
         });
-        expect(api.getState().userColumns).toHaveLength(1);
+        expect(api.getState().userColumns).toEqual(userColumns);
 
         // Clearing cannot depend on an owning service that was never registered.
         api.setGridOption('columnDefs', [{ field: 'a' }, { field: 'b' }]);
         expect(api.getState().userColumns).toBeUndefined();
+
+        api.setState({ userColumns });
+        expect(api.getState().userColumns).toEqual(userColumns);
+        api.resetColumnState();
+        expect(api.getState().userColumns).toBeUndefined();
+    });
+
+    test('entries are re-saved as given, untyped and unknown ones too, when the module is not registered', () => {
+        // Nothing interprets them here, so a grid that does register the module reads them as they were saved.
+        const userColumns: GridState['userColumns'] = [
+            { colId: 'calc_1', created: true, properties: [{ property: 'calculatedExpression', value: '[a]' }] },
+            { colId: 'undeclared', properties: [{ property: 'headerName', value: 'Gone' }] },
+        ];
+        const api = gridsManager.createGrid('state-no-module-as-given', {
+            rowData: [{ id: 'r1', a: 5, b: 2 }],
+            columnDefs: [{ field: 'a' }, { field: 'b' }],
+            initialState: { userColumns },
+        });
+        expect(api.getState().userColumns).toEqual(userColumns);
+
+        api.setState({ userColumns });
+        expect(api.getState().userColumns).toEqual(userColumns);
     });
 });
