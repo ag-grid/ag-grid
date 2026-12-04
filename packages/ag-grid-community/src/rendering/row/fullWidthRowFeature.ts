@@ -12,7 +12,7 @@ import type { CellFocusedEvent } from '../../events';
 import { _addGridCommonParams } from '../../gridOptionsUtils';
 import type { CellPosition } from '../../interfaces/iCellPosition';
 import type { RefreshRowsParams } from '../../interfaces/iCellsParams';
-import type { ColumnPinnedType } from '../../interfaces/iColumn';
+import type { ColumnPinnedSide } from '../../interfaces/iColumn';
 import type { WithoutGridCommon } from '../../interfaces/iCommon';
 import type { UserCompDetails } from '../../interfaces/iUserCompDetails';
 import type { INotesFeature } from '../../interfaces/notes';
@@ -133,7 +133,7 @@ export class FullWidthRowFeature extends BeanStub implements IRowModeFeature {
 
     public onSpannedCellsUpdated(): void {}
 
-    public createFullWidthCompDetails(eRow: HTMLElement, pinned: ColumnPinnedType, adopt = false): UserCompDetails {
+    public createFullWidthCompDetails(eRow: HTMLElement, pinned: ColumnPinnedSide, adopt = false): UserCompDetails {
         const { rowCtrl } = this;
         const { gos } = this;
         const { rowNode } = rowCtrl;
@@ -468,7 +468,7 @@ export class FullWidthRowFeature extends BeanStub implements IRowModeFeature {
         return this.getTargets()[0];
     }
 
-    public findInfoForEvent(event?: Event): { column: AgColumn; pinned: ColumnPinnedType } | undefined {
+    public findInfoForEvent(event?: Event): { column: AgColumn; pinned: ColumnPinnedSide } | undefined {
         const target = this.getTarget(event?.target);
         if (!target) {
             return;
@@ -482,7 +482,7 @@ export class FullWidthRowFeature extends BeanStub implements IRowModeFeature {
         element: HTMLElement | undefined,
         compBean: BeanStub,
         column: AgColumn | undefined,
-        pinned: ColumnPinnedType
+        pinned: ColumnPinnedSide
     ): void {
         if (!element || !column || targets.has(element)) {
             return;
@@ -491,7 +491,7 @@ export class FullWidthRowFeature extends BeanStub implements IRowModeFeature {
         targets.set(element, { compBean, element, column, pinned });
     }
 
-    private getFirstColumnForFullWidthSection(pinned: ColumnPinnedType): AgColumn | undefined {
+    private getFirstColumnForFullWidthSection(pinned: ColumnPinnedSide): AgColumn | undefined {
         const { visibleCols } = this.beans;
         switch (pinned) {
             case 'left':
@@ -526,7 +526,7 @@ export class FullWidthRowFeature extends BeanStub implements IRowModeFeature {
     }
 }
 
-function getPinnedSection(rowComp: IRowComp | undefined, target: EventTarget | null): ColumnPinnedType {
+function getPinnedSection(rowComp: IRowComp | undefined, target: EventTarget | null): ColumnPinnedSide {
     if (!rowComp || !(target instanceof HTMLElement)) {
         return null;
     }

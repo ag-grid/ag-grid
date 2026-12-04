@@ -11,7 +11,7 @@ import type { AgColumnGroup } from '../entities/agColumnGroup';
 import { isColumnGroup } from '../entities/agColumnGroup';
 import type { ColKey } from '../entities/colDef';
 import type { ColumnEventType } from '../events';
-import type { ColumnPinnedType } from '../interfaces/iColumn';
+import type { ColumnPinnedSide } from '../interfaces/iColumn';
 import type { DragItem } from '../interfaces/iDragItem';
 import { BodyDropTarget } from './columnDrag/bodyDropTarget';
 import { doesMovePassMarryChildren } from './columnMoveUtils';
@@ -173,7 +173,7 @@ export class ColumnMoveService extends BeanStub implements NamedBean {
         hDirection: HorizontalDirection,
         eGui: HTMLElement,
         column: AgColumn | AgColumnGroup,
-        pinned: ColumnPinnedType,
+        pinned: ColumnPinnedSide,
         bean: BeanStub
     ): void {
         const { ctrlsSvc, gos, colModel, visibleCols, focusSvc } = this.beans;

@@ -37,7 +37,6 @@ export function dispatchColumnPinnedEvent(
 
     eventSvc.dispatchEvent({
         type: 'columnPinned',
-        // mistake in typing, 'undefined' should be allowed, as 'null' means 'not pinned'
         pinned: pinned ?? null,
         columns: changedColumns,
         column,
