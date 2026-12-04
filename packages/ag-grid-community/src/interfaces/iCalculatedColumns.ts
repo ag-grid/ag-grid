@@ -199,9 +199,9 @@ export interface ICalculatedColumnsService extends Bean {
 
     refreshCalculatedColumns(params?: RefreshCalculatedColumnsParams): void;
     removeCalculatedColumn(column: AgColumn | null | undefined): void;
-    /** Adds a calculated column with `column`'s expression right of it, starting with `initialState`; the new column,
-     *  once built. */
-    duplicateCalculatedColumn(column: AgColumn, initialState: ColDef): AgColumn | undefined;
+    /** Adds a calculated column with `column`'s expression right of it, starting with both states; the new column, once
+     *  built. */
+    duplicateCalculatedColumn(column: AgColumn, initialState: ColDef, initialColumnState: ColDef): AgColumn | undefined;
     openCalculatedColumnDialog(
         column: AgColumn | null | undefined,
         mode: 'add' | 'edit',

@@ -146,7 +146,7 @@ export class AutoColService extends BeanStub implements NamedBean, IAutoColServi
         return newCols;
     }
 
-    public getKeptCols(build: ColumnTreeBuild, extraCols: readonly AgColumn[]): Set<AgColumn> {
+    public getKeptCols(build: ColumnTreeBuild, extraCols: readonly AgColumn[] | null): Set<AgColumn> {
         const { colModel, groupHierarchyColSvc } = this.beans;
         const rowGroupColsSvc = this.beans.rowGroupColsSvc!; // registered with this service by GroupColumnModule
         const newColDefs = build.newColDefs;
@@ -618,7 +618,7 @@ const addRowGroupCols = (
     rowGroupCols: Set<AgColumn>,
     rowGroupColsSvc: IRowGroupColsService,
     colModel: ColumnModel,
-    cols: readonly AgColumn[] | undefined,
+    cols: readonly AgColumn[] | null | undefined,
     newColDefs: boolean
 ): void => {
     if (!cols) {

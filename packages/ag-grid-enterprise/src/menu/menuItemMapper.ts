@@ -585,7 +585,7 @@ export class MenuItemMapper extends BeanStub implements NamedBean {
                     };
                 }
                 case 'editCalculatedColumn': {
-                    if (!calculatedColsSvc?.isEnabled() || !column?.isCalculatedCol) {
+                    if (!calculatedColsSvc?.isEnabled() || !column?.calculated) {
                         return null;
                     }
                     const headerPosition = focusSvc.focusedHeader ?? { headerRowIndex: 0, column };

@@ -34,6 +34,8 @@ import {
     FormulaModule,
 } from 'ag-grid-enterprise';
 
+import { clickDialogButton } from '../formulas/calculatedColumnDialog';
+
 const gridsManager = new TestGridsManager({ modules: [AllEnterpriseModule, ScrollApiModule] });
 
 const order = (api: GridApi): string[] => api.getAllGridColumns().map((col) => col.getColId());
@@ -243,6 +245,71 @@ describe('duplicate columns - Duplicate Column menu item', () => {
             hide: false,
         });
         expect(api.getValueColumns().map((col) => col.getColId())).toEqual(['gold', 'duplicate_1']);
+    });
+
+    test('the copy keeps the aggregation the user gave it when the definitions are set again', async () => {
+        const makeDefs = (): ColDef[] => [
+            { field: 'country', rowGroup: true, hide: true },
+            { field: 'gold', enableDuplicate: true, enableValue: true, aggFunc: 'sum' },
+            { field: 'silver' },
+        ];
+        const api = createGrid('dup-menu-aggregation-kept', { columnDefs: makeDefs() });
+        api.applyColumnState({ state: [{ colId: 'gold', aggFunc: 'max', showValuesAs: 'percentOfGrandTotal' }] });
+        api.showColumnMenu('gold');
+        await clickMenuOption('Duplicate Column');
+        await waitFor(() => expect(api.getColumn('duplicate_1')?.getColId()).toBe('duplicate_1'));
+        api.applyColumnState({ state: [{ colId: 'duplicate_1', aggFunc: 'min', showValuesAs: null }] });
+
+        api.setGridOption('columnDefs', makeDefs());
+
+        const state = api.getColumnState().find((col) => col.colId === 'duplicate_1')!;
+        expect({ aggFunc: state.aggFunc, showValuesAs: state.showValuesAs }).toEqual({
+            aggFunc: 'min',
+            showValuesAs: null,
+        });
+    });
+
+    test('a copy and a calculated copy keep the width, pin and visibility the user gave them when defaultColDef changes', async () => {
+        const api = createGrid('dup-menu-default-col-def', {
+            calculatedColumns: true,
+            defaultColDef: { sortable: true },
+            columnDefs: [
+                { field: 'gold', enableDuplicate: true },
+                { field: 'silver' },
+                { colId: 'total', calculatedExpression: '[gold] + [silver]', enableDuplicate: true },
+            ],
+        });
+        api.applyColumnState({
+            state: [
+                { colId: 'gold', width: 150, pinned: 'left' },
+                { colId: 'total', width: 150, pinned: 'left' },
+            ],
+        });
+        api.showColumnMenu('gold');
+        await clickMenuOption('Duplicate Column');
+        api.showColumnMenu('total');
+        await clickMenuOption('Duplicate Calculated Column');
+        await waitFor(() => expect(api.getColumn('calculated_1')).not.toBeNull());
+        const read = (colId: string) => {
+            const column = api.getColumn(colId)!;
+            return { width: column.getActualWidth(), pinned: column.getPinned(), visible: column.isVisible() };
+        };
+        const made = { copy: read('duplicate_1'), calculated: read('calculated_1') };
+        api.applyColumnState({
+            state: [
+                { colId: 'duplicate_1', width: 300, pinned: null, hide: true },
+                { colId: 'calculated_1', width: 300, pinned: null, hide: true },
+            ],
+        });
+        api.setGridOption('defaultColDef', { sortable: false });
+        const userGave = { width: 300, pinned: null, visible: false };
+        expect({ made, later: { copy: read('duplicate_1'), calculated: read('calculated_1') } }).toEqual({
+            made: {
+                copy: { width: 150, pinned: 'left', visible: true },
+                calculated: { width: 150, pinned: 'left', visible: true },
+            },
+            later: { copy: userGave, calculated: userGave },
+        });
     });
 
     test('the copy starts unsorted, unfiltered and ungrouped', async () => {
@@ -826,6 +893,143 @@ describe('duplicate columns - Duplicate Column menu item', () => {
         );
     });
 
+    test('a later build redefines no copy made from the menu', async () => {
+        const api = createGrid('dup-menu-no-redefinition', {
+            calculatedColumns: true,
+            columnDefs: [
+                { field: 'gold', enableDuplicate: true, width: 200 },
+                { field: 'silver', enableDuplicate: true },
+                { colId: 'total', calculatedExpression: '[gold] + [silver]', enableDuplicate: true },
+            ],
+        });
+        api.applyColumnState({
+            state: [
+                { colId: 'gold', width: 150, pinned: 'left', hide: false },
+                { colId: 'total', width: 150, pinned: 'left' },
+            ],
+        });
+        api.showColumnMenu('gold');
+        await clickMenuOption('Duplicate Column');
+        api.showColumnMenu('total');
+        await clickMenuOption('Duplicate Calculated Column');
+        await waitFor(() => expect(api.getColumn('calculated_1')).not.toBeNull());
+        const redefined: string[] = [];
+        for (const colId of ['duplicate_1', 'calculated_1']) {
+            api.getColumn(colId)!.addEventListener('colDefChanged', () => redefined.push(colId));
+        }
+        api.showColumnMenu('silver');
+        await clickMenuOption('Duplicate Column');
+        await waitFor(() => expect(api.getColumn('duplicate_2')).not.toBeNull());
+        expect(redefined).toEqual([]);
+    });
+
+    test.each([
+        { kind: 'an aggregated', aggFunc: 'max', processed: false },
+        { kind: 'an unaggregated', aggFunc: null, processed: false },
+        { kind: 'an aggregated', aggFunc: 'max', processed: true },
+    ] as const)(
+        'applying the edit dialog unchanged on a copy of $kind calculated column builds no columns (processColDef: $processed)',
+        async ({ aggFunc, processed }) => {
+            const api = createGrid('dup-menu-calculated-unchanged-edit', {
+                calculatedColumns: {
+                    applyMode: 'deferred',
+                    processColDef: processed ? (params) => ({ ...params.colDef }) : undefined,
+                },
+                columnDefs: [
+                    { field: 'country', rowGroup: true, hide: true },
+                    { field: 'gold' },
+                    { colId: 'total', calculatedExpression: '[gold] + 1', enableDuplicate: true, enableValue: true },
+                ],
+            });
+            api.applyColumnState({ state: [{ colId: 'total', aggFunc }] });
+            api.showColumnMenu('total');
+            await clickMenuOption('Duplicate Calculated Column');
+            await waitFor(() => expect(api.getColumn('calculated_1')).not.toBeNull());
+            const loaded = vi.fn();
+            api.addEventListener('newColumnsLoaded', loaded);
+            api.openCalculatedColumnDialog('calculated_1');
+            clickDialogButton('Apply');
+            await asyncSetTimeout(0);
+            expect(loaded).not.toHaveBeenCalled();
+        }
+    );
+
+    test('a calculated copy made with processColDef starts with the aggregation of its source', async () => {
+        const api = createGrid('dup-menu-calculated-processed-aggregation', {
+            calculatedColumns: { processColDef: (params) => ({ ...params.colDef, headerName: 'Processed' }) },
+            columnDefs: [
+                { field: 'country', rowGroup: true, hide: true },
+                { field: 'gold' },
+                { field: 'silver' },
+                {
+                    colId: 'total',
+                    calculatedExpression: '[gold] + [silver]',
+                    enableDuplicate: true,
+                    enableValue: true,
+                },
+            ],
+        });
+        api.applyColumnState({ state: [{ colId: 'total', aggFunc: 'max' }] });
+        api.showColumnMenu('total');
+        await clickMenuOption('Duplicate Calculated Column');
+        await waitFor(() => expect(api.getColumn('calculated_1')).not.toBeNull());
+        expect(api.getValueColumns().map((col) => [col.getColId(), col.getAggFunc()])).toEqual([
+            ['total', 'max'],
+            ['calculated_1', 'max'],
+        ]);
+    });
+
+    test('a copy and a calculated copy start with the aggregation of their source over the one defaultColDef or a column type gives, and keep the one the user gives them', async () => {
+        const result: unknown[] = [];
+        for (const [form, defaultColDef] of [
+            ['defaultColDef', { aggFunc: 'sum', enableDuplicate: true, enableValue: true }],
+            ['column type', { type: 'summed', enableDuplicate: true, enableValue: true }],
+        ] as const) {
+            const api = createGrid('dup-menu-default-aggregation-' + form, {
+                calculatedColumns: true,
+                columnTypes: { summed: { aggFunc: 'sum' } },
+                defaultColDef,
+                columnDefs: [
+                    { field: 'country', rowGroup: true, hide: true },
+                    { field: 'gold' },
+                    { field: 'silver' },
+                    { colId: 'total', calculatedExpression: '[gold] + [silver]' },
+                    { colId: 'diff', calculatedExpression: '[gold] - [silver]' },
+                ],
+            });
+            api.applyColumnState({
+                state: [
+                    { colId: 'gold', aggFunc: 'max' },
+                    { colId: 'silver', aggFunc: null },
+                    { colId: 'total', aggFunc: 'max' },
+                    { colId: 'diff', aggFunc: null },
+                ],
+            });
+            for (const [colId, item] of [
+                ['gold', 'Duplicate Column'],
+                ['silver', 'Duplicate Column'],
+                ['total', 'Duplicate Calculated Column'],
+                ['diff', 'Duplicate Calculated Column'],
+            ]) {
+                api.showColumnMenu(colId);
+                await clickMenuOption(item);
+            }
+            await waitFor(() => expect(api.getColumn('calculated_2')).not.toBeNull());
+            const copies = ['duplicate_1', 'duplicate_2', 'calculated_1', 'calculated_2'];
+            const aggregation = () =>
+                copies.map((colId) => api.getColumnState().find((state) => state.colId === colId)!.aggFunc);
+            const made = aggregation();
+            api.applyColumnState({ state: copies.map((colId) => ({ colId, aggFunc: 'min' })) });
+            api.setGridOption('defaultColDef', { ...defaultColDef, sortable: false });
+            result.push({ form, made, later: aggregation() });
+        }
+        const expected = { made: ['max', null, 'max', null], later: ['min', 'min', 'min', 'min'] };
+        expect(result).toEqual([
+            { form: 'defaultColDef', ...expected },
+            { form: 'column type', ...expected },
+        ]);
+    });
+
     test('a flexed column copy takes its flex', async () => {
         const api = createGrid('dup-menu-flex', {
             columnDefs: [{ field: 'gold', enableDuplicate: true }, { field: 'silver' }],
@@ -976,6 +1180,30 @@ describe('duplicate columns - Remove Column menu item', () => {
 
         api.showColumnMenu('gold');
         await clickMenuOption('Duplicate Column');
+        await waitFor(() => expect(order(api)).toEqual(['gold', 'duplicate_2', 'silver']));
+    });
+
+    test('a copy made from a removed copy sits after their source once a columnDefs update stops declaring its colId', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const columnDefs: ColDef[] = [{ field: 'gold', enableDuplicate: true }, { field: 'silver' }];
+        const api = createGrid('remove-dup-anchor-declared', { columnDefs });
+        api.showColumnMenu('gold');
+        await clickMenuOption('Duplicate Column');
+        await waitFor(() => expect(order(api)).toEqual(['gold', 'duplicate_1', 'silver']));
+        api.showColumnMenu('duplicate_1');
+        await clickMenuOption('Duplicate Column');
+        await waitFor(() => expect(order(api)).toEqual(['gold', 'duplicate_1', 'duplicate_2', 'silver']));
+        api.setGridOption('columnDefs', [...columnDefs, { colId: 'duplicate_2', field: 'silver' }]);
+        await waitFor(() => expect(order(api)).toEqual(['gold', 'duplicate_1', 'silver', 'duplicate_2']));
+        api.showColumnMenu('duplicate_1');
+        await clickMenuOption('Remove Column');
+        await waitFor(() => expect(order(api)).toEqual(['gold', 'silver', 'duplicate_2']));
+
+        expect(warn).toHaveBeenCalledWith(
+            expect.stringContaining(`userColumns: colId 'duplicate_2' is declared in columnDefs; skipping.`)
+        );
+
+        api.setGridOption('columnDefs', columnDefs);
         await waitFor(() => expect(order(api)).toEqual(['gold', 'duplicate_2', 'silver']));
     });
 
@@ -1183,29 +1411,37 @@ describe('duplicate columns - Remove Column menu item', () => {
         await waitFor(() => expect(order(api)).toEqual(['gold', 'silver', 'country', 'calculated_1']));
     });
 
-    test('Reset Columns and applyColumnState bring a menu copy back as its source declares, as a restored copy', async () => {
+    test('Reset Columns and applyColumnState bring a menu copy back as its source declares, as a restored copy, through later builds', async () => {
         const api = createGrid('remove-dup-reset-declared', {
-            columnDefs: [{ field: 'gold', enableDuplicate: true, width: 200 }, { field: 'silver' }],
+            columnDefs: [{ field: 'gold', enableDuplicate: true, width: 200, aggFunc: 'sum' }, { field: 'silver' }],
             initialState: {
                 userColumns: [{ colId: 'duplicate_1', type: 'duplicate', created: true, sourceColId: 'gold' }],
             },
         });
         await waitFor(() => expect(order(api)).toEqual(['gold', 'duplicate_1', 'silver']));
-        api.applyColumnState({ state: [{ colId: 'gold', width: 150, pinned: 'left' }] });
+        api.applyColumnState({ state: [{ colId: 'gold', width: 150, pinned: 'left', aggFunc: 'max' }] });
         api.showColumnMenu('gold');
         await clickMenuOption('Duplicate Column');
         await waitFor(() => expect(api.getColumn('duplicate_2')).not.toBeNull());
         const read = (colId: string) => {
             const column = api.getColumn(colId)!;
-            return { width: column.getActualWidth(), pinned: column.getPinned() };
+            return { width: column.getActualWidth(), pinned: column.getPinned(), aggFunc: column.getAggFunc() };
         };
         const made = read('duplicate_2');
         api.resetColumnState();
         api.applyColumnState({ state: [{ colId: 'duplicate_1' }, { colId: 'duplicate_2' }] });
-        expect({ made, restored: read('duplicate_1'), menu: read('duplicate_2') }).toEqual({
-            made: { width: 150, pinned: 'left' },
-            restored: { width: 200, pinned: null },
-            menu: { width: 200, pinned: null },
+        const menu = read('duplicate_2');
+        api.setGridOption('defaultColDef', { minWidth: 20 });
+        expect({
+            made,
+            restored: read('duplicate_1'),
+            menu,
+            startsWith: api.getColumn('duplicate_2')!.getColDef().initialAggFunc,
+        }).toEqual({
+            made: { width: 150, pinned: 'left', aggFunc: 'max' },
+            restored: { width: 200, pinned: null, aggFunc: 'sum' },
+            menu: { width: 200, pinned: null, aggFunc: 'sum' },
+            startsWith: 'sum',
         });
     });
 

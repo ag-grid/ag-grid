@@ -77,8 +77,12 @@ export function _buildColumnTree(
         builder = new ColumnTreeBuilder(beans, defs, primaryColumns, previous, source, newColDefs, failure);
         const build = builder.build();
         if (primaryColumns) {
-            beans.groupHierarchyColSvc?.contributeTo(build, builder.ids, builder.keptHierarchyLevels);
-            beans.userColsSvc?.contributeTo(build, builder);
+            const { groupHierarchyColSvc, userColsSvc } = beans;
+            const ids = builder.ids;
+            groupHierarchyColSvc?.contributeTo(build, ids, builder.keptHierarchyLevels);
+            const copies = userColsSvc?.contributeTo(build, builder);
+            groupHierarchyColSvc?.contributeCreated(build, ids, copies);
+            userColsSvc?.commitBuild(); // after the build's last callback
         }
         finalizeColumnTree(build, previous);
         return build;

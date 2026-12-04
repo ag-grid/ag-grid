@@ -1,6 +1,8 @@
 import type { CalculatedColumnChanges, ColDef, UserColumnPropertyKey } from 'ag-grid-community';
 import { _DATA_TYPE_DERIVED_COL_DEF_PROPERTIES, _normaliseCalculatedExpression } from 'ag-grid-community';
 
+import { withoutProperties } from '../userColumns/userColumnsService';
+
 const PROTECTED_COL_DEF_VALUES = {
     editable: false,
     suppressPaste: true,
@@ -15,11 +17,7 @@ const PROTECTED_COL_DEF_KEYS = Object.keys(PROTECTED_COL_DEF_VALUES) as (keyof t
 const CLEARED_COL_DEF_KEYS = PROTECTED_COL_DEF_KEYS.filter((key) => PROTECTED_COL_DEF_VALUES[key] === undefined);
 
 /** Drops the value source and editor a created column's merged definition takes from `defaultColDef` and types. */
-export function clearInheritedValueSource(colDef: ColDef): void {
-    for (let i = 0, len = CLEARED_COL_DEF_KEYS.length; i < len; ++i) {
-        delete colDef[CLEARED_COL_DEF_KEYS[i]];
-    }
-}
+export const clearInheritedValueSource = (colDef: ColDef): ColDef => withoutProperties(colDef, CLEARED_COL_DEF_KEYS);
 
 /** Normalises the expression and enforces calculated-column value-source and editing invariants. */
 export function toCalculatedColDef(colDef: ColDef, colId: string): ColDef {

@@ -58,7 +58,12 @@ import type {
     UserColumnRecord,
     UserColumnsService,
 } from '../userColumns/userColumnsService';
-import { createRecord } from '../userColumns/userColumnsService';
+import {
+    createRecord,
+    getInitialAggregation,
+    setCreateOnlyAggregation,
+    withoutProperties,
+} from '../userColumns/userColumnsService';
 import { Dialog } from '../widgets/dialog';
 import type { CalculatedColumnExpressionPresentation } from './calculatedColumnExpressionEditor';
 import {
@@ -98,6 +103,7 @@ interface DialogValidation {
 
 // bounds the parse-error memo; dialog keystrokes feed it one entry per expression variant.
 const FORMULA_ERROR_CACHE_LIMIT = 256;
+const AGGREGATION_KEYS: readonly (keyof ColDef)[] = ['aggFunc', 'showValuesAs'];
 
 const BASE_DATA_TYPE_LOCALE_KEYS: Record<string, string> = {
     text: 'dataTypeText',
@@ -170,7 +176,7 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
     public readonly survivesColumnDefs = false;
     public readonly staysBySource = false;
     public readonly makesCopies = false;
-    public readonly resolveColDef = clearInheritedValueSource;
+    public readonly resolveColDef = resolveCalculatedColDef;
     public readonly writeState = writeCalculatedState;
     public optionReactions: _ReactionSlot<typeof CALCULATED_COLS_OPTION_REACTIONS>;
 
@@ -183,8 +189,8 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
             bean.addManagedListeners(column, { colDefChanged: refresh });
             bean.addManagedEventListeners({ newColumnsLoaded: refresh, columnHeaderNameChanged: refresh });
         },
-        refresh: (column) => column.isCalculatedCol,
-        getTooltip: (column) => (column.isCalculatedCol ? this.getExpressionTooltip(column) : null),
+        refresh: (column) => column.calculated,
+        getTooltip: (column) => (column.calculated ? this.getExpressionTooltip(column) : null),
     };
 
     private validationStatesByColId = new Map<string, CalculatedColumnValidationState>();
@@ -279,7 +285,7 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
         }
         const { colModel, formula } = this.beans;
         const columns = params?.columns?.map((key) => colModel.getCol(key)) ?? colModel.colDefList;
-        const targets = new Set(columns.filter((column): column is AgColumn => !!column?.isCalculatedCol));
+        const targets = new Set(columns.filter((column): column is AgColumn => !!column?.calculated));
         const updates: { colId: string; colDef: ColDef; validation: CalculatedColumnExpressionValidation }[] = [];
         for (const column of targets) {
             const colId = column.colId;
@@ -321,7 +327,7 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
         formula?.refreshFormulas(true);
         for (const { colId, colDef, validation } of updates) {
             const column = colModel.getCol(colId);
-            if (column?.isCalculatedCol) {
+            if (column?.calculated) {
                 this.dispatchChangedEvents(
                     column,
                     colDef,
@@ -392,7 +398,7 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
         const source: ColumnEventType = 'calculatedColumn';
         const { colModel } = this.beans;
         const targetColumn = colModel.getCol(column);
-        if (!targetColumn?.isCalculatedCol || targetColumn.colDef.calculatedColumnReadOnly) {
+        if (!targetColumn?.calculated || targetColumn.colDef.calculatedColumnReadOnly) {
             return;
         }
         const current = this.getResolvedAuthoredColDef(targetColumn);
@@ -420,8 +426,14 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
         const savedError = ownEntry?.expressionError;
         const nextExpressionError = calcExpr === undefined ? savedError : expressionError;
         const nextColDef = this.getUpdatedCalculatedColDef(targetColumn, safeColDef, ownEntry);
+        // built as `current` is: without an authored definition, a copy's column holds its initial aggregation
+        const record = this.userColsSvc.records.get(targetColId);
+        const builtColDef =
+            record !== undefined && record.resolvedAuthoredColDef === undefined
+                ? withInitialAggregation(nextColDef, getInitialAggregation(record))
+                : nextColDef;
         // Error-only changes also invalidate evaluated values and update persisted state.
-        const merged = _addColumnDefaultAndTypes(this.beans, nextColDef, targetColId);
+        const merged = _addColumnDefaultAndTypes(this.beans, builtColDef, targetColId);
         const changed = !_mergedEqual(merged, current) || !_mergedEqual(nextExpressionError, savedError);
         // Skip when unchanged: a redundant override entry would needlessly re-apply on every later rebuild.
         if (changed) {
@@ -533,7 +545,7 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
             return;
         }
 
-        if (!column?.isCalculatedCol) {
+        if (!column?.calculated) {
             return;
         }
         // Built once and shared by toDraft + showDialog — both need the same column snapshot.
@@ -554,35 +566,36 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
     }
 
     /** Adds a calculated column with `column`'s expression right of it, as its saved entry would rebuild it. */
-    public duplicateCalculatedColumn(column: AgColumn, initialState: ColDef): AgColumn | undefined {
+    public duplicateCalculatedColumn(
+        column: AgColumn,
+        initialState: ColDef,
+        initialColumnState: ColDef
+    ): AgColumn | undefined {
         const colId = this.userColsSvc.createUniqueColId(this);
         const properties = pickUserOwnedProperties(this.getResolvedAuthoredColDef(column));
         const colDef = toCalculatedColDef(properties, colId);
-        return this.addUserCalculatedColumn(colId, colDef, column, this.getExpressionError(column), initialState);
+        const expressionError = this.getExpressionError(column);
+        return this.addUserCalculatedColumn(colId, colDef, column, expressionError, initialState, initialColumnState);
     }
 
-    // Projects a new user calculated column into the tree; the build holding it raises the created event.
+    // Adds a created calculated column beside `anchorColumn` and builds it; that build raises its created event.
     private addUserCalculatedColumn(
         colId: string,
         colDef: ColDef,
         anchorColumn: AgColumn | null | undefined,
         expressionError: CalculatedExpressionError | undefined,
-        initialState?: ColDef
+        initialState?: ColDef,
+        initialColumnState?: ColDef
     ): AgColumn | undefined {
         const nextColDef = { ...colDef, calculatedColumnReadOnly: false };
         const columnGroupShow = anchorColumn?.colDef.columnGroupShow;
         if (columnGroupShow != null) {
             nextColDef.columnGroupShow = columnGroupShow;
         }
-        const record = this.userColsSvc.add(
-            this,
-            colId,
-            withSavedPropertiesFirst(nextColDef),
-            anchorColumn,
-            undefined,
-            initialState
-        );
+        const record = this.userColsSvc.add(this, colId, withSavedPropertiesFirst(nextColDef), anchorColumn, undefined);
         record.expressionError = expressionError;
+        record.initialState = initialState;
+        record.initialColumnState = initialColumnState;
         // the build that holds it tells it, after this one as it may be staged behind the build calling this
         this.opCols.set(colId, 'calculatedColumn');
         const colModel = this.beans.colModel;
@@ -594,7 +607,7 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
         if (!this.isEnabled()) {
             return;
         }
-        if (!column?.isCalculatedCol || column.colDef.calculatedColumnReadOnly) {
+        if (!column?.calculated || column.colDef.calculatedColumnReadOnly) {
             return;
         }
         const source: ColumnEventType = 'calculatedColumn';
@@ -758,7 +771,7 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
             }
         }
         dc.resolvedAuthoredColDef = _addColumnDefaultAndTypes(this.beans, storedColDef, colId);
-        return colDef;
+        return withInitialAggregation(colDef, getInitialAggregation(dc));
     }
 
     public endColUpdate(): void {
@@ -791,7 +804,7 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
         });
     }
 
-    /** `ownEntry`: the column's entry of this kind. */
+    /** The definition `column` takes from `colDefUpdate` over its own entry `ownEntry`, else over its declaration. */
     private getUpdatedCalculatedColDef(
         column: AgColumn,
         colDefUpdate: CalculatedColumnUpdate,
@@ -1257,7 +1270,7 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
             this.liveCreationColumnIds.delete(colId) &&
             this.isAlive() &&
             !context.isDestroyed() &&
-            colModel.getCol(colId)?.isCalculatedCol &&
+            colModel.getCol(colId)?.calculated &&
             this.getOptions()?.processColDef
         ) {
             this.opCols.set(colId, null);
@@ -1391,7 +1404,7 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
         const cols = this.beans.colModel.colDefList;
         for (let i = 0, len = cols.length; i < len; ++i) {
             const column = cols[i];
-            if (column.isCalculatedCol) {
+            if (column.calculated) {
                 callback(column, column.colId, column.colDef.calculatedExpression ?? '');
             }
         }
@@ -1624,11 +1637,30 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
     }
 }
 
-/** A build's definition of a record without `processColDef`: the stored one, which is the authored one too. */
+/** A build's definition of a record without `processColDef`: the stored one, with a copy's initial aggregation. */
 const buildStoredColDef: UserColDefProcessor = (record) => {
     record.resolvedAuthoredColDef = undefined;
-    return record.colDef;
+    return withInitialAggregation(record.colDef, getInitialAggregation(record));
 };
+
+/** `colDef` with the aggregation and Show Values As a copy starts with, under any its definition gives itself. */
+function withInitialAggregation(colDef: ColDef, initialState: ColDef | undefined): ColDef {
+    if (initialState === undefined) {
+        return colDef;
+    }
+    return { aggFunc: initialState.aggFunc, showValuesAs: initialState.showValuesAs, ...colDef };
+}
+
+/** A copy's aggregation and Show Values As are create-only, as a plain copy's: a later build leaves its column's. */
+function resolveCalculatedColDef(colDef: ColDef, record: UserColumnRecord): ColDef {
+    const resolved = clearInheritedValueSource(colDef);
+    if (getInitialAggregation(record) === undefined) {
+        return resolved;
+    }
+    const result = withoutProperties(resolved, AGGREGATION_KEYS);
+    setCreateOnlyAggregation(result, colDef.aggFunc, colDef.showValuesAs);
+    return result;
+}
 
 /** `oldColDef` with `properties` as `colDef` has them, so their changes are taken in silently. */
 function withProperties(oldColDef: ColDef, colDef: ColDef, properties: ReadonlySet<string>): ColDef {

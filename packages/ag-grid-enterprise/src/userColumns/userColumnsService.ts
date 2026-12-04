@@ -8,6 +8,7 @@ import type {
     ColGroupDef,
     ColumnEventType,
     ColumnIdAllocator,
+    ColumnPinnedType,
     ColumnState,
     ColumnTreeBuild,
     ColumnTreePadder,
@@ -33,9 +34,12 @@ export interface UserColumnRecord {
     resolvedAuthoredColDef?: ColDef;
     /** Source col, or `null`: its tree slot when a leaf, its display seat when shown (the auto-group col too). */
     anchorColId: string | null;
-    /** State over the definition, merged into those of the first column made with it (`made`) alone; `fromAnchor`:
-     *  the pin of the column it was added beside, which a pin of its own definition outranks. */
-    initialState?: { readonly colDef: ColDef; readonly fromAnchor: boolean; made: boolean };
+    /** The aggregation and Show Values As a copy's column starts with, in its definition at each of its builds. */
+    initialState?: ColDef;
+    /** The visibility, pin, width and flex a copy's column is made with, over its definition's. */
+    initialColumnState?: ColDef;
+    /** The pin of the column it was added beside, applied as its first column is made unless its definition pins it. */
+    initialPinned?: ColumnPinnedType;
     /** Owned AgColumn for stable identity across refreshes; `null` until built. The rebuild sweep destroys it. */
     instance: AgColumn | null;
     /** The group the column goes into when it is not beside its source. */
@@ -66,8 +70,15 @@ interface UnownedEntry {
 
 export type UserColumnEntry = UserColumnRecord | DeclaredColumnEntry | UnownedEntry;
 
-/** This build's definition of a record. */
-export type UserColDefProcessor = (record: UserColumnRecord, colId: string) => ColDef;
+/** This build's definition of a record whose definition, as the build resolved it, is `colDef`. */
+export type UserColDefProcessor = (record: UserColumnRecord, colId: string, colDef: ColDef) => ColDef;
+
+/** A record's writes at its build's commit: its column, and what {@link UserColumnKind.resolveRecord} gave. */
+interface RecordCommit {
+    readonly record: UserColumnRecord;
+    readonly colDef: ColDef | null | undefined;
+    readonly instance: AgColumn;
+}
 
 /** A feature whose users create columns: calculated columns, duplicates. */
 export interface UserColumnKind {
@@ -80,8 +91,8 @@ export interface UserColumnKind {
     readonly staysBySource: boolean;
     /** Whether the kind's columns are copies made with Duplicate Column. */
     readonly makesCopies: boolean;
-    /** Changes a column's definition once defaults and column types are merged into it, at every merge. */
-    resolveColDef?(colDef: ColDef): void;
+    /** The definition of `record`'s column once defaults and column types are merged in, at every merge. */
+    resolveColDef(colDef: ColDef, record: UserColumnRecord): ColDef;
     /** Whether `state`, a `userColumns` entry, is one of this kind's. */
     ownsState(state: UserColumnState): boolean;
     /** What `state` describes: a column, a declared column's change, an entry saved back as read; `null`, dropped. */
@@ -90,6 +101,12 @@ export interface UserColumnKind {
     writeState(entry: UserColumnRecord | DeclaredColumnEntry, colId: string): UserColumnState;
     /** The definitions this build gives the kind's records; called once per build holding one of them. */
     createColDefProcessor(build: ColumnTreeBuild): UserColDefProcessor;
+    /** Reads only: the definition `record` takes from its source in the build; `null`: none, beside it all the same. */
+    resolveRecord?(
+        record: UserColumnRecord,
+        colId: string,
+        colsById: ReadonlyMap<string, AgColumn>
+    ): ColDef | null | undefined;
     /** A column state op is changing the section or the records: it raises no event of the kind for their columns. */
     markStateOp?(): void;
 }
@@ -124,6 +141,8 @@ export class UserColumnsService extends BeanStub implements NamedBean, IUserColu
     /** `colModel.colDefs` the declared lookup was built from; a new array rebuilds it. */
     private declaredDefsSource: (ColDef | ColGroupDef)[] | null | undefined;
     private declaredDefs = new Map<string, ColDef>();
+    /** The record writes of the build in progress, made by {@link commitBuild}. */
+    private readonly commits: RecordCommit[] = [];
 
     public hasUserColumns(): boolean {
         return this.entries.size !== 0;
@@ -151,19 +170,12 @@ export class UserColumnsService extends BeanStub implements NamedBean, IUserColu
         return this.declaredDefs.get(colId);
     }
 
-    public resolveColDef(colDef: ColDef, colId: string): void {
+    public resolveColDef(colDef: ColDef, colId: string): ColDef {
         const record = this.records.get(colId);
         if (record === undefined) {
-            return;
+            return colDef;
         }
-        record.kind.resolveColDef?.(colDef);
-        const initialState = record.initialState;
-        if (initialState !== undefined) {
-            const state = initialState.colDef;
-            Object.assign(colDef, state);
-            // create-only, so a later definition change leaves the column's aggregation and mode as they are
-            setCreateOnlyAggregation(colDef, state.aggFunc, state.showValuesAs);
-        }
+        return record.kind.resolveColDef(colDef, record);
     }
 
     public isDeclared(colId: string): boolean {
@@ -202,24 +214,18 @@ export class UserColumnsService extends BeanStub implements NamedBean, IUserColu
         return states;
     }
 
-    /** Starts owning `colId` as a column of `kind` added from `anchorColumn`; a duplicate copies `sourceColId`. Its
-     *  column starts with `initialState`, else with the anchor's pin. */
+    /** Owns `colId`, a `kind` column added beside `anchorColumn` with its pin; a duplicate copies `sourceColId`. */
     public add(
         kind: UserColumnKind,
         colId: string,
         colDef: ColDef,
         anchorColumn: AgColumn | null | undefined,
-        sourceColId: string | undefined,
-        initialState?: ColDef
+        sourceColId: string | undefined
     ): UserColumnRecord {
         this.parked.delete(colId);
         const record = createRecord(kind, colDef, sourceColId, getParentGroupId(anchorColumn));
         record.anchorColId = anchorColumn?.colId ?? null;
-        if (initialState !== undefined) {
-            record.initialState = { colDef: initialState, fromAnchor: false, made: false };
-        } else if (anchorColumn) {
-            record.initialState = { colDef: { pinned: anchorColumn.pinned }, fromAnchor: true, made: false };
-        }
+        record.initialPinned = anchorColumn?.pinned;
         this.records.set(colId, record);
         this.entries.set(colId, record);
         return record;
@@ -238,22 +244,22 @@ export class UserColumnsService extends BeanStub implements NamedBean, IUserColu
 
     /** Seats the columns added from the deleted `colId` beside the source their entry names, else nowhere. */
     private clearAnchorsOn(colId: string): void {
-        const unanchor = (record: UserColumnRecord): void => {
-            if (record.anchorColId !== colId) {
+        const unanchor = (entry: UserColumnEntry): void => {
+            if (entry.kind === null || entry.declared || entry.anchorColId !== colId) {
                 return;
             }
             // a copy made from a copy goes back beside the source its entry names
-            const sourceColId = record.sourceColId;
-            record.anchorColId = sourceColId === undefined || sourceColId === colId ? null : sourceColId;
+            const sourceColId = entry.sourceColId;
+            entry.anchorColId = sourceColId === undefined || sourceColId === colId ? null : sourceColId;
         };
-        this.records.forEach(unanchor);
+        this.entries.forEach(unanchor); // every record, and the copies whose colId the definitions declare
         this.parked.forEach(unanchor);
     }
 
     /** The records' previous instances, standing in for them in a build that has not made them yet. */
-    public getInstances(): readonly AgColumn[] {
+    public getInstances(): readonly AgColumn[] | null {
         if (this.records.size === 0) {
-            return NO_COLUMNS; // asked on every rebuild
+            return null; // asked on every rebuild
         }
         const instances: AgColumn[] = [];
         for (const record of this.records.values()) {
@@ -275,11 +281,12 @@ export class UserColumnsService extends BeanStub implements NamedBean, IUserColu
         }
     }
 
-    public contributeTo(build: ColumnTreeBuild, padder: ColumnTreePadder): void {
+    public contributeTo(build: ColumnTreeBuild, padder: ColumnTreePadder): readonly AgColumn[] | null {
         const records = this.records;
+        this.commits.length = 0; // an interrupted build's
         // Changes to `columnDefs`-declared cols are applied through `overrideFor`; here we only splice in created cols.
         if (records.size === 0) {
-            return;
+            return null;
         }
         let processors: Map<UserColumnKind, UserColDefProcessor> | null = null;
         for (const record of records.values()) {
@@ -291,12 +298,13 @@ export class UserColumnsService extends BeanStub implements NamedBean, IUserColu
             processors.set(kind, kind.createColDefProcessor(build));
         }
         if (processors === null) {
-            return;
+            return null;
         }
         const built = processors;
+        let copies: AgColumn[] | null = null;
 
-        // Each col goes into its entry's group, after its anchor when that is a leaf there, else after the group's
-        // last col; `seatUserCols` seats it after its anchor in display order, as a non-leaf anchor needs.
+        // Each col goes after its anchor when that is a leaf of its entry's group (a copy: of any group), else after
+        // that group's last col; `seatUserCols` seats it after its anchor in display order, as a non-leaf anchor needs.
         const placed = new Set<string>();
         // per group, the last column placed in it by group: one placed there next follows it
         const lastPlacedInGroup = new Map<AgProvidedColumnGroup, AgColumn>();
@@ -311,8 +319,17 @@ export class UserColumnsService extends BeanStub implements NamedBean, IUserColu
             if (sourceRecord !== undefined) {
                 place(sourceRecord, sourceId!); // a source later in the map first, so it is built to follow
             }
-            const agCol = this.getOrCreateColumn(record, colId, build, processor);
-            const anchorId = record.anchorColId; // after the build's definition, which can seat it
+            const resolved = record.kind.resolveRecord?.(record, colId, build.colsById);
+            const agCol = this.getOrCreateColumn(record, colId, build, processor, resolved);
+            if (resolved !== undefined || agCol !== record.instance) {
+                this.commits.push({ record, colDef: resolved, instance: agCol });
+            }
+            if (record.kind.makesCopies) {
+                copies ??= [];
+                copies.push(agCol);
+            }
+            // a record its source resolves goes beside it, copied or not
+            const anchorId = resolved === undefined ? record.anchorColId : record.sourceColId!;
             const groupId = build.treeDepth === 0 ? null : record.parentGroupId;
             const anchor = anchorId == null || anchorId === colId ? undefined : getBuildColumn(build, anchorId);
             if (anchor !== undefined && (record.kind.staysBySource || getParentGroupId(anchor) === groupId)) {
@@ -333,6 +350,28 @@ export class UserColumnsService extends BeanStub implements NamedBean, IUserColu
             lastPlacedInGroup.set(group, agCol);
         };
         records.forEach(place);
+        return copies;
+    }
+
+    public commitBuild(): void {
+        const commits = this.commits;
+        for (let i = 0, len = commits.length; i < len; ++i) {
+            const { record, colDef, instance } = commits[i];
+            if (colDef !== undefined) {
+                record.anchorColId = record.sourceColId!;
+                if (colDef !== null) {
+                    record.colDef = colDef;
+                }
+            }
+            if (record.instance !== instance) {
+                if (getInitialAggregation(record) === undefined) {
+                    record.initialState = undefined; // its first column is gone: the next ones start without it
+                }
+                record.instance = instance; // a new column, made with the record's start state
+                record.initialColumnState = undefined;
+                record.initialPinned = undefined;
+            }
+        }
     }
 
     public seatUserCols(
@@ -487,20 +526,21 @@ export class UserColumnsService extends BeanStub implements NamedBean, IUserColu
         if (entries.size === 0 && parked.size === 0) {
             return; // `records` holds only colIds `entries` has
         }
-        // A `columnDefs` update keeps the columns of kinds outliving it, unless the definitions declare their colId.
+        // A `columnDefs` update keeps the entries of kinds outliving it; one whose colId it declares has no column.
         parked.clear();
         entries.forEach((entry, colId) => {
-            if (entry.kind !== null && !entry.declared && entry.kind.survivesColumnDefs && !this.isDeclared(colId)) {
-                return;
+            if (entry.kind === null || entry.declared || !entry.kind.survivesColumnDefs) {
+                entries.delete(colId); // safe: Map iteration tolerates deleting the current key
             }
-            entries.delete(colId); // safe: Map iteration tolerates deleting the current key
         });
         records.forEach((record, colId) => {
-            if (entries.has(colId)) {
+            const kept = entries.has(colId);
+            if (kept && !this.isDeclared(colId)) {
                 return;
             }
-            if (record.kind.survivesColumnDefs) {
+            if (kept) {
                 _warnOnce(`userColumns: colId '${colId}' is declared in columnDefs; skipping.`);
+                record.instance = null; // the rebuild destroys it; an update undeclaring the colId builds a new one
             }
             records.delete(colId); // safe: Map iteration tolerates deleting the current key
             this.clearAnchorsOn(colId);
@@ -524,8 +564,10 @@ export class UserColumnsService extends BeanStub implements NamedBean, IUserColu
                 return;
             }
             this.parked.delete(colId);
-            // A copy sits after its source in a build that has it, else in its entry's group.
-            entry.anchorColId = entry.kind.staysBySource ? null : this.findAnchorInGroup(entry.parentGroupId);
+            // A copy keeps its anchor: its source once a build copied it, else none until one does.
+            if (!entry.kind.staysBySource) {
+                entry.anchorColId = this.findAnchorInGroup(entry.parentGroupId);
+            }
             records.set(colId, entry);
             adopted = true;
         });
@@ -615,7 +657,7 @@ export class UserColumnsService extends BeanStub implements NamedBean, IUserColu
             }
             const prefix = kind.idPrefix;
             const index = colId.startsWith(prefix) ? Number(colId.slice(prefix.length)) : 0;
-            // below 2 ** 52 only: from 2 ** 53 `++` stops changing an index, and createUniqueColId would never end
+            // below 2 ** 52, leaving createUniqueColId room to count up: from 2 ** 53 `++` stops changing an index
             if (Number.isInteger(index) && index < 2 ** 52 && index > (lastIndexByPrefix.get(prefix) ?? 0)) {
                 lastIndexByPrefix.set(prefix, index); // a restored id is one handed out, never to reuse
             }
@@ -707,10 +749,12 @@ export class UserColumnsService extends BeanStub implements NamedBean, IUserColu
         record: UserColumnRecord,
         colId: string,
         build: ColumnTreeBuild,
-        processor: UserColDefProcessor
+        processor: UserColDefProcessor,
+        resolved: ColDef | null | undefined
     ): AgColumn {
-        const colDef = processor(record, colId);
-        const existing = record.instance;
+        const colDef = processor(record, colId, resolved ?? record.colDef);
+        // a resolved definition is a new column, which starts with the state it gives
+        const existing = resolved ? null : record.instance;
         if (existing !== null) {
             // Reuse the owned instance (always alive: contributed/stamped every refresh, nulled when
             // parked/removed). Restamp + refresh colDef in case its definition changed.
@@ -722,25 +766,24 @@ export class UserColumnsService extends BeanStub implements NamedBean, IUserColu
             }
             return existing;
         }
-        let initialState = record.initialState;
-        if (
-            initialState !== undefined &&
-            (initialState.made ||
-                (initialState.fromAnchor && (colDef.pinned !== undefined || colDef.initialPinned !== undefined)))
-        ) {
-            initialState = undefined;
-            record.initialState = undefined;
-        }
-        const agCol = _createUserColumn(this.beans, colDef, colId, true, build.buildToken, record.kind.makesCopies);
-        if (initialState !== undefined) {
-            initialState.made = true;
-        }
-        record.instance = agCol;
-        return agCol;
+        const { initialColumnState, initialPinned } = record;
+        const startState =
+            initialPinned === undefined || colDef.pinned !== undefined || colDef.initialPinned !== undefined
+                ? initialColumnState
+                : { ...initialColumnState, pinned: initialPinned };
+        return _createUserColumn(
+            this.beans,
+            colDef,
+            colId,
+            true,
+            build.buildToken,
+            record.kind.makesCopies,
+            startState
+        );
     }
 }
 
-/** Sets the given `aggFunc` and `showValuesAs` in their create-only forms, which only a new column reads. */
+/** Sets `aggFunc` and `showValuesAs`, where given, in the create-only forms only a new column reads. */
 export function setCreateOnlyAggregation(
     colDef: ColDef,
     aggFunc: ColDef['aggFunc'],
@@ -748,15 +791,37 @@ export function setCreateOnlyAggregation(
 ): void {
     if (aggFunc !== undefined) {
         colDef.initialAggFunc = aggFunc ?? undefined;
-        delete colDef.aggFunc;
     }
     if (showValuesAs !== undefined) {
         colDef.initialShowValuesAs = showValuesAs ?? undefined;
-        delete colDef.showValuesAs;
     }
 }
 
-const NO_COLUMNS: readonly AgColumn[] = [];
+/** The aggregation and Show Values As `record`'s column starts with: none once its first column is gone. */
+export function getInitialAggregation(record: UserColumnRecord): ColDef | undefined {
+    return record.instance === null && record.initialColumnState === undefined ? undefined : record.initialState;
+}
+
+/** `colDef` without `dropped`, copied when it holds one: a deleted key makes the definition a slow dictionary. */
+export function withoutProperties(colDef: ColDef, dropped: readonly (keyof ColDef)[]): ColDef {
+    const droppedLen = dropped.length;
+    let i = 0;
+    while (i < droppedLen && !(dropped[i] in colDef)) {
+        ++i;
+    }
+    if (i === droppedLen) {
+        return colDef;
+    }
+    const result: Record<string, unknown> = {}; // a plain object as every merged definition; its keys are the merge's
+    const keys = Object.keys(colDef) as (keyof ColDef)[];
+    for (let j = 0, len = keys.length; j < len; ++j) {
+        const key = keys[j];
+        if (!dropped.includes(key)) {
+            result[key] = colDef[key];
+        }
+    }
+    return result as ColDef;
+}
 
 const collectDeclaredDefs = (defs: (ColDef | ColGroupDef)[] | null | undefined, result: Map<string, ColDef>): void => {
     if (!defs) {

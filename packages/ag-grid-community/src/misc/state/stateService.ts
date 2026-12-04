@@ -150,8 +150,8 @@ export class StateService extends BeanStub implements NamedBean {
         this.queuedUpdateSources.clear();
     }
 
-    /** Drops the section held without the engine, as a `columnDefs` update or a column reset drops the engine's. */
-    public clearUserColumnsWithoutEngine(): void {
+    /** Drops the section held without the engine at a `columnDefs` update or a column reset: nothing can restore it. */
+    public resetUserColumnDefs(): void {
         if (this.userColumnsWithoutEngine === undefined) {
             return;
         }

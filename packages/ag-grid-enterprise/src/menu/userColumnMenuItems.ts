@@ -8,9 +8,9 @@ type UserColumnMenuItem = MenuItemDef & { action: () => void };
 /** The menu tokens of the items acting on the columns users create. */
 export type UserColumnMenuItemKey = 'duplicateColumn' | 'removeColumn' | 'removeCalculatedColumn';
 
-/** The Remove Column token every menu offers on `column`, calculated before copy; `null` for none. */
+/** The Remove Column token of `column` in every menu; `null` when it is neither calculated nor a copy. */
 export function _getRemoveColumnToken(column: AgColumn): Exclude<UserColumnMenuItemKey, 'duplicateColumn'> | null {
-    if (column.isCalculatedCol) {
+    if (column.calculated) {
         return 'removeCalculatedColumn';
     }
     return column.isDuplicate() ? 'removeColumn' : null;
@@ -35,7 +35,7 @@ export function _createUserColumnMenuItem(
         const duplicateSource = duplicateColsSvc.getDuplicateSource(column);
         return duplicateSource
             ? {
-                  name: duplicateSource.isCalculatedCol
+                  name: duplicateSource.calculated
                       ? localeTextFunc('duplicateCalculatedColumn', 'Duplicate Calculated Column')
                       : localeTextFunc('duplicateColumn', 'Duplicate Column'),
                   icon: _createIconNoSpan('columnDuplicate', beans, column),
@@ -46,7 +46,7 @@ export function _createUserColumnMenuItem(
     const name = localeTextFunc('removeColumn', 'Remove Column');
     const removeToken = _getRemoveColumnToken(column);
     if (removeToken === 'removeCalculatedColumn') {
-        // an application's own text and icon for the keys this item read before `removeColumn`
+        // `calculatedColumnRemove` in an application's `localeText` or `icons` still names and marks it
         const legacyIcon = column.colDef.icons?.calculatedColumnRemove ?? gos.get('icons')?.calculatedColumnRemove;
         return {
             name: localeTextFunc('calculatedColumnRemove', name),

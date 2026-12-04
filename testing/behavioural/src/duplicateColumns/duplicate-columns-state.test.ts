@@ -2,7 +2,7 @@ import { waitFor } from '@testing-library/dom';
 import { ALL_SEVERITIES, GridColumns, TestGridsManager } from 'ag-test-utils';
 import { onTestFinished, vi } from 'vitest';
 
-import type { DuplicateUserColumnState, GridApi, GridOptions, UserColumnState } from 'ag-grid-community';
+import type { ColDef, DuplicateUserColumnState, GridApi, GridOptions, UserColumnState } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     GridStateModule,
@@ -675,7 +675,7 @@ describe('duplicate columns - restored from grid state', () => {
         await waitFor(() => expect(order(api)).toEqual(['a', 'b', 'duplicate_1', 'duplicate_2', 'c']));
     });
 
-    test('a copy whose colId the old definitions declared appears once a columnDefs update stops declaring it', async () => {
+    test('a copy whose colId the definitions declare appears once a columnDefs update stops declaring it, kept through updates still declaring it', async () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
         onTestFinished(() => {
             vi.restoreAllMocks();
@@ -685,6 +685,8 @@ describe('duplicate columns - restored from grid state', () => {
         });
         api.setState({ userColumns: [duplicate('duplicate_1', 'a')] });
         await waitFor(() => expect(warn).toHaveBeenCalled());
+        api.setGridOption('columnDefs', [{ field: 'a' }, { colId: 'duplicate_1', field: 'b' }]);
+        expect(api.getState().userColumns).toEqual([duplicate('duplicate_1', 'a')]);
         api.setGridOption('columnDefs', [{ field: 'a' }, { field: 'b' }]);
         await waitFor(() => expect(order(api)).toEqual(['a', 'duplicate_1', 'b']));
         expect({ value: cellValue(api, 'duplicate_1'), state: api.getState().userColumns }).toEqual({
@@ -719,7 +721,7 @@ describe('duplicate columns - restored from grid state', () => {
         expect(api.getColumn('duplicate_1')!.getParent()?.getGroupId() ?? null).toBe('g');
     });
 
-    test('a columnDefs update declaring a copy colId gives it to the declared column, as a restore does', async () => {
+    test('a columnDefs update declaring a copy colId gives it to the declared column, as a restore does, until an update stops declaring it', async () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
         onTestFinished(() => {
             vi.restoreAllMocks();
@@ -733,10 +735,20 @@ describe('duplicate columns - restored from grid state', () => {
             header: api.getDisplayNameForColumn(api.getColumn('duplicate_1')!, 'header'),
             value: cellValue(api, 'duplicate_1'),
             state: api.getState().userColumns ?? [],
-        }).toEqual({ header: 'Dev', value: 2, state: [] });
+        }).toEqual({ header: 'Dev', value: 2, state: [duplicate('duplicate_1', 'a')] });
         expect(warn).toHaveBeenCalledWith(
             expect.stringContaining(`userColumns: colId 'duplicate_1' is declared in columnDefs; skipping.`)
         );
+
+        api.setGridOption('columnDefs', [{ field: 'a' }, { field: 'b' }]);
+        await waitFor(() => expect(order(api)).toEqual(['a', 'duplicate_1', 'b']));
+        const widthChanged = vi.fn();
+        api.getColumn('duplicate_1')!.addEventListener('widthChanged', widthChanged);
+        api.setColumnWidths([{ key: 'duplicate_1', newWidth: 333 }]);
+        expect({ value: cellValue(api, 'duplicate_1'), widthChanged: widthChanged.mock.calls.length }).toEqual({
+            value: 1,
+            widthChanged: 1,
+        });
     });
 
     test('a duplicate whose saved source changes is rebuilt from the new source, after it', async () => {
@@ -806,6 +818,92 @@ describe('duplicate columns - restored from grid state', () => {
             expect(api.getState().userColumns).toEqual(reversed);
         }
     );
+
+    test('a copy of a groupHierarchy column groups by its own levels, kept through a rebuild, as its source does', async () => {
+        const levels = (colId: string) => ['year', 'month'].map((part) => `ag-Grid-HierarchyColumn-${colId}-${part}`);
+        const api = createGrid('dup-hierarchy', {
+            rowData: [
+                { id: 'r1', date: new Date(2000, 1, 2) },
+                { id: 'r2', date: new Date(2001, 3, 4) },
+            ],
+            columnDefs: [{ field: 'date', enableRowGroup: true, groupHierarchy: ['year', 'month'] }],
+            initialState: { userColumns: [duplicate('duplicate_1', 'date')] },
+        });
+        await waitFor(() => expect(api.getColumn('duplicate_1')).not.toBeNull());
+        api.applyColumnState({ state: [{ colId: 'duplicate_1', rowGroup: true }] });
+        const yearLevel = api.getColumn(levels('duplicate_1')[0]);
+        const grouped = () => api.getRowGroupColumns().map((col) => col.getColId());
+        const groupKeys = () => {
+            const keys: string[] = [];
+            api.forEachNode((node) => node.group && node.level === 0 && keys.push(String(node.key)));
+            return keys;
+        };
+        const before = { grouped: grouped(), keys: groupKeys() };
+
+        api.setGridOption('defaultColDef', { width: 150 });
+
+        expect({ before, after: grouped(), kept: api.getColumn(levels('duplicate_1')[0]) === yearLevel }).toEqual({
+            before: { grouped: [...levels('duplicate_1'), 'duplicate_1'], keys: ['2000', '2001'] },
+            after: [...levels('duplicate_1'), 'duplicate_1'],
+            kept: true,
+        });
+    });
+
+    test('a copy of a column with an inline hierarchy part groups by its own level through a columnDefs update, with no warning about ids the application gave', async () => {
+        const columnDefs: ColDef[] = [
+            {
+                field: 'date',
+                enableRowGroup: true,
+                groupHierarchy: [{ colId: 'yr', valueGetter: (params) => params.data?.date.getFullYear() }],
+            },
+        ];
+        const api = createGrid('dup-hierarchy-inline-part', {
+            rowData: [
+                { id: 'r1', date: new Date(2000, 1, 2) },
+                { id: 'r2', date: new Date(2001, 3, 4) },
+            ],
+            columnDefs,
+            initialState: { userColumns: [duplicate('duplicate_1', 'date')] },
+        });
+        await waitFor(() => expect(api.getColumn('duplicate_1')).not.toBeNull());
+        api.applyColumnState({
+            state: [
+                { colId: 'date', rowGroup: true },
+                { colId: 'duplicate_1', rowGroup: true },
+            ],
+        });
+
+        const grouped = () => api.getRowGroupColumns().map((col) => col.getColId());
+        const before = grouped();
+
+        api.setGridOption('columnDefs', columnDefs);
+
+        // a warning throws in these tests
+        expect({ before, after: grouped() }).toEqual({
+            before: ['yr', 'date', 'yr_1', 'duplicate_1'],
+            after: ['yr', 'date', 'yr_1', 'duplicate_1'],
+        });
+    });
+
+    test("a columnDefs update keeps the width and pinning the user gave a copy's hierarchy level, as the copy keeps its own", async () => {
+        const levelId = 'ag-Grid-HierarchyColumn-duplicate_1-year';
+        const columnDefs = [{ field: 'date', enableRowGroup: true, groupHierarchy: ['year'] }];
+        const api = createGrid('dup-hierarchy-level-state', {
+            rowData: [{ id: 'r1', date: new Date(2000, 1, 2) }],
+            columnDefs,
+            groupHierarchyConfig: {
+                year: { width: 120, pinned: 'left', valueGetter: (params) => params.data?.date.getFullYear() },
+            },
+            initialState: { userColumns: [duplicate('duplicate_1', 'date')] },
+        });
+        await waitFor(() => expect(api.getColumn(levelId)).not.toBeNull());
+        api.applyColumnState({ state: [{ colId: levelId, width: 222, pinned: null }] });
+
+        api.setGridOption('columnDefs', columnDefs);
+
+        const level = api.getColumn(levelId)!;
+        expect({ width: level.getActualWidth(), pinned: level.getPinned() }).toEqual({ width: 222, pinned: null });
+    });
 
     test('in pivot mode a copy of a value column is a value column too', async () => {
         const api = createGrid('dup-pivot-value', {

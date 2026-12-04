@@ -313,7 +313,7 @@ export class ValueService extends BeanStub implements NamedBean {
     ): any {
         // An actively-aggregating calc col aggregates its per-leaf results, so group rows read aggData
         // instead of re-evaluating the formula (gated on the active state, not just a defined aggFunc).
-        const evaluateFormula = column.isCalculatedCol && !(column.aggregationActive && rowNode.group);
+        const evaluateFormula = column.calculated && !(column.aggregationActive && rowNode.group);
         let result = evaluateFormula
             ? this.formula?.resolveValue(column, rowNode as RowNode)
             : this.resolveCoreValue(column, rowNode, ignoreAggData);
@@ -735,7 +735,7 @@ export class ValueService extends BeanStub implements NamedBean {
     private isSetValueSupported(column: AgColumn, rowNode: IRowNode, newValue: any, colDef: ColDef): boolean {
         const { field, valueSetter } = colDef;
 
-        if (column.isCalculatedCol) {
+        if (column.calculated) {
             return false;
         }
 

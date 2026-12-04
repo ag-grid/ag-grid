@@ -182,12 +182,10 @@ export class AgColumnHeader extends Component implements IHeaderComp {
             return paramsTemplate?.trim ? paramsTemplate.trim() : paramsTemplate;
         }
         const column = params.column as AgColumn;
-        const isCalculated = column.isCalculatedCol;
         return (
             (formula?.active ? COLUMN_REF_BIT : 0) |
-            (isCalculated ? CALCULATED_COLUMN_BIT : 0) |
-            // one marker: a calculated column shows ƒx, even when it is a copy
-            (!isCalculated && column.isDuplicate() ? DUPLICATE_COLUMN_BIT : 0) |
+            (column.calculated ? CALCULATED_COLUMN_BIT : 0) |
+            (column.isDuplicate() ? DUPLICATE_COLUMN_BIT : 0) |
             (showValuesAsSvc ? SHOW_VALUES_AS_BIT : 0)
         );
     }

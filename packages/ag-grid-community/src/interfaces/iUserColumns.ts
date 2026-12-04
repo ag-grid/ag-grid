@@ -16,16 +16,18 @@ export interface IUserColumnsService extends Bean {
     /** Build hook for a `columnDefs`-declared column: `null` when the user removed it (never built), the merged
      *  definition when the user changed properties, else `undefined`. */
     overrideFor(def: ColDef): ColDef | null | undefined;
-    /** Merge hook: takes out of a created column's merged definition what its kind keeps as column state alone. */
-    resolveColDef(colDef: ColDef, colId: string): void;
+    /** Merge hook: a created column's definition, defaults and column types merged in, as its kind resolves it. */
+    resolveColDef(colDef: ColDef, colId: string): ColDef;
     getUserColumnsState(): UserColumnState[] | undefined;
     /** The created columns' previous instances, standing in for them in a build that has not made them yet. */
-    getInstances(): readonly AgColumn[];
+    getInstances(): readonly AgColumn[] | null;
     /** As a build starts: reserves in `ids` the colIds {@link contributeTo} builds. */
     beginBuild(ids: ColumnIdAllocator): void;
     /** Build hook: keeps the created columns alive and splices them at their anchors; a grid column at one's id gives
-     *  way. */
-    contributeTo(build: ColumnTreeBuild, padder: ColumnTreePadder): void;
+     *  way. Returns the copies among them. */
+    contributeTo(build: ColumnTreeBuild, padder: ColumnTreePadder): readonly AgColumn[] | null;
+    /** After the build's last callback: keeps what {@link contributeTo} made in the records. */
+    commitBuild(): void;
     /** Records where a move or ordered state left `order[start..end)`: one away from its source stays there. */
     markPlacedByOrder(order: readonly AgColumn[], start: number, end: number): void;
     /** `colsList` with each created col right after its source, the newest nearest. Without `keptCols` (an order

@@ -3685,8 +3685,8 @@ export type ProcessPivotResultColDef<TData = any, TValue = any> = (colDef: ColDe
 export type ProcessPivotResultColGroupDef<TData = any> = (colDef: ColGroupDef<TData>) => void;
 
 export interface ProcessDuplicateColDefParams<TData = any, TContext = any> extends AgGridCommon<TData, TContext> {
-    /** The copy's definition, made from the one its source column declares, not from the state the copy started
-     *  with: a new shallow copy on every call. */
+    /** The copy's definition, made from the one its source column declares, with the aggregation and Show Values As
+     *  a copy made from the menu starts with: a new shallow copy on every call. */
     colDef: ColDef<TData>;
     /** The column the copy was made from, or `null` when the copy shows `#REF!` or that column is not in the grid. */
     sourceColumn: Column | null;

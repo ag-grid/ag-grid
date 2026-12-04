@@ -74,7 +74,7 @@ export class ColumnHeaderEditService extends BeanStub implements NamedBean, ICol
         }
         // Calculated columns are renamed via their own modal, so the inline editor must not be a second
         // source of truth for the header name.
-        return !!target.colDef.headerNameEditable && !target.isCalculatedCol;
+        return !!target.colDef.headerNameEditable && !target.calculated;
     }
 
     private getEditableHeaderName(target: EditTarget): string {

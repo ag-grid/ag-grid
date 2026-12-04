@@ -279,7 +279,7 @@ describe('duplicate columns - processDuplicateColDef', () => {
         expect(seenCopies(calls)).toEqual([{ colId: 'duplicate_1', source: 'gold' }]);
     });
 
-    test('a menu copy and a restored copy give the callback the definition their source declares, not the state the copy starts with', async () => {
+    test('a restored copy gives the callback the definition its source declares, a menu copy that definition with the aggregation it starts with', async () => {
         const seen = new Map<string, ColDef>();
         const api = createGrid('process-dup-declared', {
             columnDefs: [{ field: 'gold', enableDuplicate: true, width: 200 }, { field: 'silver' }],
@@ -301,8 +301,77 @@ describe('duplicate columns - processDuplicateColDef', () => {
             seen: Object.fromEntries(seen),
             copy: { width: copy.getActualWidth(), pinned: copy.getPinned(), aggFunc: copy.getAggFunc() },
         }).toEqual({
-            seen: { duplicate_1: declared, duplicate_2: declared },
+            seen: { duplicate_1: declared, duplicate_2: { ...declared, aggFunc: 'max' } },
             copy: { width: 150, pinned: 'left', aggFunc: 'max' },
+        });
+    });
+
+    test('a callback spreading the definition it is given keeps the aggregation and Show Values As the user gave the source', async () => {
+        const api = gridsManager.createGrid('process-dup-menu-spread', {
+            getRowId: (params) => params.data.id,
+            rowData: [
+                { id: 'r1', country: 'IT', gold: 1 },
+                { id: 'r2', country: 'UK', gold: 3 },
+            ],
+            columnDefs: [
+                { field: 'country', rowGroup: true },
+                { field: 'gold', aggFunc: 'sum', showValuesAs: 'percentOfGrandTotal', enableDuplicate: true },
+            ],
+            processDuplicateColDef: (params) => ({ ...params.colDef, headerName: 'Copy' }),
+        });
+        api.applyColumnState({ state: [{ colId: 'gold', aggFunc: 'max', showValuesAs: 'percentOfParentRowTotal' }] });
+        api.showColumnMenu('gold');
+        await clickMenuOption('Duplicate Column');
+        await waitFor(() => expect(api.getColumn('duplicate_1')).not.toBeNull());
+        const { aggFunc, showValuesAs } = api.getColumnState().find((state) => state.colId === 'duplicate_1')!;
+        expect({ aggFunc, showValuesAs, headerName: api.getColumn('duplicate_1')!.getColDef().headerName }).toEqual({
+            aggFunc: 'max',
+            showValuesAs: 'percentOfParentRowTotal',
+            headerName: 'Copy',
+        });
+    });
+
+    test('a menu copy starts with the aggregation and Show Values As the callback returns, else with those of its source', async () => {
+        const api = gridsManager.createGrid('process-dup-menu-aggregation', {
+            getRowId: (params) => params.data.id,
+            rowData: [
+                { id: 'r1', country: 'IT', gold: 1 },
+                { id: 'r2', country: 'UK', gold: 3 },
+            ],
+            columnDefs: [
+                { field: 'country', rowGroup: true },
+                { field: 'gold', aggFunc: 'sum', enableDuplicate: true },
+            ],
+            processDuplicateColDef: (params) => {
+                const colId = params.colDef.colId;
+                if (colId === 'duplicate_1') {
+                    return { ...params.colDef, aggFunc: 'avg', showValuesAs: 'percentOfGrandTotal' };
+                }
+                return colId === 'duplicate_2'
+                    ? { field: params.colDef.field, headerName: 'Plain' }
+                    : { ...params.colDef, aggFunc: null, showValuesAs: null };
+            },
+        });
+        api.applyColumnState({ state: [{ colId: 'gold', aggFunc: 'max', showValuesAs: 'percentOfParentRowTotal' }] });
+        api.showColumnMenu('gold');
+        await clickMenuOption('Duplicate Column');
+        api.showColumnMenu('gold');
+        await clickMenuOption('Duplicate Column');
+        api.showColumnMenu('gold');
+        await clickMenuOption('Duplicate Column');
+        await waitFor(() => expect(api.getColumn('duplicate_3')).not.toBeNull());
+        const aggregation = (colId: string) => {
+            const { aggFunc, showValuesAs } = api.getColumnState().find((state) => state.colId === colId)!;
+            return { aggFunc, showValuesAs };
+        };
+        expect({
+            returned: aggregation('duplicate_1'),
+            unset: aggregation('duplicate_2'),
+            none: aggregation('duplicate_3'),
+        }).toEqual({
+            returned: { aggFunc: 'avg', showValuesAs: 'percentOfGrandTotal' },
+            unset: { aggFunc: 'max', showValuesAs: 'percentOfParentRowTotal' },
+            none: { aggFunc: null, showValuesAs: null },
         });
     });
 
@@ -429,6 +498,56 @@ describe('duplicate columns - processDuplicateColDef', () => {
         expect({ copy: header(api, 'duplicate_1'), order: order(api) }).toEqual({
             copy: 'WithRefresh',
             order: ['ag-Grid-AutoColumn-country', 'country', 'gold', 'duplicate_1', 'silver'],
+        });
+    });
+    test('a build the callback interrupts as it resolves #REF! copies leaves them #REF!, at the width the user gave them, until a build resolves them', async () => {
+        const armed = { calls: 0 };
+        const api = createGrid('process-dup-resolve-interrupted', {
+            columnDefs: [{ field: 'silver' }],
+            initialState: { userColumns: [duplicate('duplicate_1', 'gold'), duplicate('duplicate_2', 'gold')] },
+            processDuplicateColDef: (params) => {
+                // the second copy's callback in the first build with the source throws, the first copy resolved
+                if (armed.calls > 0 && --armed.calls === 0) {
+                    throw new Error('callback failed');
+                }
+                return params.colDef;
+            },
+        });
+        await waitFor(() => expect(api.getColumn('duplicate_2')).not.toBeNull());
+        api.applyColumnState({ state: [{ colId: 'duplicate_1', width: 300 }] });
+        const copies = () =>
+            ['duplicate_1', 'duplicate_2'].map((colId) => {
+                const value = api.getCellValue({ rowNode: api.getRowNode('r1')!, colKey: colId });
+                return [header(api, colId), value, api.getColumn(colId)!.getActualWidth()];
+            });
+        const defs = (): ColDef[] => [{ field: 'silver' }, { field: 'gold', headerName: 'Gold' }];
+        armed.calls = 2;
+
+        expect(() => api.setGridOption('columnDefs', defs())).toThrow('callback failed');
+        const interrupted = { order: order(api), copies: copies() };
+        api.setGridOption('columnDefs', [{ field: 'silver' }]);
+        const rebuilt = copies();
+        api.setGridOption('columnDefs', defs());
+
+        expect({ interrupted, rebuilt, resolved: { order: order(api), copies: copies() } }).toEqual({
+            interrupted: {
+                order: ['silver', 'duplicate_1', 'duplicate_2'],
+                copies: [
+                    ['gold', '#REF!', 300],
+                    ['gold', '#REF!', 200],
+                ],
+            },
+            rebuilt: [
+                ['gold', '#REF!', 300],
+                ['gold', '#REF!', 200],
+            ],
+            resolved: {
+                order: ['silver', 'gold', 'duplicate_2', 'duplicate_1'],
+                copies: [
+                    ['Gold', 1, 200],
+                    ['Gold', 1, 200],
+                ],
+            },
         });
     });
 });

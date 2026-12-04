@@ -20,8 +20,7 @@ export class ColumnIndicatorIconsFeature extends BeanStub {
 
         const { calculatedColsSvc, showValuesAsSvc } = this.beans;
         const column = this.column;
-        // one marker: a calculated column shows ƒx, even when it is a copy
-        if (column.isCalculatedCol) {
+        if (column.calculated) {
             eName.before(this.createIcon(calculatedColsSvc!.indicatorIcon));
         } else if (column.isDuplicate()) {
             eName.before(this.createMarker('columnDuplicate', 'ag-duplicate-column-icon'));

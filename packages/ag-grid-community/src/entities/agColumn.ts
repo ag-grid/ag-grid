@@ -174,7 +174,7 @@ export class AgColumn<TValue = any>
     // / {@link initDotNotation}); internal code reads these fields DIRECTLY (never the getters / colDef) to avoid
     // a megamorphic load on the user-supplied colDef. The getters exist only for the public interface.
     public aggFunc: ColAggFunc = undefined;
-    public isCalculatedCol = false;
+    public calculated = false;
     public field: ColDefField<any, TValue> | undefined = undefined;
     /** Cached split of a dotted `field` (`field.split('.')`); `null` when not dotted / dot-notation suppressed.
      *  Non-null doubles as the "field contains dots" indicator. Read per cell via `_getValueUsingDotPath`. */
@@ -671,7 +671,7 @@ export class AgColumn<TValue = any>
     }
 
     public isSuppressPaste(rowNode: IRowNode): boolean {
-        return this.isCalculatedCol || this.isColumnFunc(rowNode, this.colDef.suppressPaste ?? null);
+        return this.calculated || this.isColumnFunc(rowNode, this.colDef.suppressPaste ?? null);
     }
 
     /** Mirror the hot-path colDef fields onto the column so per-cell reads avoid a megamorphic colDef load.
@@ -694,8 +694,7 @@ export class AgColumn<TValue = any>
 
     private initCalculatedColumnState(colDef: ColDef<any, TValue>): void {
         this.calculatedExpression = colDef.calculatedExpression;
-        this.isCalculatedCol =
-            this.calculatedExpression !== undefined && this.beans.calculatedColsSvc?.isEnabled() === true;
+        this.calculated = this.calculatedExpression !== undefined && this.beans.calculatedColsSvc?.isEnabled() === true;
     }
 
     public isResizable(): boolean {
@@ -948,7 +947,7 @@ export class AgColumn<TValue = any>
     }
 
     public isCalculated(): boolean {
-        return this.isCalculatedCol;
+        return this.calculated;
     }
 
     public isDuplicate(): boolean {
@@ -1000,9 +999,9 @@ export class AgColumn<TValue = any>
         this.colFlags |= COL_FLAG_ID_GENERATED;
     }
 
-    /** Set once, by the service that creates it. */
-    public markHideKept(): void {
-        this.colFlags |= COL_FLAG_HIDE_KEPT;
+    /** Set by each build redefining it, for {@link applyRedefinedState}: whether its `hide` is kept as it is. */
+    public setHideKept(kept: boolean): void {
+        this.colFlags = kept ? this.colFlags | COL_FLAG_HIDE_KEPT : this.colFlags & ~COL_FLAG_HIDE_KEPT;
     }
 
     /** Whether the user's definition set `colDef.field` when `colDef` was last set. */

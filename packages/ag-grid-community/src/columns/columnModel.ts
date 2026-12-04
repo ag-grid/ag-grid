@@ -817,10 +817,9 @@ export class ColumnModel extends BeanStub implements NamedBean {
     /** `defaultsChanged`: the defaults and column types changed too, so the build re-derives the generated columns. */
     public setColumnDefs(columnDefs: (ColDef | ColGroupDef)[], source: ColumnEventType, defaultsChanged: boolean) {
         const beans = this.beans;
-        // The columns the user created go, except copies made with Duplicate Column.
+        // Created calculated columns go; a copy stays, without a column while the definitions declare its colId.
         this.colDefs = columnDefs; // first: the user columns kept are those the new definitions do not declare
-        beans.userColsSvc?.resetUserColumnDefs();
-        beans.stateSvc?.clearUserColumnsWithoutEngine();
+        (beans.userColsSvc ?? beans.stateSvc)?.resetUserColumnDefs(); // the section's one holder
         this.buildFromColDefs(source, true, defaultsChanged, true);
     }
 

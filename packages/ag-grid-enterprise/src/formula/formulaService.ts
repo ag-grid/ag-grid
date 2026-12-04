@@ -135,7 +135,7 @@ export class FormulaService extends BeanStub implements IFormulaService, NamedBe
             if (col.allowFormula) {
                 editableFormulaColumnsPresent = true;
             }
-            if (col.isCalculatedCol) {
+            if (col.calculated) {
                 calculatedColumnsPresent = true;
             }
             if (editableFormulaColumnsPresent && (calculatedColumnsPresent || !calculatedColumnsEnabled)) {
@@ -621,7 +621,7 @@ export class FormulaService extends BeanStub implements IFormulaService, NamedBe
 
     public isFormulaErrorValue(column: AgColumn, node: RowNode | null, value: unknown): boolean {
         if (
-            !(column.allowFormula || column.isCalculatedCol) ||
+            !(column.allowFormula || column.calculated) ||
             !isFormulaErrorType(value) || // skips the cache lookups when sorting
             !node
         ) {
@@ -766,7 +766,7 @@ export class FormulaService extends BeanStub implements IFormulaService, NamedBe
 
     /** Fetch a non-formula value from the grid without triggering nested formula calc. */
     private fetchRawValue(col: AgColumn, row: RowNode): unknown {
-        if (col.isCalculatedCol) {
+        if (col.calculated) {
             return col.calculatedExpression?.trim() ? undefined : '';
         }
         const valueSvc = this.beans.valueSvc;
@@ -819,9 +819,7 @@ export class FormulaService extends BeanStub implements IFormulaService, NamedBe
     }
 
     private makeFormulaFrame(address: Addr): FormulaFrame {
-        const blocked =
-            address.column.isCalculatedCol &&
-            this.beans.calculatedColsSvc?.getExpressionError(address.column);
+        const blocked = address.column.calculated && this.beans.calculatedColsSvc?.getExpressionError(address.column);
         if (blocked) {
             // reject before traversing dependencies, including when another formula reads this column
             if (blocked.reason === 'customValidation') {

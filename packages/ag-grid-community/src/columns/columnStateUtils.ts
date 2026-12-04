@@ -537,8 +537,11 @@ export function _resetColumnState(beans: BeanCollection, source: ColumnEventType
         const { colModel, autoColSvc, selectionColSvc, userColsSvc } = beans;
         const { rowGroupColsSvc, pivotColsSvc, valueColsSvc } = beans;
 
-        userColsSvc?.parkUserColumns(source);
-        beans.stateSvc?.clearUserColumnsWithoutEngine();
+        if (userColsSvc) {
+            userColsSvc.parkUserColumns(source);
+        } else {
+            beans.stateSvc?.resetUserColumnDefs(); // the section's holder without the engine
+        }
 
         // One state per column: `colDefList` is `colDefTree`'s flat leaf set (same count), sizing the array exactly.
         const selectionCol = selectionColSvc?.column ?? null;

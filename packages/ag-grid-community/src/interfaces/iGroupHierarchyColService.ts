@@ -18,8 +18,14 @@ export interface KeptHierarchyLevel {
 export interface IGroupHierarchyColService {
     /** Generated hierarchy columns flat-array. Empty when no hierarchy is in use. */
     columns: AgColumn[];
-    /** Recompute hierarchy cols and prepend them to the tree via the builder. No-op when none active. */
+    /** Recompute the definitions' columns' hierarchy cols and prepend them to the tree via the builder. */
     contributeTo(build: ColumnTreeBuild, ids: ColumnIdAllocator, keptLevels: KeptHierarchyLevels | null): void;
+    /** After the created columns: adds the hierarchy cols of `copies` after those {@link contributeTo} made. */
+    contributeCreated(
+        build: ColumnTreeBuild,
+        ids: ColumnIdAllocator,
+        copies: readonly AgColumn[] | null | undefined
+    ): void;
     /** Before any new id is allocated, holds the ids of the levels the claimed sources keep, and returns them. */
     reserveKeptLevels(
         leafDefs: readonly (ColDef | null)[],

@@ -66,14 +66,14 @@ const gridOptions = {
 };
 ```
 
-`params.colDef` is made from the definition of the source column, so a copy made from the menu and one restored from Grid State get the same one. The width and visibility users give a copy are kept when the callback runs again.
+`params.colDef` is made from the definition of the source column. For a copy made from the menu, it holds the aggregation and Show Values As the copy starts with, so a callback returning `{ ...params.colDef }` keeps them. The width and visibility users give a copy are kept when the callback runs again.
 
 The definition the callback returns cannot give a copy:
 
 - A sort, row grouping, pivot, Values order, selection checkboxes or row drag. These are ignored, as on the source column's definition.
 - A `calculatedExpression`. It is ignored: a copy stays a copy.
 
-Its `aggFunc` and `showValuesAs` apply only when the copy is made, so returning new ones later leaves an existing copy as it is.
+Its `aggFunc` and `showValuesAs` apply only when the copy is made, in place of the aggregation the copy takes from its column, so returning new ones later leaves an existing copy as it is.
 
 Copies of calculated columns are calculated columns, which [processColDef](./calculated-columns-dialog/#processcoldef) customises instead.
 
