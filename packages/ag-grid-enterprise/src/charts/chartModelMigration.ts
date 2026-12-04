@@ -397,6 +397,14 @@ function migrateV37(model: ChartModel): ChartModel {
         delete parent[targetProp];
     });
 
+    // AG Charts renamed the treemap tile and sunburst `padding` to `itemPadding`, which wins when both are set.
+    const moveToItemPadding = (parent: any, targetProp: string) => {
+        parent.itemPadding ??= parent[targetProp];
+        delete parent[targetProp];
+    };
+    model = jsonMutateProperty('chartOptions.treemap.series.tile.padding', true, model, moveToItemPadding);
+    model = jsonMutateProperty('chartOptions.sunburst.series.padding', true, model, moveToItemPadding);
+
     // AG Charts replaced `autoRotate` and `autoRotateAngle` with `rotation`, where a list of angles auto-rotates.
     model = jsonMutate('chartOptions.*.axes', model, migrateAxesAutoRotate);
 

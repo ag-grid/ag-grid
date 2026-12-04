@@ -165,6 +165,46 @@ describe('chartModelMigration', () => {
         });
     });
 
+    describe('item padding', () => {
+        /** Overrides as saved before AG Charts renamed the treemap tile and sunburst `padding` to `itemPadding`. */
+        function upgradeOverrides(chartType: 'treemap' | 'sunburst', chartOptions: Record<string, any>) {
+            const chartModel = {
+                version: '36.3.0',
+                modelType: 'range',
+                chartId: 'id-1',
+                chartType,
+                cellRange: { rowStartIndex: null, rowEndIndex: null, columns: [] },
+                chartOptions,
+            } as ChartModel;
+
+            return upgradeChartModel(chartModel).chartOptions as Record<string, any>;
+        }
+
+        it('moves the treemap tile padding to itemPadding', () => {
+            expect(upgradeOverrides('treemap', { treemap: { series: { tile: { padding: 6, gap: 2 } } } })).toEqual({
+                treemap: { series: { tile: { itemPadding: 6, gap: 2 } } },
+            });
+        });
+
+        it('keeps the treemap tile itemPadding and drops the padding when both are set', () => {
+            expect(
+                upgradeOverrides('treemap', { treemap: { series: { tile: { padding: 6, itemPadding: 3 } } } })
+            ).toEqual({ treemap: { series: { tile: { itemPadding: 3 } } } });
+        });
+
+        it('leaves the treemap group padding alone', () => {
+            expect(upgradeOverrides('treemap', { treemap: { series: { group: { padding: 4 } } } })).toEqual({
+                treemap: { series: { group: { padding: 4 } } },
+            });
+        });
+
+        it('moves the sunburst padding to itemPadding', () => {
+            expect(upgradeOverrides('sunburst', { sunburst: { series: { padding: 5 } } })).toEqual({
+                sunburst: { series: { itemPadding: 5 } },
+            });
+        });
+    });
+
     describe('axis label auto-rotate', () => {
         /** Axis overrides as saved before AG Charts replaced `autoRotate` and `autoRotateAngle` with `rotation`. */
         function upgradeAxes(axes: Record<string, any>) {
