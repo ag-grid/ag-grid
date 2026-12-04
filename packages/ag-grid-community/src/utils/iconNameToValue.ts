@@ -60,7 +60,7 @@ export const ICON_NAME_TO_VALUE: Record<IconName, IconValue> = {
     filtersToolPanel: 'filter',
     columns: 'columns',
     columnsToolPanel: 'columns',
-    calculatedColumnAdd: 'plus',
+    calculatedColumnAdd: 'fx',
     calculatedColumnEdit: 'edit',
     calculatedColumnRemove: 'minus',
     columnDuplicate: 'copy',
