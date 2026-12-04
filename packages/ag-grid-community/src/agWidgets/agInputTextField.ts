@@ -1,12 +1,5 @@
 import type { AgBeanCollection, AgComponentSelector, BaseEvents, BaseProperties, IPropertiesService } from 'ag-stack';
-import {
-    _addManagedElementListeners,
-    _createAgElement,
-    _exists,
-    _setAriaInvalid,
-    _setAriaLabel,
-    _setDisplayed,
-} from 'ag-stack';
+import { _addManagedElementListeners, _createAgElement, _exists, _setAriaLabel, _setDisplayed } from 'ag-stack';
 
 import type { AgAbstractInputFieldEvent } from './agAbstractInputField';
 import { AgAbstractInputField } from './agAbstractInputField';
@@ -127,23 +120,18 @@ export class AgInputTextField<
         return this;
     }
 
+    public setReadOnly(readOnly: boolean): this {
+        this.eInput.readOnly = readOnly;
+        return this;
+    }
+
+    public isReadOnly(): boolean {
+        return this.eInput.readOnly;
+    }
+
     /** Used to set an initial value into the input without necessarily setting `this.value` or triggering events (e.g. to set an invalid value) */
     public setStartValue(value?: string | null): void {
         this.setValue(value, true);
-    }
-
-    public setCustomValidity(message: string): void {
-        const eInput = this.eInput;
-        const isInvalid = message.length > 0;
-        eInput.setCustomValidity(message);
-
-        // Firefox automatically displays tooltips when inputs are invalid, but chrome and safari do not,
-        // so we need to call `reportValidity`.
-        if (isInvalid) {
-            eInput.reportValidity();
-        }
-
-        _setAriaInvalid(eInput, isInvalid);
     }
 
     private clearInput(): void {
@@ -161,7 +149,7 @@ export class AgInputTextField<
     private createClearButton(): void {
         const eClearButton = _createAgElement<HTMLButtonElement>({
             tag: 'button',
-            cls: 'ag-input-field-clear-button',
+            cls: 'ag-button ag-input-field-clear-button',
             attrs: { type: 'button' },
         });
 
@@ -177,13 +165,6 @@ export class AgInputTextField<
         });
         this.eWrapper.appendChild(eClearButton);
         this.eClearButton = eClearButton;
-        this.addTooltip({
-            control: 'clear',
-            getGui: () => eClearButton,
-            getLocation: () => 'input',
-            getTooltip: () => ({ value: this.getLocaleTextFunc()('tooltipClear', 'Clear') }),
-            getTooltipAccessibleName: () => label,
-        });
     }
 
     private createSearchIcon(): void {

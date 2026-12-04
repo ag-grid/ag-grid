@@ -140,9 +140,12 @@ afterAll(async () => {
     }
 });
 
-// Snapshot update mode reaches a TypeScript AST rewriter, so the runs that do not ask for it never load one.
-if (process.env.UPDATE_GRID_ROWS_SNAPSHOTS) {
-    await import('./vitest.setup.snapshots');
+// `./behave.sh --update-grid-rows`: loaded only when asked, as it reaches a TypeScript AST rewriter.
+const snapshotUpdateEnv = process.env.UPDATE_GRID_ROWS_SNAPSHOTS;
+if (snapshotUpdateEnv) {
+    const { startSnapshotUpdates, processSnapshotUpdates } = await import('ag-test-utils/gridRows/snapshot-updater');
+    startSnapshotUpdates(snapshotUpdateEnv === 'dry' ? 'dry' : 'update');
+    afterAll(() => processSnapshotUpdates(expect.getState().testPath ?? undefined));
 }
 
 type SharedObjectSnapshot = Map<

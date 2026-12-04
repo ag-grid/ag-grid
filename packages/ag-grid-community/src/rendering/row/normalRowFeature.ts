@@ -5,7 +5,7 @@ import { BeanStub } from '../../context/beanStub';
 import type { AgColumn, ColumnLane } from '../../entities/agColumn';
 import type { RowNode } from '../../entities/rowNode';
 import type { RefreshRowsParams } from '../../interfaces/iCellsParams';
-import type { ColumnPinnedType } from '../../interfaces/iColumn';
+import type { CellChangedEvent } from '../../interfaces/iRowNode';
 import type { CellCtrl } from '../cell/cellCtrl';
 import { _refreshCellRowSpan, _setCellColSpan } from '../cell/cellPositionFeature';
 import { _getCellCtrlForEventTarget, _suppressCellMouseEvent } from '../renderUtils';
@@ -23,6 +23,8 @@ export class NormalRowFeature extends BeanStub implements IRowModeFeature {
     private readonly cellByCol = new Map<AgColumn, CellCtrl>();
     /** The `displayedColsVersion` the cells were laid out at. */
     private cellCtrlsColsVersion = -1;
+    /** The `renderedColsVersion` the cells were laid out at. */
+    private cellCtrlsRenderedVersion = -1;
     /** The cells the last layout kept only because they are focused or editing, outside the columns their lanes render. */
     private keptCellCtrls: CellCtrl[] | null = null;
     /** The drawn colSpans by `colSpanIndex`, 0 where not read yet, so a horizontal scroll asks no `colSpan` callback. */
@@ -41,12 +43,6 @@ export class NormalRowFeature extends BeanStub implements IRowModeFeature {
         super();
     }
 
-    // Cell ctrls outlive their comps: React mounts a row a task later, and a model change in between
-    // must still reach the ctrls, or they render the value they were constructed with.
-    public postConstruct(): void {
-        this.addListenersForCellCtrls();
-    }
-
     public initialiseComp(): void {
         // cells laid out since the last change the row heard of need no second layout on mount
         if (this.cellsStale) {
@@ -54,15 +50,23 @@ export class NormalRowFeature extends BeanStub implements IRowModeFeature {
         } else {
             this.giveLanes(false);
         }
-        // the comp attaches its pinned sections on its first refresh; later width changes reach it as events
+        // the comp attaches its pinned sections on its first refresh; the row renderer pushes later width changes
         this.rowCtrl.refreshPinnedCellGroupWidths();
     }
 
-    public refreshRow(params: RefreshRowsParams): void {
+    public refreshRow(params: RefreshRowsParams, indexChanged: boolean): void {
         this.refreshSpans();
         const cellCtrls = this.getAllCellCtrls();
         for (let i = 0, len = cellCtrls.length; i < len; ++i) {
-            cellCtrls[i].refreshCell(params);
+            const cellCtrl = cellCtrls[i];
+            if (indexChanged) {
+                cellCtrl.onRowIndexChanged();
+            }
+            cellCtrl.refreshCell(params);
+        }
+        if (indexChanged && this.rowCtrl.rowNode.rowIndex != null && this.beans.visibleCols.colSpanColCount === 0) {
+            // with colSpan active, the column layout releases a kept cell, or the row rebuilds on mount
+            this.releaseKeptCells(false);
         }
 
         this.rowCtrl.onRowRefreshed();
@@ -128,10 +132,20 @@ export class NormalRowFeature extends BeanStub implements IRowModeFeature {
     }
 
     public onDisplayedColumnsChanged(): void {
+        const beans = this.beans;
+        // laid out after the column change, as a row the column update's model refresh recreated
+        if (
+            !this.cellsStale &&
+            this.cellCtrlsColsVersion === beans.visibleCols.displayedColsVersion &&
+            this.cellCtrlsRenderedVersion === beans.colViewport.renderedColsVersion
+        ) {
+            return;
+        }
         // skip animations to avoid stale valueGetters when column sets change
         this.updateColumnLists(true);
     }
 
+    /** A rendered-only layout never finds the row laid out for it already: a row made since is skipped by its walk. */
     public onVirtualColumnsChanged(): void {
         this.updateColumnLists(false, true, true);
     }
@@ -141,10 +155,15 @@ export class NormalRowFeature extends BeanStub implements IRowModeFeature {
         this.updateColumnLists(true);
     }
 
-    public onSpannedCellsUpdated(pinned: ColumnPinnedType): void {
-        if (pinned && !this.rowCtrl.rowNode.rowPinned) {
-            return;
+    public onRowIndexChanged(): void {
+        const cellCtrls = this.getAllCellCtrls();
+        for (let i = 0, len = cellCtrls.length; i < len; ++i) {
+            cellCtrls[i].onRowIndexChanged();
         }
+    }
+
+    public onSpannedCellsUpdated(): void {
+        this.beans.rowSpanSvc!.giveSplits(this.rowCtrl);
         this.updateColumnLists();
     }
 
@@ -280,6 +299,7 @@ export class NormalRowFeature extends BeanStub implements IRowModeFeature {
         const centerCols = printLayout
             ? getColsForRow(rowNode, visibleCols.allCols, colSpans)
             : beans.colViewport.getColsWithinViewport(rowNode, colSpans);
+        this.cellCtrlsRenderedVersion = beans.colViewport.renderedColsVersion;
         this.centerCellCtrls = this.createCellCtrls(prevCenter, centerCols, colSpans, 1, inOrder, focusedCol);
         if (printLayout) {
             // Print layout flows every column through the centre, so the pinned ctrls are orphaned.
@@ -299,6 +319,8 @@ export class NormalRowFeature extends BeanStub implements IRowModeFeature {
         ) {
             this.allCellCtrls = null;
         }
+        // the values the row showed in split spans are for the cells this pass makes
+        rowCtrl.splitValues = null;
     }
 
     private getLane(lane: ColumnLane): CellCtrl[] {
@@ -556,33 +578,12 @@ export class NormalRowFeature extends BeanStub implements IRowModeFeature {
         return cellCtrl != null && _suppressCellMouseEvent(this.gos, cellCtrl.column, this.rowCtrl.rowNode, mouseEvent);
     }
 
-    private addListenersForCellCtrls(): void {
-        const { rowCtrl } = this;
-        this.addManagedListeners(rowCtrl.rowNode, {
-            rowIndexChanged: () => {
-                const cellCtrls = this.getAllCellCtrls();
-                for (let i = 0, len = cellCtrls.length; i < len; ++i) {
-                    cellCtrls[i].onRowIndexChanged();
-                }
-            },
-            cellChanged: (event) => {
-                this.refreshSpans();
-                const cellCtrls = this.getAllCellCtrls();
-                for (let i = 0, len = cellCtrls.length; i < len; ++i) {
-                    cellCtrls[i].onCellChanged(event);
-                }
-            },
-        });
-        // a colDef update can add, change or drop a legacy `rowSpan`
-        this.addManagedEventListeners({
-            newColumnsLoaded: () => {
-                const beans = this.beans;
-                const cellCtrls = this.getAllCellCtrls();
-                for (let i = 0, len = cellCtrls.length; i < len; ++i) {
-                    _refreshCellRowSpan(beans, cellCtrls[i]);
-                }
-            },
-        });
+    public onCellChanged(event: CellChangedEvent): void {
+        this.refreshSpans();
+        const cellCtrls = this.getAllCellCtrls();
+        for (let i = 0, len = cellCtrls.length; i < len; ++i) {
+            cellCtrls[i].onCellChanged(event);
+        }
     }
 }
 

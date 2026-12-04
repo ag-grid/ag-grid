@@ -71,8 +71,7 @@ export class SparklineCellRenderer extends Component implements ICellRenderer {
         const cellPadding = env.getDefaultCellHorizontalPadding();
         const widgetSpace = getCellWidgetsWidth(env, this.params?.colDef);
 
-        // cell padding has 1 subtracted from it because the CSS subtracts 1px for the selection border
-        const inset = cellPadding - 1 + widgetSpace;
+        const inset = cellPadding + widgetSpace;
         this.getGui().style.setProperty('--ag-internal-sparkline-inset', inset + 'px');
 
         // account for the cell's border and padding, and any widgets sharing the cell
@@ -116,6 +115,7 @@ export class SparklineCellRenderer extends Component implements ICellRenderer {
                 container: this.eSparkline,
                 width,
                 height,
+                ...(this.env.getThemeType() === 'static' ? { injectStyles: false } : {}),
                 ...params.sparklineOptions,
                 ...(styleNonce ? { styleNonce } : {}),
                 data,

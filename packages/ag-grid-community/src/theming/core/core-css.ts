@@ -9,6 +9,7 @@ import type {
     ScaleValue,
     ShadowValue,
     SharedThemeParams,
+    TextDecorationValue,
 } from 'ag-stack';
 import {
     accentColor,
@@ -99,6 +100,46 @@ export interface CoreParams extends SharedThemeParams {
     chartMenuPanelWidth: LengthValue;
 
     /**
+     * Background color of the dots for the palettes not shown in the chart editing panel for integrated charts
+     */
+    chartMenuPaletteDotBackgroundColor: ColorValue;
+
+    /**
+     * Background color of a dot for a palette not shown in the chart editing panel for integrated charts, when hovered
+     */
+    chartMenuPaletteDotHoverBackgroundColor: ColorValue;
+
+    /**
+     * Border of the palette dots in the chart editing panel for integrated charts
+     */
+    chartMenuPaletteDotBorder: BorderValue;
+
+    /**
+     * Background color of the chart type thumbnails in the chart editing panel for integrated charts
+     */
+    chartMenuThumbnailBackgroundColor: ColorValue;
+
+    /**
+     * Background color of the selected chart type thumbnail in the chart editing panel for integrated charts
+     */
+    chartMenuThumbnailSelectedBackgroundColor: ColorValue;
+
+    /**
+     * Border color of the chart type thumbnails in the chart editing panel for integrated charts
+     */
+    chartMenuThumbnailBorderColor: ColorValue;
+
+    /**
+     * Border color of the selected chart type thumbnail in the chart editing panel for integrated charts
+     */
+    chartMenuThumbnailSelectedBorderColor: ColorValue;
+
+    /**
+     * Border radius of the chart type thumbnails in the chart editing panel for integrated charts
+     */
+    chartMenuThumbnailBorderRadius: LengthValue;
+
+    /**
      * Vertical borders between columns within the grid only, excluding headers.
      */
     columnBorder: BorderValue;
@@ -124,6 +165,31 @@ export interface CoreParams extends SharedThemeParams {
     columnDropCellBorder: BorderValue;
 
     /**
+     * Padding above and below the content of the pill shape representing columns in the column drop component
+     */
+    columnDropCellVerticalPadding: LengthValue;
+
+    /**
+     * Text color of the message shown in an empty horizontal column drop component, e.g. "Drag here to set row groups" in the Row Group Panel
+     */
+    columnDropHorizontalEmptyMessageTextColor: ColorValue;
+
+    /**
+     * Text color of the message shown in an empty vertical column drop component, e.g. "Drag here to set row groups" in the Columns Tool Panel
+     */
+    columnDropVerticalEmptyMessageTextColor: ColorValue;
+
+    /**
+     * Font size of the message shown in an empty horizontal column drop component, e.g. "Drag here to set row groups" in the Row Group Panel, or `inherit` to use the font size of the containing component
+     */
+    columnDropHorizontalEmptyMessageFontSize: LengthValue;
+
+    /**
+     * Font size of the message shown in an empty vertical column drop component, e.g. "Drag here to set row groups" in the Columns Tool Panel, or `inherit` to use the font size of the containing component
+     */
+    columnDropVerticalEmptyMessageFontSize: LengthValue;
+
+    /**
      * Background color of the cells in a column when hovering over that column in the grid. This is not visible unless enabled with the `columnHoverHighlight` grid option. Inside a cell selection it is overlaid on top of `rangeSelectionBackgroundColor`, so use a semi-transparent colour to keep the selection visible. See also `columnHeaderHoverColor`.
      */
     columnHoverColor: ColorValue;
@@ -139,9 +205,14 @@ export interface CoreParams extends SharedThemeParams {
     columnSelectIndentSize: LengthValue;
 
     /**
-     * Border around cells being edited
+     * Border around cells being edited. Its width defaults to `rangeSelectionBorderWidth`, so that the focused cell's border keeps its width when editing starts.
      */
     cellEditingBorder: BorderValue;
+
+    /**
+     * Border around cells being edited whose value fails validation. Replaces `cellEditingBorder` while the value is invalid, so if you customise the width or style of `cellEditingBorder`, set them here too.
+     */
+    cellEditingInvalidBorder: BorderValue;
 
     /**
      * Shadow for cells being edited
@@ -162,6 +233,11 @@ export interface CoreParams extends SharedThemeParams {
      * Text color for cells in batch edit mode
      */
     cellBatchEditTextColor: ColorValue;
+
+    /**
+     * Border for cells in batch edit mode, drawn inside the cell so that the cell content does not move
+     */
+    cellBatchEditBorder: BorderValue;
 
     /**
      * Background color for rows in batch edit mode
@@ -234,6 +310,16 @@ export interface CoreParams extends SharedThemeParams {
     findActiveMatchBackgroundColor: ColorValue;
 
     /**
+     * Text decoration that marks matches used in Find
+     */
+    findMatchTextDecoration: TextDecorationValue;
+
+    /**
+     * Text decoration that marks the active match used in Find
+     */
+    findActiveMatchTextDecoration: TextDecorationValue;
+
+    /**
      * Horizontal borders above footer components like the pagination and status bars
      */
     footerRowBorder: BorderValue;
@@ -294,6 +380,16 @@ export interface CoreParams extends SharedThemeParams {
     cellFontFamily: FontFamilyValue;
 
     /**
+     * Font family for cells in numeric columns (a `number` or `bigint` cell data type, or the `numericColumn` column type), pagination, the status bar and the Find match count, or `inherit` to use the font of the containing component
+     */
+    numericFontFamily: FontFamilyValue;
+
+    /**
+     * Font family of the Row Numbers cells
+     */
+    rowNumbersFontFamily: FontFamilyValue;
+
+    /**
      * Font size of text in grid cells
      */
     cellFontSize: LengthValue;
@@ -352,6 +448,11 @@ export interface CoreParams extends SharedThemeParams {
      * Color of the marker dot shown on icon buttons when styled as active. This is used for the column filter button when a filter is applied to the column.
      */
     iconButtonActiveIndicatorColor: ColorValue;
+
+    /**
+     * Color of the tick shown on the selected item in lists, such as the current value in the rich select editor's list
+     */
+    listItemSelectedIconColor: ColorValue;
 
     /**
      * Background color of the overlay shown over the grid e.g. a data loading indicator.
@@ -427,6 +528,16 @@ export interface CoreParams extends SharedThemeParams {
     rangeSelectionBorderStyle: BorderStyleValue;
 
     /**
+     * Width of the border around range selections and the focused cell. Borders wider than 1px grow into the cells so that cell content does not move.
+     */
+    rangeSelectionBorderWidth: LengthValue;
+
+    /**
+     * Size of the fill handle and range handle squares at the bottom right corner of a range selection, not counting the part covered by the range selection border
+     */
+    rangeSelectionHandleSize: LengthValue;
+
+    /**
      * Background color for cells that provide data to the current range chart
      */
     rangeSelectionChartBackgroundColor: ColorValue;
@@ -499,6 +610,16 @@ export interface CoreParams extends SharedThemeParams {
     columnDragIndicatorWidth: LengthValue;
 
     /**
+     * Width of the indicator line used to show where an item will be inserted when dragging to reorder items in a list, e.g. columns in the Columns Tool Panel
+     */
+    listDragIndicatorWidth: LengthValue;
+
+    /**
+     * Padding above and below the items in menus, e.g. the column menu and context menu
+     */
+    menuItemVerticalPadding: LengthValue;
+
+    /**
      * Background color of the Row Numbers cells when the range selects all cells for that row.
      */
     rowNumbersSelectedColor: ColorValue;
@@ -529,9 +650,19 @@ export interface CoreParams extends SharedThemeParams {
     paginationPanelHeight: LengthValue;
 
     /**
+     * Font size of text in the pagination panel at the bottom of the grid.
+     */
+    paginationPanelFontSize: LengthValue;
+
+    /**
      * Color of the skeleton loading effect used when loading row data with the Server-side Row Model
      */
     rowLoadingSkeletonEffectColor: ColorValue;
+
+    /**
+     * Border of the skeleton loading effect used when loading row data, drawn inside the skeleton so that its size does not change
+     */
+    rowLoadingSkeletonEffectBorder: BorderValue;
 
     /**
      * Multiply the row vertical padding by a number, e.g. 1.5 to increase by 50%. Has no effect if rowHeight is set.
@@ -557,6 +688,11 @@ export interface CoreParams extends SharedThemeParams {
      * Text color of selected rows in the grid. Icons in selected rows also use this color unless `iconColor` is set. When not set, selected rows keep their normal text color.
      */
     selectedRowTextColor: ColorValue;
+
+    /**
+     * Borders above and below selected rows, drawn over the row borders so that adjacent selected rows share a line. Use the same width as `rowBorder`, as wider lines overlap the row content.
+     */
+    selectedRowBorder: BorderValue;
 
     /**
      * Color used for borders around range selections and the focused cell within selected rows. Change this if `selectedRowBackgroundColor` is too close to `rangeSelectionBorderColor` for the border to be visible.
@@ -629,6 +765,11 @@ export interface CoreParams extends SharedThemeParams {
      * Width of the underline below the selected tab in the sidebar
      */
     sideButtonSelectedUnderlineWidth: LengthValue;
+
+    /**
+     * Distance the focus ring of the selected tab in the sidebar is inset from the underline side, so that the underline doesn't cover it. Themes with a visible underline set this to the underline width.
+     */
+    sideButtonSelectedFocusShadowInset: LengthValue;
 
     /**
      * Color of the underline below the selected tab in the sidebar, or 'transparent' to disable the underline effect
@@ -764,6 +905,11 @@ export interface CoreParams extends SharedThemeParams {
      * Font weight for values in the status bar component
      */
     statusBarValueFontWeight: FontWeightValue;
+
+    /**
+     * Font size of text in the status bar component
+     */
+    statusBarFontSize: LengthValue;
 
     /**
      * The color of the 1st formula field token
@@ -921,11 +1067,7 @@ export const coreDefaults: Readonly<Omit<CoreParams, keyof SharedThemeParams>> =
         ref: 'rowBorder',
     },
     grandTotalRowBorder: false,
-    columnBorder: {
-        style: 'solid',
-        width: 1,
-        color: 'transparent',
-    },
+    columnBorder: false,
     headerColumnBorder: false,
     headerColumnBorderHeight: '100%',
     pinnedColumnBorder: true,
@@ -941,6 +1083,7 @@ export const coreDefaults: Readonly<Omit<CoreParams, keyof SharedThemeParams>> =
     },
     sideButtonBarTopPadding: 0,
     sideButtonSelectedUnderlineWidth: 2,
+    sideButtonSelectedFocusShadowInset: 0,
     sideButtonSelectedUnderlineColor: 'transparent',
     sideButtonSelectedUnderlineTransitionDuration: 0,
     sideButtonBackgroundColor: 'transparent',
@@ -957,6 +1100,8 @@ export const coreDefaults: Readonly<Omit<CoreParams, keyof SharedThemeParams>> =
     cellFontFamily: {
         ref: 'fontFamily',
     },
+    numericFontFamily: 'inherit',
+    rowNumbersFontFamily: { ref: 'headerFontFamily' },
     cellFontSize: {
         ref: 'dataFontSize',
     },
@@ -970,6 +1115,8 @@ export const coreDefaults: Readonly<Omit<CoreParams, keyof SharedThemeParams>> =
         ref: 'textColor',
     },
     rangeSelectionBorderStyle: 'solid',
+    rangeSelectionBorderWidth: 1,
+    rangeSelectionHandleSize: 5,
     rangeSelectionBorderColor: accentColor,
     rangeSelectionBackgroundColor: accentMix(0.2),
     rangeSelectionChartBackgroundColor: '#0058FF1A',
@@ -990,10 +1137,12 @@ export const coreDefaults: Readonly<Omit<CoreParams, keyof SharedThemeParams>> =
     columnHeaderHoverColor: { ref: 'columnHoverColor' },
     selectedRowBackgroundColor: accentMix(0.12),
     selectedRowTextColor: 'initial',
+    selectedRowBorder: false,
     selectedRowRangeSelectionBorderColor: { ref: 'rangeSelectionBorderColor' },
     selectedRowDragIndicatorColor: { ref: 'rowDragIndicatorColor' },
     selectedRowDragHandleColor: { ref: 'dragHandleColor' },
     selectedRowNoteIndicatorColor: { ref: 'noteIndicatorColor' },
+    listItemSelectedIconColor: 'inherit',
     modalOverlayBackgroundColor: {
         ref: 'backgroundColor',
         mix: 0.66,
@@ -1026,6 +1175,9 @@ export const coreDefaults: Readonly<Omit<CoreParams, keyof SharedThemeParams>> =
     paginationPanelHeight: {
         calc: 'pickerFieldHeight + spacing * 1.25',
     },
+    paginationPanelFontSize: {
+        ref: 'fontSize',
+    },
     dragHandleColor: foregroundMix(0.7),
     headerColumnResizeHandleHeight: '30%',
     headerColumnResizeHandleWidth: 2,
@@ -1051,8 +1203,21 @@ export const coreDefaults: Readonly<Omit<CoreParams, keyof SharedThemeParams>> =
     },
     chartMenuPanelWidth: 260,
     chartMenuLabelColor: foregroundMix(0.8),
+    chartMenuPaletteDotBackgroundColor: foregroundMix(0.2),
+    chartMenuPaletteDotHoverBackgroundColor: foregroundMix(0.35),
+    chartMenuPaletteDotBorder: false,
+    chartMenuThumbnailBackgroundColor: 'transparent',
+    chartMenuThumbnailSelectedBackgroundColor: { ref: 'chartMenuThumbnailBackgroundColor' },
+    chartMenuThumbnailBorderColor: { ref: 'borderColor' },
+    chartMenuThumbnailSelectedBorderColor: { ref: 'accentColor' },
+    chartMenuThumbnailBorderRadius: 5,
     cellEditingBorder: {
+        width: { ref: 'rangeSelectionBorderWidth' },
         color: accentColor,
+    },
+    cellEditingInvalidBorder: {
+        width: { ref: 'rangeSelectionBorderWidth' },
+        color: { ref: 'invalidColor' },
     },
     cellEditingShadow: { ref: 'cardShadow' },
     fullRowEditInvalidBackgroundColor: {
@@ -1062,6 +1227,7 @@ export const coreDefaults: Readonly<Omit<CoreParams, keyof SharedThemeParams>> =
     },
     cellBatchEditBackgroundColor: 'rgba(220 181 139 / 16%)',
     cellBatchEditTextColor: '#422f00',
+    cellBatchEditBorder: false,
     rowBatchEditBackgroundColor: { ref: 'cellBatchEditBackgroundColor' },
     rowBatchEditTextColor: { ref: 'cellBatchEditTextColor' },
     columnSelectIndentSize: {
@@ -1085,6 +1251,11 @@ export const coreDefaults: Readonly<Omit<CoreParams, keyof SharedThemeParams>> =
     columnDropCellBorder: {
         color: foregroundMix(0.13),
     },
+    columnDropCellVerticalPadding: { calc: 'spacing * 0.25' },
+    columnDropHorizontalEmptyMessageTextColor: { ref: 'textColor' },
+    columnDropVerticalEmptyMessageTextColor: { ref: 'textColor' },
+    columnDropHorizontalEmptyMessageFontSize: 'inherit',
+    columnDropVerticalEmptyMessageFontSize: 'inherit',
     selectCellBackgroundColor: foregroundMix(0.07),
     selectCellBorder: {
         color: foregroundMix(0.13),
@@ -1110,14 +1281,20 @@ export const coreDefaults: Readonly<Omit<CoreParams, keyof SharedThemeParams>> =
     findMatchBackgroundColor: '#ffff00',
     findActiveMatchColor: foregroundColor,
     findActiveMatchBackgroundColor: '#ffa500',
+    findMatchTextDecoration: { thickness: '0.0625em' },
+    findActiveMatchTextDecoration: { style: 'double', thickness: '0.0625em' },
     filterToolPanelGroupIndent: {
         ref: 'spacing',
     },
     rowLoadingSkeletonEffectColor: foregroundMix(0.15),
+    rowLoadingSkeletonEffectBorder: false,
     statusBarLabelColor: foregroundColor,
     statusBarLabelFontWeight: 500,
     statusBarValueColor: foregroundColor,
     statusBarValueFontWeight: 500,
+    statusBarFontSize: {
+        ref: 'fontSize',
+    },
     pinnedSourceRowTextColor: {
         ref: 'textColor',
     },
@@ -1136,6 +1313,8 @@ export const coreDefaults: Readonly<Omit<CoreParams, keyof SharedThemeParams>> =
     rowDragIndicatorWidth: 2,
     columnDragIndicatorColor: { ref: 'accentColor' },
     columnDragIndicatorWidth: 2,
+    listDragIndicatorWidth: 1,
+    menuItemVerticalPadding: { calc: 'spacing + 2px' },
     formulaToken1Color: '#3269c6',
     formulaToken1BackgroundColor: { ref: 'formulaToken1Color', mix: 0.08 },
     formulaToken1Border: { color: { ref: 'formulaToken1Color' } },

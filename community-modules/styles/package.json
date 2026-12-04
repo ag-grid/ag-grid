@@ -1,6 +1,6 @@
 {
   "name": "@ag-grid-community/styles",
-  "version": "36.3.0-beta.20261201.1142",
+  "version": "36.3.0-beta.20261203.1141",
   "description": "AG Grid Styles and Themes",
   "main": "_index.scss",
   "files": [
@@ -31,7 +31,7 @@
     "theme"
   ],
   "private": true,
-  "author": "Niall Crosby <niall.crosby@gmail.com>",
+  "author": "AG Grid <info@ag-grid.com>",
   "license": "MIT",
   "bugs": {
     "url": "https://github.com/ag-grid/ag-grid/issues"

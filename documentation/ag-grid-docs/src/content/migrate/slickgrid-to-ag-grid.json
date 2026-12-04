@@ -1,0 +1,551 @@
+{
+    "meta": {
+        "title": "Migrate from SlickGrid to AG Grid | AG Grid",
+        "description": "Move a SlickGrid grid to AG Grid: constructor, columns, formatters, editors, DataView filtering and grouping, frozen columns and plugins mapped.",
+        "targetTerm": "slickgrid",
+        "monthlySearches": 170,
+        "demandSource": "Google Ads search volume via DataForSEO (US, English, 12-month average), 2 October 2026"
+    },
+    "analyticsPrefix": "migrate-slickgrid",
+    "technicalReviewer": "james",
+    "lastUpdated": "2026-11-30",
+    "competitor": {
+        "name": "SlickGrid",
+        "slug": "slickgrid",
+        "url": "https://6pac.github.io/SlickGrid/"
+    },
+    "framework": "javascript",
+    "hero": {
+        "heading": "Migrate from SlickGrid to AG Grid",
+        "subHeading": "How the SlickGrid constructor, column definitions, DataView and plugins map to AG Grid, and which AG Grid features need an Enterprise licence."
+    },
+    "shortAnswer": "SlickGrid columns map closely to AG Grid.\n\n- **Renamed:** `field` stays `field`, `name` becomes `headerName`, `formatter` becomes `valueFormatter` or `cellRenderer`, `editor` becomes `cellEditor`, `frozenColumn` (the `pinning` option in SlickGrid 6) becomes `pinned` on each column, and `onCellChange` becomes `onCellValueChanged`.\n- **Biggest change:** the DataView. AG Grid sorts, filters, pages and updates rows itself, so `setItems` becomes `rowData`, `beginUpdate` and `endUpdate` become `applyTransaction`, `setFilter` becomes an external filter or the Quick Filter, and the `onSort` and `onRowsChanged` wiring is deleted.\n- **Free:** all of that, and the checkbox column as a `rowSelection` setting, is in AG Grid Community (MIT).\n- **Enterprise:** grouping with aggregation, cell range selection and clipboard.",
+    "competitorFacts": {
+        "licence": "MIT (copyright 2009-present Michael Leibman and Ben McIntyre). Slickgrid-Universal and its framework wrappers are also MIT.",
+        "frameworks": "Plain JavaScript and TypeScript (IIFE and ESM builds). No jQuery since v4, and no runtime dependencies since v6, which removed SortableJS. Angular, React, Vue, Aurelia and Salesforce wrappers are published from the separate Slickgrid-Universal project (Angular-Slickgrid, Slickgrid-React, Slickgrid-Vue)."
+    },
+    "steps": [
+        {
+            "title": "Install AG Grid and replace the constructor",
+            "body": "Install `ag-grid-community`, register `AllCommunityModule`, and replace `new SlickGrid(container, data, columns, options)` with `createGrid(element, gridOptions)`, putting data in `rowData` and columns in `columnDefs`. Remove the SlickGrid stylesheet, and the SortableJS script if you are on SlickGrid 5 or earlier."
+        },
+        {
+            "title": "Convert column definitions",
+            "body": "Rename `name` to `headerName` and keep `field`. Drop `id` unless two columns share a field (then use `colId`). Rename `hidden` to `hide` and `cssClass` to `cellClass`."
+        },
+        {
+            "title": "Rewrite formatters and editors",
+            "body": "Change `formatter(row, cell, value, columnDef, dataContext)` to `valueFormatter: (params) => ...`, or to a `cellRenderer` when it returns HTML. Replace `Editors.Text`, `Editors.Integer` and `Editors.Checkbox` with `agTextCellEditor`, `agNumberCellEditor` and `agCheckboxCellEditor`, and set `editable: true` on the column."
+        },
+        {
+            "title": "Remove the DataView",
+            "body": "Delete the `onRowCountChanged`, `onRowsChanged` and `onSort` handlers. Add `getRowId`, replace `beginUpdate` / `addItem` / `updateItem` / `endUpdate` with `api.applyTransaction`, and move `setFilter` logic into `isExternalFilterPresent` and `doesExternalFilterPass` or use the Quick Filter."
+        },
+        {
+            "title": "Replace events and plugins",
+            "body": "Move `onCellChange` code to `onCellValueChanged`. Replace `SlickRowSelectionModel` and `SlickCheckboxSelectColumn` with `rowSelection: { mode: 'multiRow' }`. Replace `frozenColumn` (SlickGrid 5) or the `pinning` option (SlickGrid 6) with `pinned: 'left'` on each column to pin."
+        },
+        {
+            "title": "Move grouping and range selection to Enterprise if you use them",
+            "body": "`setGrouping` with aggregators becomes `rowGroup: true` and `aggFunc`, and `SlickCellRangeSelector` with `SlickCellExternalCopyManager` becomes `cellSelection: true` with clipboard support. Both need `ag-grid-enterprise` and a licence key in production."
+        }
+    ],
+    "mapping": {
+        "intro": "Each SlickGrid option and its AG Grid equivalent, with the plan each needs. SlickGrid names are from version 6; where version 5 differs, both are shown.",
+        "rows": [
+            {
+                "concept": "Creating the grid",
+                "docsUrl": "./getting-started/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`new SlickGrid(container, data, columns, options)` (ESM) or `new Slick.Grid(...)` (IIFE)",
+                    "sourceUrl": "https://6pac.github.io/SlickGrid/introduction/installation",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`createGrid(element, { rowData, columnDefs, ...options })`"
+                }
+            },
+            {
+                "concept": "Row data",
+                "docsUrl": "./row-ids/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`data` argument (array of objects) or a `SlickDataView`",
+                    "sourceUrl": "https://6pac.github.io/SlickGrid/introduction/dataview",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`rowData`"
+                }
+            },
+            {
+                "concept": "Column id",
+                "docsUrl": "./column-definitions/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`id` (required, unique)",
+                    "sourceUrl": "https://6pac.github.io/SlickGrid/introduction/columns",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`colId` (optional; defaults to `field`)"
+                }
+            },
+            {
+                "concept": "Header text",
+                "docsUrl": "./column-headers/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`name`",
+                    "sourceUrl": "https://6pac.github.io/SlickGrid/introduction/columns",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`headerName`"
+                }
+            },
+            {
+                "concept": "Field binding",
+                "docsUrl": "./value-getters/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`field`",
+                    "sourceUrl": "https://6pac.github.io/SlickGrid/introduction/columns",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`field` (dot notation supported), or `valueGetter`"
+                }
+            },
+            {
+                "concept": "Formatters",
+                "docsUrl": "./component-cell-renderer/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`formatter(row, cell, value, columnDef, dataContext, grid)` returning a string, `HTMLElement` or `DocumentFragment`",
+                    "sourceUrl": "https://6pac.github.io/SlickGrid/in-depth/formatters",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`valueFormatter: (params) => string` for text; `cellRenderer` for HTML or DOM content (`params.value`, `params.data`)"
+                }
+            },
+            {
+                "concept": "Cell editors",
+                "docsUrl": "./provided-cell-editors/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`editor: Editors.Text`, `Integer`, `Float`, `Checkbox`, `LongText`, `YesNoSelect`, `Flatpickr`, `PercentComplete`",
+                    "sourceUrl": "https://6pac.github.io/SlickGrid/in-depth/custom-editors",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`cellEditor: 'agTextCellEditor'`, `'agNumberCellEditor'`, `'agCheckboxCellEditor'`, `'agLargeTextCellEditor'`, `'agSelectCellEditor'`, `'agDateCellEditor'`"
+                }
+            },
+            {
+                "concept": "Validation",
+                "docsUrl": "./cell-editing-validation/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`validator` on the column",
+                    "sourceUrl": "https://6pac.github.io/SlickGrid/in-depth/custom-editors",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`cellEditorParams` (`min`, `max`, `maxLength`) and `getValidationErrors()`"
+                }
+            },
+            {
+                "concept": "Turning editing on",
+                "docsUrl": "./cell-editing/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`editable: true` (grid option, default `false`)",
+                    "sourceUrl": "https://6pac.github.io/SlickGrid/reference/grid",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`editable: true` on columns or in `defaultColDef` (can be a callback)"
+                }
+            },
+            {
+                "concept": "Open editor on focus",
+                "docsUrl": "./cell-editing-start-stop/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`autoEdit` (default `true`)",
+                    "sourceUrl": "https://6pac.github.io/SlickGrid/in-depth/custom-editors",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`singleClickEdit: true` opens the editor on click; to open it on keyboard focus too, call `api.startEditingCell()` from `onCellFocused`"
+                }
+            },
+            {
+                "concept": "Cell keyboard navigation",
+                "docsUrl": "./keyboard-navigation/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`enableCellNavigation` (default `true`)",
+                    "sourceUrl": "https://6pac.github.io/SlickGrid/in-depth/custom-editors",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "Built in, no option needed"
+                }
+            },
+            {
+                "concept": "Reacting to edits",
+                "docsUrl": "./cell-editing/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`grid.onCellChange.subscribe((e, args) => ...)` with `args.row`, `args.cell`, `args.item`, `args.column`",
+                    "sourceUrl": "https://6pac.github.io/SlickGrid/reference/grid",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`onCellValueChanged: (event) => ...` with `event.data`, `event.colDef`, `event.oldValue`, `event.newValue`"
+                }
+            },
+            {
+                "concept": "Sorting",
+                "docsUrl": "./row-sorting/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`sortable: true` + a `grid.onSort` handler that calls `dataView.sort(comparer, args.sortAsc)`; `multiColumnSort`",
+                    "sourceUrl": "https://6pac.github.io/SlickGrid/in-depth/sorting",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "Sorting on by default; `sortable: false` to turn off; `comparator` for custom order; Shift-click for multi-column sort"
+                }
+            },
+            {
+                "concept": "Loading items with IDs",
+                "docsUrl": "./row-ids/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`dataView.setItems(items, objectIdProperty)` (each item needs a unique id)",
+                    "sourceUrl": "https://6pac.github.io/SlickGrid/in-depth/dataview",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`rowData` plus `getRowId: (params) => String(params.data.id)`"
+                }
+            },
+            {
+                "concept": "Batched updates",
+                "docsUrl": "./data-update-transactions/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`dataView.beginUpdate()`; `addItem` / `updateItem` / `deleteItem` / `insertItem`; `dataView.endUpdate()`",
+                    "sourceUrl": "https://6pac.github.io/SlickGrid/in-depth/dataview",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`api.applyTransaction({ add, update, remove, addIndex })`; `api.applyTransactionAsync` for high-frequency updates"
+                }
+            },
+            {
+                "concept": "Custom filtering",
+                "docsUrl": "./filter-external/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`dataView.setFilter(fn)`, `setFilterArgs(args)`, `refresh()`",
+                    "sourceUrl": "https://6pac.github.io/SlickGrid/in-depth/dataview",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`isExternalFilterPresent` and `doesExternalFilterPass` grid options, then `api.onFilterChanged()`"
+                }
+            },
+            {
+                "concept": "Filter row under headers",
+                "docsUrl": "./filtering/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`showHeaderRow` + `onHeaderRowCellRendered`, inputs built by you",
+                    "sourceUrl": "https://6pac.github.io/SlickGrid/in-depth/filtering-paging",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`filter` on the column plus `floatingFilter: true`"
+                }
+            },
+            {
+                "concept": "Paging",
+                "docsUrl": "./row-pagination/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`dataView.setPagingOptions({ pageSize })` + `SlickGridPager` control",
+                    "sourceUrl": "https://6pac.github.io/SlickGrid/in-depth/filtering-paging",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`pagination: true`, `paginationPageSize`, `paginationPageSizeSelector`"
+                }
+            },
+            {
+                "concept": "Grouping and totals",
+                "docsUrl": "./grouping/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`dataView.setGrouping({ getter, formatter, aggregators })` + `SlickGroupItemMetadataProvider`; `groupTotalsFormatter`",
+                    "sourceUrl": "https://6pac.github.io/SlickGrid/in-depth/grouping",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Enterprise",
+                    "api": "`rowGroup: true` on the column (usually with `hide: true`); `aggFunc: 'sum' | 'avg' | 'count'` and others"
+                }
+            },
+            {
+                "concept": "Frozen columns",
+                "docsUrl": "./column-pinning/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`pinning: { columns: { left, right } }` or `pinned: 'left' | 'right'` on a column (v6); `frozenColumn: n`, left only (v5)",
+                    "sourceUrl": "https://6pac.github.io/SlickGrid/in-depth/pinning-sticky",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`pinned: 'left'` or `'right'` on each column"
+                }
+            },
+            {
+                "concept": "Frozen rows",
+                "docsUrl": "./row-pinning/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`pinning: { rows: { top, bottom } }` (v6); `frozenRow: n`, `frozenBottom: true` (v5)",
+                    "sourceUrl": "https://6pac.github.io/SlickGrid/in-depth/pinning-sticky",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`enableRowPinning` with `isRowPinned`, or `pinnedTopRowData` / `pinnedBottomRowData`"
+                }
+            },
+            {
+                "concept": "Row selection",
+                "docsUrl": "./row-selection/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`grid.setSelectionModel(new SlickRowSelectionModel())`; `grid.getSelectedRows()` returns row indexes",
+                    "sourceUrl": "https://6pac.github.io/SlickGrid/in-depth/selection",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`rowSelection: { mode: 'singleRow' | 'multiRow' }`; `api.getSelectedRows()` returns row data"
+                }
+            },
+            {
+                "concept": "Checkbox column",
+                "docsUrl": "./row-selection-multi-row/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`SlickCheckboxSelectColumn`: `columns.unshift(selector.getColumnDefinition())`; `grid.registerPlugin(selector)`",
+                    "sourceUrl": "https://6pac.github.io/SlickGrid/in-depth/plugins",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`rowSelection: { mode: 'multiRow', checkboxes: true, headerCheckbox: true }`"
+                }
+            },
+            {
+                "concept": "Cell range selection and copy",
+                "docsUrl": "./cell-selection/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`SlickCellRangeSelector`, `SlickCellSelectionModel`, `SlickCellExternalCopyManager`",
+                    "sourceUrl": "https://6pac.github.io/SlickGrid/in-depth/plugins",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Enterprise",
+                    "api": "`cellSelection: true`; clipboard copy and paste"
+                }
+            },
+            {
+                "concept": "Column reorder, sizing and themes",
+                "docsUrl": "./themes/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`enableColumnReorder` (default `true`), `forceFitColumns`, `slick-alpine-theme.css`",
+                    "sourceUrl": "https://6pac.github.io/SlickGrid/reference/grid",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "Column moving built in (`suppressMovable` to lock); `autoSizeStrategy: { type: 'fitGridWidth' }` or `flex`; `theme: themeQuartz` (default) or `themeAlpine`"
+                }
+            }
+        ]
+    },
+    "beforeAfter": {
+        "competitor": {
+            "language": "js",
+            "code": "// SlickGrid 6 (6pac), ESM build\nimport { SlickGrid, SlickDataView, SlickRowSelectionModel, SlickCheckboxSelectColumn, Editors } from 'slickgrid';\nimport 'slickgrid/dist/styles/css/slick-alpine-theme.css';\n\nconst checkbox = new SlickCheckboxSelectColumn({});\nconst columns = [\n  checkbox.getColumnDefinition(),\n  { id: 'title', name: 'Title', field: 'title', sortable: true, editor: Editors.Text },\n  { id: 'pct', name: '% Complete', field: 'percentComplete', sortable: true,\n    formatter: (row, cell, value) => value + '%' }\n];\n// pin the checkbox and Title columns (frozenColumn: 1 in SlickGrid 5)\nconst options = { editable: true, enableCellNavigation: true, pinning: { columns: { left: 1 } } };\n\nconst dataView = new SlickDataView();\nconst grid = new SlickGrid('#myGrid', dataView, columns, options);\ngrid.setSelectionModel(new SlickRowSelectionModel({ selectActiveRow: false }));\ngrid.registerPlugin(checkbox);\n\ndataView.onRowCountChanged.subscribe(() => { grid.updateRowCount(); grid.render(); });\ndataView.onRowsChanged.subscribe((e, args) => { grid.invalidateRows(args.rows); grid.render(); });\n\ngrid.onSort.subscribe((e, args) => {\n  const f = args.sortCol.field;\n  dataView.sort((a, b) => (a[f] > b[f] ? 1 : a[f] < b[f] ? -1 : 0), args.sortAsc);\n});\ngrid.onCellChange.subscribe((e, args) => save(args.item));\n\ndataView.beginUpdate();\ndataView.setItems(tasks);              // each task has a unique id\ndataView.setFilter((item) => item.percentComplete > 0);\ndataView.endUpdate();"
+        },
+        "product": {
+            "language": "js",
+            "code": "// AG Grid v36 (Community)\n// HTML: <div id=\"myGrid\" style=\"height: 500px\"></div>\nimport { AllCommunityModule, ModuleRegistry, createGrid } from 'ag-grid-community';\n\nModuleRegistry.registerModules([AllCommunityModule]);\n\nconst gridOptions = {\n  rowData: tasks,\n  getRowId: (p) => String(p.data.id),\n  columnDefs: [\n    { field: 'title', headerName: 'Title', pinned: 'left', editable: true },\n    { field: 'percentComplete', headerName: '% Complete',\n      valueFormatter: (p) => p.value + '%' }\n  ],\n  rowSelection: { mode: 'multiRow', checkboxes: true, headerCheckbox: true },\n  isExternalFilterPresent: () => true,\n  doesExternalFilterPass: (node) => node.data.percentComplete > 0,\n  onCellValueChanged: (event) => save(event.data)\n};\n\nconst api = createGrid(document.querySelector('#myGrid'), gridOptions);\n\n// later: replaces beginUpdate / addItem / updateItem / endUpdate\napi.applyTransaction({ add: [newTask], update: [changedTask] });"
+        }
+    },
+    "faq": [
+        {
+            "question": "Is SlickGrid still maintained?",
+            "answer": "The original mleibman/SlickGrid repository stopped being updated in 2014. The 6pac/SlickGrid fork is maintained: version 6.0.0 was released on 10 November 2026. It replaces frozen panes with column and row pinning on either side, and removes SortableJS, its last runtime dependency."
+        },
+        {
+            "question": "What is the difference between 6pac SlickGrid and Slickgrid-Universal?",
+            "answer": "6pac/SlickGrid is the base grid with few built-in features. Slickgrid-Universal is a separate MIT project that adds formatters, editors, filters, export and tree data, and publishes the Angular, React, Vue and Aurelia wrappers. It dropped its dependency on 6pac/SlickGrid in v4. The Angular-Slickgrid repository is archived, and from v9 its code lives in Slickgrid-Universal."
+        },
+        {
+            "question": "Is there a SlickGrid alternative for Angular?",
+            "answer": "AG Grid has an Angular package, `ag-grid-angular`, which installs `ag-grid-community` and takes `rowData` and `columnDefs` as component inputs. The column and grid option names in the table above are the same, but Angular-Slickgrid is built on Slickgrid-Universal, which adds its own formatters, editors, filters and services to the SlickGrid options, so check each one against that project's docs."
+        },
+        {
+            "question": "Does SlickGrid need jQuery?",
+            "answer": "No. 6pac/SlickGrid removed jQuery UI in v3 and jQuery in v4. Version 5 moved to TypeScript with IIFE and ESM builds, and version 6 dropped SortableJS, so it has no runtime dependencies. AG Grid has no jQuery dependency."
+        },
+        {
+            "question": "What replaces the SlickGrid DataView in AG Grid?",
+            "answer": "Nothing extra. The AG Grid client-side row model sorts, filters, groups and pages rows itself. Pass the array as `rowData`, set `getRowId`, and use `api.applyTransaction` for adds, updates and removes."
+        },
+        {
+            "question": "Which SlickGrid features need AG Grid Enterprise?",
+            "answer": "Row grouping with aggregation, cell range selection, clipboard copy and paste, row detail panels (Master Detail) and Excel export are Enterprise features in AG Grid. Editing, sorting, filtering, paging, pinned columns and rows, and checkbox row selection are in Community."
+        }
+    ],
+    "proseClaims": [
+        {
+            "claim": "SlickGrid is MIT licensed, copyright 2009-present Michael Leibman and Ben McIntyre.",
+            "sourceUrl": "https://raw.githubusercontent.com/6pac/SlickGrid/master/LICENSE",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "Slickgrid-Universal is MIT licensed and publishes Angular-Slickgrid, Aurelia-Slickgrid, Slickgrid-React and Slickgrid-Vue wrappers and a Salesforce (LWC) bundle; Angular-Slickgrid is MIT licensed.",
+            "sourceUrl": "https://github.com/ghiscoding/slickgrid-universal",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "SlickGrid ships an IIFE build (dist/browser, the global Slick namespace) and an ESM build, and is written in TypeScript.",
+            "sourceUrl": "https://6pac.github.io/SlickGrid/migration/v6",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "SlickGrid 6 replaces frozen panes (frozenColumn, frozenRow, frozenBottom) with the pinning option, which pins columns on the left or right and rows at the top or bottom; columns also take a per-column pinned property.",
+            "sourceUrl": "https://6pac.github.io/SlickGrid/migration/v6",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "SlickGrid 6 removes SortableJS and has no runtime dependencies; earlier versions loaded a SortableJS script.",
+            "sourceUrl": "https://6pac.github.io/SlickGrid/migration/v6",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "SlickGrid 6.0.0 was released on 10 November 2026.",
+            "sourceUrl": "https://github.com/6pac/SlickGrid/releases/tag/6.0.0",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "The original mleibman/SlickGrid project stopped being updated in 2014; 6pac/SlickGrid removed jQuery UI in v3 (replaced by SortableJS) and jQuery in v4, moved to TypeScript with IIFE and ESM builds in v5, and dropped SortableJS in v6.",
+            "sourceUrl": "https://github.com/6pac/SlickGrid",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "In SlickGrid the DataView, not the grid, sorts, filters, pages and groups data, and is kept in sync with the grid through onRowCountChanged and onRowsChanged handlers and an onSort handler.",
+            "sourceUrl": "https://6pac.github.io/SlickGrid/in-depth/dataview",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "Slickgrid-Universal is MIT licensed, adds built-in formatters, editors, filters, export and tree data that the base SlickGrid does not include, and publishes the Angular, React, Vue and Aurelia wrappers; it has roughly the same interfaces and configs as 6pac/SlickGrid.",
+            "sourceUrl": "https://github.com/ghiscoding/slickgrid-universal",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "Slickgrid-Universal v4 merged SlickGrid into the project and dropped its external 6pac/SlickGrid dependency.",
+            "sourceUrl": "https://github.com/ghiscoding/slickgrid-universal/releases/tag/v4.0.2",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "The Angular-Slickgrid repository is archived; from v9 its code is developed in Slickgrid-Universal.",
+            "sourceUrl": "https://github.com/ghiscoding/Angular-Slickgrid",
+            "checkedOn": "2026-11-30"
+        }
+    ]
+}

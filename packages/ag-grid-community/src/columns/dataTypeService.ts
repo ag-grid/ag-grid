@@ -1,6 +1,7 @@
 import {
     KeyCode,
     _areEqual,
+    _defaultComparator,
     _isValidDate,
     _isValidDateTime,
     _parseBigIntOrNull,
@@ -34,6 +35,9 @@ import type { ColumnEventType } from '../events';
 import type { GridOptionsService } from '../gridOptionsService';
 import { _isClientSideRowModel } from '../gridOptionsUtils';
 import type { IClientSideRowModel } from '../interfaces/iClientSideRowModel';
+import type { IRowNode } from '../interfaces/iRowNode';
+import type { GridOptionReactions, ReactionSlot } from '../reactions';
+import { _markBuiltInSortComparator } from '../sort/sortOptionUtils';
 import { _mergedEqual } from '../utils/mergeDeep';
 import { _getValueUsingDotPath, _isProtoField } from '../utils/value';
 import type { LogService } from '../validation/logService';
@@ -84,13 +88,19 @@ export const DATA_TYPE_DERIVED_COL_DEF_PROPERTIES = [
     'valueParser',
 ] as const satisfies readonly (keyof ColDef)[];
 
+/** The options {@link DataTypeService.applyOptions} follows, applied by the column model's options pass. */
+const DATA_TYPE_OPTION_REACTIONS = { definitions: ['dataTypeDefinitions'] } satisfies GridOptionReactions;
+
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export class DataTypeService extends BeanStub implements NamedBean {
     beanName = 'dataTypeSvc' as const;
 
+    public optionReactions: ReactionSlot<typeof DATA_TYPE_OPTION_REACTIONS>;
+
     private colModel: ColumnModel;
 
     public wireBeans(beans: BeanCollection): void {
+        this.optionReactions = beans.syncSvc.reactions.add(DATA_TYPE_OPTION_REACTIONS, ['columns']);
         this.colModel = beans.colModel;
     }
 
@@ -114,25 +124,30 @@ export class DataTypeService extends BeanStub implements NamedBean {
         return formatValue({ column, node, value });
     };
     public isPendingInference: boolean = false;
+    /** Whether a client-side grid has no rows yet: state the app sets now is kept by the inference its rows start. */
+    public recordsStateBeforeData: boolean = false;
     private hasObjectValueParser: boolean;
     private hasObjectValueFormatter: boolean;
     private initialData: any[] | null | undefined;
     /** The `object` comparators made here, weak, each with the formatter it reads: kept only while that is current. */
     private readonly objectComparators = new WeakMap<object, DataTypeFormatValueFunc>();
+    /** The `rowData` option as a transaction found it: the rows it lists are no longer the grid's. */
+    private transactedRowData: any[] | null | undefined = undefined;
     private isColumnTypeOverrideInDataTypeDefinitions: boolean = false;
-    // keep track of any column state updates whilst waiting for data types to be inferred
-    private columnStateUpdatesPendingInference: { [colId: string]: Set<keyof ColumnStateParams> } = Object.create(null);
+    /** The columns waiting for row data to infer their data types. */
+    private readonly colIdsPendingInference = new Set<string>();
+    /** The state keys set on each column before its data type is inferred, kept by a later build keeping the column. */
+    private stateSetBeforeInference = new WeakMap<AgColumn, Set<keyof ColumnStateParams>>();
+    /** Whether `dataTypeDefinitions` overrode column types when inference started waiting for row data. */
+    private pendingColumnTypeOverrides = false;
 
     public postConstruct(): void {
-        this.processDataTypeDefinitions();
-
-        this.addManagedPropertyListener('dataTypeDefinitions', (event) => {
-            this.processDataTypeDefinitions();
-            this.colModel.recreateColumnDefs(event);
-        });
+        this.applyOptions();
+        this.recordsStateBeforeData = _isClientSideRowModel(this.gos) && !this.getInitialRowData();
     }
 
-    private processDataTypeDefinitions(): void {
+    /** Reads `dataTypeDefinitions`: at start, and for an options change before the column model rebuilds columns. */
+    public applyOptions(): void {
         const defaultDataTypes = this.getDefaultDataTypes();
         const newDataTypeDefinitions: DataTypeDefinitionMap = {};
         const newFormatValueFuncs: { [cellDataType: string]: DataTypeFormatValueFunc } = {};
@@ -322,7 +337,13 @@ export class DataTypeService extends BeanStub implements NamedBean {
 
     /** Records a state key set on a column before its data type is inferred, which inference then keeps. */
     public columnStateUpdated(column: AgColumn, key: keyof ColumnStateParams): void {
-        this.columnStateUpdatesPendingInference[column.colId]?.add(key);
+        const stateSet = this.stateSetBeforeInference;
+        let keys = stateSet.get(column);
+        if (!keys) {
+            keys = new Set();
+            stateSet.set(column, keys);
+        }
+        keys.add(key);
     }
 
     private canInferCellDataType(colDef: ColDef, userColDef: ColDef): boolean {
@@ -392,52 +413,59 @@ export class DataTypeService extends BeanStub implements NamedBean {
 
     private getInitialRowData(): any[] | null {
         const rowData = this.gos.get('rowData');
-        if (rowData?.length) {
+        if (rowData?.length && rowData !== this.transactedRowData) {
             return rowData;
         }
         return this.initialData?.length ? this.initialData : null;
     }
 
     private initWaitForRowData(colId: string): void {
-        this.columnStateUpdatesPendingInference[colId] = new Set();
-        if (this.isPendingInference) {
+        this.colIdsPendingInference.add(colId);
+        this.isPendingInference = true;
+        // re-read at each wait: dataTypeDefinitions set before the data arrives may add column types
+        if (this.pendingColumnTypeOverrides || !this.isColumnTypeOverrideInDataTypeDefinitions) {
             return;
         }
-        this.isPendingInference = true;
-        const columnTypeOverridesExist = this.isColumnTypeOverrideInDataTypeDefinitions;
-        const { colAutosize, eventSvc } = this.beans;
-        if (columnTypeOverridesExist && colAutosize) {
+        this.pendingColumnTypeOverrides = true;
+        const colAutosize = this.beans.colAutosize;
+        if (colAutosize) {
             colAutosize.shouldQueueResizeOperations = true;
         }
-        const [destroyFunc] = this.addManagedEventListeners({
-            rowDataUpdateStarted: ({ rowData }) => {
-                if (!rowData?.length) {
-                    return;
-                }
-                destroyFunc?.();
-                this.isPendingInference = false;
-                this.processColumnsPendingInference(rowData, columnTypeOverridesExist);
-                this.columnStateUpdatesPendingInference = Object.create(null);
-                if (columnTypeOverridesExist) {
-                    colAutosize?.processResizeOperations();
-                }
-                eventSvc.dispatchEvent({
-                    type: 'dataTypesInferred',
-                });
-            },
-        });
+    }
+
+    /** Called as client-side rows load (a transaction's after its removals); their first rows infer waiting types. */
+    public onRowDataUpdateStarted(rowData: any[] | null, transaction: boolean): void {
+        this.transactedRowData = transaction ? this.gos.get('rowData') : undefined;
+        const wasRecording = this.recordsStateBeforeData;
+        if (!rowData?.length) {
+            // data replacing every row starts the recording, and so does a transaction leaving no row
+            this.recordsStateBeforeData =
+                wasRecording || !transaction || !(this.beans.rowModel as IClientSideRowModel).rootNode?._leafs?.length;
+            return;
+        }
+        this.recordsStateBeforeData = false;
+        if (!this.isPendingInference) {
+            if (wasRecording) {
+                this.stateSetBeforeInference = new WeakMap();
+            }
+            return;
+        }
+        this.isPendingInference = false;
+        const columnTypeOverridesExist = this.pendingColumnTypeOverrides;
+        this.pendingColumnTypeOverrides = false;
+        this.processColumnsPendingInference(rowData, columnTypeOverridesExist);
+        this.colIdsPendingInference.clear();
+        this.stateSetBeforeInference = new WeakMap();
+        if (columnTypeOverridesExist) {
+            this.beans.colAutosize?.processResizeOperations();
+        }
     }
 
     private processColumnsPendingInference(rowData: any[], columnTypeOverridesExist: boolean): void {
         this.initialData = rowData;
-        // one update, so a column redefined here is told once every inferred column holds its new definition
-        const colModel = this.colModel;
-        colModel.beginColUpdate();
-        try {
-            this.applyInferredColDefs(columnTypeOverridesExist);
-        } finally {
-            colModel.endColUpdate();
-        }
+        // in the update the client-side row model holds the load in, so the filters' changes join its rows refresh
+        this.applyInferredColDefs(columnTypeOverridesExist);
+        this.beans.filterManager?.onDataTypesInferred();
         this.initialData = null;
     }
 
@@ -446,8 +474,18 @@ export class DataTypeService extends BeanStub implements NamedBean {
         const state: ColumnState[] = [];
         const rowGroupColumnStateWithoutIndex: { [colId: string]: ColumnState } = Object.create(null);
         const pivotColumnStateWithoutIndex: { [colId: string]: ColumnState } = Object.create(null);
-        for (const colId of Object.keys(this.columnStateUpdatesPendingInference)) {
-            const updatedColumnState = this.resetColDefAndGetColumnState(colId, columnTypeOverridesExist);
+        const colsById = this.colModel.colsById;
+        let autoColPending = false;
+        for (const colId of this.colIdsPendingInference) {
+            const column = colsById[colId];
+            if (!column) {
+                continue;
+            }
+            if (column.colKind === 'auto-group') {
+                autoColPending = true;
+                continue;
+            }
+            const updatedColumnState = this.resetColDefAndGetColumnState(column, columnTypeOverridesExist);
             if (!updatedColumnState) {
                 continue;
             }
@@ -469,16 +507,16 @@ export class DataTypeService extends BeanStub implements NamedBean {
                 state.push(accumulator[keys[i]]);
             }
         }
+        if (autoColPending) {
+            // an auto column's definition is its service's to derive, now from the rows
+            beans.autoColSvc?.applyAutoGroupColumnDef('cellDataTypeInferred');
+        }
         if (state.length) {
             _applyColumnState(beans, { state }, 'cellDataTypeInferred', true);
         }
     }
 
-    private resetColDefAndGetColumnState(colId: string, columnTypeOverridesExist: boolean): ColumnState | null {
-        const column = this.colModel.colsById[colId];
-        if (!column) {
-            return null;
-        }
+    private resetColDefAndGetColumnState(column: AgColumn, columnTypeOverridesExist: boolean): ColumnState | null {
         const oldColDef = column.colDef;
         if (!this.resetColDefIntoCol(column, 'cellDataTypeInferred')) {
             return null;
@@ -487,7 +525,10 @@ export class DataTypeService extends BeanStub implements NamedBean {
         if (!columnTypeOverridesExist || !newColDef.type || newColDef.type === oldColDef.type) {
             return null;
         }
-        return getUpdatedColumnState(this.beans, column, this.columnStateUpdatesPendingInference[colId]);
+        const stateSet = this.stateSetBeforeInference.get(column);
+        return stateSet
+            ? getUpdatedColumnState(this.beans, column, stateSet)
+            : getColumnStateFromColDef(this.beans, column);
     }
 
     private resetColDefIntoCol(column: AgColumn, source: ColumnEventType): boolean {
@@ -530,6 +571,10 @@ export class DataTypeService extends BeanStub implements NamedBean {
 
     public getBaseDataType(column: AgColumn): BaseCellDataType | undefined {
         return this.getDataTypeDefinition(column)?.baseDataType;
+    }
+
+    public isNumericBaseDataType(column: AgColumn): boolean {
+        return isNumberOrBigintBaseDataType(this.getBaseDataType(column));
     }
 
     public checkType(column: AgColumn, value: any): boolean {
@@ -604,7 +649,7 @@ export class DataTypeService extends BeanStub implements NamedBean {
     }
 
     public isColPendingInference(colId: string): boolean {
-        return this.isPendingInference && !!this.columnStateUpdatesPendingInference[colId];
+        return this.isPendingInference && this.colIdsPendingInference.has(colId);
     }
 
     // using an object here to enforce dev to not forget to implement new types as they are added
@@ -630,10 +675,8 @@ export class DataTypeService extends BeanStub implements NamedBean {
             }
             return {
                 cellEditor: 'agTextCellEditor',
-                comparator: {
-                    default: bigintComparator,
-                    absolute: bigintAbsoluteComparator,
-                },
+                // a copy, as the colDef merge writes a column's own comparator entries into it
+                comparator: { ...BIGINT_COMPARATORS },
             };
         },
         boolean() {
@@ -676,10 +719,20 @@ export class DataTypeService extends BeanStub implements NamedBean {
         if (kept != null && objectComparators.get(kept) === formatValue) {
             return kept as SortComparatorFn; // in the map only as made below
         }
-        const comparator: SortComparatorFn = (a, b) => {
+        const formula = this.beans.formula;
+        // as with the default comparator, `NaN` and formula errors are equal to each other and sort
+        // after all other values ascending, before them descending
+        const isError = (column: AgColumn, value: any, node: IRowNode | undefined) =>
+            Number.isNaN(value) || !!formula?.isFormulaErrorValue(column, node ?? null, value);
+        const comparator: SortComparatorFn = (a, b, nodeA, nodeB) => {
             const column = colModel.getNonPivotColById(colId);
             if (!column?.colDef) {
                 return 0;
+            }
+            const errorA = isError(column, a, nodeA);
+            const errorB = isError(column, b, nodeB);
+            if (errorA || errorB) {
+                return Number(errorA) - Number(errorB);
             }
             const valA = a == null ? '' : formatValue({ column, node: null, value: a });
             const valB = b == null ? '' : formatValue({ column, node: null, value: b });
@@ -689,7 +742,7 @@ export class DataTypeService extends BeanStub implements NamedBean {
             return valA > valB ? 1 : -1;
         };
         objectComparators.set(comparator, formatValue);
-        return comparator;
+        return _markBuiltInSortComparator(comparator);
     }
 
     private setColDefPropertiesForBaseDataType(
@@ -832,7 +885,7 @@ export class DataTypeService extends BeanStub implements NamedBean {
         this.dataTypeDefinitions = {};
         this.dataTypeMatchers = {};
         this.formatValueFuncs = {};
-        this.columnStateUpdatesPendingInference = Object.create(null);
+        this.colIdsPendingInference.clear();
         super.destroy();
     }
 }
@@ -876,7 +929,7 @@ function validateDataTypeDefinition(
 }
 
 const isNumberOrBigintType = (v: unknown) => typeof v === 'bigint' || typeof v === 'number';
-const isNumberOrBigintBaseDataType = (v: string) => v === 'number' || v === 'bigint';
+const isNumberOrBigintBaseDataType = (v: string | undefined) => v === 'number' || v === 'bigint';
 const isDateValueOfBaseDataType = (baseDataType: string, value: unknown): boolean => {
     switch (baseDataType) {
         case 'date':
@@ -977,6 +1030,11 @@ function suppressSpaceOnEditableCheckbox({ node, event, column }: SuppressKeyboa
     return event.key === KeyCode.SPACE && column.isCellEditable(node);
 }
 
+const BIGINT_COMPARATORS = {
+    default: _markBuiltInSortComparator(bigintComparator),
+    absolute: _markBuiltInSortComparator(bigintAbsoluteComparator),
+};
+
 function bigintComparator(valueA: any, valueB: any): number {
     if (valueA == null) {
         return valueB == null ? 0 : -1;
@@ -986,13 +1044,9 @@ function bigintComparator(valueA: any, valueB: any): number {
     }
     const bigA = _parseBigIntOrNull(valueA);
     const bigB = _parseBigIntOrNull(valueB);
-    if (bigA != null && bigB != null) {
-        if (bigA === bigB) {
-            return 0;
-        }
-        return bigA > bigB ? 1 : -1;
-    }
-    return 0;
+    // unparsable values (such as `NaN` or formula errors) become `NaN`, which the default comparator sorts after
+    // all other values ascending, before them descending
+    return _defaultComparator(bigA ?? Number.NaN, bigB ?? Number.NaN);
 }
 
 function bigintAbsoluteComparator(valueA: any, valueB: any): number {
@@ -1004,13 +1058,9 @@ function bigintAbsoluteComparator(valueA: any, valueB: any): number {
     }
     const bigA = toAbsoluteBigInt(valueA);
     const bigB = toAbsoluteBigInt(valueB);
-    if (bigA != null && bigB != null) {
-        if (bigA === bigB) {
-            return 0;
-        }
-        return bigA > bigB ? 1 : -1;
-    }
-    return 0;
+    // unparsable values (such as `NaN` or formula errors) become `NaN`, which the default comparator sorts after
+    // all other values ascending, before them descending
+    return _defaultComparator(bigA ?? Number.NaN, bigB ?? Number.NaN);
 }
 
 function toAbsoluteBigInt(value: any): bigint | null {
@@ -1044,7 +1094,9 @@ function getUpdatedColumnState(
     for (const key of columnStateUpdates) {
         // if the column state has been updated, don't update again
         delete columnState[key];
-        if (key === 'rowGroup') {
+        if (key === 'sort') {
+            delete columnState.sortType; // a sort type alone still applies as a sort, with no direction
+        } else if (key === 'rowGroup') {
             delete columnState.rowGroupIndex;
         } else if (key === 'pivot') {
             delete columnState.pivotIndex;

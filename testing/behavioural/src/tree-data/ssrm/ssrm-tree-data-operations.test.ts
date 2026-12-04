@@ -116,7 +116,7 @@ describe('ag-grid SSRM treeData operations (characterization)', () => {
 
         const gridRows = new GridRows(api, 'tree eviction re-expand 102');
         await gridRows.check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └─┬ 101 GROUP id:101 ag-Grid-AutoColumn:"Erica Rogers" employeeId:"101" employeeName:"Erica Rogers" jobTitle:"CEO" employmentType:"Permanent"
             · ├─┬ 102 GROUP id:102 ag-Grid-AutoColumn:"Malcolm Barrett" employeeId:"102" employeeName:"Malcolm Barrett" jobTitle:"Exec. Vice President" employmentType:"Permanent"
             · │ ├── 103 GROUP collapsed id:103 ag-Grid-AutoColumn:"Esther Baker" employeeId:"103" employeeName:"Esther Baker" jobTitle:"Director of Operations" employmentType:"Permanent"
@@ -166,7 +166,7 @@ describe('ag-grid SSRM treeData operations (characterization)', () => {
 
         const gridRows = new GridRows(api, 'tree client-side sort by jobTitle asc');
         await gridRows.check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └─┬ 101 GROUP id:101 ag-Grid-AutoColumn:"Erica Rogers" employeeId:"101" employeeName:"Erica Rogers" jobTitle:"CEO" employmentType:"Permanent"
             · ├─┬ 102 GROUP id:102 ag-Grid-AutoColumn:"Malcolm Barrett" employeeId:"102" employeeName:"Malcolm Barrett" jobTitle:"Exec. Vice President" employmentType:"Permanent"
             · │ ├── 103 GROUP collapsed id:103 ag-Grid-AutoColumn:"Esther Baker" employeeId:"103" employeeName:"Esther Baker" jobTitle:"Director of Operations" employmentType:"Permanent"
@@ -218,7 +218,7 @@ describe('ag-grid SSRM treeData operations (characterization)', () => {
         // restored — pin the post-refresh display state.
         const gridRows = new GridRows(api, 'tree root purge refresh');
         await gridRows.check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └─┬ 101 GROUP id:101 ag-Grid-AutoColumn:"Erica Rogers" employeeId:"101" employeeName:"Erica Rogers" jobTitle:"CEO" employmentType:"Permanent"
             · ├─┬ 102 GROUP id:102 ag-Grid-AutoColumn:"Malcolm Barrett" employeeId:"102" employeeName:"Malcolm Barrett" jobTitle:"Exec. Vice President" employmentType:"Permanent"
             · │ ├── 103 GROUP collapsed id:103 ag-Grid-AutoColumn:"Esther Baker" employeeId:"103" employeeName:"Esther Baker" jobTitle:"Director of Operations" employmentType:"Permanent"
@@ -264,7 +264,7 @@ describe('ag-grid SSRM treeData operations (characterization)', () => {
         // Ancestor 101 and node 102 stay expanded through a routed purge.
         const gridRows = new GridRows(api, 'tree routed purge refresh');
         await gridRows.check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └─┬ 101 GROUP id:101 ag-Grid-AutoColumn:"Erica Rogers" employeeId:"101" employeeName:"Erica Rogers" jobTitle:"CEO" employmentType:"Permanent"
             · ├─┬ 102 GROUP id:102 ag-Grid-AutoColumn:"Malcolm Barrett" employeeId:"102" employeeName:"Malcolm Barrett" jobTitle:"Exec. Vice President" employmentType:"Permanent"
             · │ ├── 103 GROUP collapsed id:103 ag-Grid-AutoColumn:"Esther Baker" employeeId:"103" employeeName:"Esther Baker" jobTitle:"Director of Operations" employmentType:"Permanent"
@@ -331,7 +331,7 @@ describe('ag-grid SSRM treeData operations (characterization)', () => {
         // Only node 102's children were replaced; 101 and the rest of the tree are untouched.
         const gridRows = new GridRows(api, 'tree applyServerSideRowData on route');
         await gridRows.check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └─┬ 101 GROUP id:101 ag-Grid-AutoColumn:"Erica Rogers" employeeId:"101" employeeName:"Erica Rogers" jobTitle:"CEO" employmentType:"Permanent"
             · ├─┬ 102 GROUP id:102 ag-Grid-AutoColumn:"Malcolm Barrett" employeeId:"102" employeeName:"Malcolm Barrett" jobTitle:"Exec. Vice President" employmentType:"Permanent"
             · │ ├── LEAF id:200 ag-Grid-AutoColumn:"New Leaf" employeeId:"200" employeeName:"New Leaf" jobTitle:"Analyst" employmentType:"Permanent"

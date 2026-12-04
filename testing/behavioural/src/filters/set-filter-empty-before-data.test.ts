@@ -3,7 +3,7 @@ import { TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
 import type { GridApi, GridOptions } from 'ag-grid-community';
 import { ClientSideRowModelModule } from 'ag-grid-community';
 import { SetFilterModule } from 'ag-grid-enterprise';
-import type { SetFilter } from 'ag-grid-enterprise';
+import type { SetFilter, SetFilterHandler } from 'ag-grid-enterprise';
 
 interface RowData {
     value: string;
@@ -276,6 +276,19 @@ describe('Set Filter dropdown opened before data arrives (AG-17369)', () => {
         expect(scenarioA.ticked).toEqual(['one']);
         expect(scenarioA.modelValues).toEqual(['one']);
         expect(scenarioA.displayedRowCount).toBe(1);
+    });
+
+    test('values given through the API before any row data stay the list once rows arrive', async () => {
+        const api = gridsManager.createGrid<RowData>('grid1', {
+            columnDefs: [{ field: 'value', filter: 'agSetColumnFilter' }],
+        });
+        await asyncSetTimeout(0);
+        const handler = api.getColumnFilterHandler<SetFilterHandler>('value')!;
+        handler.setFilterValues(['x', 'y']);
+
+        api.setGridOption('rowData', [{ value: 'one' }, { value: 'two' }]);
+        await asyncSetTimeout(0);
+        expect(handler.getFilterKeys()).toEqual(['x', 'y']);
     });
 
     test.each([undefined, 'text'])(

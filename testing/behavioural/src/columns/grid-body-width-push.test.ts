@@ -63,9 +63,6 @@ const buildCols = (count: number): ColDef[] => {
 };
 
 describe('Grid body width push', () => {
-    // Printing lays out no pinned lane (printing docs: "When in print layout, the column is not pinned").
-    const PINNED = { left: '120px', right: '150px', hasLeftClass: true, hasRightClass: true };
-
     const gridsManager = new TestGridsManager({
         modules: [ClientSideRowModelModule, ColumnApiModule, GridStateModule, ScrollApiModule],
     });
@@ -400,6 +397,35 @@ describe('Grid body width push', () => {
         expect(rowSections()).toEqual({ left: '150px', center: '350px', right: '100px' });
     });
 
+    test('an update replacing the rows and the columns sizes the sections of each row it keeps once, of none it removes', async () => {
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: buildCols(2),
+            rowData: [{ id: 'r0' }, { id: 'r1' }, { id: 'r2' }],
+            getRowId: (params) => params.data.id,
+        });
+        await asyncSetTimeout(0);
+        const sectionWrites: (string | null | undefined)[] = [];
+        const recordWrites = (records: MutationRecord[]) => {
+            for (const record of records) {
+                sectionWrites.push(record.target.parentElement?.getAttribute('row-id'));
+            }
+        };
+        const observer = new MutationObserver(recordWrites);
+        for (const section of document.querySelectorAll('.ag-row > .ag-grid-scrolling-cells')) {
+            observer.observe(section, { attributes: true, attributeFilter: ['style'] });
+        }
+
+        api.updateGridOptions({ rowData: [{ id: 'r0' }, { id: 'r2' }], columnDefs: buildCols(3) });
+        await asyncSetTimeout(0);
+        recordWrites(observer.takeRecords());
+        observer.disconnect();
+
+        expect({ sectionWrites: sectionWrites.sort(), center: rowSections().center }).toEqual({
+            sectionWrites: ['r0', 'r2'],
+            center: '300px',
+        });
+    });
+
     test('pushes the pinned widths the sticky group labels are offset by, as a pinned column resizes and unpins', async () => {
         const api = gridsManager.createGrid('myGrid', {
             columnDefs: [
@@ -437,7 +463,46 @@ describe('Grid body width push', () => {
             hasRightClass: root.classList.contains('ag-has-right-pinned-cols'),
         };
     };
+    // Printing lays out no pinned lane (printing docs: "When in print layout, the column is not pinned").
+    const PINNED = { left: '120px', right: '150px', hasLeftClass: true, hasRightClass: true };
     const NOT_PINNED = { left: '0px', right: '0px', hasLeftClass: false, hasRightClass: false };
+
+    test('lays out no pinned lane in print layout, and restores it when the layout returns to normal', async () => {
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: [
+                { colId: 'left', width: 120, pinned: 'left' },
+                { colId: 'a', width: 100 },
+                { colId: 'b', width: 100 },
+                { colId: 'right', width: 150, pinned: 'right' },
+            ],
+            rowData: [{}],
+        });
+        await asyncSetTimeout(0);
+        expect(pinnedLanes()).toEqual(PINNED);
+
+        api.setGridOption('domLayout', 'print');
+        await asyncSetTimeout(0);
+        expect(pinnedLanes()).toEqual(NOT_PINNED);
+
+        api.setGridOption('domLayout', 'normal');
+        await asyncSetTimeout(0);
+        expect(pinnedLanes()).toEqual(PINNED);
+    });
+
+    test('a grid created in print layout has no pinned lane', async () => {
+        gridsManager.createGrid('myGrid', {
+            columnDefs: [
+                { colId: 'left', width: 120, pinned: 'left' },
+                { colId: 'a', width: 100 },
+                { colId: 'b', width: 100 },
+                { colId: 'right', width: 150, pinned: 'right' },
+            ],
+            rowData: [{}],
+            domLayout: 'print',
+        });
+        await asyncSetTimeout(0);
+        expect(pinnedLanes()).toEqual(NOT_PINNED);
+    });
 
     test('print layout sizes the scrollable area to the columns, not the container, with or without rows', async () => {
         const api = gridsManager.createGrid('myGrid', {

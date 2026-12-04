@@ -4,8 +4,8 @@
  */
 .ag-row-grand-total-border-top,
 .ag-row-grand-total-border-bottom {
-    /* raise this row above its neighbours so that the border can render on top of them  */
-    z-index: 2;
+    /* "grand-total-row" level of the body stacking order, see the table at the top of theming/core/css/_general.css */
+    z-index: 3;
 }
 
 .ag-row-grand-total-border-top::before,
@@ -15,8 +15,8 @@
     left: 0;
     right: 0;
 
-    /* above the row's own pinned cell lanes (z-index 2) */
-    z-index: 3;
+    /* "grand-total-border" level of the body stacking order, see the table at the top of theming/core/css/_general.css */
+    z-index: 4;
     pointer-events: none;
 }
 

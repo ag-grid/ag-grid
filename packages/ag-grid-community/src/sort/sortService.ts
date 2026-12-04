@@ -1,10 +1,11 @@
-import { _convertColumnEventSourceType, getSortDefFromColDef, getSortIndexFromColDef } from '../columns/columnUtils';
+import { getSortDefFromColDef, getSortIndexFromColDef } from '../columns/columnUtils';
 import type { NamedBean } from '../context/bean';
 import { BeanStub } from '../context/beanStub';
 import type { AgColumn } from '../entities/agColumn';
 import { _normalizeSortType, getSortDefFromInput, getSortingOrder } from '../entities/agColumn';
 import type { ColumnEventType, SortChangedEvent } from '../events';
-import { _isColumnsSortingCoupledToGroup } from '../gridOptionsUtils';
+import type { GridChanges } from '../gridChanges';
+import { _isClientSideRowModel } from '../gridOptionsUtils';
 import type { WithoutGridCommon } from '../interfaces/iCommon';
 import type { DisplaySortDef, SortDef, SortDirection } from '../interfaces/iSort';
 import type { SortModelItem } from '../interfaces/iSortModelItem';
@@ -16,6 +17,14 @@ import { _resolveSortOptions } from './sortOptionUtils';
 /** A column, the column whose sort it has and the priority it reports. */
 type TakenSort = [AgColumn, AgColumn, number | null | undefined];
 
+/** The sorted columns by priority, the priority each reports, and their header indexes once read. */
+interface SortedOrder {
+    cols: AgColumn[];
+    reportedIndexes: Map<AgColumn, number>;
+    displayIndexes: Map<AgColumn, number> | null;
+    displaySortCount: number;
+}
+
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export class SortService extends BeanStub implements NamedBean {
     beanName = 'sortSvc' as const;
@@ -23,42 +32,24 @@ export class SortService extends BeanStub implements NamedBean {
     public readonly SortIndicatorSelector = SortIndicatorSelector;
     public readonly SortIndicatorComp = SortIndicatorComp;
 
-    private cols: AgColumn[] | null = null;
-    private map: Map<AgColumn, number> | null = null;
+    private order: SortedOrder | null = null;
     private opts: SortOption[] | null = null;
     /** The `colModel.accentedSortVersion` `opts` was resolved with, as its string comparators depend on it. */
     private optsAccentedSortVersion = 0;
     /** The `colModel.colDefsVersion` `opts` was resolved with, as its comparators are read from the colDefs. */
     private optsColDefsVersion = 0;
-    private displaySortCount = 0;
-    /** The reported priority of each sorted column: one with its group column's sort ranks just before it. */
-    private reportedIndexes: Map<AgColumn, number> | null = null;
-    /** Whether group columns' sorts are coupled to the row grouped columns they show; changed inside a column update. */
+    /** Whether group columns' sorts follow the row grouped columns they show; the builds and option changes set it. */
     private coupled = false;
-    /** The sort each column a write may change had before the first such write in the current column update. */
-    private sortsBefore: Map<AgColumn, string> | null = null;
-    /** The priorities the sorted columns reported when the column update recorded its first sort. */
-    private indexesBefore: Map<AgColumn, number> | null = null;
-    /** In a column update begun once the columns were built: one creating them changes no sort. */
-    private recordingSorts = false;
+    /** The sorts the columns a write may change reported before the first such write in a column update. */
+    private recordedSorts: Map<AgColumn, string> | null = null;
+    /** The priorities read with {@link recordedSorts}. */
+    private recordedIndexes: Map<AgColumn, number> | null = null;
     /** The columns a `sortChanged` raised in the current column update listed; 'all' for one listing none. */
     private reportedSorts: Set<AgColumn> | 'all' | null = null;
-
-    public postConstruct(): void {
-        this.coupled = _isColumnsSortingCoupledToGroup(this.gos);
-        // `autoGroupColumnDef` reaches it through the auto column update and the column defs rebuild
-        this.addManagedPropertyListener('treeData', (event) => {
-            // the rows regroup for tree data, sorting them too, so they take the refresh a sortChanged asks for
-            const colModel = this.beans.colModel;
-            const dispatching = colModel.changeEventsDispatching;
-            colModel.changeEventsDispatching = true;
-            try {
-                this.updateCoupled(_convertColumnEventSourceType(event.source));
-            } finally {
-                colModel.changeEventsDispatching = dispatching;
-            }
-        });
-    }
+    /** The column update {@link reportedSorts} belongs to: a later one has reported none. */
+    private reportedGen = 0;
+    /** The update's `sortChanged`, not raised yet: its first source, its columns joined, none named: every sort. */
+    private listedEvent: { source: string; columns: Set<AgColumn> | null } | null = null;
 
     public override destroy(): void {
         super.destroy();
@@ -66,56 +57,67 @@ export class SortService extends BeanStub implements NamedBean {
     }
 
     public invalidate(): void {
-        this.cols = null;
-        this.map = null;
+        this.order = null;
         this.opts = null;
-        this.reportedIndexes = null;
     }
 
     /** Uncoupled, a row grouped column keeps the sort it has; coupled, one without a sort has its group column's. */
     public updateCoupled(source: ColumnEventType): boolean {
-        const coupled = _isColumnsSortingCoupledToGroup(this.gos);
+        const coupled = this.beans.rowNodeSorter.sortingCoupledToGroup;
         if (coupled === this.coupled) {
             return false;
         }
-        const colModel = this.beans.colModel;
-        colModel.beginColUpdate(source);
-        try {
-            const groupCols = this.beans.showRowGroupCols?.columns ?? [];
-            for (let i = 0, len = groupCols.length; i < len; ++i) {
-                this.recordSort(groupCols[i], source);
+        const beans = this.beans;
+        const syncSvc = beans.syncSvc;
+        syncSvc.updateSource ??= source; // in the caller's column update, which reports the sorts it changes
+        const groupCols = beans.showRowGroupCols?.columns ?? [];
+        // group rows compare by the coupling (see RowNodeSorter.getValue): rows already built re-sort when one sorts
+        if (
+            this.isRecordingSorts() &&
+            _isClientSideRowModel(this.gos) &&
+            (this.isAnySorted(beans.rowGroupColsSvc?.columns) || this.isAnySorted(groupCols))
+        ) {
+            syncSvc.changes.rowChanges.sort = true;
+        }
+        for (let i = 0, len = groupCols.length; i < len; ++i) {
+            this.recordSort(groupCols[i], source);
+        }
+        const taken = coupled ? null : this.readTakenSorts();
+        this.coupled = coupled;
+        for (let i = 0, len = coupled ? groupCols.length : 0; i < len; ++i) {
+            const sources = this.beans.showRowGroupCols!.getSortSources(groupCols[i]);
+            for (let j = 0, sourcesLen = sources?.length ?? 0; j < sourcesLen; ++j) {
+                const col = sources![j];
+                col.sortGen = col.sortDef.direction ? col.sortGen : 0;
             }
-            const taken = coupled ? null : this.readTakenSorts();
-            this.coupled = coupled;
-            for (let i = 0, len = coupled ? groupCols.length : 0; i < len; ++i) {
-                const sources = this.beans.showRowGroupCols!.getSortSources(groupCols[i]);
-                for (let j = 0, sourcesLen = sources?.length ?? 0; j < sourcesLen; ++j) {
-                    const col = sources![j];
-                    col.sortGen = col.sortDef.direction ? col.sortGen : 0;
-                }
-            }
-            this.invalidate();
-            if (taken) {
-                this.keepSorts(taken);
-            }
-        } finally {
-            colModel.endColUpdate();
+        }
+        this.invalidate();
+        if (taken) {
+            this.keepSorts(taken);
+        }
+        if (groupCols.length) {
+            // the sorts the group column headers show read the coupling
+            syncSvc.changes.headerChanges.sort = true;
         }
         return true;
     }
 
-    public beginColUpdate(): void {
-        this.reportedSorts = null;
-        this.recordingSorts = this.beans.colModel.ready;
+    private isAnySorted(cols: AgColumn[] | undefined): boolean {
+        return !!cols?.some((col) => this.getColSortDef(col) !== null);
     }
 
-    /** Before a write in a column update: records the sort `column` has and those of the columns sharing it. `source`:
-     *  what a column `sortChanged` the write causes reports, the update's when absent. */
+    /** In a column update begun once the columns were built: one creating them changes no sort. */
+    private isRecordingSorts(): boolean {
+        const syncSvc = this.beans.syncSvc;
+        return syncSvc.updateDepth !== 0 && syncSvc.updateColsReady;
+    }
+
+    /** Before a write in a column update: records the sort of `column` and of those sharing it, told with `source`. */
     public recordSort(column: AgColumn, source?: ColumnEventType): void {
-        if (!this.recordingSorts) {
+        if (!this.isRecordingSorts()) {
             return;
         }
-        source ??= this.beans.colModel.updateSource ?? 'api';
+        source ??= this.beans.syncSvc.updateSource ?? 'api';
         this.recordOneSort(column, source);
         const showRowGroupCols = this.beans.showRowGroupCols;
         const related = column.showRowGroup
@@ -127,48 +129,72 @@ export class SortService extends BeanStub implements NamedBean {
     }
 
     private recordOneSort(column: AgColumn, source: ColumnEventType): void {
-        let sortsBefore = this.sortsBefore;
-        if (sortsBefore === null) {
-            sortsBefore = new Map();
-            this.sortsBefore = sortsBefore;
-            this.indexesBefore = this.readReportedIndexes();
+        let sorts = this.recordedSorts;
+        if (sorts === null) {
+            sorts = new Map();
+            this.recordedSorts = sorts;
+            this.recordedIndexes = this.readReportedIndexes();
         }
-        if (!sortsBefore.has(column)) {
-            sortsBefore.set(column, this.readSort(column, this.indexesBefore!));
+        if (!sorts.has(column)) {
+            sorts.set(column, this.readSort(column, this.recordedIndexes!));
             // queued in the place of the first write that may change its sort, it is raised only if the sort changed
             column.dispatchColEvent('sortChanged', source);
         }
     }
 
-    /** At the outermost column update's end: one `sortChanged` for the sorts it changed and no `sortChanged` listed. */
-    public endColUpdate(source: ColumnEventType): void {
-        const changed = this.unreportedSorts(true);
-        this.sortsBefore = null;
-        this.indexesBefore = null;
-        this.recordingSorts = false;
-        this.reportedSorts = null;
-        if (changed !== null) {
-            this.dispatchSortChangedEvents(source, changed);
+    /** At the outermost column update's end: forgets the sorts it recorded, each reported before the rows' sort. */
+    public endColUpdate(): void {
+        this.recordedSorts = null;
+        this.recordedIndexes = null;
+    }
+
+    /** Before the update's rows refresh: owes them a sort when its column update changed one no writer listed. */
+    public markChangedSorts(changes: GridChanges): void {
+        if (this.listedEvent !== null || this.unreportedSorts(true) === null) {
+            return; // a listed event reports the unlisted ones with it
         }
+        changes.sortChanged();
+    }
+
+    /** Raises the update's one `sortChanged`, right before its rows are sorted: the sorts a stage set too. */
+    public reportChangedSorts(): void {
+        const listed = this.listedEvent;
+        if (listed === null) {
+            if (this.recordedSorts === null) {
+                return; // nothing recorded, nothing changed
+            }
+            const changed = this.unreportedSorts(false);
+            if (changed !== null) {
+                this.raiseSortChanged(this.beans.syncSvc.updateSource ?? 'api', changed);
+            }
+            return;
+        }
+        this.listedEvent = null;
+        const columns = listed.columns;
+        this.raiseSortChanged(listed.source, columns ? Array.from(columns) : undefined);
+    }
+
+    private getReportedSorts(): Set<AgColumn> | 'all' | null {
+        return this.reportedGen === this.beans.syncSvc.updateGen ? this.reportedSorts : null;
     }
 
     /** Whether the sort a column reports differs from the one recorded in the current column update. */
     public isSortChanged(column: AgColumn): boolean {
-        const before = this.sortsBefore?.get(column);
+        const before = this.recordedSorts?.get(column);
         return before !== undefined && !before.startsWith(this.readSortKey(column) + '#');
     }
 
     /** The recorded columns whose sort changed since the column update began, and no `sortChanged` listed. */
     private unreportedSorts(atEnd: boolean): AgColumn[] | null {
-        const before = this.sortsBefore;
-        const reported = this.reportedSorts;
-        if (before === null || reported === 'all') {
+        const recorded = this.recordedSorts;
+        const reported = this.getReportedSorts();
+        if (recorded === null || reported === 'all') {
             return null;
         }
         // at the update's end the columns are in place, so the priorities first resolved are saved, as reads save them
         const indexes = atEnd ? this.getReportedIndexes() : this.readReportedIndexes();
         let changed: AgColumn[] | null = null;
-        for (const [col, sort] of before) {
+        for (const [col, sort] of recorded) {
             if (!col.isAlive() || reported?.has(col) || sort === this.readSort(col, indexes)) {
                 continue;
             }
@@ -190,7 +216,7 @@ export class SortService extends BeanStub implements NamedBean {
 
     /** The priorities the sorted columns report; read in a column update, it saves none. */
     private readReportedIndexes(): Map<AgColumn, number> {
-        return this.cols ? this.reportedIndexes! : this.resolveSortedCols(false)[1];
+        return this.order?.reportedIndexes ?? this.resolveSortedCols(false)[1];
     }
 
     /** Each sorted column, and each having another column's sort, sorted or not, with that column and its priority. */
@@ -220,7 +246,7 @@ export class SortService extends BeanStub implements NamedBean {
         if (!lost) {
             return;
         }
-        const gen = this.beans.colModel.colUpdateGen;
+        const gen = this.beans.syncSvc.updateGen;
         for (let i = 0, len = taken.length; i < len; ++i) {
             const [col, owner, sortIndex] = taken[i];
             if (this.getSortOwner(col) !== col) {
@@ -255,7 +281,7 @@ export class SortService extends BeanStub implements NamedBean {
         source: ColumnEventType,
         cycleIndex?: number
     ): void {
-        const { gos, colModel, showRowGroupCols } = this.beans;
+        const { gos, syncSvc, showRowGroupCols } = this.beans;
 
         const columnsToUpdate: AgColumn[] = [column];
         this.addCoupledSortSources(column, columnsToUpdate);
@@ -263,7 +289,7 @@ export class SortService extends BeanStub implements NamedBean {
         const groupCol =
             this.coupled && !column.showRowGroup ? showRowGroupCols?.getGroupColsForSource(column)?.[0] : null;
 
-        colModel.beginColUpdate(source);
+        syncSvc.beginUpdate(source);
         try {
             if (groupCol) {
                 // the other row grouped columns it shows keep their sorts, as the group column's changes below
@@ -291,9 +317,9 @@ export class SortService extends BeanStub implements NamedBean {
             for (let i = 0, len = columnsToUpdate.length; i < len; ++i) {
                 updatedColumns.push(columnsToUpdate[i]);
             }
-            this.dispatchSortChangedEvents(source, updatedColumns);
+            this.reportSortChanges(source, updatedColumns);
         } finally {
-            colModel.endColUpdate();
+            syncSvc.endUpdate();
         }
     }
 
@@ -303,7 +329,7 @@ export class SortService extends BeanStub implements NamedBean {
         const sortIndex = this.getReportedSortIndex(column);
         const sortDef = this.getColSortDef(column) ?? getSortDefFromInput();
         column.setSortDef(sortDef);
-        column.sortGen = this.beans.colModel.colUpdateGen;
+        column.sortGen = this.beans.syncSvc.updateGen;
         column.sortIndex = sortDef.direction ? (sortIndex ?? undefined) : undefined;
         this.invalidate();
     }
@@ -331,7 +357,12 @@ export class SortService extends BeanStub implements NamedBean {
         if (!groupCols) {
             return column;
         }
-        const groupCol = groupCols.find((col) => col.sortDef.direction) ?? groupCols[0];
+        const len = groupCols.length;
+        let i = 0;
+        while (i < len && !groupCols[i].sortDef.direction) {
+            ++i;
+        }
+        const groupCol = groupCols[i < len ? i : 0];
         const newer = column.sortGen - groupCol.sortGen;
         return newer > 0 || (newer === 0 && column.sortDef.direction) ? column : groupCol;
     }
@@ -348,8 +379,7 @@ export class SortService extends BeanStub implements NamedBean {
     }
 
     private getReportedIndexes(): Map<AgColumn, number> {
-        this.getSortedCols();
-        return this.reportedIndexes!;
+        return (this.order ?? this.loadOrder()).reportedIndexes;
     }
 
     private reportedIndexOf(column: AgColumn, indexes: Map<AgColumn, number>): number | null | undefined {
@@ -400,25 +430,56 @@ export class SortService extends BeanStub implements NamedBean {
     // Called by API when data changes out-of-band; we can't know what changed, so drop everything.
     public onSortChanged(source: string, columns?: AgColumn[]): void {
         this.invalidate();
-        this.dispatchSortChangedEvents(source, columns);
+        const syncSvc = this.beans.syncSvc;
+        syncSvc.beginUpdate();
+        try {
+            this.reportSortChanges(source, columns);
+        } finally {
+            syncSvc.endUpdate();
+        }
     }
 
-    /** In a column update, `columns` gets the sorts it changed that no `sortChanged` listed yet. */
-    public dispatchSortChangedEvents(source: string, columns?: AgColumn[]): void {
-        let reported = this.reportedSorts;
+    /** Adds `columns` to the update's one `sortChanged`; none given: every sort. */
+    public reportSortChanges(source: string, columns?: AgColumn[]): void {
+        this.beans.syncSvc.changes.sortChanged();
+        const listed = this.listedEvent;
+        if (listed === null) {
+            this.listedEvent = { source, columns: columns ? new Set(columns) : null };
+            return;
+        }
+        const listedColumns = listed.columns;
+        if (listedColumns === null) {
+            return;
+        }
         if (!columns) {
-            this.reportedSorts = 'all';
-        } else if (reported !== 'all') {
-            reported ??= new Set();
-            for (let i = 0, len = columns.length; i < len; ++i) {
-                reported.add(columns[i]);
-            }
-            this.reportedSorts = reported;
-            const unreported = this.unreportedSorts(false);
-            if (unreported !== null) {
-                columns = columns.concat(unreported);
-                for (let i = 0, len = unreported.length; i < len; ++i) {
-                    reported.add(unreported[i]);
+            listed.columns = null;
+            return;
+        }
+        for (let i = 0, len = columns.length; i < len; ++i) {
+            listedColumns.add(columns[i]);
+        }
+    }
+
+    private raiseSortChanged(source: string, columns: AgColumn[] | undefined): void {
+        // an update keeps what it reported, so its later reports leave those sorts out; a later update ignores them
+        const syncSvc = this.beans.syncSvc;
+        if (syncSvc.updateDepth !== 0) {
+            let reported = this.getReportedSorts();
+            this.reportedGen = syncSvc.updateGen;
+            if (!columns) {
+                this.reportedSorts = 'all';
+            } else if (reported !== 'all') {
+                reported ??= new Set();
+                for (let i = 0, len = columns.length; i < len; ++i) {
+                    reported.add(columns[i]);
+                }
+                this.reportedSorts = reported;
+                const unreported = this.unreportedSorts(false);
+                if (unreported !== null) {
+                    columns = columns.concat(unreported);
+                    for (let i = 0, len = unreported.length; i < len; ++i) {
+                        reported.add(unreported[i]);
+                    }
                 }
             }
         }
@@ -459,7 +520,7 @@ export class SortService extends BeanStub implements NamedBean {
         currentSortDef: SortDef | null,
         cachedIndex = 0
     ): { sortDef: SortDef; index: number } {
-        const sortingOrder = getSortingOrder(column);
+        const sortingOrder = getSortingOrder(this.gos, column);
         const len = sortingOrder.length;
         if (len === 0) {
             return { sortDef: getSortDefFromInput(), index: 0 };
@@ -478,20 +539,24 @@ export class SortService extends BeanStub implements NamedBean {
 
     /** Sorted cols by priority; loading them saves the priority of cols without a `sortIndex`. */
     public getSortedCols(): AgColumn[] {
-        return this.cols ?? this.loadSortedCols();
+        return (this.order ?? this.loadOrder()).cols;
     }
 
-    private getIndexMap(): Map<AgColumn, number> {
-        return this.map ?? this.loadIndexMap(this.getSortedCols());
+    private getDisplayOrder(): SortedOrder {
+        const order = this.order ?? this.loadOrder();
+        if (order.displayIndexes === null) {
+            this.loadDisplayIndexes(order);
+        }
+        return order;
     }
 
     /** Sorted cols in display order. Pivot drops primary leaves (irrelevant to the result); coupled mode
      *  interleaves each display group col with its source row-group cols (shared display index). */
-    private loadSortedCols(): AgColumn[] {
-        const [cols, reported] = this.resolveSortedCols(true);
-        this.reportedIndexes = reported;
-        this.cols = cols;
-        return cols;
+    private loadOrder(): SortedOrder {
+        const [cols, reportedIndexes] = this.resolveSortedCols(true);
+        const order: SortedOrder = { cols, reportedIndexes, displayIndexes: null, displaySortCount: 0 };
+        this.order = order;
+        return order;
     }
 
     /** The sorted columns and the priority each reports; `save` keeps the priorities first resolved. */
@@ -540,7 +605,8 @@ export class SortService extends BeanStub implements NamedBean {
 
     /** Col -> display index. Coupled mode: source row-group cols share their display col's index (which
      *  counts display cols only). */
-    private loadIndexMap(sortedCols: AgColumn[]): Map<AgColumn, number> {
+    private loadDisplayIndexes(order: SortedOrder): void {
+        const sortedCols = order.cols;
         const map = new Map<AgColumn, number>();
         const len = sortedCols.length;
         const showRowGroupCols = this.beans.showRowGroupCols;
@@ -554,9 +620,8 @@ export class SortService extends BeanStub implements NamedBean {
             }
             idx = len - 1;
         }
-        this.displaySortCount = idx + 1;
-        this.map = map;
-        return map;
+        order.displaySortCount = idx + 1;
+        order.displayIndexes = map;
     }
 
     public getSortOptions(): SortOption[] {
@@ -583,8 +648,11 @@ export class SortService extends BeanStub implements NamedBean {
                         leafComparator: undefined,
                         descending: false,
                         absolute: false,
+                        missingValues: 0,
+                        leafMissingValues: 0,
+                        formulaErrors: false,
+                        checksValues: false,
                         stringComparator: undefined,
-                        coupledToGroup: false,
                     });
                 }
             }
@@ -617,7 +685,7 @@ export class SortService extends BeanStub implements NamedBean {
     }
 
     public getDisplaySortIndex(column: AgColumn): number | undefined {
-        return this.getIndexMap().get(column);
+        return this.getDisplayOrder().displayIndexes!.get(column);
     }
 
     /** `true` when the indicator should show ordinal numbers (2+ distinct display indices). */
@@ -626,35 +694,22 @@ export class SortService extends BeanStub implements NamedBean {
     }
 
     public getDisplaySortCount(): number {
-        this.getIndexMap();
-        return this.displaySortCount;
+        return this.getDisplayOrder().displaySortCount;
     }
 
-    public setupHeader(comp: Component, column: AgColumn): void {
-        // from the sort its sort indicator displays
-        const refreshStyles = () => {
-            const sortDef = this.getDisplaySort(column);
-            const direction = sortDef?.direction;
-            const absolute = sortDef?.type === 'absolute';
-            comp.toggleCss('ag-header-cell-sorted-asc', direction === 'asc');
-            comp.toggleCss('ag-header-cell-sorted-desc', direction === 'desc');
-            comp.toggleCss('ag-header-cell-sorted-abs-asc', absolute && direction === 'asc');
-            comp.toggleCss('ag-header-cell-sorted-abs-desc', absolute && direction === 'desc');
-            comp.toggleCss('ag-header-cell-sorted-none', !direction);
-            if (column.showRowGroup) {
-                comp.toggleCss('ag-header-cell-sorted-mixed', direction === 'mixed');
-            }
-        };
-
-        comp.addManagedEventListeners({
-            sortChanged: refreshStyles,
-            columnPinned: refreshStyles,
-            columnRowGroupChanged: refreshStyles,
-            displayedColumnsChanged: refreshStyles,
-        });
-
-        // A column already sorted when its header is created (e.g. from initialState) must have correct styles
-        refreshStyles();
+    /** Sets the sort classes of `comp`, the header of `column`, from the sort its sort indicator displays. */
+    public refreshHeaderStyles(comp: Component, column: AgColumn): void {
+        const sortDef = this.getDisplaySort(column);
+        const direction = sortDef?.direction;
+        const absolute = sortDef?.type === 'absolute';
+        comp.toggleCss('ag-header-cell-sorted-asc', direction === 'asc');
+        comp.toggleCss('ag-header-cell-sorted-desc', direction === 'desc');
+        comp.toggleCss('ag-header-cell-sorted-abs-asc', absolute && direction === 'asc');
+        comp.toggleCss('ag-header-cell-sorted-abs-desc', absolute && direction === 'desc');
+        comp.toggleCss('ag-header-cell-sorted-none', !direction);
+        if (column.showRowGroup) {
+            comp.toggleCss('ag-header-cell-sorted-mixed', direction === 'mixed');
+        }
     }
 
     public initCol(column: AgColumn): void {
@@ -662,7 +717,7 @@ export class SortService extends BeanStub implements NamedBean {
         const sortDef = getSortDefFromColDef(colDef);
         if (sortDef) {
             column.setSortDef(sortDef);
-            column.sortGen = this.beans.colModel.colUpdateGen;
+            column.sortGen = this.beans.syncSvc.updateGen;
         }
         column.sortIndex = getSortIndexFromColDef(colDef);
     }
@@ -691,7 +746,7 @@ export class SortService extends BeanStub implements NamedBean {
         // Stamped before the events below are raised, so a sort a listener writes clears it and wins.
         column.sortCycleIndex = cycleIndex;
         if (!keepsUpdate) {
-            column.sortGen = this.beans.colModel.colUpdateGen;
+            column.sortGen = this.beans.syncSvc.updateGen;
         }
         if (!areSortDefsEqual(prevOwnSortDef, sortDef)) {
             column.setSortDef(sortDef);
@@ -738,11 +793,8 @@ const areSortDefsEqual = (sortDef1: SortDef | null | undefined, sortDef2: SortDe
 };
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
-export function _getSortModel(sortSvc: SortService | undefined): SortModelItem[] {
-    const opts = sortSvc?.getSortOptions();
-    if (!opts) {
-        return [];
-    }
+export function _getSortModel(sortSvc: SortService): SortModelItem[] {
+    const opts = sortSvc.getSortOptions();
     const len = opts.length;
     const model: SortModelItem[] = new Array(len);
     for (let i = 0; i < len; ++i) {

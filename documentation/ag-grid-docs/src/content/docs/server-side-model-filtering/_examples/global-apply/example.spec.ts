@@ -14,7 +14,7 @@ test.agExample(import.meta, () => {
 
             // Add an Athlete filter in the tool panel and edit it to contain "phelps".
             await agIdFor.filterToolPanelAddFilterButton().click();
-            await page.getByRole('option', { name: 'Athlete' }).locator('div').click();
+            await page.getByRole('option', { name: 'Athlete' }).locator('.ag-rich-select-row').click();
 
             const athleteFilterInput = agIdFor.textFilterInstanceInput({
                 source: 'filter-toolpanel',

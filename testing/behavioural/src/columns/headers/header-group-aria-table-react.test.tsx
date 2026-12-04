@@ -59,6 +59,47 @@ describe('React header rows in the browser table model', () => {
         expect(placed).toHaveLength(3);
         expect(placed.map(({ cell }) => cell)).toEqual(placed.map(({ column }) => column));
     });
+    it('removes the retained column and its group when focus returns to the body', async () => {
+        const apiRef: { current?: GridApi } = {};
+        render(
+            <React.StrictMode>
+                <AgGridReact
+                    rowData={[{}]}
+                    columnDefs={Array.from({ length: 10 }, (_, i) => ({
+                        headerName: `G${i}`,
+                        children: [{ colId: `c${i}`, headerName: `C${i}`, width: 200 }],
+                    }))}
+                    suppressColumnVirtualisation={false}
+                    ensureDomOrder={false}
+                    modules={[AllCommunityModule]}
+                    onGridReady={(e: GridReadyEvent) => {
+                        apiRef.current = e.api;
+                    }}
+                />
+            </React.StrictMode>
+        );
+        await waitFor(() => expect(document.querySelector('.ag-header-cell[col-id="c0"]')).not.toBeNull());
+        act(() => apiRef.current!.setFocusedHeader('c0'));
+        act(() => apiRef.current!.ensureColumnVisible('c7', 'start'));
+        await waitFor(() => expect(document.querySelector('.ag-row [col-id="c7"]')).not.toBeNull());
+        expect(document.activeElement?.getAttribute('col-id')).toBe('c0');
+
+        const bodyCell = document.querySelector<HTMLElement>('.ag-row [col-id="c7"]')!;
+        act(() => bodyCell.focus());
+        await waitFor(() => {
+            expect(document.activeElement).toBe(bodyCell);
+            const colIds = accessibleRowCells(document.querySelector('.ag-row')!).map((cell) =>
+                cell.getAttribute('col-id')!
+            );
+            expect(
+                accessibleRowCells(document.querySelector('.ag-header-row-group')!).map((cell) =>
+                    cell.textContent!.trim()
+                )
+            ).toEqual(colIds.map((colId) => `G${colId.slice(1)}`));
+            expect(document.querySelector('.ag-header-cell[col-id="c0"]')).toBeNull();
+        });
+    });
+
     it('renaming a group renames the hidden cells repeating its name', async () => {
         const apiRef: { current?: GridApi } = {};
         const columnDefs = (headerName: string) => [{ headerName, children: [{ field: 'a' }, { field: 'b' }] }];

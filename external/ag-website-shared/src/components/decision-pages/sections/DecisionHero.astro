@@ -23,9 +23,14 @@ interface Props {
     logos?: { first?: string; second?: string; separator: string };
     /** A topic shown after the product logo, e.g. `for Trading dashboards` on a solution page. */
     mark?: { separator: string; label: string };
+    /**
+     * What the page moves from, shown before the product logo, e.g. `MUI X to` on a migration page:
+     * its logo when known, otherwise its name.
+     */
+    fromMark?: { separator: string; label: string; logo?: string };
 }
 
-const { site, hub, pageName, heading, subHeading, lastUpdated, analyticsPrefix, logos, mark } = Astro.props;
+const { site, hub, pageName, heading, subHeading, lastUpdated, analyticsPrefix, logos, mark, fromMark } = Astro.props;
 const getStarted = ctaAttributes({ site, analyticsPrefix, action: 'get-started', placement: 'hero' });
 const demo = ctaAttributes({ site, analyticsPrefix, action: 'demo', placement: 'hero' });
 ---
@@ -52,6 +57,18 @@ const demo = ctaAttributes({ site, analyticsPrefix, action: 'demo', placement: '
             <img src={site.productLogo} alt="" width="48" height="48" />
             <span class={styles.heroLogosSeparator}>{mark.separator}</span>
             <span class={styles.heroMarkLabel}>{mark.label}</span>
+        </div>
+    )}
+    {/* Decorative: the heading names both products */}
+    {fromMark && (
+        <div slot="media" class={styles.heroLogos} aria-hidden="true">
+            {fromMark.logo ? (
+                <img src={fromMark.logo} alt="" width="48" height="48" />
+            ) : (
+                <span class={styles.heroMarkLabel}>{fromMark.label}</span>
+            )}
+            <span class={styles.heroLogosSeparator}>{fromMark.separator}</span>
+            <img src={site.productLogo} alt="" width="48" height="48" />
         </div>
     )}
     <div class={styles.heroCtas}>

@@ -195,32 +195,53 @@ describe('column group headers in the browser table model', () => {
         );
     });
 
-    test('a focused column header kept drawn after it scrolls out of view keeps its own group above it', async () => {
-        const api = gridsManager.createGrid('retainedFocusAria', {
-            columnDefs: Array.from({ length: 8 }, (_, g) => ({
-                headerName: `G${g}`,
-                children: Array.from({ length: 3 }, (_, c) => ({ colId: `g${g}c${c}`, width: 200 })),
-            })),
-            rowData: [{}],
-            suppressColumnVirtualisation: false,
-            ensureDomOrder: false,
-        });
-        const grid = getGridElement(api)!;
-        await waitFor(() => expect(grid.querySelector('.ag-header-cell[col-id="g0c1"]')).not.toBeNull());
+    test.each(['body', 'header'] as const)(
+        'retained header groups follow focus moving to another %s cell',
+        async (target) => {
+            const api = gridsManager.createGrid('retainedFocusAria', {
+                columnDefs: Array.from({ length: 8 }, (_, g) => ({
+                    headerName: `G${g}`,
+                    children: Array.from({ length: 3 }, (_, c) => ({
+                        colId: `g${g}c${c}`,
+                        headerName: `C${g}${c}`,
+                        width: 200,
+                    })),
+                })),
+                rowData: [{}],
+                suppressColumnVirtualisation: false,
+                ensureDomOrder: false,
+            });
+            const grid = getGridElement(api)!;
+            await waitFor(() => expect(grid.querySelector('.ag-header-cell[col-id="g0c1"]')).not.toBeNull());
 
-        api.setFocusedHeader('g0c1');
-        api.ensureColumnVisible('g6c1', 'start');
-        await waitFor(() => expect(grid.querySelector('.ag-header-cell[col-id="g6c1"]')).not.toBeNull());
+            api.setFocusedHeader('g0c1');
+            api.ensureColumnVisible('g6c1', 'start');
+            await waitFor(() => expect(grid.querySelector('.ag-header-cell[col-id="g6c1"]')).not.toBeNull());
 
-        const columnCells = accessibleRowCells(grid.querySelector('.ag-header-row-column')!);
-        const focusedIndex = columnCells.findIndex((cell) => cell.getAttribute('col-id') === 'g0c1');
-        expect(focusedIndex).toBeGreaterThanOrEqual(0);
-        const groupCells = accessibleRowCells(grid.querySelector('.ag-header-row-group')!);
-        expect({ count: groupCells.length, aboveFocused: groupCells[focusedIndex]?.textContent?.trim() }).toEqual({
-            count: columnCells.length,
-            aboveFocused: 'G0',
-        });
-    });
+            const columnCells = accessibleRowCells(grid.querySelector('.ag-header-row-column')!);
+            const focusedIndex = columnCells.findIndex((cell) => cell.getAttribute('col-id') === 'g0c1');
+            expect(focusedIndex).toBeGreaterThanOrEqual(0);
+            const groupCells = accessibleRowCells(grid.querySelector('.ag-header-row-group')!);
+            expect({ count: groupCells.length, aboveFocused: groupCells[focusedIndex]?.textContent?.trim() }).toEqual({
+                count: columnCells.length,
+                aboveFocused: 'G0',
+            });
+
+            const nextFocus = grid.querySelector<HTMLElement>(
+                target === 'body' ? '.ag-row [col-id="g6c1"]' : '.ag-header-cell[col-id="g6c1"]'
+            )!;
+            nextFocus.focus();
+            await waitFor(() => expect(document.activeElement).toBe(nextFocus));
+            await waitFor(() => {
+                const bodyCells = accessibleRowCells(grid.querySelector('.ag-row')!);
+                for (const cell of bodyCells) {
+                    const colId = cell.getAttribute('col-id')!;
+                    expect(groupsOf(api, colId)).toEqual([`G${colId[1]}`]);
+                }
+                expect(grid.querySelector('.ag-header-cell[col-id="g0c1"]')).toBeNull();
+            });
+        }
+    );
 
     test('an expanded pivot group announces its own sport over each of its columns, without ensureDomOrder', async () => {
         const api = createPivotGrid('pivotExpandedAria');

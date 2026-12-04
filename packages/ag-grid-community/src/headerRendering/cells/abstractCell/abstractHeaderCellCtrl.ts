@@ -13,7 +13,7 @@ import {
 } from 'ag-stack';
 
 import type { CompBeanOwner } from '../../../components/emptyBean';
-import { destroyCompBean } from '../../../components/emptyBean';
+import { destroyCompBean, unsetCompBean } from '../../../components/emptyBean';
 import { BeanStub } from '../../../context/beanStub';
 import type { GridDragSource } from '../../../dragAndDrop/dragAndDropService';
 import type { AgColumn } from '../../../entities/agColumn';
@@ -21,8 +21,10 @@ import { getDragSign } from '../../../entities/agColumn';
 import type { AgColumnGroup } from '../../../entities/agColumnGroup';
 import type { AgProvidedColumnGroup } from '../../../entities/agProvidedColumnGroup';
 import type { HeaderClassParams, HeaderStyle, SuppressHeaderKeyboardEventParams } from '../../../entities/colDef';
+import type { HeaderChanges } from '../../../gridChanges';
 import { _addGridCommonParams, _isDomLayout, _setDomData } from '../../../gridOptionsUtils';
 import type { BrandedType } from '../../../interfaces/brandedType';
+import type { ColumnPinnedType } from '../../../interfaces/iColumn';
 import {
     getAnchoredPosition,
     getPrintLayoutOffset,
@@ -84,6 +86,12 @@ export abstract class AbstractHeaderCellCtrl<
     // what was last written to the comp, so a layout that leaves it costs no write; `-1` or null for a new one
     private drawnWidth = -1;
     private drawnAriaColIndex: number | null = null;
+    /** The column layout the cell was last laid out for. */
+    private laidOutVersion = -1;
+    /** The pinned side the header styles and classes were last drawn for. */
+    private drawnPinned: ColumnPinnedType = null;
+    /** Measures the header's auto height again; set while it is measured. */
+    protected measureAutoHeight: (() => void) | undefined = undefined;
     /** The `left`, or `right` when anchored right. */
     private drawnPosition: number | null = null;
     private drawnRightAnchored = false;
@@ -91,6 +99,8 @@ export abstract class AbstractHeaderCellCtrl<
     private targetLeft: number | null = null;
     private userStyleKeys: string[] | undefined;
 
+    /** Redraws the header styles and classes for the pinned side the column, or group fragment, moved to. */
+    protected abstract refreshPinnedStyles(): void;
     protected abstract resizeHeader(delta: number, takeFromAdjacent: boolean): void;
     protected abstract getHeaderClassParams(): HeaderClassParams;
 
@@ -102,14 +112,6 @@ export abstract class AbstractHeaderCellCtrl<
 
         // unique id to this instance, including the column ID to help with debugging in React as it's used in 'key'
         this.instanceId = _nextHeaderCellInstanceId(column);
-    }
-
-    public postConstruct(): void {
-        const refreshTabIndex = this.refreshTabIndex.bind(this);
-        this.addManagedPropertyListeners(['suppressHeaderFocus'], refreshTabIndex);
-        this.addManagedEventListeners({
-            overlayExclusiveChanged: refreshTabIndex,
-        });
     }
 
     public setComp(
@@ -170,10 +172,9 @@ export abstract class AbstractHeaderCellCtrl<
     protected setGui(eGui: HTMLElement, compBean: BeanStub): void {
         this.eGui = eGui;
         this.drawnAriaColIndex = null;
-        this.addDomData(compBean);
-        compBean.addManagedListeners(this.beans.eventSvc, {
-            displayedColumnsChanged: this.onDisplayedColumnsChanged.bind(this),
-        });
+        this.laidOutVersion = -1;
+        this.drawnPinned = this.column.pinned; // the cell being wired draws for the side it has
+        _setDomData(this.gos, eGui, DOM_DATA_KEY_HEADER_CTRL, this);
 
         _addManagedElementListeners(compBean, this.eGui, {
             focus: this.onGuiFocus.bind(this),
@@ -271,6 +272,7 @@ export abstract class AbstractHeaderCellCtrl<
         };
 
         let stopResizeObserver: (() => void) | undefined;
+        const measure = () => measureHeight(0);
 
         const checkMeasuring = () => {
             const newValue = this.column.isAutoHeaderHeight();
@@ -287,7 +289,8 @@ export abstract class AbstractHeaderCellCtrl<
             isMeasuring = true;
             this.comp.toggleCss('ag-header-cell-auto-height', true);
             measureHeight(0); // ensure measuring after the class has added, otherwise will measure incorrect height
-            stopResizeObserver = _observeResize(this.beans, wrapperElement, () => measureHeight(0));
+            stopResizeObserver = _observeResize(this.beans, wrapperElement, measure);
+            this.measureAutoHeight = measure;
         };
 
         const stopMeasuring = () => {
@@ -295,6 +298,7 @@ export abstract class AbstractHeaderCellCtrl<
             if (stopResizeObserver) {
                 stopResizeObserver();
             }
+            this.measureAutoHeight = undefined;
             this.comp.toggleCss('ag-header-cell-auto-height', false);
             stopResizeObserver = undefined;
             // Only clear the stored height when auto-height is genuinely off. A displayed
@@ -309,33 +313,36 @@ export abstract class AbstractHeaderCellCtrl<
 
         compBean.addDestroyFunc(() => stopMeasuring());
 
-        // Displaying the sort icon changes the available area for text, so sort changes can affect height
-        compBean.addManagedEventListeners({
-            sortChanged: () => {
-                // Rendering changes for sort, happen after the event... not ideal
-                if (isMeasuring) {
-                    window.setTimeout(() => measureHeight(0));
-                }
-            },
-        });
-
         if (checkMeasuringCallback) {
             checkMeasuringCallback(checkMeasuring);
         }
     }
 
-    protected onDisplayedColumnsChanged(): void {
+    /** Called by the header row once per column layout, and for a new cell; true when it laid the cell out. */
+    public onDisplayedColumnsChanged(): boolean {
         const { comp, column, beans, eGui } = this;
-        if (!comp || !column || !eGui) {
-            return;
+        const layoutVersion = beans.visibleCols.layoutVersion;
+        // a cell made in this layout was laid out as it was made
+        if (!comp || !column || !eGui || layoutVersion === this.laidOutVersion) {
+            return false;
         }
+        this.laidOutVersion = layoutVersion;
         refreshFirstAndLastStyles(comp, column, beans.visibleCols);
         const ariaColIndex = column.ariaColIndex;
         if (ariaColIndex !== this.drawnAriaColIndex) {
             this.drawnAriaColIndex = ariaColIndex;
             _setAriaColIndex(eGui, ariaColIndex); // for react, we don't use JSX, as it slowed down column moving
         }
+        const pinned = column.pinned;
+        if (pinned !== this.drawnPinned) {
+            this.drawnPinned = pinned;
+            this.refreshPinnedStyles();
+        }
+        return true;
     }
+
+    /** Called by the header row with what a column update changed, when its cells follow it. */
+    public abstract onGridChanges(changes: HeaderChanges): void;
 
     protected addResizeAndMoveKeyboardListeners(compBean: BeanStub): void {
         // a resize held as the focus leaves, or the header goes, never gets its keyup here
@@ -348,7 +355,7 @@ export abstract class AbstractHeaderCellCtrl<
         compBean.addDestroyFunc(endKeyboardResize);
     }
 
-    private refreshTabIndex(): void {
+    public refreshTabIndex(): void {
         const suppressHeaderFocus = _isHeaderFocusSuppressed(this.beans);
         if (this.eGui) {
             _addOrRemoveAttribute(this.eGui, 'tabindex', suppressHeaderFocus ? null : '-1');
@@ -404,6 +411,7 @@ export abstract class AbstractHeaderCellCtrl<
         this.isResizing = true;
         this.resizeMultiplier += 1;
         const takeFromAdjacent = !!this.beans.colResize?.takesFromAdjacent(e.shiftKey);
+        this.beans.colAnimation?.cancelWidthAnimation(); // a resize by hand applies at once
         this.resizeHeader(this.getViewportAdjustedResizeDiff(e, takeFromAdjacent), takeFromAdjacent);
         this.resizeFeature?.toggleColumnResizing(true);
     }
@@ -457,13 +465,6 @@ export abstract class AbstractHeaderCellCtrl<
         }
     }
 
-    private addDomData(compBean: BeanStub): void {
-        const key = DOM_DATA_KEY_HEADER_CTRL;
-        const { eGui, gos } = this;
-        _setDomData(gos, eGui, key, this);
-        compBean.addDestroyFunc(() => _setDomData(gos, eGui, key, null));
-    }
-
     public focus(event?: KeyboardEvent): boolean {
         if (!this.isAlive()) {
             return false;
@@ -483,6 +484,7 @@ export abstract class AbstractHeaderCellCtrl<
 
     protected focusThis(): void {
         this.beans.focusSvc.focusedHeader = { headerRowIndex: this.rowCtrl.rowIndex, column: this.column };
+        this.beans.ctrlsSvc.getHeaderRowContainerCtrl()?.onHeaderFocusChanged();
     }
 
     protected removeDragSource(): void {
@@ -528,20 +530,11 @@ export abstract class AbstractHeaderCellCtrl<
         if (!col.setAutoHeaderHeight(height)) {
             return;
         }
-        const { eventSvc } = this;
+        const gridHeaderCtrl = this.beans.ctrlsSvc.get('gridHeaderCtrl');
         if (col.isColumn) {
-            eventSvc.dispatchEvent({
-                type: 'columnHeaderHeightChanged',
-                column: col,
-                columns: [col],
-                source: 'autosizeColumnHeaderHeight',
-            });
+            gridHeaderCtrl?.onColumnHeaderHeightChanged();
         } else {
-            eventSvc.dispatchEvent({
-                type: 'columnGroupHeaderHeightChanged',
-                columnGroup: col,
-                source: 'autosizeColumnGroupHeaderHeight',
-            });
+            gridHeaderCtrl?.onColumnGroupHeaderHeightChanged();
         }
     }
 
@@ -570,9 +563,10 @@ export abstract class AbstractHeaderCellCtrl<
         this.drawnWidth = width;
         this.setWidth(width);
         this.drawnPosition = null;
-        const { gos, colAnimation } = beans;
+        const colAnimation = beans.colAnimation;
         const oldLeft = column.oldLeft;
-        if (oldLeft == null || !colAnimation?.isActive() || gos.get('suppressColumnMoveAnimation')) {
+        // an active animation implies `suppressColumnMoveAnimation` is off: setting it ends the window
+        if (oldLeft == null || !colAnimation?.isActive()) {
             this.refreshLeft(width);
             return;
         }
@@ -580,8 +574,11 @@ export abstract class AbstractHeaderCellCtrl<
         this.targetLeft = left;
         this.placeAt(oldLeft, width);
         colAnimation.executeNextVMTurn(() => {
+            const eGui = this.eGui;
             // a layout since has placed the cell itself
-            if (this.targetLeft === left) {
+            if (eGui && this.targetLeft === left) {
+                // so the slide starts where the cell was placed, also when mounted late (React)
+                colAnimation.computeStyles(eGui);
                 this.placeAt(left, this.drawnWidth);
             }
         });
@@ -621,7 +618,21 @@ export abstract class AbstractHeaderCellCtrl<
         style.right = rightAnchored ? `${position}px` : '';
     }
 
-    protected clearComponent(): void {
+    /** Called by React as it unmounts a comp, after its bean: a later mount's comp stays. */
+    public unsetComp(compBean: BeanStub | undefined): void {
+        if (!unsetCompBean(this, compBean)) {
+            return;
+        }
+        this.releaseComp();
+    }
+
+    /** Releases what the comp held, after the features on its bean; an override releases its own parts first. */
+    protected releaseComp(): void {
+        const eGui = this.eGui;
+        if (eGui == null) {
+            return; // never mounted, or unset already
+        }
+        _setDomData(this.gos, eGui, DOM_DATA_KEY_HEADER_CTRL, null);
         this.removeDragSource();
         this.userStyleKeys = undefined;
         this.resizeFeature = null;
@@ -633,6 +644,7 @@ export abstract class AbstractHeaderCellCtrl<
         this.beans.focusSvc.dropOwedHeaderFocus(this);
         destroyCompBean(this);
         super.destroy();
+        this.releaseComp(); // last, as the comp's features read it as they are destroyed
 
         (this.column as any) = null;
         (this.lastFocusEvent as any) = null;

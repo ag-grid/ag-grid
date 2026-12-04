@@ -46,3 +46,36 @@ describe('backdrop filter params', () => {
         expect(toCss(value)).toBe(false);
     });
 });
+
+describe('text decoration params', () => {
+    const toCss = (value: unknown) => paramValueToCss('findMatchTextDecoration', value, null);
+
+    it('are typed by the TextDecoration name suffix', () => {
+        expect(getParamType('findMatchTextDecoration')).toBe('textDecoration');
+    });
+
+    it('pass strings through unchanged', () => {
+        expect(toCss('underline wavy red')).toBe('underline wavy red');
+    });
+
+    it('convert a reference to a variable', () => {
+        expect(toCss({ ref: 'otherTextDecoration' })).toBe('var(--ag-other-text-decoration)');
+    });
+
+    it('convert booleans', () => {
+        expect(toCss(true)).toBe('underline solid');
+        expect(toCss(false)).toBe('none');
+    });
+
+    it('convert objects, defaulting to a solid underline', () => {
+        expect(toCss({ style: 'double', thickness: 2 })).toBe('underline double 2px');
+        expect(toCss({ line: 'line-through', thickness: '0.1em', color: { ref: 'accentColor' } })).toBe(
+            'line-through solid 0.1em var(--ag-accent-color)'
+        );
+    });
+
+    it('fail on an invalid part', () => {
+        expect(toCss({ thickness: true })).toBe(false);
+        expect(toCss(8)).toBe(false);
+    });
+});

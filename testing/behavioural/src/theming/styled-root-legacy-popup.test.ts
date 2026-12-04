@@ -53,4 +53,26 @@ describe('styled root legacy theme classes on popups', () => {
         expect(menu.closest('.ag-styled-root.ag-theme-sas')).not.toBeNull();
         expect(warned(306)).toEqual([expect.stringContaining(LEGACY_THEME_DEPRECATED)]);
     });
+
+    test('updates the popup styled root when the theme class on an ancestor changes', async () => {
+        captureWarnings();
+        const api = await gridMgr.createGridAndWait(eGridDiv, {
+            theme: 'legacy',
+            columnDefs: [{ field: 'make' }],
+            rowData: [{ make: 'Tesla' }],
+        });
+        api.showColumnMenu('make');
+        const menu = await waitFor(() => {
+            const el = document.querySelector('.ag-menu');
+            if (!el) {
+                throw new Error('Column menu not shown');
+            }
+            return el;
+        });
+
+        eGridDiv.className = 'ag-theme-sas-dark';
+
+        await waitFor(() => expect(menu.closest('.ag-styled-root.ag-theme-sas-dark')).not.toBeNull());
+        expect(menu.closest('.ag-styled-root.ag-theme-sas')).toBeNull();
+    });
 });

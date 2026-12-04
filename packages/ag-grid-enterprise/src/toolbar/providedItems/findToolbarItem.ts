@@ -84,7 +84,7 @@ export class FindToolbarItem extends Component implements IToolbarItemComp {
 
         this.ePrevButton = createToolbarIconButton(this.beans, {
             iconName: 'previous',
-            label: localeTextFunc('toolbarFindPreviousMatch', 'Previous Match'),
+            label: localeTextFunc('toolbarFindPreviousMatch', 'Go to previous match'),
             cls: 'ag-toolbar-find-button',
             disabled: true,
         });
@@ -92,7 +92,7 @@ export class FindToolbarItem extends Component implements IToolbarItemComp {
 
         this.eNextButton = createToolbarIconButton(this.beans, {
             iconName: 'next',
-            label: localeTextFunc('toolbarFindNextMatch', 'Next Match'),
+            label: localeTextFunc('toolbarFindNextMatch', 'Go to next match'),
             cls: 'ag-toolbar-find-button',
             disabled: true,
         });

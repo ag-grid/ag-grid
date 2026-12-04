@@ -23,8 +23,9 @@ export class ColumnHeaderEditService extends BeanStub implements NamedBean, ICol
     beanName = 'colHeaderEditSvc' as const;
 
     private activePopup: ColumnHeaderEditPopup | null = null;
-    private removePopupColListener: (() => void) | null = null;
     private editingTarget: EditTarget | null = null;
+    /** The name the open editor started from or last followed: a deferred commit of it changes nothing. */
+    private editedName = '';
 
     private getOptions(): ColumnHeaderEditOptions | undefined {
         const options = this.gos.get('columnHeaderEdit');
@@ -41,7 +42,7 @@ export class ColumnHeaderEditService extends BeanStub implements NamedBean, ICol
     }
 
     public isHighlightedColumn(column: AgColumn): boolean {
-        return !this.isHighlightSuppressed() && this.editingTarget === column;
+        return this.editingTarget === column && !this.isHighlightSuppressed();
     }
 
     // by id: the columns tool panel edits its own copy of the group
@@ -54,21 +55,17 @@ export class ColumnHeaderEditService extends BeanStub implements NamedBean, ICol
     private setEditingTarget(target: EditTarget | null): void {
         const previous = this.editingTarget;
         this.editingTarget = target;
-        this.dispatchHighlightChanged(previous);
+        this.refreshHighlight(previous);
         if (target && target !== previous) {
-            this.dispatchHighlightChanged(target);
+            this.refreshHighlight(target);
         }
     }
 
-    private dispatchHighlightChanged(target: EditTarget | null): void {
+    private refreshHighlight(target: EditTarget | null): void {
         if (!target) {
             return;
         }
-        if (isProvidedColumnGroup(target)) {
-            this.beans.eventSvc.dispatchEvent({ type: 'columnHeaderEditHighlightChanged', groupId: target.groupId });
-        } else {
-            this.beans.eventSvc.dispatchEvent({ type: 'columnHeaderEditHighlightChanged', colId: target.getColId() });
-        }
+        this.beans.ctrlsSvc.getHeaderRowContainerCtrl()?.onEditHighlightChanged(target);
     }
 
     public isEditable(target: EditTarget): boolean {
@@ -77,7 +74,7 @@ export class ColumnHeaderEditService extends BeanStub implements NamedBean, ICol
         }
         // Calculated columns are renamed via their own modal, so the inline editor must not be a second
         // source of truth for the header name.
-        return !!target.colDef.headerNameEditable && !target.isCalculatedCol;
+        return !!target.colDef.headerNameEditable && !target.calculated;
     }
 
     private getEditableHeaderName(target: EditTarget): string {
@@ -90,15 +87,22 @@ export class ColumnHeaderEditService extends BeanStub implements NamedBean, ICol
 
     private applyHeaderName(target: EditTarget, headerName: string | null): void {
         if (isProvidedColumnGroup(target)) {
-            if (!_setColGroupHeaderNameOverride(this.beans, target.groupId, headerName)) {
-                return;
+            const beans = this.beans;
+            const syncSvc = beans.syncSvc;
+            // one column update, its grid event raised inside, as a column's rename does
+            syncSvc.beginUpdate();
+            try {
+                if (!_setColGroupHeaderNameOverride(beans, target.groupId, headerName)) {
+                    return;
+                }
+                _dispatchGroupHeaderNameChangedEvent(
+                    beans.eventSvc,
+                    getGridColumnGroup(beans, target),
+                    'uiColumnHeaderEdit'
+                );
+            } finally {
+                syncSvc.endUpdate();
             }
-            const { beans } = this;
-            _dispatchGroupHeaderNameChangedEvent(
-                beans.eventSvc,
-                getGridColumnGroup(beans, target),
-                'uiColumnHeaderEdit'
-            );
         } else {
             target.setHeaderNameOverride(headerName, 'uiColumnHeaderEdit');
         }
@@ -129,7 +133,8 @@ export class ColumnHeaderEditService extends BeanStub implements NamedBean, ICol
     public showHeaderNameEditor(target: EditTarget): void {
         this.destroyActivePopup();
 
-        let initialValue = this.getEditableHeaderName(target);
+        const initialValue = this.getEditableHeaderName(target);
+        this.editedName = initialValue;
         const liveApply = this.isLiveApplyMode();
 
         const popup = this.createBean(
@@ -137,46 +142,63 @@ export class ColumnHeaderEditService extends BeanStub implements NamedBean, ICol
                 initialValue,
                 liveApply,
                 onApply: (value) => {
+                    const editingTarget = this.editingTarget;
                     // Deferred commit of the unchanged value should not create an override; live mode
                     // (which fires per change) applies everything to match Calculated Columns.
-                    if (!liveApply && value === initialValue) {
+                    if (!editingTarget || (!liveApply && value === this.editedName)) {
                         return;
                     }
-                    this.applyHeaderName(target, value);
+                    this.applyHeaderName(editingTarget, value);
                 },
                 onClosed: () => this.destroyActivePopup(),
             })
         );
         this.activePopup = popup;
-
-        // Keep the editor in sync if the target's name changes underneath it (e.g. a programmatic rename).
-        const onNameChanged = () => {
-            initialValue = this.getEditableHeaderName(target);
-            // Don't clobber the user's own in-progress edit (live mode dispatches on every keystroke).
-            if (popup.getValue() !== initialValue) {
-                popup.setValue(initialValue);
-            }
-        };
-        // Grid-level, not the target's own event: a tool panel's group copy isn't told about renames, and a
-        // child's rename (no columnGroup on the event) can change the name a group headerValueGetter returns.
-        const isGroup = isProvidedColumnGroup(target);
-        const targetId = isGroup ? target.groupId : target.getColId();
-        this.removePopupColListener = this.addManagedEventListeners({
-            columnHeaderNameChanged: (event) => {
-                const eventId = isGroup ? event.columnGroup?.getGroupId() : event.column?.getColId();
-                // a group column shows the name of the column it groups by
-                if (!eventId || eventId === targetId || (!isGroup && eventId === target.derivedFromCol?.getColId())) {
-                    onNameChanged();
-                }
-            },
-        })[0];
-
         this.setEditingTarget(target);
     }
 
+    public refreshEditedName(): void {
+        const popup = this.activePopup;
+        let target = this.editingTarget;
+        if (!popup || !target) {
+            return;
+        }
+        if (!target.isAlive()) {
+            // a group the build replaced under its groupId is followed; a removed target detaches the editor
+            const replacement = isProvidedColumnGroup(target)
+                ? (this.beans.colModel.colDefGroupsById.get(target.groupId) ?? null)
+                : null;
+            this.setEditingTarget(replacement);
+            if (!replacement) {
+                return;
+            }
+            target = replacement;
+        }
+        const name = this.getEditableHeaderName(target);
+        // an unchanged name keeps what the user typed
+        if (name === this.editedName) {
+            return;
+        }
+        this.editedName = name;
+        if (popup.getValue() !== name) {
+            popup.setValue(name);
+        }
+    }
+
+    public getEditedPanelGroup(): AgProvidedColumnGroup | null {
+        const target = this.editingTarget;
+        // the grid's own groups are followed by the column build, whatever panel shows them
+        return isProvidedColumnGroup(target) && this.beans.colModel.colDefGroupsById.get(target.groupId) !== target
+            ? target
+            : null;
+    }
+
+    public followPanelGroup(group: AgProvidedColumnGroup | null): void {
+        this.setEditingTarget(group);
+        this.refreshEditedName();
+    }
+
     private destroyActivePopup(): void {
-        this.removePopupColListener?.();
-        this.removePopupColListener = null;
         if (this.activePopup) {
             this.destroyBean(this.activePopup);
             this.activePopup = null;

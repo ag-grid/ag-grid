@@ -181,6 +181,36 @@ describe('QuickFilterService', () => {
         `);
     });
 
+    test('rowData a getQuickFilterText callback sets while the rows filter loads after that filter, its rows filtered', async () => {
+        let armed = false;
+        const api: GridApi<Animal> = await gridsManager.createGridAndWait<Animal>('grid', {
+            columnDefs: [
+                {
+                    field: 'name',
+                    getQuickFilterText: (params: GetQuickFilterTextParams<Animal>) => {
+                        if (armed) {
+                            armed = false;
+                            api.setGridOption('rowData', [ROW_DATA[3], ROW_DATA[1]]);
+                        }
+                        return params.value;
+                    },
+                },
+                { field: 'habitat' },
+            ],
+            rowData: ROW_DATA,
+            getRowId: (params) => params.data.name,
+        });
+
+        armed = true;
+        api.setGridOption('quickFilterText', 'g');
+        await asyncSetTimeout(0);
+
+        await new GridRows(api, 'only the rows loaded, those matching "g"').check(`
+            ROOT id:ROOT_NODE_ID
+            └── LEAF id:Penguin name:"Penguin" habitat:"Antarctic"
+        `);
+    });
+
     test('includeHiddenColumnsInQuickFilter toggles hidden column participation', async () => {
         const api = await gridsManager.createGridAndWait<Animal>('grid', {
             columnDefs: [
@@ -296,6 +326,81 @@ describe('QuickFilterService', () => {
         await waitFor(() => expect(displayedCountries()).toEqual(['Ireland', 'Spain', 'Italy']));
     });
 
+    test('rows follow a column being hidden or shown without another filter change, cached or not, unless hidden columns are included', async () => {
+        interface Result {
+            country: string;
+            year: number;
+        }
+        const rowData: Result[] = [
+            { country: 'Ireland', year: 2000 },
+            { country: 'Spain', year: 2004 },
+            { country: 'Italy', year: 2008 },
+        ];
+        const columnDefs = [{ field: 'country' }, { field: 'year' }];
+
+        const displayedCountries = (api: GridApi<Result>) => {
+            const countries: string[] = [];
+            api.forEachNodeAfterFilterAndSort((node) => {
+                if (!node.group) {
+                    countries.push(node.data!.country);
+                }
+            });
+            return countries;
+        };
+
+        // default: hidden columns are not matched, and the rows follow the visibility change
+        const api = await gridsManager.createGridAndWait<Result>('default', {
+            columnDefs,
+            rowData,
+            quickFilterText: '2004',
+        });
+        expect(displayedCountries(api)).toEqual(['Spain']);
+
+        api.setColumnsVisible(['year'], false);
+        expect(api.getColumn('year')!.isVisible()).toBe(false);
+        await waitFor(() => expect(displayedCountries(api)).toEqual([]));
+
+        api.setColumnsVisible(['year'], true);
+        expect(api.getColumn('year')!.isVisible()).toBe(true);
+        await waitFor(() => expect(displayedCountries(api)).toEqual(['Spain']));
+
+        // hidden or shown by a column state, the rows follow as well
+        api.applyColumnState({ state: [{ colId: 'year', hide: true }] });
+        await waitFor(() => expect(displayedCountries(api)).toEqual([]));
+        api.applyColumnState({ state: [{ colId: 'year', hide: false }] });
+        await waitFor(() => expect(displayedCountries(api)).toEqual(['Spain']));
+
+        // hidden columns included: hiding keeps the match
+        const includeApi = await gridsManager.createGridAndWait<Result>('include', {
+            columnDefs,
+            rowData,
+            includeHiddenColumnsInQuickFilter: true,
+            quickFilterText: '2004',
+        });
+        expect(displayedCountries(includeApi)).toEqual(['Spain']);
+
+        includeApi.setColumnsVisible(['year'], false);
+        expect(includeApi.getColumn('year')!.isVisible()).toBe(false);
+        await waitFor(() => expect(displayedCountries(includeApi)).toEqual(['Spain']));
+
+        // cached quick filter text follows the visibility change too
+        const cachedApi = await gridsManager.createGridAndWait<Result>('cached', {
+            columnDefs,
+            rowData,
+            cacheQuickFilter: true,
+            quickFilterText: '2004',
+        });
+        expect(displayedCountries(cachedApi)).toEqual(['Spain']);
+
+        cachedApi.setColumnsVisible(['year'], false);
+        expect(cachedApi.getColumn('year')!.isVisible()).toBe(false);
+        await waitFor(() => expect(displayedCountries(cachedApi)).toEqual([]));
+
+        cachedApi.setColumnsVisible(['year'], true);
+        expect(cachedApi.getColumn('year')!.isVisible()).toBe(true);
+        await waitFor(() => expect(displayedCountries(cachedApi)).toEqual(['Spain']));
+    });
+
     test('with cacheQuickFilter, toggling includeHiddenColumnsInQuickFilter re-filters the rows with the quick filter text unchanged', async () => {
         const api = await gridsManager.createGridAndWait<Animal>('grid', {
             columnDefs: [{ field: 'name' }, { field: 'habitat', hide: true }],
@@ -373,6 +478,73 @@ describe('QuickFilterService', () => {
         expect({ names: displayedNames(), calls }).toEqual({ names: ['Tiger'], calls: ROW_DATA.length * 2 });
     });
 
+    test('rows matching a column match again once it is shown, cached or not, and stay matched while it is hidden when hidden columns are included', async () => {
+        interface Result {
+            country: string;
+            year: number;
+        }
+        const rowData: Result[] = [
+            { country: 'Ireland', year: 2000 },
+            { country: 'Spain', year: 2004 },
+            { country: 'Italy', year: 2008 },
+        ];
+        const columnDefs = [{ field: 'country' }, { field: 'year' }];
+
+        const displayedCountries = (api: GridApi<Result>) => {
+            const countries: string[] = [];
+            api.forEachNodeAfterFilterAndSort((node) => {
+                if (!node.group) {
+                    countries.push(node.data!.country);
+                }
+            });
+            return countries;
+        };
+
+        // default: the rows match the column once it is shown again
+        const api = await gridsManager.createGridAndWait<Result>('default', {
+            columnDefs,
+            rowData,
+            quickFilterText: '2004',
+        });
+        expect(displayedCountries(api)).toEqual(['Spain']);
+
+        api.setColumnsVisible(['year'], false);
+        expect(api.getColumn('year')!.isVisible()).toBe(false);
+
+        api.setColumnsVisible(['year'], true);
+        expect(api.getColumn('year')!.isVisible()).toBe(true);
+        await waitFor(() => expect(displayedCountries(api)).toEqual(['Spain']));
+
+        // hidden columns included: hiding keeps the match
+        const includeApi = await gridsManager.createGridAndWait<Result>('include', {
+            columnDefs,
+            rowData,
+            includeHiddenColumnsInQuickFilter: true,
+            quickFilterText: '2004',
+        });
+        expect(displayedCountries(includeApi)).toEqual(['Spain']);
+
+        includeApi.setColumnsVisible(['year'], false);
+        expect(includeApi.getColumn('year')!.isVisible()).toBe(false);
+        await waitFor(() => expect(displayedCountries(includeApi)).toEqual(['Spain']));
+
+        // cached quick filter text matches the shown column too
+        const cachedApi = await gridsManager.createGridAndWait<Result>('cached', {
+            columnDefs,
+            rowData,
+            cacheQuickFilter: true,
+            quickFilterText: '2004',
+        });
+        expect(displayedCountries(cachedApi)).toEqual(['Spain']);
+
+        cachedApi.setColumnsVisible(['year'], false);
+        expect(cachedApi.getColumn('year')!.isVisible()).toBe(false);
+
+        cachedApi.setColumnsVisible(['year'], true);
+        expect(cachedApi.getColumn('year')!.isVisible()).toBe(true);
+        await waitFor(() => expect(displayedCountries(cachedApi)).toEqual(['Spain']));
+    });
+
     describe('events raised by a quick filter option change', () => {
         const ANIMALS: Animal[] = [
             { name: 'Tiger', habitat: 'Jungle', lifespan: 20 },
@@ -442,6 +614,25 @@ describe('QuickFilterService', () => {
             expect(events).toEqual(['filterChanged', 'modelUpdated']);
         });
 
+        test('one options call changing the text, the columns and the parser re-filters once, from quickFilter', async () => {
+            const { api, events } = await createReadyGrid({ columnDefs, rowData: ANIMALS });
+            const sources: (string | undefined)[] = [];
+            api.addEventListener('filterChanged', (event) => sources.push(event.source));
+
+            // Shark shows only with all three: its hidden habitat read, and the parser keeping the first part alone
+            api.updateGridOptions({
+                quickFilterText: 'Ocean Tiger',
+                includeHiddenColumnsInQuickFilter: true,
+                quickFilterParser: (text) => [text.split(' ')[0]],
+            });
+            await asyncSetTimeout(0);
+            await asyncSetTimeout(0);
+
+            expect(displayedNames(api)).toEqual(['Shark']);
+            expect(sources).toEqual(['quickFilter']);
+            expect(events).toEqual(['filterChanged', 'modelUpdated']);
+        });
+
         test('moving a column raises neither filterChanged nor modelUpdated', async () => {
             const { api, events } = await createReadyGrid({
                 columnDefs: [{ field: 'name' }, { field: 'habitat' }],
@@ -506,72 +697,5 @@ describe('QuickFilterService', () => {
             await asyncSetTimeout(0);
             expect(events).toEqual(['filterChanged', 'modelUpdated']);
         });
-    });
-
-    test('rows matching a column match again once it is shown, cached or not, and stay matched while it is hidden when hidden columns are included', async () => {
-        interface Result {
-            country: string;
-            year: number;
-        }
-        const rowData: Result[] = [
-            { country: 'Ireland', year: 2000 },
-            { country: 'Spain', year: 2004 },
-            { country: 'Italy', year: 2008 },
-        ];
-        const columnDefs = [{ field: 'country' }, { field: 'year' }];
-
-        const displayedCountries = (api: GridApi<Result>) => {
-            const countries: string[] = [];
-            api.forEachNodeAfterFilterAndSort((node) => {
-                if (!node.group) {
-                    countries.push(node.data!.country);
-                }
-            });
-            return countries;
-        };
-
-        // default: the rows match the column once it is shown again
-        const api = await gridsManager.createGridAndWait<Result>('default', {
-            columnDefs,
-            rowData,
-            quickFilterText: '2004',
-        });
-        expect(displayedCountries(api)).toEqual(['Spain']);
-
-        api.setColumnsVisible(['year'], false);
-        expect(api.getColumn('year')!.isVisible()).toBe(false);
-
-        api.setColumnsVisible(['year'], true);
-        expect(api.getColumn('year')!.isVisible()).toBe(true);
-        await waitFor(() => expect(displayedCountries(api)).toEqual(['Spain']));
-
-        // hidden columns included: hiding keeps the match
-        const includeApi = await gridsManager.createGridAndWait<Result>('include', {
-            columnDefs,
-            rowData,
-            includeHiddenColumnsInQuickFilter: true,
-            quickFilterText: '2004',
-        });
-        expect(displayedCountries(includeApi)).toEqual(['Spain']);
-
-        includeApi.setColumnsVisible(['year'], false);
-        expect(includeApi.getColumn('year')!.isVisible()).toBe(false);
-        await waitFor(() => expect(displayedCountries(includeApi)).toEqual(['Spain']));
-
-        // cached quick filter text matches the shown column too
-        const cachedApi = await gridsManager.createGridAndWait<Result>('cached', {
-            columnDefs,
-            rowData,
-            cacheQuickFilter: true,
-            quickFilterText: '2004',
-        });
-        expect(displayedCountries(cachedApi)).toEqual(['Spain']);
-
-        cachedApi.setColumnsVisible(['year'], false);
-        expect(cachedApi.getColumn('year')!.isVisible()).toBe(false);
-
-        cachedApi.setColumnsVisible(['year'], true);
-        expect(cachedApi.getColumn('year')!.isVisible()).toBe(true);
-        await waitFor(() => expect(displayedCountries(cachedApi)).toEqual(['Spain']));
     });
 });

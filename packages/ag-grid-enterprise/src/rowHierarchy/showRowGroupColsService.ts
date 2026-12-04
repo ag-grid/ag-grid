@@ -31,13 +31,17 @@ export class ShowRowGroupColsService extends BeanStub implements NamedBean, ISho
         return this.groupColsBySource.get(column);
     }
 
-    /** Reset the per-column `showRowGroupCol` back-references set on the previous build. */
+    /** Reset the links the previous build set: `showRowGroupCol` on sources, `showRowGroupSource` on group cols. */
     private clearStamps(): void {
         const stamped = this.sourceCols;
         for (let i = 0, len = stamped.length; i < len; ++i) {
             stamped[i].showRowGroupCol = null;
         }
         stamped.length = 0;
+        const groupCols = this.columns;
+        for (let i = 0, len = groupCols.length; i < len; ++i) {
+            groupCols[i].showRowGroupSource = null;
+        }
     }
 
     public refresh(): void {
@@ -59,8 +63,10 @@ export class ShowRowGroupColsService extends BeanStub implements NamedBean, ISho
             const showRowGroup = colDef.showRowGroup;
 
             if (typeof showRowGroup === 'string') {
-                const sourceCol = colModel.getNonPivotColById(showRowGroup);
+                // the one resolution every reader of the group column's source reads
+                const sourceCol = colModel.getNonPivotCol(showRowGroup);
                 if (sourceCol) {
+                    col.showRowGroupSource = sourceCol;
                     sourceCol.showRowGroupCol = col;
                     stamped.push(sourceCol);
                 }
@@ -109,7 +115,7 @@ export class ShowRowGroupColsService extends BeanStub implements NamedBean, ISho
             for (let j = 0; j < showRowGroupColsCount; ++j) {
                 showRowGroupColsSet.add(showRowGroupCols[j]);
             }
-            this.eventSvc.dispatchEvent({ type: 'showRowGroupColsSetChanged' });
+            this.beans.groupStage?.onShowRowGroupColsSetChanged();
         }
     }
 
@@ -152,18 +158,17 @@ export class ShowRowGroupColsService extends BeanStub implements NamedBean, ISho
             return null;
         }
 
-        const { rowGroupColsSvc, colModel } = this.beans;
         if (sourceColumnId === true) {
+            const rowGroupColsSvc = this.beans.rowGroupColsSvc;
             return rowGroupColsSvc ? rowGroupColsSvc.columns : null;
         }
 
-        const column = colModel.getNonPivotCol(sourceColumnId);
+        const column = groupCol.showRowGroupSource;
         return column ? [column] : null;
     }
 
     public isRowGroupDisplayed(column: AgColumn, colId: string | null): boolean {
-        const showRowGroup = column.showRowGroup;
-        return showRowGroup === true || (showRowGroup != null && showRowGroup === colId);
+        return column.showRowGroup === true || column.showRowGroupSource?.colId === colId;
     }
 
     public interleaveSortedColumns(sorted: AgColumn[]): AgColumn[] {

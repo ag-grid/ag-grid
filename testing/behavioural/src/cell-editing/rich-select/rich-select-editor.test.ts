@@ -89,6 +89,37 @@ describe('Rich Select cell editor', () => {
         cellEditorParams: { values: ['Alpha', 'Beta', 'Gamma'], ...params },
     });
 
+    test('hover and mouse exit preserve the keyboard option and committed selection', async () => {
+        const api = await createGrid({ columnDefs: [baseColDef()], rowData: [{ a: 'Beta' }] });
+        const gridDiv = getGridElement(api)! as HTMLElement;
+        const popup = await openEditor(api, gridDiv, 0, 'a');
+        await waitFor(() => expect(getHighlightedRow(popup)?.textContent?.trim()).toBe('Beta'));
+
+        const rows = getRows(popup);
+        const list = popup.querySelector<HTMLElement>('.ag-rich-select-list')!;
+        const rowHeight = rows[0].getBoundingClientRect().height || 20;
+        fireEvent.mouseMove(rows[2], { clientY: rowHeight * 2.5 });
+        fireEvent.mouseOut(list, { relatedTarget: gridDiv });
+        expect(getHighlightedRow(popup)?.textContent?.trim()).toBe('Beta');
+        pressKey(gridDiv, 'ArrowUp');
+        await waitFor(() => expect(getHighlightedRow(popup)?.textContent?.trim()).toBe('Alpha'));
+        expect(rows.filter((row) => row.classList.contains('ag-rich-select-row-selected'))).toEqual([rows[1]]);
+
+        pressKey(gridDiv, 'Tab');
+        await waitFor(() => expect(getAllRows(api)[0].data.a).toBe('Alpha'));
+    });
+
+    test('every list item has a tick, for the selected item to show', async () => {
+        const api = await createGrid({ columnDefs: [baseColDef()], rowData: [{ a: 'Beta' }] });
+        const gridDiv = getGridElement(api)! as HTMLElement;
+        const popup = await openEditor(api, gridDiv, 0, 'a');
+
+        await waitFor(() => expect(getRows(popup)).toHaveLength(3));
+        for (const row of getRows(popup)) {
+            expect(row.querySelector('.ag-rich-select-row-tick')).not.toBeNull();
+        }
+    });
+
     // 1. Opening the editor renders the values list; clicking an item commits it and closes the popup.
     test('opening renders the values list, clicking an item commits and closes the popup', async () => {
         const api = await createGrid({
@@ -302,6 +333,24 @@ describe('Rich Select cell editor', () => {
         await waitFor(() => expect(getAllRows(api)[0].data.a).toBe('Two'));
     });
 
+    test('delayed values focus the first option when there is no committed value', async () => {
+        let resolveValues!: (values: string[]) => void;
+        const api = await createGrid({
+            columnDefs: [baseColDef({ values: () => new Promise<string[]>((resolve) => (resolveValues = resolve)) })],
+            rowData: [{ id: '0', a: null }],
+            getRowId: (p) => p.data.id,
+        });
+        const gridDiv = getGridElement(api)! as HTMLElement;
+        const popup = await openEditor(api, gridDiv, 0, 'a');
+
+        resolveValues(['One', 'Two']);
+
+        await waitFor(() => expect(popup.querySelector('.ag-rich-select-row-highlighted')?.textContent).toBe('One'));
+        expect(popup.querySelector('[aria-selected="true"]')).toBeNull();
+        pressKey(gridDiv, 'Enter');
+        await waitFor(() => expect(getAllRows(api)[0].data.a).toBe('One'));
+    });
+
     // 6. Paged/lazy loading: valuesPage loads the initial page and renders its rows.
     test('paged values load the initial page and render its rows', async () => {
         const dataset = Array.from({ length: 30 }, (_, i) => `Item-${i}`);
@@ -369,6 +418,40 @@ describe('Rich Select cell editor', () => {
         await waitFor(() =>
             expect([...(getAllRows(api)[0].data.a as string[])].sort()).toEqual(['Alpha', 'Beta', 'Gamma'])
         );
+    });
+
+    test('multiSelect toggles the highlighted item once, when a held Space is released', async () => {
+        const api = await createGrid({
+            columnDefs: [
+                {
+                    field: 'a',
+                    editable: true,
+                    cellDataType: false,
+                    cellEditor: 'agRichSelectCellEditor',
+                    cellEditorParams: { values: ['Alpha', 'Beta', 'Gamma'], multiSelect: true },
+                },
+            ],
+            rowData: [{ id: '0', a: ['Alpha'] }],
+            getRowId: (p) => p.data.id,
+        });
+        const gridDiv = getGridElement(api)! as HTMLElement;
+        const popup = await openEditor(api, gridDiv, 0, 'a');
+        const wrapper = gridDiv.querySelector<HTMLElement>('.ag-picker-field-wrapper')!;
+        const isAlphaSelected = () =>
+            getRows(popup)
+                .find((row) => row.textContent?.trim() === 'Alpha')!
+                .classList.contains('ag-rich-select-row-selected');
+        await waitFor(() => expect(getHighlightedRow(popup)?.textContent?.trim()).toBe('Alpha'));
+        expect(isAlphaSelected()).toBe(true);
+
+        fireEvent.keyDown(wrapper, { key: ' ' });
+        fireEvent.keyDown(wrapper, { key: ' ', repeat: true });
+        fireEvent.keyDown(wrapper, { key: ' ', repeat: true });
+        await asyncSetTimeout(0);
+        expect(isAlphaSelected()).toBe(true);
+
+        fireEvent.keyUp(wrapper, { key: ' ' });
+        await waitFor(() => expect(isAlphaSelected()).toBe(false));
     });
 
     test('allowTyping with multiSelect does not add a second clear button', async () => {
@@ -525,8 +608,7 @@ describe('Rich Select cell editor', () => {
         }
     });
 
-    // 12. Empty/null initial value opens with no highlight; committing from empty works.
-    test('null initial value opens with no highlighted row and commits from empty', async () => {
+    test('null initial value focuses the first row without selecting it', async () => {
         const api = await createGrid({
             columnDefs: [baseColDef()],
             rowData: [{ id: '0', a: null }],
@@ -536,6 +618,7 @@ describe('Rich Select cell editor', () => {
         const popup = await openEditor(api, gridDiv, 0, 'a');
 
         await waitFor(() => expect(getRows(popup).length).toBeGreaterThan(0));
+        expect(getHighlightedRow(popup)?.textContent?.trim()).toBe('Alpha');
         expect(getRows(popup).some((row) => row.classList.contains('ag-rich-select-row-selected'))).toBe(false);
 
         await commitByClick(popup, 'Alpha');

@@ -235,6 +235,7 @@ export class RichSelectCellEditor<TData = any, TValue = any, TContext = any> ext
             cellRowHeight: cellHeight,
             searchDebounceDelay,
             valueFormatter,
+            selectedTick: true,
             pickerAriaLabelKey: 'ariaLabelRichSelectField',
             pickerAriaLabelValue: 'Rich Select Field',
             pickerType: 'virtual-list',

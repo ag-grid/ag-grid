@@ -2,17 +2,30 @@ import { _jsonEquals } from 'ag-stack';
 
 import type { NamedBean } from '../context/bean';
 import { BeanStub } from '../context/beanStub';
+import type { BeanCollection } from '../context/context';
 import { RowNode } from '../entities/rowNode';
+import type { RowChanges } from '../gridChanges';
 import { _addRowHeightChangedListener, _getRowHeightAsNumber, _getRowIdCallback } from '../gridOptionsUtils';
 import type { IDatasource } from '../interfaces/iDatasource';
 import type { IRowModel, RowBounds, RowModelType } from '../interfaces/iRowModel';
+import { ROOT_NODE_ID } from '../interfaces/iRowNode';
+import type { GridOptionReactions, ReactionSlot } from '../reactions';
 import type { OverlayType } from '../rendering/overlays/overlayComponent';
 import { _getSortModel } from '../sort/sortService';
 import type { InfiniteCacheParams } from './infiniteCache';
 import { InfiniteCache } from './infiniteCache';
 
+/** The options it applies inside their call's update, so its reset reads them; a row height alone applies at once. */
+const INFINITE_OPTION_REACTIONS = {
+    datasource: ['datasource'],
+    cache: ['cacheBlockSize'],
+    rowHeight: ['rowHeight'],
+} satisfies GridOptionReactions;
+
 export class InfiniteRowModel extends BeanStub implements NamedBean, IRowModel {
     beanName = 'rowModel' as const;
+
+    public optionReactions: ReactionSlot<typeof INFINITE_OPTION_REACTIONS>;
 
     /** Dummy root node */
     public rootNode: RowNode | null = null;
@@ -24,6 +37,8 @@ export class InfiniteRowModel extends BeanStub implements NamedBean, IRowModel {
     private rowHeight: number;
     private cacheParams: InfiniteCacheParams;
     private rowCountReady = false;
+    /** Set by an update that changed the datasource: its rows refresh resets the selection of rows without ids too. */
+    private datasourceChanged = false;
 
     public getRowBounds(index: number): RowBounds {
         return {
@@ -46,6 +61,7 @@ export class InfiniteRowModel extends BeanStub implements NamedBean, IRowModel {
 
         const rootNode = new RowNode(beans);
         this.rootNode = rootNode;
+        rootNode.id = ROOT_NODE_ID;
         rootNode.level = -1;
 
         this.rowHeight = _getRowHeightAsNumber(beans);
@@ -54,7 +70,9 @@ export class InfiniteRowModel extends BeanStub implements NamedBean, IRowModel {
     }
 
     public start(): void {
-        this.setDatasource(this.gos.get('datasource'));
+        this.destroyDatasource();
+        this.datasource = this.gos.get('datasource');
+        this.reset();
     }
 
     public override destroy(): void {
@@ -73,16 +91,41 @@ export class InfiniteRowModel extends BeanStub implements NamedBean, IRowModel {
     }
 
     private addEventListeners(): void {
-        this.addManagedEventListeners({
-            filterChanged: this.reset.bind(this),
-            sortChanged: this.reset.bind(this),
-            newColumnsLoaded: this.onColumnEverything.bind(this),
-            storeUpdated: this.dispatchModelUpdatedEvent.bind(this),
-        });
         _addRowHeightChangedListener(this, () => this.refreshRowHeight());
+    }
 
-        this.addManagedPropertyListener('datasource', () => this.setDatasource(this.gos.get('datasource')));
-        this.addManagedPropertyListener('cacheBlockSize', () => this.resetCache());
+    public wireBeans(beans: BeanCollection): void {
+        this.optionReactions = beans.syncSvc.reactions.add(INFINITE_OPTION_REACTIONS, ['rowModel']);
+    }
+
+    public applyOptions(): void {
+        const reactions = this.optionReactions;
+        // called for its group, which other owners' reactions fire too
+        if (reactions.fired === 0 || !this.rootNode) {
+            return;
+        }
+        const fired = reactions.take();
+        const datasourceFired = fired.datasource;
+        if (fired.rowHeight) {
+            this.refreshRowHeight();
+            if (!datasourceFired && !fired.cache) {
+                return;
+            }
+        }
+        if (datasourceFired) {
+            this.destroyDatasource();
+            this.datasource = this.gos.get('datasource');
+        }
+        const syncSvc = this.beans.syncSvc;
+        if (syncSvc.updateDepth > 0) {
+            // the update's rows refresh resets once, reading the call's sort and filters too
+            syncSvc.changes.rowChanges.rowsOwed = true;
+            this.datasourceChanged ||= datasourceFired;
+        } else if (datasourceFired) {
+            this.reset();
+        } else {
+            this.resetCache();
+        }
     }
 
     private refreshRowHeight(): void {
@@ -97,34 +140,29 @@ export class InfiniteRowModel extends BeanStub implements NamedBean, IRowModel {
         this.updateRowHeights();
     }
 
-    private onColumnEverything(): void {
-        let resetRequired;
-        // if cache params, we require reset only if sort model has changed. we don't need to check
-        // for filter model, as the filter manager will fire an event when columns change that result
-        // in the filter changing.
-        if (this.cacheParams) {
-            resetRequired = !_jsonEquals(this.cacheParams.sortModel, _getSortModel(this.beans.sortSvc));
-        } else {
-            // if no cacheParams, means first time creating the cache, so always create one
-            resetRequired = true;
-        }
-        if (resetRequired) {
+    public refreshAfterChange(change: RowChanges): void {
+        // before the datasource is asked for them
+        const { filterManager, sortSvc } = this.beans;
+        filterManager?.reportFilterChanged();
+        sortSvc.reportChangedSorts();
+        const cacheParams = this.cacheParams;
+        const datasourceChanged = this.datasourceChanged;
+        this.datasourceChanged = false;
+        if (
+            datasourceChanged ||
+            change.filter ||
+            change.sort ||
+            // loaded columns create the first cache, then reset it only for another sort model
+            (change.columnsLoaded && (!cacheParams || !_jsonEquals(cacheParams.sortModel, _getSortModel(sortSvc))))
+        ) {
             this.reset();
+        } else if (change.rowsOwed) {
+            this.resetCache(); // a cache option alone keeps the selection
         }
     }
 
     public getType(): RowModelType {
         return 'infinite';
-    }
-
-    public setDatasource(datasource: IDatasource | undefined): void {
-        this.destroyDatasource();
-        this.datasource = datasource;
-
-        // only reset if we have a valid datasource to working with
-        if (datasource) {
-            this.reset();
-        }
     }
 
     public isEmpty(): boolean {
@@ -169,8 +207,9 @@ export class InfiniteRowModel extends BeanStub implements NamedBean, IRowModel {
         this.resetCache();
     }
 
-    private dispatchModelUpdatedEvent() {
-        this.eventSvc.dispatchEvent({
+    /** Called by its cache too, when its row count, blocks or rows changed. */
+    public dispatchModelUpdatedEvent() {
+        this.beans.syncSvc.onRowsRefreshed({
             type: 'modelUpdated',
             // not sure if these should all be false - noticed if after implementing,
             // maybe they should be true?
@@ -183,6 +222,9 @@ export class InfiniteRowModel extends BeanStub implements NamedBean, IRowModel {
     }
 
     private resetCache(): void {
+        if (!this.datasource) {
+            return; // no rows to ask for yet
+        }
         // if not first time creating a cache, need to destroy the old one
         this.destroyCache();
 
@@ -224,6 +266,7 @@ export class InfiniteRowModel extends BeanStub implements NamedBean, IRowModel {
         if (!this.rowCountReady) {
             this.rowCountReady = true;
             eventSvc.dispatchEvent({ type: 'rowCountReady' });
+            this.beans.stateSvc?.onRowCountReady();
         }
 
         this.dispatchModelUpdatedEvent();
@@ -260,6 +303,9 @@ export class InfiniteRowModel extends BeanStub implements NamedBean, IRowModel {
                 result = rowNode;
             }
         });
+        if (!result && id === ROOT_NODE_ID) {
+            return this.rootNode ?? undefined;
+        }
         return result;
     }
 
@@ -293,7 +339,8 @@ export class InfiniteRowModel extends BeanStub implements NamedBean, IRowModel {
     }
 
     public isRowPresent(rowNode: RowNode): boolean {
-        return !!this.getRowNode(rowNode.id!);
+        const rowIndex = rowNode.rowIndex;
+        return rowIndex != null && this.infiniteCache?.getRow(rowIndex, true) === rowNode;
     }
 
     public refreshCache(): void {

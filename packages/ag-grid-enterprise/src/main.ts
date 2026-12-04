@@ -88,10 +88,11 @@ export { PivotModule } from './pivot/pivotModule';
 export { FindModule } from './find/findModule';
 export { BatchEditModule } from './batch-edit/batchEditModule';
 export { CalculatedColumnsModule } from './calculatedColumns/calculatedColumnsModule';
+export { DuplicateColumnsModule } from './duplicateColumns/duplicateColumnsModule';
 export { RowGroupingEditModule } from './rowGrouping/rowGroupingEditModule';
 export { distributeGroupValue } from './rowGrouping/distributeGroupValue/distributeGroupValue';
 
-export { IntegratedChartsModule } from './charts/integratedChartsModule';
+export { GridChartsModule, IntegratedChartsModule } from './charts/integratedChartsModule';
 
 export { AllEnterpriseModule } from './allEnterpriseModule';
 

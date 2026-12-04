@@ -221,10 +221,10 @@ interface GroupRowNode<TData = any> {
     /** `true` if row is a footer. Footers have `group = true` and `footer = true`. */
     footer: boolean | undefined;
     /**
-     * On a group row, its footer row node, `undefined` when it has none. On a footer row, the group row it
-     * belongs to, which is retained even after the footer has been destroyed.
+     * On a group row, its footer row node. On a footer row, the group row it belongs to, which is retained
+     * even after the footer has been destroyed. `undefined` on every row without one, so check it before reading.
      */
-    sibling: IRowNode<TData>;
+    sibling: IRowNode<TData> | undefined;
 }
 
 /** The reserved row ID of the root node (`'ROOT_NODE_ID'`). Use with `api.getRowNode(ROOT_NODE_ID)`. */
@@ -378,6 +378,8 @@ export interface IRowNode<TData = any> extends BaseRowNode<TData>, GroupRowNode<
      *   value. Formulas are resolved to their computed value.
      * - `'data-raw'` — Always returns committed data, skipping aggregation results (`rowNode.aggData`) and
      *   formula resolution. For group rows this is typically `undefined` since group rows do not hold leaf data.
+     * - `'transformed'` — Returns the `showValuesAs` transformed value, or the raw value when no such mode applies,
+     *   which may be an `IAggFuncResult<TValue>` wrapper.
      *
      * @param colKey The column to read (field name, `colId`, or `Column` object)
      * @param from Controls value resolution. Defaults to `'data'`.
@@ -392,7 +394,7 @@ export interface IRowNode<TData = any> extends BaseRowNode<TData>, GroupRowNode<
     ): TValue | null | undefined;
     getDataValue<TValue = any>(
         colKey: ColKey<TData, TValue>,
-        from?: 'data'
+        from?: 'data' | 'transformed'
     ): TValue | IAggFuncResult<TValue> | null | undefined;
     getDataValue<TValue = any>(
         colKey: ColKey<TData, TValue>,

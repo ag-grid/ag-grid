@@ -1,4 +1,4 @@
-import type { IComponent } from 'ag-stack';
+import type { IComponent, TooltipSidePlacement } from 'ag-stack';
 import { BaseTooltipStateManager, _isTooltipPosition } from 'ag-stack';
 
 import { _getBuiltInTooltipCompDetails, _getTooltipCompDetails } from '../components/framework/userCompUtils';
@@ -22,6 +22,9 @@ import type {
 } from './tooltipComponent';
 import type { ResolvedTooltip } from './tooltipFeature';
 
+const FILTER_VALIDATION_TOOLTIP_MAX_WIDTH = 300;
+const FILTER_VALIDATION_TOOLTIP_MIN_WIDTH = 200;
+
 export class TooltipStateManager extends BaseTooltipStateManager<
     BeanCollection,
     GridOptionsWithDefaults,
@@ -34,28 +37,33 @@ export class TooltipStateManager extends BaseTooltipStateManager<
 > {
     private onColumnMovedEventCallback: (() => null) | undefined;
     private onContextMenuEventCallback: (() => null) | undefined;
+    private readonly isFilterValidation = this.tooltipCtrl.getLocation?.() === 'filterValidation';
 
     protected override isTooltipAllowed(): boolean {
         return (
-            !(this.tooltipCtrl.control && this.gos.get('suppressBuiltInTooltips')) &&
+            !(this.tooltipCtrl.control && !this.gos.get('enableControlTooltips')) &&
             (!this.beans.tooltipSvc?.isContextMenuOpen || this.tooltipCtrl.getLocation?.() === 'menu')
         );
     }
 
+    public override refreshTooltip(): void {
+        super.refreshTooltip(this.tooltipCtrl.control === 'selectAll');
+    }
+
     protected override getTooltipTrigger() {
-        return this.tooltipCtrl.control ? 'hoverOrFocus' : super.getTooltipTrigger();
+        return this.tooltipCtrl.control || this.isFilterValidation ? 'hoverOrFocus' : super.getTooltipTrigger();
     }
 
     protected override getTooltipFocusShowDelay(): number | undefined {
-        return this.tooltipCtrl.control ? 0 : super.getTooltipFocusShowDelay();
+        return this.tooltipCtrl.control || this.isFilterValidation ? 0 : super.getTooltipFocusShowDelay();
     }
 
     protected override isTooltipMouseTracking(): boolean {
-        return !this.tooltipCtrl.control && super.isTooltipMouseTracking();
+        return !this.tooltipCtrl.control && !this.isFilterValidation && super.isTooltipMouseTracking();
     }
 
     protected override isTooltipPointerAnchored(): boolean {
-        return !this.tooltipCtrl.control && super.isTooltipPointerAnchored();
+        return !this.tooltipCtrl.control && !this.isFilterValidation && super.isTooltipPointerAnchored();
     }
 
     protected override getTooltipPosition(tooltip: ResolvedTooltip, trigger: 'hover' | 'focus'): TooltipPosition {
@@ -65,15 +73,37 @@ export class TooltipStateManager extends BaseTooltipStateManager<
         if (_isTooltipPosition(position)) {
             return position;
         }
+        if (this.isFilterValidation) {
+            // Beside the input, so it does not cover the other input of a range.
+            return this.gos.get('enableRtl') ? 'left' : 'right';
+        }
         if (this.tooltipCtrl.control === 'toolPanel') {
             const sideBarOnLeft = this.beans.sideBar?.comp.getSideBarPosition() === 'left';
             const visuallyOnLeft = sideBarOnLeft !== this.gos.get('enableRtl');
             return visuallyOnLeft ? 'right' : 'left';
         }
+        if (this.tooltipCtrl.control === 'groupExpand' || this.tooltipCtrl.control === 'selectAll') {
+            return this.gos.get('enableRtl') ? 'left' : 'right';
+        }
         return this.tooltipCtrl.control ? 'top' : super.getTooltipPosition(tooltip, trigger);
     }
 
+    protected override getTooltipSidePlacement(): TooltipSidePlacement | undefined {
+        if (!this.isFilterValidation) {
+            return undefined;
+        }
+        const group = this.tooltipCtrl.getPositionGroupElement?.();
+        return {
+            maxWidth: FILTER_VALIDATION_TOOLTIP_MAX_WIDTH,
+            minWidth: FILTER_VALIDATION_TOOLTIP_MIN_WIDTH,
+            getGroupRect: group ? () => this.getTooltipSourceRect(group) : undefined,
+        };
+    }
+
     protected override getTooltipInteraction(tooltip?: ResolvedTooltip): boolean {
+        if (this.isFilterValidation) {
+            return false;
+        }
         const configured = this.gos.get('tooltipInteraction');
         if (typeof configured !== 'function') {
             return !!configured;
@@ -200,11 +230,8 @@ function clipToGridViewport(
         if (column && !column.pinned) {
             const scale = viewport.offsetWidth ? bounds.width / viewport.offsetWidth : 1;
             const left = bounds.left + viewport.clientLeft * scale;
-            rect.left = Math.max(rect.left, left + beans.visibleCols.getLeftStickyColumnContainerWidth() * scale);
-            rect.right = Math.min(
-                rect.right,
-                left + (viewport.clientWidth - beans.visibleCols.getRightStickyColumnContainerWidth()) * scale
-            );
+            rect.left = Math.max(rect.left, left + beans.visibleCols.leftWidth * scale);
+            rect.right = Math.min(rect.right, left + (viewport.clientWidth - beans.visibleCols.rightWidth) * scale);
         }
         if (scrollingRow) {
             const scale = viewport.offsetHeight ? bounds.height / viewport.offsetHeight : 1;

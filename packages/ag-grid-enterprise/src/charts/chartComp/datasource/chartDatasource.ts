@@ -53,8 +53,8 @@ export class ChartDatasource extends BeanStub {
     private gridRowModel: IRowModel;
     private pivotResultCols?: IPivotResultColsService;
     private colModel: ColumnModel;
-    private rowNodeSorter?: RowNodeSorter;
-    private sortSvc?: SortService;
+    private rowNodeSorter: RowNodeSorter;
+    private sortSvc: SortService;
 
     public wireBeans(beans: BeanCollection): void {
         this.sortSvc = beans.sortSvc;
@@ -497,14 +497,10 @@ export class ChartDatasource extends BeanStub {
         this.gridRowModel.forEachNode((rowNode: RowNode) => {
             allRowNodes.push(rowNode);
         });
-        const rowNodeSorter = this.rowNodeSorter;
-        if (!rowNodeSorter) {
-            return allRowNodes;
-        }
-        const sortOptions = sortModel === true ? this.sortSvc?.getSortOptions() : sortModel;
+        const sortOptions = sortModel === true ? this.sortSvc.getSortOptions() : sortModel;
         if (!sortOptions || sortOptions.length == 0) {
             return allRowNodes;
         }
-        return rowNodeSorter.doFullSortInPlace(allRowNodes, sortOptions);
+        return this.rowNodeSorter.doFullSortInPlace(allRowNodes, sortOptions);
     }
 }

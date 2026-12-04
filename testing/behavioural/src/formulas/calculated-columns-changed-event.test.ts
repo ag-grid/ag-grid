@@ -386,7 +386,7 @@ describe('calculatedColumnChanged', () => {
                 changed.mockClear();
             }
             showColumnMenu(api, column.getColId());
-            await clickMenuOption('Remove Calculated Column');
+            await clickMenuOption('Remove Column');
             await waitFor(() => expect(removed).toHaveBeenCalledTimes(1));
             expect(changed).not.toHaveBeenCalled();
         }

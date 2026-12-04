@@ -1,3 +1,7 @@
+/**
+ * Split from column-mutations.test.ts — see sibling files for related coverage.
+ * Tests instantiate the full grid via TestGridsManager and exercise public APIs.
+ */
 import { waitFor } from '@testing-library/dom';
 import { userEvent } from '@testing-library/user-event';
 import {
@@ -629,6 +633,52 @@ describe('Column Mutations', () => {
             `);
         });
 
+        test('an update of columnDefs and defaultColDef together loads the columns once, with both applied', async () => {
+            let newColumnsLoaded = 0;
+            const api = gridsManager.createGrid('myGrid', {
+                rowData: [{ a: 1, b: 2 }],
+                columnDefs: [{ field: 'a' }, { field: 'b' }],
+                defaultColDef: { width: 100 },
+                onNewColumnsLoaded: () => ++newColumnsLoaded,
+            });
+            await asyncSetTimeout(0);
+            newColumnsLoaded = 0;
+
+            api.updateGridOptions({
+                columnDefs: [{ field: 'a' }, { field: 'b' }, { field: 'c' }],
+                defaultColDef: { width: 120 },
+            });
+            await asyncSetTimeout(0);
+
+            expect({
+                newColumnsLoaded,
+                widths: Object.fromEntries(api.getColumns()!.map((col) => [col.getColId(), col.getActualWidth()])),
+            }).toEqual({ newColumnsLoaded: 1, widths: { a: 120, b: 120, c: 120 } });
+        });
+
+        test('an update of columnDefs and columnTypes together loads the columns once, with both applied', async () => {
+            let newColumnsLoaded = 0;
+            const api = gridsManager.createGrid('myGrid', {
+                rowData: [{ a: 1, b: 2 }],
+                columnDefs: [{ field: 'a' }, { field: 'b' }],
+                columnTypes: { t: { width: 90 } },
+                onNewColumnsLoaded: () => ++newColumnsLoaded,
+            });
+            await asyncSetTimeout(0);
+            newColumnsLoaded = 0;
+
+            api.updateGridOptions({
+                columnDefs: [{ field: 'a', type: 't' }, { field: 'b' }],
+                columnTypes: { t: { width: 130 } },
+            });
+            await asyncSetTimeout(0);
+
+            expect({ newColumnsLoaded, aWidth: api.getColumn('a')!.getActualWidth() }).toEqual({
+                newColumnsLoaded: 1,
+                aWidth: 130,
+            });
+        });
+
         test('defaultColDef sortable affects all columns', async () => {
             const api = gridsManager.createGrid('myGrid', {
                 columnDefs: [{ colId: 'a' }, { colId: 'b' }],
@@ -768,6 +818,65 @@ describe('Column Mutations', () => {
                 } finally {
                     resetLegacyTooltipProperties();
                 }
+            }
+        );
+
+        const GROUPS_NESTED = ['0 X', '1 1', '1 3', '0 Y', '1 2'];
+        const GROUPS_FLAT = ['0 P', '1 1', '1 2', '0 Q', '1 3'];
+        test.each([
+            { name: 'on', from: false, to: true, before: GROUPS_NESTED, after: GROUPS_FLAT, sameColumns: false },
+            { name: 'off', from: true, to: false, before: GROUPS_FLAT, after: GROUPS_NESTED, sameColumns: false },
+            {
+                name: 'on, same cols',
+                from: false,
+                to: true,
+                before: GROUPS_NESTED,
+                after: GROUPS_FLAT,
+                sameColumns: true,
+            },
+        ])(
+            'switching suppressFieldDotNotation $name at runtime regroups rows by the value a dotted field row group column now reads',
+            async ({ from, to, before, after, sameColumns }) => {
+                const groupRows = [
+                    { id: '1', a: { b: 'X' }, 'a.b': 'P' },
+                    { id: '2', a: { b: 'Y' }, 'a.b': 'P' },
+                    { id: '3', a: { b: 'X' }, 'a.b': 'Q' },
+                ];
+                const groupColumns = (): ColDef[] => [{ field: 'a.b', rowGroup: true, hide: true }, { field: 'id' }];
+                const nodes = (api: GridApi) => {
+                    const list: string[] = [];
+                    api.forEachNode((node) => list.push(`${node.level} ${node.group ? node.key : node.data.id}`));
+                    return list;
+                };
+
+                const referenceApi = gridsManager.createGrid('myGrid', {
+                    columnDefs: groupColumns(),
+                    rowData: groupRows,
+                    groupDefaultExpanded: -1,
+                    suppressFieldDotNotation: to,
+                });
+                await asyncSetTimeout(0);
+                const expectedFromReference = nodes(referenceApi);
+                gridsManager.reset();
+
+                const api = gridsManager.createGrid('myGrid', {
+                    columnDefs: groupColumns(),
+                    rowData: groupRows,
+                    groupDefaultExpanded: -1,
+                    suppressFieldDotNotation: from,
+                });
+                await asyncSetTimeout(0);
+                expect(nodes(api)).toEqual(before);
+
+                if (sameColumns) {
+                    api.updateGridOptions({ columnDefs: groupColumns(), suppressFieldDotNotation: to });
+                } else {
+                    api.setGridOption('suppressFieldDotNotation', to);
+                }
+                await asyncSetTimeout(0);
+
+                expect(nodes(api)).toEqual(expectedFromReference);
+                expect(nodes(api)).toEqual(after);
             }
         );
     });
@@ -2911,7 +3020,6 @@ describe('Column Mutations', () => {
                 └── LEAF id:0
             `);
         });
-
         test('a columnDefs width reaches a pinned flex column, which keeps its flex', () => {
             const api = gridsManager.createGrid('myGrid', {
                 columnDefs: [{ field: 'a', flex: 1, pinned: 'left' }, { field: 'b' }],

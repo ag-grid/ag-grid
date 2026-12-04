@@ -9,8 +9,7 @@
 .ag-find-match {
     color: var(--ag-find-match-color);
     background-color: var(--ag-find-match-background-color);
-    text-decoration: underline;
-    text-decoration-thickness: 0.0625em;
+    text-decoration: var(--ag-find-match-text-decoration);
     text-underline-offset: 1px;
     padding-bottom: 0.2em;
 }
@@ -18,5 +17,5 @@
 .ag-find-active-match {
     color: var(--ag-find-active-match-color);
     background-color: var(--ag-find-active-match-background-color);
-    text-decoration-style: double;
+    text-decoration: var(--ag-find-active-match-text-decoration);
 }

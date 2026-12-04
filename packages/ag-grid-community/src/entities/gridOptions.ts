@@ -65,6 +65,8 @@ import type {
     DragStartedEvent,
     DragStoppedEvent,
     ExpandOrCollapseAllEvent,
+    ExportEndEvent,
+    ExportStartEvent,
     FillEndEvent,
     FillStartEvent,
     FilterChangedEvent,
@@ -186,6 +188,7 @@ import type {
     ChartToolbarMenuItemOptions,
     DefaultChartMenuItem,
 } from '../interfaces/iChartOptions';
+import type { Column } from '../interfaces/iColumn';
 import type { ColumnHeaderEditOptions } from '../interfaces/iColumnHeaderEdit';
 import type { AgGridCommon } from '../interfaces/iCommon';
 import type { IDatasource } from '../interfaces/iDatasource';
@@ -200,7 +203,7 @@ import type { RowModelType } from '../interfaces/iRowModel';
 import type { IRowNode, RowPinnedType } from '../interfaces/iRowNode';
 import type { IServerSideDatasource } from '../interfaces/iServerSideDatasource';
 import type { SideBarDef } from '../interfaces/iSideBar';
-import type { AccentedSortOptions } from '../interfaces/iSort';
+import type { AccentedSortOptions, SortDirection } from '../interfaces/iSort';
 import type { StatusBar } from '../interfaces/iStatusPanel';
 import type { Toolbar } from '../interfaces/iToolbar';
 import type { ViewSubscriptionOptions } from '../interfaces/iViewSubscription';
@@ -292,12 +295,12 @@ export interface GridOptions<TData = any> {
      */
     enableBrowserTooltips?: boolean;
     /**
-     * Hide built-in control hints only.
-     * Automatic text tooltips, explicitly configured tooltips and validation tooltips are unaffected.
+     * Set to `true` to show hints on supported built-in controls.
+     * Automatic and configured text tooltips and validation tooltips are unaffected.
      * @default false
      * @agModule `TooltipModule`
      */
-    suppressBuiltInTooltips?: boolean;
+    enableControlTooltips?: boolean;
     /**
      * Custom component for built-in control hints only, separate from a column's `tooltipComponent`.
      * Receives `IBuiltInTooltipParams`.
@@ -313,7 +316,7 @@ export interface GridOptions<TData = any> {
      *  - `focus` - The tooltip shows on keyboard focus after `tooltipShowDelay`.
      *  - `hoverOrFocus` - The tooltip shows on hover or keyboard focus after `tooltipShowDelay`.
      * Source-specific show delays take precedence in all modes.
-     * Built-in control tooltips always show on hover and immediately on focus.
+     * Enabled control tooltips show on hover and immediately on visible keyboard focus, and close on click.
      * @default 'hover'
      * @initial
      * @agModule `TooltipModule`
@@ -321,7 +324,7 @@ export interface GridOptions<TData = any> {
     tooltipTrigger?: 'hover' | 'focus' | 'hoverOrFocus';
     /**
      * Preferred tooltip placement. Flips or shifts to stay within the available space.
-     * Return `undefined` from the callback to use the default placement: towards the grid for Side Bar tabs, `top` for other built-in controls, otherwise `top-start`.
+     * Return `undefined` for the default: towards the grid for Side Bar tabs, beside column-group and header select-all controls, `top` for other controls, otherwise `top-start`.
      * Does not apply to browser tooltips.
      * @agModule `TooltipModule`
      */
@@ -334,12 +337,13 @@ export interface GridOptions<TData = any> {
      */
     tooltipAnchor?: 'target' | 'pointer';
     /**
-     * Distance in pixels between the tooltip and its anchor, along the placement axis.
+     * Distance in pixels from the anchor, with an inward inset on aligned edges.
+     * A number applies to both axes; an object sets each axis separately. Centred alignment has no inset.
      * Does not apply to browser tooltips.
      * @default 6
      * @agModule `TooltipModule`
      */
-    tooltipOffset?: number;
+    tooltipOffset?: number | { vertical: number; horizontal: number };
     /**
      * Provides a plain-text accessible description, available on focus before the visual tooltip appears.
      * Use this for custom tooltips whose resolved `params.value` is structured data.
@@ -349,7 +353,7 @@ export interface GridOptions<TData = any> {
     getTooltipAriaDescription?: (params: TooltipContentParams<TData>) => string | null | undefined;
     /**
      * The delay in milliseconds before a tooltip shows on hover or focus.
-     * Built-in control tooltips use this delay on hover but show immediately on focus.
+     * Enabled control tooltips use this delay on hover but show immediately on visible keyboard focus.
      * Filter Apply-button validation and Advanced Filter validation tooltips override this delay with 1000ms.
      * Pointer switching uses `tooltipSwitchShowDelay` instead.
      * **Note:** This property does not work if `enableBrowserTooltips` is `true`.
@@ -388,7 +392,7 @@ export interface GridOptions<TData = any> {
      * - `whenDifferent` - Shows only configured tooltips that differ from the default tooltip value:
      *   the formatted value when available, otherwise the raw value.
      * Applies to browser tooltips too. Custom components can supply their own display predicate.
-     * @default 'auto'
+     * @default 'standard'
      * @agModule `TooltipModule`
      */
     tooltipShowMode?: 'auto' | 'standard' | 'whenTruncated' | 'whenDifferent';
@@ -581,6 +585,20 @@ export interface GridOptions<TData = any> {
      * @default false
      */
     suppressGroupChangesColumnVisibility?: boolean | 'suppressHideOnGroup' | 'suppressShowOnUngroup';
+
+    /**
+     * By default, when a column is un-grouped, i.e. using the Row Group Panel, it is made visible in the grid. This property stops the column becoming visible again when un-grouping.
+     * @default false
+     * @deprecated v33.0.0 - Use `suppressGroupChangesColumnVisibility: 'suppressShowOnUngroup'` instead.
+     */
+    suppressMakeColumnVisibleAfterUnGroup?: boolean;
+
+    /**
+     * If `true`, when you drag a column into a row group panel the column is not hidden.
+     * @default false
+     * @deprecated v33.0.0 - Use `suppressGroupChangesColumnVisibility: 'suppressHideOnGroup'` instead.
+     */
+    suppressRowGroupHidesColumns?: boolean;
 
     // *** Column Sizing *** //
     /**
@@ -775,8 +793,8 @@ export interface GridOptions<TData = any> {
      */
     cacheQuickFilter?: boolean;
     /**
-     * Hidden columns are excluded from the Quick Filter by default.
-     * To include hidden columns, set to `true`.
+     * Hidden columns are excluded from the Quick Filter by default, except those hidden because they are row grouped.
+     * To include every hidden column, set to `true`.
      * @default false
      * @agModule `QuickFilterModule`
      */
@@ -1354,7 +1372,7 @@ export interface GridOptions<TData = any> {
     formulaFuncs?: FormulaFuncs;
 
     /**
-     * When `true`, column headers won't include the `aggFunc` name, e.g. `'sum(Bank Balance)`' will just be `'Bank Balance'`.
+     * When `true`, column headers and the Columns Tool Panel won't include the `aggFunc` name, e.g. `'sum(Bank Balance)`' will just be `'Bank Balance'`.
      * @default false
      * @agModule `RowGroupingModule` / `PivotModule` / `TreeDataModule` / `ServerSideRowModelModule`
      */
@@ -1663,6 +1681,18 @@ export interface GridOptions<TData = any> {
      * @agModule `RowGroupingModule`
      */
     groupHideParentOfSingleChild?: boolean | 'leafGroupsOnly';
+    /**
+     * Set to `true` to collapse groups that only have one child.
+     * @default false
+     * @deprecated v33.0.0 - use `groupHideParentOfSingleChild` instead.
+     */
+    groupRemoveSingleChildren?: boolean;
+    /**
+     * Set to `true` to collapse lowest level groups that only have one child.
+     * @default false
+     * @deprecated v33.0.0 - use `groupHideParentOfSingleChild: 'leafGroupsOnly'` instead.
+     */
+    groupRemoveLowestSingleChildren?: boolean;
     /**
      * Set to `true` to hide parents that are open. When used with multiple columns for showing groups, it can give a more pleasing user experience.
      * @default false
@@ -2131,6 +2161,12 @@ export interface GridOptions<TData = any> {
 
     // *** Sorting *** //
     /**
+     * Array defining the order in which sorting occurs (if sorting is enabled). Values can be `'asc'`, `'desc'` or `null`. For example: `sortingOrder: ['asc', 'desc']`.
+     * @default ['asc', 'desc', null]
+     * @deprecated v33 Use `defaultColDef.sortingOrder` instead
+     */
+    sortingOrder?: SortDirection[];
+    /**
      * Set to `true` to sort strings using locale-specific rules, so accented characters are taken into account. If this feature is turned on the sort will be slower.
      *
      * Provide an object to sort using a specific locale and collator options, such as `{ locales: 'de', options: { sensitivity: 'accent' } }`.
@@ -2140,6 +2176,12 @@ export interface GridOptions<TData = any> {
      * @default false
      */
     accentedSort?: boolean | AccentedSortOptions;
+    /**
+     * Set to `true` to show the 'no sort' icon.
+     * @default false
+     * @deprecated v33 Use `defaultColDef.unSortIcon` instead
+     */
+    unSortIcon?: boolean;
     /**
      * Set to `true` to suppress multi-sort when the user shift-clicks a column header.
      * @default false
@@ -2605,6 +2647,15 @@ export interface GridOptions<TData = any> {
      */
     processAutoGeneratedColumnDefs?: ProcessAutoGeneratedColumnDefs<TData>;
     /**
+     * Customises each copy Duplicate Column makes or grid state restores, at every column build.
+     * Return the definition to use, or `undefined` to keep the copy.
+     * The grid ignores the sort, row grouping, pivot, Values order, selection checkboxes, drag and
+     * `calculatedExpression` it returns, and applies its `aggFunc` and `showValuesAs` only when the copy is made.
+     * Copies of calculated columns are calculated columns, customised by `calculatedColumns.processColDef` instead.
+     * @agModule `DuplicateColumnsModule`
+     */
+    processDuplicateColDef?: ProcessDuplicateColDef<TData>;
+    /**
      * Callback fired after the row is rendered into the DOM. Should not be used to initiate side effects.
      */
     processRowPostCreate?: ProcessRowPostCreate<TData>;
@@ -2692,6 +2743,16 @@ export interface GridOptions<TData = any> {
      * Paste operation has ended.
      */
     onPasteEnd?(event: PasteEndEvent<TData>): void;
+
+    // *** Export *** //
+    /**
+     * A CSV, Excel or PDF export has started. Not fired when the export is suppressed.
+     */
+    onExportStart?(event: ExportStartEvent<TData>): void;
+    /**
+     * A CSV, Excel or PDF export has ended, successfully or not.
+     */
+    onExportEnd?(event: ExportEndEvent<TData>): void;
 
     // *** Calculated Columns *** //
     /**
@@ -3425,11 +3486,11 @@ export type RowSelectionOptions<TData = any, TValue = any, TContext = any> =
 
 interface CommonRowSelectionOptions<TData = any, TValue = any, TContext = any> {
     /**
-     * Modifies the selection behaviour when clicking a row.
+     * Modifies the selection behaviour when clicking a row, or pressing Space on a cell without a selection checkbox.
      *
      * Choosing `'enableSelection'` allows selection of a row by clicking the row itself.
-     * Choosing `'enableDeselection'` allows deselection of a row by CTRL-clicking the row itself.
-     * Choosing `true` allows both selection of a row by clicking and deselection of a row by CTRL-clicking.
+     * Choosing `'enableDeselection'` allows deselection of a row by CTRL-clicking it, or by clicking it when it is the only selected row.
+     * Choosing `true` allows both selection and deselection of a row by clicking.
      * Choosing `false` prevents rows from being selected or deselected by clicking.
      *
      * @default false
@@ -3523,7 +3584,9 @@ export interface MultiRowSelectionOptions<TData = any, TValue = any, TContext = 
     ctrlASelectsRows?: boolean;
 }
 
-/** Configuration for the `autoGroupColumnDef` property. Equivalent to `ColDef` but without the `colId` as this is defined by the grid. */
+/**
+ * Configuration for the `autoGroupColumnDef` property. Equivalent to `ColDef` but without the `colId` as this is
+ * defined by the grid. `hide` and `initialHide` are ignored: the grid decides when its group columns show. */
 export type AutoGroupColumnDef<TData = any, TValue = any> = Omit<ColDef<TData, TValue>, 'colId'>;
 
 /** Subset of ColDef allowing for customisation of the Selection column, currently used for checkbox selection */
@@ -3620,6 +3683,17 @@ export type AgPublicEventHandlerType = `on${Capitalize<AgPublicEventType>}` & ke
 
 export type ProcessPivotResultColDef<TData = any, TValue = any> = (colDef: ColDef<TData, TValue>) => void;
 export type ProcessPivotResultColGroupDef<TData = any> = (colDef: ColGroupDef<TData>) => void;
+
+export interface ProcessDuplicateColDefParams<TData = any, TContext = any> extends AgGridCommon<TData, TContext> {
+    /** The copy's definition, made from the one its source column declares, with the aggregation and Show Values As
+     *  a copy made from the menu starts with: a new shallow copy on every call. */
+    colDef: ColDef<TData>;
+    /** The column the copy was made from, or `null` when the copy shows `#REF!` or that column is not in the grid. */
+    sourceColumn: Column | null;
+}
+export type ProcessDuplicateColDef<TData = any, TContext = any> = (
+    params: ProcessDuplicateColDefParams<TData, TContext>
+) => ColDef<TData> | undefined;
 
 export interface AutoGenerateColumnDefsOptions {
     /** How to handle plain-object values. `'group'` recurses into the object and creates a column group, `'flatten'` recurses and creates flat leaf columns using dotted field paths, `'skip'` ignores the field entirely.

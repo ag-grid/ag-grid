@@ -248,6 +248,20 @@ export function extractImportStatements(srcFile: ts.SourceFile): BindingImport[]
     return allImports;
 }
 
+const STATIC_CSS_IMPORT_REGEX = /^['"](ag-grid-community\/css\/[^'"]+\.css)['"]$/;
+
+/**
+ * The static CSS files that an example imports for their side effects, e.g. `ag-grid-community/css/ag-grid.css`,
+ * in import order. Imports from `ag-grid-community/styles/` are not included: they are the legacy theme CSS, which
+ * the UMD bundle used by vanilla examples already contains.
+ */
+export function getStaticCssImports(bindingImports: BindingImport[]): string[] {
+    return bindingImports.flatMap(({ module, imports, namedImport }) => {
+        const match = imports.length === 0 && !namedImport ? module.match(STATIC_CSS_IMPORT_REGEX) : null;
+        return match ? [match[1]] : [];
+    });
+}
+
 export function addLicenseManager(imports: any[], exampleConfig: ExampleConfig) {
     if (exampleConfig.licenseKey) {
         imports.push(`import { LicenseManager } from 'ag-grid-enterprise';`);

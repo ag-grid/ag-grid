@@ -25,6 +25,7 @@ import {
 import { _getAggFuncColumnName } from '../../aggregation/aggColumnNameService';
 import type { ColumnToolPanelChildParams } from '../../columnToolPanel/columnToolPanel';
 import { isDeferredMode, refreshDeferredToolPanelUi } from '../../columnToolPanel/toolPanelDeferredUiUtils';
+import { ColumnIndicatorIconsFeature } from '../../widgets/columnIndicatorIconsFeature';
 import { PillDragComp } from '../../widgets/pillDragComp';
 import { isRowGroupColLocked } from '../rowGroupingUtils';
 import type { TDropZone } from './baseDropZonePanel';
@@ -36,6 +37,8 @@ export class DropZoneColumnComp extends PillDragComp<AgColumn> {
     private readonly eMenuButton?: HTMLElement = RefPlaceholder;
     private menuButtonTooltip?: ITooltipFeature;
     private readonly deferApply: boolean;
+    /** Whether click and ENTER on the chip progress its sort, its indicator then following the sort. */
+    private sortOnClick = false;
 
     private displayName: string | null;
 
@@ -64,7 +67,7 @@ export class DropZoneColumnComp extends PillDragComp<AgColumn> {
                     role: 'presentation',
                 },
                 { tag: 'span', ref: 'eText', cls: 'ag-column-drop-cell-text', attrs: { 'aria-hidden': 'true' } },
-                sortSvc ? { tag: 'ag-sort-indicator', ref: 'eSortIndicator' } : undefined,
+                { tag: 'ag-sort-indicator', ref: 'eSortIndicator' },
                 this.isGhost
                     ? undefined
                     : {
@@ -75,13 +78,13 @@ export class DropZoneColumnComp extends PillDragComp<AgColumn> {
                       },
             ],
         };
-        if (sortSvc) {
-            this.agComponents = [sortSvc.SortIndicatorSelector];
-        }
+        this.agComponents = [sortSvc.SortIndicatorSelector];
 
         this.displayName = colNames.getDisplayNameForColumn(this.column, 'columnDrop');
 
         super.postConstruct();
+
+        this.createManagedBean(new ColumnIndicatorIconsFeature(this.column, this.eText));
 
         if (this.deferApply) {
             this.eDragHandle.dataset.columnToolPanelDeferred = '';
@@ -97,23 +100,15 @@ export class DropZoneColumnComp extends PillDragComp<AgColumn> {
             },
         });
 
-        if (sortSvc) {
-            this.setupSort();
+        this.setupSort();
+    }
 
-            this.addManagedEventListeners({
-                sortChanged: () => {
-                    this.setupAria();
-                },
-            });
+    /** Called by the drop zone as the sorts it shows may have changed. */
+    public refreshSort(): void {
+        if (this.sortOnClick) {
+            this.eSortIndicator.refresh();
         }
-
-        if (this.isGroupingZone()) {
-            this.addManagedPropertyListener('groupLockGroupColumns', () => {
-                this.refreshRemove();
-                this.refreshDraggable();
-                this.setupAria();
-            });
-        }
+        this.setupAria();
     }
 
     public getItem(): AgColumn {
@@ -125,12 +120,16 @@ export class DropZoneColumnComp extends PillDragComp<AgColumn> {
         return this.eMenuButton;
     }
 
-    /** Marks the menu button as having its menu open, hiding the button's tooltip while it is. */
+    /** Marks the menu button as having its menu open. */
     public setMenuOpen(open: boolean): void {
+        if (!this.isAlive()) {
+            return;
+        }
         this.eMenuButton?.classList.toggle(OPEN_MENU_CLASS, open);
         if (open) {
             this.menuButtonTooltip?.attemptToHideTooltip();
         }
+        this.menuButtonTooltip?.refreshTooltip();
     }
 
     private setupMenuButton(): void {
@@ -143,11 +142,10 @@ export class DropZoneColumnComp extends PillDragComp<AgColumn> {
         this.menuButtonTooltip = this.addTooltip({
             control: 'columnMenu',
             getGui: () => eMenuButton,
-            // A hover that started before the menu opened would otherwise show the tooltip over it.
             shouldDisplayTooltip: () => !eMenuButton.classList.contains(OPEN_MENU_CLASS),
             getLocation: () => this.getTooltipLocation(),
             getTooltip: () => ({
-                value: this.getLocaleTextFunc()('tooltipColumnMenu', 'Open column menu'),
+                value: this.getLocaleTextFunc()('tooltipOpenMenu', 'Open menu'),
                 params: this.getTooltipParams(),
             }),
         });
@@ -238,19 +236,12 @@ export class DropZoneColumnComp extends PillDragComp<AgColumn> {
     protected getAriaDisplayName(): string {
         const translate = this.getLocaleTextFunc();
 
-        const { name, aggFuncName } = this.getColumnAndAggFuncName();
-        const aggSeparator = translate('ariaDropZoneColumnComponentAggFuncSeparator', ' of ');
+        // WCAG 2.5.3 Label in Name: the accessible name must start with the visible text.
+        const label = this.isAggregationZone() ? this.getDisplayValue() : (this.displayName as string);
         const sortDirection = {
             asc: translate('ariaDropZoneColumnComponentSortAscending', 'ascending'),
             desc: translate('ariaDropZoneColumnComponentSortDescending', 'descending'),
         };
-        // Built from the existing separator so a localeText without this key reads as before.
-        const label = aggFuncName
-            ? _translateTokens(translate, 'ariaDropZoneColumnAggFunc', `\${aggFunc}${aggSeparator}\${column}`, {
-                  aggFunc: aggFuncName,
-                  column: name,
-              })
-            : name;
         const columnSort = this.isSortOnClick() ? this.getSortDirection() : null;
         const sort = columnSort ? sortDirection[columnSort] : null;
         return sort
@@ -277,6 +268,7 @@ export class DropZoneColumnComp extends PillDragComp<AgColumn> {
         if (!this.isSortOnClick()) {
             return;
         }
+        this.sortOnClick = true;
         if (this.isPivotZone()) {
             this.setupPivotSort();
         } else {
@@ -289,7 +281,7 @@ export class DropZoneColumnComp extends PillDragComp<AgColumn> {
     /** Whether click and ENTER on the chip progress its sort. */
     private isSortOnClick(): boolean {
         const { beans, gos, column } = this;
-        if (!beans.sortSvc || !column.isSortable()) {
+        if (!column.isSortable()) {
             return false;
         }
         switch (this.dropZonePurpose) {
@@ -306,14 +298,6 @@ export class DropZoneColumnComp extends PillDragComp<AgColumn> {
         this.bindSort(this.getPivotSortDefOverride.bind(this), (column) =>
             this.beans.columnStateUpdateStrategy.progressPivotSortFromEvent(this.deferApply, column)
         );
-        // What an unset pivotSort displays depends on whether the pivot result columns are application-supplied,
-        // which `setPivotResultColumns` can change while this pill lives.
-        this.addManagedEventListeners({
-            gridColumnsChanged: () => {
-                this.eSortIndicator.refresh();
-                this.setupAria();
-            },
-        });
     }
 
     private bindSort(

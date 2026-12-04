@@ -1,4 +1,4 @@
-import type { ITooltipFeature, _SpaceKeyAction } from 'ag-stack';
+import type { _SpaceKeyAction } from 'ag-stack';
 import {
     RefPlaceholder,
     _addManagedElementListeners,
@@ -33,6 +33,7 @@ import {
     _resolveHeaderTooltip,
 } from 'ag-grid-community';
 
+import { ColumnIndicatorIconsFeature } from '../widgets/columnIndicatorIconsFeature';
 import { _isContextMenuKey } from '../widgets/menuPopupUtils';
 import type { ColumnModelItem } from './columnModelItem';
 import type { ToolPanelColumnMove } from './columnMoveUtils';
@@ -62,9 +63,9 @@ export class ToolPanelColumnComp extends Component {
     public readonly columnDepth: number;
     private eDragHandle: Element;
     private processingColumnStateChange = false;
+    private renderedName: string | null = null;
     private tooltipFeature?: TooltipFeature;
-    private dragTooltip?: ITooltipFeature;
-    private selectionTooltip?: ITooltipFeature;
+
     private labelRendererFeature?: ColumnSelectionLabelRendererFeature;
     private touchListener: TouchListener | null = null;
     private contextMenu: ToolPanelContextMenu | null = null;
@@ -114,6 +115,7 @@ export class ToolPanelColumnComp extends Component {
         checkboxGui.after(eDragHandle);
         checkboxInput.setAttribute('tabindex', '-1');
 
+        this.renderedName = this.displayName;
         if (isColumnSelectionLabelRendererEnabled(this.params)) {
             this.labelRendererFeature = this.createManagedBean(
                 new ColumnSelectionLabelRendererFeature(
@@ -128,6 +130,7 @@ export class ToolPanelColumnComp extends Component {
         } else {
             eLabel.textContent = this.displayName;
         }
+        const { eWrapper } = this.createManagedBean(new ColumnIndicatorIconsFeature(column, eLabel));
 
         // if grouping, we add an extra level of indent, to cater for expand/contract icons we need to indent for
         if (groupsExist) {
@@ -139,6 +142,7 @@ export class ToolPanelColumnComp extends Component {
         this.tooltipFeature = this.createOptionalManagedBean(
             beans.tooltipSvc?.createTooltip({
                 getGui: () => this.focusWrapper,
+                getPositionElement: () => eLabel,
                 getLocation: () => 'columnToolPanelColumn',
                 getTooltip: () => {
                     const colDef = column.colDef;
@@ -162,26 +166,6 @@ export class ToolPanelColumnComp extends Component {
         );
 
         this.setupDragging();
-        this.selectionTooltip = cbSelect.addTooltip({
-            control: 'columnSelect',
-            getLocation: () => 'columnToolPanelColumn',
-            getAriaElement: () => checkboxInput,
-            getTooltip: () => {
-                const pivotMode = beans.columnStateUpdateStrategy.getPivotMode(isDeferredMode(this.params));
-                const translate = this.getLocaleTextFunc();
-                let value: string;
-                if (pivotMode) {
-                    value = cbSelect.getValue()
-                        ? translate('tooltipDisableColumn', 'Disable column')
-                        : translate('tooltipEnableColumn', 'Enable column');
-                } else {
-                    value = cbSelect.getValue()
-                        ? translate('tooltipHideColumn', 'Hide column')
-                        : translate('tooltipShowColumn', 'Show column');
-                }
-                return { value, params: { column } };
-            },
-        });
 
         const onColStateChanged = this.onColumnStateChanged.bind(this);
         this.addManagedEventListeners({ columnPivotModeChanged: onColStateChanged });
@@ -194,6 +178,15 @@ export class ToolPanelColumnComp extends Component {
             colDefChanged: this.onColDefChanged.bind(this),
             headerNameChanged: this.onColDefChanged.bind(this),
         });
+
+        const onAggNameInputChanged = this.onAggNameInputChanged.bind(this);
+        this.addManagedEventListeners({
+            columnValueChanged: onAggNameInputChanged,
+            columnRowGroupChanged: onAggNameInputChanged,
+            columnPivotModeChanged: onAggNameInputChanged,
+        });
+        this.addManagedPropertyListeners(['suppressAggFuncInHeader', 'treeData'], onAggNameInputChanged);
+
         this.spaceKeyAction = _addSpaceKeyAction(this, focusWrapper);
         this.addManagedListeners(focusWrapper, {
             keydown: this.handleKeyDown.bind(this),
@@ -209,7 +202,7 @@ export class ToolPanelColumnComp extends Component {
         this.addManagedPropertyListener('functionsReadOnly', this.onColumnStateChanged.bind(this));
 
         this.addManagedListeners(cbSelect, { fieldValueChanged: this.onCheckboxChanged.bind(this) });
-        _addManagedElementListeners(this, eLabel, { click: this.onLabelClicked.bind(this) });
+        _addManagedElementListeners(this, eWrapper, { click: this.onLabelClicked.bind(this) });
         _addManagedElementListeners(this, checkboxInput, { mousedown: this.onCheckboxMouseDown.bind(this) });
 
         this.onColumnStateChanged();
@@ -305,7 +298,15 @@ export class ToolPanelColumnComp extends Component {
         setAllColumns(this.beans, [this.column], nextState, this.eventType, this.params);
     }
 
+    private onAggNameInputChanged(): void {
+        if (this.displayName === this.renderedName) {
+            return;
+        }
+        this.onColDefChanged();
+    }
+
     private onColDefChanged(): void {
+        this.renderedName = this.displayName;
         if (this.labelRendererFeature) {
             this.labelRendererFeature.refresh();
         } else {
@@ -340,18 +341,6 @@ export class ToolPanelColumnComp extends Component {
             _setDisplayed(eDragHandle, false);
             return;
         }
-
-        this.dragTooltip = this.addTooltip({
-            getGui: () => eDragHandle as HTMLElement,
-            getLocation: () => 'columnToolPanelColumn',
-            control: 'drag',
-            getTooltip: () => ({
-                value: eDragHandle.classList.contains('ag-column-select-column-readonly')
-                    ? null
-                    : this.getLocaleTextFunc()('tooltipDragToMove', 'Drag to move'),
-                params: { column: this.column, colDef: this.column.colDef },
-            }),
-        });
 
         const { beans, column, eventType, params } = this;
         this.dragSource = addToolPanelDragSource(beans, this, eDragHandle, column, eventType, params);
@@ -393,8 +382,7 @@ export class ToolPanelColumnComp extends Component {
 
         this.cbSelect.setReadOnly(!canBeToggled);
         this.eDragHandle.classList.toggle('ag-column-select-column-readonly', !canBeDragged);
-        this.dragTooltip?.refreshTooltip();
-        this.selectionTooltip?.refreshTooltip();
+
         this.toggleCss('ag-column-select-column-readonly', !canBeDragged && !canBeToggled);
 
         this.cbSelect.setPassive(false);

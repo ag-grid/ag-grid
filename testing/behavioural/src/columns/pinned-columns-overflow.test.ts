@@ -305,6 +305,33 @@ describe('Pinned columns wider than the viewport', () => {
         expect(viewport.classList.contains('ag-pinned-columns-overflow')).toBe(true);
     });
 
+    test('print layout offers processUnpinnedColumns nothing and keeps its pinned columns pinned, on a resize or a pin', async () => {
+        const calls: string[][] = [];
+        const api = gridsManager.createGrid('myGrid', {
+            domLayout: 'print',
+            columnDefs: ['a', 'b', 'c', 'd'].map((field, i) => ({
+                field,
+                width: 300,
+                pinned: i < 3 ? ('left' as const) : undefined,
+            })),
+            rowData,
+            processUnpinnedColumns: (params) => {
+                calls.push(params.columns.map((col) => col.getColId()));
+                return params.columns;
+            },
+        });
+        triggerResizeObservers();
+        await nextAnimationFrame();
+        await asyncSetTimeout(0);
+        api.applyColumnState({ state: [{ colId: 'd', pinned: 'right' }] });
+        await asyncSetTimeout(0);
+
+        expect({ calls, pinned: api.getColumnState().map((col) => `${col.colId}:${col.pinned ?? ''}`) }).toEqual({
+            calls: [],
+            pinned: ['a:left', 'b:left', 'c:left', 'd:right'],
+        });
+    });
+
     test('keeps the normal scroll range while pinned columns fit in the viewport', async () => {
         gridsManager.createGrid('myGrid', {
             columnDefs: [

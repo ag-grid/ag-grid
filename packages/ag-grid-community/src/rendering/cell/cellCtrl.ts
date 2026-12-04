@@ -13,7 +13,7 @@ import {
 
 import { isColumnSelectionCol, isRowNumberCol } from '../../columns/columnUtils';
 import type { CompBeanOwner } from '../../components/emptyBean';
-import { destroyCompBean, setupCompBean } from '../../components/emptyBean';
+import { destroyCompBean, setupCompBean, unsetCompBean } from '../../components/emptyBean';
 import { _getCellRendererDetails, _getLoadingCellRendererDetails } from '../../components/framework/userCompUtils';
 import { BeanStub } from '../../context/beanStub';
 import type { BeanCollection } from '../../context/context';
@@ -32,7 +32,7 @@ import {
     _isClientSideLoadingRow,
     _setDomData,
 } from '../../gridOptionsUtils';
-import { refreshFirstAndLastStyles } from '../../headerRendering/cells/cssClassApplier';
+import { CSS_FIRST_COLUMN, CSS_LAST_COLUMN } from '../../headerRendering/cells/cssClassApplier';
 import type { BrandedType } from '../../interfaces/brandedType';
 import type { ICellEditor } from '../../interfaces/iCellEditor';
 import type { CellPosition } from '../../interfaces/iCellPosition';
@@ -69,6 +69,7 @@ const CSS_CELL_FIRST_RIGHT_PINNED = 'ag-cell-first-right-pinned';
 const CSS_CELL_LAST_LEFT_PINNED = 'ag-cell-last-left-pinned';
 const CSS_CELL_NOT_INLINE_EDITING = 'ag-cell-not-inline-editing';
 const CSS_CELL_WRAP_TEXT = 'ag-cell-wrap-text';
+const CSS_NUMERIC_CELL = 'ag-numeric-cell';
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export interface ICellComp {
@@ -109,6 +110,8 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
     public drawnComp: CellComp | undefined = undefined;
     private drawnAriaColIndex = -1;
     private drawnAriaColSpan = 1;
+    /** The column definition the value was last drawn with: a cell drawn since its redefinition needs no redraw. */
+    private drawnColDef: ColDef | null = null;
 
     public eGui: HTMLElement;
 
@@ -133,6 +136,8 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
     public colsSpanningVersion = -1;
     /** The rows the legacy `colDef.rowSpan` spans; a `spanRows` cell has a `cellSpan` instead. */
     public legacyRowSpan = 1;
+    /** Set when the cell is made where a span showed another value, so it flashes once drawn. */
+    public flashWhenDrawn = false;
 
     public rangeFeature: ICellRangeFeature | undefined = undefined;
     private rowResizeFeature: IRowNumbersRowResizeFeature | undefined = undefined;
@@ -151,7 +156,7 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
     public suppressRefreshCell = false;
 
     // this comp used only for custom row drag handle (ie when user calls params.registerRowDragger)
-    private customRowDragComp: RowDragComp;
+    private customRowDragComp: RowDragComp | undefined;
 
     /** A start requested before this cell had a component, replayed by the edit service once it attaches. */
     public pendingEditStart: StartEditParams | null = null;
@@ -280,11 +285,10 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
         this.printLayout = printLayout;
         compBean = setupCompBean(this, compBean);
 
-        this.addDomData(compBean);
+        _setDomData(this.beans.gos, eCell, DOM_DATA_KEY_CELL_CTRL, this);
         const isClientSideLoadingCell = this.isClientSideLoadingCell();
         if (!isClientSideLoadingCell) {
             this.addFeatures(compBean);
-            compBean.addDestroyFunc(() => this.removeFeatures());
         }
 
         this.onSuppressCellFocusChanged(this.beans.gos.get('suppressCellFocus'));
@@ -324,6 +328,10 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
         }
         if (this.pendingEditStart) {
             this.editSvc!.replayPendingStart(this);
+        }
+        if (this.flashWhenDrawn) {
+            this.flashWhenDrawn = false;
+            this.beans.cellFlashSvc?.flashCell(this);
         }
     }
 
@@ -422,6 +430,7 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
         // if node is stub, and no group data for this node (groupSelectsChildren can populate group data)
         const isLoading = rowNode.stub && rowNode.groupData?.[column.getId()] == null;
         const colDef = column.colDef;
+        this.drawnColDef = colDef;
 
         if (isLoading || this.isCellRenderer()) {
             const params = this.createCellRendererParams();
@@ -565,7 +574,7 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
             formatValue: this.formatValue.bind(this),
             data: rowNode.data,
             node: rowNode,
-            pinned: column.getPinned() as any,
+            pinned: column.getPinned(),
             colDef: column.colDef,
             column,
             refreshCell: this.refreshCell.bind(this),
@@ -624,7 +633,8 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
     // + rowCtrl: event dataChanged {suppressFlash: !update, newData: !update}
     // + rowCtrl: api refreshCells() {animate: true/false}
     // + rowRenderer: api softRefreshView() {}
-    public refreshCell(params?: RefreshCellsParams & { newData?: boolean }): void {
+    /** `rerender` redraws an unchanged value too, flashing only a changed one. */
+    public refreshCell(params?: RefreshCellsParams & { newData?: boolean; rerender?: boolean }): void {
         if (this.isClientSideLoadingCell()) {
             return;
         }
@@ -650,10 +660,7 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
         // expression), so it must not count as value-less here — otherwise it force-refreshes every
         // pass and flashes on changes to unrelated columns instead of only when its value changes.
         const noValueProvided =
-            column.field == null &&
-            column.valueGetter == null &&
-            column.showRowGroup == null &&
-            !column.isCalculatedCol;
+            column.field == null && column.valueGetter == null && column.showRowGroup == null && !column.calculated;
 
         const newData = params?.newData ?? false;
         const forceRefresh = noValueProvided || (params && (params.force || newData));
@@ -661,7 +668,8 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
         const isCellCompReady = !!comp;
         // Only worth comparing values if the cellComp is ready
         const valuesDifferent = this.updateAndFormatValue(isCellCompReady);
-        const dataNeedsUpdating = forceRefresh || valuesDifferent;
+        const changed = forceRefresh || valuesDifferent;
+        const dataNeedsUpdating = changed || !!params?.rerender;
 
         // In React, due to async, it's possible a refresh was asked for before the CellComp was created and calls setComp()
         // So we do not run the cell comp refresh logic at this point in time.
@@ -675,11 +683,10 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
             // then we are not showing a movement in the stock price, rather we are showing different stock.
             this.showValue(!!newData, false);
 
-            // we don't want to flash the cells when processing a filter change, as otherwise the UI would
-            // be to busy. see comment in FilterManager with regards processingFilterChange
-            const processingFilterChange = filterManager?.isSuppressFlashingCellsBecauseFiltering();
+            // the cells a filter change redraws do not flash, as otherwise the UI would be too busy
+            const filtering = filterManager?.isSuppressFlashingCellsBecauseFiltering();
 
-            const flashCell = !params?.suppressFlash && !processingFilterChange && enableCellChangeFlash;
+            const flashCell = changed && !params?.suppressFlash && !filtering && enableCellChangeFlash;
 
             if (flashCell) {
                 cellFlashSvc?.flashCell(this);
@@ -762,13 +769,6 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
         return colDef.equals ? colDef.equals(val1, val2) : val1 === val2;
     }
 
-    private addDomData(compBean: BeanStub): void {
-        const element = this.eGui;
-
-        _setDomData(this.beans.gos, element, DOM_DATA_KEY_CELL_CTRL, this);
-        compBean.addDestroyFunc(() => _setDomData(this.beans.gos, element, DOM_DATA_KEY_CELL_CTRL, null));
-    }
-
     public createEvent<T extends AgEventType>(domEvent: Event | null, eventType: T): CellEvent<T> {
         const { rowNode, column, value, beans } = this;
 
@@ -797,8 +797,10 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
     }
 
     private refreshFirstAndLastStyles(): void {
-        const { comp, column, beans } = this;
-        refreshFirstAndLastStyles(comp, column, beans.visibleCols);
+        const { comp, column } = this;
+        const allCols = this.beans.visibleCols.allCols;
+        comp.toggleCss(CSS_FIRST_COLUMN, allCols[0] === column);
+        comp.toggleCss(CSS_LAST_COLUMN, allCols[allCols.length - 1] === column);
     }
 
     private refreshAriaColIndex(): void {
@@ -1026,6 +1028,7 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
         comp.toggleCss(CSS_AUTO_HEIGHT, autoHeight);
         comp.toggleCss(CSS_NORMAL_HEIGHT, !autoHeight);
         this.setCalculatedColumnCss();
+        this.setNumericCss();
     }
 
     public onColumnHover(): void {
@@ -1034,6 +1037,8 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
 
     public onColDefChanged(): void {
         if (!this.comp) {
+            // a framework comp still to mount draws the value read at construction: read it for the new definition
+            this.refreshCell();
             return;
         }
 
@@ -1042,11 +1047,14 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
 
         this.setWrapText();
         this.setCalculatedColumnCss();
+        this.setNumericCss();
 
         if (this.editSvc?.isEditing(this)) {
             this.editSvc?.handleColDefChanged(this);
-        } else {
+        } else if (this.drawnColDef !== this.column.colDef) {
             this.refreshOrDestroyCell({ force: true, suppressFlash: true });
+        } else if (this.refreshShouldDestroy()) {
+            this.rowCtrl?.recreateCell(this); // drawn with this definition already, but its structure changes
         }
     }
 
@@ -1056,9 +1064,13 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
         this.comp.toggleCss(CSS_CELL_WRAP_TEXT, value);
     }
 
+    private setNumericCss(): void {
+        this.comp.toggleCss(CSS_NUMERIC_CELL, this.column.isNumeric);
+    }
+
     private setCalculatedColumnCss(): void {
         const calculatedColsSvc = this.beans.calculatedColsSvc;
-        const isCalculatedColumn = calculatedColsSvc != null && this.column.isCalculatedCol;
+        const isCalculatedColumn = calculatedColsSvc != null && this.column.calculated;
 
         if (isCalculatedColumn || this.calculatedColumnCssApplied) {
             this.comp.toggleCss(CSS_CALCULATED_COLUMN, isCalculatedColumn);
@@ -1074,11 +1086,14 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
     }
 
     private isCalculatedColumn(): boolean {
-        return this.column.isCalculatedCol;
+        return this.column.calculated;
     }
 
     public refreshCalculatedColumnCss(): void {
-        this.setCalculatedColumnCss();
+        // a framework comp still to mount gets the classes in setComp
+        if (this.comp) {
+            this.setCalculatedColumnCss();
+        }
     }
 
     public dispatchCellContextMenuEvent(event: Event | null) {
@@ -1111,7 +1126,27 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
         }
 
         destroyCompBean(this);
+        this.releaseComp();
+        this.customRowDragComp = this.beans.context.destroyBean(this.customRowDragComp);
         super.destroy();
+    }
+
+    /** Called by React as it unmounts a comp, after its bean: a later mount's comp stays. */
+    public unsetComp(compBean: BeanStub | undefined): void {
+        if (!unsetCompBean(this, compBean)) {
+            return;
+        }
+        this.releaseComp();
+    }
+
+    /** Clears the cell element's link to this ctrl and destroys the comp's features. */
+    private releaseComp(): void {
+        const eGui = this.eGui;
+        if (eGui == null) {
+            return; // never mounted
+        }
+        _setDomData(this.beans.gos, eGui, DOM_DATA_KEY_CELL_CTRL, null);
+        this.removeFeatures();
     }
 
     // directOnly distinguishes focus on the cell element itself from focus on a focusable descendant
@@ -1161,10 +1196,6 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
 
         if (newComp) {
             this.customRowDragComp = newComp;
-            this.addDestroyFunc(() => {
-                this.beans.context.destroyBean(newComp);
-                (this.customRowDragComp as any) = null;
-            });
             newComp.refreshVisibility();
         }
     }

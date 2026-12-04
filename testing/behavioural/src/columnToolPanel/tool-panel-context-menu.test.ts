@@ -686,14 +686,13 @@ describe('ToolPanelContextMenu', () => {
             { colId: 'ageDoubled', headerName: 'Age Doubled', calculatedExpression: '[age] * 2' },
         ];
 
-        /** The tool panel offers no calculated-column items by default, so an application adds them itself.
-         *  `isCalculatedCol` is internal, so the public signal for one is its `calculatedExpression` — set on
-         *  columns created through the dialog as well as declared ones. */
-        const addCalculatedItemsInToolPanel: GridOptions['getColumnMenuItems'] = ({ column, defaultItems, source }) => {
+        /** Edit Calculated Column is not a tool panel default.
+         *  `calculatedExpression` is the public mark of a calculated column. */
+        const addEditCalculatedInToolPanel: GridOptions['getColumnMenuItems'] = ({ column, defaultItems, source }) => {
             if (source !== 'columnsToolPanel' || column?.getColDef().calculatedExpression == null) {
                 return defaultItems;
             }
-            return ['editCalculatedColumn', 'removeCalculatedColumn', 'separator', ...defaultItems];
+            return ['editCalculatedColumn', 'separator', ...defaultItems];
         };
 
         test('tool panel context menu omits Edit Column Name on a calculated column but keeps it elsewhere', async () => {
@@ -712,40 +711,42 @@ describe('ToolPanelContextMenu', () => {
             await findByText(gridDiv, 'Edit Column Name');
         });
 
-        test('the tool panel context menu offers no calculated-column items by default', async () => {
+        test('the tool panel context menu offers Remove Column, but not Edit or Add, on a calculated column by default', async () => {
             const { gridDiv, toolPanel } = await createGrid(calculatedCols);
 
             await openContextMenu(toolPanel, gridDiv, 'Age Doubled');
             await findByText(gridDiv, 'Group by Age Doubled');
+            await findByText(gridDiv, 'Remove Column');
             expect(queryByText(gridDiv, 'Edit Calculated Column')).toBeNull();
-            expect(queryByText(gridDiv, 'Remove Calculated Column')).toBeNull();
             expect(queryByText(gridDiv, 'Add Calculated Column')).toBeNull();
+
+            await openContextMenu(toolPanel, gridDiv, 'Athlete');
+            await findByText(gridDiv, 'Group by Athlete');
+            expect(queryByText(gridDiv, 'Remove Column')).toBeNull();
         });
 
-        test('getColumnMenuItems can add Edit and Remove for a calculated column only', async () => {
+        test('getColumnMenuItems can add Edit Calculated Column for a calculated column only', async () => {
             const { gridDiv, toolPanel } = await createGrid(calculatedCols, {
-                getColumnMenuItems: addCalculatedItemsInToolPanel,
+                getColumnMenuItems: addEditCalculatedInToolPanel,
             });
 
-            // The tokens resolve on this surface, and the defaults they were prepended to survive.
+            // The token resolves on this surface, and the defaults it was prepended to survive.
             await openContextMenu(toolPanel, gridDiv, 'Age Doubled');
             await findByText(gridDiv, 'Edit Calculated Column');
-            await findByText(gridDiv, 'Remove Calculated Column');
+            await findByText(gridDiv, 'Remove Column');
             await findByText(gridDiv, 'Group by Age Doubled');
 
             await openContextMenu(toolPanel, gridDiv, 'Athlete');
             await findByText(gridDiv, 'Group by Athlete');
             expect(queryByText(gridDiv, 'Edit Calculated Column')).toBeNull();
-            expect(queryByText(gridDiv, 'Remove Calculated Column')).toBeNull();
+            expect(queryByText(gridDiv, 'Remove Column')).toBeNull();
         });
 
-        test('Remove Calculated Column removes the column from the grid and the tool panel', async () => {
-            const { gridApi, gridDiv, toolPanel } = await createGrid(calculatedCols, {
-                getColumnMenuItems: addCalculatedItemsInToolPanel,
-            });
+        test('Remove Column removes the column from the grid and the tool panel', async () => {
+            const { gridApi, gridDiv, toolPanel } = await createGrid(calculatedCols);
 
             await openContextMenu(toolPanel, gridDiv, 'Age Doubled');
-            await clickMenuItem(gridDiv, 'Remove Calculated Column');
+            await clickMenuItem(gridDiv, 'Remove Column');
 
             expect(gridApi.getColumn('ageDoubled')).toBeNull();
             expect(
@@ -757,7 +758,7 @@ describe('ToolPanelContextMenu', () => {
 
         test('Edit Calculated Column opens the calculated column dialog for that column', async () => {
             const { gridDiv, toolPanel } = await createGrid(calculatedCols, {
-                getColumnMenuItems: addCalculatedItemsInToolPanel,
+                getColumnMenuItems: addEditCalculatedInToolPanel,
             });
 
             await openContextMenu(toolPanel, gridDiv, 'Age Doubled');

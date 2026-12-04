@@ -2,16 +2,16 @@
 .ag-radio-button-input-wrapper {
     flex: none;
     position: relative;
-    width: var(--ag-icon-size);
-    height: var(--ag-icon-size);
+    width: var(--ag-checkbox-size);
+    height: var(--ag-checkbox-size);
 }
 
 .ag-checkbox-input,
 .ag-radio-button-input {
     margin: 0;
     display: block;
-    width: var(--ag-icon-size);
-    height: var(--ag-icon-size);
+    width: var(--ag-checkbox-size);
+    height: var(--ag-checkbox-size);
 }
 
 .ag-checkbox-input:where(:not(:disabled)),
@@ -64,6 +64,10 @@
     .ag-checkbox-input-wrapper:where(:focus-within, :active),
     .ag-radio-button-input-wrapper:where(:focus-within, :active) {
         box-shadow: var(--ag-focus-shadow);
+    }
+
+    .ag-checkbox-input-wrapper:where(.ag-checked):where(:focus-within, :active) {
+        box-shadow: var(--ag-checkbox-checked-focus-shadow);
     }
 
     .ag-checkbox-input-wrapper {

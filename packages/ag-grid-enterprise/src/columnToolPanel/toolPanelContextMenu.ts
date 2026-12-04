@@ -17,7 +17,10 @@ import { getGridColumnGroup, getProvidedGroupDisplayName } from '../columns/prov
 import { _resolveColumnMenuItems } from '../menu/columnMenuItemsResolver';
 import { PIVOT_TOKEN, SCROLL_INTO_VIEW_TOKEN, VALUE_TOKEN, columnMenuTokenLabel } from '../menu/columnMenuTokenLabels';
 import type { MenuItemMapper } from '../menu/menuItemMapper';
+import { validateMenuItem } from '../menu/menuItemValidations';
 import { MENU_ITEM_SEPARATOR, _normaliseSeparators } from '../menu/menuSeparators';
+import type { UserColumnMenuItemKey } from '../menu/userColumnMenuItems';
+import { _createUserColumnMenuItem, _getRemoveColumnToken } from '../menu/userColumnMenuItems';
 import { getGroupingLocaleText, isRowGroupColLocked } from '../rowGrouping/rowGroupingUtils';
 import { _showMenuListPopup } from '../widgets/menuPopupUtils';
 import type { ToolPanelColumnMove } from './columnMoveUtils';
@@ -45,6 +48,8 @@ export class ToolPanelContextMenu extends Component {
     private allowValues: boolean;
     private allowPivoting: boolean;
     private allowEditHeaderName: boolean;
+    private allowDuplicate: boolean;
+    private removeToken: UserColumnMenuItemKey | null;
     private menuItemMap: Map<DefaultToolPanelItem, MenuItemProperty>;
     private displayName: string | null = null;
     /** Closes the popup, which can outlive this menu. */
@@ -93,18 +98,7 @@ export class ToolPanelContextMenu extends Component {
             colOrGroupDef = column.colDef;
         }
 
-        // Read-only functions omit grouping, aggregation and pivot actions.
-        const functionsReadOnly = gos.get('functionsReadOnly');
-        let defaultItems: (DefaultToolPanelItem | 'separator')[];
-        if (!this.isActive()) {
-            defaultItems = [];
-        } else if (functionsReadOnly) {
-            defaultItems = this.getDefaultTokens().filter(
-                (token) => token === MENU_ITEM_SEPARATOR || !this.menuItemMap.get(token)?.mutatesState
-            );
-        } else {
-            defaultItems = this.getDefaultTokens();
-        }
+        const defaultItems = this.isActive() ? this.getDefaultTokens() : [];
         _normaliseSeparators(defaultItems, MENU_ITEM_SEPARATOR);
 
         const resolvedItems = _resolveColumnMenuItems(gos, col, columnGroup, source, defaultItems, colOrGroupDef);
@@ -163,6 +157,13 @@ export class ToolPanelContextMenu extends Component {
                 }
                 continue;
             }
+            if (item === 'duplicateColumn' || item === 'removeColumn' || item === 'removeCalculatedColumn') {
+                const userColumnItem = this.createUserColumnItem(item, column);
+                if (userColumnItem) {
+                    expanded.push(userColumnItem);
+                }
+                continue;
+            }
             if (typeof item === 'string') {
                 const token = item as DefaultToolPanelItem;
                 if (menuItemMap.has(token)) {
@@ -187,6 +188,24 @@ export class ToolPanelContextMenu extends Component {
         return mapped;
     }
 
+    /** Built here, as the menu modules need not be registered; the column change it makes keeps what is staged. */
+    private createUserColumnItem(key: UserColumnMenuItemKey, column: AgColumn | null): MenuItemDef | null {
+        const { beans, gos, params } = this;
+        validateMenuItem(gos, key);
+        const item = _createUserColumnMenuItem(beans, key, column, this.eventType);
+        if (!item || !isDeferredMode(params)) {
+            return item;
+        }
+        const action = item.action;
+        return {
+            ...item,
+            action: () => {
+                beans.columnStateUpdateStrategy.applyKeepingPendingChanges(action);
+                this.refreshDeferredUi();
+            },
+        };
+    }
+
     private initializeProperties(column: AgColumn | AgProvidedColumnGroup): void {
         const updateStrategy = this.beans.columnStateUpdateStrategy;
         let columns: AgColumn[];
@@ -205,6 +224,8 @@ export class ToolPanelContextMenu extends Component {
         this.allowPivoting = isPivotMode && columns.some((col) => col.isPrimary() && col.isAllowPivot());
         const colHeaderEditSvc = this.beans.colHeaderEditSvc;
         this.allowEditHeaderName = !!colHeaderEditSvc?.isEditable(column);
+        this.allowDuplicate = column.isColumn && this.beans.duplicateColsSvc?.getDuplicateSource(column) != null;
+        this.removeToken = column.isColumn ? _getRemoveColumnToken(column) : null;
     }
 
     private buildMenuItemMap(): void {
@@ -379,7 +400,9 @@ export class ToolPanelContextMenu extends Component {
             this.allowGrouping ||
             this.allowValues ||
             this.allowPivoting ||
-            this.allowEditHeaderName
+            this.allowEditHeaderName ||
+            this.allowDuplicate ||
+            this.removeToken !== null
         );
     }
 
@@ -387,13 +410,23 @@ export class ToolPanelContextMenu extends Component {
         return !this.columnMove || isMoveBlocked(this.beans, this.columns, this.params);
     }
 
-    private getDefaultTokens(): (DefaultToolPanelItem | 'separator')[] {
-        const tokens: (DefaultToolPanelItem | 'separator')[] = [];
+    private getDefaultTokens(): (DefaultToolPanelItem | UserColumnMenuItemKey | 'separator')[] {
+        const tokens: (DefaultToolPanelItem | UserColumnMenuItemKey | 'separator')[] = [];
         const { menuItemMap, columns } = this;
+        // read-only functions omit grouping, aggregation and pivot actions
+        const functionsReadOnly = this.gos.get('functionsReadOnly');
         for (const [key, val] of menuItemMap) {
-            if (columns.some((col) => val.allowedFunction(col))) {
-                tokens.push(key);
+            if ((functionsReadOnly && val.mutatesState) || !columns.some((col) => val.allowedFunction(col))) {
+                continue;
             }
+            tokens.push(key);
+        }
+        if (this.allowDuplicate) {
+            tokens.push(MENU_ITEM_SEPARATOR, 'duplicateColumn');
+        }
+        const removeToken = this.removeToken;
+        if (removeToken !== null) {
+            tokens.push(MENU_ITEM_SEPARATOR, removeToken);
         }
         if (!this.isMoveSuppressed()) {
             tokens.push(MENU_ITEM_SEPARATOR, 'moveUp', 'moveDown');

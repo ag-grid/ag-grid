@@ -1,5 +1,5 @@
 import type { LocaleTextFunc } from 'ag-stack';
-import { _getDateParts, _parseBigIntOrNull } from 'ag-stack';
+import { _defaultComparator, _getDateParts, _parseBigIntOrNull } from 'ag-stack';
 
 import type { BeanCollection, UserComponentName } from '../context/context';
 import type { ValueFormatterParams, ValueGetterFunc } from '../entities/colDef';
@@ -54,7 +54,8 @@ function setFilterNumberComparator<TValue = any>(a: TValue | null, b: TValue | n
     if (b == null) {
         return 1;
     }
-    return Number.parseFloat(a as string) - Number.parseFloat(b as string);
+    // a plain difference is `NaN` for `NaN`, which leaves the list unsorted; the default comparator lists `NaN` last
+    return _defaultComparator(Number.parseFloat(a as string), Number.parseFloat(b as string));
 }
 
 function setFilterBigIntComparator<TValue = any>(a: TValue | null, b: TValue | null): number {

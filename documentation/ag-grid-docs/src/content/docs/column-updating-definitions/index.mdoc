@@ -2,29 +2,31 @@
 title: "Updating Column Definitions"
 ---
 
-The section [Column Definitions](./column-definitions/) explained how to configure columns. It is possible to change the
-configuration of the Columns after they are initially set. This section goes through how to update Column Definitions.
+Change the columns of a grid by setting new Column Definitions. This page covers how the grid matches each new definition to an existing Column, how Column State and column order are kept, and the events raised.
 
-## Adding & Removing Columns {% #adding-removing-columns %}
+## Changing Column Definitions {% #matching-columns %}
 
-It is possible to add and remove columns by updating the list of Column Definitions provided to the grid.
+Add and remove columns by updating the list of Column Definitions provided to the grid. The grid matches each new definition to an existing Column. A matched Column keeps its state, such as width, sort and filter, apart from the stateful attributes its definition sets. A definition that matches no Column gets a new Column, created from that definition, and a Column that no definition matches is removed.
 
-When new columns are set, the grid will compare with current columns and work out which columns are old (to be removed),
-new (new columns created) or kept.
+A definition is matched to a Column in one of these ways:
 
-The example below demonstrates adding and removing columns from a grid. Note the following:
+- **`colId`:** the definition matches the Column with the same `colId`.
+- **Definition object:** a definition without a `colId` matches the Column created from the same Column Definition object.
+- **`field`:** a definition without a `colId` matches the Column with the same `field`.
 
-- Selecting the buttons to toggle between including or excluding the medal columns.
+A definition given a new `colId` each time matches nothing, so its Column always starts with its default state. A definition without a `colId` that fits neither of the other two is matched on a best-effort basis.
 
-{% gridExampleRunner title="Add & Remove Columns" name="add-remove-columns" /%}
+A Column with neither `colId` nor `field` is given a generated Column ID. The generated ID can change when such Columns are added, removed or reordered, or when the grid is recreated.
 
-In the example above, note that any state applied to any column (e.g. sort, filter, width) will be kept
-if the column still exists after the new definitions are applied. For example try the following:
+{% note %}
+We recommend giving every Column its own `colId`: the definition is then always matched to the right Column, and saved [Grid State](./grid-state/) and [Column State](./column-state/) are always restored to it.
+{% /note %}
 
-- Resize Country column. Note changing columns doesn't impact its width.
-- Sort Country column. Note changing columns doesn't impact its sort.
+Each column header in the example below names the case it demonstrates. Resize the columns and sort any one of them, then select **Add Extra Column** and **Remove Extra Column**: the first three columns keep their width and sort, and New colId Each Time resets.
 
-## Updating Column Definitions {% #changing-column-definition %}
+{% gridExampleRunner title="Matching Columns" name="matching-columns" /%}
+
+## Updating Column Properties
 
 All properties of a column definition, except those marked as [Initial](./column-interface/#initial-column-options), can be updated. For example if you want to change the Header Name of a column, you
 update the `headerName` on the Column Definition and then set the list of Column Definitions into the grid again.
@@ -32,19 +34,44 @@ update the `headerName` on the Column Definition and then set the list of Column
 It is not possible to update the Column Definition of just one column in isolation. Only a new set of Column Definitions
 can be applied.
 
-The example below demonstrates updating column definitions to change how columns are configured. Note the following:
+The example below demonstrates updating column definitions. Note the following:
 
-- All Columns are provided with just the `field` attribute set on the Column Definition.
-- 'Set Header Names' and 'Remove Header Names' sets and then subsequently removes the `headerName` attribute on all Columns.
-- 'Set Value Formatters' and 'Remove Value Formatters' sets and then subsequently removes the `valueFormatter` attribute on all Columns.
-- Note that any resizing, sorting etc of the Columns is kept intact between updates to the Column Definitions.
+- 'Set Header Names' sets the `headerName` attribute on all Columns and 'Remove Header Names' removes it.
+- 'Set Value Formatters' sets the `valueFormatter` attribute on all Columns and 'Remove Value Formatters' removes it.
+- Any resizing, sorting etc of the Columns is kept intact between updates, as the Columns are matched by `field`.
 
 {% gridExampleRunner title="Updating Column Definition" name="update-column-definition" /%}
 
+## Maintain Column Order
+
+When providing new [Column Definitions](./column-definitions/) to the grid, the order in which they are provided
+is the order in which the columns are displayed. This can mean that when overwriting columns with a new set of columns,
+any columns moved by the user will have their position reset. Changing column defaults, such as `defaultColDef`, `columnTypes` or `dataTypeDefinitions`, keeps the column order, apart from the pivot result columns with `enableStrictPivotColumnOrder`, which go back to their strict order.
+
+If you instead want to prioritise the order of the columns as they appear in the grid, set the grid property `maintainColumnOrder` to `true`.
+
+A column matched as described in [Changing Column Definitions](#matching-columns) keeps its place. After the Column Definitions are cleared, a column
+given again with a `colId` or `field` keeps its place too. New group, selection and row number columns go first, with the other columns of their kind, and a new calculated column goes after its source column. Other new columns are added after the other columns of their group, else at the end.
+
+```{% frameworkTransform=true %}
+const gridOptions = {
+    maintainColumnOrder: true,
+}
+```
+
+In the example below, note the following:
+
+- The grid is configured with `maintainColumnOrder=true`.
+- The columns can be reordered by dragging them.
+- Two buttons exist, **Column Set A** and **Column Set B**. Clicking these buttons will swap between two column definitions, each with a different order of columns.
+- Swapping between the column sets does not reset or change the column order, instead preserving the grid state.
+- A **Clear** button removes the columns. A column set applied after it creates its columns again with their default state, in the order the columns had before.
+
+{% gridExampleRunner title="Column Definition Order" name="col-def-order" /%}
+
 ## Changing Column State
 
-Parts of the Column Definitions represent Column State. Column State is stateful information and represents changing
-values of the grid.
+Parts of the Column Definitions represent Column State: values such as width, sort and pinning that change while the grid is used.
 
 All stateful attributes of Column Definitions are as follows:
 
@@ -64,15 +91,10 @@ All stateful attributes of Column Definitions are as follows:
 | showValuesAs       | initialShowValuesAs  | The mode used to show this column's values relative to another value. |
 
 {% note %}
-If you are interested in changing Column State only and not the other parts of the column definitions, then consider
-working with the [Column State](./column-state/) API instead.
-
-Column State is provided as part of Column Definitions to enable these properties to be reactive. Some developers wish
-to update Column Definitions and expect the grid to respond. Other developers may find this non-intuitive and will
-prefer interacting with [Column State](./column-state/) directly.
+Column State is part of Column Definitions so that these properties can be reactive. To change Column State only, without the grid responding to Column Definition updates, use the [Column State](./column-state/) API instead.
 {% /note %}
 
-The **Initial Attribute** will be used only when the **Column is Created**. The **Stateful Attribute** will be used when the **Column is Created or Updated**.
+An Initial Attribute is applied only when the Column is created. A Stateful Attribute is applied when the Column is created or updated.
 
 ```{% frameworkTransform=true suppressFrameworkContext=true %}
 const gridOptions = {
@@ -105,7 +127,7 @@ The following example shows Column Definitions using **stateful attributes**. No
 
 {% gridExampleRunner title="Updating Column State" name="changing-state" /%}
 
-## null vs undefined
+### null vs undefined
 
 When a stateful attribute is set to `undefined` the grid ignores the attribute.
 
@@ -118,57 +140,6 @@ If you don't want to upset any column state (e.g. if you don't want to undo any 
 via the grid's UI, such as applying a sort by clicking on a header, or dragging a column's width) then do not set the
 state attributes as by default they will be `undefined`.
 
-## Matching Columns
-
-When new Column Definitions are set, the grid matches each one to an existing Column. A matched Column keeps its state, such as width, sort and filter, apart from the stateful attributes its definition sets. A definition that matches no Column gets a new Column, created from that definition.
-
-A definition with a `colId` matches the Column with that `colId`. Any other definition matches the Column created from the same Column Definition object. Otherwise the grid makes a best effort to find its Column from what the definition says, such as its `field`, `headerName` and column group, and from where it sits among the other definitions. When the grid cannot tell which Column a definition belongs to, the definition gets a new Column rather than another Column's state.
-
-A Column without a `colId` or `field` gets an id the grid generates, and a later definition giving that id as its `colId` matches that Column. How definitions without a `colId` are matched may change between releases.
-
-{% note %}
-We recommend giving every Column its own `colId`: the definition is then always matched to the right Column, and saved [Grid State](./grid-state/) and [Column State](./column-state/) are always restored to it.
-{% /note %}
-
-The example below demonstrates the different matching strategies. Note the following:
-
-- Athlete column is matched by object equality as the same column definition instance is provided to the grid each time.
-- Age column has a `colId` and no `field`, and is matched by its `colId`.
-- Country column has no `colId` or `field` and is a new object instance each time, so it is matched by its `headerName` and keeps its state, also when **Exclude Medal Columns** moves it first.
-- All other columns are matched using the `field` attribute.
-- Athlete, Age, Country, Sport, Year and Date keep their width, sort etc between changes to the columns. The medal columns start with their default state each time they are included, as **Exclude Medal Columns** removes them.
-
-{% gridExampleRunner title="Matching Columns" name="matching-columns" /%}
-
-## Maintain Column Order
-
-When providing new [Column Definitions](./column-definitions/) to the grid, the order in which they are provided
-is the order in which the columns are displayed. This can mean that when overwriting columns with a new set of columns,
-any columns moved by the user will have their position reset.
-
-If you instead want to prioritise the order of the columns as they appear in the grid, set the grid property `maintainColumnOrder` to `true`.
-
-A column matched as described in [Matching Columns](#matching-columns) keeps its place. After the Column Definitions are cleared, a column
-given again with a `colId` or `field` keeps its place too. New group, selection and
-row numbers columns go first, with the other columns of their kind, and a new calculated column goes after its source column. Other new columns
-are added after the other columns of their group, else at the end.
-
-```{% frameworkTransform=true %}
-const gridOptions = {
-    maintainColumnOrder: true,
-}
-```
-
-In the example below, note the following:
-
-- The grid is configured with `maintainColumnOrder=true`.
-- The columns can be reordered by dragging them.
-- Two buttons exist, **Column Set A** and **Column Set B**. Clicking these buttons will swap between two column definitions, each with a different order of columns.
-- Swapping between the column sets does not reset or change the column order, instead preserving the grid state.
-- A **Clear** button removes the columns. A column set applied after it creates its columns again with their default state, in the order the columns had before.
-
-{% gridExampleRunner title="Column Definition Order" name="col-def-order" /%}
-
 ## Column Events
 
 Column Events will get raised when setting new Column Definitions that update the current Columns. For example
@@ -180,18 +151,14 @@ The example below demonstrates events getting raised based on Column Definition 
 
 ## Column Definition Retrieval
 
-There will be times where you'll want to retrieve the current Column Definition in order to perhaps persist them, or
-perhaps retrieve, alter and then re-apply the modified columns.
-
-The current column definitions can be retrieved with `getColumnDefs`:
+Retrieve the current Column Definitions with `getColumnDefs`, for example to alter and re-apply them. To persist Column State, see [Grid State](./grid-state/).
 
 {% apiDocumentation source="grid-api/api.json" section="columns" names=["getColumnDefs"] /%}
 
 ## Column Groups
 
 Column Groups can be updated in the same way as Columns, you just update the Column Group Definition. An expandable
-group with a `groupId` keeps its open / closed state. A group without one keeps it on a best-effort basis: by the same
-definition object, then its `headerName`, then the columns it holds, then its position when as many groups are removed as added. Assign `groupId` to keep it however the definitions change.
+group with a `groupId` keeps its open / closed state. A group without one is matched on a best-effort basis, so assign a `groupId` to keep it however the definitions change.
 
 ```{% frameworkTransform=true %}
 const gridOptions = {
@@ -200,8 +167,9 @@ const gridOptions = {
             headerName: 'Group A',
             groupId: 'groupA',
             children: [
-                { field: 'name' },
-                { field: 'age', columnGroupShow: 'open' }
+                { field: 'athlete' },
+                { field: 'age' },
+                { field: 'country', columnGroupShow: 'open' }
             ]
         }
     ]
@@ -212,7 +180,6 @@ In the example below, note the following:
 
 1. Clicking the top buttons alternates the columns from two sets of definitions.
 1. Column Group A - `groupId` is provided, so expand / collapse is preserved. The Header Name also changes.
-1. Column Group B - `groupId` is NOT provided, so expand / collapse is kept by its Header Name, which does not change.
-1. Column Group C - `groupId` is provided, so expand / collapse is preserved. Child columns are changed.
+1. Column Group B - `groupId` is provided, so expand / collapse is preserved. Child columns are changed.
 
 {% gridExampleRunner title="Column Groups" name="column-groups" /%}

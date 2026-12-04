@@ -5,6 +5,7 @@ import { onTestFinished, vi } from 'vitest';
 import type { CalculatedUserColumnState, GridApi, GridOptions, GridState } from 'ag-grid-community';
 import { AgProvidedColumnGroup, enableDevValidations } from 'ag-grid-community';
 
+import { calculatedEntryOf } from './calculatedColumnsState';
 import {
     STATIC_ROW_DATA,
     UNTYPED_PROPERTIES,
@@ -170,7 +171,7 @@ describe('calculated columns - grid state persistence - overrides of columnDefs-
         expect(api.getState().userColumns).toEqual(savedState.userColumns);
 
         // A changed expression must re-apply, otherwise the guard would be swallowing real updates.
-        const entry = savedState.userColumns![0];
+        const entry = calculatedEntryOf(savedState)!;
         api.setState({
             ...savedState,
             userColumns: [
@@ -223,9 +224,8 @@ describe('calculated columns - grid state persistence - overrides of columnDefs-
     });
 
     test('an edit to a declared calc col with no colId is not applied, and cannot be misapplied to another column', async () => {
-        // `calculatedExpression` without a `colId` is warned against (#319), so this covers what the layer
-        // does when the developer ignores that: identity falls back to the build's positional ids, which
-        // the layer cannot match, so nothing the user does through the dialog takes effect.
+        // Without a `colId` (warned, #319) identity falls back to positional ids no saved `userColumns` entry can
+        // match, so nothing the user does through the dialog takes effect.
         enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [319] });
         // Suppression stops the throw but not the log, by design, so hold the console and assert #319 fires.
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -685,6 +685,38 @@ describe('calculated columns - grid state persistence - overrides of columnDefs-
         expect(api.getColumn('top')!.getOriginalParent()).toBe(padding);
     });
 
+    test('a created column under an emptied group above leaf level keeps its padding when a removed declared column comes back', async () => {
+        const api = createGrid('state-created-emptied-group-padding-kept', {
+            rowData: [{ id: 'r1', a: 10, x: 2, b: 3, c: 1 }],
+            columnDefs: [
+                { field: 'a' },
+                { field: 'x' },
+                { groupId: 'g', headerName: 'G', children: [{ colId: 'declared', calculatedExpression: '[a] + [b]' }] },
+                {
+                    groupId: 'p',
+                    headerName: 'P',
+                    children: [{ groupId: 'q', headerName: 'Q', children: [{ field: 'c' }] }],
+                },
+            ],
+        });
+        const dyn: CalculatedUserColumnState = {
+            colId: 'dyn',
+            created: true,
+            parentGroupId: 'g',
+            properties: [{ property: 'calculatedExpression', value: '[a] * 2' }],
+        };
+        api.setState({ userColumns: [{ colId: 'x', removed: true }, { colId: 'declared', removed: true }, dyn] });
+        await waitFor(() => expect(order(api)).toEqual(['a', 'c', 'dyn']));
+        const padding = api.getColumn('dyn')!.getOriginalParent()!;
+        const paddingId = padding.getGroupId();
+
+        api.setState({ userColumns: [{ colId: 'declared', removed: true }, dyn] });
+        // without columnOrder the state keeps the current order: the returning column goes last
+        await waitFor(() => expect(order(api)).toEqual(['a', 'c', 'dyn', 'x']));
+        expect(api.getColumn('dyn')!.getOriginalParent()).toBe(padding);
+        expect(padding.getGroupId()).toBe(paddingId);
+    });
+
     test('a created column at the top level among groups keeps only itself in its padding once a column added from it goes', async () => {
         const api = createGrid('state-created-padding-follower-removed', {
             rowData: [{ id: 'r1', a: 10, b: 3 }],
@@ -713,6 +745,48 @@ describe('calculated columns - grid state persistence - overrides of columnDefs-
         await removeViaMenu(api, added);
         expect(paddingChildren()).toEqual(['top']);
     });
+
+    test.each([
+        [
+            'a suffixed id',
+            [
+                { field: 'b', headerName: 'B0' },
+                { field: 'b', headerName: 'B1' },
+            ],
+            'b_1',
+        ],
+        ['a positional id', [{ headerName: 'B0' }, { headerName: 'B1' }], '1'],
+    ])(
+        'a created column restored at %s a declared column holds keeps it, and the declared column takes another',
+        (_name, columnDefs, colId) => {
+            const api = createGrid('state-created-at-generated-id', { rowData: [{ id: 'r1', b: 2 }], columnDefs });
+            const generated = api.getColumns()!.map((col) => col.getColId());
+
+            api.setState({
+                userColumns: [
+                    {
+                        colId,
+                        created: true,
+                        parentGroupId: null,
+                        properties: [
+                            { property: 'calculatedExpression', value: '1 + 1' },
+                            { property: 'headerName', value: 'DYN' },
+                        ],
+                    },
+                ],
+            });
+
+            const columns = api.getColumns()!;
+            const ids = columns.map((col) => col.getColId());
+            expect({
+                generated: generated.includes(colId),
+                ids,
+                created: api.getColumn(colId)?.getColDef().headerName,
+                // a created column without a source column goes at the end, after the declared ones
+                displayed: api.getAllDisplayedColumns().map((col) => col.getColDef().headerName),
+            }).toEqual({ generated: true, ids: [...new Set(ids)], created: 'DYN', displayed: ['B0', 'B1', 'DYN'] });
+        }
+    );
 
     test('a created column restored into the group holding the grid’s first column goes after that column', async () => {
         const api = createGrid('state-created-group-first-column', {
@@ -802,6 +876,71 @@ describe('calculated columns - grid state persistence - overrides of columnDefs-
         expect(
             api.getColumns()!.map((col) => `${col.getColId()} ${col.getColDef().headerName} ${col.getActualWidth()}`)
         ).toEqual(['b B0 200', 'b_1 B1 333']);
+    });
+
+    test('a created column restored at a hierarchy column’s id keeps it, and the hierarchy column takes another', () => {
+        enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [273] });
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        onTestFinished(() => warn.mockRestore());
+        const api = createGrid('state-created-at-hierarchy-id', {
+            rowData: [{ id: 'r1', date: new Date(2020, 0, 1) }],
+            columnDefs: [{ field: 'date', rowGroup: true, groupHierarchy: [{ colId: 'y' }] }],
+        });
+        api.setState({
+            userColumns: [
+                {
+                    colId: 'y',
+                    created: true,
+                    parentGroupId: null,
+                    properties: [{ property: 'calculatedExpression', value: '1 + 1' }],
+                },
+            ],
+        });
+
+        const ids = api.getAllGridColumns().map((col) => col.getColId());
+        expect({
+            ids: ids.sort(),
+            expression: api.getColumn('y')?.getColDef().calculatedExpression,
+            warned: warn.mock.calls.flat().join(' ').includes('warning #273'),
+        }).toEqual({
+            ids: ['date', 'y', 'y_1'],
+            expression: '1 + 1',
+            warned: true,
+        });
+    });
+
+    test('a hierarchy part added with the id of a created column takes another, and the created column keeps it', () => {
+        enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [273] });
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        onTestFinished(() => warn.mockRestore());
+        const api = createGrid('state-hierarchy-added-at-created-id', {
+            rowData: [{ id: 'r1', date: new Date(2020, 0, 1) }],
+            columnDefs: [{ field: 'date', rowGroup: true, type: 'parts' }],
+            columnTypes: { parts: {} },
+        });
+        api.setState({
+            userColumns: [
+                {
+                    colId: 'y',
+                    created: true,
+                    parentGroupId: null,
+                    properties: [{ property: 'calculatedExpression', value: '1 + 1' }],
+                },
+            ],
+        });
+
+        api.setGridOption('columnTypes', { parts: { groupHierarchy: [{ colId: 'y' }] } });
+
+        const ids = api.getAllGridColumns().map((col) => col.getColId());
+        expect({
+            ids: ids.sort(),
+            expression: api.getColumn('y')?.getColDef().calculatedExpression,
+            warned: warn.mock.calls.flat().join(' ').includes('warning #273'),
+        }).toEqual({
+            ids: ['ag-Grid-AutoColumn', 'date', 'y', 'y_1'],
+            expression: '1 + 1',
+            warned: true,
+        });
     });
 
     test('turning calculated columns off frees a calculated column’s id for a new declared column', () => {
@@ -957,6 +1096,58 @@ describe('calculated columns - grid state persistence - overrides of columnDefs-
         expect(order(api)).toEqual(['a', 'b', 'declared']);
         expect(api.getColumn('b')).toBe(colB);
         expect(api.getColumn('b')!.getActualWidth()).toBe(111);
+    });
+
+    test('a column with a numeric colId, as JSON definitions give it, takes the entry of its string form', async () => {
+        const api = createGrid('state-declared-number-colid', {
+            rowData: STATIC_ROW_DATA,
+            columnDefs: JSON.parse('[{"field":"a"},{"colId":1,"field":"b"}]'),
+        });
+        await waitFor(() => expect(order(api)).toEqual(['a', '1']));
+
+        api.setState({
+            ...api.getState(),
+            userColumns: [{ colId: '1', properties: [{ property: 'headerName', value: 'Renamed' }] }],
+        });
+
+        await waitFor(() => expect(api.getColumn('1')!.getColDef().headerName).toBe('Renamed'));
+    });
+
+    test('an entry saved with a numeric colId reaches its column, as JSON state and definitions give it', async () => {
+        const api = createGrid('state-number-colid-entries', {
+            rowData: STATIC_ROW_DATA,
+            columnDefs: JSON.parse('[{"colId":5,"field":"a"},{"colId":6,"field":"b"}]'),
+        });
+        await waitFor(() => expect(order(api)).toEqual(['5', '6']));
+
+        api.setState({
+            ...api.getState(),
+            userColumns: JSON.parse(
+                '[{"colId":6,"removed":true},{"colId":5,"properties":[{"property":"headerName","value":"X"}]}]'
+            ),
+        });
+
+        await waitFor(() => expect(order(api)).toEqual(['5']));
+        expect(api.getColumn('5')!.getColDef().headerName).toBe('X');
+    });
+
+    test('a created entry saved with a numeric parentGroupId lands in its group, as JSON state and definitions give it', async () => {
+        const api = createGrid('state-number-parent-group-id', {
+            rowData: STATIC_ROW_DATA,
+            columnDefs: JSON.parse('[{"field":"a"},{"groupId":7,"headerName":"G","children":[{"field":"b"}]}]'),
+        });
+        await waitFor(() => expect(order(api)).toEqual(['a', 'b']));
+
+        api.setState({
+            ...api.getState(),
+            userColumns: JSON.parse(
+                '[{"colId":"calculated_9","created":true,"parentGroupId":7,"properties":[{"property":"calculatedExpression","value":"[a] * [b]"}]}]'
+            ),
+        });
+
+        await waitFor(() => expect(order(api)).toEqual(['a', 'b', 'calculated_9']));
+        expect(api.getColumn('calculated_9')!.getParent()!.getGroupId()).toBe('7');
+        expect(entryOf(api.getState(), 'calculated_9').parentGroupId).toBe('7');
     });
 
     test('a created entry only applies the properties the dialog can produce', async () => {
@@ -1147,163 +1338,4 @@ describe('calculated columns - grid state persistence - overrides of columnDefs-
         });
         await waitFor(() => expect(cellValue(target, 'declared')).toBe('#PARSE!'));
     });
-
-    test('a created entry saved with a numeric parentGroupId lands in its group, as JSON state and definitions give it', async () => {
-        const api = createGrid('state-number-parent-group-id', {
-            rowData: STATIC_ROW_DATA,
-            columnDefs: JSON.parse('[{"field":"a"},{"groupId":7,"headerName":"G","children":[{"field":"b"}]}]'),
-        });
-        await waitFor(() => expect(order(api)).toEqual(['a', 'b']));
-
-        api.setState({
-            ...api.getState(),
-            userColumns: JSON.parse(
-                '[{"colId":"calculated_9","created":true,"parentGroupId":7,"properties":[{"property":"calculatedExpression","value":"[a] * [b]"}]}]'
-            ),
-        });
-
-        await waitFor(() => expect(order(api)).toEqual(['a', 'b', 'calculated_9']));
-        expect(api.getColumn('calculated_9')!.getParent()!.getGroupId()).toBe('7');
-        expect(entryOf(api.getState(), 'calculated_9').parentGroupId).toBe('7');
-    });
-
-    test('an entry saved with a numeric colId reaches its column, as JSON state and definitions give it', async () => {
-        const api = createGrid('state-number-colid-entries', {
-            rowData: STATIC_ROW_DATA,
-            columnDefs: JSON.parse('[{"colId":5,"field":"a"},{"colId":6,"field":"b"}]'),
-        });
-        await waitFor(() => expect(order(api)).toEqual(['5', '6']));
-
-        api.setState({
-            ...api.getState(),
-            userColumns: JSON.parse(
-                '[{"colId":6,"removed":true},{"colId":5,"properties":[{"property":"headerName","value":"X"}]}]'
-            ),
-        });
-
-        await waitFor(() => expect(order(api)).toEqual(['5']));
-        expect(api.getColumn('5')!.getColDef().headerName).toBe('X');
-    });
-
-    test('a column with a numeric colId, as JSON definitions give it, takes the entry of its string form', async () => {
-        const api = createGrid('state-declared-number-colid', {
-            rowData: STATIC_ROW_DATA,
-            columnDefs: JSON.parse('[{"field":"a"},{"colId":1,"field":"b"}]'),
-        });
-        await waitFor(() => expect(order(api)).toEqual(['a', '1']));
-
-        api.setState({
-            ...api.getState(),
-            userColumns: [{ colId: '1', properties: [{ property: 'headerName', value: 'Renamed' }] }],
-        });
-
-        await waitFor(() => expect(api.getColumn('1')!.getColDef().headerName).toBe('Renamed'));
-    });
-
-    test('a hierarchy part added with the id of a created column takes another, and the created column keeps it', () => {
-        enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [273] });
-        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-        onTestFinished(() => warn.mockRestore());
-        const api = createGrid('state-hierarchy-added-at-created-id', {
-            rowData: [{ id: 'r1', date: new Date(2020, 0, 1) }],
-            columnDefs: [{ field: 'date', rowGroup: true, type: 'parts' }],
-            columnTypes: { parts: {} },
-        });
-        api.setState({
-            userColumns: [
-                {
-                    colId: 'y',
-                    created: true,
-                    parentGroupId: null,
-                    properties: [{ property: 'calculatedExpression', value: '1 + 1' }],
-                },
-            ],
-        });
-
-        api.setGridOption('columnTypes', { parts: { groupHierarchy: [{ colId: 'y' }] } });
-
-        const ids = api.getAllGridColumns().map((col) => col.getColId());
-        expect({
-            ids: ids.sort(),
-            expression: api.getColumn('y')?.getColDef().calculatedExpression,
-            warned: warn.mock.calls.flat().join(' ').includes('warning #273'),
-        }).toEqual({
-            ids: ['ag-Grid-AutoColumn', 'date', 'y', 'y_1'],
-            expression: '1 + 1',
-            warned: true,
-        });
-    });
-
-    test('a created column restored at a hierarchy column’s id keeps it, and the hierarchy column takes another', () => {
-        enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [273] });
-        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-        onTestFinished(() => warn.mockRestore());
-        const api = createGrid('state-created-at-hierarchy-id', {
-            rowData: [{ id: 'r1', date: new Date(2020, 0, 1) }],
-            columnDefs: [{ field: 'date', rowGroup: true, groupHierarchy: [{ colId: 'y' }] }],
-        });
-        api.setState({
-            userColumns: [
-                {
-                    colId: 'y',
-                    created: true,
-                    parentGroupId: null,
-                    properties: [{ property: 'calculatedExpression', value: '1 + 1' }],
-                },
-            ],
-        });
-
-        const ids = api.getAllGridColumns().map((col) => col.getColId());
-        expect({
-            ids: ids.sort(),
-            expression: api.getColumn('y')?.getColDef().calculatedExpression,
-            warned: warn.mock.calls.flat().join(' ').includes('warning #273'),
-        }).toEqual({
-            ids: ['date', 'y', 'y_1'],
-            expression: '1 + 1',
-            warned: true,
-        });
-    });
-
-    test.each([
-        [
-            'a suffixed id',
-            [
-                { field: 'b', headerName: 'B0' },
-                { field: 'b', headerName: 'B1' },
-            ],
-            'b_1',
-        ],
-        ['a positional id', [{ headerName: 'B0' }, { headerName: 'B1' }], '1'],
-    ])(
-        'a created column restored at %s a declared column holds keeps it, and the declared column takes another',
-        (_name, columnDefs, colId) => {
-            const api = createGrid('state-created-at-generated-id', { rowData: [{ id: 'r1', b: 2 }], columnDefs });
-            const generated = api.getColumns()!.map((col) => col.getColId());
-
-            api.setState({
-                userColumns: [
-                    {
-                        colId,
-                        created: true,
-                        parentGroupId: null,
-                        properties: [
-                            { property: 'calculatedExpression', value: '1 + 1' },
-                            { property: 'headerName', value: 'DYN' },
-                        ],
-                    },
-                ],
-            });
-
-            const columns = api.getColumns()!;
-            const ids = columns.map((col) => col.getColId());
-            expect({
-                generated: generated.includes(colId),
-                ids,
-                created: api.getColumn(colId)?.getColDef().headerName,
-                // a created column without a source column goes at the end, after the declared ones
-                displayed: api.getAllDisplayedColumns().map((col) => col.getColDef().headerName),
-            }).toEqual({ generated: true, ids: [...new Set(ids)], created: 'DYN', displayed: ['B0', 'B1', 'DYN'] });
-        }
-    );
 });

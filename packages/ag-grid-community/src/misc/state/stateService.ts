@@ -7,6 +7,7 @@ import { _toColumnId } from '../../columns/columnUtils';
 import type { NamedBean } from '../../context/bean';
 import { BeanStub } from '../../context/beanStub';
 import type { AgColumn } from '../../entities/agColumn';
+import type { GridChanges } from '../../gridChanges';
 import { _isCellSelectionEnabled, _isClientSideRowModel } from '../../gridOptionsUtils';
 import type { CellRange } from '../../interfaces/IRangeService';
 import type {
@@ -16,6 +17,7 @@ import type {
     ColumnHeaderNameState,
     ColumnOrderState,
     ColumnPinningState,
+    ColumnSizeState,
     ColumnSizingState,
     ColumnVisibilityState,
     FilterState,
@@ -32,7 +34,9 @@ import type {
     ShowValuesAsState,
     SideBarState,
     SortState,
+    UserColumnState,
 } from '../../interfaces/gridState';
+import type { IClientSideRowModel } from '../../interfaces/iClientSideRowModel';
 import type { RowGroupBulkExpansionState, RowGroupExpansionState } from '../../interfaces/iExpansionService';
 import type { FilterModel } from '../../interfaces/iFilter';
 import type { ServerSideRowGroupSelectionState, ServerSideRowSelectionState } from '../../interfaces/selectionState';
@@ -43,8 +47,12 @@ import { _convertColumnGroupState, convertColumnState } from './stateUtils';
 export class StateService extends BeanStub implements NamedBean {
     beanName = 'stateSvc' as const;
 
-    /** Reads the expansion state once for a run of changes, such as a manual expand all node by node. */
-    private updateRowGroupExpansionStateTimer: ReturnType<typeof setTimeout> | number = 0;
+    /** The row group expansion changed since the cache last read it. */
+    private rowGroupExpansionStale = false;
+    /** The expansion sections read while their `rowGroupOpened` events were queued: told once those are raised. */
+    private readonly heldExpansionSources: (keyof GridState)[] = [];
+    /** Set once the row count is ready: from then the row group expansion and the page follow the rows. */
+    private rowsTracked = false;
 
     private isClientSideRowModel: boolean;
     private cachedState: GridState;
@@ -67,7 +75,15 @@ export class StateService extends BeanStub implements NamedBean {
     private deferredFilterState?: FilterState;
     /** The initial filter state until applied, when the row count is ready or before a filter set through the API. */
     private initialFilterState?: FilterState;
+    /** The row group expansion, row selection and page saved for an empty client-side `rowData` until its rows. */
+    private stateBeforeRows?: GridState;
     private rowSelectionStale = false;
+    /** The initial state until the row count is ready. */
+    private rowCountReadyState: GridState | null = null;
+    /** The initial state until the first rows are drawn. */
+    private firstDataRenderedState: GridState | null = null;
+    /** The `userColumns` section as given, held while no calculated or duplicate columns module is registered. */
+    private userColumnsWithoutEngine: UserColumnState[] | undefined;
 
     public postConstruct(): void {
         const { gos, ctrlsSvc, colDelayRenderSvc } = this.beans;
@@ -96,39 +112,58 @@ export class StateService extends BeanStub implements NamedBean {
             colDelayRenderSvc?.hideColumns('columnState');
         }
 
-        const [newColumnsLoadedDestroyFunc, rowCountReadyDestroyFunc, firstDataRenderedDestroyFunc] =
-            this.addManagedEventListeners({
-                newColumnsLoaded: ({ source }) => {
-                    if (source === 'gridInitializing') {
-                        newColumnsLoadedDestroyFunc();
-                        suppressEventsAndDispatchInitEvent(() => {
-                            this.setupStateOnColumnsInitialised(initialState, !!partialColumnState);
-                            colDelayRenderSvc?.revealColumns('columnState');
-                        });
-                    }
-                },
-                rowCountReady: () => {
-                    rowCountReadyDestroyFunc?.();
-                    suppressEventsAndDispatchInitEvent(() => this.setupStateOnRowCountReady(initialState));
-                },
-                firstDataRendered: () => {
-                    firstDataRenderedDestroyFunc?.();
-                    suppressEventsAndDispatchInitEvent(() => this.setupStateOnFirstDataRendered(initialState));
-                },
-            });
+        this.rowCountReadyState = initialState;
+        this.firstDataRenderedState = initialState;
+        const [newColumnsLoadedDestroyFunc] = this.addManagedEventListeners({
+            newColumnsLoaded: ({ source }) => {
+                if (source !== 'gridInitializing') {
+                    return;
+                }
+                newColumnsLoadedDestroyFunc();
+                suppressEventsAndDispatchInitEvent(() => {
+                    this.setupStateOnColumnsInitialised(initialState, !!partialColumnState);
+                    colDelayRenderSvc?.revealColumns('columnState');
+                });
+            },
+        });
+    }
+
+    /** Called by the row model once, as its row count is ready: restores the sections read against the rows. */
+    public onRowCountReady(): void {
+        const initialState = this.rowCountReadyState!;
+        this.rowCountReadyState = null;
+        this.suppressEventsAndDispatchInitEvent(() => this.setupStateOnRowCountReady(initialState));
+    }
+
+    /** Called once the first rows are drawn and pinned: restores the sections read against them. */
+    public onFirstDataRendered(): void {
+        const initialState = this.firstDataRenderedState!;
+        this.firstDataRenderedState = null;
+        this.suppressEventsAndDispatchInitEvent(() => this.setupStateOnFirstDataRendered(initialState));
     }
 
     public override destroy(): void {
         super.destroy();
 
         // Release memory
-        clearTimeout(this.updateRowGroupExpansionStateTimer);
         clearTimeout(this.suppressEndTimer);
         this.queuedUpdateSources.clear();
     }
 
+    /** Drops the section held without the engine at a `columnDefs` update or a column reset: nothing can restore it. */
+    public resetUserColumnDefs(): void {
+        if (this.userColumnsWithoutEngine === undefined) {
+            return;
+        }
+        this.userColumnsWithoutEngine = undefined;
+        this.beans.syncSvc.changes.columnGroupState = true; // the grid state reads the user columns with the groups
+    }
+
     public getState(): GridState {
         this.updateStaleRowSelectionState();
+        if (this.rowGroupExpansionStale) {
+            this.updateGroupExpansionState();
+        }
         return this.cachedState;
     }
 
@@ -137,14 +172,31 @@ export class StateService extends BeanStub implements NamedBean {
         const state = migrateGridStateModel(providedState);
         delete state.partialColumnState;
         this.cachedState = state;
+        const syncSvc = this.beans.syncSvc;
+        // the cache holds the state given until the columns are read back
+        const changes = syncSvc.changes;
+        changes.columnState = true;
+        changes.columnGroupState = true;
 
         const source = 'api';
         const ignoreSet = propertiesToIgnore ? new Set(propertiesToIgnore) : undefined;
+        this.stateBeforeRows = undefined; // replaced by the state given
         try {
             this.applyInitialFilterState();
             this.setGridReadyState(state, source, ignoreSet);
-            this.setColumnsInitialisedState(state, source, !!ignoreSet, ignoreSet);
-            this.setRowCountState(state, source, ignoreSet);
+
+            // one update, so the columns and the filters it restores refresh the rows together
+            syncSvc.beginUpdate();
+            try {
+                this.setColumnsInitialisedState(state, source, !!ignoreSet, ignoreSet);
+                this.setRowCountState(state, source, ignoreSet);
+                if (this.beans.pivotResultCols?.pivotCols) {
+                    // built by the rows refresh above, so the call returns their final layout
+                    this.setColumnPivotState(!!state.columnOrder?.orderedColIds, source);
+                }
+            } finally {
+                syncSvc.endUpdate();
+            }
         } catch (e) {
             this.stopSuppressEvents(source);
             throw e;
@@ -183,25 +235,6 @@ export class StateService extends BeanStub implements NamedBean {
         });
     }
 
-    private updateColumnAndGroupState(): void {
-        this.updateColumnState([
-            'aggregation',
-            'columnOrder',
-            'columnPinning',
-            'columnSizing',
-            'columnVisibility',
-            'columnHeaderName',
-            'pivot',
-            'rowGroup',
-            'showValuesAs',
-            'sort',
-        ]);
-        this.updateCachedState('columnGroup', this.getColumnGroupState());
-        // Every user-column mutation rebuilds the column tree, so this covers creation, removal and
-        // property-only edits (e.g. a cell data type change) alike.
-        this.updateCachedState('userColumns', this.beans.userColumnSvc!.getState());
-    }
-
     private setColumnsInitialisedState(
         state: GridState,
         source: 'gridInitializing' | 'api',
@@ -212,12 +245,9 @@ export class StateService extends BeanStub implements NamedBean {
         this.setUserColumnsState(state, source, ignoreSet);
         this.applyColumnGridState(state, source, partialColumnState, ignoreSet);
         this.setColumnGroupState(state, source, ignoreSet);
-
-        this.updateColumnAndGroupState();
     }
 
-    /** Recreates the user-column layer (columns the user created at runtime, plus their overrides and
-     *  removals of declared columns) and rebuilds the column tree when it changed. */
+    /** Restores the columns the user created at runtime, and their changes and removals of declared columns. */
     private setUserColumnsState(
         state: GridState,
         source: 'gridInitializing' | 'api',
@@ -226,44 +256,17 @@ export class StateService extends BeanStub implements NamedBean {
         if (ignoreSet?.has('userColumns') || (!state.userColumns && source !== 'api')) {
             return;
         }
-        const { userColumnSvc, calculatedColsSvc, colModel } = this.beans;
-        if (calculatedColsSvc) {
-            calculatedColsSvc.setUserColumnsState(state.userColumns, source);
-        } else if (userColumnSvc!.setState(state.userColumns)) {
-            colModel.rebuildCols(source);
+        const userColsSvc = this.beans.userColsSvc;
+        if (userColsSvc) {
+            userColsSvc.setUserColumnsState(state.userColumns, source);
+        } else if (!_jsonEquals(this.userColumnsWithoutEngine, state.userColumns)) {
+            this.userColumnsWithoutEngine = state.userColumns;
+            this.beans.colModel.rebuildCols(source); // as a changed section does on a grid with its module
         }
     }
 
     private setupStateOnColumnsInitialised(initialState: GridState, partialColumnState: boolean): void {
         this.setColumnsInitialisedState(initialState, 'gridInitializing', partialColumnState);
-
-        const onUpdate = (state: keyof GridState) => () => this.updateColumnState([state]);
-        this.addManagedEventListeners({
-            columnValueChanged: onUpdate('aggregation'),
-            columnMoved: onUpdate('columnOrder'),
-            columnPinned: onUpdate('columnPinning'),
-            columnResized: onUpdate('columnSizing'),
-            columnVisible: onUpdate('columnVisibility'),
-            columnPivotChanged: onUpdate('pivot'),
-            columnPivotModeChanged: onUpdate('pivot'),
-            columnRowGroupChanged: onUpdate('rowGroup'),
-            columnShowValuesAsChanged: onUpdate('showValuesAs'),
-            sortChanged: onUpdate('sort'),
-            newColumnsLoaded: ({ source }) => {
-                this.updateColumnAndGroupState();
-                // When setGridOption('columnDefs') changes row groups, columnRowGroupChanged fires
-                // while changeEventsDispatching=true, so CSRM defers its re-group to newColumnsLoaded.
-                // Re-read expansion state here so the cache reflects the post-re-group node IDs.
-                if (source !== 'gridInitializing' && this.isClientSideRowModel) {
-                    this.updateGroupExpansionStateLater();
-                }
-            },
-            columnGroupOpened: () => this.updateCachedState('columnGroup', this.getColumnGroupState()),
-            columnHeaderNameChanged: () => {
-                this.updateColumnState(['columnHeaderName']);
-                this.updateCachedState('columnGroup', this.getColumnGroupState());
-            },
-        });
     }
 
     private setRowCountState(
@@ -283,34 +286,47 @@ export class StateService extends BeanStub implements NamedBean {
         const shouldSetState = <TKey extends GridStateKey>(prop: TKey, propState: GridState[TKey]) =>
             !ignoreSet?.has(prop) && (propState || source === 'api');
 
-        if (shouldSetState('filter', filterState)) {
-            this.setFilterStateDeferringPivot(filterState, source);
-        }
-        if (shouldSetState('quickFilter', quickFilterState)) {
-            this.setQuickFilterState(quickFilterState, source);
-        }
         const expansionKey = this.gos.get('ssrmExpandAllAffectsAllRows')
             ? 'ssrmRowGroupExpansion'
             : 'rowGroupExpansion';
-        if (
+        const setExpansion =
             !ignoreSet?.has(expansionKey) &&
             (shouldSetState('rowGroupExpansion', rowGroupExpansionState) ||
-                shouldSetState('ssrmRowGroupExpansion', ssrmRowGroupExpansion))
-        ) {
-            this.setRowGroupExpansionState(
-                ignoreSet?.has('ssrmRowGroupExpansion') ? undefined : ssrmRowGroupExpansion,
-                ignoreSet?.has('rowGroupExpansion') ? undefined : rowGroupExpansionState,
-                source
-            );
-        }
-        if (shouldSetState('rowSelection', rowSelectionState)) {
-            this.setRowSelectionState(rowSelectionState, source);
-        }
-        if (shouldSetState('pagination', paginationState)) {
-            this.setPaginationState(paginationState, source);
-        }
-        if (shouldSetState('rowPinning', rowPinning)) {
-            this.setRowPinningState(rowPinning);
+                shouldSetState('ssrmRowGroupExpansion', ssrmRowGroupExpansion));
+        const { colModel, syncSvc } = this.beans;
+        // one update, so the filters and the expansion it restores refresh the rows together
+        syncSvc.beginUpdate();
+        try {
+            if (colModel.isPivotActive()) {
+                syncSvc.flushChanges(); // a filter may name the pivot result columns this builds
+            }
+            if (shouldSetState('filter', filterState)) {
+                this.setFilterStateDeferringPivot(filterState, source);
+            }
+            if (shouldSetState('quickFilter', quickFilterState)) {
+                this.setQuickFilterState(quickFilterState, source);
+            }
+            if (setExpansion) {
+                this.setRowGroupExpansionState(
+                    ignoreSet?.has('ssrmRowGroupExpansion') ? undefined : ssrmRowGroupExpansion,
+                    ignoreSet?.has('rowGroupExpansion') ? undefined : rowGroupExpansionState,
+                    source
+                );
+            }
+            const setPagination = shouldSetState('pagination', paginationState);
+            const pageSize = setPagination ? this.owePageSize(paginationState, source) : undefined;
+            syncSvc.flushChanges(); // the selection and the page read the rows the changes so far leave
+            if (shouldSetState('rowSelection', rowSelectionState)) {
+                this.setRowSelectionState(rowSelectionState, source);
+            }
+            if (setPagination) {
+                this.setPaginationState(paginationState, pageSize, source);
+            }
+            if (shouldSetState('rowPinning', rowPinning)) {
+                this.setRowPinningState(rowPinning);
+            }
+        } finally {
+            syncSvc.endUpdate();
         }
 
         const updateCachedState = this.updateCachedState.bind(this);
@@ -322,39 +338,45 @@ export class StateService extends BeanStub implements NamedBean {
         updateCachedState('pagination', this.getPaginationState());
     }
 
+    /** Called as each update, or a rows refresh outside one, ends: the column state, then the expansion it reset. */
+    public refreshState(changes: GridChanges): void {
+        this.refreshColumnState(changes);
+        if (changes.rowsRegrouped && this.rowsTracked) {
+            this.updateGroupExpansionState(); // read now, so the next `stateUpdated` owes no read
+        }
+    }
+
+    /** Called by the client-side row model at its first grouping holding rows, when `rowCountReady` came before. */
+    public onRowsLoaded(): void {
+        const state = this.stateBeforeRows;
+        if (state) {
+            this.stateBeforeRows = undefined;
+            this.suppressEventsAndDispatchInitEvent(() => this.setRowCountState(state, 'gridInitializing'));
+        }
+    }
+
     private setupStateOnRowCountReady(initialState: GridState): void {
+        this.rowsTracked = true;
         this.applyInitialFilterState();
-        this.setRowCountState({ ...initialState, filter: undefined }, 'gridInitializing');
+        const state: GridState = { ...initialState, filter: undefined };
+        if (this.isClientSideRowModel && !(this.beans.rowModel as IClientSideRowModel).rowsLoaded) {
+            this.holdStateBeforeRows(state);
+        }
+        this.setRowCountState(state, 'gridInitializing');
 
         const updateCachedState = this.updateCachedState.bind(this);
-        const updateRowGroupExpansionState = () => this.updateGroupExpansionState();
         const updateFilterState = () => updateCachedState('filter', this.getFilterState());
         // A case-only edit (`abc` -> `ABC`) parses to the same filter, so it dispatches no `filterChanged`.
         this.addManagedPropertyListener('quickFilterText', () =>
             updateCachedState('quickFilter', this.getQuickFilterState())
         );
 
-        const { gos, colFilter, selectableFilter } = this.beans;
+        const { colFilter, selectableFilter } = this.beans;
         this.addManagedEventListeners({
             filterChanged: updateFilterState,
-            rowExpansionStateChanged: () => this.updateGroupExpansionStateLater(),
-            expandOrCollapseAll: updateRowGroupExpansionState,
-            // `groupDefaultExpanded`/`isGroupOpenByDefault` updates expansion state without an expansion event
-            columnRowGroupChanged: updateRowGroupExpansionState,
-            rowDataUpdated: () => {
-                if (gos.get('groupDefaultExpanded') !== 0 || gos.get('isGroupOpenByDefault')) {
-                    // once rows are loaded, they may be expanded
-                    this.updateGroupExpansionStateLater();
-                }
-            },
             selectionChanged: () => {
                 this.rowSelectionStale = true;
                 this.onRowSelectedDebounced();
-            },
-            paginationChanged: (event) => {
-                if (event.newPage || event.newPageSize) {
-                    updateCachedState('pagination', this.getPaginationState());
-                }
             },
             pinnedRowsChanged: () => updateCachedState('rowPinning', this.getRowPinningState()),
         });
@@ -367,6 +389,48 @@ export class StateService extends BeanStub implements NamedBean {
             this.addManagedListeners(selectableFilter, {
                 selectedFilterChanged: updateFilterState,
             });
+        }
+    }
+
+    /** Takes from `state` the sections an empty rowData has no rows to restore against; the page size stays. */
+    private holdStateBeforeRows(state: GridState): void {
+        const { rowGroupExpansion, rowSelection, pagination } = state;
+        const page = pagination?.page;
+        if (!rowGroupExpansion && !rowSelection && !page) {
+            return;
+        }
+        this.stateBeforeRows = { rowGroupExpansion, rowSelection, pagination: page ? { page } : undefined };
+        state.rowGroupExpansion = undefined;
+        state.rowSelection = undefined;
+        if (page) {
+            state.pagination = { pageSize: pagination.pageSize };
+        }
+    }
+
+    /** Called by the client-side row model as its row data changes, before `rowDataUpdated`. */
+    public onRowDataUpdated(): void {
+        const gos = this.gos;
+        if (this.rowsTracked && (gos.get('groupDefaultExpanded') !== 0 || gos.get('isGroupOpenByDefault'))) {
+            // new groups may open by default: read by the flush, held while rowGroupOpened waits
+            this.markRowGroupExpansionStale();
+            this.dispatchStateUpdateEventDebounced();
+        }
+    }
+
+    /** Called by the page bounds before each `paginationChanged`: a rows refresh moves the page too. */
+    public onPaginationChanged(): void {
+        if (!this.rowsTracked) {
+            return;
+        }
+        this.updateCachedState('pagination', this.getPaginationState());
+    }
+
+    /** Called by the pagination service at each page request, the current page's too: it wins over a saved page. */
+    public onPageRequested(): void {
+        const held = this.stateBeforeRows;
+        if (held?.pagination) {
+            held.pagination = undefined;
+            this.updateCachedState('pagination', this.getPaginationState());
         }
     }
 
@@ -391,7 +455,7 @@ export class StateService extends BeanStub implements NamedBean {
         if (shouldSetState('cellSelection', cellSelectionState)) {
             this.setCellSelectionState(cellSelectionState);
         }
-        this.setColumnPivotState(!!columnOrderState?.orderedColIds, source);
+        this.setColumnPivotState(!!columnOrderState?.orderedColIds, source); // a no-op once setState applied it
 
         const deferredFilterState = this.deferredFilterState;
         if (deferredFilterState) {
@@ -575,7 +639,7 @@ export class StateService extends BeanStub implements NamedBean {
         if (shouldSetPivotState && (pivotState || this.gos.get('pivotMode'))) {
             this.gos.updateGridOptions({
                 options: { pivotMode: !!pivotState?.pivotMode },
-                source: source as any,
+                source,
             });
         }
 
@@ -636,31 +700,39 @@ export class StateService extends BeanStub implements NamedBean {
 
         const beans = this.beans;
         const { pivotResultCols, colModel } = beans;
-        if (!pivotResultCols?.pivotCols) {
+        if ((!columnStates && !columnGroupStates) || !pivotResultCols?.pivotCols) {
             return;
         }
 
-        if (columnStates) {
-            const secondaryColumnStates: ColumnState[] = [];
-            for (const columnState of columnStates) {
-                if (colModel.colsById[columnState.colId]?.colDef.pivotKeys != null) {
-                    secondaryColumnStates.push(columnState);
+        // one column update: the result columns' state and their groups' are laid out and told once
+        const syncSvc = beans.syncSvc;
+        syncSvc.beginUpdate();
+        try {
+            if (columnStates) {
+                const secondaryColumnStates: ColumnState[] = [];
+                for (let i = 0, len = columnStates.length; i < len; ++i) {
+                    const columnState = columnStates[i];
+                    if (colModel.colsById[columnState.colId]?.colDef.pivotKeys != null) {
+                        secondaryColumnStates.push(columnState);
+                    }
                 }
+
+                _applyColumnState(
+                    beans,
+                    {
+                        state: secondaryColumnStates,
+                        applyOrder,
+                    },
+                    source
+                );
             }
 
-            _applyColumnState(
-                beans,
-                {
-                    state: secondaryColumnStates,
-                    applyOrder,
-                },
-                source
-            );
-        }
-
-        if (columnGroupStates) {
-            // no easy/performant way of knowing which column groups are pivot column groups
-            _setColGroupState(beans, columnGroupStates, source);
+            if (columnGroupStates) {
+                // no easy/performant way of knowing which column groups are pivot column groups
+                _setColGroupState(beans, columnGroupStates, source);
+            }
+        } finally {
+            syncSvc.endUpdate();
         }
     }
 
@@ -937,7 +1009,8 @@ export class StateService extends BeanStub implements NamedBean {
         if (!pagination) {
             return undefined;
         }
-        const page = pagination.getCurrentPage();
+        // a page saved for the first rows is the page until they arrive; the page size is the grid's
+        const page = this.stateBeforeRows?.pagination?.page ?? pagination.getCurrentPage();
         const pageSize = !gos.get('paginationAutoPageSize') ? pagination.getPageSize() : undefined;
 
         if (!page && !pageSize) {
@@ -946,15 +1019,37 @@ export class StateService extends BeanStub implements NamedBean {
         return { page, pageSize };
     }
 
-    private setPaginationState(paginationState: PaginationState | undefined, source: 'gridInitializing' | 'api'): void {
+    /** Stores the page size before the rows refresh, so it paginates with it; returns the size stored. */
+    private owePageSize(
+        paginationState: PaginationState | undefined,
+        source: 'gridInitializing' | 'api'
+    ): number | undefined {
         const { pagination, gos } = this.beans;
+        const pageSize = paginationState ? paginationState.pageSize : gos.get('paginationPageSize');
+        if (!pagination || !pageSize || gos.get('paginationAutoPageSize')) {
+            return undefined;
+        }
+        pagination.owePageSize(pageSize, source === 'gridInitializing' ? 'initialState' : 'pageSizeSelector');
+        return pageSize;
+    }
+
+    private setPaginationState(
+        paginationState: PaginationState | undefined,
+        pageSize: number | undefined,
+        source: 'gridInitializing' | 'api'
+    ): void {
+        const pagination = this.beans.pagination;
         if (!pagination) {
             return;
         }
-        const { pageSize, page } = paginationState ?? { page: 0, pageSize: gos.get('paginationPageSize') };
+        const page = paginationState ? paginationState.page : 0;
         const isInit = source === 'gridInitializing';
-        if (pageSize && !gos.get('paginationAutoPageSize')) {
-            pagination.setPageSize(pageSize, isInit ? 'initialState' : 'pageSizeSelector');
+        if (pageSize) {
+            // owePageSize stored it: resets the page as the selector does, reports the size the refresh did not
+            if (!isInit) {
+                pagination.goToFirstPage();
+            }
+            pagination.reportOptions();
         }
 
         if (typeof page === 'number') {
@@ -990,22 +1085,52 @@ export class StateService extends BeanStub implements NamedBean {
         this.beans.selectionSvc?.setSelectionState(rowSelectionState, source, source === 'api');
     }
 
-    private updateGroupExpansionStateLater(): void {
-        this.updateRowGroupExpansionStateTimer ||= setTimeout(() => this.updateGroupExpansionState());
+    /** Called by the expansion service as a row expands or collapses, maybe before its `rowGroupOpened` is raised. */
+    public markRowGroupExpansionStale(): void {
+        this.rowGroupExpansionStale ||= this.rowsTracked; // until tracked, the initial state reads it
+    }
+
+    /** Called by the expansion service once it raised a run of expansions: one `stateUpdated` reads and tells them. */
+    public onRowGroupExpansionChanged(): void {
+        const stateBeforeRows = this.stateBeforeRows;
+        if (stateBeforeRows) {
+            stateBeforeRows.rowGroupExpansion = undefined; // the app's expansion wins
+        }
+        this.markRowGroupExpansionStale();
+        const held = this.heldExpansionSources;
+        if (held.length) {
+            this.dispatchStateUpdateEvent(held);
+            held.length = 0;
+        }
+        this.dispatchStateUpdateEventDebounced();
     }
 
     private updateGroupExpansionState(): void {
-        clearTimeout(this.updateRowGroupExpansionStateTimer);
-        this.updateRowGroupExpansionStateTimer = 0;
-        const { expansionSvc, gos } = this.beans;
+        this.rowGroupExpansionStale = false;
+        const { expansionSvc, gos, syncSvc } = this.beans;
+        syncSvc.changes.rowsRegrouped = false; // read now, so the update's end owes no read
         const state = expansionSvc?.getExpansionState();
         const ssrmExpandAllAffectsAllRows = gos.get('ssrmExpandAllAffectsAllRows');
-
-        this.updateCachedState('ssrmRowGroupExpansion', ssrmExpandAllAffectsAllRows ? state : undefined);
-        this.updateCachedState(
-            'rowGroupExpansion',
-            ssrmExpandAllAffectsAllRows ? undefined : (state as RowGroupExpansionState)
-        );
+        const sources: (keyof GridState)[] = [];
+        if (this.setCachedState('ssrmRowGroupExpansion', ssrmExpandAllAffectsAllRows ? state : undefined)) {
+            sources.push('ssrmRowGroupExpansion');
+        }
+        if (
+            this.setCachedState(
+                'rowGroupExpansion',
+                ssrmExpandAllAffectsAllRows ? undefined : (state as RowGroupExpansionState)
+            )
+        ) {
+            sources.push('rowGroupExpansion');
+        }
+        if (!sources.length) {
+            return;
+        }
+        if (expansionSvc?.isExpandedEventQueued?.()) {
+            this.heldExpansionSources.push(...sources); // no `stateUpdated` before the `rowGroupOpened` it reports
+        } else {
+            this.dispatchStateUpdateEvent(sources);
+        }
     }
 
     private getRowPinningState(): RowPinningState | undefined {
@@ -1026,32 +1151,67 @@ export class StateService extends BeanStub implements NamedBean {
         this.beans.expansionSvc?.setExpansionState(state, source);
     }
 
-    private updateColumnState(features: (keyof GridState)[]): void {
-        const newColumnState = this.getColumnGridState();
-        let hasChanged = false;
+    /** The column state the update changed, computed once as it ends, its changes told. */
+    private refreshColumnState(changes: GridChanges): void {
+        // a change recorded before the columns are ready waits for the first end after
+        if (!this.beans.colModel.ready || !changes.columnState) {
+            return;
+        }
+        changes.columnState = false;
         const cachedState = this.cachedState;
-        for (const key of Object.keys(newColumnState) as (keyof GridState)[]) {
-            const value = (newColumnState as any)[key];
-            if (!_jsonEquals(value, cachedState[key])) {
-                hasChanged = true;
+        const next: GridState = { ...cachedState, ...this.getColumnGridState() };
+        // read only when recorded: a sort, a resize or a move changes neither the groups nor the user columns
+        if (changes.columnGroupState) {
+            changes.columnGroupState = false;
+            next.columnGroup = this.getColumnGroupState();
+            const userColsSvc = this.beans.userColsSvc;
+            next.userColumns = userColsSvc ? userColsSvc.getUserColumnsState() : this.userColumnsWithoutEngine;
+        }
+        const sources: (keyof GridState)[] = [];
+        let orderChanged = false;
+        for (let i = 0, len = COLUMN_STATE_KEYS.length; i < len; ++i) {
+            const key = COLUMN_STATE_KEYS[i];
+            const value = next[key];
+            const cachedValue = cachedState[key];
+            if (value === cachedValue) {
+                continue;
+            }
+            if (_jsonEquals(value, cachedValue)) {
+                takeCachedSection(next, cachedState, key); // so `getState()` keeps the object too
+            } else if (
+                // the sizing lists the columns in their order: a move alone resizes nothing
+                key !== 'columnSizing' ||
+                !orderChanged ||
+                !isSameSizing(cachedState.columnSizing, next.columnSizing)
+            ) {
+                sources.push(key);
+                orderChanged ||= key === 'columnOrder';
             }
         }
-
-        this.cachedState = {
-            ...cachedState,
-            ...newColumnState,
-        };
-        if (hasChanged) {
-            this.dispatchStateUpdateEvent(features);
+        if (sources.length) {
+            this.cachedState = next;
+            this.dispatchStateUpdateEvent(sources);
         }
     }
 
     private updateCachedState<K extends keyof GridState>(key: K, value: GridState[K]): void {
-        const cachedState = this.cachedState;
-        this.cachedState = { ...cachedState, [key]: value };
-        if (!_jsonEquals(value, cachedState[key])) {
-            this.dispatchStateUpdateEvent([key]);
+        if (!this.setCachedState(key, value)) {
+            return;
         }
+        this.dispatchStateUpdateEvent([key]);
+    }
+
+    /** Writes a section into the cache: true when it changed. */
+    private setCachedState<K extends keyof GridState>(key: K, value: GridState[K]): boolean {
+        if (key !== 'pagination' && this.stateBeforeRows?.[key] !== undefined) {
+            return false; // held for the first rows: the saved section is the state until then
+        }
+        const cachedState = this.cachedState;
+        if (_jsonEquals(value, cachedState[key])) {
+            return false;
+        }
+        this.cachedState = { ...cachedState, [key]: value };
+        return true;
     }
 
     private updateStaleRowSelectionState(): void {
@@ -1073,6 +1233,9 @@ export class StateService extends BeanStub implements NamedBean {
     }
 
     private dispatchQueuedStateUpdateEvents(): void {
+        if (this.rowGroupExpansionStale && !this.beans.expansionSvc?.isExpandedEventQueued?.()) {
+            this.updateGroupExpansionState(); // once per run of expansions, after their `rowGroupOpened`
+        }
         const queuedUpdateSources = this.queuedUpdateSources;
         if (this.suppressEvents || queuedUpdateSources.size === 0) {
             return; // the end of the last state application raises what is queued
@@ -1091,9 +1254,6 @@ export class StateService extends BeanStub implements NamedBean {
             // what changed before this state application is raised first, with the state before it
             this.updateStaleRowSelectionState();
             this.beans.expansionSvc?.dispatchExpandedEvents?.();
-            if (this.updateRowGroupExpansionStateTimer) {
-                this.updateGroupExpansionState();
-            }
             this.dispatchQueuedStateUpdateEvents();
             clearTimeout(this.suppressEndTimer);
             this.suppressEvents = true;
@@ -1125,3 +1285,45 @@ export class StateService extends BeanStub implements NamedBean {
         }
     }
 }
+
+/** Whether two sizings hold the same widths and flexes, whatever the order of their columns. */
+function isSameSizing(a: ColumnSizingState | undefined, b: ColumnSizingState | undefined): boolean {
+    const aModel = a?.columnSizingModel;
+    const bModel = b?.columnSizingModel;
+    if (!aModel || !bModel) {
+        return aModel === bModel;
+    }
+    if (aModel.length !== bModel.length) {
+        return false;
+    }
+    const byId = new Map<string, ColumnSizeState>();
+    for (let i = 0, len = aModel.length; i < len; ++i) {
+        byId.set(aModel[i].colId, aModel[i]);
+    }
+    for (let i = 0, len = bModel.length; i < len; ++i) {
+        const entry = bModel[i];
+        const prev = byId.get(entry.colId);
+        if (prev?.width !== entry.width || prev?.flex !== entry.flex) {
+            return false;
+        }
+    }
+    return true;
+}
+const takeCachedSection = <K extends keyof GridState>(next: GridState, cachedState: GridState, key: K): void => {
+    next[key] = cachedState[key];
+};
+
+const COLUMN_STATE_KEYS: readonly (keyof GridState)[] = [
+    'aggregation',
+    'columnOrder',
+    'columnPinning',
+    'columnSizing',
+    'columnVisibility',
+    'columnHeaderName',
+    'pivot',
+    'rowGroup',
+    'showValuesAs',
+    'sort',
+    'columnGroup',
+    'userColumns',
+];

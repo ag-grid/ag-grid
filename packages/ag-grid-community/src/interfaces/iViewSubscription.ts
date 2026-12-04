@@ -66,7 +66,7 @@ export interface ViewSubscriptionOptions<TData = any, TContext = any> {
     /**
      * Called with rows that came into view and loaded. Each row is passed once, until it is passed to `unsubscribeRows`.
      * Called when the grid is ready, when `viewSubscriptionActive` is set back to `true`, or when a hidden grid can be seen again,
-     * with the rows already in view, even if there are none.
+     * with the rows already in view.
      * Called synchronously, and a returned promise is not awaited, so queue slow work and return straight away.
      */
     subscribeRows(rows: ViewRow<TData>[], params: ViewSubscriptionParams<TData, TContext>): void;
@@ -79,15 +79,13 @@ export interface ViewSubscriptionOptions<TData = any, TContext = any> {
     unsubscribeRows(rows: ViewRowRef[], params: ViewSubscriptionParams<TData, TContext>): void;
     /**
      * Wait until the view has stopped scrolling for this many milliseconds before calling the handlers.
-     * Set to `0` to call them as soon as the current task ends, or once `throttleMs` has passed since the last call.
+     * Set to `0` to call them as soon as the current task ends, but no more often than every `throttleMs`.
      * @default 50
      */
     debounceMs?: number;
     /**
-     * Also call the handlers every `throttleMs` milliseconds while the view keeps scrolling.
-     * Set it to keep subscribing rows during a slow, continuous scroll, which never stops for `debounceMs`.
-     * `debounceMs` still applies, and a pending call never waits longer than `throttleMs`.
-     * Calls are never closer together than `throttleMs`, and a final call is always made once the view stops.
+     * While the view keeps scrolling, call the handlers every `throttleMs` milliseconds without waiting for it to stop,
+     * so rows stay up to date during a slow scroll that never pauses for `debounceMs`. A final call is made once the view stops.
      * Set to `0` to call the handlers only once the view has stopped scrolling for `debounceMs`.
      * @default 250
      */

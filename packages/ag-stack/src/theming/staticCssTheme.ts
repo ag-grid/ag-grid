@@ -91,10 +91,20 @@ export const _STATIC_CSS_THEME_DEFAULT_PARTS: {
         inputStyle: 'underlined',
         columnDropStyle: 'plain',
     },
+    opal: {
+        buttonStyle: 'quartz',
+        checkboxStyle: 'default',
+        colorScheme: 'opalVariable',
+        iconSet: 'opal',
+        tabStyle: 'quartz',
+        inputStyle: 'bordered',
+        columnDropStyle: 'bordered',
+    },
 };
 
 class StaticCssThemeImpl implements _StaticCssThemeHooks {
     public readonly [staticCssThemeBrand] = true as const;
+    public readonly _type = 'static';
     private cssClasses?: [inheritClass: string, applyClass: string];
 
     constructor(public readonly options: Readonly<StaticCssThemeOptions>) {}

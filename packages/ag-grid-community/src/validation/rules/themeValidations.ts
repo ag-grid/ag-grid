@@ -112,9 +112,20 @@ export const _STATIC_CSS_THEME_PARTS: {
         dark: true,
         darkBlue: true,
         darkWarm: true,
+        opalVariable: true,
+        opalLight: true,
+        opalDark: true,
     },
     columnDropStyle: { bordered: true, plain: true },
-    iconSet: { quartzRegular: true, quartzLight: true, quartzBold: true, alpine: true, balham: true, material: true },
+    iconSet: {
+        quartzRegular: true,
+        quartzLight: true,
+        quartzBold: true,
+        alpine: true,
+        balham: true,
+        material: true,
+        opal: true,
+    },
     inputStyle: { base: true, bordered: true, underlined: true },
     tabStyle: { base: true, quartz: true, alpine: true, material: true, rolodex: true },
 };
@@ -159,14 +170,18 @@ export function _findInvalidStaticCssThemeValues(
     return invalid;
 }
 
+/** The AG Grid version that a static CSS file records in its marker variable, or an empty string if it has not loaded. */
+export const _readStaticCssVersion = (style: CSSStyleDeclaration, marker: string): string =>
+    style.getPropertyValue(marker).trim().replace(/^"|"$/g, '');
+
 /**
- * The icon set that a static CSS theme uses and the name of its CSS file, if the file's marker variable
- * is missing from `style`. Undefined if the file is loaded, or if the theme names no valid icon set.
+ * The icon set that a static CSS theme uses, the name of its CSS file, and the version of that file
+ * that has loaded, empty if none has. Undefined if the theme names no valid icon set.
  */
-export function _findMissingIconSetFile(
+export function _findIconSetFile(
     options: Readonly<StaticCssThemeOptions>,
     style: CSSStyleDeclaration
-): { iconSet: string; linked: boolean; file: string } | undefined {
+): { iconSet: string; linked: boolean; file: string; cssVersion: string } | undefined {
     const defaultParts = _STATIC_CSS_THEME_DEFAULT_PARTS[options.theme ?? 'quartz'];
     const iconSet = options.iconSet ?? defaultParts?.iconSet;
     if (!iconSet || !has(_STATIC_CSS_THEME_PARTS.iconSet, iconSet)) {
@@ -174,7 +189,7 @@ export function _findMissingIconSetFile(
     }
     const linked = !!options.useLinkedImages;
     const file = _staticCssIconSetFile(iconSet, linked);
-    return style.getPropertyValue(`--ag-static-css-${file}-loaded`) ? undefined : { iconSet, linked, file };
+    return { iconSet, linked, file, cssVersion: _readStaticCssVersion(style, `--ag-static-css-${file}-loaded`) };
 }
 
 /**

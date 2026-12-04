@@ -16,6 +16,7 @@ import {
     AgPromise,
     Component,
     _addFloatingFilterValueTooltip,
+    _addReadOnlyFilterInputListeners,
     _getDisplayHandler,
     _getFloatingFilterAriaLabel,
     _isGroupMultiAutoColumn,
@@ -120,9 +121,10 @@ export class GroupFloatingFilterComp extends Component implements IFloatingFilte
         if (!this.eFloatingFilterText) {
             this.eFloatingFilterText = this.createManagedBean(new AgInputTextField());
 
-            this.eFloatingFilterText
-                .setDisabled(true)
-                .addGuiEventListener('click', () => this.params.showParentFilter());
+            this.eFloatingFilterText.setReadOnly(true);
+            _addReadOnlyFilterInputListeners(this, this.eFloatingFilterText.getGui(), () =>
+                this.params.showParentFilter()
+            );
 
             this.setParams();
             this.refreshValueTooltip = _addFloatingFilterValueTooltip(

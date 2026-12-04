@@ -40,3 +40,4 @@ export * from './test-utils-events';
 export * from './test-utils-edit';
 export * from './dev-validations';
 export * from './fileScope';
+export * from './testReport';

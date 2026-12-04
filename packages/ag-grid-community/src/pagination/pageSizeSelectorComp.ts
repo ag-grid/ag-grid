@@ -85,7 +85,8 @@ export class PageSizeSelectorComp extends Component {
         } else if (this.hasEmptyOption) {
             this.selectPageSizeComp.setValue('');
         } else {
-            this.toggleSelectDisplay(true);
+            // from the options: raised inside an options call, this precedes the property listener hiding the selector
+            this.toggleSelectDisplay(this.shouldShowPageSizeSelector());
         }
     }
 
@@ -188,7 +189,9 @@ export class PageSizeSelectorComp extends Component {
         const localisedLabel = localeTextFunc('pageSizeSelectorLabel', 'Page Size:');
         const localisedAriaLabel = localeTextFunc('ariaPageSizeSelectorLabel', 'Page Size');
 
-        this.selectPageSizeComp = this.createManagedBean<GridSelect>(new AgSelect())
+        this.selectPageSizeComp = this.createManagedBean<GridSelect>(
+            new AgSelect({ fitDropdownToContent: true, listVariant: 'paging-page-size' })
+        )
             .addOptions(this.createPageSizeSelectOptions(pageSizeOptions))
             .setValue(value)
             .setAriaLabel(localisedAriaLabel)

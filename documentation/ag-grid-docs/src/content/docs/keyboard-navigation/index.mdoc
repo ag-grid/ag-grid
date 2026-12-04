@@ -28,7 +28,7 @@ Pressing {% kbd "^ Ctrl" /%}+{% kbd "↵ Enter" /%} keys when selecting a cell r
 
 ## Selection
 
-Pressing the {% kbd "␣ Space" /%} key when focusing a cell will select the cell's row, or deselect the row if already selected. If multi-select is enabled, this selection change will not remove any previous selections.
+Pressing the {% kbd "␣ Space" /%} key on a selection checkbox cell will select the cell's row, or deselect the row if already selected. On any other cell, {% kbd "␣ Space" /%} selects or deselects the row as clicking it would, so it only has an effect when [Click Selection](./row-selection-multi-row/#enable-click-selection--deselection) is enabled. Hold {% kbd "^ Ctrl" /%} to add the row to or remove it from the selection, or {% kbd "⇧ Shift" /%} to select a range of rows.
 
 ## Dropdown Lists
 
@@ -38,6 +38,10 @@ Type to move to an option in the filter operator dropdown, the [Select Cell Edit
 - Type several characters within one second to highlight the first option that starts with that text.
 
 Matching ignores case and accents. Typing only moves the highlight: press {% kbd "↵ Enter" /%} to select the highlighted option.
+
+## Column Filters
+
+Opening a Text, Number or Date Filter focuses its filter operator dropdown. Press {% kbd "⇥ Tab" /%} to move to the value input. This also applies when expanding a filter in the Filters Tool Panel. When the operator is hidden or disabled, focus moves to the first available control instead.
 
 ## Suppress Focus
 
@@ -92,7 +96,7 @@ Regular Column Headers may have selection checkboxes, sorting functions and menu
 
 ### Floating Filter Headers
 
-While navigating the Floating Filter Columns Headers with the keyboard, pressing {% kbd "←" /%} {% kbd "→" /%} will move focus from one Column Header to the next. If you wish to navigate within the Floating Filter Cell, press {% kbd "↵ Enter" /%} to focus the first enabled element within the current Floating Filter Cell, and press {% kbd "⎋ Esc" /%} to return focus to the Floating Filter Column Header.
+While navigating the Floating Filter Columns Headers with the keyboard, pressing {% kbd "←" /%} {% kbd "→" /%} will move focus from one Column Header to the next. If you wish to navigate within the Floating Filter Cell, press {% kbd "↵ Enter" /%} to focus the first focusable element within the current Floating Filter Cell, which is its input, including a [read-only](./floating-filters/#read-only-floating-filters) one, and press {% kbd "⎋ Esc" /%} to return focus to the Floating Filter Column Header.
 
 ## Column Drop Zone Pills
 
@@ -104,6 +108,14 @@ The pills in the Row Groups, Values and Column Labels sections of the [Columns T
 - Press the arrow keys to move focus between pills: {% kbd "↑" /%} / {% kbd "↓" /%} in vertical sections, and {% kbd "←" /%} / {% kbd "→" /%} in horizontal panels.
 - Press {% kbd "⇧ Shift" /%} + the same arrow keys to move the pill within its section.
 - When the menu is open, press {% kbd "⎋ Esc" /%} to close it and the focus will return to the pill.
+
+## Tool Panel Resizing
+
+Use {% kbd "⇥ Tab" /%} or {% kbd "⇧ Shift" /%}+{% kbd "⇥ Tab" /%} to focus the border of an open [Tool Panel](./side-bar/#resizing-tool-panels). Press {% kbd "←" /%} or {% kbd "→" /%} to move the border in that direction by 10 pixels, stopping at the panel's width limits. The arrow directions are the same in right-to-left layouts.
+
+The border highlights with a single 2px accent-colour line when focused or hovered. Tab order follows its position on screen: before the panel when the Side Bar is on the right, and after the panel, before the grid, when it is on the left.
+
+Screen readers identify the border as, for example, "Resize Columns panel" and announce its width in pixels. The `ariaLabelToolPanelResize` and `ariaValueToolPanelWidth` [locale text keys](./localisation/) customise these announcements.
 
 ## Example
 
@@ -147,7 +159,7 @@ Note the following:
 
 ## Tabbing into the Grid
 
-In applications where the grid is embedded into a larger page, by default, when tabbing into the grid, the first column header will be focused.
+In applications where the grid is embedded into a larger page, by default, when tabbing into the grid, the first column header will be focused. A Side Bar displayed to the left of the grid is reached before the grid headers.
 
 You could override this behaviour to focus the first grid cell, if that is a preferred scenario using a combination of DOM event listeners and Grid API calls shown in the following code snippet:
 

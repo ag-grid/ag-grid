@@ -38,6 +38,7 @@ export interface AgSelectParams<TComponentSelectorType extends string, TValue = 
     pickerAriaLabelValue?: string;
     placeholder?: string;
     readOnly?: boolean;
+    listVariant?: string;
 }
 type AgSelectEvent = 'selectedItem' | 'activeItemChanged';
 export interface AgSelectSelectedItemEvent extends AgEvent<'selectedItem'> {
@@ -159,7 +160,7 @@ export class AgSelect<
                 TComponentSelectorType,
                 AgSelectEvent,
                 TValue
-            >('select')
+            >('select', this.config.listVariant)
         );
         this.listComponent = listComponent;
         listComponent.setParentComponent(this);

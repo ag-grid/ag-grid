@@ -1,6 +1,29 @@
 import { describe, expectTypeOf, it } from 'vitest';
 
-import type { BackdropFilterValue, LengthValue, WithParamTypes } from './themeTypes';
+import type { BackdropFilterValue, LengthValue, TextDecorationValue, WithParamTypes } from './themeTypes';
+
+describe('TextDecorationValue', () => {
+    it('is the type of params named with a TextDecoration suffix', () => {
+        expectTypeOf<WithParamTypes<{ findMatchTextDecoration: unknown }>>().toEqualTypeOf<{
+            findMatchTextDecoration: TextDecorationValue;
+        }>();
+    });
+
+    it('accepts strings, booleans, references and objects', () => {
+        expectTypeOf<'underline double 2px'>().toExtend<TextDecorationValue>();
+        expectTypeOf<false>().toExtend<TextDecorationValue>();
+        expectTypeOf<{ ref: 'otherParam' }>().toExtend<TextDecorationValue>();
+        expectTypeOf<{
+            style: 'double';
+            thickness: 2;
+            color: { ref: 'accentColor' };
+        }>().toExtend<TextDecorationValue>();
+    });
+
+    it('rejects a bare length', () => {
+        expectTypeOf<8>().not.toExtend<TextDecorationValue>();
+    });
+});
 
 describe('BackdropFilterValue', () => {
     it('is the type of params named with a BackdropFilter suffix', () => {

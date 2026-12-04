@@ -3,7 +3,6 @@ import { RefPlaceholder, _clearElement, _setDisplayed } from 'ag-stack';
 
 import type { AgColumn } from '../entities/agColumn';
 import { _getDisplaySortForColumn } from '../entities/agColumn';
-import { _isColumnsSortingCoupledToGroup } from '../gridOptionsUtils';
 import type { SortDef } from '../interfaces/iSort';
 import type { TooltipLocation } from '../tooltip/tooltipComponent';
 import type { ElementParams } from '../utils/element';
@@ -96,17 +95,7 @@ export class SortIndicatorComp extends Component {
         this.addInIcon('sortAbsoluteAscending', this.eSortAbsoluteAsc, column);
         this.addInIcon('sortAbsoluteDescending', this.eSortAbsoluteDesc, column);
 
-        const updateIcons = this.updateIcons.bind(this);
-        const sortUpdated = this.onSortChanged.bind(this);
-        this.addManagedEventListeners({
-            newColumnsLoaded: updateIcons,
-            // Watch global events, as row group columns can effect their display column.
-            sortChanged: sortUpdated,
-            // when grouping changes so can sort indexes and icons
-            columnRowGroupChanged: sortUpdated,
-        });
-
-        this.onSortChanged();
+        this.updateSort();
         this.setupSortTooltips(tooltipLocation);
     }
 
@@ -151,7 +140,7 @@ export class SortIndicatorComp extends Component {
         }
     }
 
-    private onSortChanged(): void {
+    private updateSort(): void {
         this.updateIcons();
         if (!this.suppressOrder) {
             this.updateSortOrder();
@@ -159,7 +148,7 @@ export class SortIndicatorComp extends Component {
     }
 
     private updateIcons(): void {
-        const { eSortAsc, eSortDesc, eSortAbsoluteAsc, eSortAbsoluteDesc, eSortNone, column, beans } = this;
+        const { eSortAsc, eSortDesc, eSortAbsoluteAsc, eSortAbsoluteDesc, eSortNone, column, gos, beans } = this;
 
         const { isAbsoluteSort, isDefaultSort, isAscending, isDescending, direction } = _getDisplaySortForColumn(
             column,
@@ -176,7 +165,7 @@ export class SortIndicatorComp extends Component {
         }
 
         if (eSortNone) {
-            const alwaysHideNoSort = !column.colDef.unSortIcon;
+            const alwaysHideNoSort = !column.colDef.unSortIcon && !gos.get('unSortIcon');
             _setDisplayed(eSortNone, !alwaysHideNoSort && !direction, { skipAriaHidden: true });
         }
 
@@ -204,18 +193,9 @@ export class SortIndicatorComp extends Component {
     }
 
     private setupMultiSortIndicator() {
-        const { eSortMixed, column, gos } = this;
+        const { eSortMixed, column } = this;
         this.addInIcon('sortUnSort', eSortMixed, column);
-
-        const isColumnShowingRowGroup = column.showRowGroup;
-        const areGroupsCoupled = _isColumnsSortingCoupledToGroup(gos);
-        if (areGroupsCoupled && isColumnShowingRowGroup) {
-            this.addManagedEventListeners({
-                // Watch global events, as row group columns can effect their display column.
-                sortChanged: this.updateMultiSortIndicator.bind(this),
-                // when grouping changes so can sort indexes and icons
-                columnRowGroupChanged: this.updateMultiSortIndicator.bind(this),
-            });
+        if (column.showRowGroup) {
             this.updateMultiSortIndicator();
         }
     }
@@ -228,9 +208,6 @@ export class SortIndicatorComp extends Component {
         }
     }
 
-    // we listen here for global sort events, NOT column sort events, as we want to do this
-    // when sorting has been set on all column (if we listened just for our col (where we
-    // set the asc / desc icons) then it's possible other cols are yet to get their sorting state.
     private updateSortOrder(): void {
         const {
             eSortOrder,
@@ -252,8 +229,26 @@ export class SortIndicatorComp extends Component {
         }
     }
 
+    /** Called by its host as the column or the options its icons read change; the sort shown stays. */
+    public refreshIcons(): void {
+        const column = this.column;
+        if (!column.showRowGroup && !column.isSortable()) {
+            return; // no sort shown, as `setupSort` set up none
+        }
+        this.updateIcons();
+    }
+
+    /** Shows the sort the column displays: its host calls it as the sorts, the row grouping or the coupling change. */
     public refresh(): void {
-        this.onSortChanged();
+        const column = this.column;
+        const showRowGroup = column.showRowGroup;
+        if (!showRowGroup && !column.isSortable()) {
+            return; // no sort shown, as `setupSort` set up none
+        }
+        this.updateSort();
+        if (showRowGroup) {
+            this.updateMultiSortIndicator();
+        }
     }
 }
 

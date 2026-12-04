@@ -1,0 +1,86 @@
+---
+title: "Duplicate Columns"
+description: "Let users duplicate $framework Data Grid columns from the column menu and the Columns Tool Panel, remove the copies, and save them with Grid State."
+enterprise: true
+---
+
+Duplicate Columns lets users add a copy of a column from the grid's menus, then set the copy's width, aggregation or header name apart from the original.
+
+## Enabling Duplicate Columns
+
+Set `enableDuplicate` on the columns users can copy, and register `DuplicateColumnsModule` with the [Column Menu](./column-menu/):
+
+```{% frameworkTransform=true %}
+const gridOptions = {
+    defaultColDef: {
+        enableDuplicate: true,
+    },
+};
+```
+
+{% gridExampleRunner title="Duplicate Columns" name="duplicate-columns" /%}
+
+In the example:
+
+- The second Revenue column is a copy restored from the initial state. The duplicate icon before its name marks it as a copy.
+- Choose **Duplicate Column** from a column's header menu to add a copy, and **Remove Column** from a copy's header menu to remove it.
+- Click **Save State**, add or remove copies, then click **Restore State** to return to the saved copies.
+
+## Duplicating a Column
+
+**Duplicate Column** is in the header menu and the [Columns Tool Panel](./tool-panel-columns-customising/#context-menu)'s context menu. It adds the copy next to the column, in the same column group: on the right in LTR and on the left in RTL.
+
+- The copy starts with the column's width, visibility, pinning, aggregation and header name. It starts unsorted, unfiltered, ungrouped and unpivoted.
+- The copy has `headerNameEditable` set, so users can [rename it](./column-headers/#editable-header-name) even when the original column cannot be renamed.
+- A copy of a copy is a copy of the original column.
+- On a [pivot result column](./pivoting-result-columns/), the item copies the value column behind it, adding a pivot result column for each key.
+- On a [calculated column](./calculated-columns/), the item reads **Duplicate Calculated Column** and adds another calculated column with the same expression.
+
+Copies stay when `columnDefs` is updated. A new definition declaring the `colId` of a copy replaces it.
+
+`column.isDuplicate()` returns `true` for a copy, a `#REF!` copy included. The column **Duplicate Calculated Column** adds is a calculated column: `column.isCalculated()` returns `true` for it and `column.isDuplicate()` returns `false`.
+
+## Removing a Copy
+
+**Remove Column**, in a copy's header menu and Columns Tool Panel context menu, removes the copy at once. It is also shown on calculated columns, where it removes the calculated column.
+
+**Reset Columns** in the column menu, and `api.resetColumnState()`, remove every copy. Until `columnDefs` or the grid state is next set, `api.applyColumnState()` naming a copy brings it back, as its source column declares.
+
+## Saving and Restoring
+
+[Grid State](./grid-state/) saves each copy in its `userColumns` section, as an entry naming the column it copies:
+
+```js
+{ colId: 'revenueCopy', type: 'duplicate', created: true, sourceColId: 'revenue' }
+```
+
+A restore builds each copy it adds from the current definition of its source column; a copy already in the grid keeps its definition. A copy whose source is not in the grid shows `#REF!` and is titled with the source `colId`; it becomes a copy of the source once the grid builds its columns with that column present. Set `parentGroupId` to the `groupId` of the group to show such a copy in.
+
+## Customising Copies
+
+Set `processDuplicateColDef` to change the definition of each copy. It is called for every copy, those restored from Grid State included, each time the grid builds its columns. Return the definition to use, or `undefined` to keep the copy as it is. For example, to make copies read-only:
+
+```{% frameworkTransform=true %}
+const gridOptions = {
+    processDuplicateColDef: (params) => ({ ...params.colDef, editable: false }),
+};
+```
+
+`params.colDef` is made from the definition of the source column. For a copy made from the menu, it holds the aggregation and Show Values As the copy starts with, so a callback returning `{ ...params.colDef }` keeps them. The width and visibility users give a copy are kept when the callback runs again.
+
+The definition the callback returns cannot give a copy:
+
+- A sort, row grouping, pivot, Values order, selection checkboxes or row drag. These are ignored, as on the source column's definition.
+- A `calculatedExpression`. It is ignored: a copy stays a copy.
+
+Its `aggFunc` and `showValuesAs` apply only when the copy is made, in place of the aggregation the copy takes from its column, so returning new ones later leaves an existing copy as it is.
+
+Copies of calculated columns are calculated columns, which [processColDef](./calculated-columns-dialog/#processcoldef) customises instead.
+
+## API Reference
+
+{% apiDocumentation source="column-properties/properties.json" section="duplicateColumns" names=["enableDuplicate"] /%}
+
+{% apiDocumentation source="grid-options/properties.json" section="columns" names=["processDuplicateColDef"] /%}
+
+{% interfaceDocumentation interfaceName="ProcessDuplicateColDefParams" /%}

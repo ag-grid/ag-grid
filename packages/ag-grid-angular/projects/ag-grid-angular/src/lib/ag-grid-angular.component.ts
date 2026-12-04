@@ -99,6 +99,8 @@ import type {
     ExcelExportParams,
     ExcelStyle,
     ExpandOrCollapseAllEvent,
+    ExportEndEvent,
+    ExportStartEvent,
     FillEndEvent,
     FillOperation,
     FillStartEvent,
@@ -191,6 +193,7 @@ import type {
     ProcessCellForClipboard,
     ProcessCellFromClipboard,
     ProcessDataFromClipboard,
+    ProcessDuplicateColDef,
     ProcessFileInputParams,
     ProcessGroupHeaderForClipboard,
     ProcessHeaderForClipboard,
@@ -232,6 +235,7 @@ import type {
     SendToClipboard,
     SideBarDef,
     SortChangedEvent,
+    SortDirection,
     StateUpdatedEvent,
     StaticCssTheme,
     StatusBar,
@@ -481,12 +485,12 @@ export class AgGridAngular<TData = any, TColDef extends ColDef<TData> = ColDef<a
      * @agModule `TooltipModule`
      */
     @Input({ transform: booleanAttribute }) public enableBrowserTooltips: boolean | undefined = undefined;
-    /** Hide built-in control hints only.
-     * Automatic text tooltips, explicitly configured tooltips and validation tooltips are unaffected.
+    /** Set to `true` to show hints on supported built-in controls.
+     * Automatic and configured text tooltips and validation tooltips are unaffected.
      * @default false
      * @agModule `TooltipModule`
      */
-    @Input({ transform: booleanAttribute }) public suppressBuiltInTooltips: boolean | undefined = undefined;
+    @Input({ transform: booleanAttribute }) public enableControlTooltips: boolean | undefined = undefined;
     /** Custom component for built-in control hints only, separate from a column's `tooltipComponent`.
      * Receives `IBuiltInTooltipParams`.
      * @agModule `TooltipModule`
@@ -500,14 +504,14 @@ export class AgGridAngular<TData = any, TColDef extends ColDef<TData> = ColDef<a
      *  - `focus` - The tooltip shows on keyboard focus after `tooltipShowDelay`.
      *  - `hoverOrFocus` - The tooltip shows on hover or keyboard focus after `tooltipShowDelay`.
      * Source-specific show delays take precedence in all modes.
-     * Built-in control tooltips always show on hover and immediately on focus.
+     * Enabled control tooltips show on hover and immediately on visible keyboard focus, and close on click.
      * @default 'hover'
      * @initial
      * @agModule `TooltipModule`
      */
     @Input() public tooltipTrigger: 'hover' | 'focus' | 'hoverOrFocus' | undefined = undefined;
     /** Preferred tooltip placement. Flips or shifts to stay within the available space.
-     * Return `undefined` from the callback to use the default placement: towards the grid for Side Bar tabs, `top` for other built-in controls, otherwise `top-start`.
+     * Return `undefined` for the default: towards the grid for Side Bar tabs, beside column-group and header select-all controls, `top` for other controls, otherwise `top-start`.
      * Does not apply to browser tooltips.
      * @agModule `TooltipModule`
      */
@@ -518,12 +522,13 @@ export class AgGridAngular<TData = any, TColDef extends ColDef<TData> = ColDef<a
      * @agModule `TooltipModule`
      */
     @Input() public tooltipAnchor: 'target' | 'pointer' | undefined = undefined;
-    /** Distance in pixels between the tooltip and its anchor, along the placement axis.
+    /** Distance in pixels from the anchor, with an inward inset on aligned edges.
+     * A number applies to both axes; an object sets each axis separately. Centred alignment has no inset.
      * Does not apply to browser tooltips.
      * @default 6
      * @agModule `TooltipModule`
      */
-    @Input() public tooltipOffset: number | undefined = undefined;
+    @Input() public tooltipOffset: number | { vertical: number; horizontal: number } | undefined = undefined;
     /** Provides a plain-text accessible description, available on focus before the visual tooltip appears.
      * Use this for custom tooltips whose resolved `params.value` is structured data.
      * Return `undefined` to use the resolved textual value, or `null` / an empty string for no description.
@@ -532,7 +537,7 @@ export class AgGridAngular<TData = any, TColDef extends ColDef<TData> = ColDef<a
     @Input() public getTooltipAriaDescription:
         ((params: TooltipContentParams<TData>) => string | null | undefined) | undefined = undefined;
     /** The delay in milliseconds before a tooltip shows on hover or focus.
-     * Built-in control tooltips use this delay on hover but show immediately on focus.
+     * Enabled control tooltips use this delay on hover but show immediately on visible keyboard focus.
      * Filter Apply-button validation and Advanced Filter validation tooltips override this delay with 1000ms.
      * Pointer switching uses `tooltipSwitchShowDelay` instead.
      *     **Note:** This property does not work if `enableBrowserTooltips` is `true`.
@@ -567,7 +572,7 @@ export class AgGridAngular<TData = any, TColDef extends ColDef<TData> = ColDef<a
      * - `whenDifferent` - Shows only configured tooltips that differ from the default tooltip value:
      *   the formatted value when available, otherwise the raw value.
      * Applies to browser tooltips too. Custom components can supply their own display predicate.
-     * @default 'auto'
+     * @default 'standard'
      * @agModule `TooltipModule`
      */
     @Input() public tooltipShowMode: 'auto' | 'standard' | 'whenTruncated' | 'whenDifferent' | undefined = undefined;
@@ -719,6 +724,17 @@ export class AgGridAngular<TData = any, TColDef extends ColDef<TData> = ColDef<a
      */
     @Input() public suppressGroupChangesColumnVisibility:
         boolean | 'suppressHideOnGroup' | 'suppressShowOnUngroup' | undefined = undefined;
+    /** By default, when a column is un-grouped, i.e. using the Row Group Panel, it is made visible in the grid. This property stops the column becoming visible again when un-grouping.
+     * @default false
+     * @deprecated v33.0.0 - Use `suppressGroupChangesColumnVisibility: 'suppressShowOnUngroup'` instead.
+     */
+    @Input({ transform: booleanAttribute }) public suppressMakeColumnVisibleAfterUnGroup: boolean | undefined =
+        undefined;
+    /** If `true`, when you drag a column into a row group panel the column is not hidden.
+     * @default false
+     * @deprecated v33.0.0 - Use `suppressGroupChangesColumnVisibility: 'suppressHideOnGroup'` instead.
+     */
+    @Input({ transform: booleanAttribute }) public suppressRowGroupHidesColumns: boolean | undefined = undefined;
     /** Set to `'shift'` to have shift-resize as the default resize operation (same as user holding down `Shift` while resizing).
      */
     @Input() public colResizeDefault: 'shift' | undefined = undefined;
@@ -863,8 +879,8 @@ export class AgGridAngular<TData = any, TColDef extends ColDef<TData> = ColDef<a
      * @agModule `QuickFilterModule`
      */
     @Input({ transform: booleanAttribute }) public cacheQuickFilter: boolean | undefined = undefined;
-    /** Hidden columns are excluded from the Quick Filter by default.
-     * To include hidden columns, set to `true`.
+    /** Hidden columns are excluded from the Quick Filter by default, except those hidden because they are row grouped.
+     * To include every hidden column, set to `true`.
      * @default false
      * @agModule `QuickFilterModule`
      */
@@ -1323,7 +1339,7 @@ export class AgGridAngular<TData = any, TColDef extends ColDef<TData> = ColDef<a
      * @agModule `FormulaModule`
      */
     @Input() public formulaFuncs: FormulaFuncs | undefined = undefined;
-    /** When `true`, column headers won't include the `aggFunc` name, e.g. `'sum(Bank Balance)`' will just be `'Bank Balance'`.
+    /** When `true`, column headers and the Columns Tool Panel won't include the `aggFunc` name, e.g. `'sum(Bank Balance)`' will just be `'Bank Balance'`.
      * @default false
      * @agModule `RowGroupingModule` / `PivotModule` / `TreeDataModule` / `ServerSideRowModelModule`
      */
@@ -1569,6 +1585,16 @@ export class AgGridAngular<TData = any, TColDef extends ColDef<TData> = ColDef<a
      * @agModule `RowGroupingModule`
      */
     @Input() public groupHideParentOfSingleChild: boolean | 'leafGroupsOnly' | undefined = undefined;
+    /** Set to `true` to collapse groups that only have one child.
+     * @default false
+     * @deprecated v33.0.0 - use `groupHideParentOfSingleChild` instead.
+     */
+    @Input({ transform: booleanAttribute }) public groupRemoveSingleChildren: boolean | undefined = undefined;
+    /** Set to `true` to collapse lowest level groups that only have one child.
+     * @default false
+     * @deprecated v33.0.0 - use `groupHideParentOfSingleChild: 'leafGroupsOnly'` instead.
+     */
+    @Input({ transform: booleanAttribute }) public groupRemoveLowestSingleChildren: boolean | undefined = undefined;
     /** Set to `true` to hide parents that are open. When used with multiple columns for showing groups, it can give a more pleasing user experience.
      * @default false
      * @agModule `RowGroupingModule`
@@ -1938,6 +1964,11 @@ export class AgGridAngular<TData = any, TColDef extends ColDef<TData> = ColDef<a
      * @deprecated v32.2 Use `cellSelection.suppressClearOnFillReduction` instead
      */
     @Input({ transform: booleanAttribute }) public suppressClearOnFillReduction: boolean | undefined = undefined;
+    /** Array defining the order in which sorting occurs (if sorting is enabled). Values can be `'asc'`, `'desc'` or `null`. For example: `sortingOrder: ['asc', 'desc']`.
+     * @default ['asc', 'desc', null]
+     * @deprecated v33 Use `defaultColDef.sortingOrder` instead
+     */
+    @Input() public sortingOrder: SortDirection[] | undefined = undefined;
     /** Set to `true` to sort strings using locale-specific rules, so accented characters are taken into account. If this feature is turned on the sort will be slower.
      *
      * Provide an object to sort using a specific locale and collator options, such as `{ locales: 'de', options: { sensitivity: 'accent' } }`.
@@ -1947,6 +1978,11 @@ export class AgGridAngular<TData = any, TColDef extends ColDef<TData> = ColDef<a
      * @default false
      */
     @Input() public accentedSort: boolean | AccentedSortOptions | undefined = undefined;
+    /** Set to `true` to show the 'no sort' icon.
+     * @default false
+     * @deprecated v33 Use `defaultColDef.unSortIcon` instead
+     */
+    @Input({ transform: booleanAttribute }) public unSortIcon: boolean | undefined = undefined;
     /** Set to `true` to suppress multi-sort when the user shift-clicks a column header.
      * @default false
      */
@@ -2290,6 +2326,14 @@ export class AgGridAngular<TData = any, TColDef extends ColDef<TData> = ColDef<a
      * @agModule `AutoGenerateColumnsModule`
      */
     @Input() public processAutoGeneratedColumnDefs: ProcessAutoGeneratedColumnDefs<TData> | undefined = undefined;
+    /** Customises each copy Duplicate Column makes or grid state restores, at every column build.
+     * Return the definition to use, or `undefined` to keep the copy.
+     * The grid ignores the sort, row grouping, pivot, Values order, selection checkboxes, drag and
+     * `calculatedExpression` it returns, and applies its `aggFunc` and `showValuesAs` only when the copy is made.
+     * Copies of calculated columns are calculated columns, customised by `calculatedColumns.processColDef` instead.
+     * @agModule `DuplicateColumnsModule`
+     */
+    @Input() public processDuplicateColDef: ProcessDuplicateColDef<TData> | undefined = undefined;
     /** Callback fired after the row is rendered into the DOM. Should not be used to initiate side effects.
      */
     @Input() public processRowPostCreate: ProcessRowPostCreate<TData> | undefined = undefined;
@@ -2380,6 +2424,12 @@ export class AgGridAngular<TData = any, TColDef extends ColDef<TData> = ColDef<a
     /** Paste operation has ended.
      */
     @Output() public pasteEnd: EventEmitter<PasteEndEvent<TData>> = new EventEmitter<PasteEndEvent<TData>>();
+    /** A CSV, Excel or PDF export has started. Not fired when the export is suppressed.
+     */
+    @Output() public exportStart: EventEmitter<ExportStartEvent<TData>> = new EventEmitter<ExportStartEvent<TData>>();
+    /** A CSV, Excel or PDF export has ended, successfully or not.
+     */
+    @Output() public exportEnd: EventEmitter<ExportEndEvent<TData>> = new EventEmitter<ExportEndEvent<TData>>();
     /** A calculated column has been created.
      */
     @Output() public calculatedColumnCreated: EventEmitter<CalculatedColumnCreatedEvent<TData>> = new EventEmitter<

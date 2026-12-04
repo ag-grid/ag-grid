@@ -3,6 +3,7 @@ import { _setAriaRowIndex, _setAriaRowSpan } from 'ag-stack';
 import type { BeanStub } from '../../context/beanStub';
 import type { BeanCollection } from '../../context/context';
 import type { AgColumn } from '../../entities/agColumn';
+import type { RowNode } from '../../entities/rowNode';
 import type { CellFocusedEvent } from '../../events';
 import type { CellPosition } from '../../interfaces/iCellPosition';
 import { _isCellFocusSuppressed } from '../../utils/gridFocus';
@@ -20,17 +21,23 @@ export class SpannedCellCtrl extends CellCtrl {
     constructor(cellSpan: CellSpan, rowCtrl: RowCtrl, beans: BeanCollection) {
         super(cellSpan.col, cellSpan.firstNode, beans, rowCtrl, cellSpan);
 
-        // A reused CellSpan keeps its ctrl across rowData changes but its coverage can change, so the
-        // rendered height and aria-rowspan must be re-derived on the cache-rebuild events.
+        // a kept span's coverage can change: the row heights and a body draw resize it through its row
         const refreshSpan = this.refreshSpan.bind(this);
         this.addManagedListeners(beans.eventSvc, {
-            paginationChanged: refreshSpan,
-            recalculateRowBounds: refreshSpan,
-            pinnedHeightChanged: refreshSpan,
+            stylesChanged: (event) => {
+                if (event.rowBorderWidthChanged) {
+                    refreshSpan();
+                }
+            },
         });
     }
 
     private focusedCellPosition: CellPosition | undefined;
+    /** The span's last row when the cell was last sized: a rebuild keeping the span can move it. */
+    private sizedLastNode: RowNode | undefined;
+    /** The height and row count last written to the cell's element, so a resize writes only what changed. */
+    private sizedHeight = -1;
+    private sizedRowCount = -1;
 
     public override setComp(
         comp: ICellComp,
@@ -43,6 +50,8 @@ export class SpannedCellCtrl extends CellCtrl {
     ): void {
         this.eWrapper = eWrapper!;
         super.setComp(comp, eCell, eWrapper, eCellWrapper, printLayout, startEditing, compBean);
+        this.sizedHeight = -1;
+        this.sizedRowCount = -1;
         this.refreshSpan();
     }
 
@@ -59,14 +68,51 @@ export class SpannedCellCtrl extends CellCtrl {
     }
 
     /** Sizes the cell over its spanned rows, and tells assistive tech how many it covers. */
-    private refreshSpan(): void {
+    public refreshSpan(): void {
         const eGui = this.eGui;
         if (!eGui) {
             return;
         }
         const cellSpan = this.cellSpan;
-        eGui.style.height = `${cellSpan.getCellHeight()}px`;
-        _setAriaRowSpan(eGui, cellSpan.spannedNodes.size);
+        // stop short of the last row's border, as the cells of that row do
+        const height = cellSpan.getRowsHeight() - this.getLastRowBorderWidth();
+        if (height !== this.sizedHeight) {
+            this.sizedHeight = height;
+            eGui.style.height = `${height}px`;
+        }
+        const rowCount = cellSpan.spannedNodes.size;
+        if (rowCount !== this.sizedRowCount) {
+            this.sizedRowCount = rowCount;
+            _setAriaRowSpan(eGui, rowCount);
+        }
+        this.sizedLastNode = cellSpan.getLastNode();
+    }
+
+    /** A kept span covers other rows only if its last row moved, as its first row is the one keeping it. */
+    public isSpanResized(): boolean {
+        return this.cellSpan.getLastNode() !== this.sizedLastNode;
+    }
+
+    private getLastRowBorderWidth(): number {
+        const { environment, pinnedRowModel, pageBounds, scrollVisibleSvc } = this.beans;
+        const { rowPinned, rowIndex } = this.cellSpan.getLastNode();
+        if (rowPinned) {
+            const rowCount =
+                rowPinned === 'top'
+                    ? pinnedRowModel?.getPinnedTopRowCount()
+                    : pinnedRowModel?.getPinnedBottomRowCount();
+            if (rowCount != null && rowIndex === rowCount - 1) {
+                return 0;
+            }
+        } else if (
+            rowIndex === pageBounds.getLastRow() &&
+            pinnedRowModel?.isRowsToRender('bottom') &&
+            !scrollVisibleSvc.verticalScrollGap
+        ) {
+            // The last body row has no border where it meets the pinned-bottom section.
+            return 0;
+        }
+        return environment.getRowBorderWidth();
     }
 
     // not ideal, for tabbing need to force the focused position

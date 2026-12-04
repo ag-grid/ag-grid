@@ -8,8 +8,10 @@ import type { SolutionStep } from '../types';
 
 interface Props {
     steps: SolutionStep[];
-    code: string;
-    outro: string;
+    /** A listing after the steps; a migration page shows its code in its own section instead. */
+    code?: string;
+    /** Markdoc, shown under the code. */
+    outro?: string;
     framework: Framework;
 }
 
@@ -24,5 +26,5 @@ const { steps, code, outro, framework } = Astro.props;
         </li>
     ))}
 </ol>
-<Code client:visible code={code} language="tsx" copyToClipboard />
-<div class={styles.sectionNote} set:html={renderMarkdocBlocksHtml(outro, framework)} />
+{code && <Code client:visible code={code} language="tsx" copyToClipboard />}
+{outro && <div class={styles.sectionNote} set:html={renderMarkdocBlocksHtml(outro, framework)} />}

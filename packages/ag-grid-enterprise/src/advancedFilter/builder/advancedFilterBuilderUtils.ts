@@ -23,6 +23,7 @@ export function getAdvancedFilterBuilderAddButtonParams(
         valueFormatter: (value: AutocompleteEntry) => (value == null ? '' : (value.displayValue ?? value.key)),
         pickerIcon: 'advancedFilterBuilderAdd',
         maxPickerWidth: `${maxPickerWidth ?? 120}px`,
+        selectedTick: false,
         wrapperClassName: 'ag-advanced-filter-builder-item-button',
         ariaLabel: translate('advancedFilterBuilderAddButtonTooltip'),
     };

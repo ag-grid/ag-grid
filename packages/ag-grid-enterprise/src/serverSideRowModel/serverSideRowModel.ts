@@ -4,9 +4,9 @@ import type {
     AdvancedFilterModel,
     AgColumn,
     BeanCollection,
+    ColumnEventType,
     ColumnModel,
     ColumnNameService,
-    ColumnPivotChangedEvent,
     ColumnVO,
     FilterManager,
     FilterModel,
@@ -26,6 +26,7 @@ import type {
     SortModelItem,
     SortService,
     StoreRefreshAfterParams,
+    _RowChanges,
 } from 'ag-grid-community';
 import {
     BeanStub,
@@ -69,7 +70,7 @@ export class ServerSideRowModel extends BeanStub implements NamedBean, IServerSi
     private pivotColsSvc?: IColsService;
     private valueColsSvc?: IColsService;
     private filterManager?: FilterManager;
-    private sortSvc?: SortService;
+    private sortSvc: SortService;
     private rowRenderer: RowRenderer;
     private nodeManager: NodeManager;
     private storeFactory: StoreFactory;
@@ -95,6 +96,8 @@ export class ServerSideRowModel extends BeanStub implements NamedBean, IServerSi
     private datasource: IServerSideDatasource | undefined;
 
     private storeParams: SSRMParams;
+    /** Whether `storeParams.filterModel` is an Advanced Filter model: the flag may have turned since it was read. */
+    private advancedFilterModel = false;
 
     private started = false;
     private rowCountReady = false;
@@ -129,16 +132,9 @@ export class ServerSideRowModel extends BeanStub implements NamedBean, IServerSi
     }
 
     public postConstruct(): void {
-        const resetListener = this.resetRootStore.bind(this);
-        this.addManagedEventListeners({
-            newColumnsLoaded: this.onColumnEverything.bind(this),
-            storeUpdated: this.onStoreUpdated.bind(this),
-            columnValueChanged: resetListener,
-            columnPivotChanged: this.onPivotChanged.bind(this),
-            columnRowGroupChanged: resetListener,
-            columnPivotModeChanged: resetListener,
-        });
-        _addRowHeightChangedListener(this, () => this.onRowHeightStyleChanged());
+        const onRowHeightStyleChanged = this.onRowHeightStyleChanged.bind(this);
+        _addRowHeightChangedListener(this, onRowHeightStyleChanged);
+        this.addManagedPropertyListener('rowHeight', onRowHeightStyleChanged);
 
         this.addManagedPropertyListeners(
             [
@@ -151,7 +147,7 @@ export class ServerSideRowModel extends BeanStub implements NamedBean, IServerSi
                 'removePivotHeaderRowWhenSingleValueColumn',
                 'cacheBlockSize',
             ],
-            resetListener
+            this.resetRootStore.bind(this)
         );
         this.addManagedPropertyListeners(
             ['groupAllowUnbalanced', 'groupTotalRow', 'grandTotalRow', 'alwaysShowGrandTotalRow'],
@@ -214,11 +210,55 @@ export class ServerSideRowModel extends BeanStub implements NamedBean, IServerSi
         return cache.isLastRowIndexKnown();
     }
 
-    private onColumnEverything(): void {
+    public refreshAfterChange(change: _RowChanges): void {
+        // before the stores ask the datasource for them
+        this.filterManager?.reportFilterChanged();
+        this.sortSvc.reportChangedSorts();
+        if (change.rowGroups || change.values || change.pivotMode) {
+            this.resetRootStore();
+            return;
+        }
+        let reset = false;
+        // a pivot change raised with new columns (a columnDefs pivotSort) is re-derived before they are compared
+        if (change.pivot || change.pivotResultNames) {
+            reset = this.onPivotChanged(change.pivotSource);
+        }
+        if (change.columnsLoaded && !reset) {
+            reset = this.onColumnEverything(change.sort);
+        }
+        if (reset) {
+            // a new store reads the sort and filter models as it starts
+            return;
+        }
+        // one display-index walk and one modelUpdated per update, whatever mix of filter and sort it carries
+        let refreshed = false;
+        if (change.filter) {
+            refreshed = this.refreshAfterFilter();
+        }
+        if (change.sort) {
+            refreshed = this.refreshAfterSort() || refreshed;
+        }
+        if (change.sortComparators && this.gos.get('serverSideEnableClientSideSort')) {
+            refreshed = this.getRootStore()?.clientSideResort() || refreshed;
+        }
+        if (refreshed) {
+            this.onStoreUpdated();
+        }
+    }
+
+    public onAdvancedFilterEnabledChanged(): void {
+        if (!this.refreshAfterFilter()) {
+            return;
+        }
+        this.onStoreUpdated();
+    }
+
+    /** Whether it reset the store. A sort changed by the same update reaches the store through `refreshAfterSort`. */
+    private onColumnEverything(sortChanged: boolean): boolean {
         // if first time, always reset
         if (!this.storeParams) {
             this.resetRootStore();
-            return;
+            return true;
         }
 
         // check if anything pertaining to fetching data has changed, and if it has, reset, but if
@@ -247,7 +287,8 @@ export class ServerSideRowModel extends BeanStub implements NamedBean, IServerSi
             return allColsUnchanged && !missingCols;
         };
 
-        const sortModelDifferent = !_jsonEquals(this.storeParams.sortModel, _getSortModel(this.sortSvc));
+        const sortModelDifferent =
+            !sortChanged && !_jsonEquals(this.storeParams.sortModel, _getSortModel(this.sortSvc));
         const rowGroupDifferent = !areColsSame({
             oldCols: this.storeParams.rowGroupCols,
             newCols: rowGroupColumnVos,
@@ -271,31 +312,31 @@ export class ServerSideRowModel extends BeanStub implements NamedBean, IServerSi
         } else {
             // cols may have changed even if we didn't do a reset. storeParams ref will be provided when getRows
             // is called, so it's important to keep it up to date.
-            const newParams = this.createStoreParams();
-            this.storeParams.rowGroupCols = newParams.rowGroupCols;
-            this.storeParams.pivotCols = newParams.pivotCols;
-            this.storeParams.valueCols = newParams.valueCols;
+            this.storeParams.rowGroupCols = rowGroupColumnVos;
+            this.storeParams.pivotCols = pivotColumnVos;
+            this.storeParams.valueCols = valueColumnVos;
         }
+        return resetRequired;
     }
 
-    /** A `pivotSort` toggle reorders the pivot result columns without changing what the server is asked for,
-     *  so re-derive the column defs from the fields already loaded instead of refetching every block. */
-    private onPivotChanged(event: ColumnPivotChangedEvent): void {
+    /** A `pivotSort` toggle re-derives the pivot result columns from the fields loaded; whether it reset the store. */
+    private onPivotChanged(source: ColumnEventType): boolean {
         if (!this.arePivotColsUnchanged()) {
             this.resetRootStore();
-            return;
+            return true;
         }
         const pivotResultCols = this.pivotResultCols;
         // Application-supplied columns win: `setPivotResultColumns` hands the order to the application, even if
         // this row model generated columns from `pivotResultFields` earlier. Re-order the applied ones in place.
         if (pivotResultCols?.suppliedColDefs) {
-            pivotResultCols.resortPivotResultCols(event.source);
-            return;
+            pivotResultCols.resortPivotResultCols(source);
+            return false;
         }
         const pivotResultFields = this.pivotResultFields;
         if (this.managingPivotResultColumns && pivotResultFields) {
             this.generateSecondaryColumns(pivotResultFields);
         }
+        return false;
     }
 
     /** True when the active pivot columns, in order, match the ones the current store was built with. */
@@ -321,25 +362,31 @@ export class ServerSideRowModel extends BeanStub implements NamedBean, IServerSi
         this.nodeManager.clear();
     }
 
-    public refreshAfterSort(newSortModel: SortModelItem[], params: StoreRefreshAfterParams): void {
-        if (this.storeParams) {
-            this.storeParams.sortModel = newSortModel;
+    /** Whether it refreshed the store, leaving its display indexes to the caller. */
+    private refreshAfterSort(): boolean {
+        const storeParams = this.storeParams;
+        if (!storeParams) {
+            return false; // no datasource set
         }
+        const newSortModel = _getSortModel(this.sortSvc);
+        const changedColumns = findChangedColumnsInSort(newSortModel, storeParams.sortModel);
+        storeParams.sortModel = newSortModel;
 
         const rootStore = this.getRootStore();
         if (!rootStore) {
-            return;
+            return false;
         }
 
-        rootStore.refreshAfterSort(params);
-
-        this.onStoreUpdated();
+        rootStore.refreshAfterSort(this.storeRefreshParams(changedColumns));
+        return true;
     }
 
-    public clientSideResort(): void {
-        if (this.getRootStore()?.clientSideResort()) {
-            this.onStoreUpdated();
-        }
+    private storeRefreshParams(changedColumns: string[]): StoreRefreshAfterParams {
+        return {
+            valueColChanged: isAnyColIdIn(this.valueColsSvc?.columns, changedColumns),
+            secondaryColChanged: isAnyColIdIn(this.pivotResultCols?.pivotCols, changedColumns),
+            changedColumns,
+        };
     }
 
     public generateSecondaryColumns(pivotFields: string[]) {
@@ -426,6 +473,7 @@ export class ServerSideRowModel extends BeanStub implements NamedBean, IServerSi
         if (!this.rowCountReady) {
             this.rowCountReady = true;
             this.eventSvc.dispatchEvent({ type: 'rowCountReady' });
+            this.beans.stateSvc?.onRowCountReady();
         }
     }
 
@@ -433,6 +481,7 @@ export class ServerSideRowModel extends BeanStub implements NamedBean, IServerSi
         this.destroyRootStore();
 
         this.rootNode = new RowNode(this.beans);
+        this.rootNode.id = ROOT_NODE_ID;
         this.rootNode.group = true;
         this.rootNode.level = -1;
         this.beans.selectionSvc?.syncInRowNode(this.rootNode);
@@ -475,6 +524,9 @@ export class ServerSideRowModel extends BeanStub implements NamedBean, IServerSi
         const pivotColumnVos = this.columnsToValueObjects(this.pivotColsSvc?.columns);
 
         const dynamicRowHeight = _isGetRowHeightFunction(this.gos);
+        const filterManager = this.filterManager;
+        const advancedFilter = !!filterManager?.isAdvFilterEnabled();
+        this.advancedFilterModel = advancedFilter;
 
         const params: SSRMParams = {
             // the columns the user has grouped and aggregated by
@@ -484,9 +536,7 @@ export class ServerSideRowModel extends BeanStub implements NamedBean, IServerSi
             pivotMode: this.colModel.pivotMode,
 
             // sort and filter model
-            filterModel: this.filterManager?.isAdvFilterEnabled()
-                ? this.filterManager?.getAdvFilterModel()
-                : (this.filterManager?.getFilterModel() ?? {}),
+            filterModel: advancedFilter ? filterManager!.getAdvFilterModel() : (filterManager?.getFilterModel() ?? {}),
             sortModel: _getSortModel(this.sortSvc),
 
             datasource: this.datasource,
@@ -503,7 +553,7 @@ export class ServerSideRowModel extends BeanStub implements NamedBean, IServerSi
     }
 
     private dispatchModelUpdated(reset = false): void {
-        this.eventSvc.dispatchEvent({
+        this.beans.syncSvc.onRowsRefreshed({
             type: 'modelUpdated',
             animate: !reset,
             keepRenderedRows: !reset,
@@ -512,7 +562,8 @@ export class ServerSideRowModel extends BeanStub implements NamedBean, IServerSi
         });
     }
 
-    private onStoreUpdated(): void {
+    /** Called by its stores, transactions and expansion once their rows changed. */
+    public onStoreUpdated(): void {
         this.updateRowIndexesAndBounds();
         this.dispatchModelUpdated();
     }
@@ -547,20 +598,38 @@ export class ServerSideRowModel extends BeanStub implements NamedBean, IServerSi
         return rootStore.getRowUsingDisplayIndex(index) as RowNode;
     }
 
-    public refreshAfterFilter(
-        newFilterModel: FilterModel | AdvancedFilterModel | null,
-        params: StoreRefreshAfterParams
-    ): void {
-        if (this.storeParams) {
-            this.storeParams.filterModel = newFilterModel;
+    /** Whether it refreshed the store, leaving its display indexes to the caller. */
+    private refreshAfterFilter(): boolean {
+        const storeParams = this.storeParams;
+        if (!storeParams) {
+            return false; // no datasource set
         }
+
+        const oldModel = storeParams.filterModel;
+        const oldAdvanced = this.advancedFilterModel;
+        const filterManager = this.filterManager!;
+        const advanced = filterManager.isAdvFilterEnabled();
+        const newModel = advanced ? filterManager.getAdvFilterModel() : filterManager.getFilterModel();
+        let changedColumns: string[];
+        if (advanced || oldAdvanced) {
+            // each model read as the kind it was taken as: a toggle's filter change arrives before its event
+            const columns = new Set<string>();
+            addFilterModelColumns(columns, oldModel, oldAdvanced);
+            addFilterModelColumns(columns, newModel, advanced);
+            changedColumns = Array.from(columns);
+        } else {
+            changedColumns = findChangedFilterColumns(oldModel as FilterModel, newModel as FilterModel);
+        }
+        storeParams.filterModel = newModel;
+        this.advancedFilterModel = advanced;
+
         const rootStore = this.getRootStore();
         if (!rootStore) {
-            return;
+            return false;
         }
-        rootStore.refreshAfterFilter(params);
 
-        this.onStoreUpdated();
+        rootStore.refreshAfterFilter(this.storeRefreshParams(changedColumns));
+        return true;
     }
 
     public getRootStore(): LazyStore | undefined {
@@ -766,7 +835,7 @@ export class ServerSideRowModel extends BeanStub implements NamedBean, IServerSi
                 result = rowNode.detailNode;
             }
         });
-        // a data row is free to carry this id, and it wins over the synthetic root, as client-side
+        // the root is not in its stores, so it is looked up last, letting a data row with this id win, as client-side
         if (!result && id === ROOT_NODE_ID) {
             return this.rootNode;
         }
@@ -804,4 +873,64 @@ export class ServerSideRowModel extends BeanStub implements NamedBean, IServerSi
     public onRowHeightChangedDebounced(): void {
         this.onRowHeightChanged_debounced();
     }
+}
+
+function findChangedFilterColumns(oldModel: FilterModel, newModel: FilterModel): string[] {
+    const colIds = new Set(Object.keys(oldModel).concat(Object.keys(newModel)));
+    return Array.from(colIds).filter((colId) => !_jsonEquals(oldModel[colId], newModel[colId]));
+}
+
+/** Adds the columns a filter model filters: an advanced one's conditions, else a column filter model's keys. */
+function addFilterModelColumns(
+    columns: Set<string>,
+    model: FilterModel | AdvancedFilterModel | null,
+    advanced: boolean
+): void {
+    if (!model) {
+        return;
+    }
+    if (!advanced) {
+        for (const colId of Object.keys(model)) {
+            columns.add(colId);
+        }
+        return;
+    }
+    const advancedModel = model as AdvancedFilterModel;
+    if (advancedModel.filterType === 'join') {
+        for (const condition of advancedModel.conditions) {
+            addFilterModelColumns(columns, condition, true);
+        }
+    } else {
+        columns.add(advancedModel.colId);
+    }
+}
+
+function isAnyColIdIn(cols: AgColumn[] | null | undefined, colIds: string[]): boolean {
+    if (!cols) {
+        return false;
+    }
+    const len = cols.length;
+    let i = 0;
+    while (i < len && !colIds.includes(cols[i].colId)) {
+        ++i;
+    }
+    return i < len;
+}
+
+/** The columns of either model whose sort, sort type or place in the sort differs, once per model listing it. */
+function findChangedColumnsInSort(newSortModel: SortModelItem[], oldSortModel: SortModelItem[]): string[] {
+    const allColsInBothSorts = newSortModel.map((sm) => sm.colId).concat(oldSortModel.map((sm) => sm.colId));
+    return allColsInBothSorts.filter((colId) => {
+        const oldIndex = oldSortModel.findIndex((sm) => sm.colId === colId);
+        const newIndex = newSortModel.findIndex((sm) => sm.colId === colId);
+        if (oldIndex !== newIndex) {
+            return true;
+        }
+        if (oldIndex === -1) {
+            return false;
+        }
+        const oldItem = oldSortModel[oldIndex];
+        const newItem = newSortModel[newIndex];
+        return oldItem.sort !== newItem.sort || oldItem.type !== newItem.type;
+    });
 }

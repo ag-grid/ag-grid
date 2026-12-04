@@ -17,10 +17,10 @@
  * Source: AG Grid docs MCP search log analysis (AG-18665). A coding agent using the Angular docs (34.3.1, Apr 2026)
  * searched for "selectionColumnDef suppressSizeToFit prevent checkbox column resize sizeColumnsToFit".
  */
-import { TestGridsManager } from 'ag-test-utils';
+import { TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
 
 import { ClientSideRowModelModule, ColumnAutoSizeModule, RowSelectionModule } from 'ag-grid-community';
-import type { GridApi, GridOptions } from 'ag-grid-community';
+import type { ColumnResizedEvent, GridApi, GridOptions } from 'ag-grid-community';
 
 const SELECTION_COLUMN_ID = 'ag-Grid-SelectionColumn';
 
@@ -74,5 +74,40 @@ describe('selection column and size-to-fit', () => {
         api.sizeColumnsToFit(1000);
 
         expect(selectionWidth(api)).toBeGreaterThan(50);
+    });
+
+    test('size-to-fit with columns already filling the grid changes no width and raises no columnResized', async () => {
+        const api = gridMgr.createGrid('size-to-fit-exact', {
+            ...baseOptions,
+            columnDefs: [
+                { field: 'make', width: 300 },
+                { field: 'model', width: 300 },
+                { field: 'price', width: 350 },
+            ],
+        });
+        const widths = () => api.getAllDisplayedColumns().map((col) => [col.getColId(), col.getActualWidth()]);
+        const filling = [
+            [SELECTION_COLUMN_ID, 50],
+            ['make', 300],
+            ['model', 300],
+            ['price', 350],
+        ];
+        expect(widths()).toEqual(filling);
+
+        const resized: ColumnResizedEvent[] = [];
+        api.addEventListener('columnResized', (event) => resized.push(event));
+
+        api.sizeColumnsToFit({ defaultMinWidth: 100 });
+        await asyncSetTimeout(0);
+        const exactFit = { widths: widths(), resized: resized.length };
+        // control: the same listener, after the same wait, hears a fit that changes widths
+        api.sizeColumnsToFit(1200);
+        await asyncSetTimeout(0);
+
+        expect({ ...exactFit, control: resized.map((event) => event.source) }).toEqual({
+            widths: filling,
+            resized: 0,
+            control: ['api'],
+        });
     });
 });

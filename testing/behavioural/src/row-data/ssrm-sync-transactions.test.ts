@@ -75,7 +75,7 @@ describe('SSRM Sync Transactions (characterization)', () => {
             expect(api.getDisplayedRowCount()).toBe(6);
 
             await new GridRows(api, `flat add final`).check(`
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 ├── LEAF id:0 id:0 value:"Row 0"
                 ├── LEAF id:1 id:1 value:"Row 1"
                 ├── LEAF id:2 id:2 value:"Row 2"
@@ -83,6 +83,23 @@ describe('SSRM Sync Transactions (characterization)', () => {
                 ├── LEAF id:4 id:4 value:"Row 4"
                 └── LEAF id:100 id:100 value:"Added"
             `);
+        });
+
+        test('a transaction applied before the store has started returns StoreNotStarted and is never applied', async () => {
+            const rowData = Array.from({ length: 5 }, (_, i) => ({ id: i, value: `Row ${i}` }));
+            // without column definitions the rows wait for the columns, so the store has not started
+            const api = gridsManager.createGrid(null, { ...createFlatGridOptions(rowData), columnDefs: undefined });
+
+            const result = api.applyServerSideTransaction({ add: [{ id: 100, value: 'Added' }] });
+            api.setGridOption('columnDefs', [{ field: 'id' }, { field: 'value' }]);
+            await waitForEvent('firstDataRendered', api);
+            await waitForNoLoadingRows(api);
+
+            expect({
+                status: result?.status,
+                added: !!api.getRowNode('100'),
+                displayedRowCount: api.getDisplayedRowCount(),
+            }).toEqual({ status: 'StoreNotStarted', added: false, displayedRowCount: 5 });
         });
 
         test('REMOVE deletes the node from the flat store and returns status Applied', async () => {
@@ -104,7 +121,7 @@ describe('SSRM Sync Transactions (characterization)', () => {
             expect(api.getDisplayedRowCount()).toBe(4);
 
             await new GridRows(api, `flat remove final`).check(`
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 ├── LEAF id:0 id:0 value:"Row 0"
                 ├── LEAF id:1 id:1 value:"Row 1"
                 ├── LEAF id:3 id:3 value:"Row 3"
@@ -130,7 +147,7 @@ describe('SSRM Sync Transactions (characterization)', () => {
             expect(api.getRowNode('2')?.data.value).toBe('Updated');
 
             await new GridRows(api, `flat update final`).check(`
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 ├── LEAF id:0 id:0 value:"Row 0"
                 ├── LEAF id:1 id:1 value:"Row 1"
                 ├── LEAF id:2 id:2 value:"Updated"
@@ -226,7 +243,7 @@ describe('SSRM Sync Transactions (characterization)', () => {
             expect(api.getDisplayedRowCount()).toBe(countBefore + 1);
 
             await new GridRows(api, `grouped add final`).check(`
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 ├─┬ GROUP-leafGroup id:group-USA ag-Grid-AutoColumn:"USA" country:"USA"
                 │ ├── LEAF id:usa-1 ag-Grid-AutoColumn:"Alice" country:"USA" athlete:"Alice" medals:1
                 │ ├── LEAF id:usa-2 ag-Grid-AutoColumn:"Bob" country:"USA" athlete:"Bob" medals:2

@@ -71,9 +71,11 @@ The `columnWidth` option accepts:
 
 When `columnWidth` is omitted, regular columns use `'grid'` and the Row Numbers column uses `'auto'`. A `columnWidth` value overrides those defaults; a callback result overrides the default for that column. Returning `null` or `undefined` from the callback uses the column's default mode.
 
-Auto widths are measured before page scaling. If the combined widths exceed the printable page width, every column is reduced proportionally. Smaller tables are not stretched. Horizontal pagination and automatically expanding the page size are not supported.
+Auto widths are measured before page scaling. If the combined widths exceed the printable page width, every column is reduced proportionally. When columns occupy less space, they keep their exported widths while row backgrounds and borders extend across the remaining printable width. The outer table border follows the printable edge. Cell styles remain within their columns. In RTL exports, the columns align to the right and rows extend into the space on the left.
 
-PDF layout dimensions use points, where 72 points equal one inch.
+Horizontal pagination and automatically expanding the page size are not supported.
+
+PDF layout dimensions use points, where 72 points equal one inch. In the example below, select **Custom** and export to see the row stripes extend beyond the columns, while the Unit Price cell backgrounds stay inside their column.
 
 {% gridExampleRunner title="Widths And Autosizing" name="pdf-widths-autosizing" exampleHeight=280 /%}
 

@@ -32,7 +32,7 @@ export const createSharedTheme = <TParams extends SharedThemeParams>(
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export class ThemeImpl implements _ThemeHooks {
-    public readonly _injectsGridCss = true;
+    public readonly _type = 'theming-api';
 
     constructor(
         private readonly params: {

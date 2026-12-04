@@ -25,6 +25,7 @@ import { PIVOT_TOKEN, SCROLL_INTO_VIEW_TOKEN, VALUE_TOKEN, columnMenuTokenLabel 
 import { getColumnMoveMenuItem } from './columnMoveMenuUtils';
 import { validateMenuItem } from './menuItemValidations';
 import { MENU_ITEM_SEPARATOR, _normaliseSeparators } from './menuSeparators';
+import { _createUserColumnMenuItem } from './userColumnMenuItems';
 
 const SORT_MENU_ITEM_TO_MENU_ACTION_PARAMS: Record<
     string,
@@ -103,6 +104,7 @@ export class MenuItemMapper extends BeanStub implements NamedBean {
             ({ node, column }: IMenuActionParams) => {
                 if (node) {
                     pinnedRowModel!.pinRow(node as RowNode, sideOrRemove ?? null, column as AgColumn);
+                    pinnedRowModel!.reportPinning();
                     return;
                 }
                 // pick selected cells / rows / columns
@@ -114,6 +116,7 @@ export class MenuItemMapper extends BeanStub implements NamedBean {
                         }
                     });
                 });
+                pinnedRowModel!.reportPinning(); // once for every row of the ranges
             };
 
         const getStockMenuItem = (
@@ -297,7 +300,7 @@ export class MenuItemMapper extends BeanStub implements NamedBean {
                                 rowGroupColsSvc.setColumns(rowGroupColsSvc.columns.slice(0, lockedGroups), source);
                         } else if (typeof showRowGroup === 'string') {
                             // Handle multiple auto group columns
-                            const underlyingColumn = colModel.getNonPivotCol(showRowGroup);
+                            const underlyingColumn = column!.showRowGroupSource;
                             const ungroupByName =
                                 underlyingColumn != null
                                     ? colNames.getDisplayNameForColumn(underlyingColumn, 'header')
@@ -305,7 +308,7 @@ export class MenuItemMapper extends BeanStub implements NamedBean {
                             name = getGroupingLocaleText(localeTextFunc, 'ungroupBy', ungroupByName!);
                             disabled = gos.get('functionsReadOnly') || isRowGroupColLocked(underlyingColumn, beans);
                             action = () => {
-                                rowGroupColsSvc.removeColumns([showRowGroup], source);
+                                rowGroupColsSvc.removeColumns([underlyingColumn], source);
                             };
                         } else {
                             // Handle primary column
@@ -510,7 +513,7 @@ export class MenuItemMapper extends BeanStub implements NamedBean {
                         ? {
                               name: localeTextFunc('csvExport', 'CSV Export'),
                               icon: _createIconNoSpan('csvExport', beans, null),
-                              action: () => csvCreator.exportDataAsCsv(),
+                              action: () => this.exportFromMenu(csvCreator.exportDataAsCsv(undefined, 'ui')),
                           }
                         : null;
                 case 'excelExport':
@@ -518,7 +521,7 @@ export class MenuItemMapper extends BeanStub implements NamedBean {
                         ? {
                               name: localeTextFunc('excelExport', 'Excel Export'),
                               icon: _createIconNoSpan('excelExport', beans, null),
-                              action: () => excelCreator.exportDataAsExcel(),
+                              action: () => this.exportFromMenu(excelCreator.exportDataAsExcel(undefined, 'ui')),
                           }
                         : null;
                 case 'pdfExport':
@@ -526,7 +529,7 @@ export class MenuItemMapper extends BeanStub implements NamedBean {
                         ? {
                               name: localeTextFunc('pdfExport', 'PDF Export'),
                               icon: _createIconNoSpan('pdfExport', beans, null),
-                              action: () => pdfCreator.exportDataAsPdf(),
+                              action: () => this.exportFromMenu(pdfCreator.exportDataAsPdf(undefined, 'ui')),
                           }
                         : null;
                 case 'separator':
@@ -582,7 +585,7 @@ export class MenuItemMapper extends BeanStub implements NamedBean {
                     };
                 }
                 case 'editCalculatedColumn': {
-                    if (!calculatedColsSvc?.isEnabled() || !column?.isCalculatedCol) {
+                    if (!calculatedColsSvc?.isEnabled() || !column?.calculated) {
                         return null;
                     }
                     const headerPosition = focusSvc.focusedHeader ?? { headerRowIndex: 0, column };
@@ -602,14 +605,9 @@ export class MenuItemMapper extends BeanStub implements NamedBean {
                 }
 
                 case 'removeCalculatedColumn':
-                    return calculatedColsSvc?.isEnabled() && column?.isCalculatedCol
-                        ? {
-                              name: localeTextFunc('calculatedColumnRemove', 'Remove Calculated Column'),
-                              icon: _createIconNoSpan('calculatedColumnRemove', beans, null),
-                              disabled: !!column.colDef.calculatedColumnReadOnly,
-                              action: () => calculatedColsSvc.removeCalculatedColumn(column),
-                          }
-                        : null;
+                case 'removeColumn':
+                case 'duplicateColumn':
+                    return _createUserColumnMenuItem(beans, key, column, source);
                 case 'editColumnName': {
                     const editTarget = column ?? columnGroup;
                     return editTarget ? (colHeaderEditSvc?.getEditColumnNameMenuItem(editTarget) ?? null) : null;
@@ -619,7 +617,7 @@ export class MenuItemMapper extends BeanStub implements NamedBean {
                 case 'sortDescending':
                 case 'sortAbsoluteAscending':
                 case 'sortAbsoluteDescending': {
-                    if (!sortSvc || !column) {
+                    if (!column) {
                         return null;
                     }
 
@@ -688,6 +686,10 @@ export class MenuItemMapper extends BeanStub implements NamedBean {
         _normaliseSeparators(resultList, MENU_ITEM_SEPARATOR);
 
         return resultList;
+    }
+
+    private exportFromMenu(exported: Promise<void>): void {
+        void exported.catch((e) => this.beans.log.error(360, { e }));
     }
 }
 

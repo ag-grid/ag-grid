@@ -59,11 +59,11 @@ import {
     _isUsingNewCellSelectionAPI,
 } from 'ag-grid-community';
 
-import type { AgFillHandle } from './agFillHandle';
 import { CellRangeFeature } from './cellRangeFeature';
 import { DragListenerFeature } from './dragListenerFeature';
 import { HeaderGroupCellMouseListenerFeature } from './headerGroupCellMouseListenerFeature';
 import { RangeHeaderHighlightFeature } from './rangeHeaderHighlightFeature';
+import { RangeRowOverlays } from './rangeRowOverlays';
 
 enum SelectionMode {
     NORMAL,
@@ -116,12 +116,12 @@ export class RangeService extends BeanStub implements NamedBean, IRangeService {
     private intersectionRange = false;
 
     public autoScrollService: AutoScrollService;
-    /** The fill handle being dragged, so cells mounting mid-drag can take their part of its outline. */
-    public activeFillHandle: AgFillHandle | undefined;
+    public rowOverlays: RangeRowOverlays;
 
     private readonly columnRangeSelectionCtx: ColumnRangeSelectionContext = {};
 
     public postConstruct(): void {
+        this.rowOverlays = this.createManagedBean(new RangeRowOverlays(this));
         const onColumnsChanged = this.onColumnsChanged.bind(this);
         const removeAllCellRanges = () => this.removeAllCellRanges();
         const refreshLastRangeStart = this.refreshLastRangeStart.bind(this);
@@ -147,7 +147,7 @@ export class RangeService extends BeanStub implements NamedBean, IRangeService {
                 getHorizontalPosition: () => gridBodyCtrl.scrollFeature.getHScrollPosition().left,
                 setHorizontalPosition: (position) => gridBodyCtrl.scrollFeature.setHorizontalScrollPosition(position),
                 shouldSkipVerticalScroll: () => !_canScrollVertically(this.beans),
-                shouldSkipHorizontalScroll: () => !gridBodyCtrl.scrollFeature.isHorizontalScrollShowing(),
+                shouldSkipHorizontalScroll: () => !this.beans.scrollVisibleSvc.isHorizontalScrollShowing(),
                 getTopOffset: () => gridBodyCtrl.getTopPinnedRowsOffset(),
                 getBottomOffset: () => gridBodyCtrl.getBottomPinnedRowsOffset(),
             });
@@ -1291,8 +1291,8 @@ export class RangeService extends BeanStub implements NamedBean, IRangeService {
         compBean: BeanStub,
         column: AgColumn<any> | AgColumnGroup,
         headerComp: IHeaderCellComp
-    ): void {
-        compBean.createManagedBean(new RangeHeaderHighlightFeature(column, headerComp));
+    ): RangeHeaderHighlightFeature {
+        return compBean.createManagedBean(new RangeHeaderHighlightFeature(column, headerComp));
     }
 
     private setSelectionMode(allColumns: boolean) {

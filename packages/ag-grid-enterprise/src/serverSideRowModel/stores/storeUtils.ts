@@ -1,11 +1,4 @@
-import type {
-    BeanCollection,
-    ColumnModel,
-    ColumnVO,
-    NamedBean,
-    RowNode,
-    StoreRefreshAfterParams,
-} from 'ag-grid-community';
+import type { BeanCollection, ColumnVO, NamedBean, RowNode, StoreRefreshAfterParams } from 'ag-grid-community';
 import { BeanStub, _isServerSideRowModel } from 'ag-grid-community';
 
 import type { ServerSideRowModel } from '../serverSideRowModel';
@@ -15,12 +8,10 @@ import type { StoreFactory } from './storeFactory';
 export class StoreUtils extends BeanStub implements NamedBean {
     beanName = 'ssrmStoreUtils' as const;
 
-    private colModel: ColumnModel;
     private serverSideRowModel: ServerSideRowModel;
     private storeFactory: StoreFactory;
 
     public wireBeans(beans: BeanCollection) {
-        this.colModel = beans.colModel;
         this.serverSideRowModel = beans.rowModel as ServerSideRowModel;
         this.storeFactory = beans.ssrmStoreFactory as StoreFactory;
     }
@@ -77,15 +68,11 @@ export class StoreUtils extends BeanStub implements NamedBean {
             return true;
         }
 
-        const allCols = this.colModel.getCols();
-        const affectedGroupCols = allCols
-            // find all impacted cols which also a group display column
-            .filter((col) => col.showRowGroup && params.changedColumns.includes(col.getId()))
-            .map((col) => col.showRowGroup)
-            // if displaying all groups, or displaying the effected col for this group, refresh
-            .some((group) => group === true || group === colIdThisGroup);
-
-        return affectedGroupCols;
+        // refresh when a changed group column displays this group
+        const groupCols = this.beans.showRowGroupCols?.columns;
+        return !!groupCols?.some(
+            (col) => col.isRowGroupDisplayed(colIdThisGroup) && params.changedColumns.includes(col.getId())
+        );
     }
 
     public getServerSideInitialRowCount(): number | null {

@@ -134,7 +134,7 @@ describe('SSRM pivot grand total row (characterization)', () => {
         // the row-model / diagram reads null for the footer's pivot columns while the DOM renders
         // the aggregated numbers. This is a latent-bug-shaped discrepancy pinned as baseline.
         await new GridRows(api, 'pivot grand total bottom', { checkDom: false }).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── GROUP-leafGroup collapsed id:Russia ag-Grid-AutoColumn:"Russia" 2000_gold:3 2004_gold:4
             ├── GROUP-leafGroup collapsed id:USA ag-Grid-AutoColumn:"USA" 2000_gold:1 2004_gold:2
             └─ footer id:rowGroupFooter_ROOT_NODE_ID ag-Grid-AutoColumn:"Total "
@@ -164,7 +164,7 @@ describe('SSRM pivot grand total row (characterization)', () => {
         await waitForNoLoadingRows(api);
 
         await new GridRows(api, 'pivot grand total top', { checkDom: false }).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├─ footer id:rowGroupFooter_ROOT_NODE_ID ag-Grid-AutoColumn:"Total "
             ├── GROUP-leafGroup collapsed id:Russia ag-Grid-AutoColumn:"Russia" 2000_gold:3 2004_gold:4
             └── GROUP-leafGroup collapsed id:USA ag-Grid-AutoColumn:"USA" 2000_gold:1 2004_gold:2
@@ -190,7 +190,7 @@ describe('SSRM pivot grand total row (characterization)', () => {
 
         // Collapsed groups + grand total.
         await new GridRows(api, 'pivot grand total groups collapsed', { checkDom: false }).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── GROUP-leafGroup collapsed id:Russia ag-Grid-AutoColumn:"Russia" 2000_gold:3 2004_gold:4
             ├── GROUP-leafGroup collapsed id:USA ag-Grid-AutoColumn:"USA" 2000_gold:1 2004_gold:2
             └─ footer id:rowGroupFooter_ROOT_NODE_ID ag-Grid-AutoColumn:"Total "
@@ -207,7 +207,7 @@ describe('SSRM pivot grand total row (characterization)', () => {
 
         // Rows are unchanged: leaf group stays collapsed, only the grand total footer is present.
         await new GridRows(api, 'pivot grand total group expanded', { checkDom: false }).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── GROUP-leafGroup collapsed id:Russia ag-Grid-AutoColumn:"Russia" 2000_gold:3 2004_gold:4
             ├── GROUP-leafGroup collapsed id:USA ag-Grid-AutoColumn:"USA" 2000_gold:1 2004_gold:2
             └─ footer id:rowGroupFooter_ROOT_NODE_ID ag-Grid-AutoColumn:"Total "

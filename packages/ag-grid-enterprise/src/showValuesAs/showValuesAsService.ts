@@ -8,6 +8,7 @@ import type {
     ColDef,
     ColsStatePass,
     ColumnEventType,
+    ColumnIndicatorIcon,
     ColumnModel,
     ColumnState,
     ColumnStateParams,
@@ -36,6 +37,7 @@ import type {
 } from 'ag-grid-community';
 import { BeanStub, _addGridCommonParams, _mergeDeep } from 'ag-grid-community';
 
+import { discardDeferredToolPanelChanges } from '../columnToolPanel/toolPanelDeferredUiUtils';
 import { DEFAULT_PRECISION, makeBuiltinShowValuesAsModesDef } from './showValuesAsBuiltInModes';
 import { ShowValuesAsColumnListsImpl, ShowValuesAsMenuParamsImpl } from './showValuesAsMenuParams';
 import { ShowValuesAsTransformParamsImpl } from './showValuesAsTransformParams';
@@ -83,6 +85,24 @@ export class ShowValuesAsService extends BeanStub implements NamedBean, IShowVal
      *  `showValuesAs` may move the active mode — with neither, the mode the user/state applied is left untouched.
      *  Cold path (column create / colDef change), never per-cell. */
     public resolveColumn(column: AgColumn, applyInitial: boolean): void {
+        if (applyInitial) {
+            this.resolveColDef(column, true);
+            return;
+        }
+        const colDef = column.colDef;
+        const shown =
+            colDef.showValuesAsDef !== undefined ||
+            colDef.showValuesAs !== undefined ||
+            column.showValuesAsDef !== undefined ||
+            column.showValuesAs != null;
+        this.resolveColDef(column, false);
+        if (shown) {
+            // a column taking part before or after the change: its header shows the mode as now resolved
+            this.beans.ctrlsSvc.getHeaderRowContainerCtrl()?.onShowValuesAsChanged(column);
+        }
+    }
+
+    private resolveColDef(column: AgColumn, applyInitial: boolean): void {
         const colDef = column.colDef;
         const svaConfig = colDef.showValuesAsDef;
         if (svaConfig === null) {
@@ -291,6 +311,37 @@ export class ShowValuesAsService extends BeanStub implements NamedBean, IShowVal
         return state;
     }
 
+    public readonly indicatorIcon: ColumnIndicatorIcon = {
+        iconName: 'showValuesAs',
+        cls: 'ag-show-values-as-icon',
+        tooltipLocation: 'showValuesAsIndicator',
+        // Dormant (selected but not applying in this view) flips on grouping/pivot change without a column-state event.
+        addRefreshListeners: (bean, column, refresh) => {
+            bean.addManagedListeners(column, {
+                columnStateUpdated: ({ key }) => {
+                    if (key !== 'showValuesAs') {
+                        return;
+                    }
+                    refresh();
+                },
+                colDefChanged: refresh,
+            });
+            bean.addManagedEventListeners({
+                columnRowGroupChanged: refresh,
+                columnPivotChanged: refresh,
+                columnPivotModeChanged: refresh,
+            });
+        },
+        refresh: (column, eIcon) => {
+            const show = column.showValuesAs != null && !column.showValuesAsDef?.suppressHeaderIndicator;
+            if (show) {
+                eIcon.classList.toggle('ag-show-values-as-dormant', !this.isApplying(column));
+            }
+            return show;
+        },
+        getTooltip: (column) => this.getActiveModeTooltip(column),
+    };
+
     public isApplying(column: AgColumn): boolean {
         const resolved = column.showValuesAs;
         if (!resolved) {
@@ -472,8 +523,7 @@ export class ShowValuesAsService extends BeanStub implements NamedBean, IShowVal
         if (column.aggregationActive) {
             return true;
         }
-        const baseType = this.dataTypeSvc?.getBaseDataType(column);
-        return baseType === 'number' || baseType === 'bigint';
+        return this.dataTypeSvc?.isNumericBaseDataType(column) === true;
     }
 
     public getMenuItems(
@@ -591,7 +641,7 @@ export class ShowValuesAsService extends BeanStub implements NamedBean, IShowVal
             : label;
     }
 
-    public getActiveModeTooltip(column: AgColumn): string | null {
+    private getActiveModeTooltip(column: AgColumn): string | null {
         const resolved = column.showValuesAs;
         return resolved ? this.modeTooltip(resolved.type, resolved) : null;
     }
@@ -618,17 +668,19 @@ export class ShowValuesAsService extends BeanStub implements NamedBean, IShowVal
         source: ColumnEventType = 'api',
         valuePass: ColsStatePass | null = null
     ): void {
-        const colModel = this.colModel;
-        colModel.beginColUpdate();
+        const syncSvc = this.beans.syncSvc;
+        syncSvc.beginUpdate();
         try {
             column.dispatchStateUpdatedEvent('showValuesAs', source);
-            this.eventSvc.dispatchEvent({ type: 'columnShowValuesAsChanged' });
+            this.beans.ctrlsSvc.getHeaderRowContainerCtrl()?.onShowValuesAsChanged(column);
+            syncSvc.changes.columnState = true;
+            discardDeferredToolPanelChanges(this.beans);
             if (this.promoteToValueColumn(column, source, valuePass)) {
                 return; // promotion re-aggregates and refreshes
             }
             this.rowRenderer.refreshCells({ columns: [column.colId], force: true });
         } finally {
-            colModel.endColUpdate();
+            syncSvc.endUpdate();
         }
     }
 

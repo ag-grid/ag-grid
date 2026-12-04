@@ -144,16 +144,6 @@ export class AdvancedFilterSetService extends BeanStub<'valuesChanged'> implemen
         };
         this.addManagedEventListeners({
             newColumnsLoaded: refreshAndCreate,
-            // inferring a data type rewrites the column definitions without loading new columns
-            dataTypesInferred: refreshAndCreate,
-            advancedFilterEnabledChanged: (event) => {
-                // Turning it off discards the applied expression, the one thing holding these handlers.
-                if (event.enabled) {
-                    this.createPreservingColumns();
-                } else {
-                    this.reset();
-                }
-            },
             filterChanged: () => this.refreshAppliedValues(),
             columnRowGroupChanged: refresh,
             columnPivotModeChanged: refresh,
@@ -164,6 +154,21 @@ export class AdvancedFilterSetService extends BeanStub<'valuesChanged'> implemen
         this.addDestroyFunc(() => this.reset());
     }
 
+    /** Turning the Advanced Filter off discards the applied expression, the one thing holding these handlers. */
+    public onEnabledChanged(enabled: boolean): void {
+        if (enabled) {
+            this.createPreservingColumns();
+        } else {
+            this.reset();
+        }
+    }
+
+    /** Inferring a data type rewrites the column definitions without loading new columns. */
+    public onDataTypesInferred(): void {
+        this.refreshColumns();
+        this.createPreservingColumns();
+    }
+
     /** Refreshed rather than rebuilt: an applied expression holds the instance, so a new one never reaches it. */
     public refreshColumns(): void {
         const columns = this.columns;
@@ -172,10 +177,11 @@ export class AdvancedFilterSetService extends BeanStub<'valuesChanged'> implemen
             const column = colModel.getNonPivotColById(colId);
             if (setColumn && column && this.offersSetOperators(column)) {
                 const handler = setColumn.handler;
+                // Dropped first, so a reload reporting in the loop finds nothing to invalidate and tells no one.
+                setColumn.values = null;
                 handler.refresh(this.createHandlerParams(column, 'colDef'));
                 // `refresh` re-reads the definitions; the grouping reaches the keys through the values.
                 handler.onNewRowsLoadedForColDef();
-                setColumn.values = null;
                 continue;
             }
             if (setColumn) {
@@ -610,9 +616,10 @@ export class AdvancedFilterSetService extends BeanStub<'valuesChanged'> implemen
         return params;
     }
 
+    /** Only values built since the last drop have readers to tell, as lists and text are built from them. */
     private invalidateValues(colId: string): void {
         const setColumn = this.columns.get(colId);
-        if (setColumn) {
+        if (setColumn?.values) {
             setColumn.values = null;
             this.invalidateList();
         }

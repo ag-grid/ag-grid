@@ -1,8 +1,7 @@
 import { getByRole, waitFor } from '@testing-library/dom';
 import '@testing-library/jest-dom/vitest';
 import { userEvent } from '@testing-library/user-event';
-import { AgChartsEnterpriseModule } from 'ag-charts-enterprise';
-import { AdvancedFilterHarness, TestGridsManager, canvasPolyfill, getVisibleTooltips } from 'ag-test-utils';
+import { AdvancedFilterHarness, TestGridsManager, getVisibleTooltips } from 'ag-test-utils';
 
 import type { GridOptions, IBuiltInTooltipParams, ITooltipParams, TooltipPositionParams } from 'ag-grid-community';
 import {
@@ -22,8 +21,6 @@ import {
     ColumnsToolPanelModule,
     FiltersToolPanelModule,
     FindModule,
-    IntegratedChartsModule,
-    PivotModule,
     RowGroupingModule,
     RowGroupingPanelModule,
     ToolbarModule,
@@ -33,10 +30,60 @@ describe('Built-in control tooltips', () => {
     const grids = new TestGridsManager({ modules: [TooltipModule] });
     const tooltipTexts = () => getVisibleTooltips().map((tooltip) => tooltip.textContent);
 
+    beforeEach(() => {
+        const matches = HTMLElement.prototype.matches;
+        vi.spyOn(HTMLElement.prototype, 'matches').mockImplementation(function (this: HTMLElement, selector) {
+            return selector === ':focus-visible' ? document.activeElement === this : matches.call(this, selector);
+        });
+    });
+
     afterEach(() => {
         grids.reset();
         vi.useRealTimers();
         vi.restoreAllMocks();
+    });
+
+    test('control components require opt-in and native Find titles return when disabled', async () => {
+        const init = vi.fn();
+        class Hint {
+            private readonly gui = document.createElement('div');
+            public init(params: IBuiltInTooltipParams): void {
+                init(params);
+                this.gui.textContent = params.text;
+            }
+            public getGui(): HTMLElement {
+                return this.gui;
+            }
+        }
+        const api = await grids.createGridAndWait(
+            'opt-in',
+            {
+                columnDefs: [{ field: 'value' }],
+                rowData: [{ value: 'One' }, { value: 'One' }],
+                toolbar: { items: ['agFindToolbarItem'] },
+                findSearchValue: 'One',
+                builtInTooltipComponent: Hint,
+                tooltipShowDelay: 0,
+                tooltipSwitchShowDelay: 0,
+            },
+            { modules: [ToolbarModule, FindModule] }
+        );
+        const next = getByRole(getGridElement(api)! as HTMLElement, 'button', { name: 'Go to next match' });
+        expect(next).toHaveAttribute('title', 'Go to next match');
+        vi.useFakeTimers();
+        next.dispatchEvent(new MouseEvent('mouseenter'));
+        await vi.advanceTimersByTimeAsync(2000);
+        expect(init).not.toHaveBeenCalled();
+        api.setGridOption('enableControlTooltips', true);
+        expect(next).not.toHaveAttribute('title');
+        next.dispatchEvent(new MouseEvent('mouseenter'));
+        await vi.advanceTimersByTimeAsync(0);
+        expect(init).toHaveBeenCalledTimes(1);
+        expect(tooltipTexts()).toEqual(['Go to next match']);
+        expect(next).not.toHaveAttribute('aria-describedby');
+        api.setGridOption('enableControlTooltips', false);
+        expect(next).toHaveAttribute('title', 'Go to next match');
+        expect(tooltipTexts()).toEqual([]);
     });
 
     test.each([
@@ -48,6 +95,7 @@ describe('Built-in control tooltips', () => {
             const api = await grids.createGridAndWait(
                 'focus',
                 {
+                    enableControlTooltips: true,
                     columnDefs: [{ field: 'value', tooltip: 'Cell detail' }],
                     rowData: [{ value: 'One' }, { value: 'Two' }],
                     pagination: true,
@@ -61,7 +109,7 @@ describe('Built-in control tooltips', () => {
                 { modules: [PaginationModule, PaginationPageNumbersModule] }
             );
             const grid = getGridElement(api)! as HTMLElement;
-            const next = getByRole(grid, 'button', { name: 'Next Page' });
+            const next = getByRole(grid, 'button', { name: 'Go to next page' });
             const cell = grid.querySelector<HTMLElement>('.ag-cell')!;
             vi.useFakeTimers();
             const user = userEvent.setup({ delay: null });
@@ -69,8 +117,8 @@ describe('Built-in control tooltips', () => {
             next.focus();
             await vi.advanceTimersByTimeAsync(0);
             expect(tooltipTexts()).toEqual(['Go to next page']);
-            expect(next).toHaveAccessibleName('Next Page');
-            expect(next).toHaveAccessibleDescription('Go to next page');
+            expect(next).toHaveAccessibleName('Go to next page');
+            expect(next).not.toHaveAttribute('aria-describedby');
 
             await user.keyboard('{Escape}');
             expect(tooltipTexts()).toEqual([]);
@@ -92,6 +140,7 @@ describe('Built-in control tooltips', () => {
         const api = await grids.createGridAndWait(
             'pending-focus',
             {
+                enableControlTooltips: true,
                 columnDefs: [{ field: 'value' }],
                 rowData: [{ value: 'One' }, { value: 'Two' }],
                 pagination: true,
@@ -101,7 +150,7 @@ describe('Built-in control tooltips', () => {
             },
             { modules: [PaginationModule] }
         );
-        const next = getByRole(getGridElement(api)! as HTMLElement, 'button', { name: 'Next Page' });
+        const next = getByRole(getGridElement(api)! as HTMLElement, 'button', { name: 'Go to next page' });
         vi.useFakeTimers();
         const user = userEvent.setup({ delay: null });
 
@@ -120,12 +169,13 @@ describe('Built-in control tooltips', () => {
 
     test('an unsorted indicator does not replace its containing header tooltip', async () => {
         const api = await grids.createGridAndWait('unsorted', {
+            enableControlTooltips: true,
             columnDefs: [{ field: 'value', headerTooltip: 'Column description', unSortIcon: true }],
             rowData: [{ value: 'One' }],
             tooltipShowDelay: 0,
             tooltipSwitchShowDelay: 0,
         });
-        const grid = getGridElement(api)!;
+        const grid = getGridElement(api)! as HTMLElement;
         const label = grid.querySelector<HTMLElement>('.ag-header-cell-text')!;
         const icon = grid.querySelector<HTMLElement>('.ag-sort-none-icon')!;
         vi.useFakeTimers();
@@ -148,6 +198,7 @@ describe('Built-in control tooltips', () => {
         const api = await grids.createGridAndWait(
             'hover',
             {
+                enableControlTooltips: true,
                 columnDefs: [{ field: 'value' }],
                 rowData: [{ value: 'One' }, { value: 'Two' }, { value: 'Three' }],
                 pagination: true,
@@ -160,8 +211,8 @@ describe('Built-in control tooltips', () => {
             { modules: [PaginationModule] }
         );
         const grid = getGridElement(api)! as HTMLElement;
-        const next = getByRole(grid, 'button', { name: 'Next Page' });
-        const last = getByRole(grid, 'button', { name: 'Last Page' });
+        const next = getByRole(grid, 'button', { name: 'Go to next page' });
+        const last = getByRole(grid, 'button', { name: 'Go to last page' });
         vi.useFakeTimers();
         const user = userEvent.setup({ delay: null });
 
@@ -178,16 +229,16 @@ describe('Built-in control tooltips', () => {
         await vi.advanceTimersByTimeAsync(1);
         expect(tooltipTexts()).toEqual(['Go to last page']);
 
-        api.setGridOption('suppressBuiltInTooltips', true);
+        api.setGridOption('enableControlTooltips', false);
         expect(tooltipTexts()).toEqual([]);
         await user.unhover(last);
-        api.setGridOption('suppressBuiltInTooltips', false);
+        api.setGridOption('enableControlTooltips', true);
         await user.hover(next);
-        api.setGridOption('suppressBuiltInTooltips', true);
+        api.setGridOption('enableControlTooltips', false);
         await vi.advanceTimersByTimeAsync(800);
         expect(tooltipTexts()).toEqual([]);
 
-        api.setGridOption('suppressBuiltInTooltips', false);
+        api.setGridOption('enableControlTooltips', true);
         next.focus();
         await vi.advanceTimersByTimeAsync(0);
         expect(tooltipTexts()).toEqual(['Go to next page']);
@@ -197,6 +248,7 @@ describe('Built-in control tooltips', () => {
         const api = await grids.createGridAndWait(
             'native',
             {
+                enableControlTooltips: true,
                 columnDefs: [{ field: 'value', tooltip: 'Cell detail' }],
                 rowData: [{ value: 'One' }, { value: 'Two' }],
                 pagination: true,
@@ -207,7 +259,7 @@ describe('Built-in control tooltips', () => {
             { modules: [PaginationModule] }
         );
         const grid = getGridElement(api)! as HTMLElement;
-        const next = getByRole(grid, 'button', { name: 'Next Page' });
+        const next = getByRole(grid, 'button', { name: 'Go to next page' });
         const cell = grid.querySelector('.ag-cell')!;
         expect(next).toHaveAttribute('title', 'Go to next page');
         expect(cell).toHaveAttribute('title', 'Cell detail');
@@ -217,18 +269,19 @@ describe('Built-in control tooltips', () => {
         next.focus();
         await vi.advanceTimersByTimeAsync(2000);
         expect(tooltipTexts()).toEqual([]);
-        api.setGridOption('suppressBuiltInTooltips', true);
+        api.setGridOption('enableControlTooltips', false);
         expect(next).not.toHaveAttribute('title');
         expect(cell).toHaveAttribute('title', 'Cell detail');
-        api.setGridOption('suppressBuiltInTooltips', false);
+        api.setGridOption('enableControlTooltips', true);
         expect(next).toHaveAttribute('title', 'Go to next page');
     });
 
-    test('header, filter, sort, resize, selection and drag sources carry their own context and current state', async () => {
+    test('retained header controls carry their own context and current state', async () => {
         const position = vi.fn<(params: TooltipPositionParams) => undefined>(() => undefined);
         const api = await grids.createGridAndWait(
             'sources',
             {
+                enableControlTooltips: true,
                 columnDefs: [{ field: 'value', filter: true, sort: 'asc', rowDrag: true }],
                 rowData: [{ value: 'One' }],
                 rowSelection: { mode: 'multiRow' },
@@ -245,10 +298,7 @@ describe('Built-in control tooltips', () => {
             ['.ag-header-cell[col-id="value"] .ag-header-cell-menu-button', 'columnMenu', 'Open column menu', 'header'],
             ['.ag-header-cell[col-id="value"] .ag-header-cell-filter-button', 'filter', 'Open filter', 'header'],
             ['.ag-header-cell[col-id="value"] .ag-sort-ascending-icon', 'sort', 'Sorted ascending', 'header'],
-            ['.ag-header-cell[col-id="value"] .ag-header-cell-resize', 'resizeColumn', 'Resize column', 'header'],
             ['.ag-header-select-all', 'selectAll', 'Select all rows', 'header'],
-            ['.ag-selection-checkbox', 'selectRow', 'Select row', 'cell'],
-            ['.ag-row-drag', 'rowDrag', 'Drag to move', 'cell'],
         ] as const;
         for (const [selector, control, text, location] of sources) {
             const source = grid.querySelector<HTMLElement>(selector)!;
@@ -259,25 +309,11 @@ describe('Built-in control tooltips', () => {
             await vi.advanceTimersByTimeAsync(0);
             expect(tooltipTexts()).toEqual([text]);
             expect(position).toHaveBeenLastCalledWith(expect.objectContaining({ control, location, value: text }));
-            if (control === 'rowDrag') {
-                expect(position).toHaveBeenLastCalledWith(
-                    expect.objectContaining({ column: api.getColumn('value'), node: api.getDisplayedRowAtIndex(0) })
-                );
-            }
             await user.unhover(source);
             await vi.advanceTimersByTimeAsync(100);
             expect(tooltipTexts()).toEqual([]);
         }
 
-        api.getDisplayedRowAtIndex(0)!.setSelected(true);
-        const checkbox = grid.querySelector<HTMLElement>('.ag-selection-checkbox')!;
-        await user.hover(checkbox.closest<HTMLElement>('.ag-cell')!);
-        await user.hover(checkbox);
-        await vi.advanceTimersByTimeAsync(0);
-        expect(tooltipTexts()).toEqual(['Deselect row']);
-        await user.unhover(checkbox);
-        await vi.advanceTimersByTimeAsync(100);
-        expect(tooltipTexts()).toEqual([]);
         api.applyColumnState({ state: [{ colId: 'value', sort: 'desc' }] });
         const descending = grid.querySelector<HTMLElement>('.ag-header-cell[col-id="value"] .ag-sort-descending-icon')!;
         await user.hover(descending.closest<HTMLElement>('.ag-header-cell')!);
@@ -286,12 +322,13 @@ describe('Built-in control tooltips', () => {
         expect(tooltipTexts()).toEqual(['Sorted descending']);
     });
 
-    test('native dndSource handles show the row-drag hint with their row context', async () => {
+    test('native dndSource handles have no control hint', async () => {
         const position = vi.fn<(params: TooltipPositionParams) => undefined>(() => undefined);
         const rowData = [{ value: 'One' }];
         const api = await grids.createGridAndWait(
             'native-drag-source',
             {
+                enableControlTooltips: true,
                 columnDefs: [{ field: 'value', dndSource: true }],
                 rowData,
                 tooltipShowDelay: 0,
@@ -303,21 +340,13 @@ describe('Built-in control tooltips', () => {
         const grid = getGridElement(api)! as HTMLElement;
         const handle = grid.querySelector<HTMLElement>('.ag-row-drag[draggable="true"]')!;
         expect(handle).not.toBeNull();
-        const user = userEvent.setup();
+        vi.useFakeTimers();
+        const user = userEvent.setup({ delay: null });
         await user.hover(handle.closest<HTMLElement>('.ag-cell')!);
         await user.hover(handle);
-        await waitFor(() => expect(tooltipTexts()).toEqual(['Drag to move']));
-        expect(position).toHaveBeenLastCalledWith(
-            expect.objectContaining({
-                control: 'rowDrag',
-                location: 'cell',
-                value: 'Drag to move',
-                column: api.getColumn('value'),
-                node: api.getDisplayedRowAtIndex(0),
-                data: rowData[0],
-            })
-        );
-
+        await vi.advanceTimersByTimeAsync(2000);
+        expect(tooltipTexts()).toEqual([]);
+        expect(position).not.toHaveBeenCalled();
         api.setGridOption('rowData', []);
         await waitFor(() => expect(handle).not.toBeInTheDocument());
         await waitFor(() => expect(tooltipTexts()).toEqual([]));
@@ -351,6 +380,7 @@ describe('Built-in control tooltips', () => {
         const api = await grids.createGridAndWait(
             'custom',
             {
+                enableControlTooltips: true,
                 columnDefs: [
                     {
                         field: 'value',
@@ -394,58 +424,53 @@ describe('Built-in control tooltips', () => {
         expect(columnInit.mock.lastCall![0].control).toBeUndefined();
     });
 
-    test.each(['shorthand', 'full definitions'])(
-        'side bar %s use the built-in descriptions rather than their labels',
-        async (definition) => {
-            const sideBar: GridOptions['sideBar'] =
-                definition === 'shorthand'
-                    ? ['columns', 'filters']
-                    : {
-                          toolPanels: [
-                              {
-                                  id: 'columns',
-                                  labelDefault: 'Columns',
-                                  labelKey: 'columns',
-                                  iconKey: 'columns',
-                                  toolPanel: 'agColumnsToolPanel',
-                              },
-                              {
-                                  id: 'filters',
-                                  labelDefault: 'Filters',
-                                  labelKey: 'filters',
-                                  iconKey: 'filter',
-                                  toolPanel: 'agFiltersToolPanel',
-                              },
-                          ],
-                      };
-            const api = await grids.createGridAndWait(
-                'sidebar',
-                {
-                    columnDefs: [{ field: 'value' }],
-                    rowData: [{ value: 'One' }],
-                    sideBar,
-                    tooltipShowDelay: 0,
-                    tooltipSwitchShowDelay: 0,
-                },
-                { modules: [ColumnsToolPanelModule, FiltersToolPanelModule] }
-            );
-            const grid = getGridElement(api)! as HTMLElement;
-            vi.useFakeTimers();
-            for (const [name, text] of [
-                ['Columns', 'Configure columns'],
-                ['Filters', 'Configure filters'],
-            ]) {
-                const button = getByRole(grid, 'tab', { name });
-                button.focus();
-                await vi.advanceTimersByTimeAsync(0);
-                expect(tooltipTexts()).toEqual([text]);
-                expect(button).toHaveAccessibleDescription(text);
-                button.blur();
-                await vi.advanceTimersByTimeAsync(100);
-                expect(tooltipTexts()).toEqual([]);
-            }
+    test.each(['shorthand', 'full definitions'])('side bar %s do not supply default hints', async (definition) => {
+        const sideBar: GridOptions['sideBar'] =
+            definition === 'shorthand'
+                ? ['columns', 'filters']
+                : {
+                      toolPanels: [
+                          {
+                              id: 'columns',
+                              labelDefault: 'Columns',
+                              labelKey: 'columns',
+                              iconKey: 'columns',
+                              toolPanel: 'agColumnsToolPanel',
+                          },
+                          {
+                              id: 'filters',
+                              labelDefault: 'Filters',
+                              labelKey: 'filters',
+                              iconKey: 'filter',
+                              toolPanel: 'agFiltersToolPanel',
+                          },
+                      ],
+                  };
+        const api = await grids.createGridAndWait(
+            'sidebar',
+            {
+                enableControlTooltips: true,
+                columnDefs: [{ field: 'value' }],
+                rowData: [{ value: 'One' }],
+                sideBar,
+                tooltipShowDelay: 0,
+                tooltipSwitchShowDelay: 0,
+            },
+            { modules: [ColumnsToolPanelModule, FiltersToolPanelModule] }
+        );
+        const grid = getGridElement(api)! as HTMLElement;
+        vi.useFakeTimers();
+        for (const name of ['Columns', 'Filters']) {
+            const button = getByRole(grid, 'tab', { name });
+            button.focus();
+            await vi.advanceTimersByTimeAsync(0);
+            expect(tooltipTexts()).toEqual([]);
+            expect(button).not.toHaveAttribute('aria-describedby');
+            button.blur();
+            await vi.advanceTimersByTimeAsync(100);
+            expect(tooltipTexts()).toEqual([]);
         }
-    );
+    });
 
     test('custom side bar tooltip keys fall back to tooltipDefault, never labelDefault', async () => {
         class Panel {
@@ -457,6 +482,7 @@ describe('Built-in control tooltips', () => {
         const api = await grids.createGridAndWait(
             'custom-sidebar',
             {
+                enableControlTooltips: true,
                 columnDefs: [{ field: 'value' }],
                 rowData: [{ value: 'One' }],
                 sideBar: {
@@ -497,6 +523,13 @@ describe('Built-in control tooltips', () => {
         );
         const grid = getGridElement(api)! as HTMLElement;
         vi.useFakeTimers();
+        api.setGridOption('enableControlTooltips', false);
+        const localised = getByRole(grid, 'tab', { name: 'Localised' });
+        localised.focus();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(tooltipTexts()).toEqual([]);
+        localised.blur();
+        api.setGridOption('enableControlTooltips', true);
         for (const [name, text] of [
             ['Localised', 'Localised hint'],
             ['Fallback', 'Fallback hint'],
@@ -511,10 +544,11 @@ describe('Built-in control tooltips', () => {
         }
     });
 
-    test('a draggable column group has a drag hint when all its columns have locked visibility', async () => {
+    test('a draggable column group has no control hint', async () => {
         const api = await grids.createGridAndWait(
             'locked-visibility',
             {
+                enableControlTooltips: true,
                 columnDefs: [
                     {
                         headerName: 'Locked',
@@ -535,143 +569,21 @@ describe('Built-in control tooltips', () => {
         expect(group).toHaveClass('ag-column-select-column-group-readonly');
         const handle = group.querySelector<HTMLElement>('.ag-column-select-column-group-drag-handle')!;
         expect(handle).toBeVisible();
-        const user = userEvent.setup();
-        await user.hover(group);
-        await user.hover(handle);
-        await waitFor(() => expect(tooltipTexts()).toEqual(['Drag to move']));
-    });
-
-    test('pivot, pill, dialog and quick-access toolbar controls register built-in tooltips', async () => {
-        const position = vi.fn<(params: TooltipPositionParams) => undefined>(() => undefined);
-        const api = await grids.createGridAndWait(
-            'enterprise-sources',
-            {
-                columnDefs: [
-                    { field: 'group', rowGroup: true, hide: true, sort: 'asc' },
-                    { field: 'value', enableValue: true },
-                ],
-                rowData: [
-                    { group: 'A', value: 'One' },
-                    { group: 'A', value: 'Only' },
-                ],
-                groupDefaultExpanded: -1,
-                sideBar: 'columns',
-                rowGroupPanelShow: 'always',
-                toolbar: {
-                    items: [
-                        { key: 'refresh', label: 'Refresh', action: () => {} },
-                        {
-                            toolbarItem: 'agMenuToolbarItem',
-                            label: 'Actions',
-                            toolbarItemParams: { menuItems: [{ name: 'Action', action: () => {} }] },
-                        },
-                        'agFindToolbarItem',
-                    ],
-                },
-                findSearchValue: 'On',
-                tooltipPosition: position,
-                tooltipShowDelay: 0,
-                tooltipSwitchShowDelay: 0,
-            },
-            {
-                modules: [
-                    ColumnsToolPanelModule,
-                    ColumnMenuModule,
-                    RowGroupingModule,
-                    RowGroupingPanelModule,
-                    PivotModule,
-                    ToolbarModule,
-                    FindModule,
-                ],
-            }
-        );
-        const grid = getGridElement(api)! as HTMLElement;
         vi.useFakeTimers();
         const user = userEvent.setup({ delay: null });
-        const sources: [HTMLElement, string][] = [
-            [grid.querySelector<HTMLElement>('.ag-pivot-mode-select')!, 'Turn on pivot mode'],
-            [grid.querySelector<HTMLElement>('.ag-column-drop-cell-drag-handle')!, 'Drag to move'],
-            [grid.querySelector<HTMLElement>('.ag-column-drop-cell-menu-button')!, 'Open column menu'],
-            [getByRole(grid, 'button', { name: 'Refresh' }), 'Refresh'],
-            [getByRole(grid, 'button', { name: 'Actions' }), 'Actions'],
-            [getByRole(grid, 'button', { name: 'Next Match' }), 'Go to next match'],
-            [getByRole(grid.querySelector<HTMLElement>('.ag-toolbar-find')!, 'button', { name: 'Clear' }), 'Clear'],
-        ];
-        for (const [source, text] of sources) {
-            expect(source).not.toBeNull();
-            await user.hover(source.closest<HTMLElement>('.ag-column-drop-cell') ?? source.parentElement!);
-            await user.hover(source);
-            await vi.advanceTimersByTimeAsync(0);
-            expect(tooltipTexts()).toEqual([text]);
-            await user.unhover(source);
-            await vi.advanceTimersByTimeAsync(100);
-            expect(tooltipTexts()).toEqual([]);
-        }
-
-        const pill = grid.querySelector<HTMLElement>('.ag-column-drop-horizontal .ag-column-drop-cell')!;
-        const sortIcon = pill.querySelector<HTMLElement>('.ag-sort-ascending-icon')!;
-        await user.hover(pill);
-        await user.hover(sortIcon);
-        await vi.advanceTimersByTimeAsync(0);
-        expect(tooltipTexts()).toEqual(['Sorted ascending']);
-        expect(position).toHaveBeenLastCalledWith(
-            expect.objectContaining({
-                control: 'sort',
-                location: 'rowGroupColumnsList',
-                column: api.getColumn('group'),
-            })
-        );
-        await user.unhover(sortIcon);
-        await vi.advanceTimersByTimeAsync(100);
+        await user.hover(group);
+        await user.hover(handle);
+        await vi.advanceTimersByTimeAsync(2000);
         expect(tooltipTexts()).toEqual([]);
-
-        const refresh = getByRole(grid, 'button', { name: 'Refresh' });
-        expect(refresh).not.toHaveAttribute('title');
-        api.getToolbarItemInstance('refresh')!.refresh!({
-            api,
-            context: api.getGridOption('context'),
-            key: 'refresh',
-            label: 'Reload',
-            tooltip: 'Reload data',
-        });
-        expect(refresh).toHaveAccessibleName('Reload data');
-        expect(refresh).not.toHaveAttribute('title');
-        await user.hover(refresh);
-        await vi.advanceTimersByTimeAsync(0);
-        expect(tooltipTexts()).toEqual(['Reload data']);
-        await user.unhover(refresh);
-        await vi.advanceTimersByTimeAsync(100);
-        expect(tooltipTexts()).toEqual([]);
-
-        api.setGridOption('pivotMode', true);
-        const pivot = grid.querySelector<HTMLInputElement>('.ag-pivot-mode-select input')!;
-        await vi.advanceTimersByTimeAsync(0);
-        expect(pivot).toBeChecked();
-        pivot.focus();
-        await vi.advanceTimersByTimeAsync(0);
-        expect(tooltipTexts()).toEqual(['Turn off pivot mode']);
-        expect(pivot).toHaveFocus();
-        expect(pivot).toHaveAttribute('aria-describedby');
-        expect(pivot).toHaveAccessibleDescription('Turn off pivot mode');
-        pivot.blur();
-        await vi.advanceTimersByTimeAsync(100);
-        expect(tooltipTexts()).toEqual([]);
-
-        api.showColumnChooser();
-        await vi.advanceTimersByTimeAsync(0);
-        const close = getByRole(document.body, 'button', { name: /^Close$/ });
-        close.focus();
-        await vi.advanceTimersByTimeAsync(0);
-        expect(tooltipTexts()).toEqual(['Close']);
-        expect(close).not.toHaveAttribute('aria-describedby');
     });
 
     test.each([0, 1000])(
-        'the drop zone chip menu button tooltip never shows over its open menu, tooltipShowDelay=%i',
+        'the drop zone chip menu hint is suppressed while its menu is open, tooltipShowDelay=%i',
         async (tooltipShowDelay) => {
             const api = await grids.createGridAndWait(
                 'chipMenuButton',
                 {
+                    enableControlTooltips: true,
                     columnDefs: [{ field: 'a', rowGroup: true, enableRowGroup: true }],
                     rowData: [{ a: 1 }],
                     rowGroupPanelShow: 'always',
@@ -686,7 +598,7 @@ describe('Built-in control tooltips', () => {
             await user.hover(button.closest<HTMLElement>('.ag-column-drop-cell')!);
             await user.hover(button);
             await vi.advanceTimersByTimeAsync(0);
-            expect(tooltipTexts()).toEqual(tooltipShowDelay ? [] : ['Open column menu']);
+            expect(tooltipTexts()).toEqual(tooltipShowDelay ? [] : ['Open menu']);
 
             await user.click(button);
             await vi.advanceTimersByTimeAsync(2000);
@@ -697,6 +609,7 @@ describe('Built-in control tooltips', () => {
 
     test('group expansion dismisses the old action tooltip and exposes the new action', async () => {
         const api = await grids.createGridAndWait('group-expansion', {
+            enableControlTooltips: true,
             columnDefs: [
                 {
                     groupId: 'details',
@@ -711,8 +624,8 @@ describe('Built-in control tooltips', () => {
         const grid = getGridElement(api)! as HTMLElement;
         const user = userEvent.setup();
         for (const [state, text, expanded] of [
-            ['collapsed', 'Expand group', true],
-            ['expanded', 'Collapse group', false],
+            ['collapsed', 'Expand column group', true],
+            ['expanded', 'Collapse column group', false],
         ] as const) {
             const group = grid.querySelector<HTMLElement>('.ag-header-group-cell')!;
             const toggle = group.querySelector<HTMLElement>(`.ag-header-expand-icon-${state}`)!;
@@ -726,52 +639,6 @@ describe('Built-in control tooltips', () => {
         }
     });
 
-    describe('maximisable chart dialog', () => {
-        beforeAll(async () => {
-            await canvasPolyfill.init();
-        });
-        afterAll(() => canvasPolyfill.reset());
-
-        test('maximise and restore dismiss the old tooltip and update the focused button hint', async () => {
-            const api = await grids.createGridAndWait(
-                'chart-dialog',
-                {
-                    columnDefs: [
-                        { field: 'name', chartDataType: 'category' },
-                        { field: 'value', chartDataType: 'series' },
-                    ],
-                    rowData: [{ name: 'One', value: 1 }],
-                    popupParent: document.body,
-                    tooltipShowDelay: 0,
-                },
-                { modules: [IntegratedChartsModule.with(AgChartsEnterpriseModule)] }
-            );
-            const chart = api.createRangeChart({
-                cellRange: { columns: ['name', 'value'] },
-                chartType: 'groupedColumn',
-            })!;
-            await chart.chart.waitForUpdate();
-            const toggle = getByRole(document.body, 'button', { name: 'Maximize' });
-            for (const [text, nextAction] of [
-                ['Maximize', 'Restore'],
-                ['Restore', 'Maximize'],
-            ]) {
-                toggle.focus();
-                await waitFor(() => expect(tooltipTexts()).toEqual([text === 'Maximize' ? 'Maximise' : text]));
-                if (text === 'Maximize') {
-                    expect(toggle).toHaveAccessibleDescription('Maximise');
-                } else {
-                    expect(toggle).not.toHaveAttribute('aria-describedby');
-                }
-                toggle.click();
-                expect(toggle).toHaveAccessibleName(nextAction);
-                await waitFor(() => expect(tooltipTexts()).toEqual([]));
-                toggle.blur();
-            }
-            await chart.chart.waitForUpdate();
-        });
-    });
-
     test('suppression leaves Advanced Filter validation and its show delay unchanged', async () => {
         const api = await grids.createGridAndWait(
             'validation',
@@ -779,7 +646,7 @@ describe('Built-in control tooltips', () => {
                 columnDefs: [{ field: 'value', filter: true }],
                 rowData: [{ value: 'One' }],
                 enableAdvancedFilter: true,
-                suppressBuiltInTooltips: true,
+                enableControlTooltips: false,
                 tooltipTrigger: 'focus',
                 tooltipShowDelay: 0,
             },

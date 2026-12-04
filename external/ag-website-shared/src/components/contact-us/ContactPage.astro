@@ -6,11 +6,13 @@ import PageHero from '@ag-website-shared/components/page-hero/PageHero.astro';
 import { getEntry, type CollectionEntry } from 'astro:content';
 import { buildContactPage } from '@ag-website-shared/utils/structuredData';
 import { LIBRARY } from '@constants';
+import { contactPageFormLocation } from '@ag-website-shared/components/contact-form/formLocation';
 import { CONTACT_CONTENT, contactSocialLinks } from './contactContent';
 import styles from './ContactPage.module.scss';
 
 // Copy and links are shared with the /contact.md twin so the two cannot drift.
 const socialLinks = contactSocialLinks(LIBRARY);
+const formLocation = contactPageFormLocation(LIBRARY);
 
 const { data: metadata } = (await getEntry('metadata', 'metadata')) as CollectionEntry<'metadata'>;
 const contactPageStructuredData = buildContactPage({
@@ -36,7 +38,7 @@ const contactPageStructuredData = buildContactPage({
         <div class="layout-max-width-small">
             <section id="contact-section" class={styles.contactSection}>
                 <div class={styles.formContainer}>
-                    <ContactForm client:load formLocation="Contact page" />
+                    <ContactForm client:load formLocation={formLocation} />
                 </div>
 
                 <div class={styles.socialLinks}>

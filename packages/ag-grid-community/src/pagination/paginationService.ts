@@ -1,12 +1,25 @@
 import type { NamedBean } from '../context/bean';
 import { BeanStub } from '../context/beanStub';
+import type { BeanCollection } from '../context/context';
+import type { GridOptionReactions, ReactionSlot } from '../reactions';
 import type { Component, ComponentSelector } from '../widgets/component';
 import { PaginationSelector } from './paginationComp';
 
 const DEFAULT_PAGE_SIZE = 100;
 
+type PageSizeSource = 'autoCalculated' | 'pageSizeSelector' | 'initialState' | 'panel' | 'gridOptions';
+
+/** The options it applies before the rows refresh of their call, which reads its pages. */
+const PAGINATION_OPTION_REACTIONS = {
+    active: ['pagination'],
+    pageSize: ['paginationPageSize'],
+    panels: ['paginationPanels'],
+} satisfies GridOptionReactions;
+
 export class PaginationService extends BeanStub implements NamedBean {
     beanName = 'pagination' as const;
+
+    public optionReactions: ReactionSlot<typeof PAGINATION_OPTION_REACTIONS>;
 
     private active: boolean;
     private paginateChildRows: boolean;
@@ -30,16 +43,62 @@ export class PaginationService extends BeanStub implements NamedBean {
 
     private masterRowCount: number = 0;
 
+    /** Set by an options call, until the pages are calculated again: by the call's rows refresh, else its report. */
+    private pagesStale = false;
+    /** An options call changed the page size: its report says so. */
+    private newPageSizeOwed = false;
+    /** An options call went back to the first page: the report of its rows refresh, else its own, says so. */
+    private newPageOwed = false;
+
     public postConstruct() {
         const gos = this.gos;
         this.active = gos.get('pagination');
         this.pageSizeFromGridOptions = gos.get('paginationPageSize');
         this.pageSizeFromPanel = this.getPanelPageSize();
         this.paginateChildRows = this.isPaginateChildRows();
+    }
 
-        this.addManagedPropertyListener('pagination', this.onPaginationGridOptionChanged.bind(this));
-        this.addManagedPropertyListener('paginationPageSize', this.onPageSizeGridOptionChanged.bind(this));
-        this.addManagedPropertyListener('paginationPanels', this.onPanelsChanged.bind(this));
+    public wireBeans(beans: BeanCollection): void {
+        this.optionReactions = beans.syncSvc.reactions.add(PAGINATION_OPTION_REACTIONS);
+    }
+
+    /** Called before any rows refresh of the call, which calculates the pages it sets; see {@link reportOptions}. */
+    public applyOptions(): void {
+        const fired = this.optionReactions.take();
+        const gos = this.gos;
+        const pageSize = this.pageSize;
+        const active = this.active;
+        if (fired.active) {
+            this.active = gos.get('pagination');
+        }
+        if (fired.pageSize) {
+            this.storePageSize(gos.get('paginationPageSize'), 'gridOptions');
+        }
+        if (fired.panels) {
+            const panelPageSize = this.getPanelPageSize();
+            if (panelPageSize !== this.pageSizeFromPanel) {
+                this.storePageSize(panelPageSize, 'panel');
+            }
+        }
+        const pageSizeChanged = pageSize !== this.pageSize;
+        // a panel or page size the effective one ignores changes no page
+        this.pagesStale ||= pageSizeChanged || active !== this.active;
+        this.newPageSizeOwed ||= pageSizeChanged;
+    }
+
+    /** Called after an update that set options or a page size: calculates the pages no refresh did, and reports. */
+    public reportOptions(): void {
+        const newPageSize = this.newPageSizeOwed;
+        const newPage = this.newPageOwed;
+        if (this.pagesStale) {
+            this.calculatePages();
+        } else if (!newPageSize && !newPage) {
+            return;
+        }
+        this.newPageSizeOwed = false;
+        this.newPageOwed = false;
+        // a size alone keeps the rendered rows, otherwise every time grid is resized, we would destroy all the rows
+        this.beans.pageBounds.onPageChanged({ newPage, newPageSize, keepRenderedRows: !newPage }, false);
     }
 
     public getPaginationSelector(): ComponentSelector<Component> {
@@ -48,20 +107,15 @@ export class PaginationService extends BeanStub implements NamedBean {
 
     private isPaginateChildRows(): boolean {
         const gos = this.gos;
-        return gos.get('groupHideParentOfSingleChild') ? true : gos.get('paginateChildRows');
-    }
-
-    private onPaginationGridOptionChanged(): void {
-        this.active = this.gos.get('pagination');
-        this.calculatePages();
-
-        // important to keep rendered rows, otherwise every time grid is resized,
-        // we would destroy all the rows.
-        this.dispatchPaginationChangedEvent({ keepRenderedRows: true });
-    }
-
-    private onPageSizeGridOptionChanged(): void {
-        this.setPageSize(this.gos.get('paginationPageSize'), 'gridOptions');
+        const shouldPaginate =
+            gos.get('groupHideParentOfSingleChild') ||
+            // following two properties deprecated v32.3.0
+            gos.get('groupRemoveSingleChildren') ||
+            gos.get('groupRemoveLowestSingleChildren');
+        if (shouldPaginate) {
+            return true;
+        }
+        return gos.get('paginateChildRows');
     }
 
     private getPanelPageSize(): number | undefined {
@@ -78,17 +132,22 @@ export class PaginationService extends BeanStub implements NamedBean {
         return undefined;
     }
 
-    private onPanelsChanged(): void {
-        const newPageSize = this.getPanelPageSize();
-        if (newPageSize !== this.pageSizeFromPanel) {
-            this.setPageSize(newPageSize, 'panel');
+    public goToPage(page: number): void {
+        if (!this.changePage(page)) {
+            return;
         }
+        this.beans.pageBounds.onPageChanged({ newPage: true }, false);
     }
 
-    public goToPage(page: number): void {
+    /** Moves to `page` and calculates the pages, unreported; false when inactive or already there. */
+    private changePage(page: number): boolean {
         const currentPage = this.currentPage;
-        if (!this.active || currentPage === page || typeof currentPage !== 'number') {
-            return;
+        if (!this.active || typeof currentPage !== 'number') {
+            return false;
+        }
+        this.beans.stateSvc?.onPageRequested();
+        if (currentPage === page) {
+            return false;
         }
 
         const { editSvc } = this.beans;
@@ -103,8 +162,7 @@ export class PaginationService extends BeanStub implements NamedBean {
 
         this.currentPage = page;
         this.calculatePages();
-
-        this.dispatchPaginationChangedEvent({ newPage: true });
+        return true;
     }
 
     public goToPageWithIndex(index: number): void {
@@ -184,6 +242,7 @@ export class PaginationService extends BeanStub implements NamedBean {
     }
 
     public calculatePages(): void {
+        this.pagesStale = false;
         if (this.active) {
             if (this.paginateChildRows) {
                 this.calculatePagesAllRows();
@@ -193,7 +252,6 @@ export class PaginationService extends BeanStub implements NamedBean {
         } else {
             this.calculatedPagesNotActive();
         }
-
         this.beans.pageBounds.calculateBounds(this.topDisplayedRowIndex, this.bottomDisplayedRowIndex);
     }
 
@@ -210,24 +268,52 @@ export class PaginationService extends BeanStub implements NamedBean {
         }
 
         this.calculatePages();
-
-        this.dispatchPaginationChangedEvent({ newPageSize: true });
+        this.beans.pageBounds.onPageChanged({ newPage: false, newPageSize: true }, false);
     }
 
-    public setPageSize(
-        size: number | undefined,
-        source: 'autoCalculated' | 'pageSizeSelector' | 'initialState' | 'panel' | 'gridOptions'
-    ): void {
+    public setPageSize(size: number | undefined, source: PageSizeSource): void {
         const currentSize = this.pageSize;
+        this.storePageSize(size, source);
+        if (source === 'pageSizeSelector') {
+            this.goToFirstPage();
+        }
+        if (currentSize !== this.pageSize) {
+            this.calculatePages();
+            this.beans.pageBounds.onPageChanged({ newPage: false, newPageSize: true, keepRenderedRows: true }, false);
+        }
+    }
+
+    /** Stores a page size before the update's rows refresh, which paginates with it; see {@link reportOptions}. */
+    public owePageSize(size: number, source: PageSizeSource): void {
+        const pageSize = this.pageSize;
+        this.storePageSize(size, source);
+        if (pageSize !== this.pageSize) {
+            this.pagesStale = true;
+            this.newPageSizeOwed = true;
+        }
+    }
+
+    /** Whether the update owes a report of its page size, which the caller's `paginationChanged` now gives. */
+    public takeNewPageSize(): boolean {
+        const owed = this.newPageSizeOwed;
+        this.newPageSizeOwed = false;
+        return owed;
+    }
+
+    /** Whether the update owes a report of its return to the first page, which the caller's event now gives. */
+    public takeNewPage(): boolean {
+        const owed = this.newPageOwed;
+        this.newPageOwed = false;
+        return owed;
+    }
+
+    private storePageSize(size: number | undefined, source: PageSizeSource): void {
         switch (source) {
             case 'autoCalculated':
                 this.pageSizeAutoCalculated = size;
                 break;
             case 'pageSizeSelector':
                 this.pageSizeFromPageSizeSelector = size;
-                if (this.currentPage !== 0) {
-                    this.goToFirstPage();
-                }
                 break;
             case 'initialState':
                 this.pageSizeFromInitialState = size;
@@ -241,12 +327,6 @@ export class PaginationService extends BeanStub implements NamedBean {
                 this.applyExplicitPageSize(size);
                 break;
         }
-
-        if (currentSize !== this.pageSize) {
-            this.calculatePages();
-
-            this.dispatchPaginationChangedEvent({ newPageSize: true, keepRenderedRows: true });
-        }
     }
 
     // Only a concrete page size overrides the user's selector/initial-state choice. When the override
@@ -257,9 +337,8 @@ export class PaginationService extends BeanStub implements NamedBean {
         }
         this.pageSizeFromInitialState = undefined;
         this.pageSizeFromPageSizeSelector = undefined;
-        if (this.currentPage !== 0) {
-            this.goToFirstPage();
-        }
+        // reported by the call's rows refresh, which reads the new rows, else by its report
+        this.newPageOwed = this.changePage(0) || this.newPageOwed;
     }
 
     private setZeroRows(): void {
@@ -366,21 +445,5 @@ export class PaginationService extends BeanStub implements NamedBean {
         this.currentPage = 0;
         this.topDisplayedRowIndex = 0;
         this.bottomDisplayedRowIndex = this.beans.rowModel.getRowCount() - 1;
-    }
-
-    private dispatchPaginationChangedEvent(params: {
-        newPage?: boolean;
-        newPageSize?: boolean;
-        keepRenderedRows?: boolean;
-    }): void {
-        const { keepRenderedRows = false, newPage = false, newPageSize = false } = params;
-        this.eventSvc.dispatchEvent({
-            type: 'paginationChanged',
-            animate: false,
-            newData: false,
-            newPage,
-            newPageSize,
-            keepRenderedRows,
-        });
     }
 }

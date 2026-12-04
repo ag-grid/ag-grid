@@ -48,6 +48,7 @@
 
     .ag-header-cell:not(.ag-right-aligned-header) {
         .ag-calculated-column-icon,
+        .ag-duplicate-column-icon,
         .ag-header-col-ref {
             margin-right: var(--ag-grid-size);
         }

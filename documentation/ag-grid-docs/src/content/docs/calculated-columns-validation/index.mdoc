@@ -8,7 +8,7 @@ Control what users can change: make [calculated columns](./calculated-columns/) 
 
 ## Read-Only Calculated Columns
 
-Set `calculatedColumnReadOnly: true` to prevent users from changing a column's title, type or expression in the dialog. Users can choose **View Calculated Column** to inspect its definition. **Remove Calculated Column** is disabled in the column and cell context menus.
+Set `calculatedColumnReadOnly: true` to prevent users from changing a column's title, type or expression in the dialog. Users can choose **View Calculated Column** to inspect its definition. **Remove Column** is disabled in the column menu, the Columns Tool Panel context menu and the cell context menu.
 
 ```{% frameworkTransform=true %}
 const gridOptions = {
@@ -42,7 +42,7 @@ The calculated column actions are built-in menu items. To stop users adding, edi
 
 - `calculatedColumn`: **Add Calculated Column**, in the column menu.
 - `editCalculatedColumn`: **Edit Calculated Column**, or **View Calculated Column** when the column is read-only, in the column menu.
-- `removeCalculatedColumn`: **Remove Calculated Column**, in the column menu and the cell context menu.
+- `removeCalculatedColumn`: **Remove Column**, in the column menu, the Columns Tool Panel context menu and the cell context menu.
 
 ```{% frameworkTransform=true %}
 const gridOptions = {

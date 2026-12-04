@@ -110,3 +110,52 @@ test('scrolling a hidden cell into view leaves the header aligned with the body'
     expect(after.misaligned).toEqual([]);
     expect(after.scrollLeft).toBe(before.scrollLeft);
 });
+
+for (const target of ['body', 'header'] as const) {
+    test(`leaving an offscreen header for a ${target} cell removes its retained group cell`, async ({ page }) => {
+        const retained = page.locator('.ag-header-cell[col-id="gold"]');
+        await retained.click();
+        await page.evaluate(() => window.gridApi.ensureColumnVisible('j'));
+        await expect(retained).toBeFocused();
+
+        const next = page.locator(
+            target === 'body' ? '.ag-row[row-index="0"] [col-id="j"]' : '.ag-header-cell[col-id="j"]'
+        );
+        await next.click();
+        await expect(next).toBeFocused();
+        await expect(retained).toHaveCount(0);
+        await expect
+            .poll(() =>
+                page.evaluate(() => {
+                    const bodyCells = Array.from(document.querySelectorAll('.ag-row[row-index="0"] [role="gridcell"]'));
+                    const groupCells = Array.from(
+                        document.querySelectorAll('.ag-header-row-group [role="columnheader"]')
+                    ).filter((cell) => !cell.closest('[aria-hidden="true"]'));
+                    const expectedGroups: Record<string, string> = {
+                        make: '',
+                        gold: 'GrpMedals',
+                        silver: 'GrpMedals',
+                        bronze: 'GrpMedals',
+                        a: 'GrpMiddle',
+                        b: 'GrpMiddle',
+                        c: 'GrpMiddle',
+                        d: '',
+                        e: 'GrpTail',
+                        f: 'GrpTail',
+                        g: 'GrpTail',
+                        h: 'GrpEnd',
+                        i: 'GrpEnd',
+                        j: 'GrpEnd',
+                    };
+                    return (
+                        groupCells.length === bodyCells.length &&
+                        bodyCells.every(
+                            (cell, index) =>
+                                groupCells[index].textContent!.trim() === expectedGroups[cell.getAttribute('col-id')!]
+                        )
+                    );
+                })
+            )
+            .toBe(true);
+    });
+}

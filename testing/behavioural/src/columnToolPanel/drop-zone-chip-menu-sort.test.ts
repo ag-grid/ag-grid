@@ -1,9 +1,10 @@
 import { getByRole, waitFor } from '@testing-library/dom';
 import userEvent from '@testing-library/user-event';
 import { asyncSetTimeout } from 'ag-test-utils';
+import { onTestFinished } from 'vitest';
 
 import type { ColDef, GridApi, GridOptions } from 'ag-grid-community';
-import { getGridElement } from 'ag-grid-community';
+import { enableDevValidations, getGridElement } from 'ag-grid-community';
 
 import type { Zone } from './dropZoneMoveMenuHarness';
 import { open, pill, setupDropZoneMoveMenuSuite } from './dropZoneMoveMenuHarness';
@@ -212,7 +213,7 @@ describe('drop zone chip menu sort items', () => {
         api.applyColumnState({ state: [{ colId: 'b', sort: 'desc' }] });
         let chip = pill(api, 'aggregation');
         expect(visibleSortIcon(chip)).toBe('descending');
-        expect(chip.getAttribute('aria-label')).toContain('sum of B, descending. Press ENTER to sort');
+        expect(chip.getAttribute('aria-label')).toContain('sum(B), descending. Press ENTER to sort');
 
         await userEvent.click(chip);
         expect(document.querySelector('.ag-popup-child')).toBeNull();
@@ -222,7 +223,7 @@ describe('drop zone chip menu sort items', () => {
         chip.focus();
         await userEvent.keyboard('{Enter}');
         expect(columnSorts(api, 'sort')).toEqual({ a: null, b: 'asc', c: null });
-        expect(chip.getAttribute('aria-label')).toContain('sum of B, ascending');
+        expect(chip.getAttribute('aria-label')).toContain('sum(B), ascending');
 
         api.setGridOption('pivotMode', true);
         chip = pill(api, 'aggregation');
@@ -231,5 +232,33 @@ describe('drop zone chip menu sort items', () => {
         expect(chip.getAttribute('aria-label')).not.toContain('ENTER to sort');
         await userEvent.click(chip);
         expect(columnSorts(api, 'sort')).toEqual({ a: null, b: 'asc', c: null });
+    });
+
+    test('a pill shows its unsort icon as the unSortIcon grid option turns it on and off', async () => {
+        enableDevValidations({ suppress: [306] }); // the deprecated grid option still works
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        onTestFinished(() => warnSpy.mockRestore());
+        const api = await create('rowGroup', { sideBar: false });
+        const before = pill(api, 'rowGroup', true);
+        const unsortShown = () =>
+            !pill(api, 'rowGroup', true).querySelector('.ag-sort-none-icon')!.classList.contains('ag-hidden');
+        const shown = [unsortShown()];
+
+        api.setGridOption('unSortIcon', true);
+        await asyncSetTimeout(0);
+        shown.push(unsortShown());
+        api.setGridOption('unSortIcon', false);
+        await asyncSetTimeout(0);
+        shown.push(unsortShown());
+
+        expect({
+            kept: pill(api, 'rowGroup', true) === before,
+            shown,
+            warned: warnSpy.mock.calls.map((args) => args.join(' ')),
+        }).toEqual({
+            kept: true,
+            shown: [false, true, false],
+            warned: [expect.stringContaining('warning #306 As of v33, `unSortIcon` is deprecated')],
+        });
     });
 });

@@ -45,6 +45,7 @@ export abstract class BaseExpansionService extends BeanStub {
         }
 
         rowNode._expanded = expanded;
+        this.beans.stateSvc?.markRowGroupExpansionStale();
 
         rowNode.dispatchRowEvent('expandedChanged');
 
@@ -127,6 +128,7 @@ export abstract class BaseExpansionService extends BeanStub {
     }
 
     protected dispatchStateUpdatedEvent() {
+        this.beans.stateSvc?.onRowGroupExpansionChanged();
         this.eventSvc.dispatchEvent({ type: 'rowExpansionStateChanged' });
     }
 }

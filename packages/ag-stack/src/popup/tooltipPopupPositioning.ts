@@ -1,16 +1,19 @@
+import type { BaseCoreProperties } from '../interfaces/baseCoreProperties';
 import type { IPopupService } from '../interfaces/iPopupService';
 import type { Rect } from './popupPositionUtils';
 import { toRelativeRect } from './popupPositionUtils';
-import type { TooltipPosition } from './tooltipPositionUtils';
-import { findTooltipPosition } from './tooltipPositionUtils';
+import type { TooltipPosition, TooltipSidePlacement } from './tooltipPositionUtils';
+import { findTooltipPosition, findTooltipSidePlacement } from './tooltipPositionUtils';
 
 export interface TooltipPopupPositionParams {
     ePopup: HTMLElement;
     pointer?: MouseEvent | Touch;
     position: TooltipPosition;
-    gap: number;
+    offset: BaseCoreProperties['tooltipOffset'];
     enableRtl: boolean;
     getSourceRect: () => Rect;
+    /** Applies when `position` is `left` or `right` and the tooltip is not anchored to the pointer. */
+    sidePlacement?: TooltipSidePlacement;
     postProcessCallback: (position: TooltipPosition) => void;
 }
 
@@ -18,9 +21,26 @@ export function positionPopupForTooltip<T>(
     popupSvc: IPopupService<T>,
     params: TooltipPopupPositionParams
 ): { width: number; height: number } {
-    const { ePopup, position, gap, enableRtl } = params;
-    const { reference, boundsSize, offset } = getTooltipGeometry(popupSvc.getPopupParent(), params);
-    const metrics = measureTooltip(ePopup, position, boundsSize.width);
+    const { ePopup, enableRtl, sidePlacement } = params;
+    const { boundsSize, offset, toReference, sourceRect } = getTooltipGeometry(popupSvc.getPopupParent(), params);
+    let { position } = params;
+    let reference = toReference(sourceRect);
+    let maxWidth = boundsSize.width;
+    if (sidePlacement && !params.pointer && (position === 'left' || position === 'right')) {
+        const groupRect = sidePlacement.getGroupRect?.();
+        ({ position, reference, maxWidth } = findTooltipSidePlacement(
+            reference,
+            groupRect ? toReference(groupRect) : reference,
+            boundsSize.width,
+            {
+                position,
+                offset: params.offset,
+                placement: sidePlacement,
+                measureWidth: (width, placement) => measureTooltip(ePopup, placement, width).width,
+            }
+        ));
+    }
+    const metrics = measureTooltip(ePopup, position, maxWidth);
     let candidateMetrics = metrics;
     const size = ePopup.classList.contains('ag-tooltip')
         ? metrics
@@ -28,12 +48,12 @@ export function positionPopupForTooltip<T>(
               if (placement === position) {
                   return metrics;
               }
-              candidateMetrics = measureTooltip(ePopup, placement, boundsSize.width);
+              candidateMetrics = measureTooltip(ePopup, placement, maxWidth);
               return candidateMetrics;
           };
     const result = findTooltipPosition(reference, size, boundsSize, {
         position,
-        gap,
+        offset: params.offset,
         enableRtl,
         arrowPadding: metrics.arrowPadding,
     });
@@ -181,14 +201,14 @@ function getTooltipGeometry(popupParent: HTMLElement, { ePopup, pointer, getSour
         sourceRect.top = Math.max(sourceRect.top, viewport.top);
         sourceRect.bottom = Math.min(sourceRect.bottom, viewport.bottom);
     }
-    const reference = toRelativeRect(sourceRect, bounds);
     // The placement solver uses local CSS pixels, including the popup size, gap and arrow padding.
-    reference.left /= scaleX;
-    reference.right /= scaleX;
-    reference.top /= scaleY;
-    reference.bottom /= scaleY;
+    const toReference = (rect: Rect): Rect => {
+        const { top, left, right, bottom } = toRelativeRect(rect, bounds);
+        return { top: top / scaleY, left: left / scaleX, right: right / scaleX, bottom: bottom / scaleY };
+    };
     return {
-        reference,
+        sourceRect,
+        toReference,
         boundsSize: {
             width: Math.max(0, bounds.right - bounds.left) / scaleX,
             height: Math.max(0, bounds.bottom - bounds.top) / scaleY,

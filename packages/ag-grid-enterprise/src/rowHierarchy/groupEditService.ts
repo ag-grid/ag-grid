@@ -10,6 +10,7 @@ import type {
 import {
     BeanStub,
     _ChangedRowNodes,
+    _STAGE_GROUP,
     _csrmFirstLeaf,
     _csrmReorderAllLeafs,
     _getCellByPosition,
@@ -426,7 +427,7 @@ export class GroupEditService extends BeanStub implements _IGroupEditService {
             return; // Destroyed
         }
         clientSideRowModel.refreshModel({
-            step: 'group',
+            step: _STAGE_GROUP,
             keepRenderedRows: true,
             animate: !this.gos.get('suppressAnimationFrame'),
             changedRowNodes,

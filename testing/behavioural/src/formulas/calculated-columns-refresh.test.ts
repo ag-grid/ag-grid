@@ -22,6 +22,7 @@ import {
     setupCalculatedColumnsSuite,
     showColumnMenu,
 } from './calculatedColumnsHarness';
+import { calculatedEntryOf } from './calculatedColumnsState';
 
 describe('calculated columns - refreshCalculatedColumns', () => {
     setupCalculatedColumnsSuite();
@@ -218,9 +219,7 @@ describe('calculated columns - refreshCalculatedColumns', () => {
             closeDialog();
         }
         expect(value(api)).toBe(200);
-        expect(
-            api.getState().userColumns?.find(({ colId }) => colId === 'profit')?.calculatedExpressionError
-        ).toBeUndefined();
+        expect(calculatedEntryOf(api.getState(), 'profit')?.calculatedExpressionError).toBeUndefined();
     });
 
     test.each([false, true])(
@@ -417,13 +416,13 @@ describe('calculated columns - refreshCalculatedColumns', () => {
                 getValidationErrors: () => ({ calculatedExpression: ['Not permitted'] }),
             },
         });
-        const properties = api.getState().userColumns![0].properties;
+        const properties = calculatedEntryOf(api.getState())!.properties;
         api.refreshCalculatedColumns();
         expect(value(api)).toBe('#ERROR!');
         expect(processColDef.mock.lastCall![0]).toMatchObject({
             expressionValidation: { valid: false, reason: 'customValidation' },
         });
-        expect(api.getState().userColumns![0].properties).toEqual(properties);
+        expect(calculatedEntryOf(api.getState())!.properties).toEqual(properties);
         expect(api.getColumn('profit')!.getColDef().headerName).toBe('Bonus (processed)');
     });
 

@@ -27,6 +27,7 @@ import {
     showColumnMenu,
     updateCalculatedColumnDef,
 } from './calculatedColumnsHarness';
+import { calculatedEntryOf } from './calculatedColumnsState';
 
 describe('calculated columns - custom dialog validation', () => {
     setupCalculatedColumnsSuite();
@@ -384,7 +385,7 @@ describe('calculated columns - custom dialog validation', () => {
         await openEditDialogViaMenu(api, 'profit');
         setExpression('[Sales] + [Salary]');
         closeDialog();
-        expect(api.getState().userColumns?.find(({ colId }) => colId === 'profit')?.calculatedExpressionError).toEqual({
+        expect(calculatedEntryOf(api.getState(), 'profit')?.calculatedExpressionError).toEqual({
             expression: '[sales] + [server-salary]',
             reason: 'customValidation',
             messages,
@@ -397,9 +398,7 @@ describe('calculated columns - custom dialog validation', () => {
         expect(getExpressionInput()).not.toHaveClass('invalid');
         closeDialog();
         expect(api.getCellValue({ rowNode: api.getRowNode('r1')!, colKey: 'profit' })).toBe('');
-        expect(
-            api.getState().userColumns?.find(({ colId }) => colId === 'profit')?.calculatedExpressionError
-        ).toBeUndefined();
+        expect(calculatedEntryOf(api.getState(), 'profit')?.calculatedExpressionError).toBeUndefined();
 
         await openEditDialogViaMenu(api, 'profit');
         expect(getExpressionInput()).not.toHaveClass('invalid');
@@ -627,7 +626,7 @@ describe('calculated columns - custom dialog validation', () => {
         expect(api.getColumnDefs()).toEqual(savedDefs);
         expect(read('profit')).toBe('#ERROR!');
         expect(read('dependent')).toBe('#ERROR!');
-        expect(api.getState().userColumns?.find(({ colId }) => colId === 'profit')?.calculatedExpressionError).toEqual({
+        expect(calculatedEntryOf(api.getState(), 'profit')?.calculatedExpressionError).toEqual({
             expression: '[sales]',
             reason: 'customValidation',
             messages,
@@ -716,7 +715,7 @@ describe('calculated columns - custom dialog validation', () => {
         await openEditDialogViaMenu(api, 'profit');
         expect(getExpressionInput()).not.toHaveClass('invalid');
         if (options.applyDebounce) {
-            expect(api.getState().userColumns?.[0].calculatedExpressionError).toBeDefined();
+            expect(calculatedEntryOf(api.getState())?.calculatedExpressionError).toBeDefined();
         }
         if (options.applyMode === 'live') {
             closeDialog();
@@ -728,9 +727,7 @@ describe('calculated columns - custom dialog validation', () => {
         expect(read('dependent')).toBe(400);
         expect(document.querySelector('.ag-row[row-id="r1"] [col-id="profit"]')?.textContent).toBe('200');
         expect(document.querySelector('.ag-row[row-id="r1"] [col-id="dependent"]')?.textContent).toBe('400');
-        expect(
-            api.getState().userColumns?.find(({ colId }) => colId === 'profit')?.calculatedExpressionError
-        ).toBeUndefined();
+        expect(calculatedEntryOf(api.getState(), 'profit')?.calculatedExpressionError).toBeUndefined();
         await waitFor(() => expect(changed).toHaveBeenCalledTimes(1));
         expect(changed.mock.lastCall![0]).toMatchObject({
             changes: {},
@@ -771,7 +768,7 @@ describe('calculated columns - custom dialog validation', () => {
         await clickMenuOption('View Calculated Column');
         closeDialog();
         expect(api.getCellValue({ rowNode: api.getRowNode('r1')!, colKey: 'profit' })).toBe('#ERROR!');
-        expect(api.getState().userColumns?.[0].calculatedExpressionError).toBeDefined();
+        expect(calculatedEntryOf(api.getState())?.calculatedExpressionError).toBeDefined();
         await asyncSetTimeout(0);
         expect(changed).not.toHaveBeenCalled();
     });
@@ -863,7 +860,7 @@ describe('calculated columns - custom dialog validation', () => {
                 expect(read('profit')).toBe('#ERROR!');
                 expect(read('dependent')).toBe('#ERROR!');
                 expect(document.querySelector('.ag-row[row-id="r1"] [col-id="profit"]')?.textContent).toBe('#ERROR!');
-                expect(api.getState().userColumns?.[0].calculatedExpressionError).toEqual({
+                expect(calculatedEntryOf(api.getState())?.calculatedExpressionError).toEqual({
                     expression: '[sales]',
                     reason: 'customValidation',
                     messages,
@@ -904,7 +901,7 @@ describe('calculated columns - custom dialog validation', () => {
             await waitFor(() => expect(source.getState().userColumns).toBeDefined());
             const state: GridState = JSON.parse(JSON.stringify(source.getState()));
             const savedDefs: ColDef[] = JSON.parse(JSON.stringify(source.getColumnDefs()));
-            expect(state.userColumns?.find(({ colId }) => colId === 'profit')?.calculatedExpressionError).toEqual({
+            expect(calculatedEntryOf(state, 'profit')?.calculatedExpressionError).toEqual({
                 expression: '[server-salary]',
                 reason: 'customValidation',
                 messages,

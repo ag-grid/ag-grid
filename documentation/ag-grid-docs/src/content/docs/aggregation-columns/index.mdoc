@@ -58,7 +58,7 @@ const gridOptions = {
 
 ### Reordering Values
 
-Right-click a pill in the **Values** section of the Columns Tool Panel to open its menu, which offers sort, **Value Aggregation**, **Show Values As**, **Move to**, **Move Up**, **Move Down** and **Remove Field** items. Choose a function in **Value Aggregation** to change how the column is aggregated, or **None** to remove it from Values. With a pill focused, {% kbd "⇧ Shift" /%}+{% kbd "F10" /%} or the context-menu key opens the same menu. Use `getColumnDropZoneMenuItems` with `source: 'aggregation'` to customise or suppress this menu. See [Drop Zone Menus](./tool-panel-columns-customising/#drop-zone-menus) for details.
+Click the menu button of a pill in the **Values** section of the Columns Tool Panel, or right-click the pill, to open its menu, which offers sort, **Value Aggregation**, **Show Values As**, **Move to**, **Move Up**, **Move Down** and **Remove Field** items. Choose a function in **Value Aggregation** to change how the column is aggregated, or **None** to remove it from Values. With a pill focused, {% kbd "⌥ Alt" /%}+{% kbd "↓" /%}, {% kbd "⇧ Shift" /%}+{% kbd "F10" /%} or the context-menu key opens the same menu. Use `getColumnDropZoneMenuItems` with `source: 'aggregation'` to customise or suppress this menu. See [Drop Zone Menus](./tool-panel-columns-customising/#drop-zone-menus) for details.
 
 ### Allowed Functions
 
@@ -96,6 +96,10 @@ const gridOptions = {
     ],
 };
 ```
+
+### Several Functions on One Field
+
+A column applies one aggregation function. To let users aggregate a field with several functions, set `enableDuplicate` on its column: users add a copy with **Duplicate Column** and choose another function for the copy. See [Duplicate Columns](./duplicate-columns/).
 
 ## Transforming Aggregated Values
 
@@ -191,7 +195,7 @@ See [Editing Group Rows](./grouping-edit/) for full details.
 
 ## Omit Function Name in Header
 
-To omit the aggregation function name from the column header, set the `suppressAggFuncInHeader` grid option to `true`.
+To omit the aggregation function name from the column header, set the `suppressAggFuncInHeader` grid option to `true`. The Columns Tool Panel and Column Chooser follow the same setting.
 
 {% gridExampleRunner title="Suppress Aggregation Function in Header" name="suppress-func-name" /%}
 

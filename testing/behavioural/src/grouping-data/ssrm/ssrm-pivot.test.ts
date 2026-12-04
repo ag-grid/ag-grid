@@ -1,5 +1,5 @@
 import { waitFor } from '@testing-library/dom';
-import { GridColumns, GridRows, TestGridsManager, waitForNoLoadingRows } from 'ag-test-utils';
+import { GridColumns, GridRows, TestGridsManager, asyncSetTimeout, waitForNoLoadingRows } from 'ag-test-utils';
 
 import type {
     Column,
@@ -297,13 +297,82 @@ describe('SSRM pivot (characterisation)', () => {
         expect(expandRequest.pivotCols.map((c) => c.id)).toEqual(['sport']);
 
         await new GridRows(api, 'SSRM pivot expand USA').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├─┬ GROUP id:USA ag-Grid-AutoColumn:"USA" Swimming_gold:6
             │ ├── GROUP-leafGroup collapsed id:USA-2000 ag-Grid-AutoColumn:"2000" Swimming_gold:1
             │ ├── GROUP-leafGroup collapsed id:USA-2004 ag-Grid-AutoColumn:"2004" Swimming_gold:2
             │ └── GROUP-leafGroup collapsed id:USA-2008 ag-Grid-AutoColumn:"2008" Swimming_gold:3
             └── GROUP collapsed id:Russia ag-Grid-AutoColumn:"Russia" Swimming_gold:9
         `);
+    });
+
+    test('a column update changing the pivot columns of a grid with no datasource resets the store once', async () => {
+        const api: GridApi = gridsManager.createGrid('ssrm', {
+            columnDefs: [{ field: 'country', rowGroup: true }, { field: 'year' }, { field: 'gold', aggFunc: 'sum' }],
+            pivotMode: true,
+            rowModelType: 'serverSide',
+        });
+        let modelUpdated = 0;
+        api.addEventListener('modelUpdated', () => ++modelUpdated);
+
+        api.setGridOption('columnDefs', [
+            { field: 'country', rowGroup: true },
+            { field: 'year', pivot: true },
+            { field: 'gold', aggFunc: 'sum' },
+        ]);
+        await asyncSetTimeout(0);
+
+        expect({ pivotColumns: api.getPivotColumns().map((col) => col.getColId()), modelUpdated }).toEqual({
+            pivotColumns: ['year'],
+            modelUpdated: 1,
+        });
+    });
+
+    test('a block load returning the same pivotResultFields keeps the pivot result columns unchanged', async () => {
+        const fields = ['2000_gold', '2000_unknown', '2004_gold'];
+        let loads = 0;
+        const api: GridApi = await gridsManager.createGridAndWait('ssrmPivotReload', {
+            columnDefs: [
+                { field: 'country', rowGroup: true },
+                { field: 'year', pivot: true },
+                { field: 'gold', aggFunc: 'sum' },
+            ],
+            pivotMode: true,
+            rowModelType: 'serverSide',
+            serverSideDatasource: {
+                getRows: (params) => {
+                    ++loads;
+                    setTimeout(() => {
+                        params.success({
+                            rowData: [{ country: 'USA', '2000_gold': 1, '2000_unknown': 3, '2004_gold': 2 }],
+                            rowCount: 1,
+                            pivotResultFields: fields,
+                        });
+                    }, 0);
+                },
+            },
+        });
+        await waitForNoLoadingRows(api);
+
+        const before = [...(api.getPivotResultColumns() ?? [])];
+        const redefined: string[] = [];
+        for (const col of before) {
+            col.addEventListener('colDefChanged', () => redefined.push(col.getColId()));
+        }
+
+        api.refreshServerSide({ purge: true });
+        await waitFor(() => expect(loads).toBe(2));
+        await waitForNoLoadingRows(api);
+
+        expect({
+            ids: before.map((col) => col.getColId()),
+            kept: (api.getPivotResultColumns() ?? []).map((col, i) => col === before[i]),
+            redefined,
+        }).toEqual({
+            ids: ['2000_gold', '2000_unknown', '2004_gold'],
+            kept: [true, true, true],
+            redefined: [],
+        });
     });
 
     test('pivot result columns built from pivotResultFields show the server values when processPivotResultColDef renames their colId', async () => {
@@ -345,6 +414,19 @@ describe('SSRM pivot (characterisation)', () => {
         ]);
     });
 
+    const renameDatasource = (getRows: (params: IServerSideGetRowsParams) => void): IServerSideDatasource => ({
+        getRows: (params) => {
+            getRows(params);
+            setTimeout(() => {
+                params.success({
+                    rowData: [{ country: 'USA', '2000_gold': 1, '2004_gold': 2 }],
+                    rowCount: 1,
+                    pivotResultFields: ['2000_gold', '2004_gold'],
+                });
+            }, 0);
+        },
+    });
+
     const headerSnapshot = (api: GridApi) => ({
         dom: Array.from(
             getGridElement(api)!.querySelectorAll('.ag-header-cell-text, .ag-header-group-text'),
@@ -360,6 +442,42 @@ describe('SSRM pivot (characterisation)', () => {
         { field: 'year', pivot: true },
         gold,
     ];
+
+    test('renaming a value column with applyColumnState renames the generated pivot result headers in the same call as a grid named so from the start, with no new getRows request', async () => {
+        const getRows = vi.fn();
+        const api: GridApi = await gridsManager.createGridAndWait('ssrm', {
+            columnDefs: renameColumnDefs({ field: 'gold', aggFunc: 'sum' }),
+            pivotMode: true,
+            rowModelType: 'serverSide',
+            serverSideDatasource: renameDatasource(getRows),
+        });
+        await waitForNoLoadingRows(api);
+        expect(getRows).toHaveBeenCalledTimes(1);
+        const before = headerSnapshot(api);
+        const colsBefore = [...(api.getPivotResultColumns() ?? [])];
+        expect(before.names).toEqual(['2000_gold: Gold', '2004_gold: Gold']);
+
+        api.applyColumnState({ state: [{ colId: 'gold', headerName: 'Medals' }] });
+
+        const after = headerSnapshot(api);
+        const same = (api.getPivotResultColumns() ?? []).map((col, i) => col === colsBefore[i]);
+        await waitForNoLoadingRows(api);
+        const requests = getRows.mock.calls.length;
+        gridsManager.reset();
+
+        const controlGetRows = vi.fn();
+        const control = await gridsManager.createGridAndWait('ssrm', {
+            columnDefs: renameColumnDefs({ field: 'gold', aggFunc: 'sum', headerName: 'Medals' }),
+            pivotMode: true,
+            rowModelType: 'serverSide',
+            serverSideDatasource: renameDatasource(controlGetRows),
+        });
+        await waitForNoLoadingRows(control);
+
+        expect(after).toEqual(headerSnapshot(control));
+        expect(after.names).toEqual(['2000_gold: Medals', '2004_gold: Medals']);
+        expect({ same, requests }).toEqual({ same: [true, true], requests: 1 });
+    });
 
     test('renaming a value column leaves the headers of application-supplied pivot result columns as supplied', async () => {
         const getRows = vi.fn();

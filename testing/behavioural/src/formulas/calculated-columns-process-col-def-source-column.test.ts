@@ -440,6 +440,7 @@ describe('calculated columns - calculatedColumns.processColDef', () => {
                 cell.textContent?.trim()
             );
         expect(groupColumn).not.toBeNull();
+        expect(sourceOfFromGroup).toBeNull();
         expect(api.getRowGroupColumns().map((col) => col.getColId())).toEqual([groupingId]);
         expect(api.getDisplayedCenterColumns().map((col) => col === groupColumn)).toContain(true);
         const widthChanged = vi.fn();
@@ -500,6 +501,11 @@ describe('calculated columns - calculatedColumns.processColDef', () => {
             pivotGrids.reset();
         });
 
+        const keyOrders = [
+            { keys: 'columnTypes first', first: 'columnTypes' as const },
+            { keys: 'pivotMode first', first: 'pivotMode' as const },
+        ];
+
         const createPivotGrid = (id: string, processColDef: ProcessColDef) =>
             pivotGrids.createGrid(id, {
                 rowData: ROW_DATA,
@@ -509,41 +515,46 @@ describe('calculated columns - calculatedColumns.processColDef', () => {
                 calculatedColumns: { processColDef },
             });
 
-        test('sourceColumn is null in every call when one option update switches pivot mode on, then changes columnTypes, and the auto group column when the next switches it off', async () => {
-            const processColDef = vi.fn<ProcessColDef>();
-            const api = createPivotGrid('pcd-source-auto-pivot-on-off', processColDef);
-            await waitForColumn(api, 'ag-Grid-AutoColumn');
-            const calcId = await addViaDialog(api, 'ag-Grid-AutoColumn', '[a] * 2');
-            await asyncSetTimeout(0);
-            const switchPivotModeAndWidth = async (pivotMode: boolean, width: number) => {
-                processColDef.mockClear();
-                api.updateGridOptions({ pivotMode, columnTypes: { t: { width } } });
+        test.each(keyOrders)(
+            'sourceColumn is null in every call when one option update switches pivot mode on and changes columnTypes, and the auto group column when the next switches it off ($keys)',
+            async (row) => {
+                const processColDef = vi.fn<ProcessColDef>();
+                const api = createPivotGrid(`pcd-source-auto-pivot-on-off-${row.first}`, processColDef);
+                await waitForColumn(api, 'ag-Grid-AutoColumn');
+                const calcId = await addViaDialog(api, 'ag-Grid-AutoColumn', '[a] * 2');
                 await asyncSetTimeout(0);
-            };
+                const switchPivotModeAndWidth = async (pivotMode: boolean, width: number) => {
+                    processColDef.mockClear();
+                    const types = { columnTypes: { t: { width } } };
+                    const mode = { pivotMode };
+                    api.updateGridOptions(row.first === 'columnTypes' ? { ...types, ...mode } : { ...mode, ...types });
+                    await asyncSetTimeout(0);
+                };
 
-            await switchPivotModeAndWidth(true, 90);
+                await switchPivotModeAndWidth(true, 90);
 
-            expect(api.isPivotMode()).toBe(true);
-            expect(api.getColumn('ag-Grid-AutoColumn')).toBeNull();
-            expect(api.getColumn('a')!.getActualWidth()).toBe(90);
-            expect(api.getColumn(calcId)).not.toBeNull();
-            expect(processColDef).toHaveBeenCalled();
-            for (const [params] of processColDef.mock.calls) {
-                expect(params.sourceColumn).toBeNull();
+                expect(api.isPivotMode()).toBe(true);
+                expect(api.getColumn('ag-Grid-AutoColumn')).toBeNull();
+                expect(api.getColumn('a')!.getActualWidth()).toBe(90);
+                expect(api.getColumn(calcId)).not.toBeNull();
+                expect(processColDef).toHaveBeenCalled();
+                for (const [params] of processColDef.mock.calls) {
+                    expect(params.sourceColumn).toBeNull();
+                }
+
+                await switchPivotModeAndWidth(false, 80);
+
+                const autoColumn = api.getColumn('ag-Grid-AutoColumn');
+                expect(api.isPivotMode()).toBe(false);
+                expect(autoColumn).not.toBeNull();
+                expect(api.getColumn('a')!.getActualWidth()).toBe(80);
+                expect(api.getColumn(calcId)).not.toBeNull();
+                expect(processColDef).toHaveBeenCalled();
+                for (const [params] of processColDef.mock.calls) {
+                    expect(params.sourceColumn).toBe(autoColumn);
+                }
             }
-
-            await switchPivotModeAndWidth(false, 80);
-
-            const autoColumn = api.getColumn('ag-Grid-AutoColumn');
-            expect(api.isPivotMode()).toBe(false);
-            expect(autoColumn).not.toBeNull();
-            expect(api.getColumn('a')!.getActualWidth()).toBe(80);
-            expect(api.getColumn(calcId)).not.toBeNull();
-            expect(processColDef).toHaveBeenCalled();
-            for (const [params] of processColDef.mock.calls) {
-                expect(params.sourceColumn).toBe(autoColumn);
-            }
-        });
+        );
     });
 
     describe('without the row grouping module', () => {

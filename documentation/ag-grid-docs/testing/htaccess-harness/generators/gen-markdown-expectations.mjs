@@ -14,7 +14,7 @@
 //   released grid/charts archive      public, max-age=604800, s-maxage=31536000 (HTML and .md)
 //   in-flight grid/charts archive     no-cache (HTML and .md)
 //   studio archive                    no-cache (HTML and .md)
-// and X-Robots-Tag: absent on the live site, while every archive's .md twin is noindexed - its
+// and X-Robots-Tag: absent on live pages, while every archive's .md twin is noindexed - its
 // HTML is noindexed by a robots meta tag, which markdown has no <head> to carry (waf-finding.md §11).
 //
 // Usage: node gen-markdown-expectations.mjs <config.json>
@@ -79,6 +79,10 @@ for (const { base, kind, slug, groups, category } of JSON.parse(readFileSync(con
         if (!live) {
             // A row of its own, so a missing noindex is reported apart from the twin's other headers.
             rows.add('www', page, 200, '', ['accept=md', 'xrt=noindex'], 'noindex');
+        } else {
+            // The .md address itself is noindexed, unlike the page's URL negotiated above.
+            const address = page === `${base}/` ? `${base}/index.md` : `${page.slice(0, -1)}.md`;
+            rows.add('www', address, 200, '', ['ct~^text/markdown', 'xrt=noindex'], 'noindex');
         }
         rows.add('www', page, 200, '', [
             'accept=html',

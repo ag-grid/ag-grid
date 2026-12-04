@@ -214,8 +214,8 @@ export class AgColumnGroupHeader extends Component implements IHeaderGroupComp {
 
         this.updateIconVisibility();
         for (const { element, expanded, key, defaultValue } of [
-            { element: agOpened, expanded: true, key: 'tooltipCollapseGroup', defaultValue: 'Collapse group' },
-            { element: agClosed, expanded: false, key: 'tooltipExpandGroup', defaultValue: 'Expand group' },
+            { element: agOpened, expanded: true, key: 'tooltipCollapseGroup', defaultValue: 'Collapse column group' },
+            { element: agClosed, expanded: false, key: 'tooltipExpandGroup', defaultValue: 'Expand column group' },
         ]) {
             const tooltip = this.addTooltip({
                 control: 'groupExpand',

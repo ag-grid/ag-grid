@@ -2,14 +2,29 @@ import { _hasCalculatedExpression, _isCalculatedColumnsEnabled } from '../../col
 import type { UserComponentName } from '../../context/context';
 import { _isSortDefValid, isSortDirectionValid } from '../../entities/agColumn';
 import type { AbstractColDef, ColDef, ColGroupDef, ColumnMenuTab } from '../../entities/colDef';
-import { toStringWithNullUndefined } from '../logging';
+import type { GridOptions } from '../../entities/gridOptions';
+import type { SortMissingValues } from '../../interfaces/iSort';
+import { _errMsg, toStringWithNullUndefined } from '../logging';
 import type { Deprecations, ModuleValidation, OptionsValidator, Validations } from '../validationTypes';
 import { _createDeprecationWarning, _createValidationWarning, buildAllValidNames } from '../validationTypes';
 import { validateAccentedSort } from './accentedSortValidation';
 import { USER_COMP_MODULES } from './userCompValidations';
 
+const SORT_MISSING_VALUES: SortMissingValues[] = ['first', 'last', 'inOrder'];
+
 function quote(s: string): string {
     return `"${s}"`;
+}
+
+/** The column's select-all options take effect only with the legacy `rowSelection: 'multiple'`. */
+function legacyHeaderCheckboxWarning(name: string, replacement: string, gridOptions: GridOptions): string | null {
+    const rowSelection = gridOptions.rowSelection;
+    if (rowSelection === 'multiple') {
+        return null;
+    }
+    return typeof rowSelection === 'object'
+        ? `${name} has no effect with the rowSelection object, use rowSelection.${replacement} instead`
+        : `${name} is only supported with rowSelection=multiple`;
 }
 
 const COLUMN_DEFINITION_DEPRECATIONS: () => Deprecations<ColDef | ColGroupDef> = () => ({
@@ -48,6 +63,7 @@ export const COLUMN_DEFINITION_MOD_VALIDATIONS: ModuleValidation<ColDef | ColGro
     allowFormula: 'Formula',
     calculatedExpression: 'CalculatedColumns',
     calculatedColumnReadOnly: 'CalculatedColumns',
+    enableDuplicate: 'DuplicateColumns',
     aggFunc: 'SharedAggregation',
     aggValueGetter: 'SharedAggregation',
     showValuesAs: 'ShowValuesAs',
@@ -221,18 +237,18 @@ const COLUMN_DEFINITION_VALIDATIONS: () => Validations<ColDef | ColGroupDef> = (
         },
         headerCheckboxSelection: {
             supportedRowModels: ['clientSide', 'serverSide'],
-            validate: () =>
-                'headerCheckboxSelection has no effect with the rowSelection object, use rowSelection.headerCheckbox instead',
+            validate: (_options, gridOptions) =>
+                legacyHeaderCheckboxWarning('headerCheckboxSelection', 'headerCheckbox', gridOptions),
         },
         headerCheckboxSelectionCurrentPageOnly: {
             supportedRowModels: ['clientSide'],
-            validate: () =>
-                'headerCheckboxSelectionCurrentPageOnly has no effect with the rowSelection object, use rowSelection.selectAll instead',
+            validate: (_options, gridOptions) =>
+                legacyHeaderCheckboxWarning('headerCheckboxSelectionCurrentPageOnly', 'selectAll', gridOptions),
         },
         headerCheckboxSelectionFilteredOnly: {
             supportedRowModels: ['clientSide'],
-            validate: () =>
-                'headerCheckboxSelectionFilteredOnly has no effect with the rowSelection object, use rowSelection.selectAll instead',
+            validate: (_options, gridOptions) =>
+                legacyHeaderCheckboxWarning('headerCheckboxSelectionFilteredOnly', 'selectAll', gridOptions),
         },
         headerValueGetter: {
             validate: (_options: AbstractColDef) => {
@@ -241,6 +257,22 @@ const COLUMN_DEFINITION_VALIDATIONS: () => Validations<ColDef | ColGroupDef> = (
                     return null;
                 }
                 return 'headerValueGetter must be a function or a valid string expression';
+            },
+        },
+        icons: {
+            validate: ({ icons }) => {
+                if (icons) {
+                    if (icons['smallDown']) {
+                        return _errMsg(262);
+                    }
+                    if (icons['smallLeft']) {
+                        return _errMsg(263);
+                    }
+                    if (icons['smallRight']) {
+                        return _errMsg(264);
+                    }
+                }
+                return null;
             },
         },
         sort: {
@@ -260,6 +292,16 @@ const COLUMN_DEFINITION_VALIDATIONS: () => Validations<ColDef | ColGroupDef> = (
 
                 return `initialSort must be of non-null type (SortDirection | SortDef), currently it is ${typeof _options.initialSort === 'object' ? JSON.stringify(_options.initialSort) : toStringWithNullUndefined(_options.initialSort)}`;
             },
+        },
+        sortMissingValues: {
+            validate: ({ sortMissingValues }) =>
+                sortMissingValues == null || SORT_MISSING_VALUES.includes(sortMissingValues)
+                    ? null
+                    : _createValidationWarning(320, {
+                          property: 'sortMissingValues',
+                          allowed: SORT_MISSING_VALUES,
+                          value: sortMissingValues,
+                      }),
         },
         accentedSort: {
             validate: ({ accentedSort }) => validateAccentedSort('colDef.accentedSort', accentedSort),
@@ -459,6 +501,7 @@ const colDefPropertyMap: Record<ColOrGroupKey, undefined> = {
     headerGroupComponentParams: undefined,
     calculatedExpression: undefined,
     calculatedColumnReadOnly: undefined,
+    enableDuplicate: undefined,
     showValuesAs: undefined,
     initialShowValuesAs: undefined,
     showValuesAsDef: undefined,
@@ -549,6 +592,7 @@ const colDefPropertyMap: Record<ColOrGroupKey, undefined> = {
     valueFormatter: undefined,
     valueParser: undefined,
     comparator: undefined,
+    sortMissingValues: undefined,
     accentedSort: undefined,
     caseInsensitiveSort: undefined,
     equals: undefined,

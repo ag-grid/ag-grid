@@ -4,7 +4,14 @@
 import { waitFor } from '@testing-library/dom';
 import { GridColumns, GridRows, TestGridsManager, asyncSetTimeout, clickMenuOption } from 'ag-test-utils';
 
-import type { GridApi, GridOptions, GridState, Module, UserColumnProperty } from 'ag-grid-community';
+import type {
+    CalculatedUserColumnState,
+    GridApi,
+    GridOptions,
+    GridState,
+    Module,
+    UserColumnProperty,
+} from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     GridStateModule,
@@ -30,6 +37,7 @@ import {
     setExpression,
     setTitle,
 } from './calculatedColumnDialog';
+import { calculatedEntryOf } from './calculatedColumnsState';
 
 export {
     clickDialogButton,
@@ -79,15 +87,15 @@ export function order(api: GridApi): string[] {
 /** A `userColumns` entry's properties as an object — the array is a list, so its order is an
  *  implementation detail no assertion should depend on. */
 export function propertiesOf(state: GridState, colId: string): Record<string, unknown> | undefined {
-    const entry = state.userColumns?.find((userColumn) => userColumn.colId === colId);
+    const entry = calculatedEntryOf(state, colId);
     if (!entry?.properties) {
         return undefined;
     }
     return Object.fromEntries(entry.properties.map(({ property, value }) => [property, value]));
 }
 
-export function entryOf(state: GridState, colId: string): NonNullable<GridState['userColumns']>[number] {
-    const entry = state.userColumns?.find((userColumn) => userColumn.colId === colId);
+export function entryOf(state: GridState, colId: string): CalculatedUserColumnState {
+    const entry = calculatedEntryOf(state, colId);
     expect(entry).toBeTruthy();
     return entry!;
 }
@@ -156,10 +164,10 @@ export async function editViaDialog(
 }
 
 /** Removes a dynamic calc col through its header menu — dynamic calc cols are not in `columnDefs`,
- *  so the menu's "Remove Calculated Column" action is the only way a user can drop one. */
+ *  so the menu's "Remove Column" action is the only way a user can drop one. */
 export async function removeViaMenu(api: GridApi, colId: string): Promise<void> {
     api.showColumnMenu(colId);
-    await clickMenuOption('Remove Calculated Column');
+    await clickMenuOption('Remove Column');
     await waitFor(() => expect(api.getColumn(colId)).toBeNull());
 }
 
@@ -179,7 +187,7 @@ export function cellValue(api: GridApi, colKey: string): unknown {
     return api.getCellValue({ colKey, rowNode: api.getRowNode('r1')! });
 }
 
-// === the layer only accepts what the owning UI can produce ===================================
+// userColumns accept only what the owning UI can produce.
 /** State properties as they arrive from outside the type system, which `UserColumnProperty` refuses at
  *  compile time: a stored JSON payload, or `initialState` hand-authored in plain JavaScript. */
 export const UNTYPED_PROPERTIES = (properties: { property: string; value: unknown }[]): UserColumnProperty[] =>

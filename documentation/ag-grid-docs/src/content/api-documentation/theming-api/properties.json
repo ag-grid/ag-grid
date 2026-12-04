@@ -15,7 +15,9 @@
         "spacing": {},
         "fontFamily": {},
         "fontSize": {},
-        "fontWeight": {}
+        "fontWeight": {},
+        "numericFontFamily": {},
+        "rowNumbersFontFamily": {}
     },
     "colours": {
         "meta": {
@@ -45,6 +47,7 @@
         "autoHeightMaxBodyHeight": {},
         "listItemHeight": {},
         "paginationPanelHeight": {},
+        "paginationPanelFontSize": {},
         "widgetContainerHorizontalPadding": {},
         "widgetContainerVerticalPadding": {},
         "widgetHorizontalSpacing": {},
@@ -116,6 +119,7 @@
         "rowBatchEditBackgroundColor": {},
         "rowBatchEditTextColor": {},
         "rowLoadingSkeletonEffectColor": {},
+        "rowLoadingSkeletonEffectBorder": {},
         "valueChangeDeltaDownColor": {},
         "valueChangeDeltaUpColor": {},
         "valueChangeValueHighlightBackgroundColor": {},
@@ -144,9 +148,11 @@
         "cellHorizontalPadding": {},
         "cellHorizontalPaddingScale": {},
         "cellEditingBorder": {},
+        "cellEditingInvalidBorder": {},
         "cellEditingShadow": {},
         "cellBatchEditBackgroundColor": {},
-        "cellBatchEditTextColor": {}
+        "cellBatchEditTextColor": {},
+        "cellBatchEditBorder": {}
     },
     "buttons": {
         "meta": {
@@ -229,10 +235,15 @@
         "inputFocusBorder": {},
         "inputFocusShadow": {},
         "focusShadow": {},
+        "listItemFocusShadow": {},
+        "listItemSelectedIconColor": {},
         "focusErrorShadow": {},
         "inputDisabledBackgroundColor": {},
         "inputDisabledTextColor": {},
         "inputDisabledBorder": {},
+        "inputReadOnlyBackgroundColor": {},
+        "inputReadOnlyTextColor": {},
+        "inputReadOnlyBorder": {},
         "inputInvalidBackgroundColor": {},
         "inputInvalidTextColor": {},
         "inputInvalidBorder": {}
@@ -247,12 +258,14 @@
         },
         "checkboxBorderRadius": {},
         "checkboxBorderWidth": {},
+        "checkboxSize": {},
         "checkboxUncheckedBackgroundColor": {},
         "checkboxUncheckedBorderColor": {},
         "checkboxCheckedBackgroundColor": {},
         "checkboxCheckedBorderColor": {},
         "checkboxCheckedShapeColor": {},
         "checkboxCheckedShapeImage": {},
+        "checkboxCheckedFocusShadow": {},
         "checkboxIndeterminateBackgroundColor": {},
         "checkboxIndeterminateBorderColor": {},
         "checkboxIndeterminateShapeColor": {},
@@ -288,6 +301,7 @@
         "menuBorder": {},
         "menuSeparatorColor": {},
         "menuShadow": {},
+        "menuItemVerticalPadding": {},
         "cardShadow": {},
         "dropdownShadow": {},
         "popupShadow": {},
@@ -323,6 +337,7 @@
         "rowDragIndicatorWidth": {},
         "columnDragIndicatorColor": {},
         "columnDragIndicatorWidth": {},
+        "listDragIndicatorWidth": {},
         "dragAndDropImageBackgroundColor": {},
         "dragAndDropImageBorder": {},
         "dragAndDropImageShadow": {},
@@ -362,6 +377,7 @@
         "tabTopPadding": {},
         "tabBottomPadding": {},
         "tabHorizontalPadding": {},
+        "tabFontSize": {},
         "tabSpacing": {},
         "tabHoverBackgroundColor": {},
         "tabHoverTextColor": {},
@@ -371,6 +387,7 @@
         "tabSelectedBorderWidth": {},
         "tabSelectedUnderlineColor": {},
         "tabSelectedUnderlineWidth": {},
+        "tabSelectedFocusShadowInset": {},
         "tabSelectedUnderlineTransitionDuration": {}
     },
     "sidebar": {
@@ -397,6 +414,7 @@
         "sideButtonSelectedBorder": {},
         "sideButtonSelectedUnderlineColor": {},
         "sideButtonSelectedUnderlineWidth": {},
+        "sideButtonSelectedFocusShadowInset": {},
         "sideButtonSelectedUnderlineTransitionDuration": {},
         "toolPanelSeparatorBorder": {}
     },
@@ -421,7 +439,23 @@
         "colorPickerTrackBorderRadius": {},
         "colorPickerThumbSize": {},
         "colorPickerThumbBorderWidth": {},
-        "colorPickerColorBorderRadius": {}
+        "colorPickerColorBorderRadius": {},
+        "colorPickerDialogBorderRadius": {}
+    },
+    "slider": {
+        "meta": {
+            "displayName": "Slider",
+            "description": "The slider widget used in [Integrated Charts](./integrated-charts/)"
+        },
+        "sliderTrackSize": {},
+        "sliderTrackBorderRadius": {},
+        "sliderTrackColor": {},
+        "sliderTrackActiveColor": {},
+        "sliderThumbSize": {},
+        "sliderThumbBackgroundColor": {},
+        "sliderThumbBorder": {},
+        "sliderThumbFocusBorder": {},
+        "sliderThumbFocusShadow": {}
     },
     "selections": {
         "meta": {
@@ -430,6 +464,7 @@
         },
         "selectedRowBackgroundColor": {},
         "selectedRowTextColor": {},
+        "selectedRowBorder": {},
         "selectedRowCheckboxCheckedBackgroundColor": {},
         "selectedRowCheckboxCheckedBorderColor": {},
         "selectedRowCheckboxCheckedShapeColor": {},
@@ -448,6 +483,8 @@
         "rangeSelectionBackgroundColor": {},
         "rangeSelectionBorderColor": {},
         "rangeSelectionBorderStyle": {},
+        "rangeSelectionBorderWidth": {},
+        "rangeSelectionHandleSize": {},
         "rangeSelectionHighlightColor": {},
         "rangeHeaderHighlightColor": {},
         "calculatedColumnHighlightColor": {},
@@ -469,7 +506,12 @@
         "columnDropCellBackgroundColor": {},
         "columnDropCellTextColor": {},
         "columnDropCellBorder": {},
-        "columnDropCellDragHandleColor": {}
+        "columnDropCellDragHandleColor": {},
+        "columnDropCellVerticalPadding": {},
+        "columnDropHorizontalEmptyMessageTextColor": {},
+        "columnDropVerticalEmptyMessageTextColor": {},
+        "columnDropHorizontalEmptyMessageFontSize": {},
+        "columnDropVerticalEmptyMessageFontSize": {}
     },
     "statusBar": {
         "meta": {
@@ -482,7 +524,8 @@
         "statusBarLabelColor": {},
         "statusBarLabelFontWeight": {},
         "statusBarValueColor": {},
-        "statusBarValueFontWeight": {}
+        "statusBarValueFontWeight": {},
+        "statusBarFontSize": {}
     },
     "charts": {
         "meta": {
@@ -493,7 +536,15 @@
             }
         },
         "chartMenuLabelColor": {},
-        "chartMenuPanelWidth": {}
+        "chartMenuPanelWidth": {},
+        "chartMenuPaletteDotBackgroundColor": {},
+        "chartMenuPaletteDotHoverBackgroundColor": {},
+        "chartMenuPaletteDotBorder": {},
+        "chartMenuThumbnailBackgroundColor": {},
+        "chartMenuThumbnailSelectedBackgroundColor": {},
+        "chartMenuThumbnailBorderColor": {},
+        "chartMenuThumbnailSelectedBorderColor": {},
+        "chartMenuThumbnailBorderRadius": {}
     },
     "columnPanel": {
         "meta": {
@@ -577,7 +628,9 @@
         "findMatchBackgroundColor": {},
         "findMatchColor": {},
         "findActiveMatchBackgroundColor": {},
-        "findActiveMatchColor": {}
+        "findActiveMatchColor": {},
+        "findMatchTextDecoration": {},
+        "findActiveMatchTextDecoration": {}
     },
     "notes": {
         "meta": {

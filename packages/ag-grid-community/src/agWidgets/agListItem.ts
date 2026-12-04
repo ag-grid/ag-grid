@@ -37,6 +37,12 @@ const getAgListElement = <TComponentSelectorType extends string>(
             ref: 'eText',
             children: label,
         },
+        {
+            tag: 'span',
+            cls: 'ag-list-item-tick',
+            ref: 'eTick',
+            attrs: { 'aria-hidden': 'true' },
+        },
     ],
 });
 
@@ -58,6 +64,7 @@ export class AgListItem<
     HighlightTooltipEventType
 > {
     private readonly eText: HTMLElement = RefPlaceholder;
+    private readonly eTick: HTMLElement = RefPlaceholder;
     public tooltipFeature: ITooltipFeature;
 
     constructor(
@@ -70,6 +77,10 @@ export class AgListItem<
 
     public postConstruct() {
         this.getGui().id = `ag-${this.cssIdentifier}-list-item-${this.getCompId()}`;
+        const eIcon = this.beans.iconSvc.createIconNoSpan('selectSelected');
+        if (eIcon) {
+            this.eTick.appendChild(eIcon);
+        }
         this.createTooltip();
         this.addEventListeners();
     }
@@ -77,11 +88,16 @@ export class AgListItem<
     public setHighlighted(highlighted: boolean) {
         const eGui = this.getGui();
         eGui.classList.toggle(ACTIVE_CLASS, highlighted);
-        _setAriaSelected(eGui, highlighted);
         this.dispatchLocalEvent<HighlightTooltipEvent>({
             type: 'itemHighlighted',
             highlighted,
         });
+    }
+
+    public setSelected(selected: boolean): void {
+        const eGui = this.getGui();
+        eGui.classList.toggle('ag-selected-item', selected);
+        _setAriaSelected(eGui, selected);
     }
 
     public getId(): string {
@@ -142,11 +158,6 @@ export class AgListItem<
         if (!parentComponent) {
             return;
         }
-
-        // Not `mouseover`: that also fires when the list opens or scrolls under a still pointer.
-        this.addGuiEventListener('mousemove', (e: MouseEvent) => {
-            parentComponent.onItemMouseMove(this, e);
-        });
 
         this.addGuiEventListener('mousedown', (e: MouseEvent) => {
             e.preventDefault();

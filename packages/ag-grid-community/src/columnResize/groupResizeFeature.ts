@@ -1,6 +1,3 @@
-import { _getAriaLabel } from 'ag-stack';
-
-import { _cancelColumnWidthAnimation } from '../columns/columnWidthAnimation';
 import { BeanStub } from '../context/beanStub';
 import { getDragSign } from '../entities/agColumn';
 import type { AgColumnGroup } from '../entities/agColumnGroup';
@@ -29,19 +26,6 @@ export class GroupResizeFeature extends BeanStub implements IHeaderResizeFeature
         if (!resizable) {
             return;
         }
-
-        this.createOptionalManagedBean(
-            this.beans.tooltipSvc?.createTooltip({
-                control: 'resizeColumn',
-                getGui: () => this.eResize,
-                getTooltipAccessibleName: () => _getAriaLabel(this.eResize),
-                getLocation: () => 'headerGroup',
-                getTooltip: () => ({
-                    value: this.getLocaleTextFunc()('tooltipResizeColumn', 'Resize column'),
-                    params: { column: this.columnGroup },
-                }),
-            })
-        );
 
         const { horizontalResizeSvc, gos, colAutosize } = this.beans;
 
@@ -72,7 +56,7 @@ export class GroupResizeFeature extends BeanStub implements IHeaderResizeFeature
         this.dragTakeFromAdjacent = takeFromAdjacent;
         this.dragGroupWidth = columnGroup.getActualWidth();
         this.dragSign = getDragSign(this.gos.get('enableRtl'), columnGroup.pinnedLane);
-        _cancelColumnWidthAnimation(beans);
+        beans.colAnimation?.cancelWidthAnimation();
         this.toggleColumnResizing(true);
     }
 

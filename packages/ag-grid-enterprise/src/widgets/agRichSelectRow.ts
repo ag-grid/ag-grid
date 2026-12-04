@@ -18,6 +18,7 @@ import {
     ComponentInstanceGuard,
     _addGridCommonParams,
     _createElement,
+    _createIconNoSpan,
     _getEditorRendererDetails,
 } from 'ag-grid-community';
 
@@ -75,6 +76,19 @@ export class RichSelectRow<TValue> extends Component<HighlightTooltipEventType> 
         if (!rendererSuccessful) {
             this.populateWithoutRenderer(value, formattedValue);
         }
+        this.appendSelectedTick();
+    }
+
+    private appendSelectedTick(): void {
+        if (!this.params.selectedTick) {
+            return;
+        }
+        const eTick = _createElement({ tag: 'div', cls: 'ag-rich-select-row-tick', attrs: { 'aria-hidden': 'true' } });
+        const eIcon = _createIconNoSpan('richSelectSelected', this.beans);
+        if (eIcon) {
+            eTick.appendChild(eIcon);
+        }
+        this.getGui().appendChild(eTick);
     }
 
     public highlightString(matchString: string): void {
