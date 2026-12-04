@@ -705,13 +705,13 @@ export abstract class PillDropZonePanel<TPill extends PillDragComp<TItem>, TItem
         }
 
         const eMessage = _createElement({ tag: 'span' });
-        eMessage.textContent = emptyMessage;
+        const eText = _createElement({ tag: 'span', cls: 'ag-column-drop-empty-message-text', children: emptyMessage });
+        eMessage.appendChild(eText);
         this.addElementClasses(eMessage, 'empty-message');
         this.ePillDropList.appendChild(eMessage);
-        // A height left by a resize caps the zone's automatic minimum, so the hint can outgrow it whenever it
-        // rewraps or the panel is shown again.
+        // Observe the text's natural height: the outer box can stay fixed while text spacing makes it wrap further.
         this.guiDestroyFunctions.push(
-            _observeResize(this.beans, eMessage, () => this.positionableFeature.growHeightToFitContent())
+            _observeResize(this.beans, eText, () => this.positionableFeature.growHeightToFitContent())
         );
     }
 

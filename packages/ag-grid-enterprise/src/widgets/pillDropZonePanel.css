@@ -146,6 +146,10 @@
     font-size: var(--ag-column-drop-horizontal-empty-message-font-size);
 }
 
+.ag-column-drop-empty-message-text {
+    display: block;
+}
+
 .ag-column-drop-horizontal-list {
     gap: var(--ag-cell-widget-spacing);
 }

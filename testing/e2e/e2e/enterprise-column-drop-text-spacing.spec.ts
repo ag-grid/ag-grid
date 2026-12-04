@@ -101,7 +101,7 @@ test.describe('Columns tool panel drop zone hints with WCAG 1.4.12 text spacing'
 
     for (const legacyTheme of [null, 'quartz']) {
         const themeName = legacyTheme ? `the legacy ${legacyTheme} theme` : 'the default theme';
-        test(`keep the pivot mode toggle and column list header whole in a short grid, with ${themeName}`, async ({
+        test(`keep the pivot mode toggle and column list usable in a short grid, with ${themeName}`, async ({
             page,
         }) => {
             const { grid } = await mountGrid(page, {
@@ -132,6 +132,11 @@ test.describe('Columns tool panel drop zone hints with WCAG 1.4.12 text spacing'
             });
             expect(layout.pivotToggleHeight).toBeCloseTo(layout.listHeaderHeight, 0);
             expect(layout.listHeaderCutOff).toBeLessThan(0.5);
+
+            const column = grid.locator('.ag-column-select-virtual-list-item').first();
+            await expect(column).toBeInViewport({ ratio: 1 });
+            await column.getByText('Country', { exact: true }).click();
+            await expect(column).toHaveAttribute('aria-checked', 'true');
         });
     }
 
@@ -156,6 +161,35 @@ test.describe('Columns tool panel drop zone hints with WCAG 1.4.12 text spacing'
 });
 
 test.describe('Columns tool panel column list resizing', () => {
+    for (const legacyTheme of [null, 'quartz']) {
+        const themeName = legacyTheme ? `the legacy ${legacyTheme} theme` : 'the default theme';
+        test(`grows a resized empty zone when text spacing changes, with ${themeName}`, async ({ page }) => {
+            const { grid } = await mountGrid(page, {
+                enterprise: true,
+                height: 500,
+                className: legacyTheme ? `ag-theme-${legacyTheme}` : '',
+                // Keep line height unchanged when the user later increases letter and word spacing.
+                css:
+                    '#myGrid * { line-height: 1.5 !important; }' + (legacyTheme ? readLegacyThemeCss(legacyTheme) : ''),
+                options: () => ({
+                    theme: document.getElementById('myGrid')!.className ? 'legacy' : undefined,
+                    columnDefs: [{ field: 'country', enableRowGroup: true, enableValue: true }],
+                    rowData: [],
+                    sideBar: 'columns',
+                    localeText: { rowGroupColumnsEmptyMessage: 'Ziehen Sie hierher, um Zeilengruppen festzulegen' },
+                }),
+            });
+            const zone = grid.locator('.ag-column-drop-vertical').first();
+            await dragBy(page, zone.locator('.ag-resizer-bottom'), 0, -300);
+            expect(await zone.evaluate((el) => el.style.height)).not.toBe('');
+            await expectNoClippedHints(grid, 2);
+
+            await page.addStyleTag({ content: TEXT_SPACING_CSS });
+
+            await expectNoClippedHints(grid, 2);
+        });
+    }
+
     test('can grow the list but never pushes a drop zone out of the panel', async ({ page }) => {
         const { grid } = await mountGrid(page, {
             enterprise: true,
@@ -170,15 +204,7 @@ test.describe('Columns tool panel column list resizing', () => {
         const columnList = grid.locator('.ag-column-select');
         const resizer = columnList.locator('.ag-resizer-bottom');
         const listHeight = async () => (await columnList.boundingBox())!.height;
-        const dragResizer = async (distance: number) => {
-            const box = (await resizer.boundingBox())!;
-            const x = box.x + box.width / 2;
-            const y = box.y + box.height / 2;
-            await page.mouse.move(x, y);
-            await page.mouse.down();
-            await page.mouse.move(x, y + distance, { steps: 20 });
-            await page.mouse.up();
-        };
+        const dragResizer = (distance: number) => dragBy(page, resizer, 0, distance, 20);
 
         const initialHeight = await listHeight();
         await dragResizer(10);
@@ -201,11 +227,7 @@ test.describe('Columns tool panel column list resizing', () => {
         });
         const zone = grid.locator('.ag-column-drop-vertical').first();
         const initialHeight = (await zone.boundingBox())!.height;
-        const box = (await zone.locator('.ag-resizer-bottom').boundingBox())!;
-        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-        await page.mouse.down();
-        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 - 8, { steps: 4 });
-        await page.mouse.up();
+        await dragBy(page, zone.locator('.ag-resizer-bottom'), 0, -8, 4);
 
         expect((await zone.boundingBox())!.height).toBeLessThan(initialHeight);
     });
@@ -224,15 +246,7 @@ test.describe('Columns tool panel column list resizing', () => {
         });
         const zone = grid.locator('.ag-column-drop-vertical').first();
         const zoneHeight = async () => (await zone.boundingBox())!.height;
-        const dragResizer = async (distance: number) => {
-            const box = (await zone.locator('.ag-resizer-bottom').boundingBox())!;
-            const x = box.x + box.width / 2;
-            const y = box.y + box.height / 2;
-            await page.mouse.move(x, y);
-            await page.mouse.down();
-            await page.mouse.move(x, y + distance, { steps: 10 });
-            await page.mouse.up();
-        };
+        const dragResizer = (distance: number) => dragBy(page, zone.locator('.ag-resizer-bottom'), 0, distance);
 
         await dragResizer(-8);
         const emptyHeight = await zoneHeight();
@@ -263,13 +277,7 @@ test.describe('Columns tool panel column list resizing', () => {
             });
             const zone = grid.locator('.ag-column-drop-vertical').first();
             await expect(zone.locator('.ag-column-drop-cell')).toHaveCount(1);
-            const box = (await zone.locator('.ag-resizer-bottom').boundingBox())!;
-            const x = box.x + box.width / 2;
-            const y = box.y + box.height / 2;
-            await page.mouse.move(x, y);
-            await page.mouse.down();
-            await page.mouse.move(x, y - 300, { steps: 10 });
-            await page.mouse.up();
+            await dragBy(page, zone.locator('.ag-resizer-bottom'), 0, -300);
 
             await withApi((api) => api.setRowGroupColumns([]));
 
@@ -295,13 +303,13 @@ test.describe('Columns tool panel column list resizing', () => {
         return mounted;
     }
 
-    async function dragBy(page: Page, handle: Locator, dx: number, dy: number) {
+    async function dragBy(page: Page, handle: Locator, dx: number, dy: number, steps = 10) {
         const box = (await handle.boundingBox())!;
         const x = box.x + box.width / 2;
         const y = box.y + box.height / 2;
         await page.mouse.move(x, y);
         await page.mouse.down();
-        await page.mouse.move(x + dx, y + dy, { steps: 10 });
+        await page.mouse.move(x + dx, y + dy, { steps });
         await page.mouse.up();
     }
 
