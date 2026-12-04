@@ -168,9 +168,9 @@ export { _getFilterValueSource } from './filter/filterValueService';
 export { FilterWrapperComp } from './filter/filterWrapperComp';
 export { _getDefaultFloatingFilterType } from './filter/floating/floatingFilterMapper';
 export {
+    _addReadOnlyFilterInputListeners,
     _clearFloatingFilterModel,
     _getFloatingFilterAriaLabel,
-    _openFilterOnReadOnlyInputClick,
 } from './filter/floating/floatingFilterUtils';
 export { _addFloatingFilterValueTooltip } from './filter/floating/provided/floatingFilterValueTooltip';
 export { _isUseApplyButton } from './filter/provided/providedFilterUtils';

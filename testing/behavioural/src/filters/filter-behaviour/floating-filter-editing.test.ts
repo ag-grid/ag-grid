@@ -876,6 +876,32 @@ describe.each([false, true])('Read-only floating filter inputs (enableFilterHand
         expect(document.querySelector('.ag-filter-menu')).toBeNull();
     });
 
+    test.each<[string, ColDef, object]>([
+        ...READ_ONLY_CASES,
+        ['a readOnly: true filter', readOnlyText, { filterType: 'text', type: 'contains', filter: 'ita' }],
+    ])('%s: focusing the input puts the caret at the start of the summary', async (_, colDef, model) => {
+        const api = await createWithModel(colDef, model);
+        const input = FloatingFilterHarness.get(api, colDef.field!).input();
+
+        input.focus();
+
+        expect(input.value).not.toBe('');
+        expect([input.selectionStart, input.selectionEnd]).toEqual([0, 0]);
+    });
+
+    test('focusing an editable input keeps the caret at the end of its value', async () => {
+        const api = await createWithModel(
+            { field: 'country', filter: 'agTextColumnFilter' },
+            { filterType: 'text', type: 'contains', filter: 'ita' }
+        );
+        const input = FloatingFilterHarness.get(api, 'country').input();
+
+        input.focus();
+
+        expect(input.readOnly).toBe(false);
+        expect([input.selectionStart, input.selectionEnd]).toEqual([3, 3]);
+    });
+
     test('keys pressed in a read-only text input leave the filter unchanged', async () => {
         const model = READ_ONLY_CASES[2][2];
         const api = await createWithModel(textRange, model);
