@@ -152,7 +152,7 @@ describe('calculated columns - applyDebounce', () => {
             value: cellValue(api, 'calc'),
             source: 'api',
         });
-        getByRole(document.body, 'menuitem', { name: 'Remove Calculated Column' }).click();
+        getByRole(document.body, 'menuitem', { name: 'Remove Column' }).click();
 
         expect(api.getColumn('calc')).toBeNull();
         expect(document.querySelector('.ag-calculated-column-form')).toBeNull();

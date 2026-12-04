@@ -67,6 +67,7 @@ export const AllEnterpriseModules: Record<`${EnterpriseModuleName}Module`, true>
     ColumnMenuModule: true,
     ColumnsToolPanelModule: true,
     ContextMenuModule: true,
+    DuplicateColumnsModule: true,
     ExcelExportModule: true,
     FiltersToolPanelModule: true,
     FindModule: true,

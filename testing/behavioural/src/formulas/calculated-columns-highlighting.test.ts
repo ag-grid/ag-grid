@@ -413,7 +413,7 @@ describe('ag-grid calculated columns', () => {
         expect(document.querySelectorAll('.ag-calculated-column-form')).toHaveLength(1);
 
         showColumnMenu(api, 'calculated_1');
-        await clickMenuOption('Remove Calculated Column');
+        await clickMenuOption('Remove Column');
         await waitFor(() => expect(api.getColumn('calculated_1')).toBeNull());
 
         expect(document.querySelectorAll('.ag-calculated-column-form')).toHaveLength(0);
@@ -436,7 +436,7 @@ describe('ag-grid calculated columns', () => {
         expect(document.querySelectorAll('.ag-calculated-column-form')).toHaveLength(1);
 
         showColumnMenu(api, 'profit');
-        await clickMenuOption('Remove Calculated Column');
+        await clickMenuOption('Remove Column');
         await waitFor(() => expect(api.getColumn('profit')).toBeNull());
 
         expect(document.querySelectorAll('.ag-calculated-column-form')).toHaveLength(0);
