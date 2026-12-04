@@ -62,7 +62,6 @@ export class AutoColService extends BeanStub implements NamedBean, IAutoColServi
     public columns: AgColumn[] = [];
     public optionReactions: _ReactionSlot<typeof AUTO_COL_OPTION_REACTIONS>;
 
-    private singleColumnTooltipDef?: ColDef;
     private singleColumnLeafTooltipDef?: ColDef;
 
     public wireBeans(beans: BeanCollection): void {
@@ -444,7 +443,8 @@ export class AutoColService extends BeanStub implements NamedBean, IAutoColServi
 
     public getTooltipColDef(column: AgColumn, node: IRowNode): ColDef {
         const colDef = column.colDef;
-        if (colDef !== this.singleColumnTooltipDef || colDef.tooltip === false) {
+        // the single auto column shows every grouped column, so its group rows take their tooltips
+        if (column.colKind !== 'auto-group' || column.derivedFromCol !== null || colDef.tooltip === false) {
             return colDef;
         }
         return getGroupedColDef(node) ?? this.singleColumnLeafTooltipDef ?? colDef;
@@ -452,8 +452,7 @@ export class AutoColService extends BeanStub implements NamedBean, IAutoColServi
 
     // Each group row's `rowGroupColumn` differs per row, so tooltips must dispatch at render time.
     private applyDynamicSingleColumnTooltips(res: ColDef): void {
-        this.singleColumnTooltipDef = res;
-        this.singleColumnLeafTooltipDef = res;
+        this.singleColumnLeafTooltipDef = undefined;
         const rowGroupCols = this.beans.rowGroupColsSvc?.columns ?? [];
         const anyGroupColHasTooltip = rowGroupCols.some((col) => _isCellTooltipConfigured(col.colDef));
         const anyGroupColHasTooltipComponent = rowGroupCols.some(({ colDef }) => hasTooltipComponent(colDef));
