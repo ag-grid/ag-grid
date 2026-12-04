@@ -129,7 +129,7 @@ export class GroupHierarchyColService extends BeanStub implements NamedBean, IGr
         levelPartIds.length = 0;
     }
 
-    /** A copy's parts: it drops the roles that make its source take part in grouping, so its source's count too. */
+    /** A copy's parts: it drops its source's grouping roles, so those count too, and it keeps the levels it had. */
     private copyHierarchyParts(
         copy: AgColumn,
         build: ColumnTreeBuild
@@ -139,11 +139,11 @@ export class GroupHierarchyColService extends BeanStub implements NamedBean, IGr
         if (parts == null) {
             return null; // cost only: no lookup for a copy without levels
         }
-        if (takesPartInGrouping(colDef)) {
+        if (takesPartInGrouping(colDef) || this.sourceColumnMap.has(copy)) {
             return parts;
         }
-        const sourceColId = this.beans.userColsSvc!.getSourceColId(copy.colId); // copies come from it
-        const source = sourceColId === null ? undefined : build.colsById.get(sourceColId);
+        const sourceColId = this.beans.userColsSvc!.getSourceColId(copy.colId)!; // a copy has its source id
+        const source = build.colsById.get(sourceColId);
         return source !== undefined && takesPartInGrouping(source.colDef) ? parts : null;
     }
 
