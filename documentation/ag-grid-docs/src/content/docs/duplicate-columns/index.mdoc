@@ -21,8 +21,10 @@ const gridOptions = {
 In the example below:
 
 - The second Revenue column is a copy restored from initial state identified by the duplicate icon.
+- Rows are grouped by Region. Revenue is aggregated by `sum` and its copy by `avg`.
 - Choose **Duplicate Column** from a column's header menu to add a copy, and **Remove Column** to remove a copy.
 - Click **Save State**, add or remove copies, then click **Restore State** to return to the saved state.
+- Click **Add Cost Copy** to add a copy of Cost, and **Remove Copies** to remove every copy, both through `api.setState()`.
 
 {% gridExampleRunner title="Duplicate Columns" name="duplicate-columns" /%}
 
@@ -51,6 +53,8 @@ Copies stay when `columnDefs` is updated. A new definition declaring the `colId`
 ```js
 { colId: 'revenueCopy', type: 'duplicate', created: true, sourceColId: 'revenue' }
 ```
+
+To add or remove copies from code, pass `api.setState()` the state from `api.getState()` with a changed `userColumns` list, so the other sections are kept.
 
 A restore builds each copy it adds from the current definition of its source column; a copy already in the grid keeps its definition. A copy whose source is not in the grid shows `#REF!` and is titled with the source `colId`; it becomes a copy of the source once the grid builds its columns with that column present. Set `parentGroupId` to the `groupId` of the group to show such a copy in.
 
