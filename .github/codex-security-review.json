@@ -24,6 +24,14 @@
         {
             "name": "docs-site",
             "paths": ["documentation", "external/ag-website-shared"],
+            "exclude": [
+                "documentation/ag-grid-docs/testing",
+                "documentation/ag-grid-docs/stylelint.config.mjs",
+                "documentation/ag-grid-docs/vitest.config.ts",
+                "external/ag-website-shared/stylelint",
+                "external/ag-website-shared/scripts/compress-video",
+                "external/ag-website-shared/vitest.config.ts"
+            ],
             "focus": "Server-side code and API routes, redirects, search integration, rendering of untrusted content, and any secrets in the site or its build. Ignore example code under _examples. external/ag-website-shared holds the site components, layouts and scripts shared by the AG Grid, AG Charts and AG Studio sites."
         },
         {

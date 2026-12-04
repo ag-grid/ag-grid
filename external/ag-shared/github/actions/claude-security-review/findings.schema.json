@@ -1,0 +1,105 @@
+{
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["summary", "findings", "known_issues"],
+    "properties": {
+        "summary": {
+            "type": "string",
+            "description": "One or two sentences on what was reviewed and the overall result"
+        },
+        "findings": {
+            "type": "array",
+            "description": "New vulnerabilities only. Never repeat a known issue listed in the prompt.",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "severity",
+                    "confidence",
+                    "category",
+                    "symbol",
+                    "sink",
+                    "title",
+                    "file",
+                    "line",
+                    "description",
+                    "exploit_scenario",
+                    "recommendation"
+                ],
+                "properties": {
+                    "severity": { "type": "string", "enum": ["critical", "high", "medium", "low"] },
+                    "confidence": { "type": "string", "enum": ["high", "medium"] },
+                    "category": {
+                        "type": "string",
+                        "enum": [
+                            "xss",
+                            "prototype-pollution",
+                            "code-execution",
+                            "command-injection",
+                            "workflow-injection",
+                            "secret-exposure",
+                            "path-traversal",
+                            "ssrf",
+                            "open-redirect",
+                            "redos",
+                            "export-injection",
+                            "cross-origin-messaging",
+                            "auth",
+                            "deserialization",
+                            "resource-exhaustion",
+                            "supply-chain",
+                            "other"
+                        ],
+                        "description": "Vulnerability class. export-injection covers CSV/Excel formula and XML/HTML injection in generated files; supply-chain covers unpinned actions and downloads run without integrity checks."
+                    },
+                    "symbol": {
+                        "type": "string",
+                        "description": "The function, method or class holding the vulnerable code, as it is named in the source (e.g. `TooltipComp.setTooltipText`); for a workflow, `<job>.<step id or name>`; `<module>` for top-level code. Used to recognise the same finding in later reviews, so name it the same way every time."
+                    },
+                    "sink": {
+                        "type": "string",
+                        "description": "The exact API, operation or construct where the vulnerability happens, as written in the code (e.g. `innerHTML`, `execSync`, `Object.assign`, `${{ github.event.pull_request.title }}`). With file, category and symbol it identifies this vulnerability in later reviews, so name it the same way every time."
+                    },
+                    "title": { "type": "string", "description": "One-line summary of the vulnerability" },
+                    "file": { "type": "string", "description": "Path relative to the repository root" },
+                    "line": { "type": "integer", "description": "1-indexed line where the vulnerable code is" },
+                    "description": {
+                        "type": "string",
+                        "description": "What is wrong and why it is exploitable, in at most three short sentences"
+                    },
+                    "exploit_scenario": {
+                        "type": "array",
+                        "items": { "type": "string" },
+                        "description": "The attack as short ordered steps: who controls what input, what they send, and what it achieves"
+                    },
+                    "recommendation": {
+                        "type": "array",
+                        "items": { "type": "string" },
+                        "description": "The specific changes that fix it, one per item"
+                    }
+                }
+            }
+        },
+        "known_issues": {
+            "type": "array",
+            "description": "One verdict for every open known issue listed in the prompt. Empty when none are listed.",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["issue", "verdict", "reason"],
+                "properties": {
+                    "issue": { "type": "integer", "description": "The known issue's number, as listed in the prompt" },
+                    "verdict": {
+                        "type": "string",
+                        "enum": ["still_present", "fixed"],
+                        "description": "fixed only when the current code no longer has the vulnerability; still_present when it does, or when you cannot tell"
+                    },
+                    "reason": {
+                        "type": "string",
+                        "description": "One short sentence on what in the current code shows the verdict"
+                    }
+                }
+            }
+        }
+    }
+}
