@@ -3,8 +3,8 @@ import { LocalEventService, _escapeString } from 'ag-stack';
 
 import { _addColumnDefaultAndTypes } from '../columns/colDefUtils';
 import { updateSomeColumnState } from '../columns/columnStateUtils';
-import { convertColumnTypes } from '../columns/columnUtils';
 import type { ColumnStateParams } from '../columns/columnStateUtils';
+import { convertColumnTypes } from '../columns/columnUtils';
 import type { VisibleColsService } from '../columns/visibleColsService';
 import { BeanStub } from '../context/beanStub';
 import type { BeanCollection } from '../context/context';
