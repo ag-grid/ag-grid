@@ -107,13 +107,6 @@ export class ToolPanelContextMenu extends Component {
         const resolvedItems = _resolveColumnMenuItems(gos, col, columnGroup, source, defaultItems, colOrGroupDef);
         const menuItemsMapped = this.mapMenuItems(resolvedItems, col);
 
-        if (this.allowEditHeaderName && this.removeToken === null) {
-            const editColumnNameItem = this.beans.colHeaderEditSvc!.getEditColumnNameMenuItem(this.column);
-            if (editColumnNameItem) {
-                menuItemsMapped.unshift(editColumnNameItem);
-            }
-        }
-
         // Suppress the native browser context menu only when AG Grid handles the gesture: it shows a menu, or
         // a per-column/group `columnMenuItems` is explicitly configured (including an empty array, which
         // deliberately shows nothing). A grid-level `getColumnMenuItems` that resolves to nothing for this
@@ -454,14 +447,17 @@ export class ToolPanelContextMenu extends Component {
             tokens.push(MENU_ITEM_SEPARATOR, 'duplicateColumn');
         }
         const removeToken = this.removeToken;
-        if (removeToken !== null) {
+        if (this.allowEditHeaderName || removeToken !== null) {
             tokens.push(MENU_ITEM_SEPARATOR);
-            if (removeToken === 'removeCalculatedColumn') {
-                tokens.push('editCalculatedColumn');
-            } else if (this.allowEditHeaderName) {
+            if (this.allowEditHeaderName) {
                 tokens.push('editColumnName');
             }
-            tokens.push(removeToken);
+            if (removeToken === 'removeCalculatedColumn') {
+                tokens.push('editCalculatedColumn');
+            }
+            if (removeToken !== null) {
+                tokens.push(removeToken);
+            }
         }
         if (!this.isMoveSuppressed()) {
             tokens.push(MENU_ITEM_SEPARATOR, 'moveUp', 'moveDown');

@@ -725,6 +725,20 @@ describe('ToolPanelContextMenu', () => {
             expect(queryByText(gridDiv, 'Remove Column')).toBeNull();
         });
 
+        test('Edit Column Name follows the grouping items and precedes Move Up on a column that is neither a copy nor calculated', async () => {
+            const { gridDiv, toolPanel } = await createGrid([
+                { field: 'athlete', minWidth: 200, headerNameEditable: true },
+                { field: 'age' },
+            ]);
+
+            await openContextMenu(toolPanel, gridDiv, 'Athlete');
+            const groupBy = await findByText(gridDiv, 'Group by Athlete');
+            const edit = await findByText(gridDiv, 'Edit Column Name');
+            const moveUp = await findByText(gridDiv, 'Move Up');
+            expect(groupBy.compareDocumentPosition(edit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+            expect(edit.compareDocumentPosition(moveUp) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        });
+
         test('getColumnMenuItems can remove Edit Calculated Column from the tool panel menu', async () => {
             const { gridDiv, toolPanel } = await createGrid(calculatedCols, {
                 getColumnMenuItems: ({ defaultItems }) =>
