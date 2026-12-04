@@ -18,6 +18,7 @@ import type { AccentedSortOptions } from '../interfaces/iSort';
 import type { GridOptionReactions, ReactionSlot } from '../reactions';
 import { _mergedEqual } from '../utils/mergeDeep';
 import { applyPrevColumnsOrder } from './colsApplyPrevOrder';
+import { _dispatchGroupHeaderNameChangedEvent } from './columnEventUtils';
 import { ColWrapperCache } from './columnGroups/colWrapperCache';
 import { applyColDefStateToCols, captureColumnStateChanges, dispatchColStateChanges } from './columnStateUtils';
 import type { ColumnTreeBuild } from './columnTree/columnTreeBuilder';
@@ -365,8 +366,22 @@ export class ColumnModel extends BeanStub implements NamedBean {
             this.colDefTreeDepth = builder.treeDepth;
             this.colDefList = cols;
             ++this.colDefsVersion;
-            this.colDefGroupsById = builder.groupsById;
+            const previousGroupsById = this.colDefGroupsById;
+            const groupsById = builder.groupsById;
+            this.colDefGroupsById = groupsById;
             this.colDefBuild = builder;
+            const groupHeaderNameOverrides = this.groupHeaderNameOverrides;
+            let groupNamesRemoved = false;
+            if (groupHeaderNameOverrides.size) {
+                // an edited name leaves with its group, as a column's does, a layout group under its groupId too
+                for (const groupId of groupHeaderNameOverrides.keys()) {
+                    if (!previousGroupsById.has(groupId) || groupsById.has(groupId)) {
+                        continue;
+                    }
+                    groupHeaderNameOverrides.delete(groupId);
+                    groupNamesRemoved = true;
+                }
+            }
 
             // Seed colsById from the finalized primary cols (user leaves + hierarchy virtuals + calc cols).
             const colsById: { [id: string]: AgColumn } = Object.create(null);
@@ -409,6 +424,12 @@ export class ColumnModel extends BeanStub implements NamedBean {
             this.buildingCols = false;
 
             visibleCols.stageEverythingChanged(source);
+            // a group the build renamed or replaced sets no header change: the open editor takes its name here
+            beans.colHeaderEditSvc?.refreshEditedName();
+            if (groupNamesRemoved) {
+                // the tool panels' layout groups sharing a removed group's groupId show their own names again
+                _dispatchGroupHeaderNameChangedEvent(eventSvc, null, source);
+            }
 
             if (stateChanges) {
                 dispatchColStateChanges(beans, source, stateChanges);

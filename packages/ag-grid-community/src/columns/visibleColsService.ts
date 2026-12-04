@@ -381,7 +381,7 @@ export class VisibleColsService extends BeanStub implements NamedBean {
                     const syncSvc = this.beans.syncSvc;
                     const taken = syncSvc.changes.takeHeaderChanges();
                     try {
-                        syncSvc.refreshFilterColumnNames(taken);
+                        syncSvc.refreshColumnNames(taken);
                         headerRows?.layOutHeaderCells(taken, source);
                     } catch (e) {
                         syncSvc.changes.restoreHeaderChanges(taken);

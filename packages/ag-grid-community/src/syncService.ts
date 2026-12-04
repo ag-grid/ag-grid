@@ -1,5 +1,7 @@
 import type { AgEvent } from 'ag-stack';
 
+import type { AutoGenerateColumnsService } from './autoGenerateColumns/autoGenerateColumnsService';
+import type { ColumnAutosizeService } from './columnAutosize/columnAutosizeService';
 import type { ColumnAnimationService } from './columnMove/columnAnimationService';
 import type { ColumnModel } from './columns/columnModel';
 import { dispatchColumnMoved } from './columns/columnStateUtils';
@@ -12,22 +14,35 @@ import type { RowDragService } from './dragAndDrop/rowDragService';
 import type { GridOptions } from './entities/gridOptions';
 import type { RowNode } from './entities/rowNode';
 import type { ColumnEventType, ColumnStateUpdatedEvent, FilterChangedEvent, ModelUpdatedEvent } from './events';
+import type { ColumnFilterService } from './filter/columnFilterService';
 import type { FilterManager } from './filter/filterManager';
+import type { QuickFilterService } from './filter/quickFilterService';
 import { GridChanges, HEADER_CHANGE_REACTIONS, HEADER_FOCUS_REACTIONS, RowChanges } from './gridChanges';
 import type { HeaderChangeReactions, HeaderChanges } from './gridChanges';
 import type { PropertyChangedSource } from './gridOptionsService';
+import type { IColumnHeaderEditService } from './interfaces/columnHeaderEdit';
 import type { IFormulaService } from './interfaces/formulas';
+import type { IAdvancedFilterService } from './interfaces/iAdvancedFilterService';
+import type { ICalculatedColumnsService } from './interfaces/iCalculatedColumns';
 import type { WithoutGridCommon } from './interfaces/iCommon';
+import type { IFindService } from './interfaces/iFind';
+import type { IFrameworkOverrides } from './interfaces/iFrameworkOverrides';
 import type { IRowModel } from './interfaces/iRowModel';
 import type { ISelectionService } from './interfaces/iSelectionService';
 import type { IMasterDetailService } from './interfaces/masterDetail';
+import type { IRenderStatusService } from './interfaces/renderStatusService';
+import type { IRowNumbersService } from './interfaces/rowNumbers';
 import type { StateService } from './misc/state/stateService';
+import type { PageBoundsService } from './pagination/pageBoundsService';
+import type { PaginationService } from './pagination/paginationService';
 import type { PinnedRowModel } from './pinnedRowModel/pinnedRowModel';
 import type { ReactionFrame, ReactionSlot } from './reactions';
 import { Reactions } from './reactions';
 import type { RowRenderer } from './rendering/rowRenderer';
+import type { RowSpanService } from './rendering/spanning/rowSpanService';
 import type { SortService } from './sort/sortService';
 import { _logIfDebug } from './utils/log';
+import type { ValueService } from './valueService/valueService';
 
 /** A column or provided column group, whose own events a column update queues. */
 export interface ColEventOwner {
@@ -101,6 +116,21 @@ export class SyncService extends BeanStub implements NamedBean {
     private pinnedRowModel: PinnedRowModel | undefined;
     private selectionSvc: ISelectionService | undefined;
     private masterDetailSvc: IMasterDetailService | undefined;
+    private frameworkOverrides: IFrameworkOverrides;
+    private pageBounds: PageBoundsService;
+    private valueSvc: ValueService;
+    private autoGenColsSvc: AutoGenerateColumnsService | undefined;
+    private advancedFilter: IAdvancedFilterService | undefined;
+    private pagination: PaginationService | undefined;
+    private quickFilter: QuickFilterService | undefined;
+    private rowNumbersSvc: IRowNumbersService | undefined;
+    private findSvc: IFindService | undefined;
+    private rowSpanSvc: RowSpanService | undefined;
+    private colAutosize: ColumnAutosizeService | undefined;
+    private renderStatus: IRenderStatusService | undefined;
+    private calculatedColsSvc: ICalculatedColumnsService | undefined;
+    private colFilter: ColumnFilterService | undefined;
+    private colHeaderEditSvc: IColumnHeaderEditService | undefined;
 
     public wireBeans(beans: BeanCollection): void {
         this.colModel = beans.colModel;
@@ -117,12 +147,27 @@ export class SyncService extends BeanStub implements NamedBean {
         this.pinnedRowModel = beans.pinnedRowModel;
         this.selectionSvc = beans.selectionSvc;
         this.masterDetailSvc = beans.masterDetailSvc;
+        this.frameworkOverrides = beans.frameworkOverrides;
+        this.pageBounds = beans.pageBounds;
+        this.valueSvc = beans.valueSvc;
+        this.autoGenColsSvc = beans.autoGenColsSvc;
+        this.advancedFilter = beans.advancedFilter;
+        this.pagination = beans.pagination;
+        this.quickFilter = beans.quickFilter;
+        this.rowNumbersSvc = beans.rowNumbersSvc;
+        this.findSvc = beans.findSvc;
+        this.rowSpanSvc = beans.rowSpanSvc;
+        this.colAutosize = beans.colAutosize;
+        this.renderStatus = beans.renderStatus;
+        this.calculatedColsSvc = beans.calculatedColsSvc;
+        this.colFilter = beans.colFilter;
+        this.colHeaderEditSvc = beans.colHeaderEditSvc;
         this.headerReactions = this.reactions.add(HEADER_CHANGE_REACTIONS);
         this.headerFocusReactions = this.reactions.add(HEADER_FOCUS_REACTIONS);
     }
 
     public postConstruct(): void {
-        this.beans.autoGenColsSvc?.generateColumns(true);
+        this.autoGenColsSvc?.generateColumns(true);
         this.started = true;
     }
 
@@ -144,7 +189,7 @@ export class SyncService extends BeanStub implements NamedBean {
             }
             ++this.drawHolds;
             try {
-                this.beans.frameworkOverrides.wrapIncoming(() => this.applyReactions(call, eventSource));
+                this.frameworkOverrides.wrapIncoming(() => this.applyReactions(call, eventSource));
             } finally {
                 --this.drawHolds;
                 this.flushDraws();
@@ -157,7 +202,7 @@ export class SyncService extends BeanStub implements NamedBean {
     /** Called by each row model as its rows refresh: their columns, pinned rows and pages, `modelUpdated`, draws. */
     public onRowsRefreshed(event: WithoutGridCommon<ModelUpdatedEvent>): void {
         const pinnedRowModel = this.pinnedRowModel;
-        const pageBounds = this.beans.pageBounds;
+        const pageBounds = this.pageBounds;
         this.colModel.raiseGridColumnsChanged();
         this.visibleCols.flushLayout();
         ++this.drawHolds;
@@ -167,7 +212,7 @@ export class SyncService extends BeanStub implements NamedBean {
             pageBounds.calculatePages();
             this.formula?.onRowsRefreshed();
             // the spans of the rows refreshed are built as read, so `modelUpdated` listeners read them
-            this.beans.rowSpanSvc?.onRowsChanged(!event.keepUndoRedoStack, false);
+            this.rowSpanSvc?.onRowsChanged(!event.keepUndoRedoStack, false);
             const layoutChange = this.refreshingChange;
             if (this.layoutOwedBeforeRows && layoutChange !== null) {
                 // a call's layout change is reported before its rows, its columns' moves first; the rows' own after
@@ -187,8 +232,7 @@ export class SyncService extends BeanStub implements NamedBean {
 
     /** Tells each owner its fired reactions in one fixed order: those before the update, those in it, then the rest. */
     private applyReactions(call: ReactionFrame<OptionReactionGroup>, eventSource: PropertyChangedSource): void {
-        const beans = this.beans;
-        const autoGenColsSvc = beans.autoGenColsSvc;
+        const autoGenColsSvc = this.autoGenColsSvc;
         let generated = false;
         if (autoGenColsSvc?.optionReactions.fired) {
             // first: the `columnDefs` it sets, and an option its callback sets, are applied as this call's own
@@ -201,17 +245,17 @@ export class SyncService extends BeanStub implements NamedBean {
         }
         // generated columns are told as an options change, whoever set their rowData
         const source = generated ? 'optionsUpdated' : eventSource;
-        const valueSvc = beans.valueSvc;
+        const valueSvc = this.valueSvc;
         if (valueSvc.optionReactions.fired) {
             valueSvc.applyOptions();
         }
-        const advancedFilter = beans.advancedFilter;
+        const advancedFilter = this.advancedFilter;
         const advancedFilterFired = !!advancedFilter?.optionReactions.fired;
         if (advancedFilterFired) {
             advancedFilter!.applyOptions();
         }
         // before the rows: their refresh reads the pages and the selectable rows, and re-marks the masters
-        const pagination = beans.pagination;
+        const pagination = this.pagination;
         const paginationFired = !!pagination?.optionReactions.fired;
         if (paginationFired) {
             pagination!.applyOptions();
@@ -233,7 +277,7 @@ export class SyncService extends BeanStub implements NamedBean {
         const formulaRefresh = !!formula?.optionReactions.fired && formula.hasFormulaColumns();
         const groups = call.groups;
         const columnsFired = groups.columns;
-        const quickFilter = beans.quickFilter;
+        const quickFilter = this.quickFilter;
         const quickFilterFired = !!quickFilter?.optionReactions.fired;
         const filterManager = this.filterManager;
         const filterManagerFired = !!filterManager?.optionReactions.fired;
@@ -300,12 +344,12 @@ export class SyncService extends BeanStub implements NamedBean {
             // the pages no rows refresh of the call calculated
             pagination!.reportOptions();
         }
-        const rowNumbersSvc = beans.rowNumbersSvc;
+        const rowNumbersSvc = this.rowNumbersSvc;
         if (rowNumbersSvc?.optionReactions.fired) {
             // after the update's layout events, which a resize's `columnResized` follows
             rowNumbersSvc.applyOptions();
         }
-        const findSvc = beans.findSvc;
+        const findSvc = this.findSvc;
         if (findSvc?.optionReactions.fired) {
             // the matches count the laid out columns and refreshed rows
             findSvc.applyOptions();
@@ -365,7 +409,7 @@ export class SyncService extends BeanStub implements NamedBean {
                 // the owners a throw left queued are told all the same, then its error is thrown
                 this.raiseQueuedColEvents(true, e);
             } finally {
-                this.beans.calculatedColsSvc?.endColUpdate();
+                this.calculatedColsSvc?.endColUpdate();
                 this.sortSvc.endColUpdate();
                 this.colEventsRaisingAt = 0;
                 this.queuedColEvents.length = 0;
@@ -481,11 +525,12 @@ export class SyncService extends BeanStub implements NamedBean {
         }
     }
 
-    /** The filter controls naming a column follow a rename: before the header walk, which takes each column's. */
-    public refreshFilterColumnNames(headerChanges: HeaderChanges): void {
+    /** The controls naming a column follow a rename: before the header walk, which takes each column's. */
+    public refreshColumnNames(headerChanges: HeaderChanges): void {
         const namesMayDiffer = headerChanges.displayNames || headerChanges.columnCellOptions;
         if (namesMayDiffer || headerChanges.colDefs) {
-            this.beans.colFilter?.refreshColumnNames(namesMayDiffer);
+            this.colFilter?.refreshColumnNames(namesMayDiffer);
+            this.colHeaderEditSvc?.refreshEditedName();
         }
     }
 
@@ -498,7 +543,7 @@ export class SyncService extends BeanStub implements NamedBean {
         const headerRows = this.ctrlsSvc.getHeaderRowContainerCtrl();
         const taken = changes.takeHeaderChanges();
         try {
-            this.refreshFilterColumnNames(taken);
+            this.refreshColumnNames(taken);
             headerRows?.applyGridChanges(taken);
         } catch (e) {
             changes.restoreHeaderChanges(taken);
@@ -538,12 +583,11 @@ export class SyncService extends BeanStub implements NamedBean {
         }
         changes.bodyRowsData = false;
         changes.pinnedRowsData = false;
-        const { rowSpanSvc, findSvc, colAutosize, renderStatus } = this.beans;
-        rowSpanSvc?.onRowsDataChanged(body, pinned);
+        this.rowSpanSvc?.onRowsDataChanged(body, pinned);
         this.formula?.onRowsDataChanged();
-        findSvc?.onRowsDataChanged();
-        colAutosize?.onRowsDataChanged();
-        renderStatus?.onRowsDataChanged();
+        this.findSvc?.onRowsDataChanged();
+        this.colAutosize?.onRowsDataChanged();
+        this.renderStatus?.onRowsDataChanged();
     }
 
     /** Recorded changes reach their readers, then the rows refresh owed; outside an update, the header cells too. */
