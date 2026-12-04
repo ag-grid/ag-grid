@@ -7,7 +7,7 @@ import {
     createGrid,
     enableDevValidations,
 } from 'ag-grid-community';
-import { ColumnHeaderEditModule, ColumnMenuModule, DuplicateColumnsModule } from 'ag-grid-enterprise';
+import { ColumnMenuModule, DuplicateColumnsModule } from 'ag-grid-enterprise';
 
 if (process.env.NODE_ENV !== 'production') {
     // Enable extended validations only for development
@@ -16,7 +16,6 @@ if (process.env.NODE_ENV !== 'production') {
 
 ModuleRegistry.registerModules([
     ClientSideRowModelModule,
-    ColumnHeaderEditModule,
     ColumnMenuModule,
     DuplicateColumnsModule,
     GridStateModule,
