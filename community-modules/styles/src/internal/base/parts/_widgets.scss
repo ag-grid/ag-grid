@@ -235,6 +235,18 @@
         }
     }
 
+    .ag-list-item-tick {
+        display: flex;
+        margin-inline-start: auto;
+        flex-shrink: 0;
+        padding-inline-end: var(--ag-grid-size);
+        visibility: hidden;
+    }
+
+    .ag-selected-item .ag-list-item-tick {
+        visibility: visible;
+    }
+
     .ag-select-list-item {
         @include ag.unthemed-rtl(
             (
@@ -712,6 +724,19 @@
                 padding-left: calc(var(--ag-cell-horizontal-padding) / 2),
             )
         );
+    }
+
+    .ag-rich-select-row-tick {
+        // keeps the tick last when an async cell renderer appends its content after it
+        order: 1;
+        display: flex;
+        margin-inline-start: auto;
+        padding-inline: var(--ag-grid-size);
+        visibility: hidden;
+    }
+
+    .ag-rich-select-row-selected .ag-rich-select-row-tick {
+        visibility: visible;
     }
 
     .ag-rich-select-row-selected {
