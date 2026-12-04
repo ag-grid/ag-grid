@@ -18,7 +18,7 @@ import { AllEnterpriseModule } from 'ag-grid-enterprise';
  * Editable header name (UI): opening the editor prefills with the `headerValueGetter` output (called
  * with the `header` location) but dispatches no `columnHeaderNameChanged`. The event fires exactly
  * once, and only when the committed name differs from what the editor opened with. While the editor
- * is open, an override change underneath it (e.g. a programmatic rename) refreshes the input.
+ * is open, a rename underneath it (column or grid state, or the Column Definitions) refreshes the input.
  */
 describe('Editable header name', () => {
     const gridMgr = new TestGridsManager({
@@ -35,7 +35,8 @@ describe('Editable header name', () => {
 
     async function createGrid(
         columnDefs: (ColDef | ColGroupDef)[],
-        extraOptions?: Record<string, any>
+        extraOptions?: Record<string, any>,
+        toolPanelParams?: Record<string, unknown>
     ): Promise<{ api: GridApi; gridDiv: HTMLElement; toolPanel: IColumnToolPanel }> {
         const api = await gridMgr.createGridAndWait('myGrid', {
             columnDefs,
@@ -50,6 +51,7 @@ describe('Editable header name', () => {
                         labelKey: 'columns',
                         iconKey: 'columns',
                         toolPanel: 'agColumnsToolPanel',
+                        toolPanelParams,
                     },
                 ],
                 defaultToolPanel: 'columns',
@@ -284,14 +286,31 @@ describe('Editable header name', () => {
         expect(api.getDisplayNameForColumn(column, 'header')).toBe('Athlete');
     });
 
-    test('a colDef change while the editor is open refreshes the input', async () => {
+    test('a rename through columnDefs or column state while the editor is open refreshes the input', async () => {
         const { api, gridDiv } = await createGrid([{ field: 'athlete', headerNameEditable: true }]);
         const input = await openEditor(gridDiv, 'Athlete');
         expect(input.value).toBe('Athlete');
 
+        api.setGridOption('columnDefs', [{ field: 'athlete', headerName: 'Competitor', headerNameEditable: true }]);
+        await waitFor(() => expect(input.value).toBe('Competitor'));
+
         api.applyColumnState({ state: [{ colId: 'athlete', headerName: 'Renamed' }] });
 
         await waitFor(() => expect(input.value).toBe('Renamed'));
+    });
+
+    test('committing the name the deferred editor followed from a columnDefs rename leaves the column without an edited name', async () => {
+        const defs = (headerName: string): ColDef[] => [{ field: 'athlete', headerName, headerNameEditable: true }];
+        const { api, gridDiv } = await createGrid(defs('Athlete'), { columnHeaderEdit: { applyMode: 'deferred' } });
+        const input = await openEditor(gridDiv, 'Athlete');
+        api.setGridOption('columnDefs', defs('Competitor'));
+        await waitFor(() => expect(input.value).toBe('Competitor'));
+
+        pressEnter(input);
+        await waitForEditorClosed();
+        api.setGridOption('columnDefs', defs('Champion'));
+
+        expect(api.getDisplayNameForColumn(api.getColumn('athlete')!, 'header')).toBe('Champion');
     });
 
     test("renaming another column while the deferred editor is open keeps the user's unsaved text", async () => {
@@ -305,6 +324,13 @@ describe('Editable header name', () => {
 
         api.applyColumnState({ state: [{ colId: 'age', headerName: 'Years' }] });
         await waitFor(() => expect(api.getDisplayNameForColumn(api.getColumn('age')!, 'header')).toBe('Years'));
+        expect(input.value).toBe('Comp');
+
+        api.setGridOption('columnDefs', [
+            { field: 'athlete', headerNameEditable: true },
+            { field: 'age', headerTooltip: 'Age in years' },
+        ]);
+        await waitFor(() => expect(api.getColumn('age')!.getColDef().headerTooltip).toBe('Age in years'));
 
         expect(input.value).toBe('Comp');
         pressEnter(input);
@@ -319,7 +345,7 @@ describe('Editable header name', () => {
                 headerName: 'Group',
                 headerNameEditable: true,
                 children: [{ field: 'athlete' }, { field: 'age' }],
-            } as any,
+            },
         ]);
         const input = await openEditor(gridDiv, 'Group');
         expect(input.value).toBe('Group');
@@ -332,6 +358,271 @@ describe('Editable header name', () => {
         });
 
         await waitFor(() => expect(input.value).toBe('Renamed'));
+    });
+
+    test('a columnDefs rename refreshes a group editor opened from the columns tool panel', async () => {
+        const groupDef = (headerName: string) => [
+            {
+                groupId: 'athleteGroup',
+                headerName,
+                headerNameEditable: true,
+                children: [{ field: 'athlete' }, { field: 'age' }],
+            },
+        ];
+        const { api, gridDiv } = await createGrid(groupDef('Group'));
+        const input = await openEditor(gridDiv, 'Group');
+
+        api.setGridOption('columnDefs', groupDef('Competitors'));
+        await waitFor(() => expect(input.value).toBe('Competitors'));
+        await userEvent.type(input, 'X');
+
+        await waitFor(() =>
+            expect(getGridElement(api)!.querySelector('.ag-header-group-cell .ag-header-group-text')?.textContent).toBe(
+                'CompetitorsX'
+            )
+        );
+    });
+
+    test('an editor opened from the columns tool panel on a group the panel no longer shows keeps its name and renames nothing, a group re-added under its groupId included', async () => {
+        const groupDef = (headerName: string) => [
+            {
+                groupId: 'athleteGroup',
+                headerName,
+                headerNameEditable: true,
+                children: [{ field: 'athlete' }, { field: 'age' }],
+            },
+        ];
+        const { api, gridDiv } = await createGrid(groupDef('Group'));
+        const groupHeaderText = () =>
+            getGridElement(api)!.querySelector('.ag-header-group-cell .ag-header-group-text')?.textContent;
+        const input = await openEditor(gridDiv, 'Group');
+
+        api.setGridOption('columnDefs', [{ field: 'athlete' }, { field: 'age' }]);
+        await waitFor(() => expect(groupHeaderText()).toBeUndefined());
+        await userEvent.type(input, 'X');
+        api.setGridOption('columnDefs', groupDef('Other'));
+        await waitFor(() => expect(groupHeaderText()).toBe('Other'));
+        await userEvent.type(input, 'Y');
+
+        expect({ input: input.value, header: groupHeaderText() }).toEqual({ input: 'GroupXY', header: 'Other' });
+    });
+
+    test('an editor opened from a custom layout in one columns tool panel stays on it when another columns tool panel rebuilds the group', async () => {
+        const groupDef = (age: ColDef) => [
+            {
+                groupId: 'athleteGroup',
+                headerName: 'Group',
+                children: [{ field: 'athlete' }, { field: 'age', ...age }],
+            },
+        ];
+        const panel = (id: string, toolPanelParams?: Record<string, unknown>) => ({
+            id,
+            labelDefault: id,
+            labelKey: id,
+            iconKey: 'columns',
+            toolPanel: 'agColumnsToolPanel',
+            toolPanelParams,
+        });
+        const api = await gridMgr.createGridAndWait('myGrid', {
+            columnDefs: groupDef({}),
+            rowData,
+            sideBar: {
+                toolPanels: [panel('synced'), panel('layout', { suppressSyncLayoutWithGrid: true })],
+                defaultToolPanel: 'synced',
+            },
+        });
+        const gridDiv = TestGridsManager.getHTMLElement(api)!;
+        await waitFor(() => expect(toolPanelEntries(gridDiv).map(entryLabel)).toContain('Group'));
+        api.openToolPanel('layout');
+        const layoutPanel = await waitFor(() => {
+            const instance = api.getToolPanelInstance<IColumnToolPanel>('layout');
+            expect(instance).not.toBeUndefined();
+            return instance!;
+        });
+        layoutPanel.setColumnLayout([
+            {
+                groupId: 'athleteGroup',
+                headerName: 'Layout Group',
+                headerNameEditable: true,
+                children: [{ field: 'athlete' }, { field: 'age' }],
+            },
+        ]);
+        const input = await openEditor(gridDiv, 'Layout Group');
+
+        api.setGridOption('columnDefs', groupDef({ headerTooltip: 'Age in years' }));
+        await waitFor(() => expect(api.getColumn('age')!.getColDef().headerTooltip).toBe('Age in years'));
+
+        expect(input.value).toBe('Layout Group');
+    });
+
+    test('a column editor opened from the columns tool panel keeps editing its column while a layout with a null groupId is applied again', async () => {
+        const { api, gridDiv, toolPanel } = await createGrid(
+            [{ field: 'athlete', headerNameEditable: true }, { field: 'age' }],
+            undefined,
+            { suppressSyncLayoutWithGrid: true }
+        );
+        const layout = [
+            { groupId: null, headerName: 'Null Group', children: [{ field: 'athlete' }, { field: 'age' }] },
+        ];
+        toolPanel.setColumnLayout(layout);
+        const input = await openEditor(gridDiv, 'Athlete');
+
+        toolPanel.setColumnLayout(layout);
+        await userEvent.type(input, 'X');
+
+        await waitFor(() => expect(api.getDisplayNameForColumn(api.getColumn('athlete')!, 'header')).toBe('AthleteX'));
+    });
+
+    test('a columns tool panel showing the grid groups leaves an editor opened from the group header menu on the grid group when a custom layout is set', async () => {
+        const { api, toolPanel } = await createGrid(
+            [
+                {
+                    groupId: 'athleteGroup',
+                    headerName: 'Group',
+                    headerNameEditable: true,
+                    children: [{ field: 'athlete' }, { field: 'age' }],
+                },
+            ],
+            undefined,
+            { suppressSyncLayoutWithGrid: true }
+        );
+        getGridElement(api)!
+            .querySelector('.ag-header-group-cell')!
+            .dispatchEvent(
+                new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 10, clientY: 10 })
+            );
+        await userEvent.click(await findByText(document.body, 'Edit Column Name'));
+        const input = await waitFor(() => {
+            const el = document.querySelector<HTMLInputElement>('.ag-column-header-edit-popup-editor input');
+            expect(el?.value).toBe('Group');
+            return el!;
+        });
+
+        toolPanel.setColumnLayout([
+            { groupId: 'athleteGroup', headerName: 'Layout Group', children: [{ field: 'athlete' }, { field: 'age' }] },
+        ]);
+        const afterLayout = input.value;
+        api.setGridOption('columnDefs', [
+            {
+                groupId: 'athleteGroup',
+                headerName: 'Renamed',
+                headerNameEditable: true,
+                children: [{ field: 'athlete' }, { field: 'age' }],
+            },
+        ]);
+
+        await waitFor(() =>
+            expect({ afterLayout, afterRename: input.value }).toEqual({ afterLayout: 'Group', afterRename: 'Renamed' })
+        );
+    });
+
+    test('a group collapsed in the columns tool panel stays collapsed when a columnDefs update rebuilds the panel', async () => {
+        const groupDef = (headerName: string) => [
+            { groupId: 'athleteGroup', headerName, children: [{ field: 'athlete' }, { field: 'age' }] },
+        ];
+        const { api, gridDiv, toolPanel } = await createGrid(groupDef('Group'));
+        const groupExpanded = (label: string) =>
+            toolPanelEntries(gridDiv)
+                .find((row) => entryLabel(row) === label)
+                ?.getAttribute('aria-expanded');
+        await waitFor(() => expect(groupExpanded('Group')).toBe('true'));
+        toolPanel.collapseColumnGroups(['athleteGroup']);
+        await waitFor(() => expect(groupExpanded('Group')).toBe('false'));
+
+        api.setGridOption('columnDefs', groupDef('Renamed'));
+
+        await waitFor(() => expect(groupExpanded('Renamed')).toBe('false'));
+    });
+
+    test('an editor opened from a columns tool panel showing the grid groups stays on the grid group through custom layouts', async () => {
+        const { api, gridDiv, toolPanel } = await createGrid(
+            [
+                {
+                    groupId: 'athleteGroup',
+                    headerName: 'Group',
+                    headerNameEditable: true,
+                    children: [{ field: 'athlete' }, { field: 'age' }],
+                },
+            ],
+            undefined,
+            { suppressSyncLayoutWithGrid: true }
+        );
+        const groupHeaderText = () =>
+            getGridElement(api)!.querySelector('.ag-header-group-cell .ag-header-group-text')?.textContent;
+        const input = await openEditor(gridDiv, 'Group');
+
+        toolPanel.setColumnLayout([
+            { groupId: 'athleteGroup', headerName: 'Layout Group', children: [{ field: 'athlete' }, { field: 'age' }] },
+        ]);
+        const afterLayout = input.value;
+        toolPanel.setColumnLayout([{ field: 'athlete' }, { field: 'age' }]);
+        await userEvent.type(input, 'X');
+
+        await waitFor(() =>
+            expect({ afterLayout, input: input.value, header: groupHeaderText() }).toEqual({
+                afterLayout: 'Group',
+                input: 'GroupX',
+                header: 'GroupX',
+            })
+        );
+    });
+
+    test('a columnDefs update keeps the edited name of a group that exists only in a custom layout', async () => {
+        const { api, gridDiv, toolPanel } = await createGrid([{ field: 'athlete' }, { field: 'age' }], undefined, {
+            suppressSyncLayoutWithGrid: true,
+        });
+        const layout = [
+            {
+                groupId: 'layoutOnly',
+                headerName: 'Layout Only',
+                headerNameEditable: true,
+                children: [{ field: 'athlete' }],
+            },
+        ];
+        toolPanel.setColumnLayout(layout);
+        const input = await openEditor(gridDiv, 'Layout Only');
+        await userEvent.clear(input);
+        await userEvent.type(input, 'Renamed');
+        await waitFor(() => expect(toolPanelEntries(gridDiv).map(entryLabel)).toContain('Renamed'));
+
+        api.setGridOption('columnDefs', [{ field: 'athlete' }, { field: 'age', headerName: 'Years' }]);
+        await waitFor(() => expect(api.getDisplayNameForColumn(api.getColumn('age')!, 'header')).toBe('Years'));
+        // the panel's items are built again, reading the group's name afresh
+        toolPanel.setColumnLayout(layout);
+
+        await waitFor(() => expect(toolPanelEntries(gridDiv).map(entryLabel)).toContain('Renamed'));
+    });
+
+    test('a columnDefs update removing a grid group takes its edited name from a custom layout group sharing its groupId, in the panel and the open editor', async () => {
+        const { api, gridDiv, toolPanel } = await createGrid(
+            [{ groupId: 'athleteGroup', headerName: 'Group', children: [{ field: 'athlete' }, { field: 'age' }] }],
+            undefined,
+            { suppressSyncLayoutWithGrid: true }
+        );
+        toolPanel.setColumnLayout([
+            {
+                groupId: 'athleteGroup',
+                headerName: 'Layout Group',
+                headerNameEditable: true,
+                children: [{ field: 'athlete' }, { field: 'age' }],
+            },
+        ]);
+        const input = await openEditor(gridDiv, 'Layout Group');
+        await userEvent.clear(input);
+        await userEvent.type(input, 'Renamed');
+        await waitFor(() => expect(toolPanelEntries(gridDiv).map(entryLabel)).toContain('Renamed'));
+
+        api.setGridOption('columnDefs', [{ field: 'athlete' }, { field: 'age' }]);
+
+        await waitFor(() =>
+            expect({
+                panel: toolPanelEntries(gridDiv).map(entryLabel).includes('Layout Group'),
+                input: input.value,
+            }).toEqual({
+                panel: true,
+                input: 'Layout Group',
+            })
+        );
     });
 
     test('resetting a renamed group that exists only in a custom layout refreshes the open editor', async () => {
@@ -353,11 +644,14 @@ describe('Editable header name', () => {
         await waitFor(() => expect(input.value).toBe('Layout Only'));
     });
 
-    test('renaming a row group column while the editor is open on its group column refreshes the input', async () => {
-        const { api, gridDiv } = await createGrid([{ field: 'athlete', rowGroup: true }, { field: 'age' }], {
-            groupDisplayType: 'multipleColumns',
-            autoGroupColumnDef: { headerNameEditable: true },
-        });
+    test('renaming a row group column through columnDefs or column state while the editor is open on its group column refreshes the input', async () => {
+        const { api, gridDiv } = await createGrid(
+            [{ field: 'athlete', rowGroup: true, hide: true }, { field: 'age' }],
+            {
+                groupDisplayType: 'multipleColumns',
+                autoGroupColumnDef: { headerNameEditable: true },
+            }
+        );
         api.showColumnMenu('ag-Grid-AutoColumn-athlete');
         await userEvent.click(await findByText(gridDiv, 'Edit Column Name'));
         const input = await waitFor(() => {
@@ -366,9 +660,59 @@ describe('Editable header name', () => {
             return el!;
         });
 
-        api.applyColumnState({ state: [{ colId: 'athlete', headerName: 'Competitor' }] });
-
+        api.setGridOption('columnDefs', [
+            { field: 'athlete', headerName: 'Competitor', rowGroup: true, hide: true },
+            { field: 'age' },
+        ]);
         await waitFor(() => expect(input.value).toBe('Competitor'));
+
+        api.applyColumnState({ state: [{ colId: 'athlete', headerName: 'Champion' }] });
+
+        await waitFor(() => expect(input.value).toBe('Champion'));
+    });
+
+    test('regrouping while the editor is open refreshes the input to what a headerValueGetter reading the grouping returns, and an editor left without its column keeps its name and renames nothing, a column re-added under its colId included', async () => {
+        const ageHeader = vi.fn((params: HeaderValueGetterParams) =>
+            params.api.getRowGroupColumns().length ? 'Age by group' : 'Age'
+        );
+        const { api, gridDiv } = await createGrid([
+            { field: 'athlete' },
+            {
+                field: 'age',
+                headerNameEditable: true,
+                headerValueGetter: ageHeader,
+            },
+        ]);
+        const input = await openEditor(gridDiv, 'Age');
+        expect(input.value).toBe('Age');
+
+        api.setRowGroupColumns(['athlete']);
+        await waitFor(() => expect(input.value).toBe('Age by group'));
+
+        // removed, the column is not read again and the editor keeps the last name it had
+        ageHeader.mockClear();
+        api.setGridOption('columnDefs', [{ field: 'athlete' }]);
+        await waitFor(() => expect(api.getColumn('age')).toBeNull());
+        expect({ input: input.value, getterCalls: ageHeader.mock.calls.length }).toEqual({
+            input: 'Age by group',
+            getterCalls: 0,
+        });
+
+        // a column re-added under the removed colId is another column: the editor neither shows nor renames it
+        api.setGridOption('columnDefs', [{ field: 'athlete' }, { field: 'age', headerName: 'Years' }]);
+        await waitFor(() => expect(api.getColumn('age')).not.toBeNull());
+        expect(input.value).toBe('Age by group');
+        const renamedIds: string[] = [];
+        api.addEventListener('columnHeaderNameChanged', (event) => renamedIds.push(event.column!.getColId()));
+        await userEvent.type(input, 'X');
+        // the control: a column state rename raises the event after the typing
+        api.applyColumnState({ state: [{ colId: 'athlete', headerName: 'Control' }] });
+        await waitFor(() => expect(renamedIds).toContain('athlete'));
+        expect({
+            input: input.value,
+            age: api.getDisplayNameForColumn(api.getColumn('age')!, 'header'),
+            renamedIds,
+        }).toEqual({ input: 'Age by groupX', age: 'Years', renamedIds: ['athlete'] });
     });
 
     test('renaming a row group column from the editor renames its group column', async () => {
@@ -1092,7 +1436,7 @@ describe('Editable group header name', () => {
             );
         await userEvent.click(await findByText(document.body, 'Edit Column Name'));
         const input = await waitFor(() => {
-            const el = document.querySelector('.ag-column-header-edit-popup-editor input') as HTMLInputElement | null;
+            const el = document.querySelector<HTMLInputElement>('.ag-column-header-edit-popup-editor input');
             expect(el?.value).toBe('Group');
             return el!;
         });
@@ -1105,6 +1449,123 @@ describe('Editable group header name', () => {
         });
 
         await waitFor(() => expect(input.value).toBe('Renamed'));
+    });
+
+    test('a columnDefs update keeping or rebuilding the group refreshes the editor opened from the group header menu, and an editor left without its group keeps its name and renames nothing', async () => {
+        const headerValueGetter = vi.fn((params: HeaderValueGetterParams) => params.colDef?.headerName);
+        const api = await gridMgr.createGridAndWait('myGrid', {
+            columnDefs: groupDefs({ headerValueGetter }),
+            rowData,
+        });
+
+        getGridElement(api)!
+            .querySelector('.ag-header-group-cell')!
+            .dispatchEvent(
+                new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 10, clientY: 10 })
+            );
+        await userEvent.click(await findByText(document.body, 'Edit Column Name'));
+        const input = await waitFor(() => {
+            const el = document.querySelector<HTMLInputElement>('.ag-column-header-edit-popup-editor input');
+            expect(el?.value).toBe('Group');
+            return el!;
+        });
+
+        api.setGridOption('columnDefs', groupDefs({ headerName: 'Competitors', headerValueGetter }));
+        await waitFor(() => expect(input.value).toBe('Competitors'));
+        // a headerClass change rebuilds the group under the same groupId; the editor follows the new one
+        api.setGridOption(
+            'columnDefs',
+            groupDefs({ headerName: 'Rebuilt', headerClass: 'rebuilt', headerValueGetter })
+        );
+        await waitFor(() => expect(input.value).toBe('Rebuilt'));
+        api.setGridOption('columnDefs', groupDefs({ headerName: 'Kept', headerClass: 'rebuilt', headerValueGetter }));
+        await waitFor(() => expect(input.value).toBe('Kept'));
+
+        // removed, the group is not read again and the editor keeps the last name it had
+        headerValueGetter.mockClear();
+        api.setGridOption('columnDefs', [{ field: 'athlete' }, { field: 'age' }]);
+        await waitFor(() => expect(api.getColumnDefs()).toHaveLength(2));
+        expect({ input: input.value, getterCalls: headerValueGetter.mock.calls.length }).toEqual({
+            input: 'Kept',
+            getterCalls: 0,
+        });
+
+        // another group added later under the removed groupId is not the edited one: typing leaves it alone
+        api.setGridOption('columnDefs', [
+            { groupId: 'athleteGroup', headerName: 'Other', children: [{ field: 'athlete' }, { field: 'age' }] },
+        ]);
+        const groupHeaderText = () =>
+            getGridElement(api)!.querySelector('.ag-header-group-cell .ag-header-group-text')?.textContent;
+        await waitFor(() => expect(groupHeaderText()).toBe('Other'));
+        await userEvent.type(input, 'X');
+        expect({ input: input.value, header: groupHeaderText() }).toEqual({ input: 'KeptX', header: 'Other' });
+    });
+
+    test('a group edited name stays through a columnDefs update keeping the group and leaves with the group, a group re-added under its groupId showing its own name', async () => {
+        const api = await gridMgr.createGridAndWait('myGrid', { columnDefs: groupDefs({}), rowData });
+        const groupHeaderText = () =>
+            getGridElement(api)!.querySelector('.ag-header-group-cell .ag-header-group-text')?.textContent;
+        const editedNames = () => api.getState().columnGroup?.headerNames;
+        getGridElement(api)!
+            .querySelector('.ag-header-group-cell')!
+            .dispatchEvent(
+                new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 10, clientY: 10 })
+            );
+        await userEvent.click(await findByText(document.body, 'Edit Column Name'));
+        const input = await waitFor(() => {
+            const el = document.querySelector<HTMLInputElement>('.ag-column-header-edit-popup-editor input');
+            expect(el?.value).toBe('Group');
+            return el!;
+        });
+        await userEvent.clear(input);
+        await userEvent.type(input, 'Foo');
+        await waitFor(() => expect(groupHeaderText()).toBe('Foo'));
+
+        api.setGridOption('columnDefs', groupDefs({ headerClass: 'kept' }));
+        await waitFor(() => expect(getGridElement(api)!.querySelector('.ag-header-group-cell.kept')).not.toBeNull());
+        const kept = { header: groupHeaderText(), names: editedNames() };
+        api.setGridOption('columnDefs', [{ field: 'athlete' }, { field: 'age' }]);
+        await waitFor(() => expect(groupHeaderText()).toBeUndefined());
+        api.setGridOption('columnDefs', groupDefs({ headerName: 'Other' }));
+        await waitFor(() => expect(groupHeaderText()).not.toBeUndefined());
+
+        expect({ kept, readded: { header: groupHeaderText(), names: editedNames() } }).toEqual({
+            kept: { header: 'Foo', names: [{ groupId: 'athleteGroup', headerName: 'Foo' }] },
+            readded: { header: 'Other', names: undefined },
+        });
+    });
+
+    test('a columnDefs update removing one of two renamed groups drops only its name', async () => {
+        const defs = (gone: Record<string, unknown> | null) => [
+            { groupId: 'keptGroup', headerName: 'Kept', children: [{ field: 'athlete' }] },
+            ...(gone
+                ? [{ groupId: 'goneGroup', headerName: 'Gone', children: [{ field: 'age' }], ...gone }]
+                : [{ field: 'age' }]),
+        ];
+        const api = await gridMgr.createGridAndWait('myGrid', {
+            columnDefs: defs({}),
+            rowData,
+            initialState: {
+                columnGroup: {
+                    openColumnGroupIds: [],
+                    headerNames: [
+                        { groupId: 'keptGroup', headerName: 'Kept Edit' },
+                        { groupId: 'goneGroup', headerName: 'Gone Edit' },
+                    ],
+                },
+            },
+        });
+        const groupHeaderTexts = () =>
+            Array.from(getGridElement(api)!.querySelectorAll('.ag-header-group-cell .ag-header-group-text')).map(
+                (el) => el.textContent
+            );
+        await waitFor(() => expect(groupHeaderTexts()).toEqual(['Kept Edit', 'Gone Edit']));
+
+        api.setGridOption('columnDefs', defs(null));
+        await waitFor(() => expect(groupHeaderTexts()).toEqual(['Kept Edit']));
+        api.setGridOption('columnDefs', defs({ headerName: 'Fresh' }));
+
+        await waitFor(() => expect(groupHeaderTexts()).toEqual(['Kept Edit', 'Fresh']));
     });
 
     test('a group header built from a child column name refreshes when the child is renamed', async () => {

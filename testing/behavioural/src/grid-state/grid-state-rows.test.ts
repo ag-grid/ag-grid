@@ -30,6 +30,22 @@ describe('StateService - Grid State Management', () => {
 
     // ===== ROW STATE TESTS =====
     describe('Row State', () => {
+        /**
+         * The grid once its last initial state report is heard. That report follows the first data rendered by
+         * at least one task, while an earlier report still pending at that frame is heard right after it.
+         */
+        async function createGridAfterInitialState(options: GridOptions): Promise<GridApi> {
+            let rendered = false;
+            let initialised = false;
+            const api = gridsManager.createGrid('myGrid', {
+                ...options,
+                onFirstDataRendered: () => setTimeout(() => (rendered = true)),
+                onStateUpdated: () => (initialised = rendered),
+            });
+            await waitFor(() => expect(initialised).toBe(true), { interval: 5 });
+            return api;
+        }
+
         test('should capture row selection state', async () => {
             const api = gridsManager.createGrid('myGrid', {
                 columnDefs: defaultColumnDefs,
@@ -152,16 +168,11 @@ describe('StateService - Grid State Management', () => {
         });
 
         test('CSRM: getState right after rowNode.setExpanded and setRowNodeExpanded holds the expansion, and one stateUpdated reporting it follows their rowGroupOpened', async () => {
-            let rendered = false;
-            let initialised = false;
-            const api = gridsManager.createGrid('myGrid', {
+            const api = await createGridAfterInitialState({
                 columnDefs: [{ field: 'sport', rowGroup: true, hide: true }, { field: 'name' }],
                 rowData: defaultRowData,
                 getRowId: (params) => params.data.id,
-                onFirstDataRendered: () => (rendered = true),
-                onStateUpdated: () => (initialised = rendered),
             });
-            await waitFor(() => expect(initialised).toBe(true), { interval: 5 });
             const heard: string[] = [];
             api.addEventListener('rowGroupOpened', (event) => heard.push('rowGroupOpened ' + event.node.id));
             api.addEventListener('stateUpdated', (event) =>
@@ -250,19 +261,14 @@ describe('StateService - Grid State Management', () => {
                 const requestAnimationFrame = window.requestAnimationFrame;
                 window.requestAnimationFrame = (callback) => window.setTimeout(() => callback(0), 20);
                 try {
-                    let rendered = false;
-                    let initialised = false;
-                    const api = gridsManager.createGrid('myGrid', {
+                    const api = await createGridAfterInitialState({
                         columnDefs: [{ field: 'sport', rowGroup: true, hide: true }, { field: 'name' }],
                         rowData: defaultRowData,
                         getRowId: (params) => params.data.id,
                         // a rows update reads the expansion again only when rows may open by default
                         isGroupOpenByDefault: () => false,
                         suppressAnimationFrame: false,
-                        onFirstDataRendered: () => (rendered = true),
-                        onStateUpdated: () => (initialised = rendered),
                     });
-                    await waitFor(() => expect(initialised).toBe(true), { interval: 5 });
                     const heard: string[] = [];
                     api.addEventListener('rowGroupOpened', (event) => heard.push('rowGroupOpened ' + event.node.id));
                     api.addEventListener('stateUpdated', (event) => heard.push('stateUpdated ' + event.sources.join()));
