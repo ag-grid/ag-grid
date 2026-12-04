@@ -1805,7 +1805,7 @@ export interface _CalculatedColumnsGridApi<TData = any> {
      */
     openCalculatedColumnDialog(column: ColKey<TData>): void;
     /**
-     * Opens the Add Calculated Column dialog, optionally after a source column as with the column menu.
+     * Opens the Create Calculated Column dialog, optionally after a source column as with the column menu.
      * Without a source column, the new column is appended. Unknown or non-primary source columns are ignored.
      * Uses the configured apply mode: live creates the column immediately, deferred creates it on Apply.
      * Moves focus into the dialog. Does not open in pivot mode.

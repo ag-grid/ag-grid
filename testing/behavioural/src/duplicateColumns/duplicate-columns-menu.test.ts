@@ -134,7 +134,7 @@ describe('duplicate columns - Duplicate Column menu item', () => {
             'separator',
             'Pin Column',
             'separator',
-            'Add Calculated Column',
+            'Create Calculated Column',
             'Duplicate Column',
             'separator',
             'Autosize This Column',
@@ -501,7 +501,7 @@ describe('duplicate columns - Duplicate Column menu item', () => {
             'separator',
             'Pin Column',
             'separator',
-            'Add Calculated Column',
+            'Create Calculated Column',
             'Duplicate Calculated Column',
             'separator',
             'Edit Calculated Column',
@@ -534,7 +534,7 @@ describe('duplicate columns - Duplicate Column menu item', () => {
             'separator',
             'Pin Column',
             'separator',
-            'Add Calculated Column',
+            'Create Calculated Column',
             'separator',
             'Edit Calculated Column',
             'Remove Column',
@@ -1305,7 +1305,7 @@ describe('duplicate columns - without DuplicateColumnsModule', () => {
         api.showColumnMenu('gold');
         const entries = await waitFor(() => {
             const result = openMenuEntries();
-            expect(result).toContain('Add Calculated Column');
+            expect(result).toContain('Create Calculated Column');
             return result;
         });
         expect(entries).not.toContain('Duplicate Column');
@@ -1337,7 +1337,7 @@ describe('duplicate columns - Remove Column menu item', () => {
             'separator',
             'Pin Column',
             'separator',
-            'Add Calculated Column',
+            'Create Calculated Column',
             'Duplicate Column',
             'separator',
             'Edit Column Name',
@@ -1580,20 +1580,51 @@ describe('duplicate columns - Remove Column menu item', () => {
             declared: await toolPanelEntries('Silver', 'Move Up'),
         }).toEqual({
             duplicate: [
-                'Edit Column Name',
                 'Duplicate Column',
                 'separator',
+                'Edit Column Name',
                 'Remove Column',
                 'separator',
                 'Move Up',
                 'Move Down',
             ],
-            calculated: ['Remove Column', 'separator', 'Move Up', 'Move Down'],
+            calculated: ['Edit Calculated Column', 'Remove Column', 'separator', 'Move Up', 'Move Down'],
             declared: ['Move Up', 'Move Down'],
         });
         await openToolPanelMenu(api, 'Gold Copy');
         await clickMenuOption('Remove Column');
         await waitFor(() => expect(order(api)).toEqual(['gold', 'silver', 'country', 'calculated_1']));
+    });
+
+    test('a calculated copy made in the Columns Tool Panel offers Edit Calculated Column there, opening the dialog on the copy', async () => {
+        const api = createGrid('duplicate-calculated-ctp-edit', {
+            sideBar,
+            calculatedColumns: true,
+            columnDefs: [
+                { field: 'gold' },
+                { field: 'silver' },
+                {
+                    colId: 'total',
+                    headerName: 'Total',
+                    calculatedExpression: '[gold] + [silver]',
+                    enableDuplicate: true,
+                },
+            ],
+        });
+        await openToolPanelMenu(api, 'Total');
+        await clickMenuOption('Duplicate Calculated Column');
+        await waitFor(() => expect(order(api)).toEqual(['gold', 'silver', 'total', 'calculated_1']));
+
+        api.applyColumnState({ state: [{ colId: 'calculated_1', headerName: 'Total Copy' }] });
+        await openToolPanelMenu(api, 'Total Copy');
+        await clickMenuOption('Edit Calculated Column');
+        const dialog = await waitFor(() => {
+            const found = document.querySelector('.ag-calculated-column-form');
+            expect(found).not.toBeNull();
+            return found!;
+        });
+        expect(dialog.querySelector<HTMLInputElement>('input')!.value).toBe('Total Copy');
+        expect(dialog.querySelector<HTMLTextAreaElement>('textarea')!.value).toBe('[Gold] + [Silver]');
     });
 
     test('Reset Columns and applyColumnState bring a menu copy back as its source declares, as a restored copy, through later builds', async () => {
@@ -2130,9 +2161,9 @@ describe('duplicate columns - Columns Tool Panel without a menu module', () => {
         }).toEqual({
             declared: ['Duplicate Column', 'separator', 'Move Up', 'Move Down'],
             duplicate: [
-                'Edit Column Name',
                 'Duplicate Column',
                 'separator',
+                'Edit Column Name',
                 'Remove Column',
                 'separator',
                 'Move Up',

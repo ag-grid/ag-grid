@@ -50,7 +50,7 @@ describe('calculated columns - the dialog in React', () => {
             api.showColumnMenu('a');
         });
         // the live dialog adds its column as it opens, which re-renders the body
-        const addOption = await openMenuOption('Add Calculated Column');
+        const addOption = await openMenuOption('Create Calculated Column');
         act(() => addOption.closest<HTMLElement>('.ag-menu-option')!.click());
         await waitFor(() => getCalculatedColumnDialog());
         await act(async () => {
@@ -91,7 +91,7 @@ describe('calculated columns - the dialog in React', () => {
         await act(async () => {
             api.showColumnMenu('a');
         });
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         await waitFor(() => getCalculatedColumnDialog());
         setExpression('[a] - [b]');
         await act(async () => {

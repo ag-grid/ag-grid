@@ -44,7 +44,7 @@ describe('calculated columns - blocked live expressions', () => {
     ])('preserves $expression (progressively: $progressively)', async ({ expression, progressively }) => {
         const api = createGrid('blocked-live-expression', { columnDefs, rowData, calculatedColumns });
         showColumnMenu(api, 'sales');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         if (progressively) {
             const partial = expression.slice(0, expression.indexOf('[Salary]') + '[Salary'.length);
             setExpression(partial);
@@ -131,7 +131,7 @@ describe('calculated columns - blocked live expressions', () => {
     test('resetting and restoring a user column retains its validation metadata', async () => {
         const api = createGrid('blocked-parked-column', { columnDefs, rowData, calculatedColumns });
         showColumnMenu(api, 'sales');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         setExpression('[Salary]');
         closeDialog();
         const savedColumnState = api.getColumnState();
@@ -156,7 +156,7 @@ describe('calculated columns - blocked live expressions', () => {
         async (via) => {
             const source = createGrid('blocked-source', { columnDefs, rowData, calculatedColumns });
             showColumnMenu(source, 'sales');
-            await clickMenuOption('Add Calculated Column');
+            await clickMenuOption('Create Calculated Column');
             setExpression('[Sales] + [Salary] - 1');
             closeDialog();
             await waitFor(() => expect(source.getState().userColumns).toBeDefined());

@@ -37,7 +37,7 @@ describe('calculated columns - grid state persistence - overrides of columnDefs-
         });
 
         api.showColumnMenu('a');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         await waitFor(() => getCalculatedColumnDialog());
         setExpression('[A] * 2');
         // Typing does not commit under deferred mode, so nothing is persisted yet.
@@ -58,7 +58,7 @@ describe('calculated columns - grid state persistence - overrides of columnDefs-
         });
 
         api.showColumnMenu('a');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         await waitFor(() => getCalculatedColumnDialog());
         setExpression('[A] * 2');
         clickDialogButton('Cancel');
@@ -78,7 +78,7 @@ describe('calculated columns - grid state persistence - overrides of columnDefs-
         });
 
         api.showColumnMenu('a');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         await waitFor(() => getCalculatedColumnDialog());
         setExpression('[A] * 2');
         clickDialogButton('Apply');

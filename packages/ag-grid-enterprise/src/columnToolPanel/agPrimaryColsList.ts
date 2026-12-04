@@ -273,6 +273,11 @@ export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
         );
     }
 
+    private findRowElement(item: ColumnModelItem): HTMLElement | undefined {
+        const index = this.indexOfItem(item);
+        return (index === -1 ? undefined : this.virtualList.getComponentAt(index)?.getGui().parentElement) ?? undefined;
+    }
+
     /** Only refocuses when the rebuild dropped focus, so focus an action moved on purpose (e.g. to an editor) stays put. */
     private refocusItemIfLost(item: ColumnModelItem, eOldRow: HTMLElement): void {
         // After the redraw `refresh` queued, and after the closing menu has restored focus.
@@ -338,7 +343,8 @@ export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
             eventType,
             source,
             columnMove,
-            refocusIfLost
+            refocusIfLost,
+            () => this.findRowElement(item)
         );
         this.createBean(columnComp);
 

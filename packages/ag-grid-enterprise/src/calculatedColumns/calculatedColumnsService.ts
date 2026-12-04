@@ -126,7 +126,7 @@ type CalcColEventCommonParams = {
 };
 
 type CalculatedColumnDialogRestoreFocusParams = {
-    eventSource?: HTMLElement;
+    getEventSource?: () => HTMLElement;
     headerPosition: HeaderPosition | null;
 };
 
@@ -1163,8 +1163,8 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
         if (this.beans.context.isDestroyed()) {
             return;
         }
-        const eventSource = params?.eventSource;
-        if (!eventSource) {
+        const getEventSource = params?.getEventSource;
+        if (!getEventSource) {
             if (column.isAlive() && _isNothingFocused(this.beans)) {
                 const headerPosition = this.beans.headerNavigation?.getHeaderPositionForColumn(column, false);
                 if (headerPosition) {
@@ -1178,7 +1178,7 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
             column,
             columnIndex: column.allColsIndex,
             headerPosition: params.headerPosition,
-            getEventSource: () => eventSource,
+            getEventSource,
         };
 
         (this.beans.menuUtils as MenuUtils | undefined)?.restoreFocusOnClose(restoreFocusParams, eComp, event, true);

@@ -239,7 +239,7 @@ describe('calculated columns - refreshCalculatedColumns', () => {
                 onCalculatedColumnChanged: changed,
             });
             showColumnMenu(api, 'sales');
-            await clickMenuOption('Add Calculated Column');
+            await clickMenuOption('Create Calculated Column');
             setExpression('[Salary] * 3');
             allowSalary = false;
             api.refreshCalculatedColumns({ columns: [] });

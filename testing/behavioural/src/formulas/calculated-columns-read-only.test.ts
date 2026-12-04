@@ -56,7 +56,7 @@ describe('calculated columns - read-only definitions', () => {
                 calculatedColumns,
             });
             showColumnMenu(api, 'revenue');
-            await clickMenuOption('Add Calculated Column');
+            await clickMenuOption('Create Calculated Column');
             expect(getExpressionInput()).not.toHaveAttribute('readonly');
             setExpression('[Revenue]');
             if (options.applyMode === 'live' && options.applyDebounce === 0) {
@@ -121,7 +121,7 @@ describe('calculated columns - read-only definitions', () => {
             };
             const api = createGrid('read-only-fresh-definition', options);
             showColumnMenu(api, 'revenue');
-            await clickMenuOption('Add Calculated Column');
+            await clickMenuOption('Create Calculated Column');
             setExpression('[Revenue] - [Cost]');
             if (applyMode === 'deferred') {
                 clickDialogButton('Apply');
@@ -164,7 +164,7 @@ describe('calculated columns - read-only definitions', () => {
             onCalculatedColumnRemoved: removed,
         });
         showColumnMenu(api, 'revenue');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         setExpression('[Revenue] * 2');
         showColumnMenu(api, 'calculated_1');
         await clickMenuOption('Remove Column');
@@ -181,9 +181,9 @@ describe('calculated columns - read-only definitions', () => {
             calculatedColumns: { processColDef: ({ colDef }) => ({ ...colDef, calculatedColumnReadOnly: true }) },
         });
         showColumnMenu(api, 'revenue');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         showColumnMenu(api, 'cost');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         const dialogs = document.querySelectorAll<HTMLElement>('.ag-dialog');
         expect(dialogs).toHaveLength(2);
         for (let i = 0; i < dialogs.length; ++i) {
@@ -370,7 +370,7 @@ describe('calculated columns - read-only definitions', () => {
                 defaultColDef: { calculatedColumnReadOnly: true },
             });
             showColumnMenu(api, 'profit');
-            await clickMenuOption('Add Calculated Column');
+            await clickMenuOption('Create Calculated Column');
             expect(getExpressionInput()).not.toHaveAttribute('readonly');
             setExpression('[Revenue] * 2');
             if (applyMode === 'deferred') {

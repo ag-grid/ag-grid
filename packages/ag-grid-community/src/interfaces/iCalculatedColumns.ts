@@ -44,7 +44,7 @@ export interface IsColumnReferenceableParams<TData = any, TContext = any> extend
     /** The column being edited, including a newly created column in live mode. `null` when adding in deferred mode. */
     calculatedColumn: Column | null;
     /**
-     * The column whose menu initiated Add Calculated Column. Only provided while adding a column, in either apply
+     * The column whose menu initiated Create Calculated Column. Only provided while adding a column, in either apply
      * mode. `null` when editing an existing column or when there is no source column.
      */
     sourceColumn: Column | null;
@@ -72,7 +72,7 @@ export interface CalculatedColumnValidationParams<TData = any, TContext = any> e
     /** The calculated column, or `null` when adding a column in deferred mode. */
     column: Column | null;
     /**
-     * The column whose menu initiated Add Calculated Column. Only provided while adding a column, in either apply
+     * The column whose menu initiated Create Calculated Column. Only provided while adding a column, in either apply
      * mode. `null` when editing an existing column or when there is no source column.
      */
     sourceColumn: Column | null;
@@ -207,7 +207,7 @@ export interface ICalculatedColumnsService extends Bean {
         mode: 'add' | 'edit',
         focusDialog?: boolean,
         restoreFocusParams?: {
-            eventSource?: HTMLElement;
+            getEventSource?: () => HTMLElement;
             headerPosition: HeaderPosition | null;
         }
     ): void;

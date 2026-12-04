@@ -115,7 +115,7 @@ test.agExample(import.meta, () => {
         const ageHeader = agIdFor.headerCell('age');
         await ageHeader.hover();
         await ageHeader.locator('.ag-header-cell-menu-button').click();
-        await page.locator('.ag-menu-option-text', { hasText: 'Add Calculated Column' }).click();
+        await page.locator('.ag-menu-option-text', { hasText: 'Create Calculated Column' }).click();
 
         const form = page.locator('.ag-calculated-column-form');
         await expect(form).toBeVisible();
@@ -227,7 +227,7 @@ test.agExample(import.meta, () => {
         // Add a runtime calculated column (userColumns state) via the age header menu.
         await agIdFor.headerCell('age').hover();
         await agIdFor.headerCell('age').locator('.ag-header-cell-menu-button').click();
-        await page.locator('.ag-menu-option-text', { hasText: 'Add Calculated Column' }).click();
+        await page.locator('.ag-menu-option-text', { hasText: 'Create Calculated Column' }).click();
         const form = page.locator('.ag-calculated-column-form');
         await expect(form).toBeVisible();
         await form.locator('.ag-input-field-input').first().fill('Age Plus Ten');
@@ -384,7 +384,7 @@ test.agExample(import.meta, () => {
             const ageHeader = agIdFor.headerCell('age');
             await ageHeader.hover();
             await ageHeader.locator('.ag-header-cell-menu-button').click();
-            await page.locator('.ag-menu-option-text', { hasText: 'Add Calculated Column' }).click();
+            await page.locator('.ag-menu-option-text', { hasText: 'Create Calculated Column' }).click();
             const form = page.locator('.ag-calculated-column-form');
             await expect(form).toBeVisible();
 

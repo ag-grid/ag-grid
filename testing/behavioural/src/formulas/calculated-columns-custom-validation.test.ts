@@ -247,7 +247,7 @@ describe('calculated columns - custom dialog validation', () => {
             onCalculatedColumnCreated: created,
         });
         showColumnMenu(api, 'sales');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         expect(getValidationErrors).not.toHaveBeenCalled();
         setTitle('Reward');
         await selectDataType('Number');
@@ -305,7 +305,7 @@ describe('calculated columns - custom dialog validation', () => {
                 calculatedColumns: { applyMode, getValidationErrors },
             });
             showColumnMenu(api, 'revenue');
-            await clickMenuOption('Add Calculated Column');
+            await clickMenuOption('Create Calculated Column');
             setExpression('[Revenue] - [Cost]');
             expect(getValidationErrors.mock.lastCall![0].sourceColumn).toBe(api.getColumn('revenue'));
             expect(getValidationErrors.mock.lastCall![0].column).toBe(
@@ -813,7 +813,7 @@ describe('calculated columns - custom dialog validation', () => {
             calculatedColumns: { getValidationErrors },
         });
         showColumnMenu(api, 'sales');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         expect(getValidationErrors.mock.lastCall![0].internalErrors).toBeNull();
         setExpression('[Salary]');
         expect(getValidationErrors.mock.lastCall![0].column).toBe(api.getColumn('calculated_1'));

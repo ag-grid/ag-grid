@@ -1,3 +1,5 @@
+import { _getActiveDomElement, _isNothingFocused } from 'ag-stack';
+
 import type {
     AgColumn,
     AgProvidedColumnGroup,
@@ -63,7 +65,8 @@ export class ToolPanelContextMenu extends Component {
         private readonly eventType: ColumnEventType,
         private readonly source: ColumnMenuItemsSource,
         private readonly columnMove?: ToolPanelColumnMove,
-        private readonly refocusIfLost?: (eOldRow: HTMLElement) => void
+        private readonly refocusIfLost?: (eOldRow: HTMLElement) => void,
+        private readonly findCurrentRow?: () => HTMLElement | undefined
     ) {
         super({ tag: 'div', cls: 'ag-menu' });
     }
@@ -103,13 +106,6 @@ export class ToolPanelContextMenu extends Component {
 
         const resolvedItems = _resolveColumnMenuItems(gos, col, columnGroup, source, defaultItems, colOrGroupDef);
         const menuItemsMapped = this.mapMenuItems(resolvedItems, col);
-
-        if (this.allowEditHeaderName) {
-            const editColumnNameItem = this.beans.colHeaderEditSvc!.getEditColumnNameMenuItem(this.column);
-            if (editColumnNameItem) {
-                menuItemsMapped.unshift(editColumnNameItem);
-            }
-        }
 
         // Suppress the native browser context menu only when AG Grid handles the gesture: it shows a menu, or
         // a per-column/group `columnMenuItems` is explicitly configured (including an empty array, which
@@ -157,6 +153,13 @@ export class ToolPanelContextMenu extends Component {
                 }
                 continue;
             }
+            if (item === 'editColumnName') {
+                const editColumnNameItem = this.beans.colHeaderEditSvc?.getEditColumnNameMenuItem(this.column);
+                if (editColumnNameItem) {
+                    expanded.push(editColumnNameItem);
+                }
+                continue;
+            }
             if (item === 'duplicateColumn' || item === 'removeColumn' || item === 'removeCalculatedColumn') {
                 const userColumnItem = this.createUserColumnItem(item, column);
                 if (userColumnItem) {
@@ -178,7 +181,14 @@ export class ToolPanelContextMenu extends Component {
         // Without the menu module (which provides the mapper) any remaining stock string tokens (e.g. pin)
         // cannot be resolved, so keep the built definitions and drop the tokens.
         const mapped: (MenuItemDef | 'separator')[] = menuItemMapper
-            ? menuItemMapper.mapWithStockItems(expanded, column, null, undefined, () => this.getGui(), this.eventType)
+            ? menuItemMapper.mapWithStockItems(
+                  expanded,
+                  column,
+                  null,
+                  undefined,
+                  () => this.getCurrentRow(),
+                  this.eventType
+              )
             : expanded.filter(
                   (item): item is MenuItemDef | 'separator' => typeof item !== 'string' || item === MENU_ITEM_SEPARATOR
               );
@@ -377,6 +387,18 @@ export class ToolPanelContextMenu extends Component {
         return columnList.filter((col) => !predicate(col) || !toRemove.has(col));
     }
 
+    /** An item that outlives this menu, such as a dialog, restores focus after edits may have rebuilt the row. */
+    private getCurrentRow(): HTMLElement {
+        return this.parentEl.isConnected ? this.parentEl : (this.findCurrentRow?.() ?? this.parentEl);
+    }
+
+    /** Not when the chosen item moved focus elsewhere, such as into a dialog it opened. */
+    private restoreFocusToRow(): void {
+        if (this.getGui().contains(_getActiveDomElement(this.beans)) || _isNothingFocused(this.beans)) {
+            this.parentEl.focus();
+        }
+    }
+
     private displayContextMenu(
         menuItemsMapped: (MenuItemDef | 'separator')[],
         column: AgColumn | null,
@@ -387,7 +409,7 @@ export class ToolPanelContextMenu extends Component {
             menuContext: { column, columnGroup, node: null, value: null },
             ePopup: this.getGui(),
             positionBy: this.trigger instanceof KeyboardEvent ? this.parentEl : this.trigger,
-            restoreFocus: () => this.parentEl.focus(),
+            restoreFocus: () => this.restoreFocusToRow(),
             // the popup's own close steps, focus restore included, still run after this
             onClosed: () => this.destroyBean(this),
         });
@@ -410,8 +432,8 @@ export class ToolPanelContextMenu extends Component {
         return !this.columnMove || isMoveBlocked(this.beans, this.columns, this.params);
     }
 
-    private getDefaultTokens(): (DefaultToolPanelItem | UserColumnMenuItemKey | 'separator')[] {
-        const tokens: (DefaultToolPanelItem | UserColumnMenuItemKey | 'separator')[] = [];
+    private getDefaultTokens(): DefaultColumnMenuItem[] {
+        const tokens: DefaultColumnMenuItem[] = [];
         const { menuItemMap, columns } = this;
         // read-only functions omit grouping, aggregation and pivot actions
         const functionsReadOnly = this.gos.get('functionsReadOnly');
@@ -425,8 +447,17 @@ export class ToolPanelContextMenu extends Component {
             tokens.push(MENU_ITEM_SEPARATOR, 'duplicateColumn');
         }
         const removeToken = this.removeToken;
-        if (removeToken !== null) {
-            tokens.push(MENU_ITEM_SEPARATOR, removeToken);
+        if (this.allowEditHeaderName || removeToken !== null) {
+            tokens.push(MENU_ITEM_SEPARATOR);
+            if (this.allowEditHeaderName) {
+                tokens.push('editColumnName');
+            }
+            if (removeToken === 'removeCalculatedColumn') {
+                tokens.push('editCalculatedColumn');
+            }
+            if (removeToken !== null) {
+                tokens.push(removeToken);
+            }
         }
         if (!this.isMoveSuppressed()) {
             tokens.push(MENU_ITEM_SEPARATOR, 'moveUp', 'moveDown');

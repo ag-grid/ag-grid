@@ -115,6 +115,7 @@ The following menu items are shown by default based on the column's configuratio
 - `value`: "Add _column_ to values" or "Remove _column_ from values". Adds or removes the column as an aggregated value (the **Values** section). Appears only when the column allows aggregation.
 - `pivot`: "Add _column_ to labels" or "Remove _column_ from labels". Adds or removes the column as a pivot column label (the **Column Labels** section). Appears only in pivot mode when the column allows pivoting.
 - `duplicateColumn`: "Duplicate Column", or "Duplicate Calculated Column" on a [calculated column](./calculated-columns/). Adds a copy of the column. Appears only when the column sets `enableDuplicate`, see [Duplicate Columns](./duplicate-columns/).
+- `editCalculatedColumn`: "Edit Calculated Column", or "View Calculated Column" when the column is read-only. Opens the [calculated column dialog](./calculated-columns-dialog/). Appears only on a calculated column, and only when the [Column Menu](./column-menu/) is registered.
 - `removeColumn`: "Remove Column". Removes a copy made with Duplicate Column. Appears on a copy; on a calculated column it acts as `removeCalculatedColumn`.
 - `removeCalculatedColumn`: "Remove Column". Removes a calculated column. Appears only on a calculated column, and is disabled when the column is read-only.
 - `moveUp`: "Move Up". Moves the column or group one available position up the list.
