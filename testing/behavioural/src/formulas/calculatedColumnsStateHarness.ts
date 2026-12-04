@@ -150,7 +150,7 @@ export async function editViaDialog(
     // Only an actual edit schedules a live-apply flush (a no-op Apply, as used to merely open the
     // dialog, never fires the draft-change listener), so only then is there a flush to wait for.
     const willChange = edits.title !== undefined || edits.expression !== undefined;
-    const colDefBefore = willChange ? api.getColumn(colId)!.getColDef() : undefined;
+    const stateBefore = willChange ? JSON.stringify(api.getState().userColumns) : undefined;
     if (edits.title !== undefined) {
         setTitle(edits.title);
     }
@@ -159,7 +159,7 @@ export async function editViaDialog(
     }
     clickDialogButton('Apply');
     if (willChange) {
-        await waitFor(() => expect(api.getColumn(colId)!.getColDef()).not.toBe(colDefBefore));
+        await waitFor(() => expect(JSON.stringify(api.getState().userColumns)).not.toBe(stateBefore));
     }
 }
 

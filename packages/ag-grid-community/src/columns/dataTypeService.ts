@@ -57,6 +57,11 @@ type DataTypeDefinitionMap = {
 
 type CoreDataTypeDefMap = { [K in BaseCellDataType]: CoreDataTypeDefinition & { baseDataType: K } };
 
+interface DataTypeMatcher {
+    cellDataType: string;
+    matches: ((value: any) => boolean) | undefined;
+}
+
 /**
  *  We are missing object and dateTime here.
  *  This is because dateTime has a lower priority than date and gives us no way to distinguish between the two, and
@@ -73,6 +78,13 @@ const SORTED_CELL_DATA_TYPES_FOR_MATCHING: readonly Exclude<BaseCellDataType, 'd
     'boolean',
     'date',
 ] as const;
+
+/** A column property preventing cell data type inference, set on the column, a column type or the default. */
+const INFER_FLAG_CELL_RENDERER = 0x00000001;
+const INFER_FLAG_VALUE_GETTER = 0x00000002;
+const INFER_FLAG_VALUE_PARSER = 0x00000004;
+const INFER_FLAG_REF_DATA = 0x00000008;
+const INFER_MASK_ALL = 0x0000000f;
 
 // Properties that the data-type service may implicitly set when cellDataType is applied.
 // Keep this list aligned with columnDefinitionPropsPerDataType and data type value parsers/formatters.
@@ -105,7 +117,8 @@ export class DataTypeService extends BeanStub implements NamedBean {
     }
 
     private dataTypeDefinitions: DataTypeDefinitionMap = {};
-    private dataTypeMatchers: { [cellDataType: string]: ((value: any) => boolean) | undefined };
+    /** The data types inference tries, in order. */
+    private dataTypeMatchers: DataTypeMatcher[];
     private formatValueFuncs: { [cellDataType: string]: DataTypeFormatValueFunc };
     /**
      * Makes an `object` column's filter, when it is not a Set Filter, filter by the value's formatted text. It is one
@@ -200,20 +213,7 @@ export class DataTypeService extends BeanStub implements NamedBean {
         this.hasObjectValueFormatter = userValueFormatter !== defaultValueFormatter;
         this.formatValueFuncs = newFormatValueFuncs;
         this.dataTypeDefinitions = newDataTypeDefinitions;
-        this.dataTypeMatchers = this.sortKeysInMatchers(newDataTypeMatchers, defaultDataTypes);
-    }
-
-    /**
-     * Sorts the keys in the matchers object.
-     * Does not mutate the original object, creates a copy of it with sorted keys instead.
-     */
-    private sortKeysInMatchers(matchers: Record<string, any>, dataTypes: CoreDataTypeDefMap) {
-        const sortedMatchers = { ...matchers };
-        for (const cellDataType of SORTED_CELL_DATA_TYPES_FOR_MATCHING) {
-            delete sortedMatchers[cellDataType];
-            sortedMatchers[cellDataType] = matchers[cellDataType] ?? dataTypes[cellDataType].dataTypeMatcher;
-        }
-        return sortedMatchers;
+        this.dataTypeMatchers = orderDataTypeMatchers(newDataTypeMatchers, defaultDataTypes);
     }
 
     private processDataTypeDefinition(
@@ -351,22 +351,19 @@ export class DataTypeService extends BeanStub implements NamedBean {
         if (!_isClientSideRowModel(gos)) {
             return false;
         }
-        const propsToCheckForInference = { cellRenderer: true, valueGetter: true, valueParser: true, refData: true };
-        if (doColDefPropsPreventInference(userColDef, propsToCheckForInference)) {
-            return false;
-        }
+        let checked = inferencePropsLeftToCheck(userColDef, INFER_MASK_ALL);
         const columnTypes = userColDef.type === null ? colDef.type : userColDef.type;
-        if (columnTypes) {
-            const columnTypeDefs = gos.get('columnTypes') ?? {};
-            const hasPropsPreventingInference = convertColumnTypes(columnTypes).some((columnType) => {
-                const columnTypeDef = columnTypeDefs[columnType.trim()];
-                return columnTypeDef && doColDefPropsPreventInference(columnTypeDef, propsToCheckForInference);
-            });
-            if (hasPropsPreventingInference) {
-                return false;
+        if (checked >= 0 && columnTypes) {
+            const columnTypeDefs = gos.get('columnTypes');
+            const typeKeys = convertColumnTypes(columnTypes);
+            for (let i = 0, len = typeKeys.length; checked >= 0 && i < len; ++i) {
+                const columnTypeDef = columnTypeDefs?.[typeKeys[i].trim()];
+                if (columnTypeDef) {
+                    checked = inferencePropsLeftToCheck(columnTypeDef, checked);
+                }
             }
         }
-        return !doColDefPropsPreventInference(colDef, propsToCheckForInference);
+        return checked >= 0 && inferencePropsLeftToCheck(colDef, checked) >= 0;
     }
 
     private inferCellDataType(field: string | undefined, colId: string): string | undefined {
@@ -377,18 +374,11 @@ export class DataTypeService extends BeanStub implements NamedBean {
         if (_isProtoField(field, fieldPath)) {
             return undefined;
         }
-        const getValue = (data: any) => {
-            if (data == null) {
-                return undefined;
-            }
-            return fieldPath ? _getValueUsingDotPath(data, fieldPath) : data[field];
-        };
-
         let value: any;
         const rowData = this.getInitialRowData();
         if (rowData) {
             for (let i = 0, len = rowData.length; value == null && i < len; ++i) {
-                value = getValue(rowData[i]);
+                value = readFieldValue(rowData[i], field, fieldPath);
             }
         } else {
             const rowNodes = (this.beans.rowModel as IClientSideRowModel).rootNode?._leafs;
@@ -397,18 +387,21 @@ export class DataTypeService extends BeanStub implements NamedBean {
                 return undefined;
             }
             for (let i = 0, len = rowNodes.length; value == null && i < len; ++i) {
-                value = getValue(rowNodes[i].data);
+                value = readFieldValue(rowNodes[i].data, field, fieldPath);
             }
         }
 
         if (value == null) {
             return undefined;
         }
-        const matchedType = Object.keys(this.dataTypeMatchers).find((_cellDataType: BaseCellDataType) =>
-            this.dataTypeMatchers[_cellDataType]!(value)
-        );
-
-        return matchedType ?? 'object';
+        const matchers = this.dataTypeMatchers;
+        for (let i = 0, len = matchers.length; i < len; ++i) {
+            const matcher = matchers[i];
+            if (matcher.matches!(value)) {
+                return matcher.cellDataType;
+            }
+        }
+        return 'object';
     }
 
     private getInitialRowData(): any[] | null {
@@ -536,7 +529,7 @@ export class DataTypeService extends BeanStub implements NamedBean {
         if (!userColDef) {
             return false;
         }
-        const newColDef = _addColumnDefaultAndTypes(this.beans, userColDef, column.colId);
+        const newColDef = _addColumnDefaultAndTypes(this.beans, userColDef, column.colId, false);
         column.setColDef(newColDef, userColDef, source);
         return true;
     }
@@ -883,7 +876,7 @@ export class DataTypeService extends BeanStub implements NamedBean {
 
     public override destroy(): void {
         this.dataTypeDefinitions = {};
-        this.dataTypeMatchers = {};
+        this.dataTypeMatchers = [];
         this.formatValueFuncs = {};
         this.colIdsPendingInference.clear();
         super.destroy();
@@ -1004,24 +997,6 @@ function createGroupSafeValueFormatter(
     };
 }
 
-function doesColDefPropPreventInference(
-    colDef: ColDef,
-    checkProps: { [key in keyof ColDef]: boolean },
-    prop: keyof ColDef,
-    comparisonValue?: any
-): boolean {
-    if (!checkProps[prop]) {
-        return false;
-    }
-    const value = colDef[prop];
-    if (value === null) {
-        checkProps[prop] = false;
-        return false;
-    } else {
-        return comparisonValue === undefined ? !!value : value === comparisonValue;
-    }
-}
-
 function getNoFindText(): null {
     return null;
 }
@@ -1071,18 +1046,67 @@ function toAbsoluteBigInt(value: any): bigint | null {
     return bigIntValue < 0n ? -bigIntValue : bigIntValue;
 }
 
-function doColDefPropsPreventInference(
-    colDef: ColDef,
-    propsToCheckForInference: { [key in keyof ColDef]: boolean }
-): boolean {
-    return [
-        ['cellRenderer', 'agSparklineCellRenderer'],
-        ['valueGetter', undefined],
-        ['valueParser', undefined],
-        ['refData', undefined],
-    ].some(([prop, comparisonValue]: [keyof ColDef, any]) =>
-        doesColDefPropPreventInference(colDef, propsToCheckForInference, prop, comparisonValue)
-    );
+/** The user's data types first, then the built-in ones in `SORTED_CELL_DATA_TYPES_FOR_MATCHING` order. */
+function orderDataTypeMatchers(
+    matchers: { [cellDataType: string]: ((value: any) => boolean) | undefined },
+    dataTypes: CoreDataTypeDefMap
+): DataTypeMatcher[] {
+    const sortedMatchers = { ...matchers };
+    for (const cellDataType of SORTED_CELL_DATA_TYPES_FOR_MATCHING) {
+        delete sortedMatchers[cellDataType];
+        sortedMatchers[cellDataType] = matchers[cellDataType] ?? dataTypes[cellDataType].dataTypeMatcher;
+    }
+    const cellDataTypes = Object.keys(sortedMatchers);
+    const ordered: DataTypeMatcher[] = [];
+    for (let i = 0, len = cellDataTypes.length; i < len; ++i) {
+        const cellDataType = cellDataTypes[i];
+        ordered.push({ cellDataType, matches: sortedMatchers[cellDataType] });
+    }
+    return ordered;
+}
+
+function readFieldValue(data: any, field: string, fieldPath: string[] | null): any {
+    if (data == null) {
+        return undefined;
+    }
+    return fieldPath ? _getValueUsingDotPath(data, fieldPath) : data[field];
+}
+
+/** The inference props left to check past `colDef`, minus those it sets to `null`; -1 when one prevents inference. */
+function inferencePropsLeftToCheck(colDef: ColDef, checked: number): number {
+    if ((checked & INFER_FLAG_CELL_RENDERER) !== 0) {
+        const cellRenderer = colDef.cellRenderer;
+        if (cellRenderer === null) {
+            checked &= ~INFER_FLAG_CELL_RENDERER;
+        } else if (cellRenderer === 'agSparklineCellRenderer') {
+            return -1;
+        }
+    }
+    if ((checked & INFER_FLAG_VALUE_GETTER) !== 0) {
+        const valueGetter = colDef.valueGetter;
+        if (valueGetter === null) {
+            checked &= ~INFER_FLAG_VALUE_GETTER;
+        } else if (valueGetter) {
+            return -1;
+        }
+    }
+    if ((checked & INFER_FLAG_VALUE_PARSER) !== 0) {
+        const valueParser = colDef.valueParser;
+        if (valueParser === null) {
+            checked &= ~INFER_FLAG_VALUE_PARSER;
+        } else if (valueParser) {
+            return -1;
+        }
+    }
+    if ((checked & INFER_FLAG_REF_DATA) !== 0) {
+        const refData = colDef.refData;
+        if (refData === null) {
+            checked &= ~INFER_FLAG_REF_DATA;
+        } else if (refData) {
+            return -1;
+        }
+    }
+    return checked;
 }
 
 function getUpdatedColumnState(

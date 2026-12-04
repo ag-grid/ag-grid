@@ -1,6 +1,7 @@
 import { TestGridsManager } from 'ag-test-utils';
 
 import type { ColDef, ColGroupDef, GetRowIdParams, GridApi, GridOptions } from 'ag-grid-community';
+import { ClientSideRowModelModule } from 'ag-grid-community';
 import { AllEnterpriseModule } from 'ag-grid-enterprise';
 
 import { displayedTree, settle } from './column-update-events-helpers';
@@ -725,5 +726,150 @@ describe('columnDefs and rowData changed in one call', () => {
                 });
             });
         });
+    });
+});
+
+describe('an equal columnDefs update on columns whose cell data type is inferred from the rows', () => {
+    const gridsManager = new TestGridsManager({ modules: [ClientSideRowModelModule] });
+
+    afterEach(() => {
+        gridsManager.reset();
+    });
+
+    const equalDefs = (): ColDef[] => [{ field: 'v' }];
+    const typeOf = (api: GridApi, colId = 'v') => api.getColumn(colId)!.getColDef().cellDataType;
+
+    test('rows of another type set earlier give the column that type when the equal definitions are set again', async () => {
+        const api = gridsManager.createGrid('myGrid', { columnDefs: equalDefs(), rowData: [{ v: 1 }] });
+        await settle();
+        // an equal update first, so the change below meets a column holding the definition it was merged from
+        api.setGridOption('columnDefs', equalDefs());
+        expect(typeOf(api)).toBe('number');
+
+        api.setGridOption('rowData', [{ v: 'text now' }]);
+        await settle();
+        expect(typeOf(api)).toBe('number');
+
+        api.setGridOption('columnDefs', equalDefs());
+        await settle();
+
+        expect(typeOf(api)).toBe('text');
+    });
+
+    test('a column whose values were all null is typed when the equal definitions are set again after a transaction added values', async () => {
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: equalDefs(),
+            rowData: [{ id: 'n1', v: null }],
+            getRowId: (params) => params.data.id,
+        });
+        await settle();
+        // an equal update first, so the change below meets a column holding the definition it was merged from
+        api.setGridOption('columnDefs', equalDefs());
+        expect(typeOf(api)).not.toBe('number');
+
+        api.applyTransaction({ add: [{ id: 'n2', v: 5 }] });
+        await settle();
+        expect(typeOf(api)).not.toBe('number');
+
+        api.setGridOption('columnDefs', equalDefs());
+        await settle();
+
+        expect(typeOf(api)).toBe('number');
+    });
+
+    test('a transaction changing the type of the first row re-types the column when the equal definitions are set again', async () => {
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: equalDefs(),
+            rowData: [
+                { id: 'r1', v: 1 },
+                { id: 'r2', v: 2 },
+            ],
+            getRowId: (params) => params.data.id,
+        });
+        await settle();
+        // an equal update first, so the change below meets a column holding the definition it was merged from
+        api.setGridOption('columnDefs', equalDefs());
+        expect(typeOf(api)).toBe('number');
+
+        api.applyTransaction({ update: [{ id: 'r1', v: 'one' }] });
+        await settle();
+        expect(typeOf(api)).toBe('number');
+
+        api.setGridOption('columnDefs', equalDefs());
+        await settle();
+
+        expect(typeOf(api)).toBe('text');
+    });
+
+    test('a row object mutated in place, with the same rowData, re-types the column when the equal definitions are set again', async () => {
+        const rowData: any[] = [{ v: 1 }];
+        const api = gridsManager.createGrid('myGrid', { columnDefs: equalDefs(), rowData });
+        await settle();
+        // an equal update first, so the change below meets a column holding the definition it was merged from
+        api.setGridOption('columnDefs', equalDefs());
+        expect(typeOf(api)).toBe('number');
+
+        rowData[0].v = 'now text';
+        api.setGridOption('columnDefs', equalDefs());
+        await settle();
+
+        expect(typeOf(api)).toBe('text');
+    });
+
+    test('a data type matcher reading outside state re-types the column on an equal update, and is called once per inferred column on each', async () => {
+        let matching = false;
+        let calls = 0;
+        const defs = (): ColDef[] => [{ field: 'v' }, { field: 'w' }];
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: defs(),
+            rowData: [{ v: 'a', w: 'b' }],
+            dataTypeDefinitions: {
+                mine: {
+                    baseDataType: 'text',
+                    extendsDataType: 'text',
+                    dataTypeMatcher: (value) => {
+                        ++calls;
+                        return matching && typeof value === 'string';
+                    },
+                },
+            },
+        });
+        await settle();
+        expect([typeOf(api, 'v'), typeOf(api, 'w')]).toEqual(['text', 'text']);
+
+        calls = 0;
+        api.setGridOption('columnDefs', defs());
+        await settle();
+        const callsWhileNotMatching = calls;
+        expect([typeOf(api, 'v'), typeOf(api, 'w')]).toEqual(['text', 'text']);
+
+        matching = true;
+        calls = 0;
+        api.setGridOption('columnDefs', defs());
+        await settle();
+
+        expect({
+            callsWhileNotMatching,
+            callsWhileMatching: calls,
+            types: [typeOf(api, 'v'), typeOf(api, 'w')],
+        }).toEqual({ callsWhileNotMatching: 2, callsWhileMatching: 2, types: ['mine', 'mine'] });
+    });
+
+    test('a column created with no rows stays waiting for them through an equal update, is typed when the rows arrive, and keeps that type through another', async () => {
+        const api = gridsManager.createGrid('myGrid', { columnDefs: equalDefs() });
+        await settle();
+        expect(typeOf(api)).not.toBe('number');
+
+        api.setGridOption('columnDefs', equalDefs());
+        await settle();
+        expect(typeOf(api)).not.toBe('number');
+
+        api.setGridOption('rowData', [{ v: 1 }]);
+        await settle();
+        expect(typeOf(api)).toBe('number');
+
+        api.setGridOption('columnDefs', equalDefs());
+        await settle();
+        expect(typeOf(api)).toBe('number');
     });
 });
