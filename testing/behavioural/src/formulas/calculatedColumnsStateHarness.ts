@@ -121,7 +121,7 @@ export async function addViaDialog(
 ): Promise<string> {
     const before = new Set(order(api));
     api.showColumnMenu(anchorColId);
-    await clickMenuOption('Add Calculated Column');
+    await clickMenuOption('Create Calculated Column');
     await waitFor(() => getCalculatedColumnDialog());
     setExpression(expression);
     clickDialogButton('Apply');

@@ -842,7 +842,7 @@ describe('ag-grid calculated columns', () => {
         expect(validity).not.toHaveBeenCalled();
 
         showColumnMenu(api, 'a');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         await waitFor(() => getExpressionInput());
         setExpression('[a] + 1');
         clickDialogButton('Apply');

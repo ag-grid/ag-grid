@@ -267,7 +267,7 @@ describe('ag-grid calculated columns', () => {
         });
 
         showColumnMenu(api, 'revenue');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         await waitFor(() => getExpressionInput());
 
         setExpression('[Revenue] - [Cost]');
@@ -371,10 +371,10 @@ describe('ag-grid calculated columns', () => {
         });
 
         showColumnMenu(api, 'revenue');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         await waitFor(() => getExpressionInput());
         showColumnMenu(api, 'cost');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         await waitFor(() => expect(document.querySelectorAll('.ag-calculated-column-form')).toHaveLength(2));
 
         const dialogs = Array.from(document.querySelectorAll<HTMLElement>('.ag-calculated-column-form'));
@@ -408,7 +408,7 @@ describe('ag-grid calculated columns', () => {
         });
 
         showColumnMenu(api, 'revenue');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         await waitFor(() => expect(api.getColumn('calculated_1')).toBeTruthy());
         expect(document.querySelectorAll('.ag-calculated-column-form')).toHaveLength(1);
 

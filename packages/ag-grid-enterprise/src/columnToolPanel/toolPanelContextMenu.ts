@@ -107,7 +107,7 @@ export class ToolPanelContextMenu extends Component {
         const resolvedItems = _resolveColumnMenuItems(gos, col, columnGroup, source, defaultItems, colOrGroupDef);
         const menuItemsMapped = this.mapMenuItems(resolvedItems, col);
 
-        if (this.allowEditHeaderName) {
+        if (this.allowEditHeaderName && this.removeToken === null) {
             const editColumnNameItem = this.beans.colHeaderEditSvc!.getEditColumnNameMenuItem(this.column);
             if (editColumnNameItem) {
                 menuItemsMapped.unshift(editColumnNameItem);
@@ -157,6 +157,13 @@ export class ToolPanelContextMenu extends Component {
                             }
                         },
                     });
+                }
+                continue;
+            }
+            if (item === 'editColumnName') {
+                const editColumnNameItem = this.beans.colHeaderEditSvc?.getEditColumnNameMenuItem(this.column);
+                if (editColumnNameItem) {
+                    expanded.push(editColumnNameItem);
                 }
                 continue;
             }
@@ -451,6 +458,8 @@ export class ToolPanelContextMenu extends Component {
             tokens.push(MENU_ITEM_SEPARATOR);
             if (removeToken === 'removeCalculatedColumn') {
                 tokens.push('editCalculatedColumn');
+            } else if (this.allowEditHeaderName) {
+                tokens.push('editColumnName');
             }
             tokens.push(removeToken);
         }

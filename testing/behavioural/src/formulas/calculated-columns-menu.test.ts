@@ -64,7 +64,7 @@ describe('ag-grid calculated columns', () => {
         });
 
         showColumnMenu(api, 'revenue');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         await waitFor(() => setExpression('[Revenue] - [Cost]'));
         clickDialogButton('Apply');
 
@@ -147,11 +147,11 @@ describe('ag-grid calculated columns', () => {
             expect(entries).toContain('Edit Calculated Column');
             return entries;
         });
-        const addIndex = headerMenuEntries.indexOf('Add Calculated Column');
+        const addIndex = headerMenuEntries.indexOf('Create Calculated Column');
         let removeIndex = headerMenuEntries.indexOf('Remove Column');
         expect(headerMenuEntries[addIndex - 1]).toBe('separator');
         expect(headerMenuEntries).toEqual(
-            expect.arrayContaining(['Add Calculated Column', 'Edit Calculated Column', 'Remove Column'])
+            expect.arrayContaining(['Create Calculated Column', 'Edit Calculated Column', 'Remove Column'])
         );
         expect(headerMenuEntries[removeIndex + 1]).toBe('separator');
 
@@ -196,7 +196,7 @@ describe('ag-grid calculated columns', () => {
         `);
 
         showColumnMenu(api, 'revenue');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         await waitFor(() => getCalculatedColumnDialog());
 
         getCalculatedColumnDialog()
@@ -234,7 +234,7 @@ describe('ag-grid calculated columns', () => {
         });
 
         showColumnMenu(api, 'revenue');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         await waitFor(() => getCalculatedColumnDialog());
 
         getCalculatedColumnDialog()
@@ -261,7 +261,7 @@ describe('ag-grid calculated columns', () => {
         });
 
         showColumnMenu(api, 'revenue');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         await waitFor(() => getExpressionInput());
 
         const dialog = getCalculatedColumnDialog();
@@ -293,7 +293,7 @@ describe('ag-grid calculated columns', () => {
             });
 
             showColumnMenu(api, 'revenue');
-            await clickMenuOption('Add Calculated Column');
+            await clickMenuOption('Create Calculated Column');
             await waitFor(() => getExpressionInput());
 
             expect(getDialogButton('Columns')).toHaveClass('ag-hidden');
@@ -320,7 +320,7 @@ describe('ag-grid calculated columns', () => {
         `);
 
         showColumnMenu(api, 'revenue');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         await waitFor(() => getExpressionInput());
 
         setExpression('[Revenue] +');
@@ -365,7 +365,7 @@ describe('ag-grid calculated columns', () => {
         const user = userEvent.setup();
 
         showColumnMenu(api, 'revenue');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         await waitFor(() => getExpressionInput());
         setExpression('[Revenue] - [Cost]');
 

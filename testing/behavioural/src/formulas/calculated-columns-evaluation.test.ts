@@ -603,7 +603,7 @@ describe('ag-grid calculated columns', () => {
         });
 
         showColumnMenu(api, 'profit');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         await waitFor(() => setExpression('[Profit] / [Revenue]'));
         clickDialogButton('Apply');
 

@@ -134,7 +134,7 @@ describe('duplicate columns - Duplicate Column menu item', () => {
             'separator',
             'Pin Column',
             'separator',
-            'Add Calculated Column',
+            'Create Calculated Column',
             'Duplicate Column',
             'separator',
             'Autosize This Column',
@@ -501,7 +501,7 @@ describe('duplicate columns - Duplicate Column menu item', () => {
             'separator',
             'Pin Column',
             'separator',
-            'Add Calculated Column',
+            'Create Calculated Column',
             'Duplicate Calculated Column',
             'separator',
             'Edit Calculated Column',
@@ -534,7 +534,7 @@ describe('duplicate columns - Duplicate Column menu item', () => {
             'separator',
             'Pin Column',
             'separator',
-            'Add Calculated Column',
+            'Create Calculated Column',
             'separator',
             'Edit Calculated Column',
             'Remove Column',
@@ -1120,7 +1120,7 @@ describe('duplicate columns - without DuplicateColumnsModule', () => {
         api.showColumnMenu('gold');
         const entries = await waitFor(() => {
             const result = openMenuEntries();
-            expect(result).toContain('Add Calculated Column');
+            expect(result).toContain('Create Calculated Column');
             return result;
         });
         expect(entries).not.toContain('Duplicate Column');
@@ -1152,7 +1152,7 @@ describe('duplicate columns - Remove Column menu item', () => {
             'separator',
             'Pin Column',
             'separator',
-            'Add Calculated Column',
+            'Create Calculated Column',
             'Duplicate Column',
             'separator',
             'Edit Column Name',
@@ -1395,9 +1395,9 @@ describe('duplicate columns - Remove Column menu item', () => {
             declared: await toolPanelEntries('Silver', 'Move Up'),
         }).toEqual({
             duplicate: [
-                'Edit Column Name',
                 'Duplicate Column',
                 'separator',
+                'Edit Column Name',
                 'Remove Column',
                 'separator',
                 'Move Up',
@@ -1976,9 +1976,9 @@ describe('duplicate columns - Columns Tool Panel without a menu module', () => {
         }).toEqual({
             declared: ['Duplicate Column', 'separator', 'Move Up', 'Move Down'],
             duplicate: [
-                'Edit Column Name',
                 'Duplicate Column',
                 'separator',
+                'Edit Column Name',
                 'Remove Column',
                 'separator',
                 'Move Up',

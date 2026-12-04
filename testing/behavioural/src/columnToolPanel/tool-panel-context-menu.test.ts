@@ -717,7 +717,7 @@ describe('ToolPanelContextMenu', () => {
             const edit = await findByText(gridDiv, 'Edit Calculated Column');
             const remove = await findByText(gridDiv, 'Remove Column');
             expect(edit.compareDocumentPosition(remove) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-            expect(queryByText(gridDiv, 'Add Calculated Column')).toBeNull();
+            expect(queryByText(gridDiv, 'Create Calculated Column')).toBeNull();
 
             await openContextMenu(toolPanel, gridDiv, 'Athlete');
             await findByText(gridDiv, 'Group by Athlete');

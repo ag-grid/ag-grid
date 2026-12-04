@@ -38,7 +38,7 @@ describe('ag-grid calculated columns', () => {
         });
         if (entry === 'menu') {
             showColumnMenu(api, 'revenue');
-            await clickMenuOption('Add Calculated Column');
+            await clickMenuOption('Create Calculated Column');
         } else {
             api.openAddCalculatedColumnDialog('revenue');
         }
@@ -165,7 +165,7 @@ describe('ag-grid calculated columns', () => {
         });
 
         showColumnMenu(api, 'revenue_2025');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         await waitFor(() => getExpressionInput());
 
         setExpression('[2025 Revenue] - [2025 Cost]');
@@ -222,7 +222,7 @@ describe('ag-grid calculated columns', () => {
         ]);
 
         showColumnMenu(api, 'ag-Grid-AutoColumn');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         await waitFor(() => getExpressionInput());
 
         setExpression('[Revenue] - [Cost]');
@@ -262,7 +262,7 @@ describe('ag-grid calculated columns', () => {
         `);
 
         showColumnMenu(api, 'ag-Grid-AutoColumn');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         await waitFor(() => getExpressionInput());
         setExpression('[Revenue] - [Cost]');
         clickDialogButton('Apply');
@@ -314,7 +314,7 @@ describe('ag-grid calculated columns', () => {
         `);
 
         showColumnMenu(api, 'ag-Grid-AutoColumn-productType');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         await waitFor(() => getExpressionInput());
         setExpression('[Revenue] - [Cost]');
         clickDialogButton('Apply');
@@ -369,7 +369,7 @@ describe('ag-grid calculated columns', () => {
         ]);
 
         showColumnMenu(api, 'ag-Grid-AutoColumn-productType');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         await waitFor(() => getExpressionInput());
 
         setExpression('[Revenue] - [Cost]');
@@ -405,7 +405,7 @@ describe('ag-grid calculated columns', () => {
         });
 
         showColumnMenu(api, 'revenue');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         await waitFor(() => getExpressionInput());
 
         setExpression('[Revenue] - [Cost]');
@@ -460,7 +460,7 @@ describe('ag-grid calculated columns', () => {
         });
 
         showColumnMenu(api, 'ag-Grid-AutoColumn-productType');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         await waitFor(() => getExpressionInput());
         setExpression('[Revenue] - [Cost]');
         clickDialogButton('Apply');
@@ -469,7 +469,7 @@ describe('ag-grid calculated columns', () => {
         );
 
         showColumnMenu(api, 'ag-Grid-AutoColumn-country');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         await waitFor(() => getExpressionInput());
         setExpression('[Revenue] + [Cost]');
         clickDialogButton('Apply');

@@ -625,7 +625,7 @@ describe('calculated columns - display ordering', () => {
         const before = new Set(order(api));
 
         api.showColumnMenu('age');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         await waitFor(() => getCalculatedColumnDialog());
 
         const added = order(api).filter((id) => !before.has(id));
@@ -673,7 +673,7 @@ describe('calculated columns - display ordering', () => {
         });
 
         api.showColumnMenu('age');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         await waitFor(() => getCalculatedColumnDialog());
 
         setExpression('[Age] +');
@@ -727,7 +727,7 @@ describe('calculated columns - display ordering', () => {
         `);
 
         api.showColumnMenu('age');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         await waitFor(() => getCalculatedColumnDialog());
 
         setExpression('[Age] * 2');
@@ -1260,7 +1260,7 @@ describe('calculated columns - display ordering', () => {
         const older = await addViaDialog(api, 'ag-Grid-AutoColumn', '[Revenue] - [Cost]');
         // opened before pivot mode, which offers no add, and applied in it
         api.showColumnMenu('ag-Grid-AutoColumn');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         await waitFor(() => getCalculatedColumnDialog());
         setExpression('[Revenue] + [Cost]');
         // ungrouped, so the order kept for leaving pivot mode has no auto group column

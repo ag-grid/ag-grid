@@ -40,7 +40,7 @@ This setting restricts UI changes only: updating `columnDefs` and restoring [Gri
 
 The calculated column actions are built-in menu items. To stop users adding, editing or removing calculated columns from the menus, filter them out of the default items with [getColumnMenuItems](./column-menu/#customising-the-menu-items) and [getContextMenuItems](./context-menu/#configuring-the-context-menu):
 
-- `calculatedColumn`: **Add Calculated Column**, in the column menu.
+- `calculatedColumn`: **Create Calculated Column**, in the column menu.
 - `editCalculatedColumn`: **Edit Calculated Column**, or **View Calculated Column** when the column is read-only, in the column menu.
 - `removeCalculatedColumn`: **Remove Column**, in the column menu, the Columns Tool Panel context menu and the cell context menu.
 
@@ -60,7 +60,7 @@ As with [read-only columns](#read-only-calculated-columns), this only removes th
 
 ## Restricting Column References {% #iscolumnreferenceable %}
 
-Return `false` from `isColumnReferenceable` to exclude a column from the Columns picker, inline autocomplete and newly entered references. Use `calculatedColumn` to identify the column being edited, or `sourceColumn` for the column whose menu initiated **Add Calculated Column**. `sourceColumn` is only provided when adding a column; it is `null` when editing an existing column.
+Return `false` from `isColumnReferenceable` to exclude a column from the Columns picker, inline autocomplete and newly entered references. Use `calculatedColumn` to identify the column being edited, or `sourceColumn` for the column whose menu initiated **Create Calculated Column**. `sourceColumn` is only provided when adding a column; it is `null` when editing an existing column.
 
 This example allows Salary references only when editing Bonus:
 

@@ -575,7 +575,7 @@ export class MenuItemMapper extends BeanStub implements NamedBean {
                     const headerPosition = focusSvc.focusedHeader ?? (column ? { headerRowIndex: 0, column } : null);
 
                     return {
-                        name: localeTextFunc('calculatedColumnAdd', 'Add Calculated Column'),
+                        name: localeTextFunc('calculatedColumnAdd', 'Create Calculated Column'),
                         icon: _createIconNoSpan('calculatedColumnAdd', beans, null),
                         action: () =>
                             calculatedColsSvc.openCalculatedColumnDialog(column, 'add', true, {

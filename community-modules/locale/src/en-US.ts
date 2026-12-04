@@ -1016,7 +1016,7 @@ export const AG_GRID_LOCALE_EN_US = {
     // Calculated Columns
     calculatedColumnNoEligibleColumns: 'No eligible columns found.',
     calculatedColumn: 'Calculated Column',
-    calculatedColumnAdd: 'Add Calculated Column',
+    calculatedColumnAdd: 'Create Calculated Column',
     calculatedColumnEdit: 'Edit Calculated Column',
     calculatedColumnView: 'View Calculated Column',
     duplicateColumn: 'Duplicate Column',

@@ -125,7 +125,7 @@ describe('calculated columns - calculatedColumns.processColDef', () => {
             calculatedColumns: { processColDef },
         });
         api.showColumnMenu('a');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         await waitFor(() => getCalculatedColumnDialog());
         const lastState = () => processColDef.mock.calls.at(-1)![0].expressionValidation;
 
