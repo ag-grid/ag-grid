@@ -34,6 +34,7 @@ const VueExample = defineComponent({
                         :columnDefs="columnDefs"
                         :defaultColDef="defaultColDef"
                         :rowData="rowData"
+                        :loadThemeGoogleFonts="true"
                         :theme="theme1"
                     ></ag-grid-vue>
                 </div>
@@ -43,6 +44,7 @@ const VueExample = defineComponent({
                         :columnDefs="columnDefs"
                         :defaultColDef="defaultColDef"
                         :rowData="rowData"
+                        :loadThemeGoogleFonts="true"
                         :theme="theme2"
                     ></ag-grid-vue>
                 </div>
@@ -58,6 +60,7 @@ const VueExample = defineComponent({
                         :columnDefs="columnDefs"
                         :defaultColDef="defaultColDef"
                         :rowData="rowData"
+                        :loadThemeGoogleFonts="true"
                         :theme="theme3"
                     ></ag-grid-vue>
                 </div>
@@ -67,6 +70,7 @@ const VueExample = defineComponent({
                         :columnDefs="columnDefs"
                         :defaultColDef="defaultColDef"
                         :rowData="rowData"
+                        :loadThemeGoogleFonts="true"
                         :theme="theme3"
                     ></ag-grid-vue>
                 </div>

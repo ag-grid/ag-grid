@@ -217,6 +217,8 @@
     width: 280px;
     max-width: none;
     min-width: 220px;
+    box-sizing: border-box;
+    height: var(--ag-input-height);
     border: var(--ag-input-border);
     border-radius: var(--ag-input-border-radius);
     background-color: var(--ag-input-background-color);
@@ -233,6 +235,7 @@
     background-color: transparent;
     flex: 1;
     min-width: 0;
+    min-height: 0;
 }
 
 /* stylelint-disable-next-line selector-max-specificity -- Justification comment missing as this disable comment was added before we required justifications - if you know why this was added, document it here. */

@@ -120,7 +120,7 @@
 .ag-chart-settings-card-item {
     cursor: pointer;
     position: relative;
-    background-color: var(--ag-chart-menu-palette-dot-color);
+    background-color: var(--ag-chart-menu-palette-dot-background-color);
     border: var(--ag-chart-menu-palette-dot-border);
     width: 8px;
     height: 8px;
@@ -133,7 +133,7 @@
 
     @media not (forced-colors: active) {
         &.ag-not-selected:hover {
-            background-color: var(--ag-chart-menu-palette-dot-hover-color);
+            background-color: var(--ag-chart-menu-palette-dot-hover-background-color);
         }
     }
 

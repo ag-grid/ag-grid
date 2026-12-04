@@ -26,7 +26,7 @@
 
     &.ag-cell-editing-error,
     &.ag-cell-editor-input-invalid {
-        --ag-cell-editing-border: var(--ag-cell-editing-error-border);
+        --ag-cell-editing-border: var(--ag-cell-editing-invalid-border);
 
         /* forced colors has no error colour, so use Mark for the cell border, focus outline and the editor input */
         @media (forced-colors: active) {

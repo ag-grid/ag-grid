@@ -191,6 +191,8 @@ export class AgColumn<TValue = any>
     public rowSpan: RowSpanFunc<any, TValue> | undefined = undefined;
     /** Read per cell on calculated columns (`formulaService.ensureCellFormula`/`fetchRawValue`). */
     public calculatedExpression: string | undefined = undefined;
+    /** Number or bigint based `cellDataType`; read per cell for the numeric cell class. */
+    public isNumeric = false;
 
     // ── Layout / display ── read during rendering and header layout (per column, per refresh).
     /** Current rendered width in px. Writes must go through `setActualWidth` for min/max clamping and flex ownership. */
@@ -684,6 +686,7 @@ export class AgColumn<TValue = any>
         this.colSpan = colDef.colSpan;
         this.rowSpan = colDef.rowSpan;
         this.initCalculatedColumnState(colDef);
+        this.isNumeric = this.beans.dataTypeSvc?.isNumericBaseDataType(this) === true;
     }
 
     private initCalculatedColumnState(colDef: ColDef<any, TValue>): void {

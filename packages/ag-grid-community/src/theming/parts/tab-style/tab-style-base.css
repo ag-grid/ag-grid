@@ -90,7 +90,7 @@
 .ag-tab.ag-tab-selected:where(:focus-visible)::before {
     content: '';
     position: absolute;
-    inset: 0 0 var(--ag-tab-selected-focus-underline-inset);
+    inset: 0 0 var(--ag-tab-selected-focus-shadow-inset);
     box-shadow: inset var(--ag-focus-shadow);
     pointer-events: none;
 }

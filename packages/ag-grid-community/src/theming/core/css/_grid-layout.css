@@ -451,8 +451,11 @@
 
 .ag-right-aligned-cell {
     text-align: right;
-    font-family: var(--ag-numeric-font-family);
     font-variant-numeric: tabular-nums;
+}
+
+.ag-numeric-cell {
+    font-family: var(--ag-numeric-font-family);
 }
 
 /* right-align numeric values in cells with wrappers */

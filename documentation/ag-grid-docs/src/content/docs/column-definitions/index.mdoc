@@ -79,6 +79,7 @@ The below example shows Column Types.
 The grid provides the Column Types `rightAligned` and `numericColumn`.
 Both of these types right align the header and cell contents
 by applying CSS classes `ag-right-aligned-header` to Column Headers and `ag-right-aligned-cell` to Cells.
+`numericColumn` also applies `ag-numeric-cell` to Cells, which uses the `numericFontFamily` theme parameter. Opal sets this to a monospaced font; other themes use the cell font by default.
 
 ```{% frameworkTransform=true %}
 const gridOptions = {

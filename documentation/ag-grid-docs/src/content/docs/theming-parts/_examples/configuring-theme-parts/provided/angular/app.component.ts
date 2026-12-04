@@ -67,6 +67,7 @@ ModuleRegistry.registerModules([AllEnterpriseModule]);
                     [defaultColDef]="defaultColDef"
                     [rowData]="rowData"
                     [theme]="theme"
+                    [loadThemeGoogleFonts]="true"
                     [sideBar]="true"
                 />
             </div>
