@@ -9,7 +9,7 @@ import {
 } from 'ag-stack';
 
 import type { ResizeFeature } from '../../../columnResize/resizeFeature';
-import { isRowNumberCol } from '../../../columns/columnUtils';
+import { _getKindColumn, isRowNumberCol } from '../../../columns/columnUtils';
 import { setupCompBean } from '../../../components/emptyBean';
 import type { ComponentInstanceClaim } from '../../../components/framework/componentInstanceGuard';
 import { ComponentInstanceGuard } from '../../../components/framework/componentInstanceGuard';
@@ -789,7 +789,7 @@ export class HeaderCellCtrl extends AbstractHeaderCellCtrl<IHeaderCellComp, AgCo
 
     private refreshAriaCalculatedColumn(): void {
         let description: string | null = null;
-        if (this.column.calculated) {
+        if (_getKindColumn(this.column)?.calculated) {
             const translate = this.getLocaleTextFunc();
             description = translate('ariaCalculatedColumn', 'Calculated column');
         }

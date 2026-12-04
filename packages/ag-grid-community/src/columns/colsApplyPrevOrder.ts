@@ -83,7 +83,7 @@ export const applyPrevColumnsOrder = (
     let followers: Map<AgColumn, AgColumn[]> | null = null;
     let noSiblings: AgColumn[] = additionalCols;
     if (additionalCols.length > 0 && anyPreservedHasSiblings(preservedOrder)) {
-        const partitioned = partitionBySiblings(additionalCols, colPositionMap, groupHighestLeaf);
+        const partitioned = partitionBySiblings(additionalCols, colPositionMap, groupHighestLeaf, userColsSvc);
         followers = partitioned.followers;
         noSiblings = partitioned.orphans;
     }
@@ -186,13 +186,16 @@ const anyPreservedHasSiblings = (preservedOrder: AgColumn[]): boolean => {
 const partitionBySiblings = (
     additionalCols: AgColumn[],
     colPositionMap: Map<AgColumn, number>,
-    groupHighestLeaf: Map<AgProvidedColumnGroup, AgColumn>
+    groupHighestLeaf: Map<AgProvidedColumnGroup, AgColumn>,
+    userColsSvc: IUserColumnsService | undefined
 ): { followers: Map<AgColumn, AgColumn[]>; orphans: AgColumn[] } => {
     const followers = new Map<AgColumn, AgColumn[]>();
     const orphans: AgColumn[] = [];
     for (let i = 0, len = additionalCols.length; i < len; ++i) {
         const col = additionalCols[i];
-        const anchor = findPreviousSibling(col, colPositionMap, groupHighestLeaf);
+        const anchor =
+            findCreatedPivotResultAnchor(col, colPositionMap, userColsSvc) ??
+            findPreviousSibling(col, colPositionMap, groupHighestLeaf);
         if (anchor == null) {
             orphans.push(col);
             continue;
@@ -200,6 +203,21 @@ const partitionBySiblings = (
         _pushToMapArray(followers, anchor, col);
     }
     return { followers, orphans };
+};
+
+/** A pivot result column of a created column follows the one before it in its group, as Values orders them. */
+const findCreatedPivotResultAnchor = (
+    col: AgColumn,
+    positionMap: Map<AgColumn, number>,
+    userColsSvc: IUserColumnsService | undefined
+): AgColumn | null => {
+    const valueCol = col.pivotValueColumn;
+    if (valueCol == null || !userColsSvc?.isCreated(valueCol.colId)) {
+        return null;
+    }
+    const siblings = col.originalParent?.children;
+    const previous = siblings?.[siblings.indexOf(col) - 1];
+    return previous?.isColumn && positionMap.has(previous) ? previous : null;
 };
 
 /** Walk up the parent chain for a cousin already in `positionMap`, returning the highest-positioned one.

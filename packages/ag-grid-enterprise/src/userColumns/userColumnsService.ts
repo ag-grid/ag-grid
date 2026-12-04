@@ -198,6 +198,10 @@ export class UserColumnsService extends BeanStub implements NamedBean, IUserColu
         return properties ? { ...def, ...properties } : undefined;
     }
 
+    public isCreated(colId: string): boolean {
+        return this.records.has(colId);
+    }
+
     public getSourceColId(colId: string): string | null {
         return this.records.get(colId)?.sourceColId ?? null;
     }

@@ -1,5 +1,6 @@
 import { RefPlaceholder, _removeFromParent, _setDisplayed, _toString } from 'ag-stack';
 
+import { _getKindColumn } from '../../../columns/columnUtils';
 import { _getInnerHeaderCompDetails } from '../../../components/framework/userCompUtils';
 import type { UserComponentFactory } from '../../../components/framework/userComponentFactory';
 import type { AgColumn } from '../../../entities/agColumn';
@@ -181,11 +182,11 @@ export class AgColumnHeader extends Component implements IHeaderComp {
             // take account of any newlines & whitespace before/after the actual template
             return paramsTemplate?.trim ? paramsTemplate.trim() : paramsTemplate;
         }
-        const column = params.column as AgColumn;
+        const kindColumn = _getKindColumn(params.column as AgColumn);
         return (
             (formula?.active ? COLUMN_REF_BIT : 0) |
-            (column.calculated ? CALCULATED_COLUMN_BIT : 0) |
-            (column.isDuplicate() ? DUPLICATE_COLUMN_BIT : 0) |
+            (kindColumn?.calculated ? CALCULATED_COLUMN_BIT : 0) |
+            (kindColumn?.isDuplicate() ? DUPLICATE_COLUMN_BIT : 0) |
             (showValuesAsSvc ? SHOW_VALUES_AS_BIT : 0)
         );
     }
