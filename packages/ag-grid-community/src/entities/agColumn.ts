@@ -4,7 +4,6 @@ import { LocalEventService, _escapeString } from 'ag-stack';
 import { _addColumnDefaultAndTypes } from '../columns/colDefUtils';
 import { updateSomeColumnState } from '../columns/columnStateUtils';
 import type { ColumnStateParams } from '../columns/columnStateUtils';
-import { convertColumnTypes } from '../columns/columnUtils';
 import type { VisibleColsService } from '../columns/visibleColsService';
 import { BeanStub } from '../context/beanStub';
 import type { BeanCollection } from '../context/context';
@@ -192,7 +191,7 @@ export class AgColumn<TValue = any>
     public rowSpan: RowSpanFunc<any, TValue> | undefined = undefined;
     /** Read per cell on calculated columns (`formulaService.ensureCellFormula`/`fetchRawValue`). */
     public calculatedExpression: string | undefined = undefined;
-    /** Number or bigint based `cellDataType`, or a `numericColumn` type; read per cell for the numeric cell class. */
+    /** Number or bigint based `cellDataType`; read per cell for the numeric cell class. */
     public isNumeric = false;
 
     // ── Layout / display ── read during rendering and header layout (per column, per refresh).
@@ -687,16 +686,7 @@ export class AgColumn<TValue = any>
         this.colSpan = colDef.colSpan;
         this.rowSpan = colDef.rowSpan;
         this.initCalculatedColumnState(colDef);
-        this.initIsNumeric(colDef);
-    }
-
-    private initIsNumeric(colDef: ColDef<any, TValue>): void {
-        const type = colDef.type;
-        const baseDataType = this.beans.dataTypeSvc?.getBaseDataType(this);
-        this.isNumeric =
-            baseDataType === 'number' ||
-            baseDataType === 'bigint' ||
-            (type != null && convertColumnTypes(type).some((t) => t.trim() === 'numericColumn'));
+        this.isNumeric = this.beans.dataTypeSvc?.isNumericBaseDataType(this) === true;
     }
 
     private initCalculatedColumnState(colDef: ColDef<any, TValue>): void {

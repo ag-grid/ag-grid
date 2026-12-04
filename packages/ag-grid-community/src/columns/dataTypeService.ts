@@ -573,6 +573,10 @@ export class DataTypeService extends BeanStub implements NamedBean {
         return this.getDataTypeDefinition(column)?.baseDataType;
     }
 
+    public isNumericBaseDataType(column: AgColumn): boolean {
+        return isNumberOrBigintBaseDataType(this.getBaseDataType(column));
+    }
+
     public checkType(column: AgColumn, value: any): boolean {
         if (value == null) {
             return true;
@@ -925,7 +929,7 @@ function validateDataTypeDefinition(
 }
 
 const isNumberOrBigintType = (v: unknown) => typeof v === 'bigint' || typeof v === 'number';
-const isNumberOrBigintBaseDataType = (v: string) => v === 'number' || v === 'bigint';
+const isNumberOrBigintBaseDataType = (v: string | undefined) => v === 'number' || v === 'bigint';
 const isDateValueOfBaseDataType = (baseDataType: string, value: unknown): boolean => {
     switch (baseDataType) {
         case 'date':

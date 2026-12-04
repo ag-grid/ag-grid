@@ -380,7 +380,7 @@ export interface CoreParams extends SharedThemeParams {
     cellFontFamily: FontFamilyValue;
 
     /**
-     * Font family for cells in numeric columns, pagination, the status bar and the Find match count, or `inherit` to use the font of the containing component
+     * Font family for cells in numeric columns (a `number` or `bigint` cell data type, or the `numericColumn` column type), pagination, the status bar and the Find match count, or `inherit` to use the font of the containing component
      */
     numericFontFamily: FontFamilyValue;
 

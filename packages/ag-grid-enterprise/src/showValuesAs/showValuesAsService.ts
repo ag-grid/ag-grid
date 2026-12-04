@@ -523,8 +523,7 @@ export class ShowValuesAsService extends BeanStub implements NamedBean, IShowVal
         if (column.aggregationActive) {
             return true;
         }
-        const baseType = this.dataTypeSvc?.getBaseDataType(column);
-        return baseType === 'number' || baseType === 'bigint';
+        return this.dataTypeSvc?.isNumericBaseDataType(column) === true;
     }
 
     public getMenuItems(
