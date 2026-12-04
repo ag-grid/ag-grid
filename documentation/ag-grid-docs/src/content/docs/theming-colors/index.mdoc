@@ -71,6 +71,7 @@ The grid defines a number of dark and light colour schemes that you can apply.
 - `colorSchemeDarkBlue` - blue tinted colour scheme as used in dark mode on this website
 - `colorSchemeOpalVariable` - the default colour scheme for the Opal theme. By default it appears light, but can be adjusted using [theme modes](#theme-modes) (see below).
 - `colorSchemeOpalLight`, `colorSchemeOpalDark` - light and dark Opal colour schemes
+- `colorSchemeOpalDarkBlue` - blue tinted dark Opal colour scheme
 
 Colour schemes are applied to themes using `withPart()`:
 
@@ -108,7 +109,7 @@ For this use case we provide theme modes. When a theme uses the `colorSchemeVari
 - `dark`
 - `dark-blue`
 
-The `colorSchemeOpalVariable` colour scheme used by the Opal theme responds to theme modes in the same way. It supports the `light` and `dark` modes, and shows `dark-blue` as `dark`.
+The `colorSchemeOpalVariable` colour scheme used by the Opal theme responds to the same theme modes.
 
 {% note %}
 If your grid is inside Shadow DOM or you only want to change the mode of some grids on the page, you may set the attribute on any ancestor element of the grid that has the `ag-theme-mode` class on it:

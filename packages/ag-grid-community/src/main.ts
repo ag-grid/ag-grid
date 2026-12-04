@@ -1257,6 +1257,7 @@ export {
     buttonStyleAlpine,
     buttonStyleBalham,
     buttonStyleBase,
+    buttonStyleOpal,
     buttonStyleQuartz,
 } from './theming/parts/button-style/button-styles';
 export type { ButtonStyleParams } from './theming/parts/button-style/button-styles';
@@ -1267,6 +1268,7 @@ export {
     colorSchemeDarkBlue,
     colorSchemeDarkWarm,
     colorSchemeOpalDark,
+    colorSchemeOpalDarkBlue,
     colorSchemeOpalLight,
     colorSchemeOpalVariable,
     colorSchemeLight,
@@ -1292,6 +1294,7 @@ export {
     tabStyleAlpine,
     tabStyleBase,
     tabStyleMaterial,
+    tabStyleOpal,
     tabStyleQuartz,
     tabStyleRolodex,
 } from './theming/parts/tab-style/tab-styles';

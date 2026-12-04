@@ -28,6 +28,7 @@ import {
     inputStyleUnderlined,
     tabStyleAlpine,
     tabStyleMaterial,
+    tabStyleOpal,
     tabStyleQuartz,
     tabStyleRolodex,
     themeQuartz,
@@ -64,6 +65,7 @@ setFeatureModels(() => [
             alpine: tabStyleAlpine,
             material: tabStyleMaterial,
             rolodex: tabStyleRolodex,
+            opal: tabStyleOpal,
         },
         'The appearance of tabs in chart settings and legacy column menu'
     ),

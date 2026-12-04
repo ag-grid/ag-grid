@@ -197,6 +197,46 @@ const makeTabStyleQuartzTreeShakeable = () =>
  */
 export const tabStyleQuartz: Part<TabStyleParams> = /*#__PURE__*/ makeTabStyleQuartzTreeShakeable();
 
+const makeTabStyleOpalTreeShakeable = () =>
+    createPart<TabStyleParams>({
+        feature: 'tabStyle',
+        params: {
+            ...baseParams,
+            tabBarBorder: true,
+            tabBarBackgroundColor: foregroundMix(0.025),
+            tabTextColor: {
+                ref: 'subtleTextColor',
+            },
+            tabSelectedTextColor: {
+                ref: 'textColor',
+            },
+            tabHoverTextColor: {
+                ref: 'textColor',
+            },
+            tabSelectedBorderColor: {
+                ref: 'borderColor',
+            },
+            tabSelectedBackgroundColor: backgroundColor,
+            tabSelectedUnderlineColor: accentColor,
+            tabSelectedUnderlineWidth: 3,
+            tabSelectedFocusShadowInset: {
+                ref: 'tabSelectedUnderlineWidth',
+            },
+            tabTopPadding: {
+                calc: 'spacing + 2px',
+            },
+            tabBottomPadding: {
+                calc: 'spacing + 2px',
+            },
+        },
+        css: tabStyleBaseCSS,
+    });
+
+/**
+ * Tabs styled for the Opal theme
+ */
+export const tabStyleOpal: Part<TabStyleParams> = /*#__PURE__*/ makeTabStyleOpalTreeShakeable();
+
 const makeTabStyleMaterialTreeShakeable = () =>
     createPart<TabStyleParams>({
         feature: 'tabStyle',

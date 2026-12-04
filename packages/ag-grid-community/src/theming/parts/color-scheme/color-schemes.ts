@@ -1,12 +1,10 @@
 import {
-    accentColor,
     accentMix,
     backgroundColor,
     createPart,
     defaultLightColorSchemeParams,
     foregroundBackgroundMix,
     foregroundColor,
-    foregroundMix,
 } from 'ag-stack';
 
 const makeColorSchemeLightTreeShakeable = () =>
@@ -129,53 +127,18 @@ export const opalSeparatorColorPrimary = foregroundBackgroundMix(0.8);
 const opalSeparatorColorSecondary = foregroundBackgroundMix(0.5);
 export const opalSeparatorColorTertiary = foregroundBackgroundMix(0.2);
 
+// The standard colour schemes set these params, so Opal's schemes set Opal's values for them
 const opalColorParams = () =>
     ({
         borderColor: opalSeparatorColorSecondary,
-        columnDropCellBackgroundColor: backgroundColor,
-        columnDropHorizontalEmptyMessageTextColor: { ref: 'subtleTextColor' },
-        columnDropVerticalEmptyMessageTextColor: { ref: 'subtleTextColor' },
-        tabBarBackgroundColor: foregroundMix(0.025),
-        menuBackgroundColor: { ref: 'chromeBackgroundColor' },
         chromeBackgroundColor: foregroundBackgroundMix(0.025),
-        subtleTextColor: foregroundBackgroundMix(0.7),
-        tabTextColor: { ref: 'subtleTextColor' },
-        filterPanelCardSubtleColor: { ref: 'subtleTextColor' },
-        menuTextColor: { ref: 'textColor' },
-        notePopupTextColor: { ref: 'subtleTextColor' },
-        calculatedColumnParentSuggestionColor: { ref: 'subtleTextColor' },
-        dragHandleColor: { ref: 'textColor' },
-        headerTextColor: { ref: 'subtleTextColor' },
-        panelTitleBarIconColor: { ref: 'textColor' },
-        statusBarLabelColor: { ref: 'subtleTextColor' },
-        inputPlaceholderTextColor: { ref: 'subtleTextColor' },
-        inputIconColor: { ref: 'subtleTextColor' },
-        inputDisabledTextColor: { ref: 'textColor' },
-        inputDisabledBackgroundColor: backgroundColor,
-        headerColumnResizeHandleColor: { ref: 'textColor' },
-        checkboxUncheckedBorderColor: opalSeparatorColorPrimary,
-        // opaque so the border, drawn over the background, isn't darker than it
-        checkboxIndeterminateBackgroundColor: foregroundBackgroundMix(0.69),
-        checkboxIndeterminateBorderColor: { ref: 'checkboxIndeterminateBackgroundColor' },
-        toggleButtonOffBackgroundColor: foregroundBackgroundMix(0.69),
-        tabSelectedUnderlineColor: accentColor,
-        sideButtonSelectedUnderlineColor: accentColor,
-        sideButtonSelectedBackgroundColor: { ref: 'backgroundColor' },
-        rowNumbersSelectedColor: { ref: 'accentColor', mix: 0.15 },
-        calculatedColumnReferenceColor: { ref: 'formulaToken1Color' },
-        calculatedColumnFunctionColor: { ref: 'formulaToken4Color' },
-        iconColor: { ref: 'textColor' },
-        buttonTextColor: { ref: 'foregroundColor' },
-        buttonDisabledTextColor: foregroundBackgroundMix(0.5),
+        menuBackgroundColor: { ref: 'chromeBackgroundColor' },
         rowHoverColor: accentMix(0.08),
         selectedRowBackgroundColor: accentMix(0.16),
-        selectedRowDragHandleColor: accentColor,
-        toolbarTextColor: { ref: 'textColor' },
-        chartMenuPaletteDotBackgroundColor: 'transparent',
-        chartMenuPaletteDotHoverBackgroundColor: foregroundMix(0.2),
-        chartMenuThumbnailBackgroundColor: backgroundColor,
-        chartMenuThumbnailBorderColor: opalSeparatorColorPrimary,
-        sliderTrackColor: opalSeparatorColorPrimary,
+        checkboxUncheckedBorderColor: opalSeparatorColorPrimary,
+        toggleButtonOffBackgroundColor: foregroundBackgroundMix(0.69),
+        calculatedColumnReferenceColor: { ref: 'formulaToken1Color' },
+        calculatedColumnFunctionColor: { ref: 'formulaToken4Color' },
     }) as const;
 
 const opalLightParams = () =>
@@ -203,6 +166,7 @@ const opalDarkParams = () =>
         ...opalColorParams(),
         backgroundColor: '#000',
         foregroundColor: '#fff',
+        subtleTextColor: foregroundBackgroundMix(0.7),
         accentColor: '#a5b4fc',
         invalidColor: '#ff8080',
         valueChangeDeltaUpColor: '#81c784',
@@ -232,6 +196,20 @@ const makeColorSchemeOpalDarkTreeShakeable = () =>
 
 export const colorSchemeOpalDark = /*#__PURE__*/ makeColorSchemeOpalDarkTreeShakeable();
 
+const opalDarkBlueParams = () =>
+    ({
+        ...opalDarkParams(),
+        backgroundColor: '#0A1120',
+    }) as const;
+
+const makeColorSchemeOpalDarkBlueTreeShakeable = () =>
+    createPart({
+        feature: 'colorScheme',
+        params: opalDarkBlueParams(),
+    });
+
+export const colorSchemeOpalDarkBlue = /*#__PURE__*/ makeColorSchemeOpalDarkBlueTreeShakeable();
+
 const makeColorSchemeOpalVariableTreeShakeable = () =>
     createPart({
         feature: 'colorScheme',
@@ -239,7 +217,7 @@ const makeColorSchemeOpalVariableTreeShakeable = () =>
         modeParams: {
             light: opalLightParams(),
             dark: opalDarkParams(),
-            'dark-blue': opalDarkParams(),
+            'dark-blue': opalDarkBlueParams(),
         },
     });
 

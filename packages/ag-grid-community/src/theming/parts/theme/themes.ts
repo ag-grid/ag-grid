@@ -17,6 +17,7 @@ import {
     buttonStyleAlpine,
     buttonStyleBalham,
     buttonStyleBase,
+    buttonStyleOpal,
     buttonStyleQuartz,
 } from '../button-style/button-styles';
 import type { CheckboxStyleParams } from '../checkbox-style/checkbox-styles';
@@ -33,7 +34,13 @@ import { iconSetAlpine, iconSetMaterial, iconSetOpal, iconSetQuartzRegular } fro
 import type { InputStyleParams } from '../input-style/input-styles';
 import { inputStyleBordered, inputStyleUnderlined } from '../input-style/input-styles';
 import type { TabStyleParams } from '../tab-style/tab-styles';
-import { tabStyleAlpine, tabStyleMaterial, tabStyleQuartz, tabStyleRolodex } from '../tab-style/tab-styles';
+import {
+    tabStyleAlpine,
+    tabStyleMaterial,
+    tabStyleOpal,
+    tabStyleQuartz,
+    tabStyleRolodex,
+} from '../tab-style/tab-styles';
 import materialAdjustmentsCSS from './material-adjustments.css';
 
 export type ThemeDefaultParams = CoreParams &
@@ -60,11 +67,11 @@ const makeThemeQuartzTreeShakeable = () =>
     createTheme()
         .withPart(buttonStyleQuartz)
         .withPart(checkboxStyleDefault)
-        .withPart(colorSchemeVariable)
         .withPart(iconSetQuartzRegular)
         .withPart(tabStyleQuartz)
         .withPart(inputStyleBordered)
         .withPart(columnDropStyleBordered)
+        .withPart(colorSchemeVariable)
         .withParams(themeQuartzParams());
 
 export const themeQuartz: Theme<ThemeDefaultParams> =
@@ -88,9 +95,6 @@ const themeOpalParams = () => ({
     listItemHeight: { calc: 'max(iconSize, dataFontSize) + widgetVerticalSpacing + 4px' },
     inputHeight: { calc: 'max(iconSize, fontSize) + spacing * 2 + 4px' },
     pickerFieldHeight: { calc: 'max(iconSize, fontSize) + spacing * 2 + 4px' },
-    buttonVerticalPadding: { calc: 'spacing + 2px' },
-    tabTopPadding: { calc: 'spacing + 2px' },
-    tabBottomPadding: { calc: 'spacing + 2px' },
     toggleButtonHeight: 22,
     toggleButtonWidth: 32,
     columnDragIndicatorWidth: 3,
@@ -106,8 +110,6 @@ const themeOpalParams = () => ({
         { spread: 1, color: { ref: 'backgroundColor' } },
         { spread: 4, color: { ref: 'accentColor', mix: 0.75 } },
     ],
-    tabSelectedUnderlineWidth: 3,
-    tabSelectedFocusShadowInset: { ref: 'tabSelectedUnderlineWidth' },
     sideButtonSelectedUnderlineWidth: 3,
     sideButtonSelectedFocusShadowInset: { ref: 'sideButtonSelectedUnderlineWidth' },
     listItemFocusShadow: { spread: 2, color: accentColor },
@@ -120,8 +122,6 @@ const themeOpalParams = () => ({
     inputInvalidBorder: { width: 2, color: { ref: 'invalidColor' } },
     inputDisabledBorder: { width: 2, color: foregroundMix(0.2) },
     pickerButtonBorder: { ref: 'inputBorder' },
-    buttonBorder: { width: 2, color: opalSeparatorColorPrimary },
-    buttonActiveBorder: { width: 2, color: accentColor },
     dragAndDropImageBorder: { width: 2, color: opalSeparatorColorPrimary },
     dragAndDropImageNotAllowedBorder: { width: 2, color: { ref: 'invalidColor' } },
     rangeSelectionBorderWidth: 2,
@@ -148,18 +148,48 @@ const themeOpalParams = () => ({
     colorPickerTrackBorderRadius: 0,
     colorPickerColorBorderRadius: 0,
     colorPickerDialogBorderRadius: 2,
+    headerTextColor: { ref: 'subtleTextColor' },
+    headerColumnResizeHandleColor: { ref: 'textColor' },
+    iconColor: { ref: 'textColor' },
+    menuTextColor: { ref: 'textColor' },
+    panelTitleBarIconColor: { ref: 'textColor' },
+    toolbarTextColor: { ref: 'textColor' },
+    dragHandleColor: { ref: 'textColor' },
+    selectedRowDragHandleColor: accentColor,
+    rowNumbersSelectedColor: { ref: 'accentColor', mix: 0.15 },
+    statusBarLabelColor: { ref: 'subtleTextColor' },
+    notePopupTextColor: { ref: 'subtleTextColor' },
+    filterPanelCardSubtleColor: { ref: 'subtleTextColor' },
+    calculatedColumnParentSuggestionColor: { ref: 'subtleTextColor' },
+    inputPlaceholderTextColor: { ref: 'subtleTextColor' },
+    inputIconColor: { ref: 'subtleTextColor' },
+    inputDisabledTextColor: { ref: 'textColor' },
+    inputDisabledBackgroundColor: backgroundColor,
+    // opaque so the border, drawn over the background, isn't darker than it
+    checkboxIndeterminateBackgroundColor: foregroundBackgroundMix(0.69),
+    checkboxIndeterminateBorderColor: { ref: 'checkboxIndeterminateBackgroundColor' },
+    sideButtonSelectedUnderlineColor: accentColor,
+    sideButtonSelectedBackgroundColor: { ref: 'backgroundColor' },
+    columnDropCellBackgroundColor: backgroundColor,
+    columnDropHorizontalEmptyMessageTextColor: { ref: 'subtleTextColor' },
+    columnDropVerticalEmptyMessageTextColor: { ref: 'subtleTextColor' },
+    chartMenuPaletteDotBackgroundColor: 'transparent',
+    chartMenuPaletteDotHoverBackgroundColor: foregroundMix(0.2),
+    chartMenuThumbnailBackgroundColor: backgroundColor,
+    chartMenuThumbnailBorderColor: opalSeparatorColorPrimary,
+    sliderTrackColor: opalSeparatorColorPrimary,
 });
 
 const makeThemeOpalTreeShakeable = () =>
     createTheme()
-        .withPart(buttonStyleQuartz)
+        .withPart(buttonStyleOpal)
         .withPart(checkboxStyleDefault)
-        .withPart(colorSchemeOpalVariable)
         .withPart(iconSetOpal)
-        .withPart(tabStyleQuartz)
+        .withPart(tabStyleOpal)
         .withPart(inputStyleBordered)
         .withPart(columnDropStyleBordered)
-        .withParams({ ...themeQuartzParams(), ...themeOpalParams() });
+        .withPart(colorSchemeOpalVariable)
+        .withParams(themeOpalParams());
 
 export const themeOpal: Theme<ThemeDefaultParams> =
     /*#__PURE__*/
@@ -213,11 +243,11 @@ const makeThemeAlpineTreeShakeable = () =>
     createTheme()
         .withPart(buttonStyleAlpine)
         .withPart(checkboxStyleDefault)
-        .withPart(colorSchemeVariable)
         .withPart(iconSetAlpine)
         .withPart(tabStyleAlpine)
         .withPart(inputStyleBordered)
         .withPart(columnDropStyleBordered)
+        .withPart(colorSchemeVariable)
         .withParams(themeAlpineParams());
 
 export const themeAlpine: Theme<ThemeDefaultParams> =
@@ -280,11 +310,11 @@ const makeThemeBalhamTreeShakeable = () =>
     createTheme()
         .withPart(buttonStyleBalham)
         .withPart(checkboxStyleDefault)
-        .withPart(colorSchemeVariable)
         .withPart(iconSetBalham)
         .withPart(tabStyleRolodex)
         .withPart(inputStyleBordered)
         .withPart(columnDropStylePlain)
+        .withPart(colorSchemeVariable)
         .withParams(themeBalhamParams());
 
 export const themeBalham: Theme<ThemeDefaultParams> =
@@ -468,11 +498,11 @@ const makeThemeMaterialTreeShakeable = () =>
     createTheme()
         .withPart(buttonStyleBase)
         .withPart(checkboxStyleDefault)
-        .withPart(colorSchemeVariable)
         .withPart(iconSetMaterial)
         .withPart(tabStyleMaterial)
         .withPart(inputStyleUnderlined)
         .withPart(columnDropStylePlain)
+        .withPart(colorSchemeVariable)
         .withPart(styleMaterial)
         .withParams(themeMaterialParams());
 

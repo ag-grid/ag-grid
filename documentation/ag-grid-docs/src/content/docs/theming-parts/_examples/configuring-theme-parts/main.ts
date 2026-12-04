@@ -7,6 +7,11 @@ import {
     colorSchemeLight,
     colorSchemeLightCold,
     colorSchemeLightWarm,
+    colorSchemeOpalDark,
+    colorSchemeOpalDarkBlue,
+    colorSchemeOpalLight,
+    colorSchemeOpalVariable,
+    colorSchemeVariable,
     createGrid,
     enableDevValidations,
     iconSetMaterial,
@@ -41,6 +46,11 @@ const colorSchemes: Record<string, Part> = {
     dark: colorSchemeDark,
     darkWarm: colorSchemeDarkWarm,
     darkBlue: colorSchemeDarkBlue,
+    variable: colorSchemeVariable,
+    opalLight: colorSchemeOpalLight,
+    opalDark: colorSchemeOpalDark,
+    opalDarkBlue: colorSchemeOpalDarkBlue,
+    opalVariable: colorSchemeOpalVariable,
 };
 let colorScheme: Part | null = null;
 
