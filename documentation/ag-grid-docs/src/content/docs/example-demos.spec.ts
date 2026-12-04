@@ -116,7 +116,7 @@ test.describe(`Demo Examples`, async () => {
         await page.locator('button').filter({ hasText: 'Rows, 22 Cols' }).click();
         await page.getByRole('option', { name: '1,000 Rows, 22 Cols' }).click();
         await page.locator('button').filter({ hasText: 'Quartz' }).click();
-        await page.getByText('Balham').click();
+        await page.getByText('Opal').click();
         await page.getByRole('textbox', { name: 'Filter', exact: true }).click();
         await page.getByRole('textbox', { name: 'Filter', exact: true }).fill('');
         await page.getByText('Drag here to set row groups').first().click();
