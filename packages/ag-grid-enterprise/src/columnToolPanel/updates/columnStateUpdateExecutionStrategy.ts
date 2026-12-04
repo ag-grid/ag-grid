@@ -511,8 +511,11 @@ class DeferredColumnStateUpdateStrategy implements ColumnStateConcreteUpdateStra
         const staged = COL_ID_LIST_DRAFTS.filter((key) => state[key]);
         const before = staged.map((key) => LIVE_COL_IDS[key](beans));
         this.applying = true;
-        change(); // no `finally`: a throw from a user callback inside `change` is unsupported
-        this.applying = false;
+        try {
+            change();
+        } finally {
+            this.applying = false;
+        }
         // the draft's lists name the columns from before the change
         for (let i = 0, len = staged.length; i < len; ++i) {
             const key = staged[i];
