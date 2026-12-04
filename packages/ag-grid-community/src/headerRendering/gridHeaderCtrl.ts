@@ -231,6 +231,7 @@ export class GridHeaderCtrl extends BeanStub {
             relatedTarget instanceof HTMLElement && eGui.contains(relatedTarget.closest('.ag-header-row'));
         if (!nextFocusInHeaderRow) {
             beans.focusSvc.focusedHeader = null;
+            beans.ctrlsSvc.getHeaderRowContainerCtrl()?.onHeaderFocusChanged();
         }
     }
 

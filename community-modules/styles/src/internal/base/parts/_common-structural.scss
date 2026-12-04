@@ -2025,6 +2025,17 @@
         display: none;
     }
 
+    // hidden visually but not from assistive technology, which needs it to pair columns with their groups
+    .ag-header-aria-cell {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+        pointer-events: none;
+    }
+
     .ag-cell-label-container {
         display: flex;
         justify-content: space-between;

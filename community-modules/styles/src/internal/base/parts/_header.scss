@@ -135,6 +135,7 @@
     // being applied to the adjacent cell as the user resizes a cell, because
     // during a resize, the mouse will momentarily move over the neighbouring cell
     .ag-header-group-cell:not(.ag-column-resizing) + .ag-header-group-cell:not(.ag-column-hover),
+    .ag-header-aria-cell + .ag-header-group-cell:not(.ag-column-hover),
     .ag-header-cell:not(.ag-column-resizing) + .ag-header-cell:not(.ag-column-hover),
     .ag-header-group-cell:first-of-type,
     .ag-header-cell:not(.ag-column-hover):first-of-type {

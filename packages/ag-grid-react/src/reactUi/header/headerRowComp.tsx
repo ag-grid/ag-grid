@@ -2,30 +2,36 @@ import { _addOrRemoveAttribute, _setAriaRowIndex } from 'ag-stack';
 import React, { memo, useCallback, useContext, useRef, useState } from 'react';
 
 import type {
-    AbstractHeaderCellCtrl,
     HeaderCellCtrl,
     HeaderFilterCellCtrl,
     HeaderGroupCellCtrl,
+    HeaderRowCell,
     HeaderRowCtrl,
     IHeaderRowComp,
     PinnedSectionWidthsCache,
 } from 'ag-grid-community';
-import { _EmptyBean, _isHeaderFocusSuppressed, _updatePinnedSectionWidths } from 'ag-grid-community';
+import {
+    HeaderAriaCellCtrl,
+    _EmptyBean,
+    _isHeaderFocusSuppressed,
+    _updatePinnedSectionWidths,
+} from 'ag-grid-community';
 
 import { BeansContext } from '../beansContext';
 import { agFlushSync, getNextValueIfDifferent } from '../utils';
+import HeaderAriaCellComp from './headerAriaCellComp';
 import HeaderCellComp from './headerCellComp';
 import HeaderFilterCellComp from './headerFilterCellComp';
 import HeaderGroupCellComp from './headerGroupCellComp';
 
 /** The cells `ctrls` holds from `start` to `end`; `prev` itself while they are its cells, in its order. */
 const nextLane = (
-    prev: AbstractHeaderCellCtrl[],
-    ctrls: AbstractHeaderCellCtrl[],
+    prev: HeaderRowCell[],
+    ctrls: HeaderRowCell[],
     start: number,
     end: number,
     forceOrder: boolean
-): AbstractHeaderCellCtrl[] => {
+): HeaderRowCell[] => {
     const len = end - start;
     let i = 0;
     while (i < len && prev[i] === ctrls[start + i]) {
@@ -54,7 +60,7 @@ const HeaderRowComp = ({
     const compBean = useRef<_EmptyBean>();
 
     // the cell ctrls rendered in each lane: left, centre, right
-    const lanesRef = useRef<AbstractHeaderCellCtrl[][]>([[], [], []]);
+    const lanesRef = useRef<HeaderRowCell[][]>([[], [], []]);
     const [lanes, setLanes] = useState(lanesRef.current);
     const [tabIndex, setTabIndex] = useState<number | undefined>(() =>
         _isHeaderFocusSuppressed(beans) ? undefined : gos.get('tabIndex')
@@ -138,7 +144,10 @@ const HeaderRowComp = ({
     );
 
     const createCellJsx = useCallback(
-        (cellCtrl: AbstractHeaderCellCtrl) => {
+        (cellCtrl: HeaderRowCell) => {
+            if (cellCtrl instanceof HeaderAriaCellCtrl) {
+                return <HeaderAriaCellComp ctrl={cellCtrl} key={cellCtrl.instanceId} />;
+            }
             switch (ctrl.type) {
                 case 'group':
                     return <HeaderGroupCellComp ctrl={cellCtrl as HeaderGroupCellCtrl} key={cellCtrl.instanceId} />;

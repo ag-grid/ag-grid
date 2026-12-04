@@ -71,6 +71,13 @@ export class HeaderRowContainerCtrl extends BeanStub implements ScrollPartner {
         }
     }
 
+    public onHeaderFocusChanged(): void {
+        const rowCtrls = this.rowCtrls;
+        for (let i = 0, len = rowCtrls.length; i < len; ++i) {
+            rowCtrls[i].onHeaderFocusChanged();
+        }
+    }
+
     /** Called by the visible columns, or the viewport after a scroll, when only the rendered columns changed. */
     public onVirtualColumnsChanged(afterScroll: boolean): void {
         const rowCtrls = this.rowCtrls;
