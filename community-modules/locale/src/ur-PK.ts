@@ -923,6 +923,8 @@ export const AG_GRID_LOCALE_UR_PK = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: 'اعلی فلٹر بلڈر جوائن آپریٹر منتخب فیلڈ',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: '${panelName} پینل کا سائز تبدیل کریں',
+    ariaValueToolPanelWidth: '${width} پکسلز',
     ariaColumnPanelList: 'کالم کی فہرست',
     ariaFilterPanelList: 'فلٹر کی فہرست',
     ariaColumnPanelListCount: 'کالم کی فہرست ${count} کالمز',
@@ -1004,7 +1006,10 @@ export const AG_GRID_LOCALE_UR_PK = {
     calculatedColumnAdd: 'محسوب کالم شامل کریں',
     calculatedColumnEdit: 'محسوب کالم میں ترمیم کریں',
     calculatedColumnView: 'محسوب کالم دیکھیں',
-    calculatedColumnRemove: 'محسوب کالم ہٹائیں',
+    duplicateColumn: 'کالم کی نقل بنائیں',
+    duplicateCalculatedColumn: 'محسوب کالم کی نقل بنائیں',
+    removeColumn: 'کالم ہٹائیں',
+    duplicateColumnTooltip: '${source} کی نقل',
     calculatedColumnTitle: 'عنوان',
     calculatedColumnType: 'قسم',
     calculatedColumnExpression: 'اظہار',

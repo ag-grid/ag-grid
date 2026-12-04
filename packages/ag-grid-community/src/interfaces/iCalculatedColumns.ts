@@ -1,11 +1,8 @@
-import type { ColumnState } from '../columns/columnStateUtils';
-import type { ColumnTreeBuild, ColumnTreePadder } from '../columns/columnTree/columnTreeBuilder';
-import type { ColumnIdAllocator } from '../columns/columnTree/matching/columnIdAllocator';
 import type { Bean } from '../context/bean';
 import type { AgColumn } from '../entities/agColumn';
 import type { ColDef, ColKey } from '../entities/colDef';
 import type { CalculatedColumnExpressionValidation, ColumnEventType } from '../events';
-import type { UserColumnState } from './gridState';
+import type { ReactionSlot } from '../reactions';
 import type { Column } from './iColumn';
 import type { ColumnIndicatorIcon } from './iColumnIndicatorIcon';
 import type { AgGridCommon } from './iCommon';
@@ -47,7 +44,7 @@ export interface IsColumnReferenceableParams<TData = any, TContext = any> extend
     /** The column being edited, including a newly created column in live mode. `null` when adding in deferred mode. */
     calculatedColumn: Column | null;
     /**
-     * The column whose menu initiated Add Calculated Column. Only provided while adding a column, in either apply
+     * The column whose menu initiated Create Calculated Column. Only provided while adding a column, in either apply
      * mode. `null` when editing an existing column or when there is no source column.
      */
     sourceColumn: Column | null;
@@ -75,7 +72,7 @@ export interface CalculatedColumnValidationParams<TData = any, TContext = any> e
     /** The calculated column, or `null` when adding a column in deferred mode. */
     column: Column | null;
     /**
-     * The column whose menu initiated Add Calculated Column. Only provided while adding a column, in either apply
+     * The column whose menu initiated Create Calculated Column. Only provided while adding a column, in either apply
      * mode. `null` when editing an existing column or when there is no source column.
      */
     sourceColumn: Column | null;
@@ -198,43 +195,27 @@ export type CalculatedColumnUpdate<TData = any, TValue = any> = Partial<ColDef<T
 };
 
 export interface ICalculatedColumnsService extends Bean {
+    readonly optionReactions: ReactionSlot;
+
     refreshCalculatedColumns(params?: RefreshCalculatedColumnsParams): void;
     removeCalculatedColumn(column: AgColumn | null | undefined): void;
+    /** Adds a calculated column with `column`'s expression right of it, starting with both states; the new column, once
+     *  built. */
+    duplicateCalculatedColumn(column: AgColumn, initialState: ColDef, initialColumnState: ColDef): AgColumn | undefined;
     openCalculatedColumnDialog(
         column: AgColumn | null | undefined,
         mode: 'add' | 'edit',
         focusDialog?: boolean,
         restoreFocusParams?: {
-            eventSource?: HTMLElement;
+            getEventSource?: () => HTMLElement;
             headerPosition: HeaderPosition | null;
         }
     ): void;
-    /** Build-time dynamic calc-col hook: keep owned AgColumns alive and splice them at anchors (the user-column
-     *  layer handles overrides/removals of `columnDefs`-declared cols); a grid column at one's id gives way. */
-    contributeTo(build: ColumnTreeBuild, padder: ColumnTreePadder): void;
-    /** As a build starts: reserves in `ids` the colIds `contributeTo` builds. */
-    beginBuild(ids: ColumnIdAllocator): void;
-    /** Records where a move or ordered state left `order[start..end)`: one away from its source stays there. */
-    markPlacedByOrder(order: readonly AgColumn[], start: number, end: number): void;
-    /** `colsList` with each dynamic col right after its source, the newest nearest. Without `keptCols` (an order
-     *  from the definitions) the user's moves of them are forgotten; with it, only cols the user did not place move,
-     *  and only when the rebuild did not keep them, or a source up their chain, in place. */
-    seatCalculatedCols(
-        colsList: AgColumn[],
-        colsById: Record<string, AgColumn>,
-        keptCols: ReadonlyMap<AgColumn, number> | null
-    ): AgColumn[];
-    /** Clear dynamic calc-col state; with `preserveCreatedColumns` (a column state reset, which raises no calc event),
-     *  park added cols for `restoreDynamicColumnDefs`. Returns whether the caller must rebuild. */
-    resetDynamicColumnDefs(preserveCreatedColumns?: boolean): boolean;
-    /** Sets the user-column layer from grid state, adopting the calc cols it describes, and rebuilds when that changed
-     *  them, raising no calc event for what the layer sets. */
-    setUserColumnsState(states: UserColumnState[] | undefined, source: ColumnEventType): void;
-    /** Re-add parked dynamic cols referenced by `state` and return whether any were restored (caller rebuilds). */
-    restoreDynamicColumnDefs(state: ColumnState[]): boolean;
-    /** Rebuilds after a column state op changed the user-column layer, raising no calc event for what the layer sets on
-     *  the columns it names. */
-    refreshDynamicColumns(source: ColumnEventType): void;
+    /** Raises the calculated column events a build's new columns owe, after `newColumnsLoaded`; not called while a
+     *  build staged behind it waits, as that one replaces its columns. */
+    onColumnsLoaded(source: ColumnEventType): void;
+    /** Follows an options change, reading `calculatedColumns`; whether the columns need a build for it. */
+    applyOptions(): boolean;
     /** The outermost column update ended: the columns its operations changed are no longer theirs. */
     endColUpdate(): void;
     isEnabled(): boolean;

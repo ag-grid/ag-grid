@@ -948,6 +948,8 @@ export const AG_GRID_LOCALE_HI_IN = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: 'उन्नत फ़िल्टर बिल्डर जॉइन ऑपरेटर चयन फ़ील्ड',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: '${panelName} पैनल का आकार बदलें',
+    ariaValueToolPanelWidth: '${width} पिक्सेल',
     ariaColumnPanelList: 'कॉलम सूची',
     ariaFilterPanelList: 'फ़िल्टर सूची',
     ariaColumnPanelListCount: 'कॉलम सूची ${count} कॉलम',
@@ -1029,7 +1031,10 @@ export const AG_GRID_LOCALE_HI_IN = {
     calculatedColumnAdd: 'गणना किया गया कॉलम जोड़ें',
     calculatedColumnEdit: 'गणना किया गया कॉलम संपादित करें',
     calculatedColumnView: 'गणना किया गया कॉलम देखें',
-    calculatedColumnRemove: 'गणना किया गया कॉलम हटाएं',
+    duplicateColumn: 'कॉलम डुप्लिकेट करें',
+    duplicateCalculatedColumn: 'गणना किया गया कॉलम डुप्लिकेट करें',
+    removeColumn: 'कॉलम हटाएं',
+    duplicateColumnTooltip: '${source} की डुप्लिकेट प्रति',
     calculatedColumnTitle: 'शीर्षक',
     calculatedColumnType: 'प्रकार',
     calculatedColumnExpression: 'अभिव्यक्ति',

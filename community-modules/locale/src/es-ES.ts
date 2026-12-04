@@ -929,6 +929,8 @@ export const AG_GRID_LOCALE_ES_ES = {
         'Campo de selección de operador de unión del generador de filtro avanzado',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'Cambiar el tamaño del panel ${panelName}',
+    ariaValueToolPanelWidth: '${width} píxeles',
     ariaColumnPanelList: 'Lista de columnas',
     ariaFilterPanelList: 'Lista de filtros',
     ariaColumnPanelListCount: 'Lista de columnas, ${count} columnas',
@@ -1010,7 +1012,10 @@ export const AG_GRID_LOCALE_ES_ES = {
     calculatedColumnAdd: 'Añadir columna calculada',
     calculatedColumnEdit: 'Editar columna calculada',
     calculatedColumnView: 'Ver columna calculada',
-    calculatedColumnRemove: 'Eliminar columna calculada',
+    duplicateColumn: 'Duplicar columna',
+    duplicateCalculatedColumn: 'Duplicar columna calculada',
+    removeColumn: 'Eliminar columna',
+    duplicateColumnTooltip: 'Duplicado de ${source}',
     calculatedColumnTitle: 'Título',
     calculatedColumnType: 'Tipo',
     calculatedColumnExpression: 'Expresión',

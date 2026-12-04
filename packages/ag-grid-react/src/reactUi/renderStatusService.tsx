@@ -2,6 +2,9 @@ import type { IRenderStatusService } from 'ag-grid-community';
 import { BeanStub } from 'ag-grid-community';
 
 export class RenderStatusService extends BeanStub implements IRenderStatusService {
+    /** Set while a tick is queued: every change of one task processes the resize operations once. */
+    private tickQueued = false;
+
     public postConstruct(): void {
         // In React we know that headers and cells can be rendered asynchronously, so to help improve DX we automatically queue resize operations
         // after grouping operations so react devs can write code like this and have it work without the need for a setTimeout.
@@ -15,16 +18,27 @@ export class RenderStatusService extends BeanStub implements IRenderStatusServic
                 expandOrCollapseAll: queueResizeOperationsForTick,
                 // Enable devs to resize after they updated via the API
                 cellValueChanged: queueResizeOperationsForTick,
-                rowNodeDataChanged: queueResizeOperationsForTick,
                 rowDataUpdated: queueResizeOperationsForTick,
             });
         }
     }
 
+    public onRowsDataChanged(): void {
+        if (!this.beans.colAutosize) {
+            return;
+        }
+        this.queueResizeOperationsForTick();
+    }
+
     private queueResizeOperationsForTick() {
         const colAutosize = this.beans.colAutosize!;
         colAutosize.shouldQueueResizeOperations = true;
+        if (this.tickQueued) {
+            return;
+        }
+        this.tickQueued = true;
         setTimeout(() => {
+            this.tickQueued = false;
             colAutosize.processResizeOperations();
         }, 0);
     }

@@ -12,6 +12,7 @@ export const ENTERPRISE_MODULE_NAMES: Record<EnterpriseModuleName, 1> = {
     ColumnMenu: 1,
     ColumnsToolPanel: 1,
     ContextMenu: 1,
+    DuplicateColumns: 1,
     ExcelExport: 1,
     FiltersToolPanel: 1,
     Find: 1,

@@ -927,6 +927,8 @@ export const AG_GRID_LOCALE_SV_SE = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: 'Avancerad Filter Builder Join Operator Välj fält',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'Ändra storlek på panelen ${panelName}',
+    ariaValueToolPanelWidth: '${width} pixlar',
     ariaColumnPanelList: 'Kolumnlista',
     ariaFilterPanelList: 'Filterlista',
     ariaColumnPanelListCount: 'Kolumnlista, ${count} kolumner',
@@ -1008,7 +1010,10 @@ export const AG_GRID_LOCALE_SV_SE = {
     calculatedColumnAdd: 'Lägg till beräknad kolumn',
     calculatedColumnEdit: 'Redigera beräknad kolumn',
     calculatedColumnView: 'Visa beräknad kolumn',
-    calculatedColumnRemove: 'Ta bort beräknad kolumn',
+    duplicateColumn: 'Duplicera kolumn',
+    duplicateCalculatedColumn: 'Duplicera beräknad kolumn',
+    removeColumn: 'Ta bort kolumn',
+    duplicateColumnTooltip: 'Dubblett av ${source}',
     calculatedColumnTitle: 'Titel',
     calculatedColumnType: 'Typ',
     calculatedColumnExpression: 'Uttryck',

@@ -9,11 +9,12 @@ import {
     _isStyleInjectionDisabled,
     _unregisterInstanceUsingThemingAPI,
 } from '../theming/inject';
+import { LegacyTheme } from '../theming/legacyTheme';
 import type { StaticCssTheme } from '../theming/staticCssThemeTypes';
 import { _isStaticCssTheme } from '../theming/staticCssThemeTypes';
 import { _initStyledRootFromInnerOfThreeElements } from '../theming/styledRoot';
 import type { Theme } from '../theming/theme';
-import type { _ThemeHooks } from '../theming/themeHooks';
+import type { _ThemeHooks, _ThemeType } from '../theming/themeHooks';
 import { ThemeImpl, uninstallLegacyCSS } from '../theming/themeImpl';
 import type { ParamType } from '../theming/themeTypeUtils';
 import { paramToVariableName } from '../theming/themeUtils';
@@ -51,7 +52,6 @@ export abstract class BaseEnvironment<
     public eStyleContainer: HTMLElement;
     public cssLayer: string | undefined;
     public styleNonce: string | undefined;
-    private mutationObserver: MutationObserver;
     private readonly sizeEls = new Map<CssVariable<TChangeKeys>, HTMLElement>();
     private readonly lastKnownValues = new Map<CssVariable<TChangeKeys>, number>();
     private eMeasurementContainer: HTMLElement | undefined;
@@ -61,16 +61,13 @@ export abstract class BaseEnvironment<
         this.eRootDiv = beans.eRootDiv;
     }
 
-    private theme: _ThemeHooks | undefined;
+    private theme: _ThemeHooks;
     private readonly globalCSS = new Map<string, string>();
 
     protected abstract initVariables(): void;
     protected abstract getAdditionalCss(): Map<string, string[]>;
 
-    protected abstract postProcessThemeChange(
-        newTheme: _ThemeHooks | undefined,
-        themeProperty?: Theme | StaticCssTheme | 'legacy'
-    ): void;
+    protected abstract postProcessThemeChange(themeProperty?: Theme | StaticCssTheme | 'legacy'): void;
 
     protected abstract getDefaultTheme(): Theme;
 
@@ -114,67 +111,35 @@ export abstract class BaseEnvironment<
         this.addManagedPropertyListener('theme', () => this.handleThemeChange());
         this.handleThemeChange();
 
-        this.mutationObserver = new MutationObserver(() => {
-            this.fireStylesChangedEvent('theme');
-        });
-        this.addDestroyFunc(() => this.mutationObserver.disconnect());
-
         this.initStyledRoot();
         this.getSizeEl(LIST_ITEM_HEIGHT);
         this.initVariables();
 
-        this.addDestroyFunc(() => _unregisterInstanceUsingThemingAPI(this));
+        this.addDestroyFunc(() => {
+            this.theme._stopUse?.();
+            _unregisterInstanceUsingThemingAPI(this);
+        });
     }
 
     public getStyledRootClasses(
         hasAncestorStyledRoot?: boolean,
         legacyThemeClassesInherited?: boolean
     ): [inheritClass: string, applyClass: string, directionClass: string] {
-        const [inheritClass, applyClass] = this.theme?._getCssClasses() ?? [
-            '',
-            this.useLegacyThemeClasses(legacyThemeClassesInherited),
-        ];
+        // Called even when its result is discarded below: for legacy themes it also sets up the
+        // observer that fires theme change events when ancestor classes change.
+        const [inheritClass, applyClass] = this.theme._getCssClasses();
         const directionClass = this.gos.get('enableRtl') ? 'ag-rtl' : 'ag-ltr';
-        // A grid nested within another grid's styled root inherits its theme, so its
-        // own styled root must not re-apply the theme classes. Note it's intentional that
-        // useLegacyThemeClasses is called above even when its result is discarded: it also
-        // sets up the observer that fires theme change events when ancestor classes change.
         if (hasAncestorStyledRoot) {
+            // A grid nested within another grid's styled root inherits its theme, so its
+            // own styled root must not re-apply the theme classes.
             return ['', '', directionClass];
         }
-        return [inheritClass, applyClass, directionClass];
-    }
-
-    /**
-     * Get legacy theme classes, setting up a mutation observer to watch for changes on first call.
-     * When `legacyThemeClassesInherited` is set, returns '' instead of the classes while still
-     * walking the ancestors to set up the observer.
-     */
-    private useLegacyThemeClasses(legacyThemeClassesInherited?: boolean): string {
-        const themeClasses = new Set<string>();
-        // rebuild the observer set every time we call this function, to handle
-        // edge cases where the grid is initialised outside the DOM or moved
-        this.mutationObserver.disconnect();
-        let node = this.eRootDiv.parentElement;
-        while (node) {
-            if (!node.classList.contains('ag-styled-root')) {
-                let isThemeEl = false;
-                for (const cls of node.classList) {
-                    if (cls.startsWith('ag-theme-')) {
-                        isThemeEl = true;
-                        themeClasses.add(cls);
-                    }
-                }
-                if (isThemeEl) {
-                    this.mutationObserver.observe(node, {
-                        attributes: true,
-                        attributeFilter: ['class'],
-                    });
-                }
-            }
-            node = node.parentElement;
+        if (legacyThemeClassesInherited && this.theme._type === 'legacy') {
+            // to avoid duplicate legacy css classes, do not re-apply legacy theme
+            // classes if we are already inside an that applies them
+            return [inheritClass, '', directionClass];
         }
-        return legacyThemeClassesInherited ? '' : [...themeClasses].join(' ');
+        return [inheritClass, applyClass, directionClass];
     }
 
     public onThemeChanged(handler: () => void): () => void {
@@ -189,7 +154,7 @@ export abstract class BaseEnvironment<
 
     public addGlobalCSS(css: string, debugId: string): void {
         this.globalCSS.set(css, debugId);
-        if (this.theme?._injectsGridCss) {
+        if (this.getThemeType() === 'theming-api') {
             _injectGlobalCSS(css, this.eStyleContainer, debugId, this.cssLayer, 0, this.styleNonce);
         }
     }
@@ -308,30 +273,33 @@ export abstract class BaseEnvironment<
         if (newTheme !== this.theme) {
             this.handleNewTheme(newTheme);
         }
-        this.postProcessThemeChange(newTheme, this.gos.get('theme'));
+        this.postProcessThemeChange(this.gos.get('theme'));
     }
 
-    /** The theme set by the `theme` option or its default, or undefined for legacy themes or an invalid value. */
-    private resolveTheme(): _ThemeHooks | undefined {
+    public getThemeType(): _ThemeType {
+        return this.theme._type;
+    }
+
+    private resolveTheme(): _ThemeHooks {
         const themeProperty = this.gos.get('theme');
-        if (themeProperty === 'legacy') {
-            return undefined;
+        if (themeProperty !== 'legacy') {
+            const theme = themeProperty ?? this.getDefaultTheme();
+            if (theme instanceof ThemeImpl || _isStaticCssTheme(theme)) {
+                return theme;
+            }
+            this.themeError(theme);
         }
-        const theme = themeProperty ?? this.getDefaultTheme();
-        if (theme instanceof ThemeImpl || _isStaticCssTheme(theme)) {
-            return theme;
-        }
-        this.themeError(theme);
-        return undefined;
+        return new LegacyTheme(this.eRootDiv, () => this.fireStylesChangedEvent('theme'));
     }
 
-    private handleNewTheme(newTheme: _ThemeHooks | undefined): void {
+    private handleNewTheme(newTheme: _ThemeHooks): void {
         const { eStyleContainer, cssLayer, styleNonce, globalCSS } = this;
+        this.theme?._stopUse?.(); // `?` because undefined on the first call in postConstruct
         this.theme = newTheme;
-        if (newTheme && !_isStyleInjectionDisabled()) {
+        if (newTheme._type !== 'legacy' && !_isStyleInjectionDisabled()) {
             uninstallLegacyCSS();
         }
-        if (newTheme?._injectsGridCss) {
+        if (this.getThemeType() === 'theming-api') {
             _injectCoreAndModuleCSS(eStyleContainer, cssLayer, styleNonce, this.getAdditionalCss());
             for (const [css, debugId] of globalCSS) {
                 _injectGlobalCSS(css, eStyleContainer, debugId, cssLayer, 0, styleNonce);
@@ -339,7 +307,7 @@ export abstract class BaseEnvironment<
         } else {
             _unregisterInstanceUsingThemingAPI(this);
         }
-        newTheme?._startUse?.({
+        newTheme._startUse?.({
             environment: this,
             styleContainer: eStyleContainer,
             cssLayer,

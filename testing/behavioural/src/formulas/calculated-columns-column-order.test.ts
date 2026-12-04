@@ -115,7 +115,7 @@ describe('ag-grid calculated columns', () => {
         });
 
         showColumnMenu(api, 'country');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         setExpression('"Foo"');
         // Wait past the live-apply animation frame so the expression flush lands before the dialog closes.
         await nextAnimationFrame();
@@ -283,7 +283,7 @@ describe('ag-grid calculated columns', () => {
             ],
         });
         api.setRowGroupColumns([year]);
-        // its header menu has no Add Calculated Column item: the API opens the dialog from it
+        // its header menu has no Create Calculated Column item: the API opens the dialog from it
         api.openAddCalculatedColumnDialog(year);
         await waitFor(() => getCalculatedColumnDialog());
         setExpression('[a] * 2');

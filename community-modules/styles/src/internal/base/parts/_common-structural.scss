@@ -582,7 +582,7 @@
     .ag-column-panel {
         display: flex;
         flex-direction: column;
-        overflow: hidden;
+        overflow: hidden auto;
         flex: 1 1 auto;
     }
 
@@ -590,7 +590,8 @@
         position: relative;
         display: flex;
         flex-direction: column;
-        overflow: hidden;
+        // Keep the header and list minimum heights when the surrounding panel needs to scroll.
+        overflow: clip;
         flex: 3 1 0px;
     }
 
@@ -615,6 +616,9 @@
     .ag-column-select-list {
         flex: 1 1 0px;
         overflow: hidden;
+
+        // Keep one complete item accessible, including the virtual list's vertical padding.
+        min-height: calc(var(--ag-list-item-height) + var(--ag-widget-container-vertical-padding));
     }
 
     .ag-column-drop {
@@ -674,6 +678,10 @@
     }
 
     .ag-column-drop-vertical-empty-message {
+        display: block;
+    }
+
+    .ag-column-drop-empty-message-text {
         display: block;
     }
 
@@ -1782,6 +1790,15 @@
         height: 100%;
     }
 
+    .ag-rich-select-row-content {
+        display: flex;
+        align-items: center;
+        align-self: stretch;
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+    }
+
     .ag-rich-select-field-input {
         flex: 1 1 auto;
         .ag-input-field-input {
@@ -2015,6 +2032,17 @@
 
     .ag-header-group-cell-no-group.ag-header-span-height {
         display: none;
+    }
+
+    // hidden visually but not from assistive technology, which needs it to pair columns with their groups
+    .ag-header-aria-cell {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+        pointer-events: none;
     }
 
     .ag-cell-label-container {

@@ -2,14 +2,14 @@ import { _pushToMapArray } from 'ag-stack';
 
 import type { AgColumn } from '../entities/agColumn';
 import type { AgProvidedColumnGroup } from '../entities/agProvidedColumnGroup';
-import type { ICalculatedColumnsService } from '../interfaces/iCalculatedColumns';
+import type { IUserColumnsService } from '../interfaces/iUserColumns';
 import { _isMatchedAtId } from './columnTree/matching/columnMatcher';
 
 export const applyPrevColumnsOrder = (
     colsList: AgColumn[],
     colsById: Record<string, AgColumn>,
     prevOrder: AgColumn[],
-    calculatedColsSvc: ICalculatedColumnsService | undefined
+    userColsSvc: IUserColumnsService | undefined
 ): AgColumn[] => {
     const colsListLen = colsList.length;
     const prevOrderLen = prevOrder.length;
@@ -50,8 +50,8 @@ export const applyPrevColumnsOrder = (
         return preservedOrder; // all preserved — order already correct
     }
     if (preservedOrder.length === 0) {
-        // no preserved anchors; keep current order (service cols already at head), calculated cols seated
-        return calculatedColsSvc?.seatCalculatedCols(colsList, colsById, colPositionMap) ?? colsList;
+        // no preserved anchors; keep current order (service cols already at head), created cols seated
+        return userColsSvc?.seatUserCols(colsList, colsById, colPositionMap) ?? colsList;
     }
 
     // Phase 2: bucket new cols. New service col -> after the preserved service col it trails (front if none),
@@ -83,13 +83,13 @@ export const applyPrevColumnsOrder = (
     let followers: Map<AgColumn, AgColumn[]> | null = null;
     let noSiblings: AgColumn[] = additionalCols;
     if (additionalCols.length > 0 && anyPreservedHasSiblings(preservedOrder)) {
-        const partitioned = partitionBySiblings(additionalCols, colPositionMap, groupHighestLeaf);
+        const partitioned = partitionBySiblings(additionalCols, colPositionMap, groupHighestLeaf, userColsSvc);
         followers = partitioned.followers;
         noSiblings = partitioned.orphans;
     }
 
     // Phase 4: emit forward — front service cols, each preserved col with its trailing service cols then
-    // group-sibling followers, then orphans; calculated cols are then seated after their sources.
+    // group-sibling followers, then orphans; created cols are then seated after their sources.
     const result = new Array<AgColumn>(colsListLen);
     let pos = 0;
     for (let i = 0, len = serviceFront.length; i < len; ++i) {
@@ -114,7 +114,7 @@ export const applyPrevColumnsOrder = (
     for (let i = 0, len = noSiblings.length; i < len; ++i) {
         result[pos++] = noSiblings[i];
     }
-    return calculatedColsSvc?.seatCalculatedCols(result, colsById, colPositionMap) ?? result;
+    return userColsSvc?.seatUserCols(result, colsById, colPositionMap) ?? result;
 };
 
 /**
@@ -186,13 +186,16 @@ const anyPreservedHasSiblings = (preservedOrder: AgColumn[]): boolean => {
 const partitionBySiblings = (
     additionalCols: AgColumn[],
     colPositionMap: Map<AgColumn, number>,
-    groupHighestLeaf: Map<AgProvidedColumnGroup, AgColumn>
+    groupHighestLeaf: Map<AgProvidedColumnGroup, AgColumn>,
+    userColsSvc: IUserColumnsService | undefined
 ): { followers: Map<AgColumn, AgColumn[]>; orphans: AgColumn[] } => {
     const followers = new Map<AgColumn, AgColumn[]>();
     const orphans: AgColumn[] = [];
     for (let i = 0, len = additionalCols.length; i < len; ++i) {
         const col = additionalCols[i];
-        const anchor = findPreviousSibling(col, colPositionMap, groupHighestLeaf);
+        const anchor =
+            findCreatedPivotResultAnchor(col, colPositionMap, userColsSvc) ??
+            findPreviousSibling(col, colPositionMap, groupHighestLeaf);
         if (anchor == null) {
             orphans.push(col);
             continue;
@@ -200,6 +203,32 @@ const partitionBySiblings = (
         _pushToMapArray(followers, anchor, col);
     }
     return { followers, orphans };
+};
+
+/** A pivot result column of a created column follows the nearest kept column before it in its group (Values order). */
+const findCreatedPivotResultAnchor = (
+    col: AgColumn,
+    positionMap: Map<AgColumn, number>,
+    userColsSvc: IUserColumnsService | undefined
+): AgColumn | null => {
+    const valueCol = col.pivotValueColumn;
+    if (valueCol == null || !userColsSvc?.isCreated(valueCol.colId)) {
+        return null;
+    }
+    const siblings = col.originalParent?.children;
+    if (!siblings) {
+        return null;
+    }
+    for (let i = siblings.indexOf(col) - 1; i >= 0; --i) {
+        const previous = siblings[i];
+        if (!previous.isColumn) {
+            return null;
+        }
+        if (positionMap.has(previous)) {
+            return previous;
+        }
+    }
+    return null;
 };
 
 /** Walk up the parent chain for a cousin already in `positionMap`, returning the highest-positioned one.

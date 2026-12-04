@@ -79,7 +79,7 @@ describe('SSRM group total rows after transactions', () => {
 
     test('updating a group keeps its existing total row node', async () => {
         const api = await createGroupedGrid();
-        const totalRow = api.getRowNode('group-UK')!.sibling;
+        const totalRow = api.getRowNode('group-UK')!.sibling!;
 
         await applyAsync(api, [{ update: [GROUP('UK', 10)] }]);
 

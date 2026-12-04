@@ -20,12 +20,12 @@ test.agExample(import.meta, () => {
         await expect(page.getByRole('option', { name: 'Total' })).toHaveCount(0);
 
         // Athlete has filter: 'agSetColumnFilter', so no filter-type dropdown is shown.
-        await page.getByRole('option', { name: 'Athlete' }).locator('div').click();
+        await page.getByRole('option', { name: 'Athlete' }).locator('.ag-rich-select-row').click();
         await expect(agIdFor.filterToolPanelFilterTypeSelector('Athlete')).toBeHidden();
 
         // Age uses agSelectableColumnFilter -> shows the three default grid filter options.
         await addFilterButton.click();
-        await page.getByRole('option', { name: 'Age' }).locator('div').click();
+        await page.getByRole('option', { name: 'Age' }).locator('.ag-rich-select-row').click();
         await agIdFor.filterToolPanelFilterTypeSelector('Age').click();
         const listItems = page.locator('.ag-list-item');
         await expect(listItems.filter({ hasText: 'Simple Filter' })).toBeVisible();
@@ -35,7 +35,7 @@ test.agExample(import.meta, () => {
 
         // Country is configured to show the Set Filter (Selection) and the Text (Simple) filter.
         await addFilterButton.click();
-        await page.getByRole('option', { name: 'Country' }).locator('div').click();
+        await page.getByRole('option', { name: 'Country' }).locator('.ag-rich-select-row').click();
         await agIdFor.filterToolPanelFilterTypeSelector('Country').click();
         await expect(listItems.filter({ hasText: 'Selection Filter' })).toBeVisible();
         await expect(listItems.filter({ hasText: 'Simple Filter' })).toBeVisible();
@@ -43,7 +43,7 @@ test.agExample(import.meta, () => {
 
         // Year is configured with a custom filter component alongside the Set Filter.
         await addFilterButton.click();
-        await page.getByRole('option', { name: 'Year' }).locator('div').click();
+        await page.getByRole('option', { name: 'Year' }).locator('.ag-rich-select-row').click();
         await agIdFor.filterToolPanelFilterTypeSelector('Year').click();
         await expect(listItems.filter({ hasText: 'Custom Filter' })).toBeVisible();
         await expect(listItems.filter({ hasText: 'Selection Filter' })).toBeVisible();
@@ -62,7 +62,7 @@ test.agExample(import.meta, () => {
         await waitForGridContent(page);
 
         await agIdFor.filterToolPanelAddFilterButton().click();
-        await page.getByRole('option', { name: 'Country' }).locator('div').click();
+        await page.getByRole('option', { name: 'Country' }).locator('.ag-rich-select-row').click();
 
         const miniFilter = agIdFor.setFilterInstanceMiniFilterInput({
             source: 'filter-toolpanel',
@@ -90,7 +90,7 @@ test.agExample(import.meta, () => {
         await waitForGridContent(page);
 
         await agIdFor.filterToolPanelAddFilterButton().click();
-        await page.getByRole('option', { name: 'Year' }).locator('div').click();
+        await page.getByRole('option', { name: 'Year' }).locator('.ag-rich-select-row').click();
 
         const yearFilter = page.locator('.year-filter');
         // The custom component is listed first, so it renders by default.

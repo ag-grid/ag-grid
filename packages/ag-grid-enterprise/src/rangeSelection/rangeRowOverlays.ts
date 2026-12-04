@@ -205,10 +205,7 @@ export class RangeRowOverlays extends BeanStub {
         if (!isRtl) {
             return left;
         }
-        const totalWidth =
-            visibleCols.getLeftStickyColumnContainerWidth() +
-            visibleCols.bodyWidth +
-            visibleCols.getRightStickyColumnContainerWidth();
+        const totalWidth = visibleCols.leftWidth + visibleCols.bodyWidth + visibleCols.rightWidth;
         return totalWidth - left - column.actualWidth;
     }
 }

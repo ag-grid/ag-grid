@@ -950,6 +950,8 @@ export const AG_GRID_LOCALE_RU_RU = {
         'Поле выбора оператора объединения в конструкторе расширенного фильтра',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'Изменить размер панели ${panelName}',
+    ariaValueToolPanelWidth: '${width} пикселей',
     ariaColumnPanelList: 'Список столбцов',
     ariaFilterPanelList: 'Список фильтров',
     ariaColumnPanelListCount: 'Список столбцов, количество столбцов: ${count}',
@@ -1031,7 +1033,10 @@ export const AG_GRID_LOCALE_RU_RU = {
     calculatedColumnAdd: 'Добавить вычисляемый столбец',
     calculatedColumnEdit: 'Редактировать вычисляемый столбец',
     calculatedColumnView: 'Просмотреть вычисляемый столбец',
-    calculatedColumnRemove: 'Удалить вычисляемый столбец',
+    duplicateColumn: 'Дублировать столбец',
+    duplicateCalculatedColumn: 'Дублировать вычисляемый столбец',
+    removeColumn: 'Удалить столбец',
+    duplicateColumnTooltip: 'Дубликат ${source}',
     calculatedColumnTitle: 'Заголовок',
     calculatedColumnType: 'Тип',
     calculatedColumnExpression: 'Выражение',

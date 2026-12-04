@@ -925,6 +925,8 @@ export const AG_GRID_LOCALE_HR_HR = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: 'Napredni graditelj filtera - odaberite polje operatera za spajanje',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'Promijeni veličinu ploče ${panelName}',
+    ariaValueToolPanelWidth: '${width} piksela',
     ariaColumnPanelList: 'Popis stupaca',
     ariaFilterPanelList: 'Popis filtara',
     ariaColumnPanelListCount: 'Popis stupaca, broj stupaca: ${count}',
@@ -1006,7 +1008,10 @@ export const AG_GRID_LOCALE_HR_HR = {
     calculatedColumnAdd: 'Dodaj izračunati stupac',
     calculatedColumnEdit: 'Uredi izračunati stupac',
     calculatedColumnView: 'Prikaži izračunati stupac',
-    calculatedColumnRemove: 'Ukloni izračunati stupac',
+    duplicateColumn: 'Dupliciraj stupac',
+    duplicateCalculatedColumn: 'Dupliciraj izračunati stupac',
+    removeColumn: 'Ukloni stupac',
+    duplicateColumnTooltip: 'Duplikat od ${source}',
     calculatedColumnTitle: 'Naslov',
     calculatedColumnType: 'Vrsta',
     calculatedColumnExpression: 'Izraz',

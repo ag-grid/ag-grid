@@ -375,6 +375,12 @@
         "initialSortIndex": {},
         "sortingOrder": {},
         "comparator": {},
+        "sortMissingValues": {
+            "more": {
+                "name": "Missing Values",
+                "url": "./row-sorting/#missing-values"
+            }
+        },
         "accentedSort": {
             "more": {
                 "name": "Locale-specific Sort",
@@ -736,5 +742,15 @@
         },
         "calculatedExpression": {},
         "calculatedColumnReadOnly": {}
+    },
+    "duplicateColumns": {
+        "meta": {
+            "displayName": "Columns: Duplicate Columns",
+            "page": {
+                "name": "Duplicate Columns",
+                "url": "./duplicate-columns/"
+            }
+        },
+        "enableDuplicate": {}
     }
 }

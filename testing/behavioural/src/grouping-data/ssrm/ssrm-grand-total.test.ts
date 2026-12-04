@@ -2074,7 +2074,7 @@ describe('SSRM grand total row', () => {
         // store.grandTotalData = null (explicit "no grand total"), so paged block requests in
         // the same store report needsGrandTotal=false. Only a store reset (filter/agg change)
         // flips it back to true.
-        const manyRows: RowData[] = Array.from({ length: 200 }, (_, i) => ({ id: String(i), value: i }));
+        const manyRows: RowData[] = Array.from({ length: 60 }, (_, i) => ({ id: String(i), value: i }));
         const expectedTotal = manyRows.reduce((s, r) => s + r.value, 0);
         const getRowsCalls: { startRow?: number; needsGrandTotal: boolean }[] = [];
 
@@ -2125,6 +2125,8 @@ describe('SSRM grand total row', () => {
         // re-added node before asserting: it is absent until the async transaction lands.
         await waitFor(() => expect(api.getRowNode(GRAND_TOTAL_ID)?.data?.value).toBe(expectedTotal));
 
+        // Three blocks of 20, each requested once: the first asks for the grand total, the later ones must not.
+        expect(getRowsCalls.length).toBe(3);
         expect(getRowsCalls[0].needsGrandTotal).toBe(true);
         for (let i = 1; i < getRowsCalls.length; i++) {
             expect(getRowsCalls[i].needsGrandTotal).toBe(false);
@@ -2195,147 +2197,7 @@ describe('SSRM grand total row', () => {
             ├── LEAF id:57 id:"57" value:57
             ├── LEAF id:58 id:"58" value:58
             ├── LEAF id:59 id:"59" value:59
-            ├── LEAF id:60 id:"60" value:60
-            ├── LEAF id:61 id:"61" value:61
-            ├── LEAF id:62 id:"62" value:62
-            ├── LEAF id:63 id:"63" value:63
-            ├── LEAF id:64 id:"64" value:64
-            ├── LEAF id:65 id:"65" value:65
-            ├── LEAF id:66 id:"66" value:66
-            ├── LEAF id:67 id:"67" value:67
-            ├── LEAF id:68 id:"68" value:68
-            ├── LEAF id:69 id:"69" value:69
-            ├── LEAF id:70 id:"70" value:70
-            ├── LEAF id:71 id:"71" value:71
-            ├── LEAF id:72 id:"72" value:72
-            ├── LEAF id:73 id:"73" value:73
-            ├── LEAF id:74 id:"74" value:74
-            ├── LEAF id:75 id:"75" value:75
-            ├── LEAF id:76 id:"76" value:76
-            ├── LEAF id:77 id:"77" value:77
-            ├── LEAF id:78 id:"78" value:78
-            ├── LEAF id:79 id:"79" value:79
-            ├── LEAF id:80 id:"80" value:80
-            ├── LEAF id:81 id:"81" value:81
-            ├── LEAF id:82 id:"82" value:82
-            ├── LEAF id:83 id:"83" value:83
-            ├── LEAF id:84 id:"84" value:84
-            ├── LEAF id:85 id:"85" value:85
-            ├── LEAF id:86 id:"86" value:86
-            ├── LEAF id:87 id:"87" value:87
-            ├── LEAF id:88 id:"88" value:88
-            ├── LEAF id:89 id:"89" value:89
-            ├── LEAF id:90 id:"90" value:90
-            ├── LEAF id:91 id:"91" value:91
-            ├── LEAF id:92 id:"92" value:92
-            ├── LEAF id:93 id:"93" value:93
-            ├── LEAF id:94 id:"94" value:94
-            ├── LEAF id:95 id:"95" value:95
-            ├── LEAF id:96 id:"96" value:96
-            ├── LEAF id:97 id:"97" value:97
-            ├── LEAF id:98 id:"98" value:98
-            ├── LEAF id:99 id:"99" value:99
-            ├── LEAF id:100 id:"100" value:100
-            ├── LEAF id:101 id:"101" value:101
-            ├── LEAF id:102 id:"102" value:102
-            ├── LEAF id:103 id:"103" value:103
-            ├── LEAF id:104 id:"104" value:104
-            ├── LEAF id:105 id:"105" value:105
-            ├── LEAF id:106 id:"106" value:106
-            ├── LEAF id:107 id:"107" value:107
-            ├── LEAF id:108 id:"108" value:108
-            ├── LEAF id:109 id:"109" value:109
-            ├── LEAF id:110 id:"110" value:110
-            ├── LEAF id:111 id:"111" value:111
-            ├── LEAF id:112 id:"112" value:112
-            ├── LEAF id:113 id:"113" value:113
-            ├── LEAF id:114 id:"114" value:114
-            ├── LEAF id:115 id:"115" value:115
-            ├── LEAF id:116 id:"116" value:116
-            ├── LEAF id:117 id:"117" value:117
-            ├── LEAF id:118 id:"118" value:118
-            ├── LEAF id:119 id:"119" value:119
-            ├── LEAF id:120 id:"120" value:120
-            ├── LEAF id:121 id:"121" value:121
-            ├── LEAF id:122 id:"122" value:122
-            ├── LEAF id:123 id:"123" value:123
-            ├── LEAF id:124 id:"124" value:124
-            ├── LEAF id:125 id:"125" value:125
-            ├── LEAF id:126 id:"126" value:126
-            ├── LEAF id:127 id:"127" value:127
-            ├── LEAF id:128 id:"128" value:128
-            ├── LEAF id:129 id:"129" value:129
-            ├── LEAF id:130 id:"130" value:130
-            ├── LEAF id:131 id:"131" value:131
-            ├── LEAF id:132 id:"132" value:132
-            ├── LEAF id:133 id:"133" value:133
-            ├── LEAF id:134 id:"134" value:134
-            ├── LEAF id:135 id:"135" value:135
-            ├── LEAF id:136 id:"136" value:136
-            ├── LEAF id:137 id:"137" value:137
-            ├── LEAF id:138 id:"138" value:138
-            ├── LEAF id:139 id:"139" value:139
-            ├── LEAF id:140 id:"140" value:140
-            ├── LEAF id:141 id:"141" value:141
-            ├── LEAF id:142 id:"142" value:142
-            ├── LEAF id:143 id:"143" value:143
-            ├── LEAF id:144 id:"144" value:144
-            ├── LEAF id:145 id:"145" value:145
-            ├── LEAF id:146 id:"146" value:146
-            ├── LEAF id:147 id:"147" value:147
-            ├── LEAF id:148 id:"148" value:148
-            ├── LEAF id:149 id:"149" value:149
-            ├── LEAF id:150 id:"150" value:150
-            ├── LEAF id:151 id:"151" value:151
-            ├── LEAF id:152 id:"152" value:152
-            ├── LEAF id:153 id:"153" value:153
-            ├── LEAF id:154 id:"154" value:154
-            ├── LEAF id:155 id:"155" value:155
-            ├── LEAF id:156 id:"156" value:156
-            ├── LEAF id:157 id:"157" value:157
-            ├── LEAF id:158 id:"158" value:158
-            ├── LEAF id:159 id:"159" value:159
-            ├── LEAF id:160 id:"160" value:160
-            ├── LEAF id:161 id:"161" value:161
-            ├── LEAF id:162 id:"162" value:162
-            ├── LEAF id:163 id:"163" value:163
-            ├── LEAF id:164 id:"164" value:164
-            ├── LEAF id:165 id:"165" value:165
-            ├── LEAF id:166 id:"166" value:166
-            ├── LEAF id:167 id:"167" value:167
-            ├── LEAF id:168 id:"168" value:168
-            ├── LEAF id:169 id:"169" value:169
-            ├── LEAF id:170 id:"170" value:170
-            ├── LEAF id:171 id:"171" value:171
-            ├── LEAF id:172 id:"172" value:172
-            ├── LEAF id:173 id:"173" value:173
-            ├── LEAF id:174 id:"174" value:174
-            ├── LEAF id:175 id:"175" value:175
-            ├── LEAF id:176 id:"176" value:176
-            ├── LEAF id:177 id:"177" value:177
-            ├── LEAF id:178 id:"178" value:178
-            ├── LEAF id:179 id:"179" value:179
-            ├── LEAF id:180 id:"180" value:180
-            ├── LEAF id:181 id:"181" value:181
-            ├── LEAF id:182 id:"182" value:182
-            ├── LEAF id:183 id:"183" value:183
-            ├── LEAF id:184 id:"184" value:184
-            ├── LEAF id:185 id:"185" value:185
-            ├── LEAF id:186 id:"186" value:186
-            ├── LEAF id:187 id:"187" value:187
-            ├── LEAF id:188 id:"188" value:188
-            ├── LEAF id:189 id:"189" value:189
-            ├── LEAF id:190 id:"190" value:190
-            ├── LEAF id:191 id:"191" value:191
-            ├── LEAF id:192 id:"192" value:192
-            ├── LEAF id:193 id:"193" value:193
-            ├── LEAF id:194 id:"194" value:194
-            ├── LEAF id:195 id:"195" value:195
-            ├── LEAF id:196 id:"196" value:196
-            ├── LEAF id:197 id:"197" value:197
-            ├── LEAF id:198 id:"198" value:198
-            ├── LEAF id:199 id:"199" value:199
-            └─ footer id:rowGroupFooter_ROOT_NODE_ID id:"rowGroupFooter_ROOT_NODE_ID" value:19900
+            └─ footer id:rowGroupFooter_ROOT_NODE_ID id:"rowGroupFooter_ROOT_NODE_ID" value:1770
         `);
     });
 

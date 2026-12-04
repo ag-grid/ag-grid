@@ -1,4 +1,4 @@
-import { GridColumns, GridRows, TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
+import { GridColumns, GridRows, TestGridsManager } from 'ag-test-utils';
 
 import type { GridOptions } from 'ag-grid-community';
 import { ClientSideRowModelModule, GridStateModule, RowSelectionModule } from 'ag-grid-community';
@@ -133,10 +133,6 @@ describe('ag-grid grouping simple data', () => {
             · └── LEAF hidden id:3 country:"France" year:2020
         `);
 
-        // Flush the debounced state update (rowExpansionStateChanged is debounced with 0ms)
-        await asyncSetTimeout(0);
-
-        // Expansion state debounce has settled — Ireland is in the expanded set
         expect(api.getState().rowGroupExpansion).toEqual({
             expandedRowGroupIds: ['row-group-country-Ireland'],
             collapsedRowGroupIds: [],
@@ -160,9 +156,6 @@ describe('ag-grid grouping simple data', () => {
             · └─┬ LEAF_GROUP collapsed hidden id:row-group-country-France-year-2020 ag-Grid-AutoColumn:2020
             · · └── LEAF hidden id:3 country:"France" year:2020
         `);
-
-        // Flush the debounced state update
-        await asyncSetTimeout(0);
 
         // Ireland's ID is unchanged so it remains in the expanded set after the column change
         expect(api.getState().rowGroupExpansion).toEqual({
@@ -207,10 +200,6 @@ describe('ag-grid grouping simple data', () => {
             · · └── LEAF hidden id:3 country:"France" year:2020
         `);
 
-        // Flush the debounced state update
-        await asyncSetTimeout(0);
-
-        // Expansion state debounce has settled — both expanded nodes are in the set
         expect(api.getState().rowGroupExpansion).toEqual({
             expandedRowGroupIds: ['row-group-country-Ireland', 'row-group-country-Ireland-year-2020'],
             collapsedRowGroupIds: [],
@@ -231,9 +220,6 @@ describe('ag-grid grouping simple data', () => {
             └─┬ LEAF_GROUP collapsed id:row-group-country-France ag-Grid-AutoColumn:"France"
             · └── LEAF hidden id:3 country:"France" year:2020
         `);
-
-        // Flush the debounced state update
-        await asyncSetTimeout(0);
 
         // Year sub-group nodes are gone — only Ireland remains in the expanded set
         expect(api.getState().rowGroupExpansion).toEqual({
@@ -278,10 +264,6 @@ describe('ag-grid grouping simple data', () => {
             · · └── LEAF hidden id:3 country:"France" year:2020
         `);
 
-        // Flush the debounced state update
-        await asyncSetTimeout(0);
-
-        // Expansion state debounce has settled — both expanded nodes are in the set
         expect(api.getState().rowGroupExpansion).toEqual({
             expandedRowGroupIds: ['row-group-country-Ireland', 'row-group-country-Ireland-year-2020'],
             collapsedRowGroupIds: [],
@@ -303,9 +285,6 @@ describe('ag-grid grouping simple data', () => {
             └─┬ LEAF_GROUP collapsed id:row-group-year-2021 ag-Grid-AutoColumn:2021
             · └── LEAF hidden id:2 country:"Ireland" year:2021
         `);
-
-        // Flush the debounced state update
-        await asyncSetTimeout(0);
 
         // All year-level IDs changed so none matched — state resets to empty
         expect(api.getState().rowGroupExpansion).toEqual({
@@ -769,10 +748,6 @@ describe('ag-grid grouping simple data', () => {
                 · · └── LEAF hidden id:3 country:"France" year:2020
             `);
 
-            // Flush the debounced state update
-            await asyncSetTimeout(0);
-
-            // Expansion state debounce has settled — both expanded nodes are in the set
             expect(api.getState().rowGroupExpansion).toEqual({
                 expandedRowGroupIds: ['row-group-country-Ireland', 'row-group-country-Ireland-year-2020'],
                 collapsedRowGroupIds: [],
@@ -793,10 +768,7 @@ describe('ag-grid grouping simple data', () => {
                 · · └── LEAF hidden id:3 country:"France" year:2020
             `);
 
-            // Flush the debounced state update
-            await asyncSetTimeout(0);
-
-            // Expansion state debounce settled — reset returns state to empty
+            // Reset returns the state to empty
             expect(api.getState().rowGroupExpansion).toEqual({
                 expandedRowGroupIds: [],
                 collapsedRowGroupIds: [],
@@ -1019,10 +991,7 @@ describe('ag-grid grouping simple data', () => {
                 · · └── LEAF hidden id:3 country:"France" year:2020
             `);
 
-            // Flush the debounced state update
-            await asyncSetTimeout(0);
-
-            // Expansion state debounce settled — reset returns state to empty
+            // Reset returns the state to empty
             expect(api.getState().rowGroupExpansion).toEqual({
                 expandedRowGroupIds: [],
                 collapsedRowGroupIds: [],

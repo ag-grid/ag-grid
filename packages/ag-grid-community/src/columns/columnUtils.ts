@@ -1,10 +1,9 @@
-import type { AgPropertyChangedSource } from 'ag-stack';
-
 import type { BeanCollection } from '../context/context';
 import type { AgColumn } from '../entities/agColumn';
 import { _isSortDefValid, getSortDefFromInput, isSortDirectionValid } from '../entities/agColumn';
 import type { ColDef, ColGroupDef } from '../entities/colDef';
 import type { ColumnEventType, ColumnHeaderNameChangedEvent } from '../events';
+import type { PropertyChangedSource } from '../gridOptionsService';
 import type { Column } from '../interfaces/iColumn';
 import type { ColumnState } from './columnStateUtils';
 import type { ColumnTreeBuild } from './columnTree/columnTreeBuilder';
@@ -51,7 +50,7 @@ export function convertColumnTypes(type: string | string[]): string[] {
 }
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
-export function _convertColumnEventSourceType(source: AgPropertyChangedSource): ColumnEventType {
+export function _convertColumnEventSourceType(source: PropertyChangedSource): ColumnEventType {
     // The two enums don't match, so convert.
     return source === 'optionsUpdated' ? 'gridOptionsChanged' : source;
 }
@@ -69,6 +68,12 @@ export function _isHeaderNameChangeForGroup(event: ColumnHeaderNameChangedEvent,
  * @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export function _toColumnId(id: string | number | null | undefined): string | null {
     return id == null ? null : String(id);
+}
+
+/** The column whose kind `column`'s header and menu show: itself, or a pivot result column's value column.
+ * @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
+export function _getKindColumn(column: AgColumn): AgColumn | null {
+    return column.primary ? column : (column.pivotValueColumn ?? null);
 }
 
 /** The first suffix from `from` whose `${base}_${suffix}` is not taken, the id rule of a column given a taken id. */

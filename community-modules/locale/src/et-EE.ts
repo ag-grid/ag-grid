@@ -947,6 +947,8 @@ export const AG_GRID_LOCALE_ET_EE = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: 'Täpsema filtri koostaja ühendusoperaatori valikuväli',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'Muuda paneeli ${panelName} suurust',
+    ariaValueToolPanelWidth: '${width} pikslit',
     ariaColumnPanelList: 'Veergude loend',
     ariaFilterPanelList: 'Filtrite loend',
     ariaColumnPanelListCount: 'Veergude loend, veerge: ${count}',
@@ -1028,7 +1030,10 @@ export const AG_GRID_LOCALE_ET_EE = {
     calculatedColumnAdd: 'Lisa arvutatud veerg',
     calculatedColumnEdit: 'Muuda arvutatud veergu',
     calculatedColumnView: 'Vaata arvutatud veergu',
-    calculatedColumnRemove: 'Eemalda arvutatud veerg',
+    duplicateColumn: 'Dubleeri veerg',
+    duplicateCalculatedColumn: 'Dubleeri arvutatud veerg',
+    removeColumn: 'Eemalda veerg',
+    duplicateColumnTooltip: '${source} duplikaat',
     calculatedColumnTitle: 'Pealkiri',
     calculatedColumnType: 'Tüüp',
     calculatedColumnExpression: 'Avaldis',

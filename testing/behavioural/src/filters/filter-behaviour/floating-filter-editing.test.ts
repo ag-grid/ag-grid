@@ -13,6 +13,7 @@ import {
     setNativeInputValue,
     uninstallFilterLayoutMock,
 } from 'ag-test-utils';
+import { onTestFinished } from 'vitest';
 import type { MockInstance } from 'vitest';
 
 import type {
@@ -734,10 +735,21 @@ describe.each([false, true])('Read-only floating filter inputs (enableFilterHand
         installFilterLayoutMock();
     });
     afterAll(() => uninstallFilterLayoutMock());
+    let warnSpy: MockInstance | undefined;
     beforeEach(() => {
         enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [348] });
+        warnSpy = enableFilterHandlers ? undefined : vi.spyOn(console, 'warn').mockImplementation(() => {});
     });
-    afterEach(() => gridsManager.reset());
+    afterEach(() => {
+        try {
+            if (warnSpy) {
+                expectWarned(warnSpy, 348, '`enableFilterHandlers: false` is deprecated');
+            }
+        } finally {
+            warnSpy?.mockRestore();
+            gridsManager.reset();
+        }
+    });
 
     const createWithModel = async (colDef: ColDef, model: object): Promise<GridApi> => {
         const api = await gridsManager.createGridAndWait('grid1', {
@@ -862,6 +874,32 @@ describe.each([false, true])('Read-only floating filter inputs (enableFilterHand
 
         expect(document.activeElement).toBe(floating.input());
         expect(document.querySelector('.ag-filter-menu')).toBeNull();
+    });
+
+    test.each<[string, ColDef, object]>([
+        ...READ_ONLY_CASES,
+        ['a readOnly: true filter', readOnlyText, { filterType: 'text', type: 'contains', filter: 'ita' }],
+    ])('%s: focusing the input puts the caret at the start of the summary', async (_, colDef, model) => {
+        const api = await createWithModel(colDef, model);
+        const input = FloatingFilterHarness.get(api, colDef.field!).input();
+
+        input.focus();
+
+        expect(input.value).not.toBe('');
+        expect([input.selectionStart, input.selectionEnd]).toEqual([0, 0]);
+    });
+
+    test('focusing an editable input keeps the caret at the end of its value', async () => {
+        const api = await createWithModel(
+            { field: 'country', filter: 'agTextColumnFilter' },
+            { filterType: 'text', type: 'contains', filter: 'ita' }
+        );
+        const input = FloatingFilterHarness.get(api, 'country').input();
+
+        input.focus();
+
+        expect(input.readOnly).toBe(false);
+        expect([input.selectionStart, input.selectionEnd]).toEqual([3, 3]);
     });
 
     test('keys pressed in a read-only text input leave the filter unchanged', async () => {
@@ -1001,6 +1039,8 @@ describe('Read-only floating filter of a legacy custom child in a multi filter',
     }
 
     test('clearing the shown child shows the other child', async () => {
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        onTestFinished(() => warnSpy.mockRestore());
         const api = await gridsManager.createGridAndWait('grid1', {
             columnDefs: [
                 {
@@ -1031,5 +1071,6 @@ describe('Read-only floating filter of a legacy custom child in a multi filter',
         );
         await waitFor(() => expect(floating.inputs().map((input) => input.value)).toEqual(['a']));
         expect(api.getDisplayedRowCount()).toBe(2);
+        expectWarned(warnSpy, 343, 'A custom filter component is used without `enableFilterHandlers` set');
     });
 });

@@ -1,7 +1,8 @@
-import { getByTestId } from '@testing-library/dom';
+import { getByTestId, waitFor } from '@testing-library/dom';
 import '@testing-library/jest-dom/vitest';
 import { GridRows, TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
 
+import type { GridApi } from 'ag-grid-community';
 import { CellStyleModule, agTestIdFor, getGridElement, setupAgTestIds } from 'ag-grid-community';
 
 describe('Cell Custom Styles', () => {
@@ -143,5 +144,71 @@ describe('Cell Custom Styles', () => {
         // the previously-applied static class must be removed, not just the new one added
         expect(getByTestId(gridDiv, agTestIdFor.cell('ROW_0', 'a'))).toHaveClass('is-changed');
         expect(getByTestId(gridDiv, agTestIdFor.cell('ROW_0', 'a'))).not.toHaveClass('is-original');
+    });
+
+    describe('numeric cell class', () => {
+        const cell = (api: GridApi, colId: string) =>
+            getGridElement(api)!.querySelector(`.ag-row[row-index="0"] .ag-cell[col-id="${colId}"]`);
+
+        test('is applied to number columns and numericColumn types, not to other right-aligned columns', async () => {
+            const api = await gridMgr.createGridAndWait('numericCellGrid', {
+                columnDefs: [
+                    { field: 'inferred' },
+                    { field: 'explicit', cellDataType: 'number' },
+                    { field: 'inferredBigint' },
+                    { field: 'explicitBigint', cellDataType: 'bigint' },
+                    { field: 'typed', type: 'numericColumn' },
+                    { field: 'rightAlignedText', type: 'rightAligned' },
+                    { field: 'text' },
+                    { field: 'noInference', cellDataType: false },
+                ],
+                rowData: [
+                    {
+                        inferred: 1,
+                        explicit: 2,
+                        inferredBigint: 5n,
+                        explicitBigint: 6n,
+                        typed: '3',
+                        rightAlignedText: 'abc',
+                        text: 'xyz',
+                        noInference: 4,
+                    },
+                ],
+            });
+
+            expect(cell(api, 'inferred')).toHaveClass('ag-numeric-cell');
+            expect(cell(api, 'explicit')).toHaveClass('ag-numeric-cell');
+            expect(cell(api, 'inferredBigint')).toHaveClass('ag-numeric-cell');
+            expect(cell(api, 'explicitBigint')).toHaveClass('ag-numeric-cell');
+            expect(cell(api, 'typed')).toHaveClass('ag-numeric-cell', 'ag-right-aligned-cell');
+            expect(cell(api, 'rightAlignedText')).toHaveClass('ag-right-aligned-cell');
+            expect(cell(api, 'rightAlignedText')).not.toHaveClass('ag-numeric-cell');
+            expect(cell(api, 'text')).not.toHaveClass('ag-numeric-cell');
+            expect(cell(api, 'noInference')).not.toHaveClass('ag-numeric-cell');
+        });
+
+        test('follows the data type inferred once row data arrives', async () => {
+            const api = gridMgr.createGrid('numericCellLateDataGrid', {
+                columnDefs: [{ field: 'value' }],
+            });
+
+            api.setGridOption('rowData', [{ value: 5 }]);
+
+            await waitFor(() => expect(cell(api, 'value')).toHaveClass('ag-numeric-cell'));
+        });
+
+        test('follows column definition updates', async () => {
+            const api = await gridMgr.createGridAndWait('numericCellUpdateGrid', {
+                columnDefs: [{ field: 'value', type: 'numericColumn' }],
+                rowData: [{ value: 'a' }],
+            });
+            expect(cell(api, 'value')).toHaveClass('ag-numeric-cell');
+
+            api.setGridOption('columnDefs', [{ field: 'value', type: 'rightAligned' }]);
+            await waitFor(() => expect(cell(api, 'value')).not.toHaveClass('ag-numeric-cell'));
+
+            api.setGridOption('columnDefs', [{ field: 'value', cellDataType: 'number' }]);
+            await waitFor(() => expect(cell(api, 'value')).toHaveClass('ag-numeric-cell'));
+        });
     });
 });

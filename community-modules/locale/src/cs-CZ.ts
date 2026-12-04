@@ -924,6 +924,8 @@ export const AG_GRID_LOCALE_CS_CZ = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: 'Pokročilý filtr Výběr operátora spojení',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'Změnit velikost panelu ${panelName}',
+    ariaValueToolPanelWidth: '${width} pixelů',
     ariaColumnPanelList: 'Seznam sloupců',
     ariaFilterPanelList: 'Seznam filtrů',
     ariaColumnPanelListCount: 'Seznam sloupců, počet sloupců: ${count}',
@@ -1005,7 +1007,10 @@ export const AG_GRID_LOCALE_CS_CZ = {
     calculatedColumnAdd: 'Přidat vypočítaný sloupec',
     calculatedColumnEdit: 'Upravit vypočítaný sloupec',
     calculatedColumnView: 'Zobrazit vypočítaný sloupec',
-    calculatedColumnRemove: 'Odebrat vypočítaný sloupec',
+    duplicateColumn: 'Duplikovat sloupec',
+    duplicateCalculatedColumn: 'Duplikovat vypočítaný sloupec',
+    removeColumn: 'Odebrat sloupec',
+    duplicateColumnTooltip: 'Duplikát sloupce ${source}',
     calculatedColumnTitle: 'Název',
     calculatedColumnType: 'Typ',
     calculatedColumnExpression: 'Výraz',

@@ -46,15 +46,17 @@ for (const enableRtl of [false, true]) {
             });
             await page.evaluate((side) => window.gridApi.setSideBarPosition(side), position);
             const panel = grid.locator('.ag-tool-panel-wrapper');
-            const splitter = grid.getByRole('separator', { name: 'Columns', exact: true });
+            const splitter = grid.getByRole('separator', { name: 'Resize Columns panel', exact: true });
             const widen = (position === 'left') !== enableRtl ? 'ArrowRight' : 'ArrowLeft';
             const narrow = widen === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft';
             await expect(splitter).toHaveAttribute('aria-valuenow', '250');
+            await expect(splitter).toHaveAttribute('aria-valuetext', '250 pixels');
             await splitter.focus();
             await page.evaluate(() => (window.toolPanelResizeEvents = []));
             await page.keyboard.press(widen);
             await expect.poll(() => width(panel)).toBe(260);
             await expect(splitter).toHaveAttribute('aria-valuenow', '260');
+            await expect(splitter).toHaveAttribute('aria-valuetext', '260 pixels');
             await expect
                 .poll(() => page.evaluate(() => window.toolPanelResizeEvents))
                 .toEqual([
@@ -65,12 +67,14 @@ for (const enableRtl of [false, true]) {
             await page.keyboard.press(widen);
             await expect.poll(() => width(panel)).toBe(267);
             await expect(splitter).toHaveAttribute('aria-valuenow', '267');
+            await expect(splitter).toHaveAttribute('aria-valuetext', '267 pixels');
             await page.keyboard.press(narrow);
             await page.keyboard.press(narrow);
             await page.keyboard.press(narrow);
             await page.keyboard.press(narrow);
             await expect.poll(() => width(panel)).toBe(243);
             await expect(splitter).toHaveAttribute('aria-valuenow', '243');
+            await expect(splitter).toHaveAttribute('aria-valuetext', '243 pixels');
             await expect(splitter).toBeFocused();
         });
     }
@@ -94,8 +98,9 @@ test('the available-width limit follows a shrinking grid and the panel width is 
         }),
     });
     const panel = grid.locator('.ag-tool-panel-wrapper:not(.ag-hidden)');
-    const splitter = panel.getByRole('separator', { name: 'Columns', exact: true });
+    const splitter = panel.getByRole('separator', { name: 'Resize Columns panel', exact: true });
     await expect(splitter).toHaveAttribute('aria-valuenow', '250');
+    await expect(splitter).toHaveAttribute('aria-valuetext', '250 pixels');
     const initialMax = Number(await splitter.getAttribute('aria-valuemax'));
     expect(initialMax).toBeGreaterThan(250);
     expect(initialMax).toBeLessThan(600);
@@ -106,6 +111,7 @@ test('the available-width limit follows a shrinking grid and the panel width is 
     await page.mouse.up();
     await expect.poll(() => width(panel)).toBe(initialMax);
     await expect(splitter).toHaveAttribute('aria-valuenow', String(initialMax));
+    await expect(splitter).toHaveAttribute('aria-valuetext', `${initialMax} pixels`);
     await expect
         .poll(() => page.evaluate(() => window.toolPanelResizeEvents.at(-1)))
         .toEqual({ width: initialMax, started: false, ended: true });
@@ -127,6 +133,7 @@ test('the available-width limit follows a shrinking grid and the panel width is 
     const smallerMax = Number(await splitter.getAttribute('aria-valuemax'));
     await expect.poll(() => width(panel)).toBe(smallerMax);
     await expect(splitter).toHaveAttribute('aria-valuenow', String(smallerMax));
+    await expect(splitter).toHaveAttribute('aria-valuetext', `${smallerMax} pixels`);
     await expect.poll(fits).toBe(true);
     await grid.evaluate((element) => (element.style.width = '80px'));
     await expect.poll(async () => Number(await splitter.getAttribute('aria-valuemax'))).toBeLessThan(100);
@@ -134,12 +141,14 @@ test('the available-width limit follows a shrinking grid and the panel width is 
     await expect.poll(() => width(panel)).toBe(narrowMax);
     await expect(splitter).toHaveAttribute('aria-valuemin', String(narrowMax));
     await expect(splitter).toHaveAttribute('aria-valuenow', String(narrowMax));
+    await expect(splitter).toHaveAttribute('aria-valuetext', `${narrowMax} pixels`);
     await page.keyboard.press('ArrowRight');
     await expect.poll(() => width(panel)).toBe(narrowMax);
     await expect.poll(fits).toBe(true);
     await grid.evaluate((element) => (element.style.width = '600px'));
     await expect.poll(() => width(panel)).toBe(initialMax);
     await expect(splitter).toHaveAttribute('aria-valuenow', String(initialMax));
+    await expect(splitter).toHaveAttribute('aria-valuetext', `${initialMax} pixels`);
     await expect.poll(fits).toBe(true);
 });
 
@@ -158,8 +167,9 @@ test('a no-op mouse drag preserves the preferred width until a drag actually res
         }),
     });
     const panel = grid.locator('.ag-tool-panel-wrapper:not(.ag-hidden)');
-    const splitter = panel.getByRole('separator', { name: 'Columns', exact: true });
+    const splitter = panel.getByRole('separator', { name: 'Resize Columns panel', exact: true });
     await expect(splitter).toHaveAttribute('aria-valuenow', '250');
+    await expect(splitter).toHaveAttribute('aria-valuetext', '250 pixels');
 
     const constrain = async () => {
         await grid.evaluate((element) => (element.style.width = '200px'));
@@ -185,6 +195,7 @@ test('a no-op mouse drag preserves the preferred width until a drag actually res
     await grid.evaluate((element) => (element.style.width = '600px'));
     await expect.poll(() => width(panel)).toBe(250);
     await expect(splitter).toHaveAttribute('aria-valuenow', '250');
+    await expect(splitter).toHaveAttribute('aria-valuetext', '250 pixels');
 
     await constrain();
     await drag(20);
@@ -194,6 +205,7 @@ test('a no-op mouse drag preserves the preferred width until a drag actually res
     await expect.poll(async () => Number(await splitter.getAttribute('aria-valuemax'))).toBeGreaterThan(500);
     await expect.poll(() => width(panel)).toBe(resizedWidth);
     await expect(splitter).toHaveAttribute('aria-valuenow', String(resizedWidth));
+    await expect(splitter).toHaveAttribute('aria-valuetext', `${resizedWidth} pixels`);
 });
 
 test('a non-default external panel stays hidden until opened and resizes within its accessible range', async ({
@@ -236,7 +248,7 @@ test('a non-default external panel stays hidden until opened and resizes within 
     });
     const parent = page.locator('#external-panel');
     const panel = parent.locator('.ag-tool-panel-wrapper');
-    const splitter = parent.getByRole('separator', { name: 'External panel', exact: true });
+    const splitter = parent.getByRole('separator', { name: 'Resize External panel panel', exact: true });
     await expect(panel).toBeAttached();
     await expect(panel).toBeHidden();
     await expect(panel.locator('input')).toBeHidden();
@@ -247,6 +259,7 @@ test('a non-default external panel stays hidden until opened and resizes within 
     await expect(splitter).toHaveAttribute('aria-valuemin', '100');
     await expect(splitter).toHaveAttribute('aria-valuemax', '300');
     await expect(splitter).toHaveAttribute('aria-valuenow', '300');
+    await expect(splitter).toHaveAttribute('aria-valuetext', '300 pixels');
     await expect
         .poll(() =>
             splitter.evaluate((element) => {
@@ -266,22 +279,26 @@ test('a non-default external panel stays hidden until opened and resizes within 
     await page.keyboard.press('ArrowRight');
     await expect.poll(() => width(panel)).toBe(290);
     await expect(splitter).toHaveAttribute('aria-valuenow', '290');
+    await expect(splitter).toHaveAttribute('aria-valuetext', '290 pixels');
     for (let i = 0; i < 20; i++) {
         await page.keyboard.press('ArrowRight');
     }
     await expect.poll(() => width(panel)).toBe(100);
     await expect(splitter).toHaveAttribute('aria-valuenow', '100');
+    await expect(splitter).toHaveAttribute('aria-valuetext', '100 pixels');
     for (let i = 0; i < 21; i++) {
         await page.keyboard.press('ArrowLeft');
     }
     await expect.poll(() => width(panel)).toBe(300);
     await expect(splitter).toHaveAttribute('aria-valuenow', '300');
+    await expect(splitter).toHaveAttribute('aria-valuetext', '300 pixels');
     await expect(splitter).toBeFocused();
     await page.evaluate(() => window.gridApi.closeToolPanel());
     await expect(panel).toBeHidden();
     await page.evaluate(() => window.gridApi.openToolPanel('custom'));
     await expect(panel).toBeVisible();
     await expect(splitter).toHaveAttribute('aria-valuenow', '300');
+    await expect(splitter).toHaveAttribute('aria-valuetext', '300 pixels');
 });
 
 test('keyboard resizing during panel opening uses its settled width', async ({ page }) => {
@@ -299,7 +316,7 @@ test('keyboard resizing during panel opening uses its settled width', async ({ p
         }),
     });
     const panel = grid.locator('.ag-tool-panel-wrapper');
-    const splitter = panel.getByRole('separator', { name: 'Columns', exact: true });
+    const splitter = panel.getByRole('separator', { name: 'Resize Columns panel', exact: true });
     await page.evaluate(() => {
         window.toolPanelResizeEvents = [];
         window.gridApi.openToolPanel('columns');
@@ -312,6 +329,7 @@ test('keyboard resizing during panel opening uses its settled width', async ({ p
     await page.keyboard.press('ArrowLeft');
     await expect.poll(() => width(panel)).toBe(260);
     await expect(splitter).toHaveAttribute('aria-valuenow', '260');
+    await expect(splitter).toHaveAttribute('aria-valuetext', '260 pixels');
     await expect
         .poll(() =>
             page.evaluate(() => window.toolPanelResizeEvents.filter((event) => event.ended).map((event) => event.width))

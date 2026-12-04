@@ -43,7 +43,7 @@ export class TileSpacingPanel extends Component {
                 tileSpacing: { ...groupParams, title: this.chartTranslation.translate('tile') },
                 groupPaddingSlider: this.getSliderParams('padding', 'group.padding'),
                 groupSpacingSlider: this.getSliderParams('spacing', 'group.gap'),
-                tilePaddingSlider: this.getSliderParams('padding', 'tile.padding'),
+                tilePaddingSlider: this.getSliderParams('padding', 'tile.itemPadding'),
                 tileSpacingSlider: this.getSliderParams('spacing', 'tile.gap'),
             }
         );

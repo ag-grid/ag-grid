@@ -936,6 +936,8 @@ export const AG_GRID_LOCALE_EN_US = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: 'Advanced Filter Builder Join Operator Select Field',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'Resize ${panelName} panel',
+    ariaValueToolPanelWidth: '${width} pixels',
     ariaColumnPanelList: 'Column List',
     ariaFilterPanelList: 'Filter List',
     ariaColumnPanelListCount: 'Column List ${count} Columns',
@@ -1014,10 +1016,13 @@ export const AG_GRID_LOCALE_EN_US = {
     // Calculated Columns
     calculatedColumnNoEligibleColumns: 'No eligible columns found.',
     calculatedColumn: 'Calculated Column',
-    calculatedColumnAdd: 'Add Calculated Column',
+    calculatedColumnAdd: 'Create Calculated Column',
     calculatedColumnEdit: 'Edit Calculated Column',
     calculatedColumnView: 'View Calculated Column',
-    calculatedColumnRemove: 'Remove Calculated Column',
+    duplicateColumn: 'Duplicate Column',
+    duplicateCalculatedColumn: 'Duplicate Calculated Column',
+    removeColumn: 'Remove Column',
+    duplicateColumnTooltip: 'Duplicate of ${source}',
     calculatedColumnTitle: 'Title',
     calculatedColumnType: 'Type',
     calculatedColumnExpression: 'Expression',

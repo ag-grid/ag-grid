@@ -923,6 +923,8 @@ export const AG_GRID_LOCALE_JA_JP = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: '高度なフィルタービルダーの結合演算子選択フィールド',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: '${panelName}パネルのサイズを変更',
+    ariaValueToolPanelWidth: '${width}ピクセル',
     ariaColumnPanelList: '列リスト',
     ariaFilterPanelList: 'フィルターリスト',
     ariaColumnPanelListCount: '列リスト ${count} 列',
@@ -1004,7 +1006,10 @@ export const AG_GRID_LOCALE_JA_JP = {
     calculatedColumnAdd: '計算列を追加',
     calculatedColumnEdit: '計算列を編集',
     calculatedColumnView: '計算列を表示',
-    calculatedColumnRemove: '計算列を削除',
+    duplicateColumn: '列を複製',
+    duplicateCalculatedColumn: '計算列を複製',
+    removeColumn: '列を削除',
+    duplicateColumnTooltip: '${source} の複製',
     calculatedColumnTitle: 'タイトル',
     calculatedColumnType: '種類',
     calculatedColumnExpression: '式',

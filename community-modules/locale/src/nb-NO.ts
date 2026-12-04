@@ -924,6 +924,8 @@ export const AG_GRID_LOCALE_NB_NO = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: 'Byggeverktøy for avansert filter sammenføyingsoperator velger felt',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'Endre størrelsen på panelet ${panelName}',
+    ariaValueToolPanelWidth: '${width} piksler',
     ariaColumnPanelList: 'Kolonneliste',
     ariaFilterPanelList: 'Filterliste',
     ariaColumnPanelListCount: 'Kolonneliste, ${count} kolonner',
@@ -1005,7 +1007,10 @@ export const AG_GRID_LOCALE_NB_NO = {
     calculatedColumnAdd: 'Legg til beregnet kolonne',
     calculatedColumnEdit: 'Rediger beregnet kolonne',
     calculatedColumnView: 'Vis beregnet kolonne',
-    calculatedColumnRemove: 'Fjern beregnet kolonne',
+    duplicateColumn: 'Dupliser kolonne',
+    duplicateCalculatedColumn: 'Dupliser beregnet kolonne',
+    removeColumn: 'Fjern kolonne',
+    duplicateColumnTooltip: 'Duplikat av ${source}',
     calculatedColumnTitle: 'Tittel',
     calculatedColumnType: 'Type',
     calculatedColumnExpression: 'Uttrykk',

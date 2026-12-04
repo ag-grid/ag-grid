@@ -120,6 +120,13 @@ const archiveMarkdownNoindexRules = `
 Header set X-Robots-Tag "noindex" "expr=%{CONTENT_TYPE} =~ m#^text/markdown# && %{REQUEST_URI} =~ m#^/(charts/|studio/)?archive/[0-9]#"
 `;
 
+// THE_REQUEST, not REQUEST_URI: Accept: text/markdown rewrites a page's own URL to its .md
+// internally, and the page's URL must never be noindexed.
+const markdownAddressNoindexRules = `
+# .md addresses: noindex, so search cites the page. Not the markdown negotiated at a page's own URL.
+Header set X-Robots-Tag "noindex" "expr=%{CONTENT_TYPE} =~ m#^text/markdown# && %{THE_REQUEST} =~ m#^[A-Z]+ [^?\\s]*(\\.|%2[Ee])md[?\\s]#"
+`;
+
 // Long-cache content-addressed assets. Matched on hash SHAPE rather than the /_astro/
 // directory so anything unhashed is never long-cached: a changed hash is a different URL, so a
 // fix can never be served stale. Replaces an inert mod_expires block - hence no <IfModule>
@@ -935,6 +942,7 @@ ${unlessArchiveBuild(docsCacheTagRules)}
 ${unlessArchiveBuild(redirectNoCacheRules)}
 ${unlessArchiveBuild(redirectEdgeCacheRules)}
 ${unlessArchiveBuild(archiveMarkdownNoindexRules)}
+${unlessArchiveBuild(markdownAddressNoindexRules)}
 ${hashedAssetCacheRules}
 ${unlessArchiveBuild(staticAssetCacheRules)}
 ${unlessArchiveBuild(scriptAssetCacheRules)}

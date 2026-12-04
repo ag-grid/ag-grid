@@ -922,6 +922,8 @@ export const AG_GRID_LOCALE_ZH_CN = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: '高级筛选生成器连接操作符选择字段',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: '调整${panelName}面板大小',
+    ariaValueToolPanelWidth: '${width}像素',
     ariaColumnPanelList: '列列表',
     ariaFilterPanelList: '过滤列表',
     ariaColumnPanelListCount: '列列表 ${count} 列',
@@ -1003,7 +1005,10 @@ export const AG_GRID_LOCALE_ZH_CN = {
     calculatedColumnAdd: '添加计算列',
     calculatedColumnEdit: '编辑计算列',
     calculatedColumnView: '查看计算列',
-    calculatedColumnRemove: '删除计算列',
+    duplicateColumn: '复制列',
+    duplicateCalculatedColumn: '复制计算列',
+    removeColumn: '删除列',
+    duplicateColumnTooltip: '${source} 的副本',
     calculatedColumnTitle: '标题',
     calculatedColumnType: '类型',
     calculatedColumnExpression: '表达式',

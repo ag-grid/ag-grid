@@ -927,6 +927,8 @@ export const AG_GRID_LOCALE_RO_RO = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: 'Constructor Filtru Avansat - Selectare Operator De Unire Câmp',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'Redimensionează panoul ${panelName}',
+    ariaValueToolPanelWidth: '${width} pixeli',
     ariaColumnPanelList: 'Listă de coloane',
     ariaFilterPanelList: 'Listă de filtre',
     ariaColumnPanelListCount: 'Listă de coloane, număr de coloane: ${count}',
@@ -1008,7 +1010,10 @@ export const AG_GRID_LOCALE_RO_RO = {
     calculatedColumnAdd: 'Adăugare coloană calculată',
     calculatedColumnEdit: 'Editare coloană calculată',
     calculatedColumnView: 'Vizualizare coloană calculată',
-    calculatedColumnRemove: 'Eliminare coloană calculată',
+    duplicateColumn: 'Duplicare coloană',
+    duplicateCalculatedColumn: 'Duplicare coloană calculată',
+    removeColumn: 'Eliminare coloană',
+    duplicateColumnTooltip: 'Duplicat al ${source}',
     calculatedColumnTitle: 'Titlu',
     calculatedColumnType: 'Tip',
     calculatedColumnExpression: 'Expresie',

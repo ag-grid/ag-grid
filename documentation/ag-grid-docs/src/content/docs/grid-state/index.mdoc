@@ -8,8 +8,8 @@ Grid State is a serialisable object capturing a user's changes to the grid, such
 
 The following example shows how the current grid state can be saved and restored.
 
-- Try sorting / re-sizing / hiding a column / apply a filter / scroll the grid / change the current page
-- Click **Recreate with State** to destroy the grid and re-create using the saved state. Note how the grid returns to the same state.
+- Try sorting / re-sizing / hiding / duplicating a column / apply a filter / scroll the grid / change the current page
+- Click **Recreate with Current State** to destroy the grid and re-create it from the grid's current state. Note how the grid returns to the same state.
 - Alternatively click **Save State**, then **Recreate without State** to start from the column definitions, and **Set State** to restore the saved state.
 
 {% gridExampleRunner title="Grid State" name="grid-state"  exampleHeight=630 /%}
@@ -97,7 +97,7 @@ To exclude properties from being restored, pass their names as the second argume
 api.setState(savedState, ['filter']);
 ```
 
-Every property the provided state omits is reset because of the [sparse nature](#sparse-state-object) of the state object, apart from `columnOrder` and `columnSizing`: without them the columns keep their current order, widths and flex. So a hand-built state containing only `columnOrder` will clear the sort, filters, row groups, pinning and every other property but the column sizes.
+Every property the provided state omits is reset because of the [sparse nature](#sparse-state-object) of the state object, apart from `columnOrder` and `columnSizing`: without them the columns keep their current order, widths and flex. So a hand-built state containing only `columnOrder` will clear the sort, filters, row groups, pinning and every other property but the column sizes. A state without `pivot` turns pivot mode off.
 
 The example below switches between full states captured with `api.getState()`.
 
@@ -184,6 +184,6 @@ The grid state is designed to be serialisable, so any functions will be stripped
 
 ### GridState (column properties)
 
-The following properties hold column state and are affected by `partialColumnState`.
+The following properties hold column state. All but `columnSizing` and `columnOrder` are affected by `partialColumnState`.
 
 {% interfaceDocumentation interfaceName="GridState" overrideSrc="grid-state/grid-state.json" names=["sort", "rowGroup", "aggregation", "showValuesAs", "pivot", "columnPinning", "columnVisibility", "columnSizing", "columnOrder", "columnHeaderName", "partialColumnState"] config={ "description": "" } /%}

@@ -1,7 +1,14 @@
 import type { LocaleTokenValues } from 'ag-stack';
 import { _fillLocaleTokens } from 'ag-stack';
 
-export type FormulaErrorType = '#REF!' | '#NAME?' | '#CIRCREF!' | '#PARSE!' | '#VALUE!' | '#DIV/0!' | '#ERROR!';
+const FORMULA_ERROR_TYPES = ['#REF!', '#NAME?', '#CIRCREF!', '#PARSE!', '#VALUE!', '#DIV/0!', '#ERROR!'] as const;
+
+export type FormulaErrorType = (typeof FORMULA_ERROR_TYPES)[number];
+
+const FORMULA_ERROR_TYPE_SET: ReadonlySet<unknown> = new Set(FORMULA_ERROR_TYPES);
+
+/** Whether the value is one of the error strings a formula evaluates to, such as `#REF!`. */
+export const isFormulaErrorType = (value: unknown): value is FormulaErrorType => FORMULA_ERROR_TYPE_SET.has(value);
 
 type FormulaErrorDefinition = readonly [localeKey: string, defaultMessage: string, type?: FormulaErrorType];
 

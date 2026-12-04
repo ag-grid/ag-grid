@@ -235,6 +235,18 @@
         }
     }
 
+    .ag-list-item-tick {
+        display: flex;
+        margin-inline-start: auto;
+        flex-shrink: 0;
+        padding-inline-end: var(--ag-grid-size);
+        visibility: hidden;
+    }
+
+    .ag-selected-item .ag-list-item-tick {
+        visibility: visible;
+    }
+
     .ag-select-list-item {
         @include ag.unthemed-rtl(
             (
@@ -733,6 +745,18 @@
                 padding-left: calc(var(--ag-cell-horizontal-padding) / 2),
             )
         );
+    }
+
+    .ag-rich-select-row-tick {
+        display: flex;
+        flex-shrink: 0;
+        margin-inline-start: auto;
+        padding-inline: var(--ag-grid-size);
+        visibility: hidden;
+    }
+
+    .ag-rich-select-row-selected .ag-rich-select-row-tick {
+        visibility: visible;
     }
 
     .ag-rich-select-row-selected {
@@ -1267,6 +1291,10 @@
     .ag-column-select-column-group-readonly {
         color: var(--ag-disabled-foreground-color);
         pointer-events: none;
+    }
+
+    .ag-column-select-column-readonly .ag-column-indicator-label .ag-icon {
+        color: inherit;
     }
 
     // note - this applies a margin of the same width as a .ag-column-group-icons element, to indent columns

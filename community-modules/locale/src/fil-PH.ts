@@ -955,6 +955,8 @@ export const AG_GRID_LOCALE_FIL_PH = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: 'Field ng Pagpili ng Join Operator sa Advanced Filter Builder',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'Baguhin ang laki ng panel na ${panelName}',
+    ariaValueToolPanelWidth: '${width} pixel',
     ariaColumnPanelList: 'Listahan ng Column',
     ariaFilterPanelList: 'Listahan ng Filter',
     ariaColumnPanelListCount: 'Listahan ng Column ${count} Mga Column',
@@ -1036,7 +1038,10 @@ export const AG_GRID_LOCALE_FIL_PH = {
     calculatedColumnAdd: 'Magdagdag ng Kinalkulang Column',
     calculatedColumnEdit: 'I-edit ang Kinalkulang Column',
     calculatedColumnView: 'Tingnan ang Kinalkulang Column',
-    calculatedColumnRemove: 'Alisin ang Kinalkulang Column',
+    duplicateColumn: 'I-duplicate ang Column',
+    duplicateCalculatedColumn: 'I-duplicate ang Kinalkulang Column',
+    removeColumn: 'Alisin ang Column',
+    duplicateColumnTooltip: 'Duplicate ng ${source}',
     calculatedColumnTitle: 'Pamagat',
     calculatedColumnType: 'Uri',
     calculatedColumnExpression: 'Expression',

@@ -928,6 +928,8 @@ export const AG_GRID_LOCALE_EL_GR = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: 'Επιλογή Τελεστή Σύνδεσης Δημιουργού Προχωρημένου Φίλτρου',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'Αλλαγή μεγέθους του πίνακα ${panelName}',
+    ariaValueToolPanelWidth: '${width} εικονοστοιχεία',
     ariaColumnPanelList: 'Λίστα Στηλών',
     ariaFilterPanelList: 'Λίστα Φίλτρων',
     ariaColumnPanelListCount: 'Λίστα Στηλών ${count} Στήλες',
@@ -1009,7 +1011,10 @@ export const AG_GRID_LOCALE_EL_GR = {
     calculatedColumnAdd: 'Προσθήκη υπολογιζόμενης στήλης',
     calculatedColumnEdit: 'Επεξεργασία υπολογιζόμενης στήλης',
     calculatedColumnView: 'Προβολή υπολογιζόμενης στήλης',
-    calculatedColumnRemove: 'Αφαίρεση υπολογιζόμενης στήλης',
+    duplicateColumn: 'Αντιγραφή στήλης',
+    duplicateCalculatedColumn: 'Αντιγραφή υπολογιζόμενης στήλης',
+    removeColumn: 'Αφαίρεση στήλης',
+    duplicateColumnTooltip: 'Αντίγραφο του ${source}',
     calculatedColumnTitle: 'Τίτλος',
     calculatedColumnType: 'Τύπος',
     calculatedColumnExpression: 'Έκφραση',

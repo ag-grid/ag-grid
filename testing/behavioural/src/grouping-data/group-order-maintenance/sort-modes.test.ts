@@ -10,7 +10,7 @@ describe('group order maintenance / sort modes', () => {
 
     afterEach(() => gridsManager.reset());
 
-    test('runtime groupMaintainOrder toggle: option is in refreshProps, takes effect immediately', async () => {
+    test('runtime groupMaintainOrder toggle: option fires a sort refresh, takes effect immediately', async () => {
         // Insertion order is Italy, USA, Audi (NOT alphabetical, NOT sales-asc). `sales` is
         // aggregated, so a group-level sort by `sales` reads `aggData.sales` and produces
         // distinct values per country (Italy=10, USA=50, Audi=20). The toggle's effect on the
@@ -49,7 +49,7 @@ describe('group order maintenance / sort modes', () => {
             · └── LEAF id:2 country:"USA" sales:50
         `);
 
-        // `groupMaintainOrder` is in `refreshProps` — toggling triggers an immediate sort refresh.
+        // `groupMaintainOrder` fires the group sort stage's refresh — toggling triggers an immediate sort refresh.
         // With maintainOrder=true, [sales asc] routes to the leaf bucket only; the country level
         // takes the no-sort branch and reverts to STRUCTURAL order [Italy, USA, Audi] (insertion).
         api.setGridOption('groupMaintainOrder', true);

@@ -27,6 +27,7 @@ const VueExample = defineComponent({
                 <ag-grid-vue
                     style="height: 100%;"
                     :theme="theme"
+                    :loadThemeGoogleFonts="true"
                     :columnDefs="columnDefs"
                     :defaultColDef="defaultColDef"
                     :rowData="rowData"

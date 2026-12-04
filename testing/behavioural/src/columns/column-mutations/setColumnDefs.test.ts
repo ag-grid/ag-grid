@@ -1,3 +1,7 @@
+/**
+ * Split from column-mutations.test.ts — see sibling files for related coverage.
+ * Tests instantiate the full grid via TestGridsManager and exercise public APIs.
+ */
 import { waitFor } from '@testing-library/dom';
 import { userEvent } from '@testing-library/user-event';
 import {
@@ -22,6 +26,7 @@ import {
     RowSelectionModule,
     TextFilterModule,
     TooltipModule,
+    ValidationModule,
     ValueCacheModule,
     enableDevValidations,
 } from 'ag-grid-community';
@@ -375,6 +380,55 @@ describe('Column Mutations', () => {
                 }
             );
         });
+
+        test('a kept column keeps its definition object while the definitions are set again equal, and a changed one gets a new one', async () => {
+            const makeDefs = (headerName: string): ColDef[] => [
+                { field: 'n' },
+                { field: 't', filter: 'agTextColumnFilter' },
+                { field: 'd' },
+                { field: 'x', cellDataType: 'text' },
+                { field: 'e' },
+                { field: 'b', headerName },
+            ];
+            const columnDefs = makeDefs('B');
+            const api = filterGridsManager.createGrid('myGrid', {
+                columnDefs,
+                defaultColDef: { filter: true },
+                rowData: [{ n: 1, t: 'a', d: new Date(2020, 1, 1), b: true }],
+            });
+            await asyncSetTimeout(0);
+            const colIds = ['n', 't', 'd', 'x', 'e', 'b'];
+            const colDefs = () => colIds.map((colId) => api.getColumn(colId)!.getColDef());
+            // the first update after creation gives each column the copy of its definition it compares with
+            api.setGridOption('columnDefs', makeDefs('B'));
+            const before = colDefs();
+            const redefined: string[] = [];
+            for (const column of api.getColumns()!) {
+                column.addEventListener('colDefChanged', () => redefined.push(column.getColId()));
+            }
+
+            api.setGridOption('columnDefs', columnDefs);
+            const newest = makeDefs('B');
+            api.setGridOption('columnDefs', newest);
+            const afterEqual = colDefs();
+            const matchedBy = colIds.map((colId, i) => api.getColumn(colId)!.getUserProvidedColDef() === newest[i]);
+            api.setGridOption('columnDefs', makeDefs('B renamed'));
+            const afterChange = colDefs();
+
+            expect({
+                keptAfterEqual: afterEqual.map((colDef, i) => colDef === before[i]),
+                matchedBy,
+                keptAfterChange: afterChange.map((colDef, i) => colDef === before[i]),
+                redefined,
+                headerName: afterChange[5].headerName,
+            }).toEqual({
+                keptAfterEqual: [true, true, true, true, true, true],
+                matchedBy: [true, true, true, true, true, true],
+                keptAfterChange: [true, true, true, true, true, false],
+                redefined: ['b'],
+                headerName: 'B renamed',
+            });
+        });
     });
 
     describe('setColumnDefs: structural changes', () => {
@@ -629,6 +683,52 @@ describe('Column Mutations', () => {
             `);
         });
 
+        test('an update of columnDefs and defaultColDef together loads the columns once, with both applied', async () => {
+            let newColumnsLoaded = 0;
+            const api = gridsManager.createGrid('myGrid', {
+                rowData: [{ a: 1, b: 2 }],
+                columnDefs: [{ field: 'a' }, { field: 'b' }],
+                defaultColDef: { width: 100 },
+                onNewColumnsLoaded: () => ++newColumnsLoaded,
+            });
+            await asyncSetTimeout(0);
+            newColumnsLoaded = 0;
+
+            api.updateGridOptions({
+                columnDefs: [{ field: 'a' }, { field: 'b' }, { field: 'c' }],
+                defaultColDef: { width: 120 },
+            });
+            await asyncSetTimeout(0);
+
+            expect({
+                newColumnsLoaded,
+                widths: Object.fromEntries(api.getColumns()!.map((col) => [col.getColId(), col.getActualWidth()])),
+            }).toEqual({ newColumnsLoaded: 1, widths: { a: 120, b: 120, c: 120 } });
+        });
+
+        test('an update of columnDefs and columnTypes together loads the columns once, with both applied', async () => {
+            let newColumnsLoaded = 0;
+            const api = gridsManager.createGrid('myGrid', {
+                rowData: [{ a: 1, b: 2 }],
+                columnDefs: [{ field: 'a' }, { field: 'b' }],
+                columnTypes: { t: { width: 90 } },
+                onNewColumnsLoaded: () => ++newColumnsLoaded,
+            });
+            await asyncSetTimeout(0);
+            newColumnsLoaded = 0;
+
+            api.updateGridOptions({
+                columnDefs: [{ field: 'a', type: 't' }, { field: 'b' }],
+                columnTypes: { t: { width: 130 } },
+            });
+            await asyncSetTimeout(0);
+
+            expect({ newColumnsLoaded, aWidth: api.getColumn('a')!.getActualWidth() }).toEqual({
+                newColumnsLoaded: 1,
+                aWidth: 130,
+            });
+        });
+
         test('defaultColDef sortable affects all columns', async () => {
             const api = gridsManager.createGrid('myGrid', {
                 columnDefs: [{ colId: 'a' }, { colId: 'b' }],
@@ -770,6 +870,65 @@ describe('Column Mutations', () => {
                 }
             }
         );
+
+        const GROUPS_NESTED = ['0 X', '1 1', '1 3', '0 Y', '1 2'];
+        const GROUPS_FLAT = ['0 P', '1 1', '1 2', '0 Q', '1 3'];
+        test.each([
+            { name: 'on', from: false, to: true, before: GROUPS_NESTED, after: GROUPS_FLAT, sameColumns: false },
+            { name: 'off', from: true, to: false, before: GROUPS_FLAT, after: GROUPS_NESTED, sameColumns: false },
+            {
+                name: 'on, same cols',
+                from: false,
+                to: true,
+                before: GROUPS_NESTED,
+                after: GROUPS_FLAT,
+                sameColumns: true,
+            },
+        ])(
+            'switching suppressFieldDotNotation $name at runtime regroups rows by the value a dotted field row group column now reads',
+            async ({ from, to, before, after, sameColumns }) => {
+                const groupRows = [
+                    { id: '1', a: { b: 'X' }, 'a.b': 'P' },
+                    { id: '2', a: { b: 'Y' }, 'a.b': 'P' },
+                    { id: '3', a: { b: 'X' }, 'a.b': 'Q' },
+                ];
+                const groupColumns = (): ColDef[] => [{ field: 'a.b', rowGroup: true, hide: true }, { field: 'id' }];
+                const nodes = (api: GridApi) => {
+                    const list: string[] = [];
+                    api.forEachNode((node) => list.push(`${node.level} ${node.group ? node.key : node.data.id}`));
+                    return list;
+                };
+
+                const referenceApi = gridsManager.createGrid('myGrid', {
+                    columnDefs: groupColumns(),
+                    rowData: groupRows,
+                    groupDefaultExpanded: -1,
+                    suppressFieldDotNotation: to,
+                });
+                await asyncSetTimeout(0);
+                const expectedFromReference = nodes(referenceApi);
+                gridsManager.reset();
+
+                const api = gridsManager.createGrid('myGrid', {
+                    columnDefs: groupColumns(),
+                    rowData: groupRows,
+                    groupDefaultExpanded: -1,
+                    suppressFieldDotNotation: from,
+                });
+                await asyncSetTimeout(0);
+                expect(nodes(api)).toEqual(before);
+
+                if (sameColumns) {
+                    api.updateGridOptions({ columnDefs: groupColumns(), suppressFieldDotNotation: to });
+                } else {
+                    api.setGridOption('suppressFieldDotNotation', to);
+                }
+                await asyncSetTimeout(0);
+
+                expect(nodes(api)).toEqual(expectedFromReference);
+                expect(nodes(api)).toEqual(after);
+            }
+        );
     });
 
     describe('in-place colDef mutations (same ref)', () => {
@@ -854,6 +1013,315 @@ describe('Column Mutations', () => {
             `);
 
             expect(api.getColumn('a')!.getColDef().spanRows).toBe(true);
+        });
+    });
+
+    describe('equal definitions set again: what the next update still picks up and keeps', () => {
+        const filterGridsManager = new TestGridsManager({
+            modules: [ClientSideRowModelModule, TextFilterModule, MultiFilterModule],
+        });
+        afterEach(() => {
+            filterGridsManager.reset();
+        });
+
+        /** Counts the `colDefChanged` events of the column from now on. */
+        const countColDefChanged = (api: GridApi, colId: string) => {
+            const counter = { count: 0 };
+            api.getColumn(colId)!.addEventListener('colDefChanged', () => ++counter.count);
+            return counter;
+        };
+
+        test('a nested object of a definition mutated in place is picked up when the same array is set again', () => {
+            const colA: any = { colId: 'a', cellRendererParams: { suffix: 'one', deep: { level: 1 } } };
+            const cols = [colA];
+            const api = gridsManager.createGrid('myGrid', { columnDefs: cols });
+            expect(api.getColumn('a')!.getColDef().cellRendererParams).toEqual({ suffix: 'one', deep: { level: 1 } });
+            const changed = countColDefChanged(api, 'a');
+
+            colA.cellRendererParams.suffix = 'two';
+            colA.cellRendererParams.deep.level = 2;
+            api.setGridOption('columnDefs', cols);
+
+            expect({ params: api.getColumn('a')!.getColDef().cellRendererParams, changed: changed.count }).toEqual({
+                params: { suffix: 'two', deep: { level: 2 } },
+                changed: 1,
+            });
+        });
+
+        test('a column type name pushed in place into the type array of a definition is picked up when the same array is set again', () => {
+            const colA: any = { colId: 'a', type: ['first'] };
+            const cols = [colA];
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: cols,
+                columnTypes: { first: { cellClass: 'from-first' }, second: { cellClass: 'from-second' } },
+            });
+            expect(api.getColumn('a')!.getColDef().cellClass).toBe('from-first');
+
+            colA.type.push('second');
+            api.setGridOption('columnDefs', cols);
+
+            expect(api.getColumn('a')!.getColDef().cellClass).toBe('from-second');
+        });
+
+        test('a Multi Filter child definition mutated in place is picked up when the same array is set again', async () => {
+            const textParams = { caseSensitive: false };
+            const colA: any = {
+                field: 'a',
+                filter: 'agMultiColumnFilter',
+                filterParams: { filters: [{ filter: 'agTextColumnFilter', filterParams: textParams }] },
+            };
+            const cols = [colA];
+            const api = filterGridsManager.createGrid('myGrid', {
+                columnDefs: cols,
+                rowData: [{ a: 'alice' }, { a: 'Alice' }, { a: 'bob' }],
+            });
+            const shown = async () => {
+                await api.setColumnFilterModel('a', {
+                    filterType: 'multi',
+                    filterModels: [{ filterType: 'text', type: 'contains', filter: 'ALI' }],
+                });
+                api.onFilterChanged();
+                await asyncSetTimeout(0);
+                const values: unknown[] = [];
+                api.forEachNodeAfterFilter((node) => values.push(node.data.a));
+                return values;
+            };
+            expect(await shown()).toEqual(['alice', 'Alice']);
+
+            colA.filterParams.filters[0].filterParams.caseSensitive = true;
+            api.setGridOption('columnDefs', cols);
+            await asyncSetTimeout(0);
+
+            expect(await shown()).toEqual([]);
+        });
+
+        test('an equal definition holding an array of new objects still raises colDefChanged on each update', () => {
+            const makeDefs = (): ColDef[] => [
+                { colId: 'a', cellEditorParams: { values: [{ id: 1 }, { id: 2 }] } },
+                { colId: 'b' },
+            ];
+            const api = gridsManager.createGrid('myGrid', { columnDefs: makeDefs() });
+            const changedA = countColDefChanged(api, 'a');
+            const changedB = countColDefChanged(api, 'b');
+
+            api.setGridOption('columnDefs', makeDefs());
+            const afterFirst = [changedA.count, changedB.count];
+            api.setGridOption('columnDefs', makeDefs());
+
+            expect({ afterFirst, afterSecond: [changedA.count, changedB.count] }).toEqual({
+                afterFirst: [1, 0],
+                afterSecond: [2, 0],
+            });
+        });
+
+        test('a value pushed in place into the newest of equal definitions shows once the definitions are set again', () => {
+            const makeDefs = (): ColDef[] => [
+                { colId: 'a', field: 'a', headerComponentParams: { values: ['x', 'y'] } },
+            ];
+            const api = gridsManager.createGrid('myGrid', { columnDefs: makeDefs() });
+            const values = () => api.getColumn('a')!.getColDef().headerComponentParams.values;
+            const newest = makeDefs();
+            api.setGridOption('columnDefs', newest);
+            newest[0].headerComponentParams.values.push('z');
+            const beforeSet = [...values()];
+
+            api.setGridOption('columnDefs', newest);
+
+            expect({ beforeSet, afterSet: values() }).toEqual({ beforeSet: ['x', 'y'], afterSet: ['x', 'y', 'z'] });
+        });
+
+        test('a definition holding an array of values keeps its colDef while set again equal, and shows a value pushed into it in place', () => {
+            const values = ['x', 'y'];
+            const makeDefs = (): ColDef[] => [{ colId: 'a', cellEditorParams: { values } }, { colId: 'b' }];
+            const api = gridsManager.createGrid('myGrid', { columnDefs: makeDefs() });
+            const def = () => api.getColumn('a')!.getColDef();
+            api.setGridOption('columnDefs', makeDefs());
+            const before = def();
+            api.setGridOption('columnDefs', [{ colId: 'a', cellEditorParams: { values: ['x', 'y'] } }, { colId: 'b' }]);
+            const keptForEqualArray = def() === before;
+
+            values.push('z');
+            api.setGridOption('columnDefs', makeDefs());
+
+            expect({
+                keptForEqualArray,
+                keptAfterPush: def() === before,
+                values: def().cellEditorParams.values,
+            }).toEqual({
+                keptForEqualArray: true,
+                keptAfterPush: true,
+                values: ['x', 'y', 'z'],
+            });
+        });
+
+        test('a definition holding null, a class instance or an array of objects keeps its colDef while set again equal, and takes a value replaced in place', () => {
+            const when = new Date(0);
+            const params: { rows: { id: number }[] | null } = { rows: [{ id: 1 }] };
+            const makeDefs = (): ColDef[] => [
+                { colId: 'a', context: { owner: null, when } },
+                { colId: 'b', context: { params } },
+            ];
+            const api = gridsManager.createGrid('myGrid', { columnDefs: makeDefs() });
+            const defs = () => ['a', 'b'].map((id) => api.getColumn(id)!.getColDef());
+            api.setGridOption('columnDefs', makeDefs());
+            const before = defs();
+            api.setGridOption('columnDefs', makeDefs());
+            const keptWhileEqual = defs().map((def, i) => def === before[i]);
+
+            params.rows = null;
+            api.setGridOption('columnDefs', makeDefs());
+
+            expect({ keptWhileEqual, rows: defs()[1].context.params.rows }).toEqual({
+                keptWhileEqual: [true, true],
+                rows: null,
+            });
+        });
+
+        test('defaultColDef and columnTypes mutated in place show their new values on the kept columns when equal definitions are set again', () => {
+            const makeDefs = (): ColDef[] => [{ colId: 'a', type: 'mine' }, { colId: 'b' }];
+            const defaultColDef: ColDef = { headerTooltip: 'default one' };
+            const columnTypes: Record<string, ColDef> = { mine: { cellClass: 'type one' } };
+            const api = gridsManager.createGrid('myGrid', { columnDefs: makeDefs(), defaultColDef, columnTypes });
+            const read = () =>
+                ['a', 'b'].map((id) => {
+                    const { headerTooltip, cellClass } = api.getColumn(id)!.getColDef();
+                    return { id, headerTooltip, cellClass };
+                });
+            api.setGridOption('columnDefs', makeDefs());
+            api.setGridOption('columnDefs', makeDefs());
+            const defsBefore = ['a', 'b'].map((id) => api.getColumn(id)!.getColDef());
+            api.setGridOption('columnDefs', makeDefs());
+            const keptWhileEqual = ['a', 'b'].map((id, i) => api.getColumn(id)!.getColDef() === defsBefore[i]);
+            const before = read();
+
+            defaultColDef.headerTooltip = 'default two';
+            api.setGridOption('columnDefs', makeDefs());
+            const afterDefaults = read();
+            api.setGridOption('columnDefs', makeDefs()); // merges nothing new: the columns copy their definitions
+            columnTypes.mine.cellClass = 'type two';
+            api.setGridOption('columnDefs', makeDefs());
+
+            expect({ keptWhileEqual, before, afterDefaults, afterTypes: read() }).toEqual({
+                keptWhileEqual: [true, true],
+                before: [
+                    { id: 'a', headerTooltip: 'default one', cellClass: 'type one' },
+                    { id: 'b', headerTooltip: 'default one', cellClass: undefined },
+                ],
+                afterDefaults: [
+                    { id: 'a', headerTooltip: 'default two', cellClass: 'type one' },
+                    { id: 'b', headerTooltip: 'default two', cellClass: undefined },
+                ],
+                afterTypes: [
+                    { id: 'a', headerTooltip: 'default two', cellClass: 'type two' },
+                    { id: 'b', headerTooltip: 'default two', cellClass: undefined },
+                ],
+            });
+        });
+
+        test('defaultColDef and columnTypes set to new values show them on the kept columns after equal definitions were set', () => {
+            const makeDefs = (): ColDef[] => [
+                { colId: 'a', type: 'mine' },
+                { colId: 'b' },
+                { colId: 'c', headerTooltip: 'own' },
+            ];
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: makeDefs(),
+                defaultColDef: { headerTooltip: 'default one' },
+                columnTypes: { mine: { cellClass: 'type one' } },
+            });
+            const read = () =>
+                ['a', 'b', 'c'].map((id) => {
+                    const { headerTooltip, cellClass } = api.getColumn(id)!.getColDef();
+                    return { id, headerTooltip, cellClass };
+                });
+            api.setGridOption('columnDefs', makeDefs());
+            api.setGridOption('columnDefs', makeDefs());
+            const kept = ['a', 'b', 'c'].map((id) => api.getColumn(id)!.getColDef());
+            const before = read();
+
+            api.setGridOption('defaultColDef', { headerTooltip: 'default two' });
+            const afterDefaults = read();
+            api.setGridOption('columnTypes', { mine: { cellClass: 'type two' } });
+            const afterTypes = read();
+            api.setGridOption('columnDefs', makeDefs());
+
+            expect({
+                kept: kept.map((def, i) => def === api.getColumn(['a', 'b', 'c'][i])!.getColDef()),
+                before,
+                afterDefaults,
+                afterTypes,
+                afterDefs: read(),
+            }).toEqual({
+                kept: [false, false, true],
+                before: [
+                    { id: 'a', headerTooltip: 'default one', cellClass: 'type one' },
+                    { id: 'b', headerTooltip: 'default one', cellClass: undefined },
+                    { id: 'c', headerTooltip: 'own', cellClass: undefined },
+                ],
+                afterDefaults: [
+                    { id: 'a', headerTooltip: 'default two', cellClass: 'type one' },
+                    { id: 'b', headerTooltip: 'default two', cellClass: undefined },
+                    { id: 'c', headerTooltip: 'own', cellClass: undefined },
+                ],
+                afterTypes: [
+                    { id: 'a', headerTooltip: 'default two', cellClass: 'type two' },
+                    { id: 'b', headerTooltip: 'default two', cellClass: undefined },
+                    { id: 'c', headerTooltip: 'own', cellClass: undefined },
+                ],
+                afterDefs: [
+                    { id: 'a', headerTooltip: 'default two', cellClass: 'type two' },
+                    { id: 'b', headerTooltip: 'default two', cellClass: undefined },
+                    { id: 'c', headerTooltip: 'own', cellClass: undefined },
+                ],
+            });
+        });
+
+        test('a column of a cell data type takes the new definition of its type when dataTypeDefinitions are set after an equal update', () => {
+            const tagType = (prefix: string): GridOptions['dataTypeDefinitions'] => ({
+                tag: {
+                    baseDataType: 'text',
+                    extendsDataType: 'text',
+                    valueFormatter: (params) => `${prefix}${params.value}`,
+                },
+            });
+            const defs = (): ColDef[] => [{ field: 'v', cellDataType: 'tag' }];
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: defs(),
+                rowData: [{ v: 'x' }],
+                dataTypeDefinitions: tagType('A:'),
+            });
+            const formatted = () =>
+                api.getCellValue({ rowNode: api.getDisplayedRowAtIndex(0)!, colKey: 'v', useFormatter: true });
+            api.setGridOption('columnDefs', defs());
+            const beforeChange = formatted();
+
+            api.setGridOption('dataTypeDefinitions', tagType('B:'));
+
+            expect({ beforeChange, afterChange: formatted() }).toEqual({ beforeChange: 'A:x', afterChange: 'B:x' });
+        });
+
+        test('a legacy header checkbox option warns it has no effect with the rowSelection object once that is set and the equal definitions are set again', () => {
+            const initial: GridOptions = { rowSelection: 'multiple' };
+            const colDef: ColDef = { field: 'a', headerCheckboxSelection: true };
+            const changed: GridOptions = { rowSelection: { mode: 'multiRow' } };
+            const warning = 'headerCheckboxSelection has no effect with the rowSelection object';
+            // 306: the legacy options; 322: the warning expected
+            enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [306, 322] });
+            const warnings = captureWarnings();
+            const count = () => warnings().filter((message) => message.includes(warning)).length;
+            const defs = (): ColDef[] => [{ ...colDef }];
+            const api = gridsManager.createGrid(
+                'myGrid',
+                { ...initial, columnDefs: defs(), rowData: [{ a: 1 }] },
+                { modules: [ValidationModule] }
+            );
+            api.setGridOption('columnDefs', defs());
+            const beforeChange = count();
+
+            api.updateGridOptions(changed);
+            api.setGridOption('columnDefs', defs());
+
+            expect({ beforeChange, afterChange: count() }).toEqual({ beforeChange: 0, afterChange: 1 });
         });
     });
 
@@ -2636,21 +3104,15 @@ describe('Column Mutations', () => {
     });
 
     describe('colDef ref adoption on structurally-equal refresh', () => {
-        test('AgColumn adopts new colDef + userProvidedColDef refs even when structurally equal', async () => {
+        test('AgColumn adopts the new userProvidedColDef and keeps its merged colDef when structurally equal', async () => {
             const initialColA: ColDef = { colId: 'a', headerName: 'A' };
             const api = gridsManager.createGrid('myGrid', { columnDefs: [initialColA, { colId: 'b' }] });
-            await new GridColumns(
-                api,
-                `AgColumn adopts new colDef + userProvidedColDef refs even when structurally equa setup`
-            ).checkColumns(`
+            await new GridColumns(api, `AgColumn keeps its merged colDef when structurally equal setup`).checkColumns(`
                 CENTER
                 ├── a "A" width:200
                 └── b width:200
             `);
-            await new GridRows(
-                api,
-                `AgColumn adopts new colDef + userProvidedColDef refs even when structurally equa setup`
-            ).check(`
+            await new GridRows(api, `AgColumn keeps its merged colDef when structurally equal setup`).check(`
                 ROOT id:ROOT_NODE_ID
             `);
 
@@ -2662,7 +3124,7 @@ describe('Column Mutations', () => {
             api.setGridOption('columnDefs', [replacementColA, { colId: 'b' }]);
             await new GridColumns(
                 api,
-                `AgColumn adopts new colDef + userProvidedColDef refs even when structurally equa after setGridOption columnDefs`
+                `AgColumn keeps its merged colDef when structurally equal after setGridOption columnDefs`
             ).checkColumns(`
                 CENTER
                 ├── a "A" width:200
@@ -2670,14 +3132,14 @@ describe('Column Mutations', () => {
             `);
             await new GridRows(
                 api,
-                `AgColumn adopts new colDef + userProvidedColDef refs even when structurally equa after setGridOption columnDefs`
+                `AgColumn keeps its merged colDef when structurally equal after setGridOption columnDefs`
             ).check(`
                 ROOT id:ROOT_NODE_ID
             `);
 
             expect(api.getColumn('a')!).toBe(column);
             expect(column.getUserProvidedColDef()).toBe(replacementColA);
-            expect(column.getColDef()).not.toBe(initialMergedRef);
+            expect(column.getColDef()).toBe(initialMergedRef);
         });
 
         test('AgProvidedColumnGroup adopts new colGroupDef ref when structurally equal', async () => {
@@ -2911,7 +3373,6 @@ describe('Column Mutations', () => {
                 └── LEAF id:0
             `);
         });
-
         test('a columnDefs width reaches a pinned flex column, which keeps its flex', () => {
             const api = gridsManager.createGrid('myGrid', {
                 columnDefs: [{ field: 'a', flex: 1, pinned: 'left' }, { field: 'b' }],

@@ -9,9 +9,10 @@ import type {
     ISelectionService,
     IShowRowGroupColsService,
     InitialGroupOrderComparator,
-    RefreshModelParams,
     ValueService,
     _ChangedRowNodes,
+    _GroupingResult,
+    _RefreshModelParams,
 } from 'ag-grid-community';
 import { BeanStub, RowNode, _csrmFirstLeaf, _forEachChangedGroupDepthFirst } from 'ag-grid-community';
 
@@ -53,6 +54,10 @@ export class GroupStrategy extends BeanStub implements IRowGroupingStrategy {
 
     public invalidateGroupCols(): void {
         this.checkGroupCols = true;
+    }
+
+    public isRegroupOwed(): boolean {
+        return groupColumnsChanged(this.groupCols, this.rowGroupColsSvc?.columns);
     }
 
     public override destroy(): void {
@@ -104,20 +109,25 @@ export class GroupStrategy extends BeanStub implements IRowGroupingStrategy {
         return groupData;
     }
 
-    public execute(rootNode: RowNode, params: RefreshModelParams): void {
-        const changedPath = params.changedPath!;
-        const refreshResult = this.initRefresh(params);
-        if (refreshResult !== 'skip') {
-            const changedRowNodes = params.changedRowNodes;
-            if (changedRowNodes) {
-                this.handleDeltaUpdate(rootNode, changedPath, changedRowNodes, !!params.animate);
-            } else {
-                this.shotgunResetEverything(rootNode);
-            }
+    public execute(
+        rootNode: RowNode,
+        params: Readonly<_RefreshModelParams>,
+        changedPath: ChangedPath | undefined
+    ): _GroupingResult {
+        const refresh = this.initRefresh(params);
+        const changedRowNodes = refresh === 'refresh' ? params.changedRowNodes : undefined;
+        if (refresh === 'regroup') {
+            changedPath = undefined; // every row is grouped again, so no stage can follow only the changed rows
+        }
+        if (changedRowNodes) {
+            this.handleDeltaUpdate(rootNode, changedPath, changedRowNodes, !!params.animate);
+        } else if (refresh !== 'skip') {
+            this.shotgunResetEverything(rootNode);
         }
 
         this.positionLeafsAndGroups(rootNode, changedPath);
         this.orderGroups(rootNode);
+        return refresh === 'regroup' ? 'regrouped' : null;
     }
 
     private positionLeafsAndGroups(rootNode: RowNode, changedPath: ChangedPath | undefined) {
@@ -159,27 +169,27 @@ export class GroupStrategy extends BeanStub implements IRowGroupingStrategy {
         });
     }
 
-    private initRefresh(params: RefreshModelParams): 'skip' | 'refresh' | 'groupColsChanged' {
+    private initRefresh(params: Readonly<_RefreshModelParams>): 'skip' | 'refresh' | 'regroup' {
         const { rowGroupColsSvc, colModel, gos } = this;
 
-        this.pivotMode = colModel.pivotMode;
-        this.groupEmpty = this.pivotMode || !gos.get('groupAllowUnbalanced');
-        const cols = rowGroupColsSvc?.columns;
+        const pivotMode = colModel.pivotMode;
+        const groupEmpty = pivotMode || !gos.get('groupAllowUnbalanced');
         const groupCols = this.groupCols;
+        // pivot mode and the empty-key groups shape only the groups of row group columns
+        const modeChanged = groupCols.length !== 0 && (pivotMode !== this.pivotMode || groupEmpty !== this.groupEmpty);
+        const cols = rowGroupColsSvc?.columns;
         const afterColumnsChanged = params.afterColumnsChanged;
-        if (afterColumnsChanged || !groupCols || this.checkGroupCols) {
+        if (modeChanged || afterColumnsChanged || this.checkGroupCols) {
             this.checkGroupCols = false;
-            if (groupCols && !groupColumnsChanged(groupCols, cols)) {
+            if (!modeChanged && !groupColumnsChanged(groupCols, cols)) {
                 if (afterColumnsChanged) {
                     return 'skip'; // no change to grouping
                 }
             } else {
-                params.animate = false;
-                // If the top-level group column changed, every existing node ID will differ after
-                // rebuild, so no group nodes can be reused. Check before makeGroupColumns overwrites groupCols.
-                const topLevelChanged = groupCols[0]?.col.getId() !== cols?.[0]?.getId();
+                this.pivotMode = pivotMode;
+                this.groupEmpty = groupEmpty;
                 makeGroupColumns(cols, groupCols);
-                return topLevelChanged ? 'refresh' : 'groupColsChanged';
+                return 'regroup';
             }
         }
 
@@ -442,7 +452,7 @@ export class GroupStrategy extends BeanStub implements IRowGroupingStrategy {
         rootNode.childrenMapped = {};
         rootNode.updateHasChildren();
 
-        const sibling: RowNode = rootNode.sibling;
+        const sibling = rootNode.sibling;
         if (sibling) {
             sibling.childrenAfterGroup = rootNode.childrenAfterGroup;
             sibling.childrenMapped = rootNode.childrenMapped;

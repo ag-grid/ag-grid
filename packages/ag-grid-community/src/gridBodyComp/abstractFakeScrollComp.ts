@@ -46,10 +46,8 @@ export abstract class AbstractFakeScrollComp extends Component implements Scroll
     }
 
     public postConstruct(): void {
-        const onScrollVisibilityChanged = this.onScrollVisibilityChanged.bind(this);
         this.addManagedEventListeners({
-            scrollVisibilityChanged: onScrollVisibilityChanged,
-            scrollbarWidthChanged: onScrollVisibilityChanged,
+            scrollVisibilityChanged: this.onScrollVisibilityChanged.bind(this),
         });
         this.onScrollVisibilityChanged();
         this.toggleCss('ag-apple-scrollbar', _isMacOsUserAgent() || _isIOSUserAgent());
@@ -89,7 +87,7 @@ export abstract class AbstractFakeScrollComp extends Component implements Scroll
         });
     }
 
-    protected onScrollVisibilityChanged(): void {
+    public onScrollVisibilityChanged(): void {
         this.refreshInvisibleScrollbar();
 
         this.queueSetScrollVisible();

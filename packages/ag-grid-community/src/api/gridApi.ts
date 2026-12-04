@@ -773,7 +773,8 @@ export interface _ColumnGridApi<TData> {
     getDisplayedColBefore<TValue = any>(col: Column): Column<TValue> | null;
 
     /**
-     * Sets the visibility of columns. Key can be the column ID or `Column` object.
+     * Sets the visibility of columns. Key can be the column ID or `Column` object. The grid's group columns keep the
+     * visibility the grid gives them.
      * @agModule `ColumnApiModule`
      */
     setColumnsVisible(keys: (string | Column)[], visible: boolean): void;
@@ -1241,6 +1242,7 @@ export interface _StateGridApi {
      * Set the current state of the grid.
      * Can be used in conjunction with `api.getState()` or `onStateUpdated` to save and restore grid state.
      * The provided state replaces the grid state rather than patching it: every section it omits is reset unless listed in `propertiesToIgnore`.
+     * The exceptions are `columnOrder` and `columnSizing`: when omitted, the current column order and sizes are kept. An omitted `pivot` turns pivot mode off.
      * @param propertiesToIgnore Top-level state sections to leave as they are, e.g. `['filter']` keeps the current filters.
      * @agModule `GridStateModule`
      */
@@ -1803,7 +1805,7 @@ export interface _CalculatedColumnsGridApi<TData = any> {
      */
     openCalculatedColumnDialog(column: ColKey<TData>): void;
     /**
-     * Opens the Add Calculated Column dialog, optionally after a source column as with the column menu.
+     * Opens the Create Calculated Column dialog, optionally after a source column as with the column menu.
      * Without a source column, the new column is appended. Unknown or non-primary source columns are ignored.
      * Uses the configured apply mode: live creates the column immediately, deferred creates it on Apply.
      * Moves focus into the dialog. Does not open in pivot mode.

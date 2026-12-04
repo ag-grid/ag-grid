@@ -947,6 +947,8 @@ export const AG_GRID_LOCALE_SR_LATN_RS = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: 'Polje za izbor operatora spajanja u naprednom graditelju filtera',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'Promeni veličinu panela ${panelName}',
+    ariaValueToolPanelWidth: '${width} piksela',
     ariaColumnPanelList: 'Lista kolona',
     ariaFilterPanelList: 'Lista filtera',
     ariaColumnPanelListCount: 'Lista kolona, broj kolona: ${count}',
@@ -1028,7 +1030,10 @@ export const AG_GRID_LOCALE_SR_LATN_RS = {
     calculatedColumnAdd: 'Dodaj izračunatu kolonu',
     calculatedColumnEdit: 'Izmeni izračunatu kolonu',
     calculatedColumnView: 'Prikaži izračunatu kolonu',
-    calculatedColumnRemove: 'Ukloni izračunatu kolonu',
+    duplicateColumn: 'Dupliraj kolonu',
+    duplicateCalculatedColumn: 'Dupliraj izračunatu kolonu',
+    removeColumn: 'Ukloni kolonu',
+    duplicateColumnTooltip: 'Duplikat od ${source}',
     calculatedColumnTitle: 'Naslov',
     calculatedColumnType: 'Tip',
     calculatedColumnExpression: 'Izraz',

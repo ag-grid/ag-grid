@@ -204,8 +204,9 @@ export class SelectableFilterService
     }
 
     public switchFilter(column: AgColumn, source: FilterChangedEventSourceType): void {
-        this.beans.colFilter?.filterParamsChanged(column.colId, source);
-        this.eventSvc.dispatchEvent({ type: 'filterSwitched', column });
+        const beans = this.beans;
+        beans.colFilter?.filterParamsChanged(column.colId, source);
+        beans.ctrlsSvc.getHeaderRowContainerCtrl()?.getFloatingFilterCtrlForColumn(column)?.onFilterSwitched();
     }
 
     public override destroy(): void {

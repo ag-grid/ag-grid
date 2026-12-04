@@ -948,6 +948,8 @@ export const AG_GRID_LOCALE_LV_LV = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: 'Papildu filtra konstruktora savienojošā operatora atlases lauks',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'Mainīt paneļa ${panelName} izmēru',
+    ariaValueToolPanelWidth: '${width} pikseļi',
     ariaColumnPanelList: 'Kolonnu saraksts',
     ariaFilterPanelList: 'Filtru saraksts',
     ariaColumnPanelListCount: 'Kolonnu saraksts, kolonnu skaits: ${count}',
@@ -1029,7 +1031,10 @@ export const AG_GRID_LOCALE_LV_LV = {
     calculatedColumnAdd: 'Pievienot aprēķināto kolonnu',
     calculatedColumnEdit: 'Rediģēt aprēķināto kolonnu',
     calculatedColumnView: 'Skatīt aprēķināto kolonnu',
-    calculatedColumnRemove: 'Noņemt aprēķināto kolonnu',
+    duplicateColumn: 'Dublēt kolonnu',
+    duplicateCalculatedColumn: 'Dublēt aprēķināto kolonnu',
+    removeColumn: 'Noņemt kolonnu',
+    duplicateColumnTooltip: '${source} dublikāts',
     calculatedColumnTitle: 'Nosaukums',
     calculatedColumnType: 'Tips',
     calculatedColumnExpression: 'Izteiksme',

@@ -3,6 +3,7 @@ import { getCollection, getEntry, render, type CollectionEntry } from 'astro:con
 import Layout from '@layouts/Layout.astro';
 import { Header } from '@components/docs/components/Header';
 import { getFrameworkDisplayText } from '@utils/framework';
+import { getNavItemFrameworks } from '@utils/getMenuItemFromPageName';
 import type { Framework } from '@ag-grid-types';
 import { getDocsPages } from '@components/docs/utils/pageData';
 import { SideNavigation } from '@components/pages-navigation/components/SideNavigation';
@@ -171,7 +172,7 @@ const headings = await getHeadings({
                 framework={currentFramework}
                 isEnterprise={enterprise}
                 path={path}
-                menuItems={menuData.sections}
+                navItemFrameworks={getNavItemFrameworks({ menuItems: menuData.sections, path })}
                 pageFrameworks={page.data.frameworks}
                 version={version}
                 markdownHref={markdownUrl}

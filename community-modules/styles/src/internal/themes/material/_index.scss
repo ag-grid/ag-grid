@@ -258,6 +258,12 @@
         font-weight: 600;
     }
 
+    @media (forced-colors: none) {
+        .ag-tool-panel-horizontal-resize::after {
+            background-color: var(--ag-material-accent-color);
+        }
+    }
+
     .ag-filter-toolpanel-header {
         height: calc(var(--ag-grid-size) * 4);
     }

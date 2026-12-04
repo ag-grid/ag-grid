@@ -42,6 +42,30 @@ test.describe('simple filter initial focus', () => {
         });
     }
 
+    test('a read-only filter keeps focus on its body on Tab and Shift+Tab', async ({ page }) => {
+        await mountGrid(page, {
+            options: () => ({
+                columnDefs: [
+                    {
+                        field: 'athlete',
+                        filter: 'agTextColumnFilter',
+                        floatingFilter: true,
+                        filterParams: { readOnly: true },
+                    },
+                ],
+                rowData: [{ athlete: 'Michael Phelps' }],
+            }),
+        });
+
+        await page.locator('.ag-floating-filter input').click();
+        const body = page.locator('.ag-filter-menu .ag-simple-filter-body-wrapper');
+        await expect(body).toBeFocused();
+        await page.keyboard.press('Tab');
+        await expect(body).toBeFocused();
+        await page.keyboard.press('Shift+Tab');
+        await expect(body).toBeFocused();
+    });
+
     test('expanding a filter in the new filters tool panel focuses its operator', async ({ page }) => {
         await mountGrid(page, {
             enterprise: true,

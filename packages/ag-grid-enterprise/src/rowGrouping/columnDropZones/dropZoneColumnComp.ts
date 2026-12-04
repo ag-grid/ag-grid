@@ -37,6 +37,8 @@ export class DropZoneColumnComp extends PillDragComp<AgColumn> {
     private readonly eMenuButton?: HTMLElement = RefPlaceholder;
     private menuButtonTooltip?: ITooltipFeature;
     private readonly deferApply: boolean;
+    /** Whether click and ENTER on the chip progress its sort, its indicator then following the sort. */
+    private sortOnClick = false;
 
     private displayName: string | null;
 
@@ -65,7 +67,7 @@ export class DropZoneColumnComp extends PillDragComp<AgColumn> {
                     role: 'presentation',
                 },
                 { tag: 'span', ref: 'eText', cls: 'ag-column-drop-cell-text', attrs: { 'aria-hidden': 'true' } },
-                sortSvc ? { tag: 'ag-sort-indicator', ref: 'eSortIndicator' } : undefined,
+                { tag: 'ag-sort-indicator', ref: 'eSortIndicator' },
                 this.isGhost
                     ? undefined
                     : {
@@ -76,9 +78,7 @@ export class DropZoneColumnComp extends PillDragComp<AgColumn> {
                       },
             ],
         };
-        if (sortSvc) {
-            this.agComponents = [sortSvc.SortIndicatorSelector];
-        }
+        this.agComponents = [sortSvc.SortIndicatorSelector];
 
         this.displayName = colNames.getDisplayNameForColumn(this.column, 'columnDrop');
 
@@ -100,23 +100,15 @@ export class DropZoneColumnComp extends PillDragComp<AgColumn> {
             },
         });
 
-        if (sortSvc) {
-            this.setupSort();
+        this.setupSort();
+    }
 
-            this.addManagedEventListeners({
-                sortChanged: () => {
-                    this.setupAria();
-                },
-            });
+    /** Called by the drop zone as the sorts it shows may have changed. */
+    public refreshSort(): void {
+        if (this.sortOnClick) {
+            this.eSortIndicator.refresh();
         }
-
-        if (this.isGroupingZone()) {
-            this.addManagedPropertyListener('groupLockGroupColumns', () => {
-                this.refreshRemove();
-                this.refreshDraggable();
-                this.setupAria();
-            });
-        }
+        this.setupAria();
     }
 
     public getItem(): AgColumn {
@@ -276,6 +268,7 @@ export class DropZoneColumnComp extends PillDragComp<AgColumn> {
         if (!this.isSortOnClick()) {
             return;
         }
+        this.sortOnClick = true;
         if (this.isPivotZone()) {
             this.setupPivotSort();
         } else {
@@ -288,7 +281,7 @@ export class DropZoneColumnComp extends PillDragComp<AgColumn> {
     /** Whether click and ENTER on the chip progress its sort. */
     private isSortOnClick(): boolean {
         const { beans, gos, column } = this;
-        if (!beans.sortSvc || !column.isSortable()) {
+        if (!column.isSortable()) {
             return false;
         }
         switch (this.dropZonePurpose) {
@@ -305,14 +298,6 @@ export class DropZoneColumnComp extends PillDragComp<AgColumn> {
         this.bindSort(this.getPivotSortDefOverride.bind(this), (column) =>
             this.beans.columnStateUpdateStrategy.progressPivotSortFromEvent(this.deferApply, column)
         );
-        // What an unset pivotSort displays depends on whether the pivot result columns are application-supplied,
-        // which `setPivotResultColumns` can change while this pill lives.
-        this.addManagedEventListeners({
-            gridColumnsChanged: () => {
-                this.eSortIndicator.refresh();
-                this.setupAria();
-            },
-        });
     }
 
     private bindSort(

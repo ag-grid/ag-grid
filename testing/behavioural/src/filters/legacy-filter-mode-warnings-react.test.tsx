@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { _doOnce } from 'ag-stack';
-import { LEGACY_FILTER_WARNING_IDS } from 'ag-test-utils';
+import { LEGACY_FILTER_WARNING_IDS, printTestReport } from 'ag-test-utils';
 import React from 'react';
 
 import type { ColDef, GridApi, GridOptions, IssueRaisedEvent } from 'ag-grid-community';
@@ -269,6 +269,9 @@ describe('legacy filter mode matrix (React)', () => {
         vi.restoreAllMocks();
     });
 
+    const report: string[] = [];
+    afterAll(() => printTestReport('REACT MATRIX REPORT', report));
+
     const run = async (entry: ReactEntry, enableFilterHandlers: boolean | undefined) => {
         raised = [];
         let api: GridApi | undefined;
@@ -315,8 +318,8 @@ describe('legacy filter mode matrix (React)', () => {
         const unset = await run(entry, undefined);
         const handlers = await run(entry, true);
 
-        console.log(
-            `REACT ${entry.name}\n  unset ${JSON.stringify(unset.ids)} ${unset.outcome}\n  true  ${JSON.stringify(handlers.ids)} ${handlers.outcome}`
+        report.push(
+            `${entry.name}\n  unset ${JSON.stringify(unset.ids)} ${unset.outcome}\n  true  ${JSON.stringify(handlers.ids)} ${handlers.outcome}`
         );
 
         expect(unset.ids).toEqual(entry.warn);

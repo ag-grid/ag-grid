@@ -1,26 +1,24 @@
 import type {
     BeanCollection,
-    ClientSideRowModelStage,
-    GridOptions,
+    ChangedPath,
     IClientSideRowModel,
     NamedBean,
     NestedDataGetter,
-    RefreshModelParams,
     RowNode,
+    _GridOptionReactions,
+    _GroupingResult,
     _IRowNodeGroupStage,
+    _ReactionSlot,
+    _RefreshModelParams,
 } from 'ag-grid-community';
 import { BeanStub } from 'ag-grid-community';
 
 import { setRowNodeGroup } from '../rowGrouping/rowGroupingUtils';
 import type { IRowGroupingStrategy } from './rowHierarchyUtils';
 
-type GroupStrategyType = 'tree' | 'group' | 'none';
-
-export class GroupStage<TData> extends BeanStub implements NamedBean, _IRowNodeGroupStage {
-    beanName = 'groupStage' as const;
-
-    public step: ClientSideRowModelStage = 'group';
-    public readonly refreshProps: (keyof GridOptions<any>)[] = [
+/** The group stage's reactions: its refresh, then those its strategies follow. */
+const GROUP_STAGE_OPTION_REACTIONS = {
+    refresh: [
         'groupAllowUnbalanced',
         'groupDefaultExpanded',
         'groupDisplayType',
@@ -29,10 +27,23 @@ export class GroupStage<TData> extends BeanStub implements NamedBean, _IRowNodeG
         'treeData',
         'treeDataChildrenField',
         'treeDataParentIdField',
-    ];
+    ],
+    treeData: ['treeData'],
+    parentIdField: ['treeDataParentIdField'],
+    childrenField: ['treeDataChildrenField'],
+} satisfies _GridOptionReactions;
+export type GroupStageOptionReactions = typeof GROUP_STAGE_OPTION_REACTIONS;
+
+type GroupStrategyType = 'tree' | 'group' | 'none';
+
+export class GroupStage<TData> extends BeanStub implements NamedBean, _IRowNodeGroupStage {
+    beanName = 'groupStage' as const;
+
+    public optionReactions: _ReactionSlot<GroupStageOptionReactions>;
 
     public treeData: boolean = false;
     public grouping: boolean = false;
+    public active: boolean = false;
     private gosTreeData: boolean = false;
     private pivotMode: boolean = false;
     public hasTreeData: boolean = false;
@@ -43,6 +54,10 @@ export class GroupStage<TData> extends BeanStub implements NamedBean, _IRowNodeG
     private strategyType: GroupStrategyType | undefined = undefined;
     private columnsInvalidated: boolean = false;
 
+    public wireBeans(beans: BeanCollection): void {
+        this.optionReactions = beans.syncSvc.reactions.add(GROUP_STAGE_OPTION_REACTIONS, ['rows', 'rowModel']);
+    }
+
     public postConstruct(): void {
         const gos = this.gos;
         this.hasRowGrouping = gos.isModuleRegistered('RowGrouping');
@@ -50,14 +65,19 @@ export class GroupStage<TData> extends BeanStub implements NamedBean, _IRowNodeG
             this.hasTreeData = true;
             this.gosTreeData = gos.get('treeData');
         }
-        this.addManagedEventListeners({
-            showRowGroupColsSetChanged: () => this.strategy?.onShowRowGroupColsSetChanged(),
-        });
+    }
+
+    public onShowRowGroupColsSetChanged(): void {
+        this.strategy?.onShowRowGroupColsSetChanged();
     }
 
     public invalidateGroupCols(): void {
         this.columnsInvalidated = true;
         this.strategy?.invalidateGroupCols?.();
+    }
+
+    public isRegroupOwed(): boolean {
+        return this.getWantedStrategyType() !== this.strategyType || !!this.strategy?.isRegroupOwed?.();
     }
 
     public override destroy(): void {
@@ -73,15 +93,20 @@ export class GroupStage<TData> extends BeanStub implements NamedBean, _IRowNodeG
         return this.getStrategy()?.nestedDataGetter;
     }
 
-    public onPropChange(changedProps: ReadonlySet<keyof GridOptions<any>>): boolean {
-        const gos = this.gos;
+    public applyOptions(): boolean {
         const oldNestedDataGetter = this.strategy?.nestedDataGetter;
-        if (changedProps.has('treeData')) {
-            this.gosTreeData = gos.get('treeData') && this.hasTreeData;
-            this.columnsInvalidated = true;
+        const reactions = this.optionReactions;
+        // the strategy is told only of a call that fired its reactions
+        if (reactions.fired !== 0) {
+            const fired = reactions.take();
+            if (fired.treeData) {
+                this.gosTreeData = this.gos.get('treeData') && this.hasTreeData;
+                this.columnsInvalidated = true;
+            }
+            this.strategy?.onPropChange?.(fired);
         }
-        this.strategy?.onPropChange?.(changedProps);
-        return this.getNestedDataGetter() !== oldNestedDataGetter;
+        // a strategy without nested data holds null or undefined
+        return (this.getNestedDataGetter() ?? null) !== (oldNestedDataGetter ?? null);
     }
 
     public extractData(): TData[] {
@@ -103,39 +128,26 @@ export class GroupStage<TData> extends BeanStub implements NamedBean, _IRowNodeG
         return result;
     }
 
-    public execute(params: RefreshModelParams<TData>): boolean | undefined {
-        const beans = this.beans;
-        const rowModel: IClientSideRowModel = beans.rowModel as IClientSideRowModel;
-        const rootNode = rowModel.rootNode;
-        if (!rootNode) {
-            return false;
-        }
+    public prepare(rootNode: RowNode<TData>): boolean {
         const strategy = this.getStrategy();
         const nested = !!strategy?.nestedDataGetter;
-        const needReset = this.needReset;
         this.nested = nested;
-        if (needReset) {
-            this.needReset = false;
-            beans.rowDragSvc?.cancelRowDrag();
-            params.animate = false; // resetting grouping / treeData, so no animation
-            resetGrouping(rootNode, !nested, beans);
+        this.active = !!strategy;
+        if (!this.needReset) {
+            return false;
         }
-        if (!strategy) {
-            rowModel.hierarchical = false; // flat grid.
-            return undefined;
-        }
+        this.needReset = false;
+        this.beans.rowDragSvc?.cancelRowDrag();
+        resetGrouping(rootNode, !nested, this.beans);
+        return true;
+    }
 
-        // Set rowModel.hierarchical to true early so code called during strategy.execute()
-        // (e.g. updateSelectableAfterGrouping) sees the correct value.
-        rowModel.hierarchical = true;
-
-        // Create changedPath for hierarchical grids before the strategy runs (it reads changedPath).
-        // Flat grids skip changedPath — all pipeline stages have flat fast paths.
-        beans.changedPathFactory?.ensureRowsPath(params, rootNode);
-
-        const executeResult = strategy.execute(rootNode, params);
-
-        return executeResult || needReset;
+    public execute(
+        rootNode: RowNode<TData>,
+        params: Readonly<_RefreshModelParams<TData>>,
+        changedPath: ChangedPath | undefined
+    ): _GroupingResult {
+        return this.strategy!.execute(rootNode, params, changedPath);
     }
 
     public loadLeafs(node: RowNode): RowNode[] | null {
@@ -193,6 +205,10 @@ export class GroupStage<TData> extends BeanStub implements NamedBean, _IRowNodeG
         this.strategyType = wantedType;
         this.treeData = wantedType === 'tree';
         this.grouping = wantedType === 'group';
+        const beans = this.beans;
+        if (beans.showValuesAsSvc) {
+            beans.syncSvc.changes.showValuesAsChanged(); // the header cells show what applies to the grouping
+        }
         if (wantedType === 'none') {
             this.strategy = null;
             return null;

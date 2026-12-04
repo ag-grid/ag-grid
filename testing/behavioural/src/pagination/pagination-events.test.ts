@@ -1,7 +1,7 @@
 import { GridColumns, GridRows, TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
 
 import type { GridOptions, PaginationChangedEvent } from 'ag-grid-community';
-import { ClientSideRowModelModule, PaginationModule } from 'ag-grid-community';
+import { ClientSideRowModelModule, GridStateModule, PaginationModule } from 'ag-grid-community';
 
 const COLUMN_DEFS = [{ field: 'name' }];
 const ROW_DATA = Array.from({ length: 50 }, (_, i) => ({ id: String(i), name: `Row ${i}` }));
@@ -20,7 +20,7 @@ function createGrid(gridsManager: TestGridsManager, options: Partial<GridOptions
 
 describe('Pagination Events', () => {
     const gridsManager = new TestGridsManager({
-        modules: [ClientSideRowModelModule, PaginationModule],
+        modules: [ClientSideRowModelModule, PaginationModule, GridStateModule],
     });
 
     beforeEach(() => {
@@ -915,6 +915,127 @@ describe('Pagination Events', () => {
     });
 
     describe('page size change events', () => {
+        test('a page size set by the option or by the state reports only newPageSize, keeping the rendered rows', async () => {
+            const api = createGrid(gridsManager);
+            await asyncSetTimeout(0);
+            const events: Omit<PaginationChangedEvent, 'api' | 'context' | 'type'>[] = [];
+            api.addEventListener('paginationChanged', ({ animate, keepRenderedRows, newData, newPage, newPageSize }) =>
+                events.push({ animate, keepRenderedRows, newData, newPage, newPageSize })
+            );
+            const pageSizeOnly = {
+                animate: false,
+                keepRenderedRows: true,
+                newData: false,
+                newPage: false,
+                newPageSize: true,
+            };
+
+            api.setGridOption('paginationPageSize', 20);
+            await asyncSetTimeout(0);
+            expect(events).toEqual([pageSizeOnly]);
+
+            events.length = 0;
+            api.setState({ pagination: { page: 0, pageSize: 5 } });
+            await asyncSetTimeout(0);
+            expect(api.paginationGetPageSize()).toBe(5);
+            expect(events).toEqual([pageSizeOnly]);
+        });
+
+        test('setState changing the page size and the rows reports the size in the rows refresh event, then the page it sets or the first page', async () => {
+            const api = createGrid(gridsManager);
+            await asyncSetTimeout(0);
+            const events: Pick<PaginationChangedEvent, 'newPage' | 'newPageSize'>[] = [];
+            api.addEventListener('paginationChanged', ({ newPage, newPageSize }) =>
+                events.push({ newPage, newPageSize })
+            );
+            const sizeThenPage = [
+                { newPage: false, newPageSize: true },
+                { newPage: true, newPageSize: false },
+            ];
+
+            api.setState({
+                pagination: { page: 2, pageSize: 5 },
+                sort: { sortModel: [{ colId: 'name', sort: 'desc' }] },
+            });
+            await asyncSetTimeout(0);
+            expect([api.paginationGetPageSize(), api.paginationGetCurrentPage()]).toEqual([5, 2]);
+            expect(events).toEqual(sizeThenPage);
+
+            api.paginationGoToPage(1);
+            await asyncSetTimeout(0);
+            events.length = 0;
+            api.setState({ pagination: { pageSize: 10 }, sort: { sortModel: [{ colId: 'name', sort: 'asc' }] } });
+            await asyncSetTimeout(0);
+            expect([api.paginationGetPageSize(), api.paginationGetCurrentPage()]).toEqual([10, 0]);
+            expect(events).toEqual(sizeThenPage);
+        });
+
+        test('updateGridOptions changing the page size and the rowData reports the size in the rows refresh event', async () => {
+            const api = createGrid(gridsManager);
+            await asyncSetTimeout(0);
+            const events: (boolean | undefined)[] = [];
+            api.addEventListener('paginationChanged', (event) => events.push(event.newPageSize));
+
+            api.updateGridOptions({ paginationPageSize: 5, rowData: ROW_DATA.slice(0, 20) });
+            await asyncSetTimeout(0);
+
+            expect([api.paginationGetPageSize(), api.paginationGetTotalPages()]).toEqual([5, 4]);
+            expect(events).toEqual([true]);
+        });
+
+        test('a page size given with new rows on a later page reports the first page of the new rows once', async () => {
+            const api = createGrid(gridsManager);
+            api.paginationGoToPage(2);
+            await asyncSetTimeout(0);
+            const events: Pick<PaginationChangedEvent, 'newPage' | 'newPageSize'>[] = [];
+            api.addEventListener('paginationChanged', ({ newPage, newPageSize }) =>
+                events.push({ newPage, newPageSize })
+            );
+
+            const newRows = ROW_DATA.slice(0, 20).map((row) => ({ id: row.id, name: `New ${row.id}` }));
+            api.updateGridOptions({ paginationPageSize: 5, rowData: newRows });
+            await asyncSetTimeout(0);
+
+            expect(events).toEqual([{ newPage: true, newPageSize: true }]);
+            expect([
+                api.paginationGetCurrentPage(),
+                api.getDisplayedRowAtIndex(api.getFirstDisplayedRowIndex())?.data.name,
+            ]).toEqual([0, 'New 0']);
+        });
+
+        test('a page size alone on a later page reports the first page and the size in one event', async () => {
+            const api = createGrid(gridsManager);
+            api.paginationGoToPage(2);
+            await asyncSetTimeout(0);
+            const events: Pick<PaginationChangedEvent, 'keepRenderedRows' | 'newPage' | 'newPageSize'>[] = [];
+            api.addEventListener('paginationChanged', ({ keepRenderedRows, newPage, newPageSize }) =>
+                events.push({ keepRenderedRows, newPage, newPageSize })
+            );
+
+            api.setGridOption('paginationPageSize', 5);
+            await asyncSetTimeout(0);
+
+            expect(events).toEqual([{ keepRenderedRows: false, newPage: true, newPageSize: true }]);
+            expect(api.paginationGetCurrentPage()).toBe(0);
+        });
+
+        test('a page size option equal to the size shown goes back to the first page, reporting the page alone', async () => {
+            const api = createGrid(gridsManager);
+            api.setState({ pagination: { page: 2, pageSize: 5 } });
+            await asyncSetTimeout(0);
+            expect([api.paginationGetPageSize(), api.paginationGetCurrentPage()]).toEqual([5, 2]);
+            const events: Pick<PaginationChangedEvent, 'keepRenderedRows' | 'newPage' | 'newPageSize'>[] = [];
+            api.addEventListener('paginationChanged', ({ keepRenderedRows, newPage, newPageSize }) =>
+                events.push({ keepRenderedRows, newPage, newPageSize })
+            );
+
+            api.setGridOption('paginationPageSize', 5);
+            await asyncSetTimeout(0);
+
+            expect(events).toEqual([{ keepRenderedRows: false, newPage: true, newPageSize: false }]);
+            expect(api.paginationGetCurrentPage()).toBe(0);
+        });
+
         test('changing paginationPageSize fires event with newPageSize=true', async () => {
             const api = createGrid(gridsManager);
             await new GridColumns(api, `changing paginationPageSize fires event with newPageSize=true setup`)

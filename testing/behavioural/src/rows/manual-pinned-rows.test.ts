@@ -134,6 +134,55 @@ describe('Manual pinned rows', () => {
         expect(getPinnedRows(api, 'bottom')[0].rowHeight).toBe(80);
     });
 
+    test('resetRowHeights works out the height of a pinned grand total row again', async () => {
+        let grandTotalHeight = 30;
+        const api = await gridsManager.createGridAndWait('myGrid', {
+            columnDefs: [
+                { field: 'sport', rowGroup: true, hide: true },
+                { colId: 'count', field: 'sport', aggFunc: 'count' },
+            ],
+            rowData,
+            grandTotalRow: 'pinnedBottom',
+            getRowHeight: (params) => (params.node.footer ? grandTotalHeight : 30),
+        });
+        const pinnedBottom = () => ({
+            heights: getPinnedRows(api, 'bottom').map((node) => node.rowHeight),
+            section: getGridElement(api)!.querySelector<HTMLElement>('.ag-grid-pinned-bottom-rows-container')!.style
+                .height,
+        });
+        // the section is its rows' height plus its 1px border
+        await waitFor(() => expect(pinnedBottom()).toEqual({ heights: [30], section: '31px' }));
+
+        grandTotalHeight = 80;
+        api.resetRowHeights();
+
+        await waitFor(() => expect(pinnedBottom()).toEqual({ heights: [80], section: '81px' }));
+    });
+
+    test('a grandTotalRow change pins the grand total without asking isRowPinned of the rows again', async () => {
+        const askedFor: string[] = [];
+        const api = await gridsManager.createGridAndWait('myGrid', {
+            columnDefs: [
+                { field: 'sport', rowGroup: true, hide: true },
+                { colId: 'count', field: 'sport', aggFunc: 'count' },
+            ],
+            rowData,
+            enableRowPinning: true,
+            isRowPinned: (node) => {
+                askedFor.push(node.id!);
+                return null;
+            },
+        });
+        // control: the callback is asked of every leaf as the grid starts
+        expect(askedFor).toEqual(expect.arrayContaining(['0', '1', '2', '3', '4', '5', '6']));
+        askedFor.length = 0;
+
+        api.setGridOption('grandTotalRow', 'pinnedBottom');
+        await waitFor(() => expect(getPinnedRows(api, 'bottom')).toHaveLength(1));
+
+        expect(askedFor).toEqual([]);
+    });
+
     test('exports manually pinned rows and optionally omits their body duplicates', async () => {
         const api = await gridsManager.createGridAndWait('myGrid', {
             columnDefs,
@@ -785,6 +834,89 @@ describe('Manual pinned rows', () => {
         assertPinnedRows(api, 'bottom', ['b-bottom-rowGroupFooter_ROOT_NODE_ID']);
     });
 
+    test.each<{ initial: GridOptions; update: GridOptions }>([
+        { initial: { grandTotalRow: 'pinnedTop' }, update: { grandTotalRow: 'top' } },
+        { initial: { grandTotalRow: 'pinnedTop', enableRowPinning: true }, update: { grandTotalRow: 'pinnedBottom' } },
+        { initial: { grandTotalRow: 'pinnedBottom' }, update: { grandTotalRow: 'pinnedTop', enableRowPinning: true } },
+    ])(
+        'a `grandTotalRow` update reports the moved grand total once, before the modelUpdated of the rows refresh, $initial to $update',
+        async ({ initial, update }) => {
+            const api = await gridsManager.createGridAndWait('myGrid', {
+                columnDefs: [
+                    { field: 'sport', rowGroup: true, hide: true },
+                    { colId: 'count', field: 'sport', aggFunc: 'count' },
+                ],
+                rowData,
+                ...initial,
+            });
+            const events: string[] = [];
+            api.addEventListener('pinnedRowsChanged', () => events.push('pinnedRowsChanged'));
+            api.addEventListener('modelUpdated', () => events.push('modelUpdated'));
+            api.updateGridOptions(update);
+            await asyncSetTimeout(0);
+            expect(events).toEqual(['pinnedRowsChanged', 'modelUpdated']);
+        }
+    );
+
+    test.each<{ change: string; act: (api: GridApi) => void; getRowId: boolean; expected: string[] }>([
+        {
+            change: 'new columnDefs regrouping the rows, unpinning the group rows,',
+            act: (api) => api.setGridOption('columnDefs', [{ field: 'sport' }, { field: 'gold', rowGroup: true }]),
+            getRowId: true,
+            expected: ['columnRowGroupChanged', 'pinnedRowsChanged', 'newColumnsLoaded', 'modelUpdated'],
+        },
+        {
+            change: 'a transaction removing a pinned row and its pinned group',
+            act: (api) => api.applyTransaction({ remove: [{ sport: 'golf' }] }),
+            getRowId: true,
+            expected: ['pinnedRowsChanged', 'rowDataUpdated', 'pinnedRowsChanged', 'modelUpdated'],
+        },
+        {
+            change: 'new row data without row ids',
+            act: (api) => api.setGridOption('rowData', [{ sport: 'chess', gold: 1 }]),
+            getRowId: false,
+            expected: ['pinnedRowsChanged', 'rowDataUpdated', 'modelUpdated'],
+        },
+    ])('$change reports the unpinned rows before modelUpdated', async ({ act, getRowId, expected }) => {
+        const api = await gridsManager.createGridAndWait('myGrid', {
+            columnDefs: [{ field: 'sport', rowGroup: true }, { field: 'gold' }],
+            rowData: [
+                { sport: 'golf', gold: 1 },
+                { sport: 'rugby', gold: 2 },
+            ],
+            groupDefaultExpanded: -1,
+            enableRowPinning: true,
+            getRowId: getRowId ? (params) => params.data.sport : undefined,
+            isRowPinned: (node) => (node.group || node.data?.sport === 'golf' ? 'top' : null),
+        });
+        // control: both groups and the golf row start pinned
+        expect(getPinnedRows(api, 'top')).toHaveLength(3);
+        const events: string[] = [];
+        const types = [
+            'columnRowGroupChanged',
+            'pinnedRowsChanged',
+            'newColumnsLoaded',
+            'rowDataUpdated',
+            'modelUpdated',
+        ] as const;
+        for (const type of types) {
+            api.addEventListener(type, () => events.push(type));
+        }
+        act(api);
+        await asyncSetTimeout(0);
+        expect(events).toEqual(expected);
+    });
+
+    test('turning row pinning off with pinned row data in the same call reports only the section it fills', async () => {
+        const api = await gridsManager.createGridAndWait('myGrid', { columnDefs, rowData, enableRowPinning: true });
+        let loads = 0;
+        api.addEventListener('pinnedRowDataChanged', () => ++loads);
+        api.updateGridOptions({ enableRowPinning: false, pinnedTopRowData: [{ sport: 'golf' }] });
+        await asyncSetTimeout(0);
+        // the static model reads the call's data as it starts; the bottom section stays empty
+        expect({ loads, top: api.getPinnedTopRow(0)?.data }).toEqual({ loads: 1, top: { sport: 'golf' } });
+    });
+
     test('can move position of pinned grand total row with `grandTotalRow`', async () => {
         const api = await gridsManager.createGridAndWait('myGrid', {
             columnDefs,
@@ -1215,9 +1347,6 @@ describe('Manual pinned rows', () => {
     });
 
     test('isRowPinnable callback unpins a row when it stops being pinnable', async () => {
-        // Track which sports are pinnable. We start with rugby pinnable, then make it
-        // non-pinnable. The model listens to `rowNodeDataChanged` and re-evaluates pinnability;
-        // when a previously-pinned row becomes non-pinnable, it must be unpinned.
         let pinnable = new Set(['rugby']);
 
         const api = await gridsManager.createGridAndWait('myGrid', {
@@ -1251,7 +1380,7 @@ describe('Manual pinned rows', () => {
         const pinnedRugby = getPinnedRows(api, 'top')[0];
         const sourceRugby = pinnedRugby.pinnedSibling!;
 
-        // Make rugby no longer pinnable, then trigger rowNodeDataChanged via update.
+        // an update asks isRowPinnable again
         pinnable = new Set();
         api.applyTransaction({ update: [{ sport: 'rugby' }] });
         await new GridRows(
@@ -1267,7 +1396,6 @@ describe('Manual pinned rows', () => {
             ├── LEAF id:"0-swimming" sport:"swimming"
             └── LEAF id:"0-rowing" sport:"rowing"
         `);
-        // The previously-pinned row should be unpinned (rowNodeDataChanged listener handles it).
         await waitFor(() => {
             assertPinnedRows(api, 'top', []);
             expect(pinnedRugby.destroyed).toBe(true);
@@ -1275,6 +1403,65 @@ describe('Manual pinned rows', () => {
         });
         expect(sourceRugby.destroyed).toBe(false); // source row stays alive
     });
+
+    test.each(['a transaction', 'row data by id', 'rowNode.setData'] as const)(
+        'an update through %s asks isRowPinnable once per updated row, never its pinned copy, unpinning before rowDataUpdated',
+        async (via) => {
+            const updatedSports = new Set(['rugby', 'tennis', 'golf']);
+            let pinnable = new Set(updatedSports);
+            const asked: string[] = [];
+            const api = await gridsManager.createGridAndWait('myGrid', {
+                columnDefs,
+                rowData,
+                enableRowPinning: true,
+                isRowPinned: (node) => {
+                    const sport = node.data?.sport;
+                    if (sport === 'rugby') {
+                        return 'top';
+                    }
+                    return sport === 'tennis' ? 'bottom' : null;
+                },
+                isRowPinnable: (node) => {
+                    asked.push(node.id!);
+                    return pinnable.has(node.data?.sport ?? '');
+                },
+                getRowId: (params) => `${params.level}-${params.data?.sport}`,
+            });
+            assertPinnedRows(api, 'top', ['t-top-0-rugby']);
+            assertPinnedRows(api, 'bottom', ['b-bottom-0-tennis']);
+            const events: string[] = [];
+            for (const type of ['pinnedRowsChanged', 'rowDataUpdated', 'modelUpdated'] as const) {
+                api.addEventListener(type, () => events.push(type));
+            }
+            const refusedCopy = api.getPinnedTopRow(0)!;
+            refusedCopy.addEventListener('dataChanged', () => events.push('refused copy dataChanged'));
+            asked.length = 0;
+
+            pinnable = new Set(['tennis', 'golf']);
+            if (via === 'a transaction') {
+                api.applyTransaction({ update: [{ sport: 'rugby' }, { sport: 'tennis' }, { sport: 'golf' }] });
+            } else if (via === 'row data by id') {
+                api.setGridOption(
+                    'rowData',
+                    rowData.map((row) => (updatedSports.has(row.sport) ? { ...row } : row))
+                );
+            } else {
+                for (const sport of updatedSports) {
+                    api.getRowNode(`0-${sport}`)!.setData({ sport });
+                }
+            }
+            await asyncSetTimeout(0);
+
+            expect(asked).toEqual(['0-rugby', '0-tennis', '0-golf']);
+            expect(events).toEqual(
+                via === 'rowNode.setData'
+                    ? ['pinnedRowsChanged']
+                    : ['pinnedRowsChanged', 'rowDataUpdated', 'modelUpdated']
+            );
+            assertPinnedRows(api, 'top', []);
+            assertPinnedRows(api, 'bottom', ['b-bottom-0-tennis']);
+        }
+    );
 
     test('sort change re-sorts pinned containers', async () => {
         const api = await gridsManager.createGridAndWait('myGrid', {
@@ -2167,6 +2354,96 @@ describe('Manual pinned rows', () => {
             await clickMenuOption('Unpin Row');
             expect(api.getState().rowPinning).toEqual({ top: [], bottom: [] });
         });
+    });
+
+    test('removing isRowPinned unpins the rows it pinned, as a callback returning null does, with one pinnedRowsChanged', async () => {
+        const api = await gridsManager.createGridAndWait('myGrid', {
+            columnDefs,
+            rowData,
+            enableRowPinning: true,
+            getRowId: (params) => params.data.sport,
+            isRowPinned: (node) => (({ rugby: 'top', golf: 'bottom' }) as const)[node.id!] ?? null,
+        });
+        assertPinnedRows(api, 'top', ['t-top-rugby']);
+        assertPinnedRows(api, 'bottom', ['b-bottom-golf']);
+        let pinnedRowsChanged = 0;
+        api.addEventListener('pinnedRowsChanged', () => ++pinnedRowsChanged);
+
+        api.setGridOption('isRowPinned', undefined);
+        assertPinnedRows(api, 'top', []);
+        assertPinnedRows(api, 'bottom', []);
+        await waitFor(() => expect(pinnedRowsChanged).toBe(1));
+    });
+
+    test('removing isRowPinned unpins the rows it pinned, whatever it would answer now', async () => {
+        const pinnedIds = new Set(['rugby']);
+        const api = await gridsManager.createGridAndWait('myGrid', {
+            columnDefs,
+            rowData,
+            enableRowPinning: true,
+            getRowId: (params) => params.data.sport,
+            isRowPinned: (node) => (pinnedIds.has(node.id!) ? 'top' : null),
+        });
+        assertPinnedRows(api, 'top', ['t-top-rugby']);
+
+        // the app forgets its pins as it removes the callback
+        pinnedIds.clear();
+        api.setGridOption('isRowPinned', undefined);
+        assertPinnedRows(api, 'top', []);
+        assertPinnedRows(api, 'bottom', []);
+    });
+
+    test('removing isRowPinned keeps the pins the user or the row pinning state made since', async () => {
+        const api = await gridsManager.createGridAndWait('myGrid', {
+            columnDefs,
+            rowData,
+            enableRowPinning: true,
+            getRowId: (params) => params.data.sport,
+            isRowPinned: (node) => (node.id === 'rugby' || node.id === 'football' ? 'top' : null),
+        });
+        // football stays where the callback put it; rugby is moved and golf and tennis pinned by the state
+        api.setState({ rowPinning: { top: ['football', 'golf'], bottom: ['rugby', 'tennis'] } });
+        await waitFor(() => assertPinnedRows(api, 'bottom', ['b-bottom-rugby', 'b-bottom-tennis']));
+        assertPinnedRows(api, 'top', ['t-top-football', 't-top-golf']);
+
+        api.setGridOption('isRowPinned', undefined);
+        assertPinnedRows(api, 'top', ['t-top-golf']);
+        assertPinnedRows(api, 'bottom', ['b-bottom-rugby', 'b-bottom-tennis']);
+        expect(api.getState().rowPinning).toEqual({ top: ['golf'], bottom: ['rugby', 'tennis'] });
+    });
+
+    test('removing isRowPinned unpins the grand total it pinned, whatever it would answer now', async () => {
+        let pinTotal = true;
+        const api = await gridsManager.createGridAndWait('myGrid', {
+            columnDefs,
+            rowData,
+            enableRowPinning: true,
+            grandTotalRow: 'bottom',
+            isRowPinned: (node) => (node.footer && pinTotal ? 'top' : null),
+        });
+        assertPinnedRows(api, 'top', ['t-top-rowGroupFooter_ROOT_NODE_ID']);
+
+        pinTotal = false;
+        api.setGridOption('isRowPinned', undefined);
+        assertPinnedRows(api, 'top', []);
+        assertPinnedRows(api, 'bottom', []);
+    });
+
+    test('removing isRowPinned keeps the grand total where the row pinning state moved it', async () => {
+        const api = await gridsManager.createGridAndWait('myGrid', {
+            columnDefs,
+            rowData,
+            enableRowPinning: true,
+            grandTotalRow: 'bottom',
+            isRowPinned: (node) => (node.footer ? 'top' : null),
+        });
+        assertPinnedRows(api, 'top', ['t-top-rowGroupFooter_ROOT_NODE_ID']);
+        api.setState({ rowPinning: { top: [], bottom: [GRAND_TOTAL_ROW_ID] } });
+        await waitFor(() => assertPinnedRows(api, 'bottom', ['b-bottom-rowGroupFooter_ROOT_NODE_ID']));
+
+        api.setGridOption('isRowPinned', undefined);
+        assertPinnedRows(api, 'top', []);
+        assertPinnedRows(api, 'bottom', ['b-bottom-rowGroupFooter_ROOT_NODE_ID']);
     });
 
     test('re-running an unchanged isRowPinned leaves the pinned rows alone', async () => {

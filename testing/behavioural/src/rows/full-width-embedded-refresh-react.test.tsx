@@ -93,6 +93,28 @@ describe('embedded full width row refresh (React)', () => {
         }
     });
 
+    test('in print layout a full width row has only a centre renderer, which an update refreshes', async () => {
+        let api: GridApi | undefined;
+        render(
+            <AgGridReact
+                columnDefs={[{ colId: 'l', pinned: 'left' }, { field: 'v' }, { colId: 'r', pinned: 'right' }]}
+                rowData={[{ id: '1', v: 'a' }]}
+                getRowId={(params) => params.data.id}
+                isFullWidthRow={() => true}
+                domLayout="print"
+                fullWidthCellRenderer={SectionRenderer}
+                onGridReady={(e) => {
+                    api = e.api;
+                }}
+            />
+        );
+        await waitFor(() => expect(events).toEqual(['init center a']));
+
+        events.length = 0;
+        act(() => api!.getRowNode('1')!.setData({ id: '1', v: 'b' }));
+        await waitFor(() => expect(events).toEqual(['refresh center center b']));
+    });
+
     test('refreshCells updates a group row renderer and its row styling without remounting it', async () => {
         let mounts = 0;
         const GroupRow = (params: ICellRendererParams) => {

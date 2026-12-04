@@ -931,6 +931,8 @@ export const AG_GRID_LOCALE_HU_HU = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: 'Fejlett szűrő készítő összekapcsoló operátor mező',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'A(z) ${panelName} panel átméretezése',
+    ariaValueToolPanelWidth: '${width} képpont',
     ariaColumnPanelList: 'Oszloplista',
     ariaFilterPanelList: 'Szűrőlista',
     ariaColumnPanelListCount: 'Oszloplista, ${count} oszlop',
@@ -1012,7 +1014,10 @@ export const AG_GRID_LOCALE_HU_HU = {
     calculatedColumnAdd: 'Számított oszlop hozzáadása',
     calculatedColumnEdit: 'Számított oszlop szerkesztése',
     calculatedColumnView: 'Számított oszlop megtekintése',
-    calculatedColumnRemove: 'Számított oszlop eltávolítása',
+    duplicateColumn: 'Oszlop duplikálása',
+    duplicateCalculatedColumn: 'Számított oszlop duplikálása',
+    removeColumn: 'Oszlop eltávolítása',
+    duplicateColumnTooltip: '${source} másolata',
     calculatedColumnTitle: 'Cím',
     calculatedColumnType: 'Típus',
     calculatedColumnExpression: 'Kifejezés',

@@ -923,6 +923,8 @@ export const AG_GRID_LOCALE_KO_KR = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: '고급 필터 빌더 조인 연산자 선택 필드',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: '${panelName} 패널 크기 조정',
+    ariaValueToolPanelWidth: '${width}픽셀',
     ariaColumnPanelList: '열 목록',
     ariaFilterPanelList: '필터 목록',
     ariaColumnPanelListCount: '열 목록 열 ${count}개',
@@ -1004,7 +1006,10 @@ export const AG_GRID_LOCALE_KO_KR = {
     calculatedColumnAdd: '계산된 열 추가',
     calculatedColumnEdit: '계산된 열 편집',
     calculatedColumnView: '계산된 열 보기',
-    calculatedColumnRemove: '계산된 열 제거',
+    duplicateColumn: '열 복제',
+    duplicateCalculatedColumn: '계산된 열 복제',
+    removeColumn: '열 제거',
+    duplicateColumnTooltip: '${source}의 복제본',
     calculatedColumnTitle: '제목',
     calculatedColumnType: '유형',
     calculatedColumnExpression: '식',

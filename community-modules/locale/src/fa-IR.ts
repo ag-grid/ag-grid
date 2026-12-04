@@ -924,6 +924,8 @@ export const AG_GRID_LOCALE_FA_IR = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: 'فیلد انتخاب عملگر پیوستن سازنده فیلتر پیشرفته',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'تغییر اندازهٔ پنل ${panelName}',
+    ariaValueToolPanelWidth: '${width} پیکسل',
     ariaColumnPanelList: 'فهرست ستون‌ها',
     ariaFilterPanelList: 'فهرست فیلترها',
     ariaColumnPanelListCount: 'فهرست ستون‌ها ${count} ستون',
@@ -1005,7 +1007,10 @@ export const AG_GRID_LOCALE_FA_IR = {
     calculatedColumnAdd: 'افزودن ستون محاسبه‌شده',
     calculatedColumnEdit: 'ویرایش ستون محاسبه‌شده',
     calculatedColumnView: 'نمایش ستون محاسبه‌شده',
-    calculatedColumnRemove: 'حذف ستون محاسبه‌شده',
+    duplicateColumn: 'تکثیر ستون',
+    duplicateCalculatedColumn: 'تکثیر ستون محاسبه‌شده',
+    removeColumn: 'حذف ستون',
+    duplicateColumnTooltip: 'نسخه تکراری از ${source}',
     calculatedColumnTitle: 'عنوان',
     calculatedColumnType: 'نوع',
     calculatedColumnExpression: 'عبارت',

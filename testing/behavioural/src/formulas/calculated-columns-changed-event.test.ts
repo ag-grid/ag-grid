@@ -348,7 +348,7 @@ describe('calculatedColumnChanged', () => {
             onCalculatedColumnChanged: changed,
         });
         showColumnMenu(api, 'revenue');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         setExpression('[Missing]');
         await waitFor(() => expect(changed).toHaveBeenCalledTimes(1));
         expect(changed.mock.calls[0][0].expression).toBe('[Missing]');
@@ -371,7 +371,7 @@ describe('calculatedColumnChanged', () => {
                 onCalculatedColumnRemoved: removed,
             });
             showColumnMenu(api, 'revenue');
-            await clickMenuOption('Add Calculated Column');
+            await clickMenuOption('Create Calculated Column');
             if (applyMode === 'deferred') {
                 setExpression('[Revenue]');
                 clickDialogButton('Apply');
@@ -386,7 +386,7 @@ describe('calculatedColumnChanged', () => {
                 changed.mockClear();
             }
             showColumnMenu(api, column.getColId());
-            await clickMenuOption('Remove Calculated Column');
+            await clickMenuOption('Remove Column');
             await waitFor(() => expect(removed).toHaveBeenCalledTimes(1));
             expect(changed).not.toHaveBeenCalled();
         }
@@ -404,7 +404,7 @@ describe('calculatedColumnChanged', () => {
             onCalculatedColumnRemoved: removed,
         });
         showColumnMenu(api, 'revenue');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         await waitFor(() => expect(created).toHaveBeenCalledTimes(1));
         const colId = created.mock.calls[0][0].column.getColId();
         setTitle('Saved');

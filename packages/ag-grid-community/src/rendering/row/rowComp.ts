@@ -2,7 +2,7 @@ import { _addStylesToElement, _setDomChildOrder } from 'ag-stack';
 
 import type { BeanCollection } from '../../context/context';
 import type { RowStyle } from '../../entities/gridOptions';
-import type { ColumnPinnedType } from '../../interfaces/iColumn';
+import type { ColumnPinnedSide } from '../../interfaces/iColumn';
 import type { HorizontalSection, HorizontalSectionMap } from '../../interfaces/iGridSection';
 import type { UserCompDetails } from '../../interfaces/iUserCompDetails';
 import { _createElement } from '../../utils/element';
@@ -124,7 +124,7 @@ export class RowComp extends Component {
             showEmbeddedFullWidth: (compDetails) => this.showEmbeddedFullWidth(compDetails),
             getFullWidthCellRenderers: () => this.getAllFullWidthCellRenderers(),
             getFullWidthCellRendererParams: () => this.getPrimaryFullWidthCellRendererParams(),
-            getFullWidthCellRendererParamsForPinned: (pinned: ColumnPinnedType) =>
+            getFullWidthCellRendererParamsForPinned: (pinned: ColumnPinnedSide) =>
                 this.getFullWidthCellRendererParamsForPinned(pinned),
             toggleCss: (name, on) => this.toggleCss(name, on),
             setUserStyles: (styles: RowStyle | undefined) => _addStylesToElement(rowDiv, styles),
@@ -142,9 +142,6 @@ export class RowComp extends Component {
         };
 
         ctrl.setComp(compProxy, this.getGui(), undefined);
-        this.addDestroyFunc(() => {
-            ctrl.unsetComp();
-        });
     }
 
     private setOverlays(overlays: RowOverlays): void {
@@ -204,7 +201,7 @@ export class RowComp extends Component {
         compDetails.newAgStackInstance().then(callback);
     }
 
-    private showEmbeddedFullWidth(compDetails: HorizontalSectionMap<UserCompDetails>): void {
+    private showEmbeddedFullWidth(compDetails: Partial<HorizontalSectionMap<UserCompDetails>>): void {
         this.showEmbeddedFullWidthSection('left', compDetails.left, this.ePinnedLeftCells);
         this.showEmbeddedFullWidthSection('center', compDetails.center, this.eScrollingCells);
         this.showEmbeddedFullWidthSection('right', compDetails.right, this.ePinnedRightCells);
@@ -212,9 +209,12 @@ export class RowComp extends Component {
 
     private showEmbeddedFullWidthSection(
         section: HorizontalSection,
-        compDetails: UserCompDetails,
+        compDetails: UserCompDetails | undefined,
         sectionHost: HTMLElement | undefined
     ): void {
+        if (!compDetails) {
+            return;
+        }
         const host = sectionHost ?? this.getGui();
         const callback = (cellRenderer: ICellRendererComp) => {
             if (!this.isAlive()) {
@@ -247,7 +247,7 @@ export class RowComp extends Component {
         compDetails.newAgStackInstance().then(callback);
     }
 
-    private refreshEmbeddedFullWidth(getUpdatedParams: (pinned: ColumnPinnedType) => ICellRendererParams): boolean {
+    private refreshEmbeddedFullWidth(getUpdatedParams: (pinned: ColumnPinnedSide) => ICellRendererParams): boolean {
         const left = this.refreshEmbeddedSection('left', getUpdatedParams('left'));
         const center = this.refreshEmbeddedSection('center', getUpdatedParams(null));
         const right = this.refreshEmbeddedSection('right', getUpdatedParams('right'));
@@ -279,11 +279,11 @@ export class RowComp extends Component {
         return this.fullWidthCellRendererParams ?? this.fullWidthCellRendererParamsBySection?.center;
     }
 
-    private getFullWidthCellRendererParamsForPinned(pinned: ColumnPinnedType): ICellRendererParams | undefined {
+    private getFullWidthCellRendererParamsForPinned(pinned: ColumnPinnedSide): ICellRendererParams | undefined {
         return this.fullWidthCellRendererParamsBySection?.[this.getEmbeddedSectionForPinned(pinned)];
     }
 
-    private getEmbeddedSectionForPinned(pinned: ColumnPinnedType): HorizontalSection {
+    private getEmbeddedSectionForPinned(pinned: ColumnPinnedSide): HorizontalSection {
         if (pinned === 'left') {
             return 'left';
         }
@@ -368,6 +368,7 @@ export class RowComp extends Component {
     }
 
     public override destroy(): void {
+        this.rowCtrl.unsetComp();
         super.destroy();
         destroyCells(this.drawnLeft, -1); // passes count from 1, so no comp is kept
         destroyCells(this.drawnCenter, -1);

@@ -28,6 +28,7 @@ type ParamTypeForLowercaseKey<K extends string> = K extends `${string}scrollbarw
     : K extends `${string}image` ? ImageValue
     : K extends `${string}fontfamily` ? FontFamilyValue
     : K extends `${string}fontweight` ? FontWeightValue
+    : K extends `${string}fontstyle` ? FontStyleValue
     : K extends `${string}duration` ? DurationValue
     : K extends `${string}backdropfilter` ? BackdropFilterValue
     : K extends `${string}textdecoration` ? TextDecorationValue
@@ -245,6 +246,13 @@ export type FontFamilyValue =
  * @see https://developer.mozilla.org/en-US/docs/Web/CSS/font-weight
  */
 export type FontWeightValue = 'normal' | 'bold' | AnyString | number | { ref: string };
+
+/**
+ * A CSS font-style value: `"normal"`, `"italic"` or `"oblique"`
+ *
+ * @see https://developer.mozilla.org/en-US/docs/Web/CSS/font-style
+ */
+export type FontStyleValue = 'normal' | 'italic' | 'oblique' | { ref: string };
 
 /**
  * A CSS image value e.g. `"url(...image-url...)"`. Alternatively:

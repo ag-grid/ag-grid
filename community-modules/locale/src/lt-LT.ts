@@ -951,6 +951,8 @@ export const AG_GRID_LOCALE_LT_LT = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: 'Papildomo filtro kūrimo jungimo operatoriaus pasirinkimo laukas',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'Keisti skydelio ${panelName} dydį',
+    ariaValueToolPanelWidth: '${width} pikselių',
     ariaColumnPanelList: 'Stulpelių sąrašas',
     ariaFilterPanelList: 'Filtrų sąrašas',
     ariaColumnPanelListCount: 'Stulpelių sąrašas, stulpelių skaičius: ${count}',
@@ -1032,7 +1034,10 @@ export const AG_GRID_LOCALE_LT_LT = {
     calculatedColumnAdd: 'Pridėti skaičiuojamąjį stulpelį',
     calculatedColumnEdit: 'Redaguoti skaičiuojamąjį stulpelį',
     calculatedColumnView: 'Žiūrėti skaičiuojamąjį stulpelį',
-    calculatedColumnRemove: 'Pašalinti skaičiuojamąjį stulpelį',
+    duplicateColumn: 'Dubliuoti stulpelį',
+    duplicateCalculatedColumn: 'Dubliuoti skaičiuojamąjį stulpelį',
+    removeColumn: 'Pašalinti stulpelį',
+    duplicateColumnTooltip: '${source} dublikatas',
     calculatedColumnTitle: 'Pavadinimas',
     calculatedColumnType: 'Tipas',
     calculatedColumnExpression: 'Išraiška',

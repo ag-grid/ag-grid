@@ -925,6 +925,8 @@ export const AG_GRID_LOCALE_UK_UA = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: 'Вибір оператора приєднання в розширеному фільтрі',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'Змінити розмір панелі ${panelName}',
+    ariaValueToolPanelWidth: '${width} пікселів',
     ariaColumnPanelList: 'Список колонок',
     ariaFilterPanelList: 'Список фільтрів',
     ariaColumnPanelListCount: 'Список колонок, кількість колонок: ${count}',
@@ -1006,7 +1008,10 @@ export const AG_GRID_LOCALE_UK_UA = {
     calculatedColumnAdd: 'Додати обчислюваний стовпець',
     calculatedColumnEdit: 'Редагувати обчислюваний стовпець',
     calculatedColumnView: 'Переглянути обчислюваний стовпець',
-    calculatedColumnRemove: 'Видалити обчислюваний стовпець',
+    duplicateColumn: 'Дублювати стовпець',
+    duplicateCalculatedColumn: 'Дублювати обчислюваний стовпець',
+    removeColumn: 'Видалити стовпець',
+    duplicateColumnTooltip: 'Дублікат ${source}',
     calculatedColumnTitle: 'Назва',
     calculatedColumnType: 'Тип',
     calculatedColumnExpression: 'Вираз',

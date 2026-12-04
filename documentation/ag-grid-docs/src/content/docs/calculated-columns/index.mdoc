@@ -35,7 +35,7 @@ Calculated columns declared in `columnDefs` must define a `colId` explicitly.
 
 {% gridExampleRunner title="Calculated Columns" name="calculated-columns" /%}
 
-In the example, Profit is a calculated column. To create your own, choose **Add Calculated Column** from any column's header menu.
+In the example, Profit is a calculated column. To create your own, choose **Create Calculated Column** from any column's header menu.
 
 ## Writing Expressions
 
@@ -80,9 +80,9 @@ The `currency` and `percentage` types are registered with `dataTypeDefinitions`,
 
 Register the [Column Menu](./column-menu/) so users can add, edit and remove calculated columns from the grid:
 
-- **Add Calculated Column**, in the header menu of any column, opens the dialog to add a calculated column. It is not shown in pivot mode.
-- **Edit Calculated Column**, in the header menu of a calculated column, opens the dialog to change its title, type and expression. A read-only column shows **View Calculated Column** instead.
-- **Remove Calculated Column**, in the header menu of a calculated column and the context menu of its cells, removes the column. It is disabled when the column is read-only.
+- **Create Calculated Column**, in the header menu of any column, opens the dialog to add a calculated column. It is not shown in pivot mode.
+- **Edit Calculated Column**, in the header menu and Columns Tool Panel context menu of a calculated column, opens the dialog to change its title, type and expression. A read-only column shows **View Calculated Column** instead.
+- **Remove Column**, in the header menu of a calculated column, its Columns Tool Panel context menu and the context menu of its cells, removes the column. It is disabled when the column is read-only.
 
 When adding a calculated column from a header menu or via the API with a source column, the new column uses the source column's current pinning. The new column appears next to the source: on the right in LTR and on the left in RTL.
 
@@ -91,6 +91,8 @@ In the [dialog](./calculated-columns-dialog/), users refer to columns by title i
 Register [Cell Data Types](./cell-data-types/) to give users formatting options to pick from when they create a column. The first example on this page provides a `currency` type; see [Data Types](./calculated-columns-dialog/#datatypes).
 
 Calculated cell values cannot be changed through cell editing, paste, fill handle or delete operations. Users can still change a calculated column's title, type and expression through its dialog. To prevent these dialog edits and removal through the grid's menus, see [Read-Only Calculated Columns](./calculated-columns-validation/#read-only-calculated-columns).
+
+`column.isCalculated()` returns `true` for a calculated column, declared or added by users, and `false` for a column with a `calculatedExpression` while `calculatedColumns` is off.
 
 ## Feature Interactions
 
@@ -127,7 +129,7 @@ const gridOptions = {
 
 {% gridExampleRunner title="Letting Users Choose an Aggregation" name="calculated-columns-aggregation" /%}
 
-In the example, choose **Add Calculated Column** from the Cost header menu and enter `[Revenue] - [Cost]` as the expression. Close the dialog, then open **Value Aggregation** in the new column's header menu. It offers only None, Sum, Average, Min and Max.
+In the example, choose **Create Calculated Column** from the Cost header menu and enter `[Revenue] - [Cost]` as the expression. Close the dialog, then open **Value Aggregation** in the new column's header menu. It offers only None, Sum, Average, Min and Max.
 
 ### Pivoting
 

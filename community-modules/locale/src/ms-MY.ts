@@ -951,6 +951,8 @@ export const AG_GRID_LOCALE_MS_MY = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: 'Medan Pilihan Operator Gabungan Pembina Penapis Lanjutan',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'Ubah saiz panel ${panelName}',
+    ariaValueToolPanelWidth: '${width} piksel',
     ariaColumnPanelList: 'Senarai Lajur',
     ariaFilterPanelList: 'Senarai Penapis',
     ariaColumnPanelListCount: 'Senarai Lajur ${count} Lajur',
@@ -1032,7 +1034,10 @@ export const AG_GRID_LOCALE_MS_MY = {
     calculatedColumnAdd: 'Tambah Lajur Dikira',
     calculatedColumnEdit: 'Sunting Lajur Dikira',
     calculatedColumnView: 'Lihat Lajur Dikira',
-    calculatedColumnRemove: 'Buang Lajur Dikira',
+    duplicateColumn: 'Gandakan Lajur',
+    duplicateCalculatedColumn: 'Gandakan Lajur Dikira',
+    removeColumn: 'Buang Lajur',
+    duplicateColumnTooltip: 'Pendua ${source}',
     calculatedColumnTitle: 'Tajuk',
     calculatedColumnType: 'Jenis',
     calculatedColumnExpression: 'Ungkapan',

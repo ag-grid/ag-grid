@@ -16,6 +16,7 @@ import type {
     ColGroupDef,
     GridApi,
     GridOptions,
+    GridState,
     IDoesFilterPassParams,
     IFilterComp,
     IFilterParams,
@@ -30,6 +31,7 @@ import {
     userColumnsState,
     waitForColumn,
 } from './calculatedColumnsProcessColDefHarness';
+import { calculatedEntryOf } from './calculatedColumnsState';
 import {
     addViaDialog,
     cellValue,
@@ -123,7 +125,7 @@ describe('calculated columns - calculatedColumns.processColDef', () => {
             calculatedColumns: { processColDef },
         });
         api.showColumnMenu('a');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         await waitFor(() => getCalculatedColumnDialog());
         const lastState = () => processColDef.mock.calls.at(-1)![0].expressionValidation;
 
@@ -412,6 +414,42 @@ describe('calculated columns - calculatedColumns.processColDef', () => {
         expect(processColDef).toHaveBeenCalled();
         expect(processColDef.mock.calls.at(-1)![0].sourceColumn).toBeNull();
     });
+
+    test.each(['initialState', 'setState', 'turning calculated columns on'] as const)(
+        'sourceColumn is the last column of its group for a column restored into that group through %s',
+        async (restoredBy) => {
+            const processColDef = vi.fn<ProcessColDef>();
+            const state: GridState = {
+                userColumns: [
+                    {
+                        colId: 'calc',
+                        created: true,
+                        parentGroupId: 'grp',
+                        properties: [{ property: 'calculatedExpression', value: '[a] * 2' }],
+                    },
+                ],
+            };
+            const api = createGrid(`pcd-source-column-restored-in-group-${restoredBy.replace(/ /g, '-')}`, {
+                rowData: ROW_DATA,
+                columnDefs: [{ groupId: 'grp', children: [{ field: 'a' }, { field: 'b' }] }, { field: 'g' }],
+                calculatedColumns: restoredBy === 'turning calculated columns on' ? false : { processColDef },
+                initialState: restoredBy === 'initialState' ? state : undefined,
+            });
+            if (restoredBy !== 'initialState') {
+                api.setState(state);
+            }
+            if (restoredBy === 'turning calculated columns on') {
+                api.setGridOption('calculatedColumns', { processColDef });
+            }
+            await waitForColumn(api, 'calc');
+
+            expect(api.getColumn('calc')!.getOriginalParent()?.getGroupId()).toBe('grp');
+            expect(processColDef).toHaveBeenCalled();
+            for (const [params] of processColDef.mock.calls) {
+                expect(params.sourceColumn).toBe(api.getColumn('b'));
+            }
+        }
+    );
 
     test('a callback suffixing headerName never compounds through dialog edits', async () => {
         const api = createGrid('pcd-b8', {
@@ -825,7 +863,7 @@ describe('calculated columns - calculatedColumns.processColDef', () => {
             initialState: {
                 userColumns: [
                     {
-                        ...userColumnsState('calc', '[a] * 2')![0],
+                        ...calculatedEntryOf({ userColumns: userColumnsState('calc', '[a] * 2') })!,
                         calculatedExpressionError: {
                             expression: '[a] * 2',
                             reason: 'customValidation',
@@ -861,7 +899,7 @@ describe('calculated columns - calculatedColumns.processColDef', () => {
         expect(validity).not.toHaveBeenCalled();
 
         api.showColumnMenu('ref');
-        await clickMenuOption('Remove Calculated Column');
+        await clickMenuOption('Remove Column');
 
         await waitFor(() =>
             expect(validity).toHaveBeenCalledWith(

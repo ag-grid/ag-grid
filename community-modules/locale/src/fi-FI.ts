@@ -928,6 +928,8 @@ export const AG_GRID_LOCALE_FI_FI = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: 'Edistynyt suodattimen luonti liittymisoperaattorin valintakenttä',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'Muuta paneelin ${panelName} kokoa',
+    ariaValueToolPanelWidth: '${width} pikseliä',
     ariaColumnPanelList: 'Sarakeluettelo',
     ariaFilterPanelList: 'Suodatinluettelo',
     ariaColumnPanelListCount: 'Sarakeluettelo, sarakkeita: ${count}',
@@ -1009,7 +1011,10 @@ export const AG_GRID_LOCALE_FI_FI = {
     calculatedColumnAdd: 'Lisää laskettu sarake',
     calculatedColumnEdit: 'Muokkaa laskettua saraketta',
     calculatedColumnView: 'Näytä laskettu sarake',
-    calculatedColumnRemove: 'Poista laskettu sarake',
+    duplicateColumn: 'Monista sarake',
+    duplicateCalculatedColumn: 'Monista laskettu sarake',
+    removeColumn: 'Poista sarake',
+    duplicateColumnTooltip: 'Kopio: ${source}',
     calculatedColumnTitle: 'Otsikko',
     calculatedColumnType: 'Tyyppi',
     calculatedColumnExpression: 'Lauseke',

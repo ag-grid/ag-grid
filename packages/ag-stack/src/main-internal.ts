@@ -82,6 +82,7 @@ export {
     isTooltipPosition as _isTooltipPosition,
     TOOLTIP_POSITIONS as _TOOLTIP_POSITIONS,
 } from './popup/tooltipPositionUtils';
+export type { TooltipSidePlacement } from './popup/tooltipPositionUtils';
 export { AgPositionableFeature } from './rendering/agPositionableFeature';
 export type { PositionableOptions, ResizableSides, ResizableStructure } from './rendering/agPositionableFeature';
 export { AutoScrollService } from './rendering/autoScrollService';
@@ -108,7 +109,7 @@ export {
     _initStyledRoot,
     _initStyledRootFromInnerOfThreeElements,
 } from './theming/styledRoot';
-export type { _ThemeHooks } from './theming/themeHooks';
+export type { _ThemeHooks, _ThemeType } from './theming/themeHooks';
 export { _asThemeImpl, createSharedTheme, ThemeImpl } from './theming/themeImpl';
 export type { ThemeLogger } from './theming/themeLogger';
 export {

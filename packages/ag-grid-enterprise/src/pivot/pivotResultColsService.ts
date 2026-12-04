@@ -127,15 +127,15 @@ export class PivotResultColsService extends BeanStub implements NamedBean, IPivo
         source: ColumnEventType,
         appSupplied?: boolean
     ): void {
-        const colModel = this.colModel;
-        if (!colModel.ready) {
+        if (!this.colModel.ready) {
             return;
         }
         if (!colDefs && this.pivotCols == null) {
             this.suppliedColDefs = null;
             return;
         }
-        colModel.beginColUpdate();
+        const syncSvc = this.beans.syncSvc;
+        syncSvc.beginUpdate();
         try {
             if (colDefs) {
                 this.processPivotResultColDef(colDefs);
@@ -143,13 +143,14 @@ export class PivotResultColsService extends BeanStub implements NamedBean, IPivo
                 this.suppliedColDefs = appSupplied ? colDefs : null;
                 const ordered = appSupplied ? this.orderColDefs(colDefs) : colDefs;
                 this.applyPivotResultColDefs(ordered, source, !!appSupplied);
+                // inside a rows refresh too: the aggregate filters that follow read the redefined columns' params
+                this.beans.colFilter?.refreshRedefinedFilters();
             } else {
                 this.suppliedColDefs = null;
                 this.clearPivotResultCols(source);
             }
-            this.visibleCols.refresh(source, false);
         } finally {
-            colModel.endColUpdate();
+            syncSvc.endUpdate();
         }
     }
 
@@ -160,14 +161,13 @@ export class PivotResultColsService extends BeanStub implements NamedBean, IPivo
         if (!suppliedColDefs) {
             return;
         }
-        const colModel = this.colModel;
-        colModel.beginColUpdate();
+        const syncSvc = this.beans.syncSvc;
+        syncSvc.beginUpdate();
         try {
             // Always re-derived from the supplied order, so "no sort" resolves to it rather than to the last direction.
             this.applyPivotResultColDefs(this.orderColDefs(suppliedColDefs), source, false);
-            this.visibleCols.refresh(source, false);
         } finally {
-            colModel.endColUpdate();
+            syncSvc.endUpdate();
         }
     }
 
@@ -239,11 +239,29 @@ export class PivotResultColsService extends BeanStub implements NamedBean, IPivo
         if (!deps || !pivotColDefSvc) {
             return;
         }
+        // a copy of the value column's merged def is the build's form, unless the callback rewrote it
+        const merge = this.gos.get('processPivotResultColDef') != null;
         for (let i = 0, len = deps.length; i < len; ++i) {
             const pivotCol = deps[i];
             const newColDef = pivotColDefSvc.recreateColDef(pivotCol.colDef);
-            pivotCol.setColDef(newColDef, newColDef, source);
+            if (merge) {
+                pivotCol.reapplyColDef(newColDef, source);
+            } else {
+                pivotCol.setColDef(newColDef, newColDef, source);
+            }
         }
+    }
+
+    public onValueColRenamed(valueCol: AgColumn, source: ColumnEventType): void {
+        if (
+            this.suppliedColDefs ||
+            !this.pivotCols ||
+            !this.colModel.isPivotActive() ||
+            this.dependentsOf(valueCol) === undefined
+        ) {
+            return;
+        }
+        this.beans.syncSvc.changes.pivotResultNamesChanged(source);
     }
 
     public reapplyStateForSource(sourceCol: AgColumn, source: ColumnEventType): void {

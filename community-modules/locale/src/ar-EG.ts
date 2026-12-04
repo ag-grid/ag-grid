@@ -922,6 +922,8 @@ export const AG_GRID_LOCALE_AR_EG = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: 'حقل اختيار مشغل الربط في منشئ الفلاتر المتقدمة',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'تغيير حجم لوحة ${panelName}',
+    ariaValueToolPanelWidth: '${width} بكسل',
     ariaColumnPanelList: 'قائمة الأعمدة',
     ariaFilterPanelList: 'قائمة المرشحات',
     ariaColumnPanelListCount: 'قائمة الأعمدة ${count} أعمدة',
@@ -1003,7 +1005,10 @@ export const AG_GRID_LOCALE_AR_EG = {
     calculatedColumnAdd: 'إضافة عمود محسوب',
     calculatedColumnEdit: 'تعديل عمود محسوب',
     calculatedColumnView: 'عرض عمود محسوب',
-    calculatedColumnRemove: 'إزالة عمود محسوب',
+    duplicateColumn: 'تكرار العمود',
+    duplicateCalculatedColumn: 'تكرار العمود المحسوب',
+    removeColumn: 'إزالة العمود',
+    duplicateColumnTooltip: 'نسخة مكررة من ${source}',
     calculatedColumnTitle: 'العنوان',
     calculatedColumnType: 'النوع',
     calculatedColumnExpression: 'التعبير',

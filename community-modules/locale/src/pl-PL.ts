@@ -927,6 +927,8 @@ export const AG_GRID_LOCALE_PL_PL = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: 'Zaawansowany Kreator Filtrów Wybór Operatora Łączenia',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'Zmień rozmiar panelu ${panelName}',
+    ariaValueToolPanelWidth: '${width} pikseli',
     ariaColumnPanelList: 'Lista kolumn',
     ariaFilterPanelList: 'Lista filtrów',
     ariaColumnPanelListCount: 'Lista kolumn, liczba kolumn: ${count}',
@@ -1008,7 +1010,10 @@ export const AG_GRID_LOCALE_PL_PL = {
     calculatedColumnAdd: 'Dodaj kolumnę obliczaną',
     calculatedColumnEdit: 'Edytuj kolumnę obliczaną',
     calculatedColumnView: 'Wyświetl kolumnę obliczaną',
-    calculatedColumnRemove: 'Usuń kolumnę obliczaną',
+    duplicateColumn: 'Duplikuj kolumnę',
+    duplicateCalculatedColumn: 'Duplikuj kolumnę obliczaną',
+    removeColumn: 'Usuń kolumnę',
+    duplicateColumnTooltip: 'Duplikat: ${source}',
     calculatedColumnTitle: 'Tytuł',
     calculatedColumnType: 'Typ',
     calculatedColumnExpression: 'Wyrażenie',

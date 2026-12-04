@@ -8,7 +8,7 @@ import type { AgColumn } from '../entities/agColumn';
 import type { AgColumnGroup } from '../entities/agColumnGroup';
 import type { AgProvidedColumnGroup } from '../entities/agProvidedColumnGroup';
 import type { GridOptionsService } from '../gridOptionsService';
-import type { ColumnPinnedType } from '../interfaces/iColumn';
+import type { ColumnPinnedSide } from '../interfaces/iColumn';
 import type { ColumnMoveService } from './columnMoveService';
 
 export interface ColumnMoveParams {
@@ -18,7 +18,7 @@ export interface ColumnMoveParams {
     xPosition: number;
     fromEnter: boolean;
     fakeEvent: boolean;
-    pinned: ColumnPinnedType;
+    pinned: ColumnPinnedSide;
     gos: GridOptionsService;
     colModel: ColumnModel;
     colMoves: ColumnMoveService;
@@ -259,7 +259,7 @@ function groupFragCount(columns: AgColumn[]): number {
     return count;
 }
 
-function getDisplayedColumns(visibleCols: VisibleColsService, type: ColumnPinnedType): AgColumn[] {
+function getDisplayedColumns(visibleCols: VisibleColsService, type: ColumnPinnedSide): AgColumn[] {
     switch (type) {
         case 'left':
             return visibleCols.leftCols;
@@ -270,7 +270,7 @@ function getDisplayedColumns(visibleCols: VisibleColsService, type: ColumnPinned
     }
 }
 
-function notDisplayedInSection(col: AgColumn | undefined, section: ColumnPinnedType): boolean {
+function notDisplayedInSection(col: AgColumn | undefined, section: ColumnPinnedSide): boolean {
     if (!col?.displayed) {
         return true; // not displayed in any section
     }
@@ -282,7 +282,7 @@ function calculateValidMoves(params: {
     movingCols: AgColumn[];
     draggingRight: boolean;
     xPosition: number;
-    pinned: ColumnPinnedType;
+    pinned: ColumnPinnedSide;
     gos: GridOptionsService;
     colModel: ColumnModel;
     visibleCols: VisibleColsService;
@@ -408,7 +408,7 @@ function calculateValidMoves(params: {
     return validMoves;
 }
 
-function getSectionElement(pinned: ColumnPinnedType, ctrlsSvc: CtrlsService): HTMLElement | null {
+function getSectionElement(pinned: ColumnPinnedSide, ctrlsSvc: CtrlsService): HTMLElement | null {
     let sectionClass: string;
     if (pinned === 'left') {
         sectionClass = 'ag-grid-pinned-left-cells';
@@ -422,7 +422,7 @@ function getSectionElement(pinned: ColumnPinnedType, ctrlsSvc: CtrlsService): HT
         ?.eViewport?.querySelector(`.ag-header-row .${sectionClass}`) as HTMLElement | null;
 }
 
-export function clientXToSectionX(clientX: number, pinned: ColumnPinnedType, ctrlsSvc: CtrlsService): number {
+export function clientXToSectionX(clientX: number, pinned: ColumnPinnedSide, ctrlsSvc: CtrlsService): number {
     const eSection = getSectionElement(pinned, ctrlsSvc);
     if (!eSection) {
         return clientX;
@@ -445,7 +445,7 @@ export const normaliseDirection = (hDirection: HorizontalDirection, isRtl: boole
 
 export function normaliseX(params: {
     x: number;
-    pinned?: ColumnPinnedType;
+    pinned?: ColumnPinnedSide;
     isRtl: boolean;
     ctrlsSvc: CtrlsService;
 }): number {

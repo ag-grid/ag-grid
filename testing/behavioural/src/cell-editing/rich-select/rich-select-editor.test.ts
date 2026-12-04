@@ -109,6 +109,58 @@ describe('Rich Select cell editor', () => {
         await waitFor(() => expect(getAllRows(api)[0].data.a).toBe('Alpha'));
     });
 
+    test('every list item has a tick, for the selected item to show', async () => {
+        const api = await createGrid({ columnDefs: [baseColDef()], rowData: [{ a: 'Beta' }] });
+        const gridDiv = getGridElement(api)! as HTMLElement;
+        const popup = await openEditor(api, gridDiv, 0, 'a');
+
+        await waitFor(() => expect(getRows(popup)).toHaveLength(3));
+        for (const row of getRows(popup)) {
+            expect(row.querySelector('.ag-rich-select-row-tick')).not.toBeNull();
+        }
+    });
+
+    class AsyncRenderer {
+        private readonly eGui = document.createElement('b');
+
+        public init(params: { value: string }): Promise<void> {
+            return new Promise((resolve) =>
+                setTimeout(() => {
+                    this.eGui.textContent = params.value;
+                    resolve();
+                })
+            );
+        }
+
+        public getGui(): HTMLElement {
+            return this.eGui;
+        }
+
+        public refresh(): boolean {
+            return false;
+        }
+    }
+
+    test.each([
+        ['no renderer', {}, 'span'],
+        ['a function renderer', { cellRenderer: (p: { value: string }) => `<i>${p.value}</i>` }, 'span'],
+        ['an async renderer', { cellRenderer: AsyncRenderer }, 'b'],
+    ])('with %s, the value is inside the row content, before the tick', async (_, params, valueTag) => {
+        const api = await createGrid({ columnDefs: [baseColDef(params)], rowData: [{ a: 'Beta' }] });
+        const gridDiv = getGridElement(api)! as HTMLElement;
+        const popup = await openEditor(api, gridDiv, 0, 'a');
+
+        await waitFor(() => expect(getRowLabels(popup)).toEqual(['Alpha', 'Beta', 'Gamma']));
+        for (const row of getRows(popup)) {
+            const [eContent, eTick, ...rest] = Array.from(row.children);
+            expect(eContent.classList.contains('ag-rich-select-row-content')).toBe(true);
+            expect(eTick.classList.contains('ag-rich-select-row-tick')).toBe(true);
+            expect(rest).toEqual([]);
+            expect(eContent.children).toHaveLength(1);
+            expect(eContent.firstElementChild!.tagName.toLowerCase()).toBe(valueTag);
+        }
+    });
+
     // 1. Opening the editor renders the values list; clicking an item commits it and closes the popup.
     test('opening renders the values list, clicking an item commits and closes the popup', async () => {
         const api = await createGrid({

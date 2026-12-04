@@ -9,6 +9,10 @@ import {
     colorSchemeLight,
     colorSchemeLightCold,
     colorSchemeLightWarm,
+    colorSchemeOpalDark,
+    colorSchemeOpalDarkBlue,
+    colorSchemeOpalLight,
+    colorSchemeOpalVariable,
     colorSchemeVariable,
     enableDevValidations,
     iconSetMaterial,
@@ -45,6 +49,10 @@ const colorSchemes = [
     { id: 'colorSchemeDarkWarm', part: colorSchemeDarkWarm },
     { id: 'colorSchemeDarkBlue', part: colorSchemeDarkBlue },
     { id: 'colorSchemeVariable', part: colorSchemeVariable },
+    { id: 'colorSchemeOpalLight', part: colorSchemeOpalLight },
+    { id: 'colorSchemeOpalDark', part: colorSchemeOpalDark },
+    { id: 'colorSchemeOpalDarkBlue', part: colorSchemeOpalDarkBlue },
+    { id: 'colorSchemeOpalVariable', part: colorSchemeOpalVariable },
 ];
 
 const iconSets = [
@@ -79,6 +87,7 @@ const VueExample = defineComponent({
                 <ag-grid-vue
                     style="height: 100%;"
                     :theme="theme"
+                    :loadThemeGoogleFonts="true"
                     :columnDefs="columnDefs"
                     :defaultColDef="defaultColDef"
                     :rowData="rowData"

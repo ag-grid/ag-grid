@@ -949,6 +949,8 @@ export const AG_GRID_LOCALE_ID_ID = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: 'Bidang Pilih Operator Penggabung Pembuat Filter Lanjutan',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'Ubah ukuran panel ${panelName}',
+    ariaValueToolPanelWidth: '${width} piksel',
     ariaColumnPanelList: 'Daftar Kolom',
     ariaFilterPanelList: 'Daftar Filter',
     ariaColumnPanelListCount: 'Daftar Kolom ${count} Kolom',
@@ -1030,7 +1032,10 @@ export const AG_GRID_LOCALE_ID_ID = {
     calculatedColumnAdd: 'Tambah Kolom Terhitung',
     calculatedColumnEdit: 'Sunting Kolom Terhitung',
     calculatedColumnView: 'Lihat Kolom Terhitung',
-    calculatedColumnRemove: 'Hapus Kolom Terhitung',
+    duplicateColumn: 'Duplikat Kolom',
+    duplicateCalculatedColumn: 'Duplikat Kolom Terhitung',
+    removeColumn: 'Hapus Kolom',
+    duplicateColumnTooltip: 'Duplikat dari ${source}',
     calculatedColumnTitle: 'Judul',
     calculatedColumnType: 'Tipe',
     calculatedColumnExpression: 'Ekspresi',

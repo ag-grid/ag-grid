@@ -1,7 +1,15 @@
-import { within } from '@testing-library/dom';
+import { waitFor, within } from '@testing-library/dom';
 import '@testing-library/jest-dom/vitest';
 import { userEvent } from '@testing-library/user-event';
-import { AdvancedFilterBuilderHarness, GridColumns, GridRows, TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
+import {
+    AdvancedFilterBuilderHarness,
+    GridColumns,
+    GridRows,
+    TestGridsManager,
+    asyncSetTimeout,
+    nudgeVirtualList,
+    openPicker,
+} from 'ag-test-utils';
 
 import type { GridApi, GridOptions } from 'ag-grid-community';
 import { ClientSideRowModelModule, DateFilterModule, NumberFilterModule, TextFilterModule } from 'ag-grid-community';
@@ -672,6 +680,30 @@ describe('Advanced Filter - Builder UI', () => {
             const editor = await builder.openValueEditor(condition);
             expect(editor).toHaveAttribute('aria-label', 'Value');
         });
+    });
+
+    test('the add dropdown lists its actions without a selected tick', async () => {
+        const api = await gridsManager.createGridAndWait('grid1', DEFAULT_OPTIONS);
+        const builder = await AdvancedFilterBuilderHarness.open(api);
+        const addRow = (await builder.items()).find(
+            (item) =>
+                !item.querySelector('.ag-advanced-filter-builder-column-pill') &&
+                !item.querySelector('.ag-advanced-filter-builder-join-pill')
+        )!;
+        const addDropdown = addRow.querySelector<HTMLElement>('.ag-advanced-filter-builder-item-button')!;
+
+        await openPicker(addDropdown);
+
+        const rows = await waitFor(async () => {
+            nudgeVirtualList('.ag-rich-select-virtual-list-viewport');
+            await asyncSetTimeout(0);
+            const found = document.querySelectorAll('.ag-rich-select-row');
+            expect(found.length).toBeGreaterThan(0);
+            return found;
+        });
+        for (const row of Array.from(rows)) {
+            expect(row.querySelector('.ag-rich-select-row-tick')).toBeNull();
+        }
     });
 
     test('turning the Advanced Filter off closes an open Builder, reporting it hidden once', async () => {

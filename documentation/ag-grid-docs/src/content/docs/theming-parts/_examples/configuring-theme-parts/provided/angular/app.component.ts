@@ -12,6 +12,10 @@ import {
     colorSchemeLight,
     colorSchemeLightCold,
     colorSchemeLightWarm,
+    colorSchemeOpalDark,
+    colorSchemeOpalDarkBlue,
+    colorSchemeOpalLight,
+    colorSchemeOpalVariable,
     colorSchemeVariable,
     enableDevValidations,
     iconSetMaterial,
@@ -67,6 +71,7 @@ ModuleRegistry.registerModules([AllEnterpriseModule]);
                     [defaultColDef]="defaultColDef"
                     [rowData]="rowData"
                     [theme]="theme"
+                    [loadThemeGoogleFonts]="true"
                     [sideBar]="true"
                 />
             </div>
@@ -90,6 +95,10 @@ export class AppComponent {
         { id: 'colorSchemeDarkWarm', value: colorSchemeDarkWarm },
         { id: 'colorSchemeDarkBlue', value: colorSchemeDarkBlue },
         { id: 'colorSchemeVariable', value: colorSchemeVariable },
+        { id: 'colorSchemeOpalLight', value: colorSchemeOpalLight },
+        { id: 'colorSchemeOpalDark', value: colorSchemeOpalDark },
+        { id: 'colorSchemeOpalDarkBlue', value: colorSchemeOpalDarkBlue },
+        { id: 'colorSchemeOpalVariable', value: colorSchemeOpalVariable },
     ];
     colorScheme = null;
 

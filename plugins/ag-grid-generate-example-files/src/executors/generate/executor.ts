@@ -226,6 +226,7 @@ export async function generateFiles(options: ExecutorOptions, gridOptionsTypes: 
 
         let files = {};
         let scriptFiles = [];
+        let packageStyleFiles: string[] = [];
         const mergedStyleFiles = { ...styleFiles };
         if (provideFrameworkFiles === undefined) {
             try {
@@ -245,6 +246,7 @@ export async function generateFiles(options: ExecutorOptions, gridOptionsTypes: 
                 });
                 files = result.files;
                 scriptFiles = result.scriptFiles;
+                packageStyleFiles = result.packageStyleFiles ?? [];
             } catch (e) {
                 throw new Error(`Error generating files for ${internalFramework} in '${folderPath}': ${e}`, {
                     cause: e,
@@ -327,6 +329,7 @@ export async function generateFiles(options: ExecutorOptions, gridOptionsTypes: 
             scriptFiles: scriptFiles!,
             specFiles,
             styleFiles: styleFilesKeys,
+            ...(packageStyleFiles.length > 0 && { packageStyleFiles }),
             htmlFiles: Object.keys(htmlFiles),
             files: mergedFiles,
             boilerPlateFiles,

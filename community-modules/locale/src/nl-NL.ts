@@ -926,6 +926,8 @@ export const AG_GRID_LOCALE_NL_NL = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: 'Geavanceerde Filter Builder Koppeloperator Selecteer Veld',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'Formaat van paneel ${panelName} wijzigen',
+    ariaValueToolPanelWidth: '${width} pixels',
     ariaColumnPanelList: 'Kolom Lijst',
     ariaFilterPanelList: 'Filterlijst',
     ariaColumnPanelListCount: 'Kolom Lijst, ${count} kolommen',
@@ -1007,7 +1009,10 @@ export const AG_GRID_LOCALE_NL_NL = {
     calculatedColumnAdd: 'Berekende kolom toevoegen',
     calculatedColumnEdit: 'Berekende kolom bewerken',
     calculatedColumnView: 'Berekende kolom bekijken',
-    calculatedColumnRemove: 'Berekende kolom verwijderen',
+    duplicateColumn: 'Kolom dupliceren',
+    duplicateCalculatedColumn: 'Berekende kolom dupliceren',
+    removeColumn: 'Kolom verwijderen',
+    duplicateColumnTooltip: 'Duplicaat van ${source}',
     calculatedColumnTitle: 'Titel',
     calculatedColumnType: 'Type',
     calculatedColumnExpression: 'Expressie',

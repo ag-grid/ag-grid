@@ -18,6 +18,7 @@ export type TooltipLocation =
     | 'columnToolPanelColumn'
     | 'columnToolPanelColumnGroup'
     | 'dialog'
+    | 'duplicateColumnIndicator'
     | 'filterToolPanelColumnGroup'
     | 'filter'
     | 'filterValidation'

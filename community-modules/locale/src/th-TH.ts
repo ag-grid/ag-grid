@@ -946,6 +946,8 @@ export const AG_GRID_LOCALE_TH_TH = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: 'ฟิลด์เลือกตัวดำเนินการเชื่อมในตัวสร้างตัวกรองขั้นสูง',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'ปรับขนาดแผง ${panelName}',
+    ariaValueToolPanelWidth: '${width} พิกเซล',
     ariaColumnPanelList: 'รายการคอลัมน์',
     ariaFilterPanelList: 'รายการตัวกรอง',
     ariaColumnPanelListCount: 'รายการคอลัมน์ ${count} คอลัมน์',
@@ -1027,7 +1029,10 @@ export const AG_GRID_LOCALE_TH_TH = {
     calculatedColumnAdd: 'เพิ่มคอลัมน์คำนวณ',
     calculatedColumnEdit: 'แก้ไขคอลัมน์คำนวณ',
     calculatedColumnView: 'ดูคอลัมน์คำนวณ',
-    calculatedColumnRemove: 'ลบคอลัมน์คำนวณ',
+    duplicateColumn: 'ทำซ้ำคอลัมน์',
+    duplicateCalculatedColumn: 'ทำซ้ำคอลัมน์คำนวณ',
+    removeColumn: 'ลบคอลัมน์',
+    duplicateColumnTooltip: 'สำเนาของ ${source}',
     calculatedColumnTitle: 'ชื่อเรื่อง',
     calculatedColumnType: 'ชนิด',
     calculatedColumnExpression: 'นิพจน์',

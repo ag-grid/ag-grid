@@ -67,6 +67,8 @@ export type IconName =
     | 'calculatedColumnAdd'
     | 'calculatedColumnEdit'
     | 'calculatedColumnRemove'
+    | 'columnDuplicate'
+    | 'columnRemove'
     | 'columnHeaderEdit'
     | 'maximize'
     | 'minimize'

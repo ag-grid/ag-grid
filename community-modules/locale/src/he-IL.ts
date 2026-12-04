@@ -922,6 +922,8 @@ export const AG_GRID_LOCALE_HE_IL = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: 'בחר שדה אופרטור הצטרפות בבונה הסינון המתקדם',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'שינוי גודל החלונית ${panelName}',
+    ariaValueToolPanelWidth: '${width} פיקסלים',
     ariaColumnPanelList: 'רשימת עמודות',
     ariaFilterPanelList: 'רשימת מסננים',
     ariaColumnPanelListCount: 'רשימת עמודות ${count} עמודות',
@@ -1003,7 +1005,10 @@ export const AG_GRID_LOCALE_HE_IL = {
     calculatedColumnAdd: 'הוספת עמודה מחושבת',
     calculatedColumnEdit: 'עריכת עמודה מחושבת',
     calculatedColumnView: 'הצג עמודה מחושבת',
-    calculatedColumnRemove: 'הסרת עמודה מחושבת',
+    duplicateColumn: 'שכפול עמודה',
+    duplicateCalculatedColumn: 'שכפול עמודה מחושבת',
+    removeColumn: 'הסרת עמודה',
+    duplicateColumnTooltip: 'שכפול של ${source}',
     calculatedColumnTitle: 'כותרת',
     calculatedColumnType: 'סוג',
     calculatedColumnExpression: 'ביטוי',

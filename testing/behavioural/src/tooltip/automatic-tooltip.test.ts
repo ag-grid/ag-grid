@@ -369,6 +369,96 @@ describe('Automatic truncated-text tooltips', () => {
         expect(menu).not.toHaveAttribute('title');
     });
 
+    test('a group column whose source column sets tooltip false shows no truncated-text tooltip, also after equal columnDefs are set again', async () => {
+        const makeDefs = (): ColDef[] => [
+            { field: 'value', rowGroup: true, hide: true, tooltip: false },
+            { field: 'other' },
+        ];
+        const { api, grid } = await createGrid({
+            columnDefs: makeDefs(),
+            rowData: [{ value: 'Displayed value', other: 'Other value' }],
+        });
+        const shownOnHover = async () => {
+            const groupLabel = grid.querySelector<HTMLElement>('.ag-row-level-0 .ag-group-value')!;
+            // a leaf cell's truncated text shows its tooltip: the hover reaches the tooltip feature
+            const otherCell = grid.querySelector<HTMLElement>('.ag-row-level-1 [col-id="other"]')!;
+            const shown: string[][] = [];
+            for (const [element, source] of [
+                [groupLabel, groupLabel.closest<HTMLElement>('.ag-cell')!],
+                [otherCell, otherCell],
+            ] as const) {
+                setTruncated(element, true);
+                await hover(source);
+                shown.push(getVisibleTooltips().map((tooltip) => tooltip.textContent ?? ''));
+                fireEvent.mouseLeave(source);
+                await vi.advanceTimersByTimeAsync(1000);
+            }
+            return shown;
+        };
+        api.expandAll();
+        await vi.runAllTimersAsync();
+        const before = await shownOnHover();
+
+        api.setGridOption('columnDefs', makeDefs());
+        await vi.runAllTimersAsync();
+
+        expect({ before, after: await shownOnHover() }).toEqual({
+            before: [[], ['Other value']],
+            after: [[], ['Other value']],
+        });
+    });
+
+    test('a multi-column group column keeps its tooltip on the group row of a level whose column sets tooltip false', async () => {
+        const grid = (
+            await createGrid({
+                columnDefs: [
+                    { field: 'value', rowGroup: true, hide: true, tooltip: 'Value tip' },
+                    { field: 'other', rowGroup: true, hide: true, tooltip: false },
+                ],
+                rowData: [{ value: 'Displayed value', other: 'Other value' }],
+                groupDisplayType: 'multipleColumns',
+                showOpenedGroup: true,
+                groupDefaultExpanded: -1,
+            })
+        ).grid;
+        const shown: string[][] = [];
+        for (const colId of ['ag-Grid-AutoColumn-value', 'ag-Grid-AutoColumn-other']) {
+            const cell = grid.querySelector<HTMLElement>(`.ag-row-level-1 [col-id="${colId}"]`)!;
+            await hover(cell);
+            shown.push(getVisibleTooltips().map((tooltip) => tooltip.textContent ?? ''));
+            fireEvent.mouseLeave(cell);
+            await vi.advanceTimersByTimeAsync(1000);
+        }
+        expect(shown).toEqual([['Value tip'], []]);
+    });
+
+    test('a single group column whose leaf tooltip is removed shows the truncated leaf text instead', async () => {
+        const { api, grid } = await createGrid({
+            columnDefs: [{ field: 'value', rowGroup: true, hide: true }, { field: 'other' }],
+            rowData: [{ value: 'Displayed value', other: 'Other value' }],
+            autoGroupColumnDef: { field: 'other', tooltip: 'Leaf tip' },
+            groupDefaultExpanded: -1,
+        });
+        const shownOnLeafHover = async () => {
+            const cell = grid.querySelector<HTMLElement>('.ag-row-level-1 [col-id="ag-Grid-AutoColumn"]')!;
+            setTruncated(cell.querySelector<HTMLElement>('.ag-group-value')!, true);
+            await hover(cell);
+            const shown = getVisibleTooltips().map((tooltip) => tooltip.textContent ?? '');
+            fireEvent.mouseLeave(cell);
+            await vi.advanceTimersByTimeAsync(1000);
+            return shown;
+        };
+        const withLeafTooltip = await shownOnLeafHover();
+
+        api.setGridOption('autoGroupColumnDef', { field: 'other' });
+        await vi.runAllTimersAsync();
+
+        expect({ withLeafTooltip, removed: await shownOnLeafHover() }).toEqual({
+            withLeafTooltip: ['Leaf tip'],
+            removed: ['Other value'],
+        });
+    });
+
     test.each(
         (['auto', 'standard', 'whenTruncated', 'whenDifferent'] as const).flatMap((mode) =>
             [undefined, false, true].map((showTooltips) => ({ mode, showTooltips }))

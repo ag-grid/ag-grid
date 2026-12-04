@@ -72,7 +72,6 @@ export class ColumnToolPanel extends Component implements IColumnToolPanel, IToo
     private colToolPanelFactory?: ColumnToolPanelFactory;
     private buttonsComp?: FilterButtonComp;
     private isDeferModeEnabled = false;
-    private isCommitting = false;
     private lastKnownGridState?: GridStateSnapshot;
 
     constructor() {
@@ -176,7 +175,6 @@ export class ColumnToolPanel extends Component implements IColumnToolPanel, IToo
                     columnVisible: resetListener,
                     columnRowGroupChanged: resetListener,
                     columnValueChanged: resetListener,
-                    columnShowValuesAsChanged: resetListener,
                     columnPivotChanged: resetListener,
                     columnPivotModeChanged: resetListener,
                     newColumnsLoaded: resetListener,
@@ -221,12 +219,7 @@ export class ColumnToolPanel extends Component implements IColumnToolPanel, IToo
         const applyHadFocus = _getActiveDomElement(this.beans) === this.buttonsComp?.getApplyButton();
         // Found while Apply still has focus: disabling it below drops focus to the page body.
         const eApplyNeighbour = applyHadFocus ? this.findApplyNeighbour() : null;
-        this.isCommitting = true;
-        try {
-            this.beans.columnStateUpdateStrategy.commit(this.isDeferModeEnabled);
-        } finally {
-            this.isCommitting = false;
-        }
+        this.beans.columnStateUpdateStrategy.commit(this.isDeferModeEnabled);
         this.buttonsComp?.updateValidity(false);
         if (eApplyNeighbour) {
             eApplyNeighbour.focus();
@@ -272,26 +265,27 @@ export class ColumnToolPanel extends Component implements IColumnToolPanel, IToo
         );
     };
 
-    /** Handles columnEverythingChanged — only resets staged changes on true no-ops. */
+    /** Recaptures the grid state at every columnEverythingChanged; resets staged changes on an outside no-op. */
     private readonly onColumnEverythingChanged = (): void => {
-        if (!this.isDeferModeEnabled || this.isCommitting) {
+        if (!this.isDeferModeEnabled) {
             return;
         }
+        const lastKnownGridState = this.lastKnownGridState;
         const currentState = this.captureGridState();
-        if (!this.beans.columnStateUpdateStrategy.hasPendingChanges(this.isDeferModeEnabled)) {
-            this.lastKnownGridState = currentState;
-            return;
-        }
-        const isNoOp = this.lastKnownGridState && this.isGridStateEqual(this.lastKnownGridState, currentState);
         this.lastKnownGridState = currentState;
-        if (!isNoOp) {
-            return;
+        const updateStrategy = this.beans.columnStateUpdateStrategy;
+        if (
+            lastKnownGridState &&
+            !updateStrategy.isApplyingChanges() &&
+            updateStrategy.hasPendingChanges(this.isDeferModeEnabled) &&
+            this.isGridStateEqual(lastKnownGridState, currentState)
+        ) {
+            this.resetDeferredState();
         }
-        this.resetDeferredState();
     };
 
-    private readonly onExternalGridChange = (): void => {
-        if (!this.isDeferModeEnabled || this.isCommitting) {
+    public readonly onExternalGridChange = (): void => {
+        if (!this.isDeferModeEnabled || this.beans.columnStateUpdateStrategy.isApplyingChanges()) {
             return;
         }
         if (!this.beans.columnStateUpdateStrategy.hasPendingChanges(this.isDeferModeEnabled)) {

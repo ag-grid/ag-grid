@@ -2,10 +2,10 @@ import { _debounce } from 'ag-stack';
 
 import type { NamedBean } from '../context/bean';
 import { BeanStub } from '../context/beanStub';
-import type { GridOptions } from '../entities/gridOptions';
+import type { BeanCollection } from '../context/context';
 import { RowNode } from '../entities/rowNode';
 import { _nearestDisplayedRow } from '../entities/rowNodeUtils';
-import type { FilterChangedEvent } from '../events';
+import type { RowChanges } from '../gridChanges';
 import {
     _addRowHeightChangedListener,
     _canScrollVertically,
@@ -17,11 +17,7 @@ import {
     _isAnimateRows,
     _isClientSideLoadingRows,
 } from '../gridOptionsUtils';
-import type {
-    ClientSideRowModelStage,
-    IClientSideRowModel,
-    RefreshModelParams,
-} from '../interfaces/iClientSideRowModel';
+import type { IClientSideRowModel, RefreshModelParams } from '../interfaces/iClientSideRowModel';
 import type { ForEachNodeCallback, RowBounds, RowModelType } from '../interfaces/iRowModel';
 import {
     DETAIL_ROW_ID_PREFIX,
@@ -29,18 +25,39 @@ import {
     GROUP_TOTAL_ROW_ID_PREFIX,
     ROOT_NODE_ID,
 } from '../interfaces/iRowNode';
-import type { IRowNodeStage } from '../interfaces/iRowNodeStage';
+import {
+    STAGE_AGGREGATE,
+    STAGE_FILTER,
+    STAGE_FILTER_AGGREGATES,
+    STAGE_GROUP,
+    STAGE_MAP,
+    STAGE_NOTHING,
+    STAGE_PIVOT,
+    STAGE_SORT,
+} from '../interfaces/iRowNodeStage';
+import type { ClientSideRowModelStage } from '../interfaces/iRowNodeStage';
+import type { SortOption } from '../interfaces/iSortOption';
 import type { RowDataTransaction } from '../interfaces/rowDataTransaction';
 import type { RowNodeTransaction } from '../interfaces/rowNodeTransaction';
+import type { GridOptionReactions, ReactionSlot } from '../reactions';
 import type { OverlayType } from '../rendering/overlays/overlayComponent';
+import { _isSortOrderChanged } from '../sort/sortOptionUtils';
 import type { ChangedPath } from '../utils/changedPath';
 import { ChangedRowNodes } from './changedRowNodes';
 import { ClientSideNodeManager } from './clientSideNodeManager';
+
+const CLIENT_SIDE_OPTION_REACTIONS = {
+    rowData: ['rowData'],
+    loading: ['loading', 'loadingRows'],
+    rowHeight: ['rowHeight'],
+} satisfies GridOptionReactions;
 
 interface BatchTransactionItem<TData = any> {
     rowDataTransaction: RowDataTransaction<TData>;
     callback: ((res: RowNodeTransaction<TData>) => void) | undefined;
 }
+
+type ClientSideOptionReactions = typeof CLIENT_SIDE_OPTION_REACTIONS;
 
 export class ClientSideRowModel extends BeanStub implements IClientSideRowModel, NamedBean {
     beanName = 'rowModel' as const;
@@ -51,8 +68,14 @@ export class ClientSideRowModel extends BeanStub implements IClientSideRowModel,
     /** Public-readonly flag indicating row count is ready for external consumers. */
     public rowCountReady: boolean = false;
 
+    /** Set at the first grouping holding rows, which an empty `rowData` delays past `rowCountReady`. */
+    public rowsLoaded: boolean = false;
+
     /** True when grouping or tree data is active. Updated after grouping stage runs. */
     public hierarchical: boolean = false;
+
+    /** The sort options the sort stage last ran with; `null` until it runs. */
+    private sortedWith: SortOption[] | null = null;
 
     /** Manages the row nodes, including creation, update, and removal. */
     private nodeManager: ClientSideNodeManager<any> | undefined = undefined;
@@ -78,9 +101,6 @@ export class ClientSideRowModel extends BeanStub implements IClientSideRowModel,
     /** Positioning requests in flight: above 1 when the row events a pass dispatches re-entered the model. */
     private positioningRows: number = 0;
 
-    /** The ordered list of row processing stages: group → filter → pivot → aggregate → filterAggregates → sort → flatten. */
-    private stages: IRowNodeStage[] | null = null;
-
     /** Queued async transactions waiting to be processed. */
     private asyncTransactions: BatchTransactionItem[] | null = null;
 
@@ -93,9 +113,6 @@ export class ClientSideRowModel extends BeanStub implements IClientSideRowModel,
     /** Set to true when row data is being updated. Reset when model is fully refreshed. */
     public refreshingData: boolean = false;
 
-    /** Keep track if row data was updated. Important with suppressModelUpdateAfterUpdateTransaction and refreshModel api is called. */
-    private rowDataUpdatedPending: boolean = false;
-
     /**
      * This is to prevent refresh model being called when it's already being called.
      * E.g. the group stage can trigger initial state filter model to be applied. This fires onFilterChanged,
@@ -104,23 +121,16 @@ export class ClientSideRowModel extends BeanStub implements IClientSideRowModel,
      */
     private refreshingModel: boolean = false;
 
-    /** Set by nested refresh calls to force newData=true in the final modelUpdated event. */
-    private pendingNewData: boolean = false;
+    /** What the requests deferred since the last run owe the next: see {@link mergeOwedRefresh}. */
+    private pending: RefreshModelParams | null = null;
 
-    /** Set by nested reMapRows() or refreshModel() calls to force keepRenderedRows=false in the final modelUpdated event. */
-    private noKeepRenderedRows: boolean = false;
-
-    /** Set by nested reMapRows() or refreshModel() calls to force keepUndoRedoStack=false in the final modelUpdated event. */
-    private noKeepUndoRedoStack: boolean = false;
-
-    /** Set by nested refresh calls to prevent animate=true in the final modelUpdated event when any call didn't allow animation. */
-    private noAnimate: boolean = false;
+    /** The load an options call asked while the rows refreshed: it runs as that refresh ends, its nodes left intact. */
+    private owedLoad: RowDataLoad | null = null;
 
     /** True after the first time row nodes have been created or data has been set. Used to determine when to fire rowCountReady. */
     private rowNodesCountReady: boolean = false;
 
-    /** Maps a property name to the index in this.stages array */
-    private readonly stagesRefreshProps = new Map<keyof GridOptions, number>();
+    public optionReactions: ReactionSlot<ClientSideOptionReactions>;
 
     public postConstruct(): void {
         const beans = this.beans;
@@ -128,31 +138,10 @@ export class ClientSideRowModel extends BeanStub implements IClientSideRowModel,
         this.rootNode = rootNode;
         this.nodeManager = this.createBean(new ClientSideNodeManager(rootNode));
 
-        const onColumnsChanged = () => {
-            this.beans.groupStage?.invalidateGroupCols(); // in case refresh is skipped
-            this.refreshModel({
-                step: 'group',
-                afterColumnsChanged: true,
-                keepRenderedRows: true,
-                animate: !this.gos.get('suppressAnimationFrame'),
-            });
-        };
-
-        this.addManagedEventListeners({
-            newColumnsLoaded: onColumnsChanged,
-            columnRowGroupChanged: onColumnsChanged,
-            columnValueChanged: this.onValueChanged.bind(this),
-            columnPivotChanged: this.onPivotChanged.bind(this),
-            columnPivotModeChanged: () => this.refreshModel({ step: 'group' }),
-            filterChanged: this.onFilterChanged.bind(this),
-            sortChanged: this.onSortChanged.bind(this),
-            gridReady: this.onGridReady.bind(this),
-        });
-
-        this.addPropertyListeners(); // Property listeners which call `refreshModel` at different stages
+        _addRowHeightChangedListener(this, () => this.resetRowHeights());
     }
 
-    private addPropertyListeners() {
+    public wireBeans(beans: BeanCollection): void {
         // Omitted Properties
         //
         // We do not act reactively on all functional properties, as it's possible the application is React and
@@ -182,59 +171,20 @@ export class ClientSideRowModel extends BeanStub implements IClientSideRowModel,
         //                       - these props, we should re-create the Pivot Columns, however it's highly unlikely
         //                       - the application would change these functions, far more likely the functions were
         //                       - non memoised correctly.
-
-        const { beans, stagesRefreshProps } = this;
-
-        const orderedStages = [
-            beans.groupStage,
-            beans.filterStage,
-            beans.groupFilterStage,
-            beans.pivotStage,
-            beans.aggStage,
-            beans.sortStage,
-            beans.groupSortStage,
-            beans.filterAggStage,
-            beans.flattenStage,
-        ].filter((stage) => !!stage) as IRowNodeStage[];
-        this.stages = orderedStages;
-        for (let i = orderedStages.length - 1; i >= 0; --i) {
-            const props = orderedStages[i].refreshProps;
-            if (props) {
-                for (const prop of props) {
-                    stagesRefreshProps.set(prop, i);
-                }
-            }
-        }
-
-        this.addManagedPropertyListeners([...stagesRefreshProps.keys(), 'rowData'], (params) => {
-            const properties = params.changeSet?.properties;
-            if (properties) {
-                this.onPropChange(properties);
-            }
-        });
-
-        _addRowHeightChangedListener(this, () => this.resetRowHeights());
-        this.addManagedPropertyListeners(['loading', 'loadingRows'], () => this.onLoadingRowsChanged());
+        this.optionReactions = beans.syncSvc.reactions.add(CLIENT_SIDE_OPTION_REACTIONS, ['rows', 'rowModel']);
     }
 
     public start(): void {
         this.updateLoadingRows();
         this.started = true;
         if (this.rowNodesCountReady) {
-            this.refreshModel({ step: 'group', rowDataUpdated: true, newData: true });
+            this.refreshModel({ step: STAGE_GROUP, rowDataUpdated: true, newData: true });
         } else {
-            this.setInitialData();
+            this.loadBeforeColumns();
             if (this.loadingRows && !this.rowNodesCountReady) {
-                this.refreshModel({ step: 'nothing' });
+                this.refreshModel({ step: STAGE_NOTHING });
             }
         }
-    }
-
-    private onLoadingRowsChanged(): void {
-        if (!this.updateLoadingRows() || !this.started) {
-            return;
-        }
-        this.refreshModel({ step: 'nothing', keepRenderedRows: false, animate: false });
     }
 
     private updateLoadingRows(): boolean {
@@ -277,11 +227,25 @@ export class ClientSideRowModel extends BeanStub implements IClientSideRowModel,
         return changed;
     }
 
-    private setInitialData(): void {
-        const rowData = this.gos.get('rowData');
-        if (rowData) {
-            this.onPropChange(['rowData']);
+    /** Regroups the rows a load by id is about to change by the open update's new columns, as their own call would. */
+    private regroupBeforeLoad(): void {
+        const { beans, rootNode } = this;
+        const { groupStage, syncSvc } = beans;
+        const change = syncSvc.changes.rowChanges;
+        if (
+            !groupStage ||
+            !this.started ||
+            this.refreshingModel ||
+            syncSvc.updateDepth === 0 ||
+            !(change.columnsLoaded || change.rowGroups) ||
+            change.pivotMode ||
+            !groupStage.isRegroupOwed()
+        ) {
+            return;
         }
+        groupStage.invalidateGroupCols();
+        this.doGrouping(rootNode!, { step: STAGE_GROUP, afterColumnsChanged: true });
+        this.pendingRecord().animate = false;
     }
 
     public ensureRowHeightsValid(
@@ -324,67 +288,149 @@ export class ClientSideRowModel extends BeanStub implements IClientSideRowModel,
         return res;
     }
 
-    private onPropChange(properties: (keyof GridOptions)[]): void {
-        const { nodeManager, gos, beans } = this;
-        const groupStage = beans.groupStage;
-        if (!nodeManager) {
-            return; // Destroyed
+    /** The earliest stage in pipeline order whose reactions the open call fired: the rows refresh from it. */
+    private firedStep(): ClientSideRowModelStage {
+        const { groupStage, groupFilterStage, pivotStage, aggStage, sortStage, groupSortStage, flattenStage } =
+            this.beans;
+        if (groupStage?.optionReactions.fired) {
+            return STAGE_GROUP;
         }
-        const changedProps = new Set(properties);
-        const extractData = groupStage?.onPropChange(changedProps);
+        if (groupFilterStage?.optionReactions?.fired) {
+            return STAGE_FILTER;
+        }
+        if (pivotStage?.optionReactions.fired) {
+            return STAGE_PIVOT;
+        }
+        if (aggStage?.optionReactions.fired) {
+            return STAGE_AGGREGATE;
+        }
+        if (sortStage?.optionReactions.fired || groupSortStage?.optionReactions.fired) {
+            return STAGE_SORT;
+        }
+        if (flattenStage?.optionReactions.fired) {
+            return STAGE_MAP;
+        }
+        return STAGE_NOTHING;
+    }
 
+    public applyOptions(): void {
+        const { groupStage, pivotStage } = this.beans;
+        const fired = this.optionReactions.take();
+        const step = this.firedStep();
+        if (!this.nodeManager) {
+            return; // destroyed
+        }
+        // before the load, so its rows are measured once, by the call's one refresh
+        const heightsReset = fired.rowHeight && this.estimateRowHeights();
+        const extractData = !!groupStage?.applyOptions();
+        pivotStage?.applyOptions();
         let newRowData: any[] | null | undefined;
-        if (changedProps.has('rowData')) {
-            newRowData = gos.get('rowData'); // new rowData to load or update
+        if (fired.rowData) {
+            newRowData = this.gos.get('rowData'); // new rowData to load or update
         } else if (extractData) {
             newRowData = groupStage?.extractData(); // extract rowData from nodes, to include changes
         }
-        if (newRowData && !Array.isArray(newRowData)) {
-            newRowData = null;
-            this.warn(1); // `rowData` must be an array
-        }
-
-        const params: RefreshModelParams = { step: 'nothing', changedProps };
+        // the loading rows shown or hidden are drawn anew, with the rows this call loads
+        const loadingChanged = fired.loading && this.updateLoadingRows() && this.started;
+        const load: RowDataLoad = { rowData: newRowData, allowImmutable: !extractData, step, loadingChanged };
         if (newRowData) {
-            const immutable =
-                !extractData &&
-                !!this.rootNode?._leafs?.length &&
-                newRowData.length > 0 &&
-                gos.exists('getRowId') &&
-                // backward compatibility - for who want old behaviour of Row IDs but NOT Immutable Data.
-                !gos.get('resetRowDataOnUpdate');
-            this.refreshingData = true; // indicate row data update in progress, this flag will be reset when refreshModel completes
-            if (immutable) {
-                params.keepRenderedRows = true;
-                params.animate = !gos.get('suppressAnimationFrame');
-                params.changedRowNodes = new ChangedRowNodes();
-                nodeManager.setImmutableRowData(params, newRowData);
-            } else {
-                params.rowDataUpdated = true;
-                params.newData = true;
-                nodeManager.setNewRowData(newRowData);
-                this.rowNodesCountReady = true;
+            const owed = this.owedLoad;
+            if (owed !== null) {
+                // the latest rows replace those owed to a refresh, one that threw before loading them too
+                this.owedLoad = null;
+                load.step = owed.step < step ? owed.step : step;
+                load.loadingChanged ||= owed.loadingChanged;
+            }
+            if (this.refreshingModel) {
+                this.owedLoad = load;
+                if (heightsReset) {
+                    this.onRowHeightChanged();
+                }
+                return;
             }
         }
+        this.loadAndRefresh(load, heightsReset);
+    }
 
-        const step = params.rowDataUpdated ? 'group' : this.getRefreshedStage(properties);
-        if (step) {
-            params.step = step;
+    private loadAndRefresh(load: RowDataLoad, heightsReset: boolean): void {
+        const beans = this.beans;
+        const { rowData, step, loadingChanged } = load;
+        // the state held for the types it infers applies in its own column update, its filter refresh joining the rows'
+        const held = !!rowData && !!beans.dataTypeSvc?.isPendingInference;
+        if (held) {
+            beans.syncSvc.beginUpdate();
+        }
+        try {
+            const wasRefreshingData = this.refreshingData;
+            const params = this.loadRowData(rowData, load.allowImmutable);
+            if (!params.rowDataUpdated) {
+                if (step === STAGE_NOTHING && !loadingChanged) {
+                    // no refresh runs to clear the flag the load set, so a later reMapRows would wait on it forever
+                    this.refreshingData = wasRefreshingData;
+                    if (heightsReset) {
+                        this.onRowHeightChanged();
+                    }
+                    return;
+                }
+                params.step = step;
+            }
+            if (heightsReset) {
+                // the heights' own refresh joins this one: every step positions the rows
+                params.animate = false;
+            }
+            if (loadingChanged) {
+                params.keepRenderedRows = false;
+                params.animate = false;
+            }
             this.refreshModel(params);
+        } finally {
+            if (held) {
+                beans.syncSvc.endUpdate();
+            }
         }
     }
 
-    private getRefreshedStage(properties: (keyof GridOptions)[]): ClientSideRowModelStage | null {
-        const { stages, stagesRefreshProps } = this;
-        if (!stages) {
-            return null;
+    /** Loads `rowData`, if any, into the nodes, by row id when `allowImmutable`; returns the refresh it asks. */
+    private loadRowData(rowData: any[] | null | undefined, allowImmutable: boolean): RefreshModelParams {
+        const { nodeManager, gos } = this;
+        const params: RefreshModelParams = { step: STAGE_NOTHING };
+        if (!rowData || !nodeManager) {
+            return params;
         }
-        const stagesLen = stages.length;
-        let minIndex = stagesLen;
-        for (let i = 0, len = properties.length; i < len && minIndex; ++i) {
-            minIndex = Math.min(minIndex, stagesRefreshProps.get(properties[i]) ?? minIndex);
+        if (!Array.isArray(rowData)) {
+            this.warn(1); // `rowData` must be an array
+            return params;
         }
-        return minIndex < stagesLen ? stages[minIndex].step : null;
+        const immutable =
+            allowImmutable &&
+            !!this.rootNode?._leafs?.length &&
+            rowData.length > 0 &&
+            gos.exists('getRowId') &&
+            // backward compatibility - for who want old behaviour of Row IDs but NOT Immutable Data.
+            !gos.get('resetRowDataOnUpdate');
+        this.refreshingData = true; // indicate row data update in progress, this flag will be reset when refreshModel completes
+        if (immutable) {
+            this.regroupBeforeLoad();
+            params.keepRenderedRows = true;
+            params.animate = !gos.get('suppressAnimationFrame');
+            params.changedRowNodes = new ChangedRowNodes();
+            nodeManager.setImmutableRowData(params, rowData);
+            if (params.rowDataUpdated) {
+                this.beans.syncSvc.tellRowsData();
+            } else {
+                // no row changed: the call's other options re-sort and re-aggregate every row
+                params.changedRowNodes = undefined;
+            }
+        } else {
+            params.rowDataUpdated = true;
+            params.newData = true;
+            nodeManager.setNewRowData(rowData);
+            this.rowNodesCountReady = true;
+        }
+        if (params.rowDataUpdated) {
+            params.step = STAGE_GROUP;
+        }
+        return params;
     }
 
     /**
@@ -600,39 +646,89 @@ export class ClientSideRowModel extends BeanStub implements IClientSideRowModel,
     }
 
     public refreshAfterExpansion(): void {
-        this.refreshModel({ step: 'map', keepRenderedRows: true, animate: _isAnimateRows(this.gos) });
+        this.refreshModel({ step: STAGE_MAP, keepRenderedRows: true, animate: _isAnimateRows(this.gos) });
     }
 
-    private onFilterChanged({ afterDataChange, columns }: FilterChangedEvent): void {
-        if (!afterDataChange) {
-            const primaryOrQuickFilterChanged = columns.length === 0 || columns.some((col) => col.isPrimary());
-            const step: ClientSideRowModelStage = primaryOrQuickFilterChanged ? 'filter' : 'filter_aggregates';
-            this.refreshModel({ step: step, keepRenderedRows: true, animate: _isAnimateRows(this.gos) });
+    public refreshAfterChange(change: RowChanges): void {
+        try {
+            const beans = this.beans;
+            const groups = change.columnsLoaded || change.rowGroups;
+            if (groups) {
+                beans.groupStage?.invalidateGroupCols(); // in case refresh is skipped
+            }
+            const filterChanged = change.filterModel;
+            const sortedWith = this.sortedWith;
+            const sortChanged =
+                change.sort ||
+                (change.sortComparators &&
+                    sortedWith !== null &&
+                    _isSortOrderChanged(sortedWith, beans.sortSvc.getSortOptions()));
+            let step: ClientSideRowModelStage = STAGE_NOTHING; // stays for a filter refreshed after a data change
+            if (change.rowGroups || change.pivotMode || (change.columnsLoaded && !!beans.groupStage?.isRegroupOwed())) {
+                step = STAGE_GROUP;
+            } else if (change.columnsLoaded || (filterChanged && change.primaryFilter)) {
+                step = STAGE_FILTER; // loaded columns that leave the grouping as it is refresh from the filters
+            } else if (change.pivot || (change.values && beans.colModel.isPivotActive())) {
+                step = STAGE_PIVOT;
+            } else if (change.values) {
+                step = STAGE_AGGREGATE;
+            } else if (filterChanged) {
+                step = STAGE_FILTER_AGGREGATES;
+            } else if (sortChanged) {
+                step = STAGE_SORT;
+            }
+            const deferred = change.rowsOwed ? this.takePending() : null;
+            // a pivot stage run by this refresh re-derives them itself, reading the new names
+            if (change.pivotResultNames && step > STAGE_PIVOT) {
+                beans.pivotStage?.refreshColDefs(change.pivotSource);
+            }
+            let params: RefreshModelParams;
+            let groupingOnlyChangedRows = false;
+            if (step === STAGE_NOTHING) {
+                if (deferred === null) {
+                    return;
+                }
+                params = deferred;
+            } else {
+                const rowsAnimate = filterChanged || sortChanged;
+                const gos = this.gos;
+                // with a filter refresh a pivot change asks for no refresh of its own: the filter step runs the pivot stage
+                const keepRenderedRows = !change.values && !(change.pivot && !filterChanged) && !change.pivotMode;
+                params = {
+                    step,
+                    // the groups are kept only when nothing but the columns asks this refresh for the grouping
+                    afterColumnsChanged: groups && !change.pivotMode && deferred?.step !== STAGE_GROUP,
+                    keepRenderedRows,
+                    // replaced rows are not animated, but for a sort or a filter in an update that loads no columns
+                    animate:
+                        (keepRenderedRows ? groups || rowsAnimate : rowsAnimate && !change.columnsLoaded) &&
+                        (!groups || !gos.get('suppressAnimationFrame')) &&
+                        (!rowsAnimate || _isAnimateRows(gos)),
+                };
+                if (deferred !== null) {
+                    mergeOwedRefresh(params, deferred, true);
+                    // an update by row id keeps its groups, unless the group stage finds its grouping changed
+                    groupingOnlyChangedRows = !!params.changedRowNodes;
+                }
+            }
+            if (this.refreshingModel || !this.started) {
+                // the run that ends this refresh, or the start, takes its flags
+                mergeDataChange(this.pendingRecord(), params);
+            } else {
+                this.runRefresh(params, groupingOnlyChangedRows);
+            }
+        } finally {
+            // a change no stage filtered or sorted, a skipped refresh's or one before the rows load, is told as it ends
+            const { filterManager, sortSvc, expansionSvc } = this.beans;
+            filterManager?.reportFilterChanged();
+            sortSvc.reportChangedSorts();
+            // a state set for this refresh never outlives it, a skipped or failed refresh too
+            expansionSvc?.applyDeferredState?.();
         }
-    }
-
-    private onPivotChanged(): void {
-        // With a filter present, FilterManager's columnPivotChanged handler runs a comprehensive
-        // filter refresh that already rebuilds the pivot stage, so this would be a redundant repeat.
-        if (!this.beans.filterManager?.isAnyFilterPresent()) {
-            this.refreshModel({ step: 'pivot' });
-        }
-    }
-
-    private onSortChanged(): void {
-        this.refreshModel({
-            step: 'sort',
-            keepRenderedRows: true,
-            animate: _isAnimateRows(this.gos),
-        });
     }
 
     public getType(): RowModelType {
         return 'clientSide';
-    }
-
-    private onValueChanged(): void {
-        this.refreshModel({ step: this.beans.colModel.isPivotActive() ? 'pivot' : 'aggregate' });
     }
 
     private isSuppressModelUpdateAfterUpdateTransaction(params: RefreshModelParams): boolean {
@@ -660,60 +756,47 @@ export class ClientSideRowModel extends BeanStub implements IClientSideRowModel,
      */
     public reMapRows(): void {
         if (this.refreshingModel || this.refreshingData) {
-            // A refresh is in progress - capture flags so the final modelUpdated event uses the right values.
-            // This is the intended behaviour when reMapRows is called during row destruction or user callbacks.
-            this.noKeepRenderedRows = true;
-            this.noKeepUndoRedoStack = true;
-            this.noAnimate = true;
+            // the refresh in progress takes the flags, during row destruction or user callbacks
+            mergeDataChange(this.pendingRecord(), REMAP_REQUEST);
             return;
         }
-        this.refreshModel({ step: 'map', keepRenderedRows: false, keepUndoRedoStack: false, animate: false });
+        this.refreshModel({ step: STAGE_MAP, keepRenderedRows: false, keepUndoRedoStack: false, animate: false });
     }
 
     public refreshModel(params: RefreshModelParams): void {
         const { nodeManager, eventSvc, started } = this;
-        const selectionSvc = this.beans.selectionSvc;
         if (!nodeManager) {
             return; // destroyed
         }
 
-        const rowDataUpdated = !!params.rowDataUpdated;
-
-        if (started && rowDataUpdated) {
+        if (started && params.rowDataUpdated) {
+            // pins the data change made (destroyed rows' copies) and the call's options are told before it
+            const beans = this.beans;
+            beans.pinnedRowModel?.raisePinning();
+            beans.stateSvc?.onRowDataUpdated();
             eventSvc.dispatchEvent({ type: 'rowDataUpdated' });
         }
 
         const suppressUpdateTransaction = this.isSuppressModelUpdateAfterUpdateTransaction(params);
-        if (this.deferRefresh(suppressUpdateTransaction)) {
-            // Refresh is deferred. Capture flags to apply when refresh eventually occurs.
-            // Flag accumulation is intentional - they persist until the next successful refreshModel().
-            this.setPendingRefreshFlags(params);
-            this.rowDataUpdatedPending ||= rowDataUpdated;
-            if (rowDataUpdated && started && !this.refreshingModel && selectionSvc) {
-                if (suppressUpdateTransaction) {
-                    // Model rebuild is suppressed indefinitely, so reapply isRowSelectable to the updated rows now.
-                    selectionSvc.updateSelectableAfterGrouping(undefined, params.changedRowNodes);
-                } else {
-                    // Flush a removal recorded this turn so an unrelated later change can't emit it with a stale source.
-                    selectionSvc.flushPendingSelectionChanged?.();
-                }
-            }
-            return;
+        if (!this.deferRefresh(params, suppressUpdateTransaction)) {
+            this.runRefresh(params);
+        } else if (suppressUpdateTransaction && started && !this.refreshingModel) {
+            this.refreshingData = false;
+            // Model rebuild is suppressed indefinitely, so reapply isRowSelectable to the updated rows now.
+            this.beans.selectionSvc?.updateSelectableAfterGrouping(undefined, params.changedRowNodes);
         }
+    }
 
-        if (this.rowDataUpdatedPending) {
-            this.rowDataUpdatedPending = false;
-            params.step = 'group'; // Ensure grouping runs
-        }
-
-        // Apply forced flags from any previous skipped refresh calls
-        this.updateRefreshParams(params);
+    /** Runs `params` with what the deferred requests owe it; `groupingOnlyChangedRows` per {@link executeRefresh}. */
+    private runRefresh(params: RefreshModelParams, groupingOnlyChangedRows = false, owedRun = false): void {
+        const selectionSvc = this.beans.selectionSvc;
+        mergeDataChange(params, this.takePending() ?? NO_PENDING);
 
         let succeeded = false;
         this.refreshingModel = true; // Prevent nested refreshModel calls
         selectionSvc?.beginSelectionBatch(); // one selectionChanged for the whole refresh
         try {
-            this.executeRefresh(params, rowDataUpdated);
+            this.executeRefresh(params, groupingOnlyChangedRows);
             succeeded = true;
         } finally {
             // Reset lock flags even on failure to prevent the grid from being stuck
@@ -722,76 +805,89 @@ export class ClientSideRowModel extends BeanStub implements IClientSideRowModel,
             selectionSvc?.endSelectionBatch();
 
             if (!succeeded) {
-                // Capture flags so on error they are not lost.
-                this.setPendingRefreshFlags(params);
+                // the next run reports what this one asked, its data change aside
+                mergeRenderFlags(this.pendingRecord(), params);
             }
         }
 
-        // Clear accumulated state flags only on successful completion
-        this.clearPendingRefreshFlags();
+        // a data change asked during the run is owed to the run below, or to an owed load; their flags were this run's
+        this.pending = this.pending?.rowDataUpdated ? newPending(true) : null;
 
-        this.beans.formula?.onRowsChanged(params.changedRowNodes, params.newData);
+        const { formula, syncSvc, autoColSvc } = this.beans;
+        formula?.onRowsChanged(params.changedRowNodes, params.newData);
 
-        // finally dispatch the final model updated event with the correct values
-        eventSvc.dispatchEvent({
-            type: 'modelUpdated',
-            animate: params.animate,
-            keepRenderedRows: params.keepRenderedRows,
-            newData: params.newData,
-            newPage: false,
-            keepUndoRedoStack: params.keepUndoRedoStack,
-        });
+        // the rows drawn at modelUpdated show the auto cols the new rows expand to; their column events follow it
+        const hiding = !!autoColSvc?.isHidingUntilExpanded();
+        if (hiding) {
+            syncSvc.beginUpdate();
+        }
+        try {
+            if (hiding) {
+                autoColSvc!.updateColumnVisibility();
+            }
+            syncSvc.onRowsRefreshed({
+                type: 'modelUpdated',
+                animate: params.animate,
+                keepRenderedRows: params.keepRenderedRows,
+                newData: params.newData,
+                newPage: false,
+                keepUndoRedoStack: params.keepUndoRedoStack,
+            });
+        } finally {
+            if (hiding) {
+                syncSvc.endUpdate();
+            }
+        }
+        const owedLoad = this.owedLoad;
+        if (owedLoad !== null) {
+            this.owedLoad = null;
+            this.loadAndRefresh(owedLoad, false);
+        } else if (!owedRun && this.pending?.rowDataUpdated) {
+            // a data change a callback made during the run regroups now; one made again by this run stays owed
+            this.runRefresh(this.takePending()!, false, true);
+        }
     }
 
-    /** Executes the refresh pipeline stages and updates row positions. */
-    private executeRefresh(params: RefreshModelParams, rowDataUpdated: boolean): void {
+    /** Runs the stages, then positions the rows; `groupingOnlyChangedRows`: the changed rows are the grouping's. */
+    private executeRefresh(params: RefreshModelParams, groupingOnlyChangedRows: boolean): void {
         const { beans, rootNode } = this;
 
         beans.masterDetailSvc?.refreshModel(params);
-        if (rowDataUpdated && params.step !== 'group') {
-            beans.colFilter?.refreshModel();
-        }
 
-        // For externally-provided changedPath, add rootNode before the pipeline.
-        let changedPath = params.changedPath;
-
-        // Ensure the root node is always visited by pipeline stages even for empty transactions.
-        changedPath?.addRow(rootNode);
         const rootHadGrandTotalRow = !!rootNode?.sibling;
         const rootWasDisplayed = !!rootNode?.displayed;
 
-        // Run grouping first if needed — sets this.hierarchical and may create changedPath.
-        if (params.step === 'group') {
-            this.doGrouping(rootNode!, params);
-            changedPath ??= params.changedPath;
+        const step = params.step;
+        let changedPath: ChangedPath | undefined;
+        if (step === STAGE_GROUP) {
+            changedPath = this.doGrouping(rootNode!, params);
+            if (groupingOnlyChangedRows) {
+                params.changedRowNodes = undefined;
+                changedPath = undefined;
+            }
             // leaves are fully formed after grouping; groups are asked once aggregated, in doAggregate
             beans.selectionSvc?.updateSelectableAfterGrouping(changedPath, params.changedRowNodes);
         }
+        beans.expansionSvc?.applyDeferredState?.();
 
-        // Flat grids (hierarchical=false) never use changedPath — all pipeline stages have O(n) flat
-        // fast paths that process root's children directly. ChangedPath only matters for hierarchical
-        // grids where incremental traversal of the group tree avoids visiting unchanged subtrees.
-        changedPath ??= beans.changedPathFactory?.ensureRowsPath(params, rootNode);
-
-        // Pipeline of stages — fallthrough is on purpose, e.g. if 'filter', then all steps after run too.
+        // Pipeline of stages — fallthrough is on purpose, e.g. if filter, then all stages after run too.
         /* eslint-disable no-fallthrough */
-        switch (params.step) {
-            case 'group':
-            case 'filter':
+        switch (step) {
+            case STAGE_GROUP:
+            case STAGE_FILTER:
                 this.doFilter(changedPath);
-            case 'pivot':
+            case STAGE_PIVOT:
                 // Pivot may signal that columns changed, requiring full traversal for subsequent stages.
-                if (this.doPivot(changedPath, params.changedProps)) {
+                if (beans.pivotStage?.execute(changedPath)) {
                     changedPath = undefined;
-                    params.changedPath = undefined;
                 }
-            case 'aggregate': // depends on agg fields
-                this.doAggregate(changedPath, params.step === 'group');
-            case 'filter_aggregates':
+            case STAGE_AGGREGATE: // depends on agg fields
+                this.doAggregate(changedPath, step === STAGE_GROUP);
+            case STAGE_FILTER_AGGREGATES:
                 this.doFilterAggregates(changedPath);
-            case 'sort':
+            case STAGE_SORT:
                 this.doSort(changedPath, params.changedRowNodes);
-            case 'map':
+            case STAGE_MAP:
                 this.doRowsToDisplay();
         }
         /* eslint-enable no-fallthrough */
@@ -801,58 +897,45 @@ export class ClientSideRowModel extends BeanStub implements IClientSideRowModel,
             beans.selectionSvc?.updateRootSelection?.(rootNode); // known only once the rows are positioned
         }
 
-        this.updateRefreshParams(params); // Apply forced flags from any nested refresh calls
+        const nested = this.pending;
+        if (nested !== null) {
+            mergeRenderFlags(params, nested);
+        }
     }
 
-    /** Checks if the refresh should be deferred. Caller must call setPendingRefreshFlags when this returns true. */
-    private deferRefresh(suppressUpdateTransaction: boolean): boolean {
-        if (this.refreshingModel) {
-            return true; // Nested refresh
-        }
-
-        if (this.beans.colModel.changeEventsDispatching) {
-            // Columns being set up - refresh will follow via newColumnsLoaded event
-            return true;
-        }
-
-        if (suppressUpdateTransaction) {
-            // Suppressed update-only transaction - clear refreshingData when started
-            if (this.started) {
-                this.refreshingData = false;
-            }
-            return true;
-        }
-
-        if (!this.started) {
-            // Not started yet - start() will trigger the initial refresh
-            return true;
-        }
-
-        return false;
+    private takePending(): RefreshModelParams | null {
+        const pending = this.pending;
+        this.pending = null;
+        return pending;
     }
 
-    /** Captures flags from deferred refresh calls to apply to the eventual modelUpdated event. */
-    private setPendingRefreshFlags(params: RefreshModelParams): void {
-        this.pendingNewData ||= !!params.newData;
-        this.noKeepRenderedRows ||= !params.keepRenderedRows;
-        this.noKeepUndoRedoStack ||= !params.keepUndoRedoStack;
-        this.noAnimate ||= !params.animate;
+    private pendingRecord(): RefreshModelParams {
+        let pending = this.pending;
+        if (pending === null) {
+            pending = newPending();
+            this.pending = pending;
+        }
+        return pending;
     }
 
-    /** Clears pending refresh flags. Called at the end of a successful refreshModel. */
-    private clearPendingRefreshFlags(): void {
-        this.pendingNewData = false;
-        this.noKeepRenderedRows = false;
-        this.noKeepUndoRedoStack = false;
-        this.noAnimate = false;
-    }
-
-    /** Updates the params to reflect any forced flags from nested refresh calls. */
-    private updateRefreshParams(params: RefreshModelParams): void {
-        params.newData = this.pendingNewData || !!params.newData;
-        params.keepRenderedRows = !this.noKeepRenderedRows && !!params.keepRenderedRows;
-        params.keepUndoRedoStack = !this.noKeepUndoRedoStack && !!params.keepUndoRedoStack;
-        params.animate = !this.noAnimate && !!params.animate;
+    /** Folds `params` into the pending record when it cannot run now: nested, suppressed, unstarted, in an update. */
+    private deferRefresh(params: RefreshModelParams, suppressUpdateTransaction: boolean): boolean {
+        const { started, refreshingModel } = this;
+        // in an update, run once as it ends, after its columns are final; else the next run takes only its flags
+        const owed = !refreshingModel && !suppressUpdateTransaction && started;
+        const syncSvc = this.beans.syncSvc;
+        // once the update's own rows refresh ran, a refresh asked (a load deferred past it) cannot join it: it runs now
+        if (owed && (syncSvc.updateDepth === 0 || syncSvc.refreshingChange !== null)) {
+            return false;
+        }
+        if (owed) {
+            const rowChanges = syncSvc.changes.rowChanges;
+            mergeOwedRefresh(this.pendingRecord(), params, !rowChanges.rowsOwed);
+            rowChanges.rowsOwed = true;
+        } else {
+            mergeDataChange(this.pendingRecord(), params);
+        }
+        return true;
     }
 
     public isEmpty(): boolean {
@@ -972,8 +1055,7 @@ export class ClientSideRowModel extends BeanStub implements IClientSideRowModel,
     public getRowIndexAtPixel(pixelToMatch: number): number {
         const rowsToRender = this.rowsToRender;
         const rowsToRenderLen = rowsToRender.length;
-        // rowsToRender of an empty grid may hold an empty pivot root, never drawn; only an inline grand total is
-        if (rowsToRenderLen === 0 || (this.isEmpty() && !this.rootNode?.sibling?.displayed)) {
+        if (rowsToRenderLen === 0) {
             return -1;
         }
 
@@ -1062,9 +1144,12 @@ export class ClientSideRowModel extends BeanStub implements IClientSideRowModel,
             return;
         }
 
-        // if no row grouping, then only row is root node
+        // without row grouping the root is the only row: exported while displayed, or for all rows while it holds any
         if (!rowGroupColsSvc?.columns.length) {
-            callback(this.rootNode!, 0);
+            const rootNode = this.rootNode!;
+            if (afterSort ? this.rowsToDisplay[0] === rootNode : rootNode.childrenAfterGroup?.length) {
+                callback(rootNode, 0);
+            }
             return;
         }
 
@@ -1079,7 +1164,7 @@ export class ClientSideRowModel extends BeanStub implements IClientSideRowModel,
      * Iterate through each node and all of its children
      * @param callback the function to execute for each node
      * @param includeFooterNodes whether to also iterate over footer nodes
-     * @param nodes the nodes to start iterating over
+     * @param node the node to start iterating over
      * @param getChildren a function to determine the recursion strategy
      * @param startIndex the index to start from
      * @returns the index ended at
@@ -1127,6 +1212,7 @@ export class ClientSideRowModel extends BeanStub implements IClientSideRowModel,
     }
 
     private doFilterAggregates(changedPath: ChangedPath | undefined): void {
+        this.beans.filterManager?.reportFilterChanged();
         if (this.hierarchical) {
             const filterAggStage = this.beans.filterAggStage;
             if (filterAggStage) {
@@ -1145,14 +1231,24 @@ export class ClientSideRowModel extends BeanStub implements IClientSideRowModel,
 
     private doSort(changedPath: ChangedPath | undefined, changedRowNodes: ChangedRowNodes | undefined): void {
         const beans = this.beans;
+        const sortSvc = beans.sortSvc;
+        sortSvc.reportChangedSorts();
+        this.sortedWith = sortSvc.getSortOptions();
         const stage = (this.hierarchical && beans.groupSortStage) || beans.sortStage!;
         stage.execute(changedPath, changedRowNodes);
     }
 
-    private doGrouping(rootNode: RowNode, params: RefreshModelParams): void {
-        const groupStage = this.beans.groupStage;
-        const groupingChanged = groupStage?.execute(params);
-        if (groupingChanged === undefined) {
+    /** Groups the rows; returns the path of the groups the later stages follow, undefined for every row. */
+    private doGrouping(rootNode: RowNode, params: RefreshModelParams): ChangedPath | undefined {
+        const { groupStage, colFilter, changedPathFactory } = this.beans;
+        const reset = !!groupStage?.prepare(rootNode); // a grouping reset for another strategy is not animated
+        if (reset) {
+            params.animate = false;
+        }
+        let groupsChanged = false;
+        let changedPath: ChangedPath | undefined;
+        if (!groupStage?.active) {
+            this.hierarchical = false;
             const allLeafs = rootNode._leafs!;
             rootNode.childrenAfterGroup = allLeafs;
             rootNode.updateHasChildren();
@@ -1160,29 +1256,48 @@ export class ClientSideRowModel extends BeanStub implements IClientSideRowModel,
             if (sibling) {
                 sibling.childrenAfterGroup = allLeafs;
             }
+        } else {
+            this.hierarchical = true; // before the strategy runs: code it calls reads it
+            changedPath = params.changedRowNodes && !params.newData ? changedPathFactory?.newPath(false) : undefined;
+            changedPath?.addRow(rootNode);
+            const result = groupStage.execute(rootNode, params, changedPath);
+            if (result === 'regrouped') {
+                // every row grouped anew: no later stage follows only the changed rows, and nothing animates
+                params.animate = false;
+                params.changedRowNodes = undefined;
+                changedPath = undefined;
+            }
+            groupsChanged = reset || result === 'changed'; // a regroup keeps the filter models
         }
-        if (groupingChanged || params.rowDataUpdated) {
-            this.beans.colFilter?.refreshModel();
+        if (groupsChanged || params.rowDataUpdated) {
+            colFilter?.refreshModel();
         }
-        if (!this.rowCountReady && this.rowNodesCountReady) {
-            this.rowCountReady = true; // only if row data has been set
-            this.eventSvc.dispatchEvent({ type: 'rowCountReady' });
+        if (!this.rowsLoaded && this.rowNodesCountReady) {
+            this.rowsLoaded = rootNode._leafs!.length > 0;
+            if (!this.rowCountReady) {
+                this.rowCountReady = true; // only if row data has been set
+                this.eventSvc.dispatchEvent({ type: 'rowCountReady' });
+                const beans = this.beans;
+                beans.stateSvc?.onRowCountReady();
+                beans.setFilterSvc?.onRowCountReady();
+            } else if (this.rowsLoaded) {
+                this.beans.stateSvc?.onRowsLoaded(); // the state held from an empty rowData
+            }
         }
+        return changedPath;
     }
 
     private doFilter(changedPath: ChangedPath | undefined): void {
         const beans = this.beans;
+        const filterManager = beans.filterManager;
+        filterManager?.reportFilterChanged();
         ((this.hierarchical && beans.groupFilterStage) || beans.filterStage!).execute(changedPath);
+        filterManager?.onRowsFiltered();
         const rootNode = this.rootNode!;
         const sibling = rootNode.sibling;
         if (sibling) {
             sibling.childrenAfterFilter = rootNode.childrenAfterFilter;
         }
-    }
-
-    /** Returns `true` if pivot columns changed and changedPath should be deactivated. */
-    private doPivot(changedPath: ChangedPath | undefined, changedProps: Set<keyof GridOptions> | undefined): boolean {
-        return this.beans.pivotStage?.execute(changedPath, changedProps) ?? false;
     }
 
     public getRowNode(id: string): RowNode | undefined {
@@ -1252,16 +1367,22 @@ export class ClientSideRowModel extends BeanStub implements IClientSideRowModel,
         const callbackFuncsBound: ((...args: any[]) => any)[] = [];
         const changedRowNodes = new ChangedRowNodes();
         const animate = !this.gos.get('suppressAnimationFrame');
-        for (const { rowDataTransaction, callback } of asyncTransactions ?? []) {
-            this.rowNodesCountReady = true;
-            this.refreshingData = true; // indicate row data update in progress, this flag will be reset when refreshModel completes
-            const rowNodeTransaction = nodeManager.updateRowData(rowDataTransaction, changedRowNodes, animate);
-            rowNodeTrans.push(rowNodeTransaction);
-            if (callback) {
-                callbackFuncsBound.push(callback.bind(null, rowNodeTransaction));
+        // an update: its refresh runs once as it ends, the rows it drops not refreshed on their new data first
+        beans.syncSvc.beginUpdate();
+        try {
+            for (const { rowDataTransaction, callback } of asyncTransactions ?? []) {
+                this.rowNodesCountReady = true;
+                this.refreshingData = true; // indicate row data update in progress, this flag will be reset when refreshModel completes
+                const rowNodeTransaction = nodeManager.updateRowData(rowDataTransaction, changedRowNodes, animate);
+                rowNodeTrans.push(rowNodeTransaction);
+                if (callback) {
+                    callbackFuncsBound.push(callback.bind(null, rowNodeTransaction));
+                }
             }
+            this.commitTransactions(changedRowNodes, animate);
+        } finally {
+            beans.syncSvc.endUpdate();
         }
-        this.commitTransactions(changedRowNodes, animate);
 
         // do callbacks in next VM turn so it's async
         if (callbackFuncsBound.length > 0) {
@@ -1294,23 +1415,27 @@ export class ClientSideRowModel extends BeanStub implements IClientSideRowModel,
         const changedRowNodes = new ChangedRowNodes();
         const animate = !this.gos.get('suppressAnimationFrame');
         this.refreshingData = true; // indicate row data update in progress, this flag will be reset when refreshModel completes
-        const rowNodeTransaction = nodeManager.updateRowData(rowDataTran, changedRowNodes, animate);
-        this.commitTransactions(changedRowNodes, animate);
-        return rowNodeTransaction;
+        const syncSvc = this.beans.syncSvc;
+        // an update: its refresh runs once as it ends, the rows it drops not refreshed on their new data first
+        syncSvc.beginUpdate();
+        try {
+            const rowNodeTransaction = nodeManager.updateRowData(rowDataTran, changedRowNodes, animate);
+            this.commitTransactions(changedRowNodes, animate);
+            return rowNodeTransaction;
+        } finally {
+            syncSvc.endUpdate();
+        }
     }
 
     /**
      * Common to:
      * - executeBatchUpdateRowData (batch transactions)
      * - updateRowData (single transaction)
-     * - setImmutableRowData (generated transaction)
-     *
-     * @param rowNodeTrans - the transactions to apply
-     * @param orderChanged - whether the order of the rows has changed, either via generated transaction or user provided addIndex
      */
     private commitTransactions(changedRowNodes: ChangedRowNodes, animate: boolean): void {
+        this.beans.syncSvc.tellRowsData();
         this.refreshModel({
-            step: 'group',
+            step: STAGE_GROUP,
             rowDataUpdated: true,
             keepRenderedRows: true,
             animate,
@@ -1347,13 +1472,21 @@ export class ClientSideRowModel extends BeanStub implements IClientSideRowModel,
     }
 
     public onRowHeightChanged(): void {
-        this.refreshModel({ step: 'map', keepRenderedRows: true, keepUndoRedoStack: true });
+        this.refreshModel({ step: STAGE_MAP, keepRenderedRows: true, keepUndoRedoStack: true });
     }
 
     public resetRowHeights(): void {
+        if (!this.estimateRowHeights()) {
+            return;
+        }
+        this.onRowHeightChanged();
+    }
+
+    /** Marks every row's height estimated, for the rows' next positioning to work out again; whether a row is shown. */
+    private estimateRowHeights(): boolean {
         const rootNode = this.rootNode;
         if (!rootNode) {
-            return; // destroyed
+            return false; // destroyed
         }
 
         const atLeastOne = this.resetRowHeightsForAllRowNodes();
@@ -1371,9 +1504,7 @@ export class ClientSideRowModel extends BeanStub implements IClientSideRowModel,
 
         // when pivotMode but pivot not active, root node is displayed on its own
         // because it's only ever displayed alone, refreshing the model (onRowHeightChanged) is not required
-        if (atLeastOne || loadingRows) {
-            this.onRowHeightChanged();
-        }
+        return atLeastOne || !!loadingRows;
     }
 
     private resetRowHeightsForAllRowNodes(): boolean {
@@ -1394,10 +1525,10 @@ export class ClientSideRowModel extends BeanStub implements IClientSideRowModel,
         return atLeastOne;
     }
 
-    private onGridReady(): void {
-        if (!this.started) {
-            this.setInitialData(); // App can start using API to add transactions, so need to add data into the node manager if not started
-        }
+    /** The API can add transactions before the columns start the rows, so the nodes hold the initial data. */
+    public loadBeforeColumns(): void {
+        const rowData = this.gos.get('rowData');
+        this.loadAndRefresh({ rowData, allowImmutable: true, step: STAGE_NOTHING, loadingChanged: false }, false);
     }
 
     public override destroy(): void {
@@ -1417,8 +1548,6 @@ export class ClientSideRowModel extends BeanStub implements IClientSideRowModel,
         this.positionedRows.length = 0;
         this.positionedRowsNext.length = 0;
         this.asyncTransactions = null;
-        this.stages = null;
-        this.stagesRefreshProps.clear();
         clearTimeout(this.asyncTransactionsTimer);
     }
 
@@ -1472,4 +1601,61 @@ const addAllLeafs = (result: RowNode[], node: RowNode): void => {
             }
         }
     }
+};
+
+/** A load of `rowData`, if any, with the refresh asked beside it: from `step` when the load changes no row. */
+interface RowDataLoad {
+    rowData: any[] | null | undefined;
+    allowImmutable: boolean;
+    step: ClientSideRowModelStage;
+    loadingChanged: boolean;
+}
+
+/** A pending record owing nothing, or with `rowDataUpdated` a regroup on the data change. */
+const newPending = (rowDataUpdated = false): RefreshModelParams => ({
+    step: rowDataUpdated ? STAGE_GROUP : STAGE_NOTHING,
+    rowDataUpdated,
+    keepRenderedRows: true,
+    animate: true,
+    // a data change clears the undo stack
+    keepUndoRedoStack: !rowDataUpdated,
+});
+
+const NO_PENDING: Readonly<RefreshModelParams> = newPending();
+
+const REMAP_REQUEST: Readonly<RefreshModelParams> = {
+    step: STAGE_MAP,
+    keepRenderedRows: false,
+    animate: false,
+    keepUndoRedoStack: false,
+};
+
+/** How merged requests render: new data if either loads it; rows kept, animated, undo stack kept only if both. */
+const mergeRenderFlags = (into: RefreshModelParams, from: Readonly<RefreshModelParams>): void => {
+    into.newData = !!into.newData || !!from.newData;
+    into.keepRenderedRows = !!into.keepRenderedRows && !!from.keepRenderedRows;
+    into.animate = !!into.animate && !!from.animate;
+    into.keepUndoRedoStack = !!into.keepUndoRedoStack && !!from.keepUndoRedoStack;
+};
+
+/** Merges a request whose stages another run executes anyway: its data change regroups, its render flags join. */
+const mergeDataChange = (into: RefreshModelParams, from: Readonly<RefreshModelParams>): void => {
+    if (from.rowDataUpdated) {
+        into.rowDataUpdated = true;
+        into.step = STAGE_GROUP;
+    }
+    mergeRenderFlags(into, from);
+};
+
+/** Merges a request owed at an update's end: the earlier step; changed rows kept only from its first request. */
+const mergeOwedRefresh = (
+    into: RefreshModelParams,
+    from: Readonly<RefreshModelParams>,
+    firstRequest: boolean
+): void => {
+    mergeDataChange(into, from);
+    if (from.step < into.step) {
+        into.step = from.step;
+    }
+    into.changedRowNodes = firstRequest ? from.changedRowNodes : undefined;
 };

@@ -1,5 +1,6 @@
 import { fireEvent, waitFor } from '@testing-library/dom';
 import { TestGridsManager, getVisibleTooltips } from 'ag-test-utils';
+import { onTestFinished } from 'vitest';
 
 import type { ColDef, GridApi, GridOptions } from 'ag-grid-community';
 import { ClientSideRowModelModule, enableDevValidations, getGridElement } from 'ag-grid-community';
@@ -70,6 +71,10 @@ describe('column indicator icons in the Columns Tool Panel and chips', () => {
         return visibleIcon(host, 'ag-calculated-column-icon');
     }
 
+    function duplicateIcon(host: HTMLElement): HTMLElement | null {
+        return visibleIcon(host, 'ag-duplicate-column-icon');
+    }
+
     function showValuesAsIcon(host: HTMLElement): HTMLElement | null {
         return visibleIcon(host, 'ag-show-values-as-icon');
     }
@@ -130,6 +135,41 @@ describe('column indicator icons in the Columns Tool Panel and chips', () => {
             expectCalcIconBeforeName(chipIn(api, 'toolPanel', 'Profit Pivot'));
         });
         expect(calcIcon(chipIn(api, 'header', 'Country'))).toBeNull();
+    });
+
+    test('a duplicate shows the duplicate icon before its name in the list and chips; a created calculated column shows only ƒx', async () => {
+        const api = createGrid([{ field: 'country' }, { field: 'gold', enableDuplicate: true }, calcDef], {
+            initialState: {
+                userColumns: [
+                    { colId: 'duplicate_1', type: 'duplicate', created: true, sourceColId: 'gold' },
+                    {
+                        colId: 'calculated_1',
+                        created: true,
+                        properties: [
+                            { property: 'calculatedExpression', value: '[gold] * 2' },
+                            { property: 'headerName', value: 'Profit Copy' },
+                        ],
+                    },
+                ],
+            },
+        });
+        api.applyColumnState({ state: [{ colId: 'duplicate_1', rowGroup: true }] });
+        const iconBeforeName = (host: HTMLElement) => {
+            const icon = duplicateIcon(host);
+            return icon === null ? null : icon.nextElementSibling?.contains(nameEl(host)) === true;
+        };
+
+        await waitFor(() => expectCalcIconBeforeName(listItem(api, 'Profit Copy')));
+        listItem(api, 'Gold');
+        const goldItems = Array.from(
+            getGridElement(api)!.querySelectorAll<HTMLElement>('.ag-column-select-column')
+        ).filter((el) => nameEl(el).textContent === 'Gold');
+        expect({
+            gold: goldItems.map(iconBeforeName),
+            chip: iconBeforeName(chipIn(api, 'header', 'Gold')),
+            calculatedCopy: iconBeforeName(listItem(api, 'Profit Copy')),
+            country: iconBeforeName(listItem(api, 'Country')),
+        }).toEqual({ gold: [null, true], chip: true, calculatedCopy: null, country: null });
     });
 
     test('Show Values As icon shows after the name in the list and Values chip, and not when the header hides it', async () => {
@@ -228,11 +268,18 @@ describe('column indicator icons in the Columns Tool Panel and chips', () => {
 
         // Turning the option off leaves `calculatedExpression` on the colDef, which warns.
         enableDevValidations({ suppress: [319] });
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        onTestFinished(() => warnSpy.mockRestore());
         api.setGridOption('calculatedColumns', false);
         await waitFor(() => {
             expect(calcIcon(listItem(api, 'Profit'))).toBeNull();
             expect(calcIcon(chipIn(api, 'toolPanel', 'sum(Profit)'))).toBeNull();
         });
+        expect(warnSpy.mock.calls.map((args) => args.join(' '))).toEqual([
+            expect.stringContaining(
+                'warning #319 `colDef.calculatedExpression` requires `gridOptions.calculatedColumns`'
+            ),
+        ]);
     });
 
     const tooltipColDefs: ColDef[] = [
@@ -284,6 +331,47 @@ describe('column indicator icons in the Columns Tool Panel and chips', () => {
             );
             fireEvent.mouseLeave(icon);
         }
+    });
+
+    test('a duplicate shows the column it copies as a tooltip, in the list and header, following renames', async () => {
+        const api = createGrid([{ field: 'country' }, { field: 'gold', enableDuplicate: true }], {
+            enableBrowserTooltips: true,
+            initialState: {
+                userColumns: [{ colId: 'duplicate_1', type: 'duplicate', created: true, sourceColId: 'gold' }],
+            },
+        });
+        const expectTitles = (text: string) => {
+            listItem(api, 'Gold');
+            const listIcons = Array.from(
+                getGridElement(api)!.querySelectorAll<HTMLElement>('.ag-column-select-column .ag-duplicate-column-icon')
+            );
+            expect(headerIcon(api, 'duplicate_1', 'ag-duplicate-column-icon').title).toBe(text);
+            expect(listIcons.map((icon) => icon.title)).toEqual([text]);
+        };
+
+        await waitFor(() => expectTitles('Duplicate of Gold'));
+        api.applyColumnState({ state: [{ colId: 'gold', headerName: 'Medals' }] });
+        await waitFor(() => expectTitles('Duplicate of Medals'));
+    });
+
+    test('the duplicate tooltip gives tooltip callbacks their own location and the column', async () => {
+        const tooltipInteraction = vi.fn(() => false);
+        const api = createGrid([{ field: 'country' }, { field: 'gold', enableDuplicate: true }], {
+            tooltipShowDelay: 0,
+            tooltipSwitchShowDelay: 0,
+            tooltipInteraction,
+            initialState: {
+                userColumns: [{ colId: 'duplicate_1', type: 'duplicate', created: true, sourceColId: 'gold' }],
+            },
+        });
+
+        const icon = headerIcon(api, 'duplicate_1', 'ag-duplicate-column-icon');
+        fireEvent.mouseEnter(icon);
+        await waitFor(() =>
+            expect(tooltipInteraction).toHaveBeenCalledWith(
+                expect.objectContaining({ location: 'duplicateColumnIndicator', column: api.getColumn('duplicate_1') })
+            )
+        );
     });
 
     test('browser formula tooltips follow renames of the columns they reference', async () => {

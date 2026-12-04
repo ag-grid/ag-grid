@@ -922,6 +922,8 @@ export const AG_GRID_LOCALE_ZH_HK = {
     ariaLabelAdvancedFilterBuilderJoinSelectField: '高級過濾構建器連接操作符選擇欄位',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: '調整${panelName}面板大小',
+    ariaValueToolPanelWidth: '${width}像素',
     ariaColumnPanelList: '欄位清單',
     ariaFilterPanelList: '篩選清單',
     ariaColumnPanelListCount: '欄位清單 ${count} 欄',
@@ -1003,7 +1005,10 @@ export const AG_GRID_LOCALE_ZH_HK = {
     calculatedColumnAdd: '新增計算欄',
     calculatedColumnEdit: '編輯計算欄',
     calculatedColumnView: '檢視計算欄',
-    calculatedColumnRemove: '移除計算欄',
+    duplicateColumn: '複製欄',
+    duplicateCalculatedColumn: '複製計算欄',
+    removeColumn: '移除欄',
+    duplicateColumnTooltip: '${source} 的副本',
     calculatedColumnTitle: '標題',
     calculatedColumnType: '類型',
     calculatedColumnExpression: '運算式',

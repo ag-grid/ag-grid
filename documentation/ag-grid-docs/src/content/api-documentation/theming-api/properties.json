@@ -148,7 +148,7 @@
         "cellHorizontalPadding": {},
         "cellHorizontalPaddingScale": {},
         "cellEditingBorder": {},
-        "cellEditingErrorBorder": {},
+        "cellEditingInvalidBorder": {},
         "cellEditingShadow": {},
         "cellBatchEditBackgroundColor": {},
         "cellBatchEditTextColor": {},
@@ -387,7 +387,7 @@
         "tabSelectedBorderWidth": {},
         "tabSelectedUnderlineColor": {},
         "tabSelectedUnderlineWidth": {},
-        "tabSelectedFocusUnderlineInset": {},
+        "tabSelectedFocusShadowInset": {},
         "tabSelectedUnderlineTransitionDuration": {}
     },
     "sidebar": {
@@ -414,7 +414,7 @@
         "sideButtonSelectedBorder": {},
         "sideButtonSelectedUnderlineColor": {},
         "sideButtonSelectedUnderlineWidth": {},
-        "sideButtonSelectedFocusUnderlineInset": {},
+        "sideButtonSelectedFocusShadowInset": {},
         "sideButtonSelectedUnderlineTransitionDuration": {},
         "toolPanelSeparatorBorder": {}
     },
@@ -537,8 +537,8 @@
         },
         "chartMenuLabelColor": {},
         "chartMenuPanelWidth": {},
-        "chartMenuPaletteDotColor": {},
-        "chartMenuPaletteDotHoverColor": {},
+        "chartMenuPaletteDotBackgroundColor": {},
+        "chartMenuPaletteDotHoverBackgroundColor": {},
         "chartMenuPaletteDotBorder": {},
         "chartMenuThumbnailBackgroundColor": {},
         "chartMenuThumbnailSelectedBackgroundColor": {},
@@ -584,6 +584,8 @@
         "advancedFilterBuilderColumnPillColor": {},
         "advancedFilterBuilderOptionPillColor": {},
         "advancedFilterBuilderValuePillColor": {},
+        "advancedFilterBuilderEmptyValueTextColor": {},
+        "advancedFilterBuilderEmptyValueFontStyle": {},
         "advancedFilterBuilderButtonBarBorder": {},
         "advancedFilterBuilderIndentSize": {}
     },

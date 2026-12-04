@@ -6,7 +6,6 @@ import {
     ROW_NUMBERS_COLUMN_ID,
     _BaseSingleColService,
     _addGridCommonParams,
-    _convertColumnEventSourceType,
     _createElement,
     _getFirstRow,
     _getRowNode,
@@ -31,19 +30,26 @@ import type {
     IRowNumbersRowResizeFeature,
     IRowNumbersService,
     NamedBean,
-    PropertyValueChangedEvent,
     RowNode,
     RowNumbersOptions,
     RowPosition,
     ValueFormatterParams,
     ValueGetterParams,
     VisibleColsService,
+    _GridOptionReactions,
     _HeaderComp,
+    _ReactionSlot,
 } from 'ag-grid-community';
 
 import { RowNumbersRowResizeFeature, _isRowNumbersResizerEnabled } from './rowNumbersRowResizeFeature';
 
 const ROWS_CHANGED_DEBOUNCE = FAST_TEST_TIMINGS ? 0 : 10;
+
+/** Its reactions, one slot read in two places of an options call. */
+const ROW_NUMBERS_OPTION_REACTIONS = {
+    columns: ['rowNumbers', 'cellSelection'], // `applyColumnOptions`, in the column pass: fires whenever `fit` does
+    fit: ['rowNumbers'], // `applyOptions`, after the update, which takes the slot: a new column fitted once laid out
+} satisfies _GridOptionReactions;
 
 export class RowNumbersService
     extends _BaseSingleColService
@@ -52,12 +58,14 @@ export class RowNumbersService
     beanName = 'rowNumbersSvc' as const;
 
     protected readonly colKind: ColKind = 'row-number';
+    public optionReactions: _ReactionSlot<typeof ROW_NUMBERS_OPTION_REACTIONS>;
 
     private rangeSvc?: IRangeService;
     private ariaAnnounce: IAriaAnnouncementService;
     private visibleCols: VisibleColsService;
 
     public wireBeans(beans: BeanCollection): void {
+        this.optionReactions = beans.syncSvc.reactions.add(ROW_NUMBERS_OPTION_REACTIONS, ['columns']);
         this.rangeSvc = beans.rangeSvc;
         this.ariaAnnounce = beans.ariaAnnounce;
         this.visibleCols = beans.visibleCols;
@@ -68,7 +76,10 @@ export class RowNumbersService
 
     private rowNumberOverrides: RowNumbersOptions | null = null;
     private lastColumnResized: number = 0;
-    private autoSizedTextLength: number = 0;
+    private autoSizedText = '';
+    private fittedCol: AgColumn | null = null;
+    /** The width the last fit gave `fittedCol`. */
+    private fittedWidth = 0;
 
     private readonly boundValueGetter = (params: ValueGetterParams): string => this.valueGetter(params);
     private readonly boundCellClass = (params: CellClassParams): string[] => this.getCellClass(params);
@@ -83,12 +94,6 @@ export class RowNumbersService
             modelUpdated: (params) => onRowsChanged_debounced(!params.keepRenderedRows),
             rangeSelectionChanged: () => this.refreshCells(true),
             pinnedRowsChanged: () => onRowsChanged_debounced(true),
-        });
-
-        this.addManagedPropertyListeners(['rowNumbers', 'cellSelection'], (e: PropertyValueChangedEvent<any>) => {
-            this.updateColumns(e);
-            // the cells' range classes read `cellSelection`, and an unchanged colDef refreshes no cell
-            this.refreshCells(true);
         });
 
         this.refreshSelectionIntegration();
@@ -161,31 +166,30 @@ export class RowNumbersService
         rangeSvc.handleCellKeyboardSelect(keyboardEvent, cellPosition);
     }
 
-    public updateColumns(event: PropertyValueChangedEvent<any>): void {
-        const source = _convertColumnEventSourceType(event.source);
+    public applyColumnOptions(source: ColumnEventType): boolean {
         const prevOverrides = this.rowNumberOverrides;
         this.refreshSelectionIntegration();
-        const had = this.column !== null;
-        const column = this.refreshCols();
-        // a new column, or a change to what the fit reads, is fitted at once; any other change keeps the widest width
-        if (!column) {
-            if (had) {
-                this.beans.colModel.refreshAll(source);
-            }
-        } else if (!had) {
-            this.beans.colModel.refreshAll(source);
-            this.autoSize(column, true);
-        } else {
-            const { minWidth, maxWidth } = column;
-            this.refreshColDef(source);
-            if (
-                column.minWidth !== minWidth ||
-                column.maxWidth !== maxWidth ||
-                fitInputsChanged(prevOverrides, this.rowNumberOverrides)
-            ) {
-                this.autoSize(column, true);
-            }
+        const column = this.column;
+        const enabled = this.isEnabled();
+        if (!enabled || !column) {
+            // the refresh this asks for creates or destroys the column; a new one is fitted once laid out
+            return enabled !== (column !== null);
         }
+        // a change to what the fit reads fits it again; otherwise it keeps the widest width
+        const { minWidth, maxWidth } = column;
+        const redefined = this.refreshColDef(source);
+        if (
+            column.minWidth !== minWidth ||
+            column.maxWidth !== maxWidth ||
+            fitInputsChanged(prevOverrides, this.rowNumberOverrides)
+        ) {
+            this.fittedCol = null;
+        }
+        // the cells' range classes read `cellSelection`; a redefined column's cells the update redraws
+        if (!redefined) {
+            this.refreshCells(true);
+        }
+        return false;
     }
 
     /** `width` is the fit floor: re-sent, or below `minWidth`, it keeps the fitted or dragged width. */
@@ -196,7 +200,8 @@ export class RowNumbersService
     /** A column created after this one is fitted afresh. */
     protected override destroyColumn(): void {
         super.destroyColumn();
-        this.autoSizedTextLength = 0;
+        this.autoSizedText = '';
+        this.fittedCol = null;
     }
 
     public resetColumnState(source: ColumnEventType): void {
@@ -204,6 +209,17 @@ export class RowNumbersService
         if (column) {
             this.autoSize(column, true, source);
         }
+    }
+
+    public applyOptions(): void {
+        if (!this.optionReactions.take().fit) {
+            return;
+        }
+        const column = this.column;
+        if (!column || column === this.fittedCol) {
+            return;
+        }
+        this.autoSize(column, true, 'rowNumbersService');
     }
 
     public override destroy(): void {
@@ -336,7 +352,7 @@ export class RowNumbersService
         if (!column) {
             return;
         }
-        this.autoSize(column, forceAutoSize);
+        this.autoSize(column, forceAutoSize, 'rowNumbersService');
         this.refreshCells(false);
     }
 
@@ -348,17 +364,22 @@ export class RowNumbersService
         this.beans.rowRenderer.refreshCells({ columns: [column], force });
     }
 
-    private autoSize(column: AgColumn, force: boolean, source: ColumnEventType = 'rowNumbersService'): void {
+    private autoSize(column: AgColumn, force: boolean, source: ColumnEventType): void {
         // a width the user dragged to is theirs, even across new row data
         if (column.isUserSized()) {
             return;
         }
         const text = this.getLargestRowNumberText(column);
         // only grow between forced autosizes, so row counts hovering around a digit boundary don't cause width jank
-        if (!force && text.length <= this.autoSizedTextLength) {
+        if (!force && text.length <= this.autoSizedText.length) {
             return;
         }
-        this.autoSizedTextLength = text.length;
+        // the text the column is fitted to and shown at measures the same
+        if (column === this.fittedCol && text === this.autoSizedText && column.actualWidth === this.fittedWidth) {
+            return;
+        }
+        this.autoSizedText = text;
+        this.fittedCol = column;
         const measured = this.beans.autoWidthCalc?.getPreferredWidthForElements([this.createDummyElement(text)], 2);
         if (measured == null) {
             return;
@@ -366,6 +387,7 @@ export class RowNumbersService
         // never narrower than a configured width; maxWidth wins over minWidth, as in `setActualWidth`
         const fitted = Math.max(measured, column.minWidth, this.rowNumberOverrides?.width ?? 0);
         const newWidth = Math.min(fitted, column.maxWidth);
+        this.fittedWidth = newWidth;
         if (newWidth === column.actualWidth) {
             return;
         }

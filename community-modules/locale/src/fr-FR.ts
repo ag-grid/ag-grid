@@ -933,6 +933,8 @@ export const AG_GRID_LOCALE_FR_FR = {
         "Filtre avancé constructeur Sélectionnez le champ de l'opérateur de jointure",
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'Redimensionner le panneau ${panelName}',
+    ariaValueToolPanelWidth: '${width} pixels',
     ariaColumnPanelList: 'Liste des colonnes',
     ariaFilterPanelList: 'Liste des filtres',
     ariaColumnPanelListCount: 'Liste des colonnes, ${count} colonnes',
@@ -1014,7 +1016,10 @@ export const AG_GRID_LOCALE_FR_FR = {
     calculatedColumnAdd: 'Ajouter une colonne calculée',
     calculatedColumnEdit: 'Modifier la colonne calculée',
     calculatedColumnView: 'Afficher la colonne calculée',
-    calculatedColumnRemove: 'Supprimer la colonne calculée',
+    duplicateColumn: 'Dupliquer la colonne',
+    duplicateCalculatedColumn: 'Dupliquer la colonne calculée',
+    removeColumn: 'Supprimer la colonne',
+    duplicateColumnTooltip: 'Doublon de ${source}',
     calculatedColumnTitle: 'Titre',
     calculatedColumnType: 'Type',
     calculatedColumnExpression: 'Expression',

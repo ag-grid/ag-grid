@@ -173,7 +173,7 @@ export class SetFilterHandler<TValue = string>
     }
 
     /** A group column's tree list keys are paths over the grouping, which changes without a refresh. */
-    private rekeyIfGroupingChanged(): boolean {
+    public rekeyIfGroupingChanged(): boolean {
         const { colDef, filterParams } = this.params;
         const valueModel = this.valueModel;
         if (!colDef.showRowGroup || !filterParams.treeList || !valueModel.isPreserving()) {
@@ -489,18 +489,12 @@ export class SetFilterHandler<TValue = string>
 
         const syncAfterDataChangeDebounced = _debounce(this, () => this.syncAfterDataChange(false), 0);
         this.addManagedEventListeners({
-            columnRowGroupChanged: () => {
-                this.rekeyIfGroupingChanged();
-            },
             cellValueChanged: (event) => {
                 // only interested in changes to do with this column
                 if (event.column === this.params.column) {
                     syncAfterDataChangeDebounced();
                 }
             },
-            // cellDataType inference resolves the value type and populates the grid values only once real data
-            // arrives. Rebuild the value model then so the selection re-keys against the inferred type.
-            dataTypesInferred: () => syncAfterDataChangeDebounced(),
         });
     }
 

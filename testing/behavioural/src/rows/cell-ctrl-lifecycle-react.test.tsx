@@ -3,7 +3,7 @@ import { asyncSetTimeout } from 'ag-test-utils';
 import React from 'react';
 import { onTestFinished, vi } from 'vitest';
 
-import type { GridApi } from 'ag-grid-community';
+import type { ColDef, GridApi } from 'ag-grid-community';
 import {
     CellSpanModule,
     ClientSideRowModelApiModule,
@@ -331,6 +331,34 @@ describe('cell ctrl lifecycle (react)', () => {
             expect(gridRoot.activeElement).toBe(cell());
         }
     );
+
+    test('a cell shown and redefined before React mounts it draws its new definition', async () => {
+        const columnDefs = (value: string, hideA: boolean): ColDef[] => [
+            { colId: 'a', hide: hideA, valueGetter: () => `a${value}` },
+            { colId: 'b', valueGetter: () => `b${value}` },
+        ];
+        let api: GridApi | undefined;
+        const { container } = render(
+            <React.StrictMode>
+                <AgGridReact
+                    columnDefs={columnDefs('1', true)}
+                    rowData={[{}]}
+                    modules={[ClientSideRowModelModule, ColumnApiModule]}
+                    onGridReady={(e) => (api = e.api)}
+                />
+            </React.StrictMode>
+        );
+        const cellText = (colId: string) =>
+            container.querySelector(`.ag-row[row-index="0"] .ag-cell[col-id="${colId}"]`)?.textContent;
+        await waitFor(() => expect(cellText('b')).toBe('b1'));
+
+        act(() => {
+            api!.setColumnsVisible(['a'], true);
+            api!.setGridOption('columnDefs', columnDefs('2', false));
+        });
+
+        await waitFor(() => expect({ a: cellText('a'), b: cellText('b') }).toEqual({ a: 'a2', b: 'b2' }));
+    });
 
     test('unmounting a grid whose focused spanned cell holds focus leaves no listener on the document', async () => {
         let api: GridApi | undefined;

@@ -2,6 +2,7 @@ import { _getActiveDomElement, _setAriaSelected } from 'ag-stack';
 
 import { isColumnSelectionCol } from '../columns/columnUtils';
 import { BeanStub } from '../context/beanStub';
+import type { BeanCollection } from '../context/context';
 import type { AgColumn } from '../entities/agColumn';
 import type { IsRowSelectable } from '../entities/gridOptions';
 import type { RowNode } from '../entities/rowNode';
@@ -22,55 +23,78 @@ import {
 import type { IRowNode } from '../interfaces/iRowNode';
 import type { ISetNodesSelectedParams } from '../interfaces/iSelectionService';
 import { _isManualPinnedRow } from '../pinnedRowModel/pinnedRowUtils';
+import type { GridOptionReactions, ReactionSlot } from '../reactions';
 import type { RowCtrl } from '../rendering/row/rowCtrl';
 import type { ChangedPath } from '../utils/changedPath';
 import { CheckboxSelectionComponent } from './checkboxSelectionComponent';
 import { RowRangeSelectionContext } from './rowRangeSelectionContext';
 import { SelectAllFeature, isCheckboxSelection } from './selectAllFeature';
 
+/** The options it applies before the rows refresh of their call, which reads which rows are selectable. */
+const SELECTION_OPTION_REACTIONS = {
+    options: ['isRowSelectable', 'rowSelection', 'groupSelectsChildren', 'groupSelectsFiltered'],
+} satisfies GridOptionReactions;
+
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export abstract class BaseSelectionService extends BeanStub {
+    public optionReactions: ReactionSlot<typeof SELECTION_OPTION_REACTIONS>;
     protected isRowSelectable?: IsRowSelectable;
     protected selectionCtx: RowRangeSelectionContext;
     /** Rendered selection checkboxes, so Space can tell where it acts as a checkbox click. */
     private readonly checkboxes = new Map<RowNode, Set<CheckboxSelectionComponent>>();
+    /** The mounted select-all checkboxes, which follow the selection and the page. */
+    public readonly selectAllFeatures = new Set<SelectAllFeature>();
+    /** Set as the selection or the page changes inside a call: its select-all checkboxes follow as it ends. */
+    public selectAllOwed = false;
     /** What the last Space hint told the focused cell, so it can be corrected when the selection changes. */
     private spaceKeyHint: { rowNode: RowNode; column: AgColumn | undefined; action: SpaceKeyAction | null } | null =
         null;
     protected selectionBatchDepth = 0;
+    /** Set while a call changing the selection options with the rows runs: every row is asked as it ends. */
+    protected selectableOwed = false;
 
     /** Opens a selection batch, closed by each row model's `endSelectionBatch` in a `finally`. */
     public beginSelectionBatch(): void {
         ++this.selectionBatchDepth;
     }
 
+    public wireBeans(beans: BeanCollection): void {
+        this.optionReactions = beans.syncSvc.reactions.add(SELECTION_OPTION_REACTIONS);
+    }
+
+    /** Called before any rows refresh of the call, so the refresh reads the new callback and options. */
+    public applyOptions(rowsChanging: boolean): void {
+        const callback = _getIsRowSelectable(this.gos);
+        const callbackChanged = callback !== this.isRowSelectable;
+        this.isRowSelectable = callback;
+        if (!this.refreshSelectionOptions() && !callbackChanged) {
+            return;
+        }
+        if (rowsChanging) {
+            // a callback for the new rows may fail on the rows the call replaces
+            this.selectableOwed = true;
+        } else {
+            this.updateSelectable();
+        }
+    }
+
+    public updateOwedSelectable(): void {
+        if (!this.selectableOwed) {
+            return;
+        }
+        this.selectableOwed = false;
+        this.updateSelectable();
+    }
+
     public postConstruct(): void {
         const { gos, beans } = this;
         this.selectionCtx = new RowRangeSelectionContext(beans.rowModel, beans.pinnedRowModel);
 
-        this.addManagedPropertyListeners(
-            ['isRowSelectable', 'rowSelection', 'groupSelectsChildren', 'groupSelectsFiltered'],
-            () => {
-                const callback = _getIsRowSelectable(gos);
-                const callbackChanged = callback !== this.isRowSelectable;
-                this.isRowSelectable = callback;
-                if (this.refreshSelectionOptions() || callbackChanged) {
-                    this.updateSelectable();
-                }
-            }
-        );
-
         this.isRowSelectable = _getIsRowSelectable(gos);
 
-        const rowModel = beans.rowModel;
         this.addManagedEventListeners({
             selectionChanged: () => this.refreshSpaceKeyHint(),
             cellValueChanged: (e) => this.updateDataChangedRowSelectable(e.node as RowNode),
-            rowNodeDataChanged: (e) => {
-                if (!rowModel.refreshingData) {
-                    this.updateDataChangedRowSelectable(e.node);
-                }
-            },
         });
     }
 
@@ -105,6 +129,38 @@ export abstract class BaseSelectionService extends BeanStub {
     public createSelectAllFeature(column: AgColumn): SelectAllFeature | undefined {
         if (isCheckboxSelection(this.beans, column)) {
             return new SelectAllFeature(column);
+        }
+    }
+
+    public registerSelectAllFeature(feature: SelectAllFeature): void {
+        this.selectAllFeatures.add(feature);
+    }
+
+    public unregisterSelectAllFeature(feature: SelectAllFeature): void {
+        this.selectAllFeatures.delete(feature);
+    }
+
+    /** Called as the selection or the page changes with select-all checkboxes mounted: they follow as the call ends. */
+    public oweSelectAllRefresh(): void {
+        if (this.beans.syncSvc.drawHolds !== 0) {
+            this.selectAllOwed = true;
+            return;
+        }
+        this.refreshSelectAll();
+    }
+
+    /** Called by the header as the displayed columns change; `fromColumnMoved`: a drag moved them, unannounced. */
+    public showOrHideSelectAll(fromColumnMoved: boolean): void {
+        for (const feature of this.selectAllFeatures) {
+            feature.showOrHideSelectAll(fromColumnMoved);
+        }
+    }
+
+    /** Called by the sync service as a call that changed the selection or the page ends. */
+    public refreshSelectAll(): void {
+        this.selectAllOwed = false;
+        for (const feature of this.selectAllFeatures) {
+            feature.updateStateOfCheckbox();
         }
     }
 
@@ -249,6 +305,13 @@ export abstract class BaseSelectionService extends BeanStub {
 
         this.setRowSelectable(rowNode, selectable, suppressSelectionUpdate);
         return selectable;
+    }
+
+    public onRowDataChanged(rowNode: RowNode): void {
+        // a model refresh asks its rows itself
+        if (!this.beans.rowModel.refreshingData) {
+            this.updateDataChangedRowSelectable(rowNode);
+        }
     }
 
     protected updateDataChangedRowSelectable(rowNode: RowNode): void {

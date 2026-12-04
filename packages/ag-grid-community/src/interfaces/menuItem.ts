@@ -196,6 +196,8 @@ export type DefaultMenuItem =
     | 'calculatedColumn'
     | 'editCalculatedColumn'
     | 'removeCalculatedColumn'
+    | 'duplicateColumn'
+    | 'removeColumn'
     | 'editColumnName'
     | 'sortAscending'
     | 'sortDescending'

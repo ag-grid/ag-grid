@@ -21,8 +21,9 @@ import type { ElementParams } from '../../utils/element';
 import { _createElement } from '../../utils/element';
 import type { Component, ComponentSelector } from '../../widgets/component';
 import type { GridInputTextField, GridRadioButton, GridSelect } from '../../widgets/gridWidgetTypes';
+import type { ColumnNameReader } from '../columnFilterService';
 import type { ColumnFilterLabelId } from '../filterAriaLabels';
-import { translateColumnFilterLabel } from '../filterAriaLabels';
+import { translateFilterLabelForName } from '../filterAriaLabels';
 import type { FilterLocaleTextKey } from '../filterLocaleText';
 import { isFilterLocaleTextKey } from '../filterLocaleText';
 import type {
@@ -64,7 +65,7 @@ export abstract class SimpleFilter<
     P extends SimpleFilterDisplayParams<any, M> = SimpleFilterDisplayParams<any, M>,
 >
     extends ProvidedFilter<M | ICombinedSimpleModel<M>, V, P>
-    implements ISimpleFilter
+    implements ISimpleFilter, ColumnNameReader
 {
     public abstract override readonly filterType: 'number' | 'bigint' | 'text' | 'date';
     protected readonly filterInstanceType = 'ISimpleFilter';
@@ -88,6 +89,8 @@ export abstract class SimpleFilter<
     private lastUiCompletePosition: number | null = null;
     private joinOperatorId = 0;
     private filterListOptions: ListOption[];
+    /** The column name every label shows: a condition added later is named as the others. */
+    private labelName: string | null = null;
 
     protected optionsFactory: OptionsFactory;
 
@@ -131,6 +134,7 @@ export abstract class SimpleFilter<
     }
 
     protected override setParams(params: P): void {
+        this.labelName = this.beans.colNames.getDisplayNameForColumn(params.column as AgColumn, 'header', true);
         super.setParams(params);
 
         const optionsFactory = new OptionsFactory();
@@ -142,7 +146,7 @@ export abstract class SimpleFilter<
         this.createOption();
         this.createMissingConditionsAndOperators();
 
-        this.addManagedListeners(params.column as AgColumn, { headerNameChanged: () => this.refreshColumnLabels() });
+        this.beans.colFilter?.columnNameReaders.add(this);
     }
 
     protected override updateParams(newParams: P, oldParams: P): void {
@@ -151,7 +155,7 @@ export abstract class SimpleFilter<
         super.updateParams(newParams, oldParams);
 
         this.commonUpdateSimpleParams(newParams);
-        this.refreshColumnLabels();
+        this.refreshColumnLabels(this.columnName());
         // A replacement input carries no validity, and an option keeping its key can still change arity.
         this.refreshInputValidation();
         this.updateUiVisibility(); // an invalid condition is not a complete one
@@ -655,16 +659,36 @@ export abstract class SimpleFilter<
     }
 
     protected translateColumnLabel(label: ColumnFilterLabelId): string {
-        return translateColumnFilterLabel(this.beans, this.params.column as AgColumn, this.getLocaleTextFunc(), label);
+        return translateFilterLabelForName(this.labelName, this.getLocaleTextFunc(), label);
     }
 
-    private refreshColumnLabels(): void {
+    private columnName(): string | null {
+        return this.beans.colNames.getDisplayNameForColumn(this.params.column as AgColumn, 'header', true);
+    }
+
+    public refreshColumnName(namesMayDiffer: boolean): void {
+        if (!namesMayDiffer && !(this.params.column as AgColumn).isHeaderChanged()) {
+            return;
+        }
+        const labelName = this.columnName();
+        if (labelName !== this.labelName) {
+            this.refreshColumnLabels(labelName);
+        }
+    }
+
+    private refreshColumnLabels(labelName: string | null): void {
         const { eTypes } = this;
+        this.labelName = labelName;
         const operatorLabel = this.translateColumnLabel('filteringOperator');
         for (let i = 0, len = eTypes.length; i < len; ++i) {
             eTypes[i].setAriaLabel(operatorLabel);
         }
         this.resetPlaceholder();
+    }
+
+    public override destroy(): void {
+        this.beans.colFilter?.columnNameReaders.delete(this);
+        super.destroy();
     }
 
     // allow sub-classes to reset HTML placeholders after UI update.

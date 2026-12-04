@@ -52,7 +52,7 @@ for (const enableRtl of [false, true]) {
         }) => {
             const { grid, cell, headerCell } = await mountPanelGrid(page, enableRtl);
             await page.evaluate((side) => window.gridApi.setSideBarPosition(side), position);
-            const splitter = grid.getByRole('separator', { name: 'Custom panel', exact: true });
+            const splitter = grid.getByRole('separator', { name: 'Resize Custom panel panel', exact: true });
             const input = grid.getByRole('textbox', { name: 'Panel value' });
             const button = grid.getByRole('tab', { name: 'Custom panel', exact: true });
             const body = [headerCell('name'), cell(0, 'name')];
@@ -82,7 +82,7 @@ for (const enableRtl of [false, true]) {
 
 test('changing sidebar position preserves splitter focus and updates its neighbours', async ({ page }) => {
     const { grid, headerCell } = await mountPanelGrid(page);
-    const splitter = grid.getByRole('separator', { name: 'Custom panel', exact: true });
+    const splitter = grid.getByRole('separator', { name: 'Resize Custom panel panel', exact: true });
     await splitter.focus();
     await page.evaluate(() => window.gridApi.setSideBarPosition('left'));
     await expect(splitter).toBeFocused();
@@ -108,7 +108,7 @@ test('Shift+Tab from the first cell reaches the left splitter when headers and s
     });
     await cell(0, 'name').click();
     await page.keyboard.press('Shift+Tab');
-    await expect(grid.getByRole('separator', { name: 'Custom panel', exact: true })).toBeFocused();
+    await expect(grid.getByRole('separator', { name: 'Resize Custom panel panel', exact: true })).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(cell(0, 'name')).toBeFocused();
 });

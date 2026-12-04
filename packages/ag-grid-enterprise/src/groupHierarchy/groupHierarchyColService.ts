@@ -70,30 +70,104 @@ export class GroupHierarchyColService extends BeanStub implements NamedBean, IGr
     private readonly sourceColumnMap = new Map<AgColumn, HierarchyLevels>();
     /** The `groupHierarchyConfig` the cols' defs were built from: a part's getters are reused unless it had one. */
     private builtConfig: GroupHierarchyConfig | undefined;
+    /** While a build runs: the cols before it, and the part id of each col in `columns`. */
+    private previousColumns: AgColumn[] = [];
+    private readonly levelPartIds: string[] = [];
 
-    /** A level keeps the current col its source kept for it, its def refreshed; the rest are created. */
+    /** The definitions' columns' levels, each kept col its source kept for it refreshed; the rest are created. */
     public contributeTo(
         build: ColumnTreeBuild,
         ids: ColumnIdAllocator,
         keptBySource: KeptHierarchyLevels | null
     ): void {
-        const { beans, gos, sourceColumnMap } = this;
-        const config = gos.get('groupHierarchyConfig');
-        const builtConfig = this.builtConfig;
-        this.builtConfig = config;
-        const colDefList = build.columns;
-        const current = this.columns;
+        this.previousColumns = this.columns;
         const cols: AgColumn[] = [];
-        const colPartIds: string[] = [];
-        // each level keeps the current col at its index: the list and the source map stay as they are
-        let matches = true;
-        for (let i = 0, len = colDefList.length; i < len; ++i) {
-            const sourceCol = colDefList[i];
-            const parts = hierarchyPartsForCol(sourceCol.colDef);
+        this.columns = cols;
+        this.levelPartIds.length = 0;
+        this.addLevels(build, build.columns, ids, keptBySource, false);
+        prependWrappedColumnsToTree(build, cols);
+    }
+
+    /** After the created columns: the levels of `copies`, after the definitions' ones; keeps the build's by source. */
+    public contributeCreated(
+        build: ColumnTreeBuild,
+        ids: ColumnIdAllocator,
+        copies: readonly AgColumn[] | null | undefined
+    ): void {
+        const cols = this.columns;
+        const declaredCount = cols.length;
+        if (copies) {
+            this.addLevels(build, copies, ids, null, true);
+            if (cols.length > declaredCount) {
+                prependWrappedColumnsToTree(build, cols.slice(declaredCount));
+            }
+        }
+        this.builtConfig = this.gos.get('groupHierarchyConfig');
+        const { previousColumns: previous, sourceColumnMap, levelPartIds } = this;
+        const len = cols.length;
+        let same = len === previous.length;
+        for (let i = 0; same && i < len; ++i) {
+            same = cols[i] === previous[i];
+        }
+        if (same) {
+            this.columns = previous; // the list and the source map stay as they are
+        } else {
+            sourceColumnMap.clear();
+            for (let i = 0; i < len; ++i) {
+                const col = cols[i];
+                const sourceCol = col.derivedFromCol!; // a hierarchy col has its source
+                const levels = sourceColumnMap.get(sourceCol);
+                if (levels) {
+                    levels.cols.push(col);
+                    levels.partIds.push(levelPartIds[i]);
+                } else {
+                    sourceColumnMap.set(sourceCol, { cols: [col], partIds: [levelPartIds[i]] });
+                }
+            }
+        }
+        this.previousColumns = this.columns; // not the columns the build destroyed
+        levelPartIds.length = 0;
+    }
+
+    /** A copy's parts: it drops its source's grouping roles, so those count too, and it keeps the levels it had. */
+    private copyHierarchyParts(
+        copy: AgColumn,
+        build: ColumnTreeBuild
+    ): (GroupHierarchyParts | string | ColDef)[] | null {
+        const colDef = copy.colDef;
+        const parts = colDef.groupHierarchy;
+        if (parts == null) {
+            return null; // cost only: no lookup for a copy without levels
+        }
+        if (takesPartInGrouping(colDef) || this.sourceColumnMap.has(copy)) {
+            return parts;
+        }
+        const sourceColId = this.beans.userColsSvc!.getSourceColId(copy.colId)!; // a copy has its source id
+        const source = build.colsById.get(sourceColId);
+        return source !== undefined && takesPartInGrouping(source.colDef) ? parts : null;
+    }
+
+    /** Pushes the levels of `sources` onto `columns`; a copy's, as the copy, outlive a `columnDefs` update. */
+    private addLevels(
+        build: ColumnTreeBuild,
+        sources: readonly AgColumn[],
+        ids: ColumnIdAllocator,
+        keptBySource: KeptHierarchyLevels | null,
+        copies: boolean
+    ): void {
+        const { beans, gos, sourceColumnMap, builtConfig, columns, levelPartIds } = this;
+        const config = gos.get('groupHierarchyConfig');
+        for (let i = 0, len = sources.length; i < len; ++i) {
+            const sourceCol = sources[i];
+            const parts = copies ? this.copyHierarchyParts(sourceCol, build) : hierarchyPartsForCol(sourceCol.colDef);
             if (parts == null) {
                 continue;
             }
-            const keptLevels = keptBySource?.get(sourceCol);
+            let keptLevels = keptBySource?.get(sourceCol);
+            if (keptLevels === undefined) {
+                const levels = sourceColumnMap.get(sourceCol); // a created column's: its def is this build's
+                keptLevels = levels && keepLevels(levels, sourceCol, sourceCol.colDef, parts, config, ids);
+            }
             const partIds =
                 keptLevels?.partIds ?? parts.map((part) => makeHierarchyColId(sourceCol.colId, part, config));
             for (let j = 0, m = parts.length; j < m; ++j) {
@@ -116,15 +190,15 @@ export class GroupHierarchyColService extends BeanStub implements NamedBean, IGr
                     if (col.setColDef(colDef, null, build.source)) {
                         gos.validateColDef(colDef, colId, true);
                     }
-                    if (build.newColDefs) {
-                        // a named part's `hide` is the level's own default, so it stays as the user leaves it
-                        col.applyColDefState(typeof part === 'string' ? undefined : colDef.hide, build.source);
+                    if (build.newColDefs && !copies) {
+                        col.setHideKept(typeof part === 'string'); // a named part's `hide` is the level's own default
+                        build.stateAtCommit.push(col);
                     }
                 } else {
                     // no suffix is a sibling level's part id, which keptLevel leaves to that level
                     const colId = ids.allocate(partId, true, partIds);
                     const colDef = this.createColDefForPart(part, sourceCol, colId, partId, config);
-                    if (colId !== partId && typeof part !== 'string') {
+                    if (colId !== partId && typeof part !== 'string' && !copies) {
                         beans.log.warn(273, { providedId: partId, usedId: colId });
                     }
                     gos.validateColDef(colDef, colId, true);
@@ -133,34 +207,10 @@ export class GroupHierarchyColService extends BeanStub implements NamedBean, IGr
                     col.createdBuildToken = build.buildToken;
                     beans.context.createBean(col);
                 }
-                matches &&= current[cols.length] === col;
-                cols.push(col);
-                colPartIds.push(partId);
+                columns.push(col);
+                levelPartIds.push(partId);
             }
         }
-        const len = cols.length;
-        if (len === 0) {
-            if (current.length > 0) {
-                this.clearColumns();
-            }
-            return;
-        }
-        if (!matches || len !== current.length) {
-            this.columns = cols;
-            sourceColumnMap.clear();
-            for (let i = 0; i < len; ++i) {
-                const col = cols[i];
-                const sourceCol = col.derivedFromCol!; // a hierarchy col has its source
-                const levels = sourceColumnMap.get(sourceCol);
-                if (levels) {
-                    levels.cols.push(col);
-                    levels.partIds.push(colPartIds[i]);
-                } else {
-                    sourceColumnMap.set(sourceCol, { cols: [col], partIds: [colPartIds[i]] });
-                }
-            }
-        }
-        prependWrappedColumnsToTree(build, this.columns);
     }
 
     public reserveKeptLevels(
@@ -180,24 +230,14 @@ export class GroupHierarchyColService extends BeanStub implements NamedBean, IGr
             if (levels === undefined) {
                 continue;
             }
-            const merged = _addColumnDefaultAndTypes(beans, leafDefs[i]!, sourceCol.colId); // a claim has its def
+            const merged = _addColumnDefaultAndTypes(beans, leafDefs[i]!, sourceCol.colId, false);
             const parts = hierarchyPartsForCol(merged);
-            if (parts == null) {
-                bySource.set(sourceCol, { mergedDef: merged, partIds: [], kept: [] }); // its column takes the merge
-                continue;
-            }
-            const len = parts.length;
-            const partIds = parts.map((part) => makeHierarchyColId(sourceCol.colId, part, config));
-            const kept: (AgColumn | undefined)[] = new Array(len);
-            for (let j = 0; j < len; ++j) {
-                const partId = partIds[j];
-                const level = partId === null ? undefined : keptLevel(levels, partId, partIds, ids);
-                if (level !== undefined) {
-                    ids.claim(level.colId);
-                }
-                kept[j] = level;
-            }
-            bySource.set(sourceCol, { mergedDef: merged, partIds, kept });
+            bySource.set(
+                sourceCol,
+                parts == null
+                    ? { mergedDef: merged, partIds: [], kept: [] } // its column takes the merge
+                    : keepLevels(levels, sourceCol, merged, parts, config, ids)
+            );
         }
         return bySource;
     }
@@ -261,6 +301,29 @@ export class GroupHierarchyColService extends BeanStub implements NamedBean, IGr
     }
 }
 
+/** The levels `sourceCol` keeps of its current `levels` for `parts`, their ids held in `ids`. */
+const keepLevels = (
+    levels: HierarchyLevels,
+    sourceCol: AgColumn,
+    mergedDef: ColDef,
+    parts: (GroupHierarchyParts | string | ColDef)[],
+    config: GroupHierarchyConfig | undefined,
+    ids: ColumnIdAllocator
+): KeptHierarchyLevel => {
+    const len = parts.length;
+    const partIds = parts.map((part) => makeHierarchyColId(sourceCol.colId, part, config));
+    const kept: (AgColumn | undefined)[] = new Array(len);
+    for (let j = 0; j < len; ++j) {
+        const partId = partIds[j];
+        const level = partId === null ? undefined : keptLevel(levels, partId, partIds, ids);
+        if (level !== undefined) {
+            ids.claim(level.colId);
+        }
+        kept[j] = level;
+    }
+    return { mergedDef, partIds, kept };
+};
+
 /** The current col of `levels` made for `partId` that the part keeps: at `partId`, else at a suffix of it that no
  *  part id or field now makes. */
 const keptLevel = (
@@ -304,25 +367,22 @@ const makeHierarchyColId = (
     return `${GROUP_HIERARCHY_COLUMN_ID_PREFIX}-${sourceColId}-${part}`;
 };
 
+/** Whether `def` takes part in row grouping or pivoting, so its `groupHierarchy` makes levels. */
+const takesPartInGrouping = (def: ColDef): boolean =>
+    !!def.rowGroup ||
+    !!def.enableRowGroup ||
+    def.rowGroupIndex != null ||
+    !!def.initialRowGroup ||
+    def.initialRowGroupIndex != null ||
+    !!def.pivot ||
+    !!def.enablePivot ||
+    def.pivotIndex != null ||
+    !!def.initialPivot ||
+    def.initialPivotIndex != null;
+
 /** The hierarchy parts iff the col is eligible for hierarchy generation, else null. */
 const hierarchyPartsForCol = (def: ColDef): (GroupHierarchyParts | string | ColDef)[] | null => {
     const parts = def.groupHierarchy;
-    // unset on nearly every column, so read first; then they count only for a col taking part in row-group / pivot
-    if (
-        parts == null ||
-        (!def.rowGroup &&
-            !def.enableRowGroup &&
-            def.rowGroupIndex == null &&
-            !def.initialRowGroup &&
-            def.initialRowGroupIndex == null &&
-            !def.pivot &&
-            !def.enablePivot &&
-            def.pivotIndex == null &&
-            !def.initialPivot &&
-            def.initialPivotIndex == null)
-    ) {
-        return null;
-    }
-
-    return parts;
+    // unset on nearly every column, so read first
+    return parts == null || !takesPartInGrouping(def) ? null : parts;
 };

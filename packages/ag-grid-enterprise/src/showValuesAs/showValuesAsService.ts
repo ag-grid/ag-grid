@@ -37,6 +37,7 @@ import type {
 } from 'ag-grid-community';
 import { BeanStub, _addGridCommonParams, _mergeDeep } from 'ag-grid-community';
 
+import { discardDeferredToolPanelChanges } from '../columnToolPanel/toolPanelDeferredUiUtils';
 import { DEFAULT_PRECISION, makeBuiltinShowValuesAsModesDef } from './showValuesAsBuiltInModes';
 import { ShowValuesAsColumnListsImpl, ShowValuesAsMenuParamsImpl } from './showValuesAsMenuParams';
 import { ShowValuesAsTransformParamsImpl } from './showValuesAsTransformParams';
@@ -84,6 +85,24 @@ export class ShowValuesAsService extends BeanStub implements NamedBean, IShowVal
      *  `showValuesAs` may move the active mode — with neither, the mode the user/state applied is left untouched.
      *  Cold path (column create / colDef change), never per-cell. */
     public resolveColumn(column: AgColumn, applyInitial: boolean): void {
+        if (applyInitial) {
+            this.resolveColDef(column, true);
+            return;
+        }
+        const colDef = column.colDef;
+        const shown =
+            colDef.showValuesAsDef !== undefined ||
+            colDef.showValuesAs !== undefined ||
+            column.showValuesAsDef !== undefined ||
+            column.showValuesAs != null;
+        this.resolveColDef(column, false);
+        if (shown) {
+            // a column taking part before or after the change: its header shows the mode as now resolved
+            this.beans.ctrlsSvc.getHeaderRowContainerCtrl()?.onShowValuesAsChanged(column);
+        }
+    }
+
+    private resolveColDef(column: AgColumn, applyInitial: boolean): void {
         const colDef = column.colDef;
         const svaConfig = colDef.showValuesAsDef;
         if (svaConfig === null) {
@@ -504,8 +523,7 @@ export class ShowValuesAsService extends BeanStub implements NamedBean, IShowVal
         if (column.aggregationActive) {
             return true;
         }
-        const baseType = this.dataTypeSvc?.getBaseDataType(column);
-        return baseType === 'number' || baseType === 'bigint';
+        return this.dataTypeSvc?.isNumericBaseDataType(column) === true;
     }
 
     public getMenuItems(
@@ -650,17 +668,19 @@ export class ShowValuesAsService extends BeanStub implements NamedBean, IShowVal
         source: ColumnEventType = 'api',
         valuePass: ColsStatePass | null = null
     ): void {
-        const colModel = this.colModel;
-        colModel.beginColUpdate();
+        const syncSvc = this.beans.syncSvc;
+        syncSvc.beginUpdate();
         try {
             column.dispatchStateUpdatedEvent('showValuesAs', source);
-            this.eventSvc.dispatchEvent({ type: 'columnShowValuesAsChanged' });
+            this.beans.ctrlsSvc.getHeaderRowContainerCtrl()?.onShowValuesAsChanged(column);
+            syncSvc.changes.columnState = true;
+            discardDeferredToolPanelChanges(this.beans);
             if (this.promoteToValueColumn(column, source, valuePass)) {
                 return; // promotion re-aggregates and refreshes
             }
             this.rowRenderer.refreshCells({ columns: [column.colId], force: true });
         } finally {
-            colModel.endColUpdate();
+            syncSvc.endUpdate();
         }
     }
 

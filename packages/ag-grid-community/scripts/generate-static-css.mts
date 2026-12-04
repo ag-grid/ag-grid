@@ -32,6 +32,7 @@ const require = createRequire(import.meta.url);
 const packageRoot = path.resolve(import.meta.dirname, '..');
 const packagesRoot = path.resolve(packageRoot, '..');
 const outputDir = path.join(packageRoot, 'css');
+const { version } = require(path.join(packageRoot, 'package.json'));
 
 const postcssPlugins = require(path.resolve(packagesRoot, '../postcss-plugins.cjs'));
 const stylelintPlugin = path.resolve(packagesRoot, '../plugins/stylelint-plugin-ag/index.mjs');
@@ -259,7 +260,7 @@ const findSourceCssFiles = () => {
 };
 
 const markerCss = (variables: string[]) =>
-    `/* Used to detect that this file is loaded */\n.ag-measurement-container {\n${variables.map((variable) => `${variable}: 1;\n`).join('')}}\n`;
+    `/* Used to detect that this file is loaded, and from which version */\n.ag-measurement-container {\n${variables.map((variable) => `${variable}: ${JSON.stringify(version)};\n`).join('')}}\n`;
 const iconSetMarker = (file: string) => `--ag-static-css-${file}-loaded`;
 
 const iconSetEntries = swappableParts.filter(({ part }) => part.feature === ICON_SET);

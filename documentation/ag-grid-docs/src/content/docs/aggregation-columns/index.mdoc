@@ -56,9 +56,18 @@ const gridOptions = {
 };
 ```
 
-### Reordering Values
+### Values Menu
 
-Click the menu button of a pill in the **Values** section of the Columns Tool Panel, or right-click the pill, to open its menu, which offers sort, **Value Aggregation**, **Show Values As**, **Move to**, **Move Up**, **Move Down** and **Remove Field** items. Choose a function in **Value Aggregation** to change how the column is aggregated, or **None** to remove it from Values. With a pill focused, {% kbd "⌥ Alt" /%}+{% kbd "↓" /%}, {% kbd "⇧ Shift" /%}+{% kbd "F10" /%} or the context-menu key opens the same menu. Use `getColumnDropZoneMenuItems` with `source: 'aggregation'` to customise or suppress this menu. See [Drop Zone Menus](./tool-panel-columns-customising/#drop-zone-menus) for details.
+Click the menu button of a pill in the **Values** section of the Columns Tool Panel, or right-click the pill, to open its menu. The menu offers:
+
+- **Value Aggregation**: choose a function to change how the column is aggregated, or **None** to remove it from Values.
+- **Show Values As**: choose how values are displayed, as in the [column menu](./aggregation-show-values-as/).
+- **Move Up** and **Move Down**: reorder the pill within the **Values** section.
+- **Remove Field**: remove the column from Values.
+
+The menu also offers **Sort Ascending**, **Sort Descending**, **Clear Sort**, **Move to Row Groups** and **Move to Column Labels**. See [Drop Zone Menus](./tool-panel-columns-customising/#drop-zone-menus) for when each item is shown, and for keyboard access.
+
+Use `getColumnDropZoneMenuItems` with `source: 'aggregation'` to customise or suppress this menu.
 
 ### Allowed Functions
 
@@ -96,6 +105,20 @@ const gridOptions = {
     ],
 };
 ```
+
+### Multiple Aggregations per Column
+
+A column applies one aggregation function. To let users aggregate a field with several functions, set `enableDuplicate` on its column: users add a copy with **Duplicate Column**, in the column's header menu or the [Columns Tool Panel](./tool-panel-columns/) context menu, and choose another function for the copy. See [Duplicate Columns](./duplicate-columns/).
+
+To try it in the example below:
+
+1. The example uses [initial state](./grid-state/) to start with **Gold** aggregated by `max` and a copy of it by `min`.
+2. Click **Clear Aggregations and Duplicates**.
+3. Add **Gold** to **Values** in the Columns Tool Panel: drag it into the section, or right-click it and choose **Add Gold to values**. Gold is aggregated by `max` again, the function it last had.
+4. Right-click **Gold** in the Columns Tool Panel and choose **Duplicate Column**.
+5. In **Values**, open the menu of the copy's pill, choose **Value Aggregation**, and select **Min**.
+
+{% gridExampleRunner title="Multiple Aggregations per Column" name="multiple-aggregations" exampleHeight=650 /%}
 
 ## Transforming Aggregated Values
 
@@ -191,7 +214,7 @@ See [Editing Group Rows](./grouping-edit/) for full details.
 
 ## Omit Function Name in Header
 
-To omit the aggregation function name from the column header, set the `suppressAggFuncInHeader` grid option to `true`.
+To omit the aggregation function name from the column header, set the `suppressAggFuncInHeader` grid option to `true`. The Columns Tool Panel and Column Chooser follow the same setting.
 
 {% gridExampleRunner title="Suppress Aggregation Function in Header" name="suppress-func-name" /%}
 

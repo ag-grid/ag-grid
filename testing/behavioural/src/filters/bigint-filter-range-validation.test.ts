@@ -1,9 +1,11 @@
+import { waitFor } from '@testing-library/dom';
 import {
     ColumnFilterHarness,
     FilterDom,
     GridRows,
     TestGridsManager,
     asyncSetTimeout,
+    getVisibleTooltips,
     installFilterLayoutMock,
     uninstallFilterLayoutMock,
 } from 'ag-test-utils';
@@ -142,6 +144,75 @@ describe('BigInt Range Filter', () => {
                 input [1]: "16"
                 model: null
             `);
+    });
+
+    test('range and parse errors show in a validation tooltip, not a native bubble', async () => {
+        const reportSpy = vi.spyOn(HTMLInputElement.prototype, 'reportValidity');
+        try {
+            const { api, filter } = await openRangeFilter('grid1');
+            api.setGridOption('tooltipShowDelay', 0);
+            api.setGridOption('tooltipSwitchShowDelay', 0);
+
+            await filter.setText('255', 0);
+            await filter.setText('16', 1);
+            filter.input('text', 1).focus();
+            await waitFor(() =>
+                expect(getVisibleTooltips().map((tooltip) => tooltip.textContent)).toEqual(['Must be greater than 255'])
+            );
+            expect(getVisibleTooltips()[0].classList).toContain('ag-filter-validation-tooltip');
+
+            await filter.setText('abc', 1);
+            await waitFor(() =>
+                expect(getVisibleTooltips().map((tooltip) => tooltip.textContent)).toEqual(['Invalid BigInt'])
+            );
+
+            await filter.setText('300', 1);
+            await waitFor(() => expect(getVisibleTooltips()).toHaveLength(0));
+
+            await filter.setText('16', 1);
+            await waitFor(() => expect(getVisibleTooltips()).toHaveLength(1));
+            api.hideColumnFilter();
+            await waitFor(() => expect(getVisibleTooltips()).toHaveLength(0));
+
+            expect(reportSpy).not.toHaveBeenCalled();
+        } finally {
+            reportSpy.mockRestore();
+        }
+    });
+
+    test.each([
+        { from: 'abc', to: '5', invalidInputs: [0] },
+        { from: '5', to: 'abc', invalidInputs: [1] },
+        { from: 'abc', to: 'xyz', invalidInputs: [0, 1] },
+    ])('reopening restores hover errors for From=$from, To=$to', async ({ from, to, invalidInputs }) => {
+        const { api, filter } = await openRangeFilter('grid1');
+        api.setGridOption('tooltipShowDelay', 0);
+        api.setGridOption('tooltipSwitchShowDelay', 0);
+        await filter.setText(from, 0);
+        await filter.setText(to, 1);
+        filter.input('text', invalidInputs[0]).focus();
+        await waitFor(() =>
+            expect(getVisibleTooltips().map((tooltip) => tooltip.textContent)).toEqual(['Invalid BigInt'])
+        );
+
+        api.hideColumnFilter();
+        await waitFor(() => expect(getVisibleTooltips()).toHaveLength(0));
+        const reopened = await ColumnFilterHarness.open(api, 'val');
+        expect(reopened.input('text', 0).value).toBe(from);
+        expect(reopened.input('text', 1).value).toBe(to);
+
+        for (const index of invalidInputs) {
+            const input = reopened.input('text', index);
+            // Focusing would revalidate the input and mask a missing hover registration.
+            expect(document.activeElement).not.toBe(input);
+            expect(input.getAttribute('aria-invalid')).toBe('true');
+            input.dispatchEvent(new MouseEvent('mouseenter'));
+            await waitFor(() =>
+                expect(getVisibleTooltips().map((tooltip) => tooltip.textContent)).toEqual(['Invalid BigInt'])
+            );
+            input.dispatchEvent(new MouseEvent('mouseleave'));
+            await waitFor(() => expect(getVisibleTooltips()).toHaveLength(0));
+        }
     });
 
     test('a from value equal to the to value is invalid', async () => {

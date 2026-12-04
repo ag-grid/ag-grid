@@ -1,6 +1,6 @@
 import { waitFor } from '@testing-library/dom';
 import { DragEventDispatcher, GridColumns, TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
-import { afterEach, assert, describe, expect, test } from 'vitest';
+import { afterEach, assert, describe, expect, onTestFinished, test } from 'vitest';
 
 import type {
     ColDef,
@@ -10,13 +10,16 @@ import type {
     HeaderStyle,
     IHeaderComp,
     IHeaderParams,
+    SideBarDef,
 } from 'ag-grid-community';
 import {
     AgColumn,
     AllCommunityModule,
     ClientSideRowModelModule,
     ColumnApiModule,
+    RowSelectionModule,
     TextFilterModule,
+    enableDevValidations,
     getGridElement,
 } from 'ag-grid-community';
 import {
@@ -26,6 +29,7 @@ import {
     RowGroupingModule,
     ShowValuesAsModule,
     SideBarModule,
+    TreeDataModule,
 } from 'ag-grid-enterprise';
 
 const modules = [ClientSideRowModelModule, ColumnApiModule];
@@ -203,6 +207,62 @@ describe('header cell reuse', () => {
         expectGroupStyles(['orange']);
         api.setColumnsPinned(['a', 'b', 'c'], null);
         expectGroupStyles(['']);
+    });
+
+    test('a pin restyles the group headers whose section changes, and none staying in its section', async () => {
+        const styledFor: string[] = [];
+        const api = await gridsManager.createGridAndWait('reuse', {
+            columnDefs: [
+                {
+                    groupId: 'g',
+                    headerStyle: (params) => {
+                        styledFor.push(String(params.columnGroup!.getPinned()));
+                        return undefined;
+                    },
+                    children: [{ field: 'a', pinned: 'left' }, { field: 'b' }, { field: 'c' }],
+                },
+            ],
+            rowData: [{ a: 'A', b: 'B', c: 'C' }],
+        });
+        styledFor.length = 0;
+
+        // b joins the left fragment and leaves the centre one: both stay in their section
+        api.setColumnsPinned(['b'], 'left');
+        expect(styledFor).toEqual([]);
+
+        // one fragment is left, its header the one that was pinned left
+        api.setColumnsPinned(['a', 'b'], null);
+        expect(styledFor).toEqual(['null']);
+    });
+
+    test('a header created for a pinned column or a column group asks its headerStyle once', async () => {
+        const calls = new Map<string, number>();
+        const count = (id: string) => {
+            calls.set(id, (calls.get(id) ?? 0) + 1);
+            return undefined;
+        };
+        await gridsManager.createGridAndWait('reuse', {
+            defaultColDef: { headerStyle: (params) => count(params.column!.getColId()) },
+            columnDefs: [
+                { field: 'a', pinned: 'left' },
+                { field: 'b', pinned: 'right' },
+                { field: 'c' },
+                {
+                    groupId: 'g',
+                    headerStyle: () => count('group g'),
+                    children: [{ field: 'd' }, { field: 'e', columnGroupShow: 'open' }],
+                },
+            ],
+            rowData: [{ a: 1, b: 2, c: 3, d: 4, e: 5 }],
+        });
+
+        expect([...calls].sort()).toEqual([
+            ['a', 1],
+            ['b', 1],
+            ['c', 1],
+            ['d', 1],
+            ['group g', 1],
+        ]);
     });
 
     test.each<HeaderStyle | null | undefined>([undefined, null, {}, { color: 'green' }])(
@@ -432,6 +492,97 @@ describe('header cell reuse', () => {
         expect(api.getColumn('b')!.getPinned()).toBe('left');
     });
 
+    test('a value column header kept across a tree data change names its aggregation function as a new grid does', async () => {
+        const options = (treeData: boolean) => ({
+            treeData,
+            columnDefs: [{ field: 'name' }, { field: 'amount', aggFunc: 'sum' }],
+            rowData: [
+                { id: '1', path: ['a'], name: 'a', amount: 1 },
+                { id: '2', path: ['a', 'b'], name: 'b', amount: 2 },
+            ],
+            getDataPath: (data: { path: string[] }) => data.path,
+        });
+        const text = () =>
+            document.querySelector('#reuse .ag-header-cell[col-id="amount"] .ag-header-cell-text')?.textContent;
+        const treeModules = { modules: [RowGroupingModule, TreeDataModule] };
+
+        gridsManager.createGrid('reuse', options(true), treeModules);
+        await waitFor(() => expect(text()).toBe('sum(Amount)'));
+        gridsManager.reset();
+
+        const api = gridsManager.createGrid('reuse', options(false), treeModules);
+        await waitFor(() => expect(text()).toBe('Amount'));
+        const header = headerCell(document.getElementById('reuse')!, 'amount');
+
+        api.setGridOption('treeData', true);
+        await waitFor(() => expect(text()).toBe('sum(Amount)'));
+
+        api.setGridOption('treeData', false);
+        await waitFor(() => expect(text()).toBe('Amount'));
+        expect(headerCell(document.getElementById('reuse')!, 'amount') === header).toBe(true);
+    });
+
+    test('a tree data change redraws only the headers whose name changes: a custom header component on an unchanged name is neither refreshed nor created again', async () => {
+        const calls = { inits: 0, refreshes: 0 };
+        class Header implements IHeaderComp {
+            private readonly eGui = document.createElement('div');
+            public init(params: IHeaderParams): void {
+                ++calls.inits;
+                this.eGui.textContent = params.displayName;
+            }
+            public getGui(): HTMLElement {
+                return this.eGui;
+            }
+            public refresh(params: IHeaderParams): boolean {
+                ++calls.refreshes;
+                this.eGui.textContent = params.displayName;
+                return true;
+            }
+        }
+        const api = gridsManager.createGrid(
+            'reuse',
+            {
+                treeData: false,
+                columnDefs: [
+                    { field: 'name', headerComponent: Header },
+                    { field: 'amount', aggFunc: 'sum' },
+                ],
+                rowData: [
+                    { id: '1', path: ['a'], name: 'a', amount: 1 },
+                    { id: '2', path: ['a', 'b'], name: 'b', amount: 2 },
+                ],
+                getDataPath: (data: { path: string[] }) => data.path,
+            },
+            { modules: [RowGroupingModule, TreeDataModule] }
+        );
+        const root = document.getElementById('reuse')!;
+        const amountText = () => headerCell(root, 'amount')?.querySelector('.ag-header-cell-text')?.textContent;
+        const nameText = () => headerCell(root, 'name')?.textContent?.trim();
+        await waitFor(() =>
+            expect({ amount: amountText(), name: nameText() }).toEqual({ amount: 'Amount', name: 'Name' })
+        );
+        await asyncSetTimeout(0);
+        const nameHeader = headerCell(root, 'name');
+        const settled = { ...calls };
+        expect(settled.inits).toBeGreaterThan(0);
+
+        for (const treeData of [true, false]) {
+            api.setGridOption('treeData', treeData);
+            await waitFor(() => expect(amountText()).toBe(treeData ? 'sum(Amount)' : 'Amount'));
+            await asyncSetTimeout(0);
+
+            expect({
+                calls: { ...calls },
+                name: nameText(),
+                nameKept: headerCell(root, 'name') === nameHeader,
+            }).toEqual({
+                calls: settled,
+                name: 'Name',
+                nameKept: true,
+            });
+        }
+    });
+
     test('a value column header names its aggregation function while pivot mode is on, and drops it when it is turned off', async () => {
         const api = gridsManager.createGrid(
             'reuse',
@@ -489,6 +640,25 @@ describe('header cell reuse', () => {
     const headerText = (root: HTMLElement, colId: string) =>
         headerCell(root, colId)?.querySelector('.ag-header-cell-text')?.textContent;
 
+    test("a column's own listeners find its header redrawn, also ones added before its header cell was drawn", async () => {
+        const api = gridsManager.createGrid('reuse', {
+            columnDefs: [{ colId: 'a', headerName: 'One', hide: true }, { colId: 'b' }],
+            rowData: [{}],
+        });
+        const root = document.getElementById('reuse')!;
+        const seen: (string | null | undefined)[] = [];
+        const a = api.getColumn('a')!;
+        a.addEventListener('colDefChanged', () => seen.push(headerText(root, 'a')));
+        a.addEventListener('headerNameChanged', () => seen.push(headerText(root, 'a')));
+        api.setColumnsVisible(['a'], true);
+        await waitFor(() => expect(headerText(root, 'a')).toBe('One'));
+
+        api.setGridOption('columnDefs', [{ colId: 'a', headerName: 'Two' }, { colId: 'b' }]);
+        api.applyColumnState({ state: [{ colId: 'a', headerName: 'Three' }] });
+
+        expect(seen).toEqual(['Two', 'Three']);
+    });
+
     test("a column's own listener finds its header showing the name a direct rename set, and a listener on another column hiding renames it", async () => {
         const api = gridsManager.createGrid('reuse', {
             columnDefs: [{ colId: 'a', headerName: 'One' }, { colId: 'b' }],
@@ -545,6 +715,37 @@ describe('header cell reuse', () => {
         expect(refreshes).toEqual(['a:A2', 'b:B2']);
     });
 
+    test('an options change redefining a column and changing a header option refreshes each header component once', async () => {
+        const refreshes: string[] = [];
+        class Header implements IHeaderComp {
+            private readonly eGui = document.createElement('div');
+            public init(params: IHeaderParams): void {
+                this.eGui.textContent = params.displayName;
+            }
+            public getGui(): HTMLElement {
+                return this.eGui;
+            }
+            public refresh(params: IHeaderParams): boolean {
+                refreshes.push(`${params.column.getColId()}:${params.displayName}`);
+                return true;
+            }
+        }
+        const columnDefs = (a: string): ColDef[] => [
+            { colId: 'a', headerName: a, headerComponent: Header },
+            { colId: 'b', headerName: 'B', headerComponent: Header },
+        ];
+        const api = gridsManager.createGrid('reuse', { columnDefs: columnDefs('A1'), rowData: [{}] });
+        const root = document.getElementById('reuse')!;
+        await waitFor(() => expect(headerCell(root, 'b')?.textContent?.trim()).toBe('B'));
+
+        api.updateGridOptions({ columnDefs: columnDefs('A2'), suppressMenuHide: true });
+        expect(refreshes.sort()).toEqual(['a:A2', 'b:B']);
+
+        refreshes.length = 0;
+        api.updateGridOptions({ suppressMenuHide: false, columnDefs: columnDefs('A3') });
+        expect(refreshes.sort()).toEqual(['a:A3', 'b:B']);
+    });
+
     test('turning the advanced filter on and off keeps each header component, refreshing it once each time', async () => {
         const created: string[] = [];
         const refreshes: string[] = [];
@@ -594,7 +795,7 @@ describe('header cell reuse', () => {
         ]);
     });
 
-    /** An element's tag, classes, attributes and own text, less the generated ids. */
+    /** Each header element's tag, classes, attributes and own text, in document order, less the generated ids. */
     const elementSignature = (el: Element): string => {
         const attributes = Array.from(el.attributes)
             .filter((attr) => !/^(id|comp-id|class|for|data-testid|aria-labelledby|aria-describedby)$/.test(attr.name))
@@ -613,6 +814,65 @@ describe('header cell reuse', () => {
         Array.from(root.querySelectorAll('.ag-header-cell[col-id]'))
             .sort((a, b) => a.getAttribute('col-id')!.localeCompare(b.getAttribute('col-id')!))
             .map((cell) => [cell, ...Array.from(cell.querySelectorAll('*'))].map(elementSignature));
+
+    const autoGroupCheckbox = { mode: 'multiRow', checkboxLocation: 'autoGroupColumn' };
+    test.each<[keyof GridOptions, unknown, unknown]>([
+        ['suppressHeaderFocus', false, true],
+        ['suppressHeaderFocus', true, false],
+        ['suppressMovableColumns', false, true],
+        ['suppressMovableColumns', true, false],
+        ['suppressMenuHide', true, false],
+        ['suppressMenuHide', false, true],
+        ['suppressAggFuncInHeader', false, true],
+        ['suppressAggFuncInHeader', true, false],
+        ['enableAdvancedFilter', false, true],
+        ['enableAdvancedFilter', true, false],
+        ['cellSelection', false, { enableColumnSelection: true }],
+        ['cellSelection', { enableColumnSelection: true }, false],
+        ['rowSelection', undefined, { mode: 'multiRow' }],
+        ['rowSelection', { mode: 'multiRow' }, undefined],
+        [
+            'rowSelection',
+            { mode: 'multiRow', checkboxLocation: 'autoGroupColumn', headerCheckbox: false },
+            autoGroupCheckbox,
+        ],
+        [
+            'rowSelection',
+            autoGroupCheckbox,
+            { mode: 'multiRow', checkboxLocation: 'autoGroupColumn', headerCheckbox: false },
+        ],
+        ['groupHeaderHeight', undefined, 20],
+        ['groupHeaderHeight', 0, undefined],
+    ])(
+        'a grid given %s %j then %j shows the header of a grid created with the latter',
+        async (option, before, after) => {
+            const gridOptions: GridOptions = {
+                columnDefs: [
+                    {
+                        headerName: 'Group',
+                        children: [
+                            { field: 'a', filter: true, floatingFilter: true },
+                            { field: 'b', aggFunc: 'sum' },
+                        ],
+                    },
+                    { field: 'c', rowGroup: true, hide: true },
+                ],
+                rowData: [{ a: 1, b: 2, c: 'x' }],
+            };
+            const allModules = { modules: [AllCommunityModule, AllEnterpriseModule] };
+            const api = gridsManager.createGrid('reuse', { ...gridOptions, [option]: before }, allModules);
+            const changed = document.getElementById('reuse')!;
+            await asyncSetTimeout(0);
+            const signatureBefore = headerSignature(changed);
+
+            api.updateGridOptions({ [option]: after });
+            gridsManager.createGrid('created', { ...gridOptions, [option]: after }, allModules);
+
+            const created = document.getElementById('created')!;
+            await waitFor(() => expect(headerSignature(changed)).toEqual(headerSignature(created)));
+            expect(headerSignature(changed)).not.toEqual(signatureBefore);
+        }
+    );
 
     test.each<[string, GridOptions, GridOptions]>([
         [
@@ -813,6 +1073,30 @@ describe('header cell reuse', () => {
                 ],
             },
         ],
+        [
+            'another sort and a name without its aggregation function',
+            {
+                columnDefs: [
+                    { field: 'c', rowGroup: true, hide: true },
+                    { field: 'a', aggFunc: 'sum', sort: 'asc' },
+                ],
+            },
+            (api) =>
+                api.updateGridOptions({
+                    columnDefs: [
+                        { field: 'c', rowGroup: true, hide: true },
+                        { field: 'a', aggFunc: 'sum', sort: 'desc' },
+                    ],
+                    suppressAggFuncInHeader: true,
+                }),
+            {
+                columnDefs: [
+                    { field: 'c', rowGroup: true, hide: true },
+                    { field: 'a', aggFunc: 'sum', sort: 'desc' },
+                ],
+                suppressAggFuncInHeader: true,
+            },
+        ],
     ])('a header updated to %s shows the header of a grid created with it', async (_, before, update, after) => {
         const allModules = { modules: [AllCommunityModule, AllEnterpriseModule] };
         const rowData = [{ a: 1, b: 2, c: 'x', d: 'y' }];
@@ -827,6 +1111,421 @@ describe('header cell reuse', () => {
         const created = document.getElementById('created')!;
         await waitFor(() => expect(headerCellSignatures(changed)).toEqual(headerCellSignatures(created)));
         expect(headerCellSignatures(changed)).not.toEqual(signatureBefore);
+    });
+
+    const iconDefs = (icon: string, headerName: string): ColDef[] => [
+        { colId: 'a', headerName, sort: 'asc', icons: { sortAscending: `<span class="${icon}"></span>` } },
+    ];
+    const sortIcons = (root: HTMLElement) =>
+        Array.from(headerCell(root, 'a')?.querySelectorAll('.old-asc, .new-asc') ?? [], (e) => e.className);
+
+    test('a column redefined with other icons shows the new icons', async () => {
+        const api = gridsManager.createGrid('reuse', { columnDefs: iconDefs('old-asc', 'A'), rowData: [{}] });
+        const root = document.getElementById('reuse')!;
+        await waitFor(() => expect(sortIcons(root)).toEqual(['old-asc']));
+
+        api.setGridOption('columnDefs', iconDefs('new-asc', 'A'));
+
+        expect(sortIcons(root)).toEqual(['new-asc']);
+    });
+
+    test('a column renamed with equal icons in new objects keeps its header', async () => {
+        const api = gridsManager.createGrid('reuse', { columnDefs: iconDefs('old-asc', 'A'), rowData: [{}] });
+        const root = document.getElementById('reuse')!;
+        const label = () => headerCell(root, 'a')?.querySelector('.ag-header-cell-label');
+        await waitFor(() => expect(sortIcons(root)).toEqual(['old-asc']));
+        const labelBefore = label();
+
+        api.setGridOption('columnDefs', iconDefs('old-asc', 'B'));
+
+        expect({ kept: label() === labelBefore, text: headerText(root, 'a') }).toEqual({ kept: true, text: 'B' });
+    });
+
+    test('a custom group column redefined to show the row groups shows the mixed sort icon of their mixed sorts', async () => {
+        const defs = (showRowGroup: boolean | undefined): ColDef[] => [
+            { colId: 'country', field: 'country', rowGroup: true, sort: 'asc', hide: true },
+            { colId: 'sport', field: 'sport', rowGroup: true, sort: 'desc', hide: true },
+            { colId: 'g', headerName: 'G', showRowGroup, cellRenderer: 'agGroupCellRenderer' },
+        ];
+        const api = gridsManager.createGrid(
+            'reuse',
+            {
+                columnDefs: defs(undefined),
+                rowData: [{ country: 'IE', sport: 's' }],
+                groupDisplayType: 'custom',
+            },
+            { modules: [RowGroupingModule] }
+        );
+        const root = document.getElementById('reuse')!;
+        const mixedIcon = () => headerCell(root, 'g')?.querySelector<HTMLElement>('.ag-sort-mixed-icon');
+        await waitFor(() => expect(mixedIcon()?.classList.contains('ag-hidden')).toBe(true));
+
+        api.setGridOption('columnDefs', defs(true));
+
+        await waitFor(() => expect(mixedIcon()?.classList.contains('ag-hidden')).toBe(false));
+    });
+
+    test("a group column header redefined to gain then lose showRowGroup shows the mixed sort icon of the row groups' sorts only while it shows them", async () => {
+        const defs = (showRowGroup: boolean | undefined): ColDef[] => [
+            { colId: 'country', field: 'country', rowGroup: true, sort: 'asc', hide: true },
+            { colId: 'sport', field: 'sport', rowGroup: true, sort: 'desc', hide: true },
+            { colId: 'g', headerName: 'G', showRowGroup, cellRenderer: 'agGroupCellRenderer' },
+        ];
+        const api = gridsManager.createGrid(
+            'reuse',
+            { columnDefs: defs(undefined), rowData: [{ country: 'IE', sport: 's' }], groupDisplayType: 'custom' },
+            { modules: [RowGroupingModule] }
+        );
+        const root = document.getElementById('reuse')!;
+        const header = () => headerCell(root, 'g')!;
+        const shown = () => ({
+            mixedIcon: !header().querySelector('.ag-sort-mixed-icon')!.classList.contains('ag-hidden'),
+        });
+        await waitFor(() => expect(header()).not.toBeNull());
+
+        api.setGridOption('columnDefs', defs(true));
+        await waitFor(() => expect({ step: 'gained', ...shown() }).toEqual({ step: 'gained', mixedIcon: true }));
+        api.applyColumnState({ state: [{ colId: 'sport', sort: 'asc' }] });
+        await waitFor(() => expect({ step: 'same', ...shown() }).toEqual({ step: 'same', mixedIcon: false }));
+        api.applyColumnState({ state: [{ colId: 'sport', sort: 'desc' }] });
+        await waitFor(() =>
+            expect({ step: 'mixed again', ...shown() }).toEqual({ step: 'mixed again', mixedIcon: true })
+        );
+
+        api.setGridOption('columnDefs', defs(undefined));
+        await waitFor(() => expect({ step: 'lost', ...shown() }).toEqual({ step: 'lost', mixedIcon: false }));
+    });
+
+    test("a group column header's sort classes follow its row groups' sorts, as its sort icons do", async () => {
+        const api = gridsManager.createGrid(
+            'reuse',
+            {
+                columnDefs: [
+                    { colId: 'country', field: 'country', rowGroup: true, sort: 'asc', hide: true },
+                    { colId: 'sport', field: 'sport', rowGroup: true, sort: 'desc', hide: true },
+                    { colId: 'year', field: 'year', hide: true },
+                    { colId: 'g', headerName: 'G', showRowGroup: true, cellRenderer: 'agGroupCellRenderer' },
+                ],
+                rowData: [{ country: 'IE', sport: 's', year: 2000 }],
+                groupDisplayType: 'custom',
+            },
+            { modules: [RowGroupingModule] }
+        );
+        const root = document.getElementById('reuse')!;
+        const iconNames = ['ascending', 'descending', 'absolute-ascending', 'absolute-descending', 'mixed'];
+        const shown = (step: string) => {
+            const header = headerCell(root, 'g')!;
+            return {
+                step,
+                icons: iconNames.filter(
+                    (name) => !header.querySelector(`.ag-sort-${name}-icon`)!.classList.contains('ag-hidden')
+                ),
+                classes: Array.from(header.querySelector('.ag-cell-label-container')!.classList)
+                    .filter((name) => name.startsWith('ag-header-cell-sorted-'))
+                    .sort(),
+            };
+        };
+        await waitFor(() => expect(headerCell(root, 'g')).not.toBeNull());
+        expect(shown('asc and desc')).toEqual({
+            step: 'asc and desc',
+            icons: ['mixed'],
+            classes: ['ag-header-cell-sorted-mixed'],
+        });
+
+        api.applyColumnState({ state: [{ colId: 'sport', sort: 'asc' }] });
+        await waitFor(() =>
+            expect(shown('both asc')).toEqual({
+                step: 'both asc',
+                icons: ['ascending'],
+                classes: ['ag-header-cell-sorted-asc'],
+            })
+        );
+
+        api.applyColumnState({ state: [{ colId: 'sport', sort: 'asc', sortType: 'absolute' }] });
+        await waitFor(() =>
+            expect(shown('asc and absolute asc')).toEqual({
+                step: 'asc and absolute asc',
+                icons: ['mixed'],
+                classes: ['ag-header-cell-sorted-mixed'],
+            })
+        );
+
+        api.applyColumnState({
+            state: [
+                { colId: 'country', sort: 'desc', sortType: 'absolute' },
+                { colId: 'sport', sort: 'desc', sortType: 'absolute' },
+            ],
+        });
+        await waitFor(() =>
+            expect(shown('both absolute desc')).toEqual({
+                step: 'both absolute desc',
+                icons: ['absolute-descending'],
+                classes: ['ag-header-cell-sorted-abs-desc', 'ag-header-cell-sorted-desc'],
+            })
+        );
+
+        // the last row group sorted as the first, the middle one not
+        api.applyColumnState({
+            state: [
+                { colId: 'country', sort: 'asc', rowGroupIndex: 0 },
+                { colId: 'sport', sort: 'desc', rowGroupIndex: 1 },
+                { colId: 'year', sort: 'asc', rowGroupIndex: 2 },
+            ],
+        });
+        await waitFor(() =>
+            expect(shown('asc, desc, asc')).toEqual({
+                step: 'asc, desc, asc',
+                icons: ['mixed'],
+                classes: ['ag-header-cell-sorted-mixed'],
+            })
+        );
+
+        api.applyColumnState({
+            state: [
+                { colId: 'sport', rowGroup: false },
+                { colId: 'year', rowGroup: false },
+            ],
+        });
+        await waitFor(() =>
+            expect(shown('one row group')).toEqual({
+                step: 'one row group',
+                icons: ['ascending'],
+                classes: ['ag-header-cell-sorted-asc'],
+            })
+        );
+    });
+
+    test("a group column with a field of its own shows the mixed sort while its own sort differs from its row group's", async () => {
+        gridsManager.createGrid(
+            'reuse',
+            {
+                columnDefs: [
+                    { colId: 'country', field: 'country', rowGroup: true, sort: 'desc', hide: true },
+                    { colId: 'g', field: 'x', showRowGroup: true, sort: 'asc', cellRenderer: 'agGroupCellRenderer' },
+                ],
+                rowData: [{ country: 'IE', x: 1 }],
+                groupDisplayType: 'custom',
+            },
+            { modules: [RowGroupingModule] }
+        );
+        const root = document.getElementById('reuse')!;
+        const shown = () => {
+            const header = headerCell(root, 'g')!;
+            return {
+                mixedIcon: !header.querySelector('.ag-sort-mixed-icon')!.classList.contains('ag-hidden'),
+                classes: Array.from(header.querySelector('.ag-cell-label-container')!.classList)
+                    .filter((name) => name.startsWith('ag-header-cell-sorted-'))
+                    .sort(),
+            };
+        };
+
+        await waitFor(() => expect(shown()).toEqual({ mixedIcon: true, classes: ['ag-header-cell-sorted-mixed'] }));
+    });
+
+    test('a group column a custom comparator sorts apart from its row groups shows its own sort, not a mixed one, while their sorts differ', async () => {
+        const api = gridsManager.createGrid(
+            'reuse',
+            {
+                columnDefs: [
+                    { colId: 'country', field: 'country', rowGroup: true, sort: 'asc', hide: true },
+                    { colId: 'sport', field: 'sport', rowGroup: true, sort: 'desc', hide: true },
+                    { colId: 'g', headerName: 'G', showRowGroup: true, cellRenderer: 'agGroupCellRenderer' },
+                ],
+                rowData: [{ country: 'IE', sport: 's' }],
+                groupDisplayType: 'custom',
+                autoGroupColumnDef: { comparator: (a, b) => String(a).localeCompare(String(b)) },
+            },
+            { modules: [RowGroupingModule] }
+        );
+        const root = document.getElementById('reuse')!;
+        const shown = () => {
+            const header = headerCell(root, 'g')!;
+            return {
+                mixedIcon: !header.querySelector('.ag-sort-mixed-icon')!.classList.contains('ag-hidden'),
+                classes: Array.from(header.querySelector('.ag-cell-label-container')!.classList)
+                    .filter((name) => name.startsWith('ag-header-cell-sorted-'))
+                    .sort(),
+            };
+        };
+        await waitFor(() => expect(headerCell(root, 'g')).not.toBeNull());
+
+        api.applyColumnState({ state: [{ colId: 'g', sort: 'asc' }] });
+
+        await waitFor(() => expect(shown()).toEqual({ mixedIcon: false, classes: ['ag-header-cell-sorted-asc'] }));
+    });
+
+    test.each([
+        { name: 'a sorted row group, decoupled', country: 'desc', from: 'coupled' },
+        { name: 'a sorted row group, coupled', country: 'desc', from: 'decoupled' },
+        { name: 'an unsortable row group, decoupled', country: 'unsortable', from: 'coupled' },
+        { name: 'an unsortable row group, coupled', country: 'unsortable', from: 'decoupled' },
+    ] as const)(
+        'a coupling flip shows the group column sort and group order of a grid created coupled so: $name',
+        async ({ country, from }) => {
+            const comparator = (a: unknown, b: unknown) => String(a).localeCompare(String(b));
+            const options = (coupled: boolean): GridOptions => ({
+                columnDefs: [
+                    country === 'unsortable'
+                        ? { colId: 'country', field: 'country', rowGroup: true, sortable: false, hide: true }
+                        : { colId: 'country', field: 'country', rowGroup: true, sort: country, hide: true },
+                    { colId: 'g', field: 'x', showRowGroup: true, sort: 'asc', cellRenderer: 'agGroupCellRenderer' },
+                ],
+                rowData: [
+                    { country: 'b', x: 1 },
+                    { country: 'a', x: 3 },
+                    { country: 'c', x: 2 },
+                    { country: 'a', x: 0 },
+                ],
+                groupDisplayType: 'custom',
+                groupDefaultExpanded: -1,
+                autoGroupColumnDef: coupled ? {} : { comparator },
+            });
+            const iconNames = ['ascending', 'descending', 'absolute-ascending', 'absolute-descending', 'mixed'];
+            const shown = (gridId: string, api: GridApi) => {
+                const header = headerCell(document.getElementById(gridId)!, 'g')!;
+                const rows: string[] = [];
+                api.forEachNodeAfterFilterAndSort((node) => rows.push(node.group ? node.key! : String(node.data.x)));
+                return {
+                    icons: iconNames.filter(
+                        (name) => !header.querySelector(`.ag-sort-${name}-icon`)!.classList.contains('ag-hidden')
+                    ),
+                    classes: Array.from(header.querySelector('.ag-cell-label-container')!.classList)
+                        .filter((name) => name.startsWith('ag-header-cell-sorted-'))
+                        .sort(),
+                    rows: rows.join(' '),
+                };
+            };
+            // coupled, the group column's own sort differs from its row group's, so it shows a mixed one
+            const coupledShown = {
+                icons: ['mixed'],
+                classes: ['ag-header-cell-sorted-mixed'],
+                // the groups follow the row group column's sort; an unsortable one leaves them in data order
+                rows: country === 'desc' ? 'c 2 b 1 a 0 3' : 'b 1 a 0 3 c 2',
+            };
+            // decoupled, the group column shows and sorts the groups by its own sort
+            const decoupledShown = {
+                icons: ['ascending'],
+                classes: ['ag-header-cell-sorted-asc'],
+                rows: 'a 0 3 b 1 c 2',
+            };
+            const [before, after] =
+                from === 'coupled' ? [coupledShown, decoupledShown] : [decoupledShown, coupledShown];
+
+            const api = gridsManager.createGrid('reuse', options(from === 'coupled'), { modules: [RowGroupingModule] });
+            await waitFor(() => expect(shown('reuse', api)).toEqual(before));
+
+            api.setGridOption('autoGroupColumnDef', from === 'coupled' ? { comparator } : {});
+            await waitFor(() => expect(shown('reuse', api)).toEqual(after));
+
+            const created = gridsManager.createGrid('created', options(from !== 'coupled'), {
+                modules: [RowGroupingModule],
+            });
+            await waitFor(() => expect(shown('created', created)).toEqual(after));
+        }
+    );
+
+    type HeaderRefresh = { colId: string; enableFilterButton: boolean; displayName: string };
+    const recordingHeader = (refreshes: HeaderRefresh[]) =>
+        class Header implements IHeaderComp {
+            private readonly eGui = document.createElement('div');
+            public init(params: IHeaderParams): void {
+                this.render(params);
+            }
+            public getGui(): HTMLElement {
+                return this.eGui;
+            }
+            public refresh(params: IHeaderParams): boolean {
+                this.render(params);
+                refreshes.push({
+                    colId: params.column.getColId(),
+                    enableFilterButton: params.enableFilterButton,
+                    displayName: params.displayName,
+                });
+                return true;
+            }
+            private render(params: IHeaderParams): void {
+                this.eGui.textContent = `${params.displayName} filterButton:${params.enableFilterButton} menu:${params.enableMenu}`;
+            }
+        };
+
+    test.each<['on' | 'off', 'enableAdvancedFilter' | 'suppressMenuHide']>([
+        ['on', 'enableAdvancedFilter'],
+        ['on', 'suppressMenuHide'],
+        ['off', 'enableAdvancedFilter'],
+        ['off', 'suppressMenuHide'],
+    ])(
+        'one update turning the advanced filter %s and changing a header option, %s given first, shows the header of a new grid and redraws each header component once',
+        async (advancedFilter, firstKey) => {
+            const refreshes: HeaderRefresh[] = [];
+            const gridOptions = (headerRefreshes: HeaderRefresh[]): GridOptions => ({
+                columnDefs: [
+                    { colId: 'a', filter: true, headerComponent: recordingHeader(headerRefreshes) },
+                    {
+                        colId: 'b',
+                        filter: true,
+                        floatingFilter: true,
+                        headerComponent: recordingHeader(headerRefreshes),
+                    },
+                ],
+                rowData: [{ a: 1, b: 2 }],
+            });
+            const turnedOn = advancedFilter === 'on';
+            const finalOptions: GridOptions = { enableAdvancedFilter: turnedOn, suppressMenuHide: turnedOn };
+            const change: GridOptions =
+                firstKey === 'enableAdvancedFilter'
+                    ? { enableAdvancedFilter: turnedOn, suppressMenuHide: turnedOn }
+                    : { suppressMenuHide: turnedOn, enableAdvancedFilter: turnedOn };
+            const allModules = { modules: [AllCommunityModule, AllEnterpriseModule] };
+            const api = gridsManager.createGrid(
+                'reuse',
+                { ...gridOptions(refreshes), enableAdvancedFilter: !turnedOn, suppressMenuHide: !turnedOn },
+                allModules
+            );
+            const changed = document.getElementById('reuse')!;
+            await waitFor(() => expect(headerCell(changed, 'b')?.textContent).toContain('B'));
+            const signatureBefore = headerSignature(changed);
+            refreshes.length = 0;
+
+            api.updateGridOptions(change);
+            gridsManager.createGrid('created', { ...gridOptions([]), ...finalOptions }, allModules);
+
+            const created = document.getElementById('created')!;
+            await waitFor(() => expect(headerSignature(changed)).toEqual(headerSignature(created)));
+            expect(headerSignature(changed)).not.toEqual(signatureBefore);
+            await asyncSetTimeout(0);
+
+            expect(refreshes.map((refresh) => refresh.colId).sort()).toEqual(['a', 'b']);
+            expect(refreshes.find((refresh) => refresh.colId === 'a')?.enableFilterButton).toBe(!turnedOn);
+        }
+    );
+
+    test('one update redefining a column and changing the advanced filter, in either key order, redraws that column header component once with its new name', async () => {
+        const refreshes: HeaderRefresh[] = [];
+        const Header = recordingHeader(refreshes);
+        const columnDefs = (headerName: string): ColDef[] => [
+            { colId: 'a', headerName, filter: true, headerComponent: Header },
+            { colId: 'b', headerName: 'B', filter: true, headerComponent: Header },
+        ];
+        const api = gridsManager.createGrid(
+            'reuse',
+            { columnDefs: columnDefs('A1'), rowData: [{ a: 1, b: 2 }] },
+            { modules: [AllCommunityModule, AllEnterpriseModule] }
+        );
+        const root = document.getElementById('reuse')!;
+        await waitFor(() => expect(headerCell(root, 'a')?.textContent).toContain('A1'));
+        const refreshed = () => refreshes.map((refresh) => `${refresh.colId}:${refresh.displayName}`).sort();
+
+        refreshes.length = 0;
+        api.updateGridOptions({ columnDefs: columnDefs('A2'), enableAdvancedFilter: true });
+        await waitFor(() => expect(headerCell(root, 'a')?.textContent).toContain('A2'));
+        await asyncSetTimeout(0);
+        expect(refreshed()).toEqual(['a:A2', 'b:B']);
+
+        refreshes.length = 0;
+        api.updateGridOptions({ enableAdvancedFilter: false, columnDefs: columnDefs('A3') });
+        await waitFor(() => expect(headerCell(root, 'a')?.textContent).toContain('A3'));
+        await asyncSetTimeout(0);
+        expect(refreshed()).toEqual(['a:A3', 'b:B']);
     });
 
     test.each<['suppressMenuHide' | 'enableAdvancedFilter', 'first' | 'last']>([
@@ -940,7 +1639,23 @@ describe('header cell reuse', () => {
                 cell.textContent!.trim()
             )
         );
-    const columnsToolPanel: GridOptions['sideBar'] = { toolPanels: ['columns'], defaultToolPanel: 'columns' };
+    const columnsToolPanel: SideBarDef | string | string[] | boolean | null = {
+        toolPanels: ['columns'],
+        defaultToolPanel: 'columns',
+    };
+    const deferredColumnsToolPanel: SideBarDef | string | string[] | boolean | null = {
+        toolPanels: [
+            {
+                id: 'columns',
+                labelDefault: 'Columns',
+                labelKey: 'columns',
+                iconKey: 'columns',
+                toolPanel: 'agColumnsToolPanel',
+                toolPanelParams: { buttons: ['apply', 'cancel'] },
+            },
+        ],
+        defaultToolPanel: 'columns',
+    };
     const toolPanelModules = { modules: [RowGroupingModule, PivotModule, ColumnsToolPanelModule, SideBarModule] };
 
     test('setting the same column definitions while the columns tool panel is shown keeps every header cell and creates no header component', async () => {
@@ -978,7 +1693,7 @@ describe('header cell reuse', () => {
 
     /** Turns pivot mode on then off, recording the header components created and the header shown after each step. */
     const pivotRoundTrip = async (
-        sideBar: GridOptions['sideBar'] | undefined,
+        sideBar: SideBarDef | string | string[] | boolean | null | undefined,
         turnPivotMode: (api: GridApi, on: boolean) => void
     ): Promise<PivotStep[]> => {
         const counter = { inits: 0 };
@@ -1031,6 +1746,29 @@ describe('header cell reuse', () => {
 
         expect(withSideBar).toEqual(withoutSideBar);
     });
+
+    test.each([
+        ['immediate', columnsToolPanel],
+        ['deferred', deferredColumnsToolPanel],
+    ] as const)(
+        "pivot mode turned on and off by the %s columns tool panel's toggle shows the header and creates the header components the API gives without the side bar",
+        async (mode, sideBar) => {
+            const withoutSideBar = await pivotRoundTrip(undefined, setPivotMode);
+            expect(withoutSideBar[0].headerRows).not.toEqual(withoutSideBar[1].headerRows);
+
+            const withToggle = await pivotRoundTrip(sideBar, (api) => {
+                const root = getGridElement(api)!;
+                root.querySelector<HTMLInputElement>('.ag-pivot-mode-select input')!.click();
+                if (mode === 'deferred') {
+                    Array.from(root.querySelectorAll<HTMLButtonElement>('.ag-column-panel-buttons-button'))
+                        .find((button) => button.textContent?.trim() === 'Apply')!
+                        .click();
+                }
+            });
+
+            expect(withToggle).toEqual(withoutSideBar);
+        }
+    );
 
     test('a formula cell edit starting and stopping calls no method of a custom header component beyond IHeaderComp, while the default header shows its formula reference', async () => {
         const calls: string[] = [];
@@ -1095,6 +1833,29 @@ describe('header cell reuse', () => {
         expect({ standardRefs, calls }).toEqual({ standardRefs: [['a'], []], calls: [] });
     });
 
+    test('a column group kept by an update while its header value getter gives no name shows none', async () => {
+        const context: { name: string | null } = { name: 'Group' };
+        const columnDefs = (headerName: string): ColGroupDef[] => [
+            { groupId: 'g', headerValueGetter: 'ctx.name', headerName, children: [{ field: 'a' }, { field: 'b' }] },
+        ];
+        const api = gridsManager.createGrid('reuse', {
+            columnDefs: columnDefs('one'),
+            context,
+            rowData: [{ a: 1, b: 2 }],
+        });
+        const root = document.getElementById('reuse')!;
+        const groupCell = () => root.querySelector<HTMLElement>('.ag-header-group-cell[col-id^="g"]');
+        const label = () => groupCell()?.querySelector('.ag-header-group-text')?.textContent;
+        await waitFor(() => expect(label()).toBe('Group'));
+        const cellBefore = groupCell();
+
+        context.name = null;
+        api.setGridOption('columnDefs', columnDefs('two'));
+
+        await waitFor(() => expect(label()).toBe(''));
+        expect(groupCell()).toBe(cellBefore);
+    });
+
     test('the header rows keep their consecutive aria row indexes when an update adds or removes the group row above the floating filters', async () => {
         const flat: ColDef[] = [{ field: 'a' }, { field: 'b' }];
         const grouped: ColGroupDef[] = [{ groupId: 'g', headerName: 'G', children: flat }];
@@ -1135,88 +1896,6 @@ describe('header cell reuse', () => {
             withoutGroup: ['column:1', 'filter:2'],
             filterRowKeptAdding: true,
         });
-    });
-    const iconDefs = (icon: string, headerName: string): ColDef[] => [
-        { colId: 'a', headerName, sort: 'asc', icons: { sortAscending: `<span class="${icon}"></span>` } },
-    ];
-    const sortIcons = (root: HTMLElement) =>
-        Array.from(headerCell(root, 'a')?.querySelectorAll('.old-asc, .new-asc') ?? [], (e) => e.className);
-
-    test('a column redefined with other icons shows the new icons', async () => {
-        const api = gridsManager.createGrid('reuse', { columnDefs: iconDefs('old-asc', 'A'), rowData: [{}] });
-        const root = document.getElementById('reuse')!;
-        await waitFor(() => expect(sortIcons(root)).toEqual(['old-asc']));
-
-        api.setGridOption('columnDefs', iconDefs('new-asc', 'A'));
-
-        expect(sortIcons(root)).toEqual(['new-asc']);
-    });
-
-    test('a column renamed with equal icons in new objects keeps its header', async () => {
-        const api = gridsManager.createGrid('reuse', { columnDefs: iconDefs('old-asc', 'A'), rowData: [{}] });
-        const root = document.getElementById('reuse')!;
-        const label = () => headerCell(root, 'a')?.querySelector('.ag-header-cell-label');
-        await waitFor(() => expect(sortIcons(root)).toEqual(['old-asc']));
-        const labelBefore = label();
-
-        api.setGridOption('columnDefs', iconDefs('old-asc', 'B'));
-
-        expect({ kept: label() === labelBefore, text: headerText(root, 'a') }).toEqual({ kept: true, text: 'B' });
-    });
-
-    test('a custom group column redefined to show the row groups shows the mixed sort icon of their mixed sorts', async () => {
-        const defs = (showRowGroup: boolean | undefined): ColDef[] => [
-            { colId: 'country', field: 'country', rowGroup: true, sort: 'asc', hide: true },
-            { colId: 'sport', field: 'sport', rowGroup: true, sort: 'desc', hide: true },
-            { colId: 'g', headerName: 'G', showRowGroup, cellRenderer: 'agGroupCellRenderer' },
-        ];
-        const api = gridsManager.createGrid(
-            'reuse',
-            {
-                columnDefs: defs(undefined),
-                rowData: [{ country: 'IE', sport: 's' }],
-                groupDisplayType: 'custom',
-            },
-            { modules: [RowGroupingModule] }
-        );
-        const root = document.getElementById('reuse')!;
-        const mixedIcon = () => headerCell(root, 'g')?.querySelector<HTMLElement>('.ag-sort-mixed-icon');
-        await waitFor(() => expect(mixedIcon()?.classList.contains('ag-hidden')).toBe(true));
-
-        api.setGridOption('columnDefs', defs(true));
-
-        await waitFor(() => expect(mixedIcon()?.classList.contains('ag-hidden')).toBe(false));
-    });
-
-    test("a group column header redefined to gain then lose showRowGroup shows the mixed sort icon of the row groups' sorts only while it shows them", async () => {
-        const defs = (showRowGroup: boolean | undefined): ColDef[] => [
-            { colId: 'country', field: 'country', rowGroup: true, sort: 'asc', hide: true },
-            { colId: 'sport', field: 'sport', rowGroup: true, sort: 'desc', hide: true },
-            { colId: 'g', headerName: 'G', showRowGroup, cellRenderer: 'agGroupCellRenderer' },
-        ];
-        const api = gridsManager.createGrid(
-            'reuse',
-            { columnDefs: defs(undefined), rowData: [{ country: 'IE', sport: 's' }], groupDisplayType: 'custom' },
-            { modules: [RowGroupingModule] }
-        );
-        const root = document.getElementById('reuse')!;
-        const header = () => headerCell(root, 'g')!;
-        const shown = () => ({
-            mixedIcon: !header().querySelector('.ag-sort-mixed-icon')!.classList.contains('ag-hidden'),
-        });
-        await waitFor(() => expect(header()).not.toBeNull());
-
-        api.setGridOption('columnDefs', defs(true));
-        await waitFor(() => expect({ step: 'gained', ...shown() }).toEqual({ step: 'gained', mixedIcon: true }));
-        api.applyColumnState({ state: [{ colId: 'sport', sort: 'asc' }] });
-        await waitFor(() => expect({ step: 'same', ...shown() }).toEqual({ step: 'same', mixedIcon: false }));
-        api.applyColumnState({ state: [{ colId: 'sport', sort: 'desc' }] });
-        await waitFor(() =>
-            expect({ step: 'mixed again', ...shown() }).toEqual({ step: 'mixed again', mixedIcon: true })
-        );
-
-        api.setGridOption('columnDefs', defs(undefined));
-        await waitFor(() => expect({ step: 'lost', ...shown() }).toEqual({ step: 'lost', mixedIcon: false }));
     });
 
     test("a group column redefined from showing every row group to showing one shows that group's sort, not the mixed sort", async () => {
@@ -1276,28 +1955,6 @@ describe('header cell reuse', () => {
         await waitFor(() => expect(indicatorShown()).toBe(false));
     });
 
-    test('a column group kept by an update while its header value getter gives no name shows none', async () => {
-        const context: { name: string | null } = { name: 'Group' };
-        const columnDefs = (headerName: string): ColGroupDef[] => [
-            { groupId: 'g', headerValueGetter: 'ctx.name', headerName, children: [{ field: 'a' }, { field: 'b' }] },
-        ];
-        const api = gridsManager.createGrid('reuse', {
-            columnDefs: columnDefs('one'),
-            context,
-            rowData: [{ a: 1, b: 2 }],
-        });
-        const root = document.getElementById('reuse')!;
-        const groupCell = () => root.querySelector<HTMLElement>('.ag-header-group-cell[col-id^="g"]');
-        const label = () => groupCell()?.querySelector('.ag-header-group-text')?.textContent;
-        await waitFor(() => expect(label()).toBe('Group'));
-        const cellBefore = groupCell();
-
-        context.name = null;
-        api.setGridOption('columnDefs', columnDefs('two'));
-
-        await waitFor(() => expect(label()).toBe(''));
-        expect(groupCell()).toBe(cellBefore);
-    });
     describe('a column group kept by a columnDefs update', () => {
         const groupModules = { modules: [AllCommunityModule] };
         const groupCell = (root: HTMLElement) =>
@@ -1531,161 +2188,133 @@ describe('header cell reuse', () => {
         );
     });
 
-    test("a group column header's sort classes follow its row groups' sorts, as its sort icons do", async () => {
+    test('a kept header shows the unsort icon as a column update or the grid option turns it on and off', async () => {
+        enableDevValidations({ suppress: [306] }); // the deprecated unSortIcon grid option still works
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        onTestFinished(() => warnSpy.mockRestore());
+        const columnDefs = (unSortIcon: boolean): ColDef[] => [{ field: 'a', unSortIcon }];
+        const api = gridsManager.createGrid('reuse', { columnDefs: columnDefs(false), rowData: [{ a: 1 }] });
+        const root = document.getElementById('reuse')!;
+        await waitFor(() => expect(headerCell(root, 'a')).not.toBeNull());
+        const cellBefore = headerCell(root, 'a');
+        const unsortShown = () =>
+            !headerCell(root, 'a')!.querySelector('.ag-sort-none-icon')!.classList.contains('ag-hidden');
+        const shown: boolean[] = [unsortShown()];
+        const step = async (action: () => void) => {
+            action();
+            await asyncSetTimeout(0);
+            shown.push(unsortShown());
+        };
+
+        await step(() => api.setGridOption('columnDefs', columnDefs(true)));
+        await step(() => api.setGridOption('columnDefs', columnDefs(false)));
+        await step(() => api.setGridOption('unSortIcon', true));
+        await step(() => api.setGridOption('unSortIcon', false));
+
+        expect({
+            kept: headerCell(root, 'a') === cellBefore,
+            shown,
+            warned: warnSpy.mock.calls.map((args) => args.join(' ')),
+        }).toEqual({
+            kept: true,
+            shown: [false, true, false, true, false],
+            warned: [expect.stringContaining('warning #306 As of v33, `unSortIcon` is deprecated')],
+        });
+    });
+
+    test('a kept header hides and shows its select-all checkbox as a column update or the default column turns it off and on', async () => {
+        enableDevValidations({ suppress: [306] }); // the colDef checkbox reads only the legacy selection options
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        onTestFinished(() => warnSpy.mockRestore());
+        const columnDefs = (headerCheckboxSelection: boolean): ColDef[] => [{ field: 'a', headerCheckboxSelection }];
         const api = gridsManager.createGrid(
             'reuse',
-            {
-                columnDefs: [
-                    { colId: 'country', field: 'country', rowGroup: true, sort: 'asc', hide: true },
-                    { colId: 'sport', field: 'sport', rowGroup: true, sort: 'desc', hide: true },
-                    { colId: 'year', field: 'year', hide: true },
-                    { colId: 'g', headerName: 'G', showRowGroup: true, cellRenderer: 'agGroupCellRenderer' },
-                ],
-                rowData: [{ country: 'IE', sport: 's', year: 2000 }],
-                groupDisplayType: 'custom',
-            },
-            { modules: [RowGroupingModule] }
+            { columnDefs: columnDefs(true), rowData: [{ a: 1 }], rowSelection: 'multiple' },
+            { modules: [RowSelectionModule] }
         );
         const root = document.getElementById('reuse')!;
-        const iconNames = ['ascending', 'descending', 'absolute-ascending', 'absolute-descending', 'mixed'];
-        const shown = (step: string) => {
-            const header = headerCell(root, 'g')!;
-            return {
-                step,
-                icons: iconNames.filter(
-                    (name) => !header.querySelector(`.ag-sort-${name}-icon`)!.classList.contains('ag-hidden')
+        await waitFor(() => expect(headerCell(root, 'a')).not.toBeNull());
+        const cellBefore = headerCell(root, 'a');
+        const selectAllShown = () => {
+            const box = headerCell(root, 'a')!.querySelector('.ag-header-select-all');
+            return !!box && !box.classList.contains('ag-hidden');
+        };
+        const shown: boolean[] = [selectAllShown()];
+
+        api.setGridOption('columnDefs', columnDefs(false));
+        await asyncSetTimeout(0);
+        shown.push(selectAllShown());
+        api.setGridOption('columnDefs', columnDefs(true));
+        await asyncSetTimeout(0);
+        shown.push(selectAllShown());
+        // the default column decides once the column leaves it unset
+        api.updateGridOptions({ columnDefs: [{ field: 'a' }], defaultColDef: { headerCheckboxSelection: false } });
+        await asyncSetTimeout(0);
+        shown.push(selectAllShown());
+        api.setGridOption('defaultColDef', { headerCheckboxSelection: true });
+        await asyncSetTimeout(0);
+        shown.push(selectAllShown());
+        api.setGridOption('defaultColDef', {});
+        await asyncSetTimeout(0);
+        shown.push(selectAllShown());
+
+        expect({
+            kept: headerCell(root, 'a') === cellBefore,
+            shown,
+            warned: warnSpy.mock.calls.map((args) => args.join(' ')),
+        }).toEqual({
+            kept: true,
+            shown: [true, false, true, false, true, false],
+            warned: [
+                expect.stringContaining(
+                    'warning #306 As of v32.2.1, `using `rowSelection` with the values "single" or "multiple"` is deprecated'
                 ),
-                classes: Array.from(header.querySelector('.ag-cell-label-container')!.classList)
-                    .filter((name) => name.startsWith('ag-header-cell-sorted-'))
-                    .sort(),
-            };
-        };
-        await waitFor(() => expect(headerCell(root, 'g')).not.toBeNull());
-        expect(shown('asc and desc')).toEqual({
-            step: 'asc and desc',
-            icons: ['mixed'],
-            classes: ['ag-header-cell-sorted-mixed'],
-        });
-
-        api.applyColumnState({ state: [{ colId: 'sport', sort: 'asc' }] });
-        await waitFor(() =>
-            expect(shown('both asc')).toEqual({
-                step: 'both asc',
-                icons: ['ascending'],
-                classes: ['ag-header-cell-sorted-asc'],
-            })
-        );
-
-        api.applyColumnState({ state: [{ colId: 'sport', sort: 'asc', sortType: 'absolute' }] });
-        await waitFor(() =>
-            expect(shown('asc and absolute asc')).toEqual({
-                step: 'asc and absolute asc',
-                icons: ['mixed'],
-                classes: ['ag-header-cell-sorted-mixed'],
-            })
-        );
-
-        api.applyColumnState({
-            state: [
-                { colId: 'country', sort: 'desc', sortType: 'absolute' },
-                { colId: 'sport', sort: 'desc', sortType: 'absolute' },
+                expect.stringContaining('warning #306 As of v32.2, `headerCheckboxSelection` is deprecated'),
             ],
         });
-        await waitFor(() =>
-            expect(shown('both absolute desc')).toEqual({
-                step: 'both absolute desc',
-                icons: ['absolute-descending'],
-                classes: ['ag-header-cell-sorted-abs-desc', 'ag-header-cell-sorted-desc'],
-            })
-        );
-
-        // the last row group sorted as the first, the middle one not
-        api.applyColumnState({
-            state: [
-                { colId: 'country', sort: 'asc', rowGroupIndex: 0 },
-                { colId: 'sport', sort: 'desc', rowGroupIndex: 1 },
-                { colId: 'year', sort: 'asc', rowGroupIndex: 2 },
-            ],
-        });
-        await waitFor(() =>
-            expect(shown('asc, desc, asc')).toEqual({
-                step: 'asc, desc, asc',
-                icons: ['mixed'],
-                classes: ['ag-header-cell-sorted-mixed'],
-            })
-        );
-
-        api.applyColumnState({
-            state: [
-                { colId: 'sport', rowGroup: false },
-                { colId: 'year', rowGroup: false },
-            ],
-        });
-        await waitFor(() =>
-            expect(shown('one row group')).toEqual({
-                step: 'one row group',
-                icons: ['ascending'],
-                classes: ['ag-header-cell-sorted-asc'],
-            })
-        );
     });
 
-    test("a group column with a field of its own shows the mixed sort while its own sort differs from its row group's", async () => {
-        gridsManager.createGrid(
-            'reuse',
-            {
-                columnDefs: [
-                    { colId: 'country', field: 'country', rowGroup: true, sort: 'desc', hide: true },
-                    { colId: 'g', field: 'x', showRowGroup: true, sort: 'asc', cellRenderer: 'agGroupCellRenderer' },
-                ],
-                rowData: [{ country: 'IE', x: 1 }],
-                groupDisplayType: 'custom',
-            },
-            { modules: [RowGroupingModule] }
-        );
-        const root = document.getElementById('reuse')!;
-        const shown = () => {
-            const header = headerCell(root, 'g')!;
-            return {
-                mixedIcon: !header.querySelector('.ag-sort-mixed-icon')!.classList.contains('ag-hidden'),
-                classes: Array.from(header.querySelector('.ag-cell-label-container')!.classList)
-                    .filter((name) => name.startsWith('ag-header-cell-sorted-'))
-                    .sort(),
-            };
+    test('a select-all checkbox shown only on the first displayed column hides as a move takes its column away', async () => {
+        enableDevValidations({ suppress: [306] }); // the colDef checkbox reads only the legacy selection options
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        onTestFinished(() => warnSpy.mockRestore());
+        const defaultColDef: ColDef = {
+            headerCheckboxSelection: ({ api, column }) => api.getAllDisplayedColumns()[0] === column,
         };
-
-        await waitFor(() => expect(shown()).toEqual({ mixedIcon: true, classes: ['ag-header-cell-sorted-mixed'] }));
-    });
-
-    test('a group column a custom comparator sorts apart from its row groups shows its own sort, not a mixed one, while their sorts differ', async () => {
         const api = gridsManager.createGrid(
             'reuse',
             {
-                columnDefs: [
-                    { colId: 'country', field: 'country', rowGroup: true, sort: 'asc', hide: true },
-                    { colId: 'sport', field: 'sport', rowGroup: true, sort: 'desc', hide: true },
-                    { colId: 'g', headerName: 'G', showRowGroup: true, cellRenderer: 'agGroupCellRenderer' },
-                ],
-                rowData: [{ country: 'IE', sport: 's' }],
-                groupDisplayType: 'custom',
-                autoGroupColumnDef: { comparator: (a, b) => String(a).localeCompare(String(b)) },
+                defaultColDef,
+                columnDefs: [{ field: 'a' }, { field: 'b' }],
+                rowData: [{ a: 1, b: 2 }],
+                rowSelection: 'multiple',
             },
-            { modules: [RowGroupingModule] }
+            { modules: [RowSelectionModule] }
         );
         const root = document.getElementById('reuse')!;
-        const shown = () => {
-            const header = headerCell(root, 'g')!;
-            return {
-                mixedIcon: !header.querySelector('.ag-sort-mixed-icon')!.classList.contains('ag-hidden'),
-                classes: Array.from(header.querySelector('.ag-cell-label-container')!.classList)
-                    .filter((name) => name.startsWith('ag-header-cell-sorted-'))
-                    .sort(),
-            };
-        };
-        await waitFor(() => expect(headerCell(root, 'g')).not.toBeNull());
+        await waitFor(() => expect(headerCell(root, 'b')).not.toBeNull());
+        const shownOn = () =>
+            ['a', 'b'].filter((colId) => {
+                const box = headerCell(root, colId)!.querySelector('.ag-header-select-all');
+                return !!box && !box.classList.contains('ag-hidden');
+            });
+        const shown: string[][] = [shownOn()];
 
-        api.applyColumnState({ state: [{ colId: 'g', sort: 'asc' }] });
+        api.moveColumns(['b'], 0);
+        await asyncSetTimeout(0);
+        shown.push(shownOn());
+        api.moveColumns(['a'], 0);
+        await asyncSetTimeout(0);
+        shown.push(shownOn());
 
-        await waitFor(() => expect(shown()).toEqual({ mixedIcon: false, classes: ['ag-header-cell-sorted-asc'] }));
+        expect({ shown, warned: warnSpy.mock.calls.map((args) => args.join(' ')) }).toEqual({
+            shown: [['a'], [], ['a']],
+            warned: [
+                expect.stringContaining(
+                    'warning #306 As of v32.2.1, `using `rowSelection` with the values "single" or "multiple"` is deprecated'
+                ),
+                expect.stringContaining('warning #306 As of v32.2, `headerCheckboxSelection` is deprecated'),
+            ],
+        });
     });
 });

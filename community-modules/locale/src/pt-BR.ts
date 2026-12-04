@@ -929,6 +929,8 @@ export const AG_GRID_LOCALE_PT_BR = {
         'Selecionar Campo do Operador de Junção no Construtor de Filtro Avançado',
 
     // ARIA Labels for the Side Bar
+    ariaLabelToolPanelResize: 'Redimensionar o painel ${panelName}',
+    ariaValueToolPanelWidth: '${width} pixels',
     ariaColumnPanelList: 'Lista de Colunas',
     ariaFilterPanelList: 'Lista de Filtros',
     ariaColumnPanelListCount: 'Lista de Colunas, ${count} colunas',
@@ -1010,7 +1012,10 @@ export const AG_GRID_LOCALE_PT_BR = {
     calculatedColumnAdd: 'Adicionar coluna calculada',
     calculatedColumnEdit: 'Editar coluna calculada',
     calculatedColumnView: 'Ver coluna calculada',
-    calculatedColumnRemove: 'Remover coluna calculada',
+    duplicateColumn: 'Duplicar coluna',
+    duplicateCalculatedColumn: 'Duplicar coluna calculada',
+    removeColumn: 'Remover coluna',
+    duplicateColumnTooltip: 'Duplicata de ${source}',
     calculatedColumnTitle: 'Título',
     calculatedColumnType: 'Tipo',
     calculatedColumnExpression: 'Expressão',

@@ -1,32 +1,34 @@
 import type { NamedBean } from '../context/bean';
+import type { BeanCollection } from '../context/context';
 import type { ColKind } from '../entities/agColumn';
 import type { ColDef, SortComparatorFn } from '../entities/colDef';
-import type { GridOptions } from '../entities/gridOptions';
-import type { ColumnEventType } from '../events';
-import type { PropertyValueChangedEvent } from '../gridOptionsService';
+import type { RowSelectionOptions } from '../entities/gridOptions';
 import { _getCheckboxLocation, _getCheckboxes, _getHeaderCheckbox, _isRowSelection } from '../gridOptionsUtils';
+import type { GridOptionReactions, ReactionSlot } from '../reactions';
 import { BaseSingleColService } from './baseSingleColService';
-import { SELECTION_COLUMN_ID, _convertColumnEventSourceType } from './columnUtils';
+import { SELECTION_COLUMN_ID } from './columnUtils';
+
+/** The options its `applyOptions` and `refreshColDef` follow, applied by the column model's options pass. */
+const SELECTION_COL_OPTION_REACTIONS = {
+    rowSelection: ['rowSelection'],
+    selectionColumnDef: ['selectionColumnDef'],
+} satisfies GridOptionReactions;
 
 export class SelectionColService extends BaseSingleColService implements NamedBean {
     beanName = 'selectionColSvc' as const;
 
     protected readonly colKind: ColKind = 'selection';
+    public optionReactions: ReactionSlot<typeof SELECTION_COL_OPTION_REACTIONS>;
 
-    public postConstruct(): void {
-        this.addManagedPropertyListener('rowSelection', (event) => {
-            this.onSelectionOptionsChanged(
-                event.currentValue,
-                event.previousValue,
-                _convertColumnEventSourceType(event.source)
-            );
-        });
+    /** The `rowSelection` the column was last derived from. */
+    private appliedRowSelection: RowSelectionOptions | 'single' | 'multiple' | undefined;
 
-        this.addManagedPropertyListener('selectionColumnDef', this.updateColumns.bind(this));
+    public wireBeans(beans: BeanCollection): void {
+        this.optionReactions = beans.syncSvc.reactions.add(SELECTION_COL_OPTION_REACTIONS, ['columns']);
     }
 
-    public updateColumns(event: PropertyValueChangedEvent<'selectionColumnDef'>): void {
-        this.refreshColDef(_convertColumnEventSourceType(event.source));
+    public postConstruct(): void {
+        this.appliedRowSelection = this.gos.get('rowSelection');
     }
 
     public isEnabled(): boolean {
@@ -76,11 +78,11 @@ export class SelectionColService extends BaseSingleColService implements NamedBe
         };
     }
 
-    private onSelectionOptionsChanged(
-        current: GridOptions['rowSelection'],
-        prev: GridOptions['rowSelection'],
-        source: ColumnEventType
-    ) {
+    /** Follows an options change, reading `rowSelection`; whether the selection column must be refreshed for it. */
+    public applyOptions(): boolean {
+        const prev = this.appliedRowSelection;
+        const current = this.gos.get('rowSelection');
+        this.appliedRowSelection = current;
         const prevCheckbox = prev && typeof prev !== 'string' ? _getCheckboxes(prev) : undefined;
         const currCheckbox = current && typeof current !== 'string' ? _getCheckboxes(current) : undefined;
         const checkboxHasChanged = prevCheckbox !== currCheckbox;
@@ -93,9 +95,7 @@ export class SelectionColService extends BaseSingleColService implements NamedBe
         const prevLocation = _getCheckboxLocation(prev);
         const locationChanged = currLocation !== prevLocation;
 
-        if (checkboxHasChanged || headerCheckboxHasChanged || locationChanged) {
-            this.beans.colModel.refreshAll(source);
-        }
+        return checkboxHasChanged || headerCheckboxHasChanged || locationChanged;
     }
 }
 

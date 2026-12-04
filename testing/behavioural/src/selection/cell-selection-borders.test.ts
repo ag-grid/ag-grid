@@ -2,7 +2,7 @@ import { waitFor } from '@testing-library/dom';
 import { TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
 import { afterEach, describe, expect, test } from 'vitest';
 
-import type { ColDef, ColGroupDef } from 'ag-grid-community';
+import type { ColDef, ColGroupDef, ColumnPinnedType } from 'ag-grid-community';
 import { ClientSideRowModelModule, ColumnApiModule, ScrollApiModule, getGridElement } from 'ag-grid-community';
 import { CellSelectionModule } from 'ag-grid-enterprise';
 
@@ -120,6 +120,123 @@ describe('cell selection borders', () => {
         expect(root.querySelector('.ag-range-overlay')).toBeNull();
     });
 
+    test.each([
+        { domLayout: 'normal', enableRtl: false },
+        { domLayout: 'normal', enableRtl: true },
+        { domLayout: 'print', enableRtl: false },
+        { domLayout: 'print', enableRtl: true },
+    ] as const)(
+        'a range outline starts at the column position the grid reports, through resize, hide, show and move ($domLayout, RTL: $enableRtl)',
+        async ({ domLayout, enableRtl }) => {
+            const columnDefs: ColDef[] = [
+                { colId: 'a', pinned: 'left', width: 100 },
+                { colId: 'b', width: 150 },
+                { colId: 'c', width: 200 },
+                { colId: 'e', width: 120 },
+                { colId: 'd', pinned: 'right', width: 250 },
+                { colId: 'f', pinned: 'right', width: 80 },
+            ];
+            // one range per row, so every start is checked in one pass over the grid
+            const ranges = [
+                ['a'],
+                ['b'],
+                ['c'],
+                ['e'],
+                ['d'],
+                ['f'],
+                ['c', 'e'],
+                ['b', 'c', 'e'],
+                ['a', 'b', 'c', 'e', 'd', 'f'],
+            ];
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs,
+                rowData: ranges.map(() => ({})),
+                cellSelection: true,
+                domLayout,
+                enableRtl,
+            });
+            await asyncSetTimeout(0);
+            const selectRanges = () => {
+                api.clearCellSelection();
+                ranges.forEach((columns, row) => api.addCellRange({ rowStartIndex: row, rowEndIndex: row, columns }));
+            };
+            selectRanges();
+            const root = getGridElement(api)!;
+
+            // print layout lays the sections out in inline order;
+            // a pinned edge facing the centre may sit one border width inside
+            const sectionOrder: ColumnPinnedType[] = enableRtl ? ['right', null, 'left'] : ['left', null, 'right'];
+            const expectedStarts = (columns: string[]) => {
+                const displayed = api.getAllDisplayedColumns();
+                const sectionWidth = (pinned: ColumnPinnedType) =>
+                    displayed.filter((c) => c.getPinned() === pinned).reduce((sum, c) => sum + c.getActualWidth(), 0);
+                const starts: { start: number; innerEdge: boolean }[] = [];
+                let previous: (typeof displayed)[number] | null = null;
+                for (const col of displayed) {
+                    const pinned = col.getPinned();
+                    if (!columns.includes(col.getColId())) {
+                        previous = null;
+                        continue;
+                    }
+                    if (previous === null || (domLayout === 'normal' && previous.getPinned() !== pinned)) {
+                        const before = sectionOrder.slice(0, sectionOrder.indexOf(pinned));
+                        const sectionStart =
+                            domLayout === 'print' ? before.reduce((sum, p) => sum + sectionWidth(p), 0) : 0;
+                        const first = displayed.find((c) => c.getPinned() === pinned) === col;
+                        starts.push({
+                            start: sectionStart + col.getLeft()!,
+                            innerEdge: first && pinned === (enableRtl ? 'left' : 'right'),
+                        });
+                    }
+                    previous = col;
+                }
+                return starts.sort((x, y) => x.start - y.start);
+            };
+            const actualStarts = (row: number) =>
+                Array.from(
+                    root.querySelectorAll<HTMLElement>(`.ag-row[row-index="${row}"] .ag-range-overlay`),
+                    (overlay) => parseFloat(overlay.style.insetInlineStart)
+                ).sort((x, y) => x - y);
+            const startsByRow = () => {
+                const expected = ranges.map(expectedStarts);
+                const actual = ranges.map((_, row) => actualStarts(row));
+                return {
+                    expected: expected.map((row) => row.map((s) => s.start)),
+                    actual: actual.map((row, r) =>
+                        row.map((s, i) => (expected[r][i]?.innerEdge && s === expected[r][i].start + 1 ? s - 1 : s))
+                    ),
+                };
+            };
+
+            const states: [string, () => void][] = [
+                ['initial', () => {}],
+                ['b resized', () => api.setColumnWidths([{ key: 'b', newWidth: 300 }])],
+                ['c hidden', () => api.setColumnsVisible(['c'], false)],
+                // hiding a column dropped it from its ranges, so they are selected again
+                [
+                    'c shown',
+                    () => {
+                        api.setColumnsVisible(['c'], true);
+                        selectRanges();
+                    },
+                ],
+                ['e moved before b', () => api.moveColumns(['e'], 1)],
+            ];
+            for (const [state, act] of states) {
+                act();
+                await waitFor(() => {
+                    const { expected, actual } = startsByRow();
+                    expect({ state, starts: actual }).toEqual({ state, starts: expected });
+                });
+                // the outlines exist, so equal empty lists cannot pass
+                expect({ state, outlined: startsByRow().expected.flat().length > 0 }).toEqual({
+                    state,
+                    outlined: true,
+                });
+            }
+        }
+    );
+
     test.each([false, true])('print outlines align with cells across pinned sections (RTL: %s)', async (enableRtl) => {
         const api = gridsManager.createGrid('myGrid', {
             columnDefs: [
@@ -157,4 +274,60 @@ describe('cell selection borders', () => {
             });
         }
     });
+
+    test.each([false, true])(
+        'in the normal layout, a range outline starts at its first cell in each pinned section (RTL: %s)',
+        async (enableRtl) => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [
+                    { colId: 'a', pinned: 'left', width: 100 },
+                    { colId: 'b', width: 150 },
+                    { colId: 'c', width: 200 },
+                    { colId: 'd', pinned: 'right', width: 250 },
+                ],
+                rowData: [{}, {}],
+                cellSelection: true,
+                enableRtl,
+            });
+            await asyncSetTimeout(0);
+            const row = getGridElement(api)!.querySelector<HTMLElement>('.ag-row[row-index="0"]')!;
+            const lanes = ['.ag-grid-pinned-left-cells', '.ag-grid-scrolling-cells', '.ag-grid-pinned-right-cells'];
+            // a cell's offset from the section's start edge, which is the overlay's inset-inline-start
+            const startOf = (el: HTMLElement) => parseFloat(el.style.left || el.style.right);
+
+            for (const columns of [['a'], ['b'], ['c'], ['d'], ['c', 'd'], ['a', 'b', 'c', 'd']]) {
+                api.clearCellSelection();
+                api.addCellRange({ rowStartIndex: 0, rowEndIndex: 1, columns });
+                await waitFor(() => {
+                    // at a section's inner edge the outline may sit one border width inside its first cell
+                    const offBy: Record<string, number[]> = {};
+                    const expectedCount: Record<string, number> = {};
+                    const actualCount: Record<string, number> = {};
+                    for (const lane of lanes) {
+                        const laneEl = row.querySelector<HTMLElement>(lane)!;
+                        const cellStarts = columns
+                            .map((id) => laneEl.querySelector<HTMLElement>(`.ag-cell[col-id="${id}"]`))
+                            .filter((cell) => cell !== null)
+                            .map(startOf);
+                        const overlays = Array.from(laneEl.querySelectorAll<HTMLElement>('.ag-range-overlay'));
+                        expectedCount[lane] = cellStarts.length ? 1 : 0;
+                        actualCount[lane] = overlays.length;
+                        offBy[lane] = overlays.map((overlay) =>
+                            Math.abs(parseFloat(overlay.style.insetInlineStart) - Math.min(...cellStarts))
+                        );
+                    }
+                    expect({ columns, outlines: actualCount }).toEqual({ columns, outlines: expectedCount });
+                    for (const lane of lanes) {
+                        for (const distance of offBy[lane]) {
+                            expect({ columns, lane, withinBorder: distance <= 1 }).toEqual({
+                                columns,
+                                lane,
+                                withinBorder: true,
+                            });
+                        }
+                    }
+                });
+            }
+        }
+    );
 });

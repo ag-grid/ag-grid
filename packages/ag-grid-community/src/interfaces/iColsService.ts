@@ -21,14 +21,8 @@ export interface ColsStatePass {
 export interface IColsService {
     columns: AgColumn[];
 
-    /** Cols staged since the last flush; non-null = awaiting dispatch when the column update ends. */
-    readonly pendingChanged: Set<AgColumn> | null;
-
     /** Dispatch this service's staged change (if any); called when the column update that staged it ends. */
     dispatchColChange(source: ColumnEventType): void;
-
-    /** Re-stamp active-col indexes once if a staged change moved the set; called when the column update ends. */
-    flushReindex(): void;
 
     setColumns(colKeys: ColKey[] | undefined, source: ColumnEventType): void;
     addColumns(keys: (ColKey | null | undefined)[] | undefined, source: ColumnEventType): void;

@@ -4,6 +4,12 @@ description: "See what's new in AG Grid, view a full list of changes and migrate
 migrationVersion: "37.0.0"
 ---
 
+Multiple Aggregations per Column, Streaming Updates for SSRM, Tooltip Improvements, Accessibility Improvements, Performance Improvements
+
+## What's New
+
+AG Grid {% migrationVersion() %} adds important new features - [Multiple Aggregations per Column](./aggregation-columns/#multiple-aggregations-per-column), [Streaming Updates for SSRM](./server-side-model-updating-view-subscription/), [Tooltip Improvements](./tooltips/), [Accessibility Improvements](./accessibility/), Performance Improvements.
+
 <!--
 Documentation to the highest patch release of the major/minor
 NOTE: This will not show if the current library version is the same as the migration version
@@ -38,6 +44,15 @@ To automate the upgrade, use the [`ag-update` AI skill](./skills), which reads t
 - The minimum TypeScript version is now 5.9.3.
 - Error ids for warnings retired in AG Grid 37 are no longer part of the `ErrorId` type. Remove them from any `suppress` list passed to `enableDevValidations()` or `ValidationModule.with()`.
 - `exportDataAsCsv`, `exportDataAsExcel`, `exportMultipleSheetsAsExcel` and `exportDataAsPdf` now return a `Promise<void>`, so an export can be awaited, and a failing export rejects the Promise instead of throwing. Lint rules such as `no-floating-promises` may flag existing calls. The new `exportStart` and `exportEnd` events report export progress.
+- `GridState.userColumns` entries are typed `CalculatedUserColumnState | DuplicateUserColumnState`. Code assigning an entry to `CalculatedUserColumnState`, or passing it where one is expected, must first check `type !== 'duplicate'`. Saved states load unchanged.
+
+### TypeScript Type Corrections
+
+These types now match the values the grid already returns. Runtime behaviour is unchanged, but code written against the old types may need updating.
+
+- `IRowNode.sibling` is typed `IRowNode | undefined`, matching its value on rows with no group footer link. Check it before reading a property, for example `rowNode.sibling?.<property>`.
+- `Column.getPinned()`, `ColumnGroup.getPinned()` and the `pinned` property of the `columnPinned` event are typed `ColumnPinnedSide` (`'left' | 'right' | null`), as they never returned a boolean or `undefined`. Comparisons such as `getPinned() === true` no longer compile: compare with `'left'`, or use `isPinnedLeft()`.
+- `Column.getSort()` is typed `'asc' | 'desc' | null`, as it never returned `undefined`. TypeScript does not flag `getSort() === undefined`, which is always `false`: replace it with `getSort() == null`.
 
 ### Filtering
 
@@ -73,6 +88,10 @@ This does not reproduce the exact previous appearance. Focus and built-in contro
 
 To restore the previous start padding, add `.ag-cell-inline-editing .ag-input-field-input { padding-inline-start: var(--ag-input-padding-start); }` to your CSS.
 
+### Integrated Charts
+
+- Refer to [Upgrade to AG Charts 15](https://www.ag-grid.com/charts/r/upgrade-to-ag-charts-15/) for behaviour and breaking changes.
+
 ## Behaviour Changes
 
 ### Tooltips
@@ -99,11 +118,14 @@ To restore the previous start padding, add `.ag-cell-inline-editing .ag-input-fi
 - `headerClass` classes are now also added to the column's floating filter cell, and the `headerClass` callback receives `params.floatingFilter` (`true` for floating filter cells, `false` for column and column group header cells). To keep header-only styling, return classes only when `params.floatingFilter` is `false`, or narrow selectors with `.ag-header-cell:not(.ag-floating-filter)`.
 - A `headerClass` callback is now also called for every floating filter cell (every column has one when any column has a floating filter), including on pin and column definition changes, so callbacks with side effects run more often. See [Column Headers Styling](./column-headers-styling/#header-class).
 - In a multi-column sort, the sort index now shows on the far side of the sort icon from the header text, for example `Athlete ↑ 1`, where v36 showed `Athlete 1 ↑`. Right-aligned headers are unchanged. Set its colour with the `headerSortIndexTextColor` [theme parameter](./theming-parameters/). Custom header templates copied from the previous [Default Template](./column-headers-components/#default-template) keep the old order; move `eSortOrder` after the sort icons to match.
+- Each column group header row now has a `role="columnheader"` cell for every displayed column, so screen readers announce each column with its own groups. Visually hidden cells with the `ag-header-aria-cell` class repeat a group's name above its second and later columns. See [Accessibility](./accessibility/).
+- In tests, `getByRole('columnheader', { name: groupName })` and `getByText(groupName)` now match one element per column of the group, so a Playwright locator in strict mode fails. Find the visible cell by the group header's `col-id`, exclude `.ag-header-aria-cell`, or narrow the query with `.first()`. `getAllByRole('columnheader')` returns more cells, and a header row's text content repeats group names.
+- Column group header cells no longer have `aria-colspan`.
 
 ### Cell Editing
 
 - When `allowTyping` is not enabled and no `searchType` is set, typing in the [Rich Select Cell Editor](./provided-cell-editors-rich-select-customisation/#search-values) now moves to the first value that starts with the typed text, instead of the closest fuzzy match. To keep the previous behaviour, set `searchType: 'fuzzy'` in `cellEditorParams`.
-- A cell being edited whose value fails validation now uses the new `cellEditingErrorBorder` [theme parameter](./theming-parameters/), a solid border in `invalidColor` as wide as `rangeSelectionBorderWidth`. Previously the error state kept the width and style of `cellEditingBorder` and only changed its colour. If you set the width or style of `cellEditingBorder`, set them on `cellEditingErrorBorder` too, for example `cellEditingErrorBorder: { width: 3, style: 'dashed', color: { ref: 'invalidColor' } }`.
+- A cell being edited whose value fails validation now uses the new `cellEditingInvalidBorder` [theme parameter](./theming-parameters/), a solid border in `invalidColor` as wide as `rangeSelectionBorderWidth`. Previously the error state kept the width and style of `cellEditingBorder` and only changed its colour. If you set the width or style of `cellEditingBorder`, set them on `cellEditingInvalidBorder` too, for example `cellEditingInvalidBorder: { width: 3, style: 'dashed', color: { ref: 'invalidColor' } }`.
 
 ### Keyboard Interaction
 
@@ -144,12 +166,41 @@ To restore the previous start padding, add `.ag-cell-inline-editing .ag-input-fi
 
 ### Column Drop Zones
 
-- Drop zone pills have a new look and behaviour. Each pill now shows a menu button that opens the pill menu, the remove (X) button is gone, and clicking a Values pill sorts its column. The pill menu now includes sort, Move to and Remove Field items, which are also passed to `getColumnDropZoneMenuItems` in `defaultItems`. See [Drop Zone Menus](./tool-panel-columns-customising/#drop-zone-menus) for how pills and their menus now behave.
+- Drop zone pills have a new look and behaviour. Each pill now shows a menu button that opens the pill menu, the remove (X) button is gone, and clicking a Values pill sorts its column. The pill menu now includes sort, Value Aggregation and Show Values As (Values pills), Move to and Remove Field items, which are also passed to `getColumnDropZoneMenuItems` in `defaultItems`. See [Drop Zone Menus](./tool-panel-columns-customising/#drop-zone-menus) for how pills and their menus now behave.
+
+### Calculated Columns
+
+- **Remove Calculated Column** is now **Remove Column**, with the `columnRemove` icon (a cross) instead of a minus. In the column menu, **Edit Calculated Column** moves next to it, out of the section holding **Create Calculated Column**. The Columns Tool Panel's context menu now offers both **Edit Calculated Column** and **Remove Column**.
+- The `removeCalculatedColumn` menu token is unchanged. The `calculatedColumnRemove` locale key is no longer in the locale bundles; a value set in `localeText`, or a `calculatedColumnRemove` icon, still applies to calculated columns. See [Calculated Columns](./calculated-columns/).
+
+### Columns Tool Panel
+
+- The column list in the Columns Tool Panel and Column Chooser now names aggregated columns as their headers do, for example `sum(Gold)` instead of `Gold`. Set `suppressAggFuncInHeader: true` to show plain names in both. Custom label renderers receive this name in `displayName`. Call `api.getDisplayNameForColumn(column, 'columnToolPanel')` for the plain name. Tests that find list items by column name, or use the `agTestIdFor` list item ids, may need updating, as both now include the aggregation function.
 
 ### Server-Side Row Model
 
 - When rows are grouped, the provided full width loading row is now indented to the level of the rows being loaded, so its spinner lines up with the expand and collapse icons of the rows around it. To display loading rows without indentation, add `.ag-row-loading .ag-loading { padding-inline-start: var(--ag-cell-horizontal-padding); }` to your CSS. See [Full Width Loading Row](./server-side-model-loading-rows/#full-width-loading-row).
 - A grand total row with `grandTotalRow: 'top'` now sticks to the top of the viewport when scrolling, as it does with the Client-Side Row Model. To let it scroll with the rows as before, set `suppressStickyTotalRow: 'grand'`. See [Suppress Sticky Rows](./aggregation-total-rows/#suppress-sticky-rows).
+
+### Localisation
+
+- Column filter controls now include the column name in their aria labels, so screen readers announce which column each control belongs to, for example "Open Country Filter Menu" or "Country Filtering Operator". For columns with a header name, these labels use seven new `...ForColumn` locale keys, where `${variable}` is the column's header name. Applications that provide translations through `localeText` or `getLocaleText` need to add these keys to keep translated labels; otherwise these labels fall back to English. The existing keys are still used for columns with no header name. All bundled translations in `@ag-grid-community/locale` already include the new keys. See [Localisation](./localisation/).
+
+| Existing key (columns with no header name) | New key (columns with a header name) | Default English text             |
+| ------------------------------------------ | ------------------------------------ | -------------------------------- |
+| `ariaFilterMenuOpen`                       | `ariaFilterMenuOpenForColumn`        | `Open ${variable} Filter Menu`   |
+| `ariaLabelColumnFilter`                    | `ariaLabelColumnFilterForColumn`     | `${variable} Column Filter`      |
+| `ariaFilteringOperator`                    | `ariaFilteringOperatorForColumn`     | `${variable} Filtering Operator` |
+| `ariaFilterInput`                          | `ariaFilterInputForColumn`           | `${variable} Filter Input`       |
+| `ariaFilterValue`                          | `ariaFilterValueForColumn`           | `${variable} Filter Value`       |
+| `ariaFilterFromValue`                      | `ariaFilterFromValueForColumn`       | `${variable} Filter from value`  |
+| `ariaFilterToValue`                        | `ariaFilterToValueForColumn`         | `${variable} Filter to value`    |
+
+### Column State
+
+- Updating `defaultColDef`, `columnTypes`, `dataTypeDefinitions` or `suppressFieldDotNotation` no longer resets the column order. Columns the user has moved stay where they are. This includes calculated columns, the auto group column and pivot result columns. Before, these updates put the columns back in the order of the column definitions. The new option values still take effect. Sort, pinning, width and visibility were already kept and still are.
+- Only setting new `columnDefs` resets the column order, as before. This also applies when `columnDefs` is updated in the same `updateGridOptions` call as one of the options above. If `maintainColumnOrder` is set, the order is kept in every case. When `enableStrictPivotColumnOrder` is set, pivot result columns still go back to their strict order. See [Maintain Column Order](./column-updating-definitions/#maintain-column-order).
+- To return the columns to the order of the column definitions after one of these updates, set `columnDefs` again.
 
 {% if isFramework("react") %}
 

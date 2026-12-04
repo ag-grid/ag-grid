@@ -102,7 +102,7 @@ const resolveCellTooltip = (
     const { column, rowNode } = ctrl;
     const { editSvc, formula } = beans;
 
-    if ((column.allowFormula && formula?.active) || (column.isCalculatedCol && formula)) {
+    if ((column.allowFormula && formula?.active) || (column.calculated && formula)) {
         const error = formula.getFormulaError(column, rowNode);
         if (error) {
             return {
