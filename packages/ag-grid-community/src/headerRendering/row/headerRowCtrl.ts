@@ -461,15 +461,15 @@ export class HeaderRowCtrl extends BeanStub implements CompBeanOwner {
     /** One cell per column the column header row draws: its group's cell above the first, else an aria cell. A group
      *  cell above no drawn column is hidden from assistive technology, as it would take a column. */
     private updateGroupRowCells(): void {
-        const { allCtrls, ctrlsById, beans } = this;
-        const colViewport = beans.colViewport;
-        const oldAriaCells = this.ariaCells;
+        const allCtrls = this.allCtrls;
+        const colViewport = this.beans.colViewport;
         const ariaCells = new Map<HeaderColumnId, HeaderAriaCellCtrl>();
         const ariaCellsByGroup = new Map<AgColumnGroup, HeaderAriaCellCtrl[]>();
         const cells: HeaderRowCell[] = [];
         const laneEnds = [this.centreStart, this.rightStart, allCtrls.length];
         const placed = new Set<AbstractHeaderCellCtrl>();
-        const retainedColumn = (this.retainedColumn = this.getColumnRowRetainedColumn());
+        const retainedColumn = this.getColumnRowRetainedColumn();
+        this.retainedColumn = retainedColumn;
         let ctrlIndex = 0;
         for (let lane = 0; lane < 3; ++lane) {
             const laneEnd = laneEnds[lane];
@@ -480,16 +480,7 @@ export class HeaderRowCtrl extends BeanStub implements CompBeanOwner {
             );
             for (let i = 0, len = cols.length; i < len; ++i) {
                 const col = cols[i];
-                let group = col.parent;
-                let groupCtrl: AbstractHeaderCellCtrl | undefined;
-                while (group) {
-                    groupCtrl = ctrlsById!.get(group.getUniqueId());
-                    if (groupCtrl?.column === group) {
-                        break;
-                    }
-                    groupCtrl = undefined;
-                    group = group.parent;
-                }
+                const groupCtrl = this.getGroupCtrlAbove(col);
                 if (groupCtrl && !placed.has(groupCtrl)) {
                     // group cells come in column order, so any not yet placed before this one are above no column
                     while (ctrlIndex < laneEnd && allCtrls[ctrlIndex] !== groupCtrl) {
@@ -502,29 +493,8 @@ export class HeaderRowCtrl extends BeanStub implements CompBeanOwner {
                     cells.push(groupCtrl);
                     continue;
                 }
-                const id = col.getUniqueId();
-                let ariaCell = oldAriaCells.get(id);
-                if (ariaCell?.column === col) {
-                    oldAriaCells.delete(id);
-                } else {
-                    ariaCell = new HeaderAriaCellCtrl(col, beans);
-                }
-                if (groupCtrl) {
-                    const repeats = ariaCellsByGroup.get(group!);
-                    if (repeats) {
-                        repeats.push(ariaCell);
-                    } else {
-                        ariaCellsByGroup.set(group!, [ariaCell]);
-                    }
-                }
-                let text: string | null | undefined;
-                if (groupCtrl) {
-                    text = (groupCtrl as HeaderGroupCellCtrl).getDisplayName();
-                } else if (col === retainedColumn) {
-                    text = this.getGroupNameAbove(col);
-                }
-                ariaCell.setText(text ?? '');
-                ariaCells.set(id, ariaCell);
+                const ariaCell = this.getGroupAriaCell(col, groupCtrl, ariaCellsByGroup);
+                ariaCells.set(col.getUniqueId(), ariaCell);
                 cells.push(ariaCell);
             }
             while (ctrlIndex < laneEnd) {
@@ -552,6 +522,48 @@ export class HeaderRowCtrl extends BeanStub implements CompBeanOwner {
             this.cellsCentreStart = this.centreStart;
             this.cellsRightStart = this.rightStart;
         }
+    }
+
+    private getGroupCtrlAbove(column: AgColumn): HeaderGroupCellCtrl | undefined {
+        let group = column.parent;
+        while (group) {
+            const ctrl = this.getHeaderCellCtrl(group);
+            if (ctrl) {
+                return ctrl as HeaderGroupCellCtrl;
+            }
+            group = group.parent;
+        }
+    }
+
+    private getGroupAriaCell(
+        column: AgColumn,
+        groupCtrl: HeaderGroupCellCtrl | undefined,
+        ariaCellsByGroup: Map<AgColumnGroup, HeaderAriaCellCtrl[]>
+    ): HeaderAriaCellCtrl {
+        const id = column.getUniqueId();
+        const oldAriaCells = this.ariaCells;
+        let ariaCell = oldAriaCells.get(id);
+        if (ariaCell?.column === column) {
+            oldAriaCells.delete(id);
+        } else {
+            ariaCell = new HeaderAriaCellCtrl(column, this.beans);
+        }
+
+        let text: string | null | undefined;
+        if (groupCtrl) {
+            const group = groupCtrl.column;
+            const repeats = ariaCellsByGroup.get(group);
+            if (repeats) {
+                repeats.push(ariaCell);
+            } else {
+                ariaCellsByGroup.set(group, [ariaCell]);
+            }
+            text = groupCtrl.getDisplayName();
+        } else if (column === this.retainedColumn) {
+            text = this.getGroupNameAbove(column);
+        }
+        ariaCell.setText(text ?? '');
+        return ariaCell;
     }
 
     /** The column the column header row keeps drawn outside the viewport because its header is focused. */
