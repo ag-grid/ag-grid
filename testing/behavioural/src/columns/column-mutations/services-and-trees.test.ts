@@ -2,6 +2,7 @@
  * Split from column-mutations.test.ts — see sibling files for related coverage.
  * Tests instantiate the full grid via TestGridsManager and exercise public APIs.
  */
+import { waitFor } from '@testing-library/dom';
 import { ALL_SEVERITIES, GridColumns, GridRows, TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
 import { vi } from 'vitest';
 
@@ -687,6 +688,24 @@ describe('Column Mutations', () => {
 
             const hierarchyCol = api.getRowGroupColumns()[0];
             expect([hierarchyCol.getColId(), hierarchyCol.getColDef().colId]).toEqual([`${year}_1`, year]);
+        });
+
+        test('a column with hierarchy levels and its levels keep their colDef objects across an equal update', () => {
+            const defs = (): ColDef[] => [
+                { field: 'date', rowGroup: true, groupHierarchy: ['year', 'month'] },
+                { field: 'sport' },
+            ];
+            const api = gridsManager.createGrid('hierarchyKeep', {
+                columnDefs: defs(),
+                rowData: [{ sport: 'Rowing', date: new Date(2020, 5, 15) }],
+            });
+            const ids = ['date', 'ag-Grid-HierarchyColumn-date-year', 'ag-Grid-HierarchyColumn-date-month', 'sport'];
+            const colDefs = () => ids.map((id) => api.getColumn(id)!.getColDef());
+            const before = colDefs();
+
+            api.setGridOption('columnDefs', defs());
+
+            expect(colDefs().map((colDef, i) => colDef === before[i])).toEqual([true, true, true, true]);
         });
 
         test('a hierarchy level whose suffixed id a sibling part declares takes the next suffix, kept across an equal update', () => {
@@ -1844,21 +1863,20 @@ describe('Column Mutations', () => {
             });
             api.setRowGroupColumns([year]);
             const before = ids(api.getRowGroupColumns());
-            const colDefBefore = api.getColumn('n')!.getColDef();
+            const loaded = vi.fn();
+            api.addEventListener('newColumnsLoaded', loaded);
 
             rebuild(api);
-            // setState applies part of the state in a timeout; the renamed header shows the rebuild rendered
-            await asyncSetTimeout(0);
+            // setState applies part of the state in a timeout
+            await waitFor(() => expect(loaded).toHaveBeenCalled());
 
             expect({
                 before,
                 after: ids(api.getRowGroupColumns()),
-                rebuilt: api.getColumn('n')!.getColDef() !== colDefBefore,
                 headers: headerTexts(api),
             }).toEqual({
                 before: [year],
                 after: [year],
-                rebuilt: true,
                 headers: ['Group', 'Date', 'Sport', 'N'],
             });
         });
@@ -1875,21 +1893,20 @@ describe('Column Mutations', () => {
             });
             api.setPivotColumns([year]);
             const before = ids(api.getPivotColumns());
-            const colDefBefore = api.getColumn('n')!.getColDef();
+            const loaded = vi.fn();
+            api.addEventListener('newColumnsLoaded', loaded);
 
             rebuild(api);
-            // setState applies part of the state in a timeout; the renamed header shows the rebuild rendered
-            await asyncSetTimeout(0);
+            // setState applies part of the state in a timeout
+            await waitFor(() => expect(loaded).toHaveBeenCalled());
 
             expect({
                 before,
                 after: ids(api.getPivotColumns()),
-                rebuilt: api.getColumn('n')!.getColDef() !== colDefBefore,
                 headers: headerTexts(api),
             }).toEqual({
                 before: [year],
                 after: [year],
-                rebuilt: true,
                 headers: ['Group', 'sum(N)'],
             });
         });

@@ -17,7 +17,7 @@ export function _createUserColumn(
     isCopy = false,
     initialState?: ColDef // column state it starts with over its definition's, which its definition does not keep
 ): AgColumn {
-    const merged = _addColumnDefaultAndTypes(beans, userColDef, colId);
+    const merged = _addColumnDefaultAndTypes(beans, userColDef, colId, false);
     const column = new AgColumn(
         initialState === undefined ? merged : { ...merged, ...initialState },
         userColDef,
@@ -38,7 +38,7 @@ export function _addColumnDefaultAndTypes(
     beans: BeanCollection,
     colDef: ColDef,
     colId: string,
-    isAutoCol?: boolean
+    skipInferenceCheck: boolean
 ): ColDef {
     const { gos, dataTypeSvc } = beans;
     let res: ColDef = {} as ColDef;
@@ -76,7 +76,7 @@ export function _addColumnDefaultAndTypes(
 
     dataTypeSvc?.postProcess(res, colId);
     dataTypeSvc?.validateColDef(res, colDef, defaultColDef, colId);
-    gos.validateColDef(res, colId, isAutoCol);
+    gos.validateColDef(res, colId, skipInferenceCheck);
 
     return res;
 }

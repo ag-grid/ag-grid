@@ -1079,6 +1079,34 @@ describe('duplicate columns - without calculated columns', () => {
         expect(api.getState().userColumns).toEqual([duplicate('duplicate_1', 'a')]);
     });
 
+    test('a duplicate keeps its definition object across equal columnDefs updates and shows a defaultColDef changed in place', async () => {
+        const defaultColDef: ColDef = { minWidth: 51 };
+        const api = duplicatesOnly.createGrid('dup-keep', {
+            getRowId: (params) => params.data.id,
+            rowData: [{ id: 'r1', a: 1, b: 2 }],
+            columnDefs: [{ field: 'a' }, { field: 'b' }],
+            defaultColDef,
+            initialState: { userColumns: [duplicate('duplicate_1', 'a')] },
+        });
+        await waitFor(() => expect(order(api)).toEqual(['a', 'duplicate_1', 'b']));
+        api.setGridOption('columnDefs', [{ field: 'a' }, { field: 'b' }]);
+        api.setGridOption('columnDefs', [{ field: 'a' }, { field: 'b' }]);
+        const before = api.getColumn('duplicate_1')!.getColDef();
+        api.setGridOption('columnDefs', [{ field: 'a' }, { field: 'b' }]);
+        const kept = api.getColumn('duplicate_1')!.getColDef() === before;
+
+        defaultColDef.minWidth = 52;
+        api.setGridOption('columnDefs', [{ field: 'a' }, { field: 'b' }]);
+
+        expect({
+            kept,
+            minWidths: ['a', 'duplicate_1'].map((id) => api.getColumn(id)!.getColDef().minWidth),
+        }).toEqual({
+            kept: true,
+            minWidths: [52, 52],
+        });
+    });
+
     test('calculated entries are re-saved unchanged, and go on a columnDefs update', async () => {
         const calculated: UserColumnState[] = [
             {

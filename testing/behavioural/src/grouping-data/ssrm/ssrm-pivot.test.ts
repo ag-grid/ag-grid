@@ -58,6 +58,42 @@ describe('SSRM pivot (characterisation)', () => {
         };
     };
 
+    test('pivot result columns set again equal keep their definitions and show a defaultColDef changed in place', async () => {
+        const defaultColDef = { minWidth: 51 };
+        const api: GridApi = await gridsManager.createGridAndWait('ssrm-pivot-keep', {
+            columnDefs: [
+                { field: 'country', rowGroup: true, hide: true },
+                { field: 'year', pivot: true, hide: true },
+                { field: 'gold', aggFunc: 'sum', hide: true },
+            ],
+            defaultColDef,
+            pivotMode: true,
+            rowModelType: 'serverSide',
+            serverSideDatasource: recordingDatasource([], rowData),
+        });
+        await waitForNoLoadingRows(api);
+        const resultDef = (colId: string) =>
+            api
+                .getPivotResultColumns()!
+                .find((c) => c.getColId() === colId)!
+                .getColDef();
+        const x = () => ({ colId: 'x', field: 'gold', headerName: 'X' });
+        const y = () => ({ colId: 'y', field: 'silver', headerName: 'Y' });
+        api.setPivotResultColumns([x()]);
+        api.setPivotResultColumns([x()]);
+        const before = resultDef('x');
+        api.setPivotResultColumns([x()]);
+        const kept = resultDef('x') === before;
+
+        defaultColDef.minWidth = 52;
+        api.setPivotResultColumns([x(), y()]);
+
+        expect({ kept, minWidths: ['x', 'y'].map((colId) => resultDef(colId).minWidth) }).toEqual({
+            kept: true,
+            minWidths: [52, 52],
+        });
+    });
+
     // --- Scenario 1: enabling pivot mode issues a pivotMode request and generates pivot result columns ---
 
     test('pivot mode request carries pivotMode/pivotCols/valueCols and generates pivot result columns', async () => {

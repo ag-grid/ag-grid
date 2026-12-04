@@ -356,6 +356,56 @@ describe('ag-grid calculated columns', () => {
         }
     });
 
+    test('a declared calculated column is re-read as calculated or plain when calculatedColumns is turned on or off, and equal columnDefs set after turning it off warn once that the option is required', () => {
+        // Suppress only the diagnostic this test asserts on; any other diagnostic still throws.
+        enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [319] });
+        const consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        try {
+            const makeDefs = (): ColDef[] => [
+                { field: 'revenue' },
+                { field: 'cost' },
+                { colId: 'profit', calculatedExpression: '[revenue] - [cost]' },
+            ];
+            const api = createGrid('calculated-option-toggle-equal-defs', {
+                calculatedColumns: true,
+                rowData: [{ id: 'r1', revenue: 10, cost: 3 }],
+                columnDefs: makeDefs(),
+            });
+            const rowNode = api.getDisplayedRowAtIndex(0)!;
+            const profit = () => api.getCellValue({ rowNode, colKey: 'profit', useFormatter: false });
+            const required = () => consoleWarnSpy.mock.calls.filter((args) => args.join(' ').includes('warning #319'));
+            expect({ profit: profit(), warnings: required().length }).toEqual({ profit: 7, warnings: 0 });
+
+            api.setGridOption('calculatedColumns', false);
+            const afterOff = { profit: profit(), warnings: required().length };
+
+            api.setGridOption('columnDefs', makeDefs());
+            const afterEqualDefs = { profit: profit(), warnings: required().length };
+
+            api.setGridOption('calculatedColumns', true);
+            const afterOn = { profit: profit(), warnings: required().length };
+
+            api.setGridOption('columnDefs', makeDefs());
+            const afterOnEqualDefs = { profit: profit(), warnings: required().length };
+
+            expect({ afterOff, afterEqualDefs, afterOn, afterOnEqualDefs }).toEqual({
+                afterOff: { profit: undefined, warnings: 1 },
+                afterEqualDefs: { profit: undefined, warnings: 1 },
+                afterOn: { profit: 7, warnings: 1 },
+                afterOnEqualDefs: { profit: 7, warnings: 1 },
+            });
+            expect(required()[0]).toEqual([
+                expect.stringContaining('warning #319'),
+                expect.stringContaining(
+                    '`colDef.calculatedExpression` requires `gridOptions.calculatedColumns` to be set to true or an options object.'
+                ),
+                expect.any(String),
+            ]);
+        } finally {
+            consoleWarnSpy.mockRestore();
+        }
+    });
+
     test('editing a calculated column expression re-groups its row spans (and dependents)', async () => {
         const api = createGrid('calculated-span-rows-expression-edit', {
             enableCellSpan: true,

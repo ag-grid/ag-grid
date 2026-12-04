@@ -230,7 +230,7 @@ export class GroupHierarchyColService extends BeanStub implements NamedBean, IGr
             if (levels === undefined) {
                 continue;
             }
-            const merged = _addColumnDefaultAndTypes(beans, leafDefs[i]!, sourceCol.colId); // a claim has its def
+            const merged = _addColumnDefaultAndTypes(beans, leafDefs[i]!, sourceCol.colId, false);
             const parts = hierarchyPartsForCol(merged);
             bySource.set(
                 sourceCol,

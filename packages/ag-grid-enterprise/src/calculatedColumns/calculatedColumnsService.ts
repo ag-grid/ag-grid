@@ -433,7 +433,7 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
                 ? withInitialAggregation(nextColDef, getInitialAggregation(record))
                 : nextColDef;
         // Error-only changes also invalidate evaluated values and update persisted state.
-        const merged = _addColumnDefaultAndTypes(this.beans, builtColDef, targetColId);
+        const merged = _addColumnDefaultAndTypes(this.beans, builtColDef, targetColId, false);
         const changed = !_mergedEqual(merged, current) || !_mergedEqual(nextExpressionError, savedError);
         // Skip when unchanged: a redundant override entry would needlessly re-apply on every later rebuild.
         if (changed) {
@@ -770,7 +770,7 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
                 colDef.calculatedColumnReadOnly = false;
             }
         }
-        dc.resolvedAuthoredColDef = _addColumnDefaultAndTypes(this.beans, storedColDef, colId);
+        dc.resolvedAuthoredColDef = _addColumnDefaultAndTypes(this.beans, storedColDef, colId, false);
         return withInitialAggregation(colDef, getInitialAggregation(dc));
     }
 
@@ -1537,7 +1537,7 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
         this.turnedOnColumns = null;
         const beans = this.beans;
         turnedOn.forEach((entry, colId) => {
-            const colDef = _addColumnDefaultAndTypes(beans, entry.colDef, colId);
+            const colDef = _addColumnDefaultAndTypes(beans, entry.colDef, colId, false);
             if (colDef.calculatedExpression === undefined) {
                 turnedOn.delete(colId);
             } else {

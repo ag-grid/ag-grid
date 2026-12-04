@@ -358,7 +358,6 @@ export class AgColumn<TValue = any>
             this.beans.sortSvc.recordSort(this, source);
         }
         this.userProvidedColDef = userProvidedColDef;
-        this.colDef = colDef;
         this.colFlags =
             userProvidedColDef?.field != null
                 ? this.colFlags | COL_FLAG_OWN_FIELD
@@ -369,9 +368,10 @@ export class AgColumn<TValue = any>
             ((this.colFlags & COL_FLAG_FIELD_CONTAINS_DOTS) === 0 ||
                 (this.fieldPath === null) === this.gos.get('suppressFieldDotNotation'))
         ) {
-            this.initCalculatedColumnState(colDef);
-            return false;
+            this.initCalculatedColumnState(oldColDef);
+            return false; // an equal merge keeps its object, so getColDef() is stable across equal updates
         }
+        this.colDef = colDef;
         const { colModel, pivotResultCols, rowSpanSvc, showValuesAsSvc, syncSvc } = this.beans;
         const changes = syncSvc.changes;
         ++colModel.colDefsVersion; // a real colDef change invalidates anything derived from them
@@ -410,7 +410,7 @@ export class AgColumn<TValue = any>
     public reapplyColDef(
         def: ColDef,
         source: ColumnEventType,
-        merged = _addColumnDefaultAndTypes(this.beans, def, this.colId)
+        merged = _addColumnDefaultAndTypes(this.beans, def, this.colId, false)
     ): void {
         this.setColDef(merged, def, source);
     }
