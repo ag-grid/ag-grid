@@ -16,6 +16,7 @@ import type {
     GridApi,
     GridOptions,
     IAggFuncParams,
+    IServerSideGetRowsParams,
     ToolPanelDef,
 } from 'ag-grid-community';
 import {
@@ -1403,12 +1404,43 @@ describe('duplicate columns - Remove Column menu item', () => {
                 'Move Up',
                 'Move Down',
             ],
-            calculated: ['Remove Column', 'separator', 'Move Up', 'Move Down'],
+            calculated: ['Edit Calculated Column', 'Remove Column', 'separator', 'Move Up', 'Move Down'],
             declared: ['Move Up', 'Move Down'],
         });
         await openToolPanelMenu(api, 'Gold Copy');
         await clickMenuOption('Remove Column');
         await waitFor(() => expect(order(api)).toEqual(['gold', 'silver', 'country', 'calculated_1']));
+    });
+
+    test('a calculated copy made in the Columns Tool Panel offers Edit Calculated Column there, opening the dialog on the copy', async () => {
+        const api = createGrid('duplicate-calculated-ctp-edit', {
+            sideBar,
+            calculatedColumns: true,
+            columnDefs: [
+                { field: 'gold' },
+                { field: 'silver' },
+                {
+                    colId: 'total',
+                    headerName: 'Total',
+                    calculatedExpression: '[gold] + [silver]',
+                    enableDuplicate: true,
+                },
+            ],
+        });
+        await openToolPanelMenu(api, 'Total');
+        await clickMenuOption('Duplicate Calculated Column');
+        await waitFor(() => expect(order(api)).toEqual(['gold', 'silver', 'total', 'calculated_1']));
+
+        api.applyColumnState({ state: [{ colId: 'calculated_1', headerName: 'Total Copy' }] });
+        await openToolPanelMenu(api, 'Total Copy');
+        await clickMenuOption('Edit Calculated Column');
+        const dialog = await waitFor(() => {
+            const found = document.querySelector('.ag-calculated-column-form');
+            expect(found).not.toBeNull();
+            return found!;
+        });
+        expect(dialog.querySelector<HTMLInputElement>('input')!.value).toBe('Total Copy');
+        expect(dialog.querySelector<HTMLTextAreaElement>('textarea')!.value).toBe('[Gold] + [Silver]');
     });
 
     test('Reset Columns and applyColumnState bring a menu copy back as its source declares, as a restored copy, through later builds', async () => {
@@ -1962,6 +1994,55 @@ describe('duplicate columns - Columns Tool Panel without a menu module', () => {
         await openToolPanelMenu(api, 'Total');
         await clickMenuOption('Remove Column');
         await waitFor(() => expect(order(api)).toEqual(['gold', 'duplicate_2', 'duplicate_1', 'silver']));
+    });
+});
+
+describe('duplicate columns - Server-Side Row Model', () => {
+    afterEach(() => {
+        gridsManager.reset();
+    });
+
+    function createServerSideGrid(id: string, opts: Partial<GridOptions>) {
+        const requests: IServerSideGetRowsParams['request'][] = [];
+        const api = gridsManager.createGrid(id, {
+            rowModelType: 'serverSide',
+            serverSideDatasource: {
+                getRows: (params) => {
+                    requests.push(params.request);
+                    params.success({ rowData: [{ country: 'IT', gold: 4, silver: 6 }], rowCount: 1 });
+                },
+            },
+            columnDefs: [
+                { field: 'country', rowGroup: true, hide: true },
+                { field: 'gold', aggFunc: 'sum', enableDuplicate: true },
+                { field: 'silver', enableDuplicate: true },
+            ],
+            ...opts,
+        });
+        return { api, requests };
+    }
+
+    test('duplicating an aggregated column while grouped requests the rows again with the copy as a value column', async () => {
+        const { api, requests } = createServerSideGrid('duplicate-ssrm-aggregated', {});
+        await waitFor(() => expect(requests).toHaveLength(1));
+
+        api.showColumnMenu('gold');
+        await clickMenuOption('Duplicate Column');
+
+        await waitFor(() => expect(requests).toHaveLength(2));
+        expect(requests[1].valueCols.map((col) => col.id)).toEqual(['gold', 'duplicate_1']);
+    });
+
+    test('duplicating a column that is not aggregated does not request the rows again', async () => {
+        const { api, requests } = createServerSideGrid('duplicate-ssrm-not-aggregated', {});
+        await waitFor(() => expect(requests).toHaveLength(1));
+
+        api.showColumnMenu('silver');
+        await clickMenuOption('Duplicate Column');
+
+        await waitFor(() => expect(api.getColumn('duplicate_1')).not.toBeNull());
+        await asyncSetTimeout(0);
+        expect(requests).toHaveLength(1);
     });
 });
 

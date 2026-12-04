@@ -410,8 +410,10 @@ export class ToolPanelContextMenu extends Component {
         return !this.columnMove || isMoveBlocked(this.beans, this.columns, this.params);
     }
 
-    private getDefaultTokens(): (DefaultToolPanelItem | UserColumnMenuItemKey | 'separator')[] {
-        const tokens: (DefaultToolPanelItem | UserColumnMenuItemKey | 'separator')[] = [];
+    private getDefaultTokens(): (
+        DefaultToolPanelItem | UserColumnMenuItemKey | 'editCalculatedColumn' | 'separator'
+    )[] {
+        const tokens: (DefaultToolPanelItem | UserColumnMenuItemKey | 'editCalculatedColumn' | 'separator')[] = [];
         const { menuItemMap, columns } = this;
         // read-only functions omit grouping, aggregation and pivot actions
         const functionsReadOnly = this.gos.get('functionsReadOnly');
@@ -426,7 +428,11 @@ export class ToolPanelContextMenu extends Component {
         }
         const removeToken = this.removeToken;
         if (removeToken !== null) {
-            tokens.push(MENU_ITEM_SEPARATOR, removeToken);
+            tokens.push(MENU_ITEM_SEPARATOR);
+            if (removeToken === 'removeCalculatedColumn') {
+                tokens.push('editCalculatedColumn');
+            }
+            tokens.push(removeToken);
         }
         if (!this.isMoveSuppressed()) {
             tokens.push(MENU_ITEM_SEPARATOR, 'moveUp', 'moveDown');
