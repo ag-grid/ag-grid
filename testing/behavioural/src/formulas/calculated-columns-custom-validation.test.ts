@@ -94,6 +94,38 @@ describe('calculated columns - custom dialog validation', () => {
         expect(api.getCellValue({ rowNode: api.getRowNode('r1')!, colKey: 'profit' })).toBe(40);
     });
 
+    test('a deferred edit typing an expression the application rejects leaves the column and its saved expression error unchanged until Apply, and Cancel keeps them', async () => {
+        const api = createGrid('custom-validation-deferred-rejected-typing', {
+            columnDefs,
+            rowData,
+            calculatedColumns: { applyMode: 'deferred', getValidationErrors: validate },
+        });
+        const read = (colKey: string) => api.getCellValue({ rowNode: api.getRowNode('r1')!, colKey });
+        const untouched = () => ({
+            expression: api.getColumn('profit')!.getColDef().calculatedExpression,
+            state: api.getState().userColumns,
+            profit: read('profit'),
+            dependent: read('dependent'),
+        });
+        expect(untouched()).toEqual({ expression: '[sales]', state: undefined, profit: 20, dependent: 40 });
+
+        await openEditDialogViaMenu(api, 'profit');
+        setExpression('[Salary]');
+        expect(getExpressionInput().validationMessage).toBe(messages.join('\n'));
+        expect(getDialogButton('Apply')).toBeDisabled();
+        expect(untouched()).toEqual({ expression: '[sales]', state: undefined, profit: 20, dependent: 40 });
+
+        clickDialogButton('Cancel');
+        expect(document.querySelector('.ag-calculated-column-form')).toBeNull();
+        expect(untouched()).toEqual({ expression: '[sales]', state: undefined, profit: 20, dependent: 40 });
+
+        await openEditDialogViaMenu(api, 'profit');
+        setExpression('[Sales] * 3');
+        clickDialogButton('Apply');
+        expect(untouched().expression).toBe('[sales] * 3');
+        expect(read('profit')).toBe(60);
+    });
+
     test.each([null, {}, { headerName: [], cellDataType: [], calculatedExpression: [] }])(
         'empty field messages reject a title until validation returns %j',
         async (accepted) => {
