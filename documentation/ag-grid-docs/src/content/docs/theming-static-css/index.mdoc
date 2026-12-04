@@ -46,6 +46,13 @@ We only recommend using static CSS files if your Content Security Policy require
 
 `ag-grid.css` contains the styles for every community and enterprise feature, every built-in theme and part, and the default Quartz Regular icons. Other [icon sets](#loading-icon-sets) are in separate files. If your Content Security Policy does not allow `data:` URLs for images, use [linked images](#linked-images) instead.
 
+When loading the CSS files, ensure that you:
+
+- Load them before the grid is created.
+- Use the CSS files from the same AG Grid version as the grid.
+- Load them before your own stylesheets, so that your overrides take precedence.
+- Load them into each shadow root or iframe that contains a grid.
+
 ## Setting Parameters
 
 Set parameters with CSS custom properties, see [Overriding Theme Parameters with Custom Properties](./theming-css/#overriding-theme-parameters-with-custom-properties).
@@ -99,6 +106,12 @@ import 'ag-grid-community/css/ag-grid.css';
 // for staticCssTheme({ iconSet: 'quartzLight' })
 import 'ag-grid-community/css/icon-set-quartz-light.css';
 ```
+
+## Integrated Charts and Sparklines
+
+When using `staticCssTheme` with [Integrated Charts](./integrated-charts/) or [Sparklines](./sparklines-overview/), the grid will configure the AG Charts library to avoid injecting styles (`injectStyles: false`).
+
+You will then need to link the correct AG Charts CSS files in addition to the grid files. See [Using the AG Charts Stylesheet](https://www.ag-grid.com/charts/javascript/security/#using-the-ag-charts-stylesheet).
 
 ## Linked Images
 

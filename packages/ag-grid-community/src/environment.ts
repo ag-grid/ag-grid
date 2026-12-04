@@ -1,4 +1,4 @@
-import type { BaseCssChangeKeys, CssVariable, ParamType, StaticCssTheme, Theme, _ThemeHooks } from 'ag-stack';
+import type { BaseCssChangeKeys, CssVariable, ParamType, StaticCssTheme, Theme } from 'ag-stack';
 import { BaseEnvironment } from 'ag-stack';
 
 import type { NamedBean } from './context/bean';
@@ -154,14 +154,11 @@ export class Environment
         this.eRootDiv.style.setProperty('--ag-internal-row-border-width', `${width}px`);
     }
 
-    protected override postProcessThemeChange(
-        newGridTheme: _ThemeHooks | undefined,
-        themeGridOption?: Theme | StaticCssTheme | 'legacy'
-    ): void {
+    protected override postProcessThemeChange(themeGridOption?: Theme | StaticCssTheme | 'legacy'): void {
         // --ag-legacy-styles-loaded is defined on .ag-measurement-container by the
         // legacy themes which shouldn't be used at the same time as Theming API
         if (
-            newGridTheme?._injectsGridCss &&
+            this.getThemeType() === 'theming-api' &&
             getComputedStyle(this.getMeasurementContainer()).getPropertyValue('--ag-legacy-styles-loaded')
         ) {
             if (themeGridOption) {

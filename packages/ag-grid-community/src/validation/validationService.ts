@@ -1,5 +1,5 @@
 import type { AgPropertyChangedSource, IconValue } from 'ag-stack';
-import { _fuzzySuggestions, _isStaticCssTheme } from 'ag-stack';
+import { _fuzzySuggestions, _isStaticCssTheme, _staticCssGridFile } from 'ag-stack';
 
 import type { ApiFunction, ApiFunctionName } from '../api/iApiFunction';
 import type { NamedBean } from '../context/bean';
@@ -13,6 +13,7 @@ import type { AdvancedFilterModel } from '../interfaces/advancedFilterModel';
 import { _PUBLIC_EVENT_HANDLERS_MAP } from '../publicEventHandlersMap';
 import type { IconName } from '../utils/icon';
 import { ICON_NAME_TO_VALUE } from '../utils/iconNameToValue';
+import { VERSION } from '../version';
 import { validateApiFunction } from './apiFunctionValidator';
 import { getError } from './errorMessages/errorText';
 import { provideValidationServiceLogger } from './logging';
@@ -21,9 +22,10 @@ import { DYNAMIC_BEAN_MODULES } from './rules/dynamicBeanValidations';
 import { GRID_OPTIONS_VALIDATORS } from './rules/gridOptionsValidations';
 import { DEPRECATED_ICONS_V33, ICON_VALUES } from './rules/iconValidations';
 import {
+    _findIconSetFile,
     _findInvalidStaticCssThemeValues,
     _findLegacyOnlyVariables,
-    _findMissingIconSetFile,
+    _readStaticCssVersion,
 } from './rules/themeValidations';
 import { USER_COMP_MODULES } from './rules/userCompValidations';
 import type { DependentValues, OptionsValidator, RequiredOptions, ValidationWarning } from './validationTypes';
@@ -170,16 +172,21 @@ export class ValidationService extends BeanStub implements NamedBean {
         const legacyStylesLoaded = !!style.getPropertyValue('--ag-legacy-styles-loaded');
         if (staticCssTheme) {
             const linked = !!staticCssTheme.options.useLinkedImages;
+            const gridCssVersion = _readStaticCssVersion(style, '--ag-static-css-loaded');
             if (legacyStylesLoaded) {
                 this.error(349);
-            } else if (!style.getPropertyValue('--ag-static-css-loaded')) {
+            } else if (!gridCssVersion) {
                 this.warn(350, { linked });
             } else if (!!style.getPropertyValue('--ag-static-css-linked-loaded') !== linked) {
                 this.warn(354, { linked });
+            } else if (gridCssVersion !== VERSION) {
+                this.warn(361, { file: _staticCssGridFile(linked), cssVersion: gridCssVersion, gridVersion: VERSION });
             } else {
-                const missingIconSet = _findMissingIconSetFile(staticCssTheme.options, style);
-                if (missingIconSet) {
-                    this.warn(351, missingIconSet);
+                const iconSetFile = _findIconSetFile(staticCssTheme.options, style);
+                if (iconSetFile && !iconSetFile.cssVersion) {
+                    this.warn(351, iconSetFile);
+                } else if (iconSetFile && iconSetFile.cssVersion !== VERSION) {
+                    this.warn(361, { ...iconSetFile, gridVersion: VERSION });
                 }
             }
         }

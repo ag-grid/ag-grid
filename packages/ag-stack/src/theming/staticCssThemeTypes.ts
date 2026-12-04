@@ -51,6 +51,7 @@ export interface StaticCssTheme {
 
 /** What the grid uses of a static CSS theme, typed as an interface so that code checking for one doesn't bundle the class. */
 export interface _StaticCssThemeHooks extends StaticCssTheme {
+    readonly _type: 'static';
     readonly options: Readonly<StaticCssThemeOptions>;
     _getCssClasses(): [inheritClass: string, applyClass: string];
 }

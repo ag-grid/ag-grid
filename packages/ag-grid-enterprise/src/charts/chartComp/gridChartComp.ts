@@ -194,6 +194,7 @@ export class GridChartComp extends Component {
             getChartThemes: this.getChartThemes.bind(this),
             customChartThemes: gos.get('customChartThemes'),
             styleNonce: gos.get('styleNonce'),
+            injectStyles: beans.environment.getThemeType() !== 'static',
             getGridOptionsChartThemeOverrides: () => this.getGridOptionsChartThemeOverrides(),
             getExtraPaddingDirections: () => this.chartMenu?.getExtraPaddingDirections() ?? [],
             apiChartThemeOverrides: params.chartThemeOverrides,
