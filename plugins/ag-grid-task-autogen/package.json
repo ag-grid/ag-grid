@@ -1,6 +1,6 @@
 {
   "name": "ag-grid-task-autogen",
-  "version": "37.0.0",
+  "version": "37.0.0-beta.20261205.914",
   "private": true,
   "dependencies": {
     "@nx/devkit": "24.0.6",
