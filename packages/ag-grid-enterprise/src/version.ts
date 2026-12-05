@@ -1,2 +1,2 @@
 // DO NOT UPDATE MANUALLY: Generated from script during build time
-export const VERSION = '36.3.0-beta.20261203.1141';
+export const VERSION = '37.0.0';
