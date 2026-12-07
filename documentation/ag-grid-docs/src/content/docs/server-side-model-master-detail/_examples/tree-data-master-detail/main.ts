@@ -66,6 +66,9 @@ const gridOptions: GridOptions = {
 
     onGridReady: (params) => {
         setTimeout(() => {
+            if (params.api.isDestroyed()) {
+                return;
+            }
             params.api.getRowNode('1')?.setExpanded(true);
         }, 500);
     },

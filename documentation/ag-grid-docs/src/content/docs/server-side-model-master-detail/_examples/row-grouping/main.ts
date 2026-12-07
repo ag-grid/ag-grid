@@ -75,6 +75,9 @@ const gridOptions: GridOptions = {
     } as IDetailCellRendererParams<IAccount, ICallRecord>,
     onGridReady: (params) => {
         setTimeout(() => {
+            if (params.api.isDestroyed()) {
+                return;
+            }
             // expand some master row
             const someRow = params.api.getRowNode('1');
             if (someRow) {

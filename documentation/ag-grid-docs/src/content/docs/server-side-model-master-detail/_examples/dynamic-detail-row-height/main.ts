@@ -91,6 +91,9 @@ const gridOptions: GridOptions = {
     },
     onGridReady: (params: GridReadyEvent) => {
         setTimeout(() => {
+            if (params.api.isDestroyed()) {
+                return;
+            }
             // expand some master row
             const someRow = params.api.getRowNode('1');
             if (someRow) {
