@@ -23,12 +23,6 @@ export default ({ value, onValueChange }) => {
 {% /if %}
 
 {% if isFramework("react") %}
-{% note %}
-In previous versions of the grid, custom components were declared in an imperative way. See [Migrating to Use reactiveCustomComponents](./upgrading-to-ag-grid-31-1/#migrating-custom-components-to-use-reactivecustomcomponents-option) for details on how to migrate to the current format.
-{% /note %}
-{% /if %}
-
-{% if isFramework("react") %}
 The following callbacks can be passed to the `useGridCellEditor` hook (`CustomCellEditorCallbacks` interface). All the callbacks are optional. The hook only needs to be used if callbacks are provided.
 {% /if %}
 
