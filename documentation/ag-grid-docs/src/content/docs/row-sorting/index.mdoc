@@ -196,7 +196,7 @@ What sorting is applied is controlled via [Column State](./column-state/). The b
 
 ## Locale-specific Sort
 
-By default, sorting is not locale-specific and strings are compared using their Unicode code point order. There is no language awareness and no locale rules are applied. To make sorting locale-specific for all columns, set `accentedSort = true` on the `defaultColDef`.
+By default, sorting is not locale-specific and strings are compared using their Unicode code point order. There is no language awareness and no locale rules are applied. To make sorting locale-specific for all columns, set `accentedSort = true` on the `defaultColDef`. `accentedSort` can also be set as a grid option, but `defaultColDef.accentedSort` is the recommended form.
 
 {% note %}
 Locale-specific sort is slower than default sort which may be noticeable when sorting a large number of rows.
