@@ -308,6 +308,13 @@ export class AgSelect<
         listComponent.refreshHighlighted();
     }
 
+    protected override getPickerWidthAdjustment(): number {
+        if (this.config.fitDropdownToContent || this.maxPickerWidth != null) {
+            return 0;
+        }
+        return this.listComponent?.getTickWidthAdjustment() ?? 0;
+    }
+
     public addOptions(options: ListOption<TValue>[]): this {
         for (const option of options) {
             this.addOption(option);

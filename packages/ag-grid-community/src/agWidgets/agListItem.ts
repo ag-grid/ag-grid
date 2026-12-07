@@ -108,6 +108,13 @@ export class AgListItem<
         return this.getGui().clientHeight;
     }
 
+    public getTickWidthAdjustment(): number {
+        const { eText, eTick } = this;
+        const overflow = eText.scrollWidth - eText.clientWidth;
+        // Only recover text that would fit without the selection tick's reserved space.
+        return overflow > 0 && overflow <= eTick.clientWidth ? overflow : 0;
+    }
+
     public setIndex(idx: number, setSize: number): void {
         const eGui = this.getGui();
         _setAriaPosInSet(eGui, idx);
