@@ -31,7 +31,7 @@ export type HeaderRowCell = AbstractHeaderCellCtrl | HeaderAriaCellCtrl;
 export interface IHeaderRowComp {
     setTop(top: string): void;
     setHeight(height: string): void;
-    /** The cells in column order, by lane: left pinned before `centreStart`, right pinned from `rightStart`; print
+    /** The cells in render order, by lane: left pinned before `centreStart`, right pinned from `rightStart`; print
      *  layout has none pinned. */
     setHeaderCtrls(
         ctrls: HeaderRowCell[],
@@ -79,7 +79,7 @@ export class HeaderRowCtrl extends BeanStub implements CompBeanOwner {
     /** Where the centre and the right lanes start in {@link allCtrls}. */
     private centreStart = 0;
     private rightStart = 0;
-    /** What the comp draws: {@link allCtrls}, plus in a group row the aria cells, merged by lane in column order. */
+    /** What the comp draws: {@link allCtrls}, plus in a group row the aria cells, in column-header DOM order by lane. */
     private cells: HeaderRowCell[] = [];
     private cellsCentreStart = 0;
     private cellsRightStart = 0;
@@ -87,6 +87,7 @@ export class HeaderRowCtrl extends BeanStub implements CompBeanOwner {
     private ariaCells = new Map<HeaderColumnId, HeaderAriaCellCtrl>();
     /** The aria cells repeating each group's name. */
     private ariaCellsByGroup = new Map<AgColumnGroup, HeaderAriaCellCtrl[]>();
+    private groupColumnOrder: AgColumn[][] = [[], [], []];
     private hasAccessibleCells = false;
 
     private isPrintLayout: boolean;
@@ -395,7 +396,7 @@ export class HeaderRowCtrl extends BeanStub implements CompBeanOwner {
             this.cellsCentreStart = 0;
             this.cellsRightStart = this.cells.length;
         }
-        const forceOrder = this.isEnsureDomOrder || this.isPrintLayout;
+        const forceOrder = this.type === 'group' || this.isEnsureDomOrder || this.isPrintLayout;
         this.comp.setHeaderCtrls(this.cells, this.cellsCentreStart, this.cellsRightStart, forceOrder, afterScroll);
         if (hadCells !== this.hasAccessibleCells) {
             this.refreshAccessibility();
@@ -470,25 +471,18 @@ export class HeaderRowCtrl extends BeanStub implements CompBeanOwner {
         const placed = new Set<AbstractHeaderCellCtrl>();
         const retainedColumn = this.getColumnRowRetainedColumn();
         this.retainedColumn = retainedColumn;
-        let ctrlIndex = 0;
         for (let lane = 0; lane < 3; ++lane) {
             const laneEnd = laneEnds[lane];
-            const cols = withColumnInLane(
+            const displayed = withColumnInLane(
                 colViewport.getColumnHeadersToRender(lane as ColumnLane),
                 retainedColumn,
                 lane as ColumnLane
             );
+            const cols = this.getGroupColumnOrder(displayed, lane as ColumnLane);
             for (let i = 0, len = cols.length; i < len; ++i) {
                 const col = cols[i];
                 const groupCtrl = this.getGroupCtrlAbove(col);
                 if (groupCtrl && !placed.has(groupCtrl)) {
-                    // group cells come in column order, so any not yet placed before this one are above no column
-                    while (ctrlIndex < laneEnd && allCtrls[ctrlIndex] !== groupCtrl) {
-                        cells.push(allCtrls[ctrlIndex++]);
-                    }
-                    if (ctrlIndex < laneEnd) {
-                        ++ctrlIndex;
-                    }
                     placed.add(groupCtrl);
                     cells.push(groupCtrl);
                     continue;
@@ -497,8 +491,10 @@ export class HeaderRowCtrl extends BeanStub implements CompBeanOwner {
                 ariaCells.set(col.getUniqueId(), ariaCell);
                 cells.push(ariaCell);
             }
-            while (ctrlIndex < laneEnd) {
-                cells.push(allCtrls[ctrlIndex++]);
+            for (let i = lane === 0 ? 0 : laneEnds[lane - 1]; i < laneEnd; ++i) {
+                if (!placed.has(allCtrls[i])) {
+                    cells.push(allCtrls[i]);
+                }
             }
             if (lane === 0) {
                 this.cellsCentreStart = cells.length;
@@ -522,6 +518,38 @@ export class HeaderRowCtrl extends BeanStub implements CompBeanOwner {
             this.cellsCentreStart = this.centreStart;
             this.cellsRightStart = this.rightStart;
         }
+    }
+
+    private getGroupColumnOrder(columns: AgColumn[], lane: ColumnLane): AgColumn[] {
+        const previous = this.groupColumnOrder[lane];
+        if (this.isEnsureDomOrder || this.isPrintLayout || previous.length === 0) {
+            this.groupColumnOrder[lane] = columns;
+            return columns;
+        }
+
+        // Match column headers: keep existing columns in place and insert new ones before their next retained column.
+        const remaining = new Set(columns);
+        const kept = previous.filter((col) => remaining.has(col));
+        const keptSet = new Set(kept);
+        const before = new Map<AgColumn, AgColumn[]>();
+        let added: AgColumn[] = [];
+        for (let i = 0, len = columns.length; i < len; ++i) {
+            const column = columns[i];
+            if (keptSet.has(column)) {
+                before.set(column, added);
+                added = [];
+            } else {
+                added.push(column);
+            }
+        }
+        const ordered: AgColumn[] = [];
+        for (let i = 0, len = kept.length; i < len; ++i) {
+            const column = kept[i];
+            ordered.push(...before.get(column)!, column);
+        }
+        ordered.push(...added);
+        this.groupColumnOrder[lane] = ordered;
+        return ordered;
     }
 
     private getGroupCtrlAbove(column: AgColumn): HeaderGroupCellCtrl | undefined {
@@ -695,6 +723,7 @@ export class HeaderRowCtrl extends BeanStub implements CompBeanOwner {
         this.cells = [];
         this.ariaCells.clear();
         this.ariaCellsByGroup.clear();
+        this.groupColumnOrder = [[], [], []];
         this.ctrlsById = undefined;
         this.comp = null;
         destroyCompBean(this);
