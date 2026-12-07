@@ -1,3 +1,7 @@
+import type { AgChartThemeOverrides } from 'ag-charts-types';
+
+import type { ChartType } from 'ag-grid-community';
+
 import { setupFormatPanelSuite } from './formatPanelOptions';
 
 /**
@@ -31,22 +35,40 @@ describe('chart tool panel options - inherited values', () => {
         }
     });
 
-    test.each([
-        { chartType: 'groupedColumn', style: 'insideStyle' },
-        { chartType: 'line', style: 'outsideStyle' },
-    ] as const)('$chartType series label colour shows its preferred placement style', async ({ chartType, style }) => {
-        const { shown, options } = await openFormatPanel(chartType, {
-            read: [series('label.placement'), series(`label.${style}.color`)],
-        });
+    test.each<{
+        chartType: ChartType;
+        style: 'insideStyle' | 'outsideStyle';
+        chartThemeOverrides: AgChartThemeOverrides;
+    }>([
+        {
+            chartType: 'groupedColumn',
+            style: 'insideStyle',
+            chartThemeOverrides: { bar: { series: { label: { placement: ['inside-center', 'outside-end'] } } } },
+        },
+        {
+            chartType: 'line',
+            style: 'outsideStyle',
+            chartThemeOverrides: { line: { series: { label: { placement: ['top', 'bottom'] } } } },
+        },
+    ])(
+        '$chartType series label colour shows its preferred placement style',
+        async ({ chartType, style, chartThemeOverrides }) => {
+            const { shown, options } = await openFormatPanel(chartType, {
+                read: [series('label.placement'), series(`label.${style}.color`)],
+                chartThemeOverrides,
+            });
 
-        expect(options.get(series('label.placement'))).toEqual(expect.any(Array));
-        expect(options.get(series('label.color'))).toBeUndefined();
-        expect(options.get(series(`label.${style}.color`))).toEqual(expect.stringMatching(/^#/));
-        expect(shown.get(series('label.color'))).toBe(options.get(series(`label.${style}.color`)));
-    });
+            expect(options.get(series('label.placement'))).toEqual(expect.any(Array));
+            expect(options.get(series('label.color'))).toBeUndefined();
+            expect(options.get(series(`label.${style}.color`))).toEqual(expect.stringMatching(/^#/));
+            expect(shown.get(series('label.color'))).toBe(options.get(series(`label.${style}.color`)));
+        }
+    );
 
     test('range bar label placement select shows the first preference of a placement list', async () => {
-        const { shown, options } = await openFormatPanel('rangeBar');
+        const { shown, options } = await openFormatPanel('rangeBar', {
+            chartThemeOverrides: { 'range-bar': { series: { label: { placement: ['inside', 'outside'] } } } },
+        });
 
         expect(options.get(series('label.placement'))).toEqual(['inside', 'outside']);
         expect(shown.get(series('label.placement'))).toBe('inside');
