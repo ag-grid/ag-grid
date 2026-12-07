@@ -44,7 +44,7 @@ If your CSP cannot allow `img-src data:` then load the grid's styles using [Stat
 
 If you are using [legacy themes](./theming-v32/) then the `font-src data:` directive is required. This is because legacy themes use data urls to embed the icon font CSS files. Theming API themes use SVG icons and so do not require this.
 
-If you use the `loadThemeGoogleFonts` grid option, fonts will be loaded from the Google font CDN, which requires the `font-src fonts.gstatic.com` directive.
+If you use the `loadThemeGoogleFonts` grid option, fonts will be loaded from the Google font CDN, which requires the `style-src fonts.googleapis.com` and `font-src fonts.gstatic.com` directives.
 
 ### Example locked-down CSP
 

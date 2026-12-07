@@ -2,48 +2,41 @@
 title: "Migrating to the Theming API"
 ---
 
-Update your app to use the new theming system available in v33
+Update your app to move away from legacy themes.
 
-Before v33, themes were imported as CSS files in our NPM modules, and applied by setting a class name on the grid's container element, e.g. `class="ag-theme-quartz"`. In v33, the default method of styling the grid is the Theming API, in which themes are imported as JavaScript objects and passed to the grid as a grid option. The old method of styling (now called legacy themes) is still supported, but is deprecated and will be removed in a future major version.
+Before v33, you applied a theme by loading its CSS files and setting a class name on the grid's container element, e.g. `class="ag-theme-quartz"`. This style of theming is now referred to as legacy themes. It is deprecated and will be removed in a future major version.
 
-To understand the technical context of this change, see [Understanding the Theming API](#understanding-the-theming-api) below.
+v33 introduced the [Theming API](./theming/), a rewrite of the grid's CSS with a redesigned set of CSS variables and a TypeScript API for setting them (theme parameters). You import a theme as a JavaScript object and pass it to the `theme` grid option - the grid injects the theme's CSS for you. v37 introduced [Static CSS Files](./theming-static-css/) - if your Content Security Policy does not allow injected styles, you can load the same CSS from static files instead.
 
-## Updating your app for v33
+## Updating your app
 
-In v33, the `theme` grid option has a default value, and if no value is provided the quartz theme will be used.
+When updating to v33+ you should provide a value for the `theme` grid option. Choose one of:
 
-### Continue with legacy themes
+- A Theming API theme, e.g. `themeQuartz` imported from `ag-grid-community` and optionally customised with [params](./theming-parameters/) and [parts](./theming-parts/)
+- A theme defined with `staticCssTheme()` - you will then need to link the correct CSS files as documented in [Static CSS Files](./theming-static-css/)
+- The string `"legacy"` - this is deprecated and will be removed in a future release, but available as a stop-gap to allow you to schedule migration away from legacy themes.
 
-Legacy Themes are deprecated and will be removed in a future release. To defer upgrading to Theming API, pass the string `"legacy"` to the `theme` grid option. Applications should upgrade to Theming API, or load the Theming API's styles from [Static CSS Files](./theming-static-css/) if their Content Security Policy requires it.
+## Adopt the Theming API
 
-If you have multiple grids you may find using a [Global Grid Option](./grid-interface/#global-grid-options) to be a convenient way to set the theme to `"legacy"` for all grids in your application.
-
-```ts
-import { provideGlobalGridOptions } from 'ag-grid-community';
-
-// Mark all grids as using legacy themes
-provideGlobalGridOptions({
-    theme: "legacy",
-});
-```
-
-### Adopt the Theming API
-
-To adopt the v33 themes, follow these steps:
+To adopt the v33 themes, follow these steps. We recommend you [enable development validation](./dev-validation/) and look for console warnings in order to ensure that the new APIs are being used correctly.
 
 ### 1. Remove CSS imports
 
-Applications import the legacy CSS files either through JS (`import 'ag-grid-community/styles/ag-grid.css';`) or by copying the CSS files from the NPM package to the application. Any such CSS imports should be removed.
+Legacy CSS files were imported from `ag-grid-community/styles` or `@ag-grid-community/styles`. Find these references and remove them. Even if you're not using legacy themes, these files can't coexist with Theming API - they apply global CSS rules that will break grids using the Theming API.
 
 ### 2. Import and use your theme
 
-Themes can be imported from `ag-grid-community` and passed to the `theme` grid option:
+Themes can be imported from `ag-grid-community` and passed to the `theme` grid option.
+
+First, check whether you can use the recommended approach of having the grid manage what CSS files to inject at runtime. This is the recommended approach, and avoids a class of errors around loading CSS too late or in the wrong position in the DOM. However, if you have a strict Content Security Policy (CSP) that does not allow `style-src 'nonce-XXX'` or `style-src 'unsafe-inline'`, you will need to link our CSS as static files instead.
+
+#### 2.1 CSS injected at runtime
 
 ```js
 import { themeBalham } from 'ag-grid-community';
 ```
 
-Once imported, you can optionally add default values for any custom properties you want to set using the TypeScript API:
+Once imported, you can optionally add default values for any CSS variables you want to set using the TypeScript API:
 
 ```js
 const myTheme = themeBalham.withParams({ accentColor: 'red' });
@@ -103,79 +96,120 @@ public theme = myTheme;
 
 {% /if %}
 
-### 3. Convert any css custom properties you are using to the new names
+#### 2.2 Link our static CSS files
 
-In legacy themes, custom properties had to be set in CSS. When migrating custom properties to the Theming API you may choose whether to specify them in JavaScript in order to get TypeScript validation of property names and values, or to continue to set them in CSS. The list below provides the JS API names, to convert them to CSS use kebab-case and add the `--ag-` prefix (`tooltipTextColor` -> `--ag-tooltip-text-color`).
+Create your theme with `staticCssTheme`, naming the built-in theme to start from:
 
-#### Key changes
+```{% frameworkTransform=true %}
+const gridOptions = {
+    theme: staticCssTheme({theme: 'alpine'}),
+}
+```
 
-- `--ag-grid-size` -> `spacing`. Spacing works a little differently from the old grid size: it controls the padding around elements, whereas grid size controlled their size. Setting `spacing` to `0` produces a grid with no padding, whereas setting grid size to `0` produced zero-height rows.
-- `--ag-active-color`, `--ag-alpine-active-color`, `--ag-balham-active-color`, `--ag-material-accent-color` -> use `accentColor`
-- `--ag-borders*` -> there has been a reworking of border parameters, see [Customising Borders](./theming-borders/) for the new list of border parameters.
-- `--ag-row-border-color`, `--ag-row-border-style`, `--ag-row-border-width` -> replaced with `rowBorder`
-- `--ag-icon-font-*` and `--ag-icon-image-*` -> use [the iconOverrides part](./custom-icons/#replacing-individual-icons) or use [CSS rules](./custom-icons/#styling-icons-using-css).
+You can provide arguments to `staticCssTheme()` to choose the base theme and select theme parts like the icon set.
 
-#### Properties with a direct replacement
+Then load `ag-grid.css` from `ag-grid-community/css`, and the file for your theme's icon set if it is not Quartz Regular:
 
-While developing the Theming API we took the opportunity to rename many of our parameters to use a consistent naming scheme and semantics.
+```js
+import 'ag-grid-community/css/ag-grid.css';
+import 'ag-grid-community/css/icon-set-balham.css';
+```
 
-Note: the replacement parameter is given as name for use in the TypeScript Theming API, e.g. `chromeBackgroundColor`. To use this in CSS, convert it to kebab-case and add the `--ag-` prefix, e.g. `--ag-chrome-background-color`.
+Static CSS themes have no `withParams`, so set parameters as CSS variables, as described in step 3. See [Static CSS Files](./theming-static-css/) for the full setup, including choosing parts and loading fonts.
 
-- `--ag-selected-tab-underline-color` -> `tabSelectedUnderlineColor`
-- `--ag-selected-tab-underline-transition-speed` -> `tabSelectedUnderlineTransitionDuration`
-- `--ag-selected-tab-underline-width` -> `tabSelectedUnderlineWidth`
-- `--ag-advanced-filter-column-pill-color` -> `advancedFilterBuilderColumnPillColor`
-- `--ag-advanced-filter-join-pill-color` -> `advancedFilterBuilderJoinPillColor`
-- `--ag-advanced-filter-option-pill-color` -> `advancedFilterBuilderOptionPillColor`
-- `--ag-advanced-filter-value-pill-color` -> `advancedFilterBuilderValuePillColor`
-- `--ag-borders-input` -> `inputBorder`
-- `--ag-borders-input-invalid` -> `inputInvalidBorder`
-- `--ag-card-radius` -> `borderRadius`
-- `--ag-cell-horizontal-border` -> `columnBorder`
-- `--ag-chip-background-color` -> `columnDropCellBackgroundColor`
-- `--ag-chip-border-color` -> `columnDropCellBorder`
-- `--ag-control-panel-background-color` -> `chromeBackgroundColor`
-- `--ag-data-color` -> `cellTextColor`
-- `--ag-header-column-resize-handle-display` -> removed, use a transparent `headerColumnResizeHandleColor` to hide the resize handle
-- `--ag-header-column-separator-color`, `--ag-header-column-separator-width`, `--ag-header-column-separator-display` -> `headerColumnBorder`
-- `--ag-header-column-separator-height` -> `headerColumnBorderHeight`
-- `--ag-header-foreground-color` -> `headerTextColor`
-- `--ag-input-border-color` -> `inputBorder`
-- `--ag-input-border-color-invalid` -> `inputInvalidBorder`
-- `--ag-input-disabled-border-color` -> `inputDisabledBorder`
-- `--ag-input-focus-border-color` -> `inputFocusBorder`
-- `--ag-input-focus-box-shadow` -> `inputFocusShadow`
-- `--ag-menu-border-color` -> `menuBorderColor`
-- `--ag-panel-border-color` -> `dialogBorder`
-- `--ag-quartz-icon-active-color` -> this was used to apply an outline to focussed icons, now all focussed elements throughout the grid use `focusShadow`
-- `--ag-quartz-icon-hover-color` -> `iconButtonHoverBackgroundColor`
+### 3. Convert any css variables (custom properties) you are using to the new names
 
-#### Components with significantly different theming parameters
+We recommend using a coding agent to find any instances of old CSS variable names and update them to the new API.
 
-- The [Sidebar](./side-bar/). Sidebar styling has been overhauled. Custom CSS rules you have written are likely still valid, but custom property names have changed. See [Customising Tool Panels](./theming-tool-panels/). In particular, in legacy themes the sidebar tabs shared the same custom properties as horizontal tabs. Now they have their own set of parameters beginning "sideBar" or "sideButton".
-- `--ag-checkbox-*` -> there has been a significant overhaul of checkbox parameters giving greater control over the appearance of checkboxes. See the Theming API docs. In v32, checkboxes used icons. Now they use their own set of CSS custom properties.
-- `--ag-toggle-button-border-width`, `--ag-toggle-button-off-border-color`, `--ag-toggle-button-on-border-color`, and `--ag-toggle-button-switch-border-color` have been removed. In most use cases they can be replaced with the new `toggleButtonSwitchInset` parameter. Other use cases can use CSS. See [Styling Toggle Buttons](./theming-widgets/#styling-toggle-buttons) for an example.
+In the tables below, the left column contains old variable names, and the right column specifies their replacement. Search for the old names and update them as appropriate.
 
-#### Properties removed with no replacement, use CSS rules to achieve the same effect
+Optionally, you may move CSS variables to theme parameters using `withParams()` to get TypeScript validation of names and values. To convert the new name to a parameter name: remove the `--ag-` prefix and use camelCase, e.g. `--ag-tooltip-text-color` becomes `tooltipTextColor`.
 
-These properties were either outdated, confusing to use, or provided no benefit over using CSS rules.
+#### Renamed, value unchanged
 
-- `--ag-secondary-border-color` -> there is no longer a concept of "secondary" borders use `borderColor` or CSS rules to target specific borders
-- `--ag-secondary-foreground-color` -> there is no longer a concept of "secondary" text color use parameters like `headerTextColor` or CSS rules to target specific components
-- `--ag-borders-side-button`
+Replace the old name with the new name, the value may stay the same.
+
+| Old name                                       | New name                                          |
+| ---------------------------------------------- | ------------------------------------------------- |
+| `--ag-active-color`                            | `--ag-accent-color`                               |
+| `--ag-alpine-active-color`                     | `--ag-accent-color`                               |
+| `--ag-balham-active-color`                     | `--ag-accent-color`                               |
+| `--ag-material-accent-color`                   | `--ag-accent-color`                               |
+| `--ag-material-active-color`                   | `--ag-accent-color`                               |
+| `--ag-material-primary-color`                  | `--ag-primary-color`                              |
+| `--ag-advanced-filter-column-pill-color`       | `--ag-advanced-filter-builder-column-pill-color`  |
+| `--ag-advanced-filter-join-pill-color`         | `--ag-advanced-filter-builder-join-pill-color`    |
+| `--ag-advanced-filter-option-pill-color`       | `--ag-advanced-filter-builder-option-pill-color`  |
+| `--ag-advanced-filter-value-pill-color`        | `--ag-advanced-filter-builder-value-pill-color`   |
+| `--ag-card-radius`                             | `--ag-border-radius`                              |
+| `--ag-cell-horizontal-border`                  | `--ag-column-border`                              |
+| `--ag-chip-background-color`                   | `--ag-column-drop-cell-background-color`          |
+| `--ag-control-panel-background-color`          | `--ag-chrome-background-color`                    |
+| `--ag-data-color`                              | `--ag-cell-text-color`                            |
+| `--ag-full-row-invalid-background-color`       | `--ag-full-row-edit-invalid-background-color`     |
+| `--ag-header-column-separator-height`          | `--ag-header-column-border-height`                |
+| `--ag-header-foreground-color`                 | `--ag-header-text-color`                          |
+| `--ag-input-focus-box-shadow`                  | `--ag-input-focus-shadow`                         |
+| `--ag-input-error-focus-box-shadow`            | `--ag-focus-error-shadow`                         |
+| `--ag-quartz-icon-hover-color`                 | `--ag-icon-button-hover-background-color`         |
+| `--ag-selected-tab-underline-color`            | `--ag-tab-selected-underline-color`               |
+| `--ag-selected-tab-underline-transition-speed` | `--ag-tab-selected-underline-transition-duration` |
+| `--ag-selected-tab-underline-width`            | `--ag-tab-selected-underline-width`               |
+
+#### Replaced by a single border variable
+
+These legacy variables held a colour, width or style. Combine their values into one border value for the new variable. In CSS, use a border shorthand such as `1px solid red`. In JavaScript, use a border object such as `{ color: 'red' }` or `{ width: 2, color: 'red' }`. To hide the border, use `none` in CSS or `false` in JavaScript.
+
+| Old names                                                                                                          | New name                        |
+| ------------------------------------------------------------------------------------------------------------------ | ------------------------------- |
+| `--ag-input-border-color`, `--ag-borders-input`                                                                    | `--ag-input-border`             |
+| `--ag-input-border-color-invalid`, `--ag-borders-input-invalid`                                                    | `--ag-input-invalid-border`     |
+| `--ag-input-disabled-border-color`                                                                                 | `--ag-input-disabled-border`    |
+| `--ag-input-focus-border-color`                                                                                    | `--ag-input-focus-border`       |
+| `--ag-input-read-only-border-color`                                                                                | `--ag-input-read-only-border`   |
+| `--ag-chip-border-color`                                                                                           | `--ag-column-drop-cell-border`  |
+| `--ag-panel-border-color`                                                                                          | `--ag-dialog-border`            |
+| `--ag-menu-border-color`                                                                                           | `--ag-menu-border`              |
+| `--ag-header-column-separator-color`, `--ag-header-column-separator-width`, `--ag-header-column-separator-display` | `--ag-header-column-border`     |
+| `--ag-row-border-color`, `--ag-row-border-style`, `--ag-row-border-width`                                          | `--ag-row-border`               |
+| `--ag-toolbar-separator-color`, `--ag-toolbar-separator-width`                                                     | `--ag-toolbar-separator-border` |
+| `--ag-tooltip-error-border-color`                                                                                  | `--ag-tooltip-error-border`     |
+| `--ag-formula-token-N-border-color` (N is 1 to 7)                                                                  | `--ag-formula-token-N-border`   |
+| `--ag-borders-side-button`                                                                                         | `--ag-side-button-border`       |
+
+#### Replaced by a different system
+
+There is no one-to-one replacement. If you are using these old variables you need to follow the guidance for each item.
+
+- `--ag-grid-size` → `--ag-spacing`. Grid size was the base unit that most element sizes were multiples of (zero grid size = zero-height rows), while spacing sets the padding around elements (zero spacing = rows with no padding around the text). The default row height is `max(--ag-icon-size, --ag-cell-font-size) + --ag-spacing * 3.25`. The icon size is the larger of the two in every built-in theme, so you can determine a good spacing by measuring your row height, subtracting the icon size (16px by default), and dividing by `3.25`.
+- `--ag-borders`, `--ag-borders-critical`, `--ag-borders-secondary` → individual border variables. See [Customising Borders](./theming-borders/).
+- `--ag-checkbox-background-color`, `--ag-checkbox-checked-color`, `--ag-checkbox-unchecked-color`, `--ag-checkbox-indeterminate-color` → new checkbox variables such as `--ag-checkbox-checked-background-color`. See [Styling Checkboxes](./theming-widgets/#styling-checkboxes).
+- `--ag-selected-row-checkbox-*` → new variables such as `--ag-selected-row-checkbox-checked-background-color`. See [High Contrast Colours on Selected Rows](./theming-selections/#high-contrast-colours-on-selected-rows).
+- `--ag-icon-font-family`, `--ag-icon-font-weight`, `--ag-icon-font-color`, `--ag-icon-font-display`, `--ag-icon-image`, and the per-icon `--ag-icon-font-*-<icon>` and `--ag-icon-image-*-<icon>` variables → the [iconOverrides part](./custom-icons/#replacing-individual-icons), or [CSS rules](./custom-icons/#styling-icons-using-css).
+- `--ag-header-column-resize-handle-display` → set `--ag-header-column-resize-handle-color` to `transparent` to hide the resize handle.
+- `--ag-quartz-icon-active-color` → `--ag-focus-shadow`, which styles every focused element in the grid.
+- `--ag-toggle-button-border-width`, `--ag-toggle-button-off-border-color`, `--ag-toggle-button-on-border-color`, `--ag-toggle-button-switch-border-color`, `--ag-toggle-button-switch-border-width` → `--ag-toggle-button-switch-inset`, or CSS rules. See [Styling Toggle Buttons](./theming-widgets/#styling-toggle-buttons).
+- Side bar tabs used the horizontal tab variables in legacy themes → the `--ag-side-bar-*` and `--ag-side-button-*` variables. See [Customising Tool Panels](./theming-tool-panels/).
+
+#### Removed, no replacement
+
+Remove these variables. Where the effect is still needed, write a CSS rule that targets the element.
+
+- `--ag-secondary-border-color` → use `--ag-border-color`, or CSS rules for specific borders.
+- `--ag-secondary-foreground-color` → use component text colour variables such as `--ag-header-text-color`, or CSS rules.
+- `--ag-range-selection-background-color-2`, `--ag-range-selection-background-color-3`, `--ag-range-selection-background-color-4` → overlapping ranges now stack `--ag-range-selection-background-color` once per range. Use a semi-transparent colour.
+- `--ag-disabled-foreground-color`
 - `--ag-tab-min-width`
 - `--ag-menu-min-width`
-- `--ag-subheader-toolbar-background-color`
 - `--ag-subheader-background-color`
-- `--ag-side-button-selected-background-color`
+- `--ag-subheader-toolbar-background-color`
 - `--ag-spectrum-alpha-background-checked`
 - `--ag-chart-menu-pill-select-button-color`
-- `--ag-disabled-foreground-color`
 - `--ag-filter-tool-panel-sub-level-row-height`
 - `--ag-minichart-selected-chart-color`
 - `--ag-minichart-selected-page-color`
 
-### 4. [optional] Remove ag-theme-\* classes and update CSS rules that target them
+### 4. Remove ag-theme-\* classes and update CSS rules that target them
 
 Legacy themes were applied by adding a class name e.g. `ag-theme-quartz` to the wrapper element of the grid. Any CSS custom rules had to include this class name in order to override the styles defined in the theme. This is no longer required.
 
@@ -213,9 +247,30 @@ body {
 }
 ```
 
-### 5. [Sass users only] Remove use of the Sass API
+### 5. Review custom CSS rules
 
-The Theming API achieves in JavaScript what the old Sass API did in Sass.
+Because the Theming API is a new codebase, custom CSS rules written for the old codebase may produce different results. Class names on elements are unchanged, so most CSS that worked in legacy themes will continue to work the same way. But rules that specifically override a value set by the old codebase may need updating.
+
+For example, legacy themes spaced the pagination buttons by giving each one a margin. The Theming API removes the margin and sets `gap` on the container instead. A rule that changed the margin may need adjustment to have the same visual effect:
+
+```css
+/* In legacy themes, this halves the space between buttons; in the Theming API, which uses a CSS `gap` and
+   has zero margin, this increases the space between buttons */
+.ag-theme-quartz .ag-paging-button {
+    margin: 0 4px;
+}
+
+/* For the Theming API, set the gap */
+.ag-paging-page-summary-panel {
+    gap: 8px;
+}
+```
+
+### 6. Verification
+
+If the project provides a visual regression testing facility, use it to find residual differences after migrating to the Theming API.
+
+If not, coding agents should take Playwright screenshots and compare them before and after the migration to find regressions.
 
 ## Incremental migration
 
@@ -223,7 +278,7 @@ If your application is split between multiple pages, it can be migrated one page
 
 If a single HTML document contains multiple grids, we recommend migrating all the grids at the same time if possible - this is the most straightforward way of avoiding conflicts between the v32 styles and the Theming API.
 
-In order to migrate one grid on a page that contains multiple grids, you can use shadow DOM to isolate grids using v32 styles from grids using the Theming API. Be aware however that this is an advanced technique and requires you to understand how shadow DOM works, and how it interacts with your framework and your application structure. Shadow DOM has other effects than simply isolating styles, and using it may require code changes in your application.
+In order to migrate one grid on a page that contains multiple grids, you can use shadow DOM to isolate grids using legacy themes from grids using the Theming API. Be aware however that this is an advanced technique and requires you to understand how shadow DOM works, and how it interacts with your framework and your application structure. Shadow DOM has other effects than simply isolating styles, and using it will require code changes in your application.
 
 {% if isFramework("react") %}
 
@@ -266,21 +321,3 @@ See the [Shadow DOM API](https://developer.mozilla.org/en-US/docs/Web/API/Web_co
 {% if isFramework("angular") %}
 For Angular, consider using [ViewEncapsulation.ShadowDom](https://angular.dev/guide/components/styling#viewencapsulationshadowdom) to create a shadow root for your grids using Theming API, leaving the grids using legacy themes in the main document. You can also use the [Shadow DOM API](https://developer.mozilla.org/en-US/docs/Web/API/Web_components/Using_shadow_DOM) directly.
 {% /if %}
-
-## Understanding the Theming API
-
-If you are familiar with the method of theming applications used in v32 and earlier, the following technical context will help you understand what is changing and what remains the same.
-
-The grid is styled using CSS. A running grid instance contains hundreds of DOM elements, and each of them has class names like `ag-header` and `ag-row` that can be used in CSS rules that change the style of that element. The grid package from NPM contains CSS that set up a default grid style and expose CSS custom properties (variables) that allow configuration of colours, borders, padding, fonts etc. When you want to go beyond what is possible with the custom properties, you write your own CSS rules targeting the grid's class names.
-
-None of this is changing - the grid is still styled with CSS and CSS custom properties, and you can still extend it with your own CSS rules. What the Theming API changes is the following:
-
-1. Instead of importing CSS files yourself, the grid is now responsible for inserting the correct CSS into the document head, at the correct position and in the correct order. This eliminates a class of bugs around incorrectly loading CSS files. The Theming API is integrated with the grid's module system so you only load CSS for features you're using, leading to a significant reduction in your app's size.
-2. There is a TypeScript API for setting CSS custom properties (`theme.withParams(...)`). This provides autocompletion and inline documentation making it easier to find the property you're looking for. You can still set custom properties in CSS if you prefer.
-3. It is now possible to mix and match elements of different themes. Previously, if you wanted the text inputs from Material and the buttons from Quartz, you would have to write your own styles. Now you can compose your own themes using parts from different built in themes (`theme.withPart(...)`).
-4. It is a significant rewrite of the CSS we provide to style the grid, containing many improvements and resolving long-standing issues. It contains all the learnings from 10 years of maintaining the old CSS themes. Some examples of changes we've made:
-    - Compactness and spacing have been overhauled. In legacy themes the size of many elements was set as a multiple of `--ag-grid-size`, so lower values produced a more compact grid. However in practice after changing the value, many further tweaks were required to get things looking right. In the Theming API this is replaced by `--ag-spacing` which is designed to "just work" at any value.
-    - Focus styles look and work better, with focus styles on elements like header cells looking more like the focus styles on form inputs.
-    - CSS custom properties now inherit as expected - if you set `--ag-foreground-color` on the `body` element, it will be inherited by all grids on the page. In legacy themes, the custom property had to be set on the same element as the theme class.
-    - [Selector specificity](https://developer.mozilla.org/en-US/docs/Web/CSS/Specificity) has been reduced across the board, making it easier to override in your own style sheets. For example, in legacy themes if you added the following code to your application's style sheet - `.ag-cell-inline-editing { box-shadow: none; }` - it would not have the intended effect of removing the shadow from cells being edited. This was because our CSS that added the shadow had a more specific selector. In the Theming API this code works as expected.
-    - Custom properties have been added, removed and renamed to make a more consistent and logical set. See [the migration instructions](./theming-migration/#3-convert-any-css-custom-properties-you-are-using-to-the-new-names) above for a list.

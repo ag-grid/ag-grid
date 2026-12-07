@@ -7,7 +7,7 @@ Load the grid's styles from static CSS files, for applications whose Content Sec
 By default, the grid adds the styles for its theme to the page at runtime. This works with a [strict Content Security Policy](./security/#style-src) if you provide a `styleNonce`. If your application cannot allow injected styles at all, the grid package provides a version of its CSS that can be linked as a static file, or incorporated into your application build.
 
 {% note %}
-We only recommend using static CSS files if your Content Security Policy requires it. The Javascript Theming API achieves smaller bundle size, TypeScript validation of parameters, and requires less configuration of your application's build.
+We only recommend using static CSS files if your Content Security Policy requires it. The JavaScript Theming API achieves smaller bundle size, TypeScript validation of parameters, and requires less configuration of your application's build.
 {% /note %}
 
 ## Setup
@@ -144,7 +144,7 @@ import 'ag-grid-community/css/icon-set-quartz-light-linked.css';
 
 Some themes use fonts from Google Fonts: Quartz uses IBM Plex Sans, Material uses Roboto, and Opal uses Atkinson Hyperlegible Next for text and Atkinson Hyperlegible Mono for numbers. The `loadThemeGoogleFonts` grid option has no effect with static CSS files. Load the fonts yourself, or set `--ag-font-family` to a font your application already loads. For Opal, also set `--ag-numeric-font-family`. If a font is not loaded, the grid uses the theme's fallback font.
 
-If your application can set `style-src fonts.googleapis.com` and `font-src fonts.gstatic.com` in its Content-Security Policy, you may link fonts from Google's CDN using the instructions in [Get Started with the Google Fonts API](https://developers.google.com/fonts/docs/getting_started).
+If your application can set `style-src fonts.googleapis.com` and `font-src fonts.gstatic.com` in its Content Security Policy, you may link fonts from Google's CDN using the instructions in [Get Started with the Google Fonts API](https://developers.google.com/fonts/docs/getting_started).
 
 Otherwise follow [Google's instructions for downloading and self-hosting](https://fonts.google.com/knowledge/using_type/self_hosting_web_fonts) the [IBM Plex Sans](https://fonts.google.com/specimen/IBM+Plex+Sans), [Roboto](https://fonts.google.com/specimen/Roboto), [Atkinson Hyperlegible Next](https://fonts.google.com/specimen/Atkinson+Hyperlegible+Next) or [Atkinson Hyperlegible Mono](https://fonts.google.com/specimen/Atkinson+Hyperlegible+Mono) fonts. When self-hosted, the only CSP directive this needs is `font-src 'self'`.
 
