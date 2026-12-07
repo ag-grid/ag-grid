@@ -177,11 +177,11 @@ function onColumnRowGroupChanged(event: ColumnRowGroupChangedEvent) {
 
     registerObserver({
         transactionFunc: (t: ServerSideTransaction) => {
-            if (gridApi!.isDestroyed()) {
+            if (event.api.isDestroyed()) {
                 getFakeServer().stopUpdates();
                 return;
             }
-            gridApi!.applyServerSideTransactionAsync(t);
+            event.api.applyServerSideTransactionAsync(t);
         },
         groupedFields: groupedFields.length === 0 ? undefined : groupedFields,
     });
