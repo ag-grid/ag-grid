@@ -1,4 +1,4 @@
-import { RefPlaceholder, _exists, _getActiveDomElement, _setFixedWidth } from 'ag-stack';
+import { RefPlaceholder, _exists, _getActiveDomElement, _setAriaLabelledBy, _setFixedWidth } from 'ag-stack';
 
 import type {
     AgComponentSelectorType,
@@ -91,7 +91,6 @@ export class AgAngleSelect extends AgAbstractLabel<
         this.dragSvc?.addDragSource(this.dragListener);
 
         this.eAngleValue
-            .setLabel('')
             .setLabelWidth(5)
             .setInputWidth(45)
             .setMin(0)
@@ -123,6 +122,19 @@ export class AgAngleSelect extends AgAbstractLabel<
                 this.updateNumberInput();
             },
         });
+    }
+
+    public override setLabel(label: HTMLElement | string): this {
+        super.setLabel(label);
+        this.refreshInputLabelledBy();
+
+        return this;
+    }
+
+    /** The dial cannot take focus, so the number input carries the widget's visible label as its name. */
+    private refreshInputLabelledBy(): void {
+        const labelledBy = this.getLabel() === '' ? '' : this.getLabelId();
+        _setAriaLabelledBy(this.eAngleValue.getInputElement(), labelledBy);
     }
 
     private updateNumberInput(silent?: boolean): void {
