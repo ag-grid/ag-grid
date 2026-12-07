@@ -164,7 +164,6 @@ export function createMockServer() {
         sendEventAsync(connectionId: number | string, event: ServerEvent) {
             const connections = this.connections;
             setTimeout(function () {
-                // a client that disconnected meanwhile gets nothing
                 connections[connectionId]?.listener(event);
             }, 20);
         }

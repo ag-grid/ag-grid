@@ -339,7 +339,6 @@ export class ViewportRowModel extends BeanStub implements NamedBean, IRowModel {
     }
 
     private setRowData(rowData: { [key: number]: any }): void {
-        // a datasource can answer after the grid is destroyed
         if (!this.isAlive()) {
             return;
         }
