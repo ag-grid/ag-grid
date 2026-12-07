@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { AgPromise } from 'ag-stack';
-import { TestGridsManager, fakeElementAttribute, getVisibleTooltips } from 'ag-test-utils';
+import { TestGridsManager, fakeElementAttribute, getRegisteredTooltipSources, getVisibleTooltips } from 'ag-test-utils';
 
 import { AllCommunityModule, enableDevValidations, getGridElement } from 'ag-grid-community';
 import type { GridOptions, ITooltipComp, ITooltipParams } from 'ag-grid-community';
@@ -697,18 +697,7 @@ describe('Tooltip lifecycle', () => {
             tooltipShowDelay: 0,
         });
         const grid = getGridElement(api)!;
-        const heldSources = (elements: Element[]) =>
-            elements.flatMap((element) =>
-                Object.getOwnPropertySymbols(element)
-                    .filter((key) => key.description === 'agTooltipSource')
-                    .flatMap((key) => {
-                        const sources = [];
-                        for (let source = Reflect.get(element, key); source; source = source.nextTooltipSource) {
-                            sources.push(source);
-                        }
-                        return sources;
-                    })
-            ).length;
+        const heldSources = (elements: Element[]) => getRegisteredTooltipSources(elements).length;
 
         enter(grid.querySelector<HTMLElement>('.ag-cell')!);
         api.startEditingCell({ rowIndex: 0, colKey: 'done' });
