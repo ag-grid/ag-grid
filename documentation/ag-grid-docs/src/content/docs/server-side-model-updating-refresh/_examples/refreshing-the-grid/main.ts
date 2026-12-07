@@ -74,7 +74,11 @@ const updateChangeIndicator = () => {
 };
 
 const beginPeriodicallyModifyingData = () => {
-    setInterval(() => {
+    const interval = setInterval(() => {
+        if (gridApi!.isDestroyed()) {
+            clearInterval(interval);
+            return;
+        }
         versionCounter += 1;
         allData = allData.map((data) => ({
             ...data,
