@@ -19,6 +19,20 @@ th#{$selector-exclude-grid},
 td#{$selector-exclude-grid} {
     padding: $spacing-size-2 0;
     text-align: left;
+
+    // Markdoc renders markdown column alignment (`:--:`, `--:`) as an `align` attribute
+    &[align='center'],
+    &[align='right'] {
+        padding-inline: $spacing-size-2;
+    }
+
+    &[align='center'] {
+        text-align: center;
+    }
+
+    &[align='right'] {
+        text-align: right;
+    }
 }
 
 thead > tr {
