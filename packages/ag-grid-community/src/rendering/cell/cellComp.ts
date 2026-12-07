@@ -28,8 +28,6 @@ import type { CellCtrl, ICellComp } from './cellCtrl';
 export class CellComp extends Component {
     /** The row's cell pass that last drew this cell. */
     public drawnInPass = 0;
-    /** The cell's index in the list of its lane that last drew it. */
-    public laneIndex = 0;
 
     private readonly eCell: HTMLElement;
     private eCellWrapper: HTMLElement | undefined;

@@ -1,6 +1,5 @@
-import { _addStylesToElement, _getActiveDomElement, _setChildOrderKeepingFocus, _setDomChildOrder } from 'ag-stack';
+import { _addStylesToElement, _setDomChildOrder } from 'ag-stack';
 
-import { _executeAfterColumnSlide } from '../../columnMove/columnMoveUtils';
 import type { BeanCollection } from '../../context/context';
 import type { RowStyle } from '../../entities/gridOptions';
 import type { ColumnPinnedSide } from '../../interfaces/iColumn';
@@ -83,8 +82,6 @@ export class RowComp extends Component {
     private drawnCenter: CellCtrl[] = NO_CELLS;
     private drawnRight: CellCtrl[] = NO_CELLS;
     private cellsPass = 0;
-    /** Whether an {@link orderLanes} waits for the column move slide to end. */
-    private orderQueued = false;
     private readonly overlayEls: HTMLElement[][] = [[], [], []];
 
     constructor(ctrl: RowCtrl, beans: BeanCollection) {
@@ -305,7 +302,9 @@ export class RowComp extends Component {
             return;
         }
         // an unchanged lane is not drawn again, so one drawn unordered is put in order here
-        this.orderLanes();
+        orderLane(this.ePinnedLeftCells, this.drawnLeft);
+        orderLane(this.eScrollingCells, this.drawnCenter);
+        orderLane(this.ePinnedRightCells, this.drawnRight);
     }
 
     private setCellCtrls(left: CellCtrl[], center: CellCtrl[], right: CellCtrl[]): void {
@@ -313,40 +312,14 @@ export class RowComp extends Component {
         this.drawnLeft = left;
         this.drawnCenter = center;
         this.drawnRight = right;
-        let inOrder = this.drawLane(this.ePinnedLeftCells, drawnLeft, left);
-        inOrder = this.drawLane(this.eScrollingCells, drawnCenter, center) && inOrder;
-        inOrder = this.drawLane(this.ePinnedRightCells, drawnRight, right) && inOrder;
-        if (!inOrder) {
-            this.queueOrderLanes();
-        }
+        this.drawLane(this.ePinnedLeftCells, drawnLeft, left);
+        this.drawLane(this.eScrollingCells, drawnCenter, center);
+        this.drawLane(this.ePinnedRightCells, drawnRight, right);
     }
 
-    private queueOrderLanes(): void {
-        if (this.orderQueued) {
-            return;
-        }
-        this.orderQueued = true;
-        _executeAfterColumnSlide(this.beans, this.orderAfterSlide);
-    }
-
-    private readonly orderAfterSlide = (): void => {
-        this.orderQueued = false;
-        if (this.isAlive()) {
-            this.orderLanes();
-        }
-    };
-
-    private orderLanes(): void {
-        const eActive = _getActiveDomElement(this.beans);
-        orderLane(this.ePinnedLeftCells, this.drawnLeft, eActive);
-        orderLane(this.eScrollingCells, this.drawnCenter, eActive);
-        orderLane(this.ePinnedRightCells, this.drawnRight, eActive);
-    }
-
-    /** Draws the lane's cells, returning whether they are in column order in the DOM. */
-    private drawLane(container: HTMLElement | undefined, prevCellCtrls: CellCtrl[], cellCtrls: CellCtrl[]): boolean {
+    private drawLane(container: HTMLElement | undefined, prevCellCtrls: CellCtrl[], cellCtrls: CellCtrl[]): void {
         if (prevCellCtrls === cellCtrls || !container) {
-            return true;
+            return;
         }
         const pass = ++this.cellsPass;
         const len = cellCtrls.length;
@@ -355,19 +328,12 @@ export class RowComp extends Component {
         let nextDrawnIndex = prevCellCtrls.length === 0 ? len : 0;
         let nextDrawnCell: HTMLElement | null = null;
         const elements: HTMLElement[] | null = this.domOrder ? [] : null;
-        // kept cells hold their place, so the lane is in column order while they keep their order
-        let inOrder = true;
-        let lastKeptIndex = -1;
 
         for (let i = 0; i < len; ++i) {
             const cellCtrl = cellCtrls[i];
             let cellComp = cellCtrl.drawnComp;
             if (cellComp !== undefined) {
                 cellComp.drawnInPass = pass;
-                if (cellComp.laneIndex < lastKeptIndex) {
-                    inOrder = false;
-                }
-                lastKeptIndex = cellComp.laneIndex;
             } else {
                 if (nextDrawnIndex <= i) {
                     nextDrawnCell = null;
@@ -381,7 +347,6 @@ export class RowComp extends Component {
                 }
                 cellComp = this.newCellComp(cellCtrl, container, nextDrawnCell, pass);
             }
-            cellComp.laneIndex = i;
             if (elements !== null) {
                 elements.push(cellComp.getGui());
             }
@@ -390,9 +355,7 @@ export class RowComp extends Component {
         destroyCells(prevCellCtrls, pass);
         if (elements !== null) {
             _setDomChildOrder(container, elements);
-            return true;
         }
-        return inOrder;
     }
 
     private newCellComp(cellCtrl: CellCtrl, eLane: HTMLElement, eBefore: HTMLElement | null, pass: number): CellComp {
@@ -469,7 +432,7 @@ const refreshPinnedSection = (
     }
 };
 
-const orderLane = (container: HTMLElement | undefined, cellCtrls: CellCtrl[], eActive: Element | null): void => {
+const orderLane = (container: HTMLElement | undefined, cellCtrls: CellCtrl[]): void => {
     const len = cellCtrls.length;
     if (!container || len === 0) {
         return;
@@ -481,7 +444,7 @@ const orderLane = (container: HTMLElement | undefined, cellCtrls: CellCtrl[], eA
             elements.push(cellComp.getGui());
         }
     }
-    _setChildOrderKeepingFocus(container, elements, eActive);
+    _setDomChildOrder(container, elements);
 };
 
 const destroyCells = (cellCtrls: CellCtrl[], keepPass: number): void => {

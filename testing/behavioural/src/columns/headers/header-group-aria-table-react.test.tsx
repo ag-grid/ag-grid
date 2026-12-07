@@ -1,6 +1,5 @@
 import { act, cleanup, render, waitFor } from '@testing-library/react';
-import { userEvent } from '@testing-library/user-event';
-import { accessibleRowCells, asyncSetTimeout } from 'ag-test-utils';
+import { accessibleRowCells } from 'ag-test-utils';
 import React from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -122,28 +121,35 @@ describe('React header rows in the browser table model', () => {
         await waitFor(() => expect(groupNames()).toEqual(['Renamed', 'Renamed']));
     });
 
-    it('after a moved group expands, the header and body rows are in column order, with each group over its columns', async () => {
+    it.each([false, true])('a moved group remains associated with its columns (expanded: %s)', async (expanded) => {
         const apiRef: { current?: GridApi } = {};
         render(
-            <AgGridReact
-                rowData={[{ a: 1, b: 2, t: 3, x: 4, y: 5 }]}
-                columnDefs={[
-                    { groupId: 'g1', headerName: 'G1', children: [{ field: 'a' }, { field: 'b' }] },
-                    {
-                        groupId: 'g2',
-                        headerName: 'G2',
-                        children: [
-                            { field: 't', columnGroupShow: 'closed' },
-                            { field: 'x', columnGroupShow: 'open' },
-                            { field: 'y', columnGroupShow: 'open' },
-                        ],
-                    },
-                ]}
-                modules={[AllCommunityModule]}
-                onGridReady={(e: GridReadyEvent) => {
-                    apiRef.current = e.api;
-                }}
-            />
+            <React.StrictMode>
+                <AgGridReact
+                    rowData={[{ athlete: 'A', country: 'C', total: 6, gold: 1, silver: 2, bronze: 3 }]}
+                    columnDefs={[
+                        {
+                            groupId: 'nc',
+                            headerName: 'Name & Country',
+                            children: [{ field: 'athlete' }, { field: 'country' }],
+                        },
+                        {
+                            groupId: 'sr',
+                            headerName: 'Sports Results',
+                            children: [
+                                { field: 'total', columnGroupShow: 'closed' },
+                                { field: 'gold', columnGroupShow: 'open' },
+                                { field: 'silver', columnGroupShow: 'open' },
+                                { field: 'bronze', columnGroupShow: 'open' },
+                            ],
+                        },
+                    ]}
+                    modules={[AllCommunityModule]}
+                    onGridReady={(e: GridReadyEvent) => {
+                        apiRef.current = e.api;
+                    }}
+                />
+            </React.StrictMode>
         );
         const colIds = (row: Element) => accessibleRowCells(row).map((cell) => cell.getAttribute('col-id'));
         const rows = () => ({
@@ -153,79 +159,22 @@ describe('React header rows in the browser table model', () => {
             columns: colIds(document.querySelector('.ag-header-row-column')!),
             body: colIds(document.querySelector('.ag-row')!),
         });
-        await waitFor(() => expect(rows().body).toEqual(['a', 'b', 't']));
-
-        act(() => apiRef.current!.moveColumns(['t', 'x', 'y'], 0));
-        act(() => apiRef.current!.setColumnGroupOpened('g2', true));
-
+        await waitFor(() => expect(rows().columns).toEqual(['athlete', 'country', 'total']));
+        act(() => apiRef.current!.moveColumns(['total', 'gold', 'silver', 'bronze'], 0));
+        if (expanded) {
+            act(() => apiRef.current!.setColumnGroupOpened('sr', true));
+        }
+        const expectedColumns = expanded
+            ? ['gold', 'silver', 'bronze', 'athlete', 'country']
+            : ['athlete', 'country', 'total'];
         await waitFor(() =>
             expect(rows()).toEqual({
-                groups: ['G2', 'G2', 'G1', 'G1'],
-                columns: ['x', 'y', 'a', 'b'],
-                body: ['x', 'y', 'a', 'b'],
+                groups: expectedColumns.map((col) =>
+                    ['athlete', 'country'].includes(col) ? 'Name & Country' : 'Sports Results'
+                ),
+                columns: expectedColumns,
+                body: expectedColumns,
             })
         );
-    });
-
-    describe('focus as a row is put in column order', () => {
-        const renderThreeColumns = () => {
-            const apiRef: { current?: GridApi } = {};
-            render(
-                <AgGridReact
-                    rowData={[{ a: 1, b: 2, c: 3 }]}
-                    columnDefs={[{ field: 'a', editable: true }, { field: 'b' }, { field: 'c' }]}
-                    modules={[AllCommunityModule]}
-                    onGridReady={(e: GridReadyEvent) => {
-                        apiRef.current = e.api;
-                    }}
-                />
-            );
-            return apiRef;
-        };
-        const colIds = (selector: string) =>
-            Array.from(document.querySelectorAll(`${selector} [col-id]`), (cell) => cell.getAttribute('col-id'));
-        const rowsInOrder = async (columnOrder: string[]) => {
-            await waitFor(() => expect(colIds('.ag-header-row-column')).toEqual(columnOrder));
-            await waitFor(() => expect(colIds('.ag-row')).toEqual(columnOrder));
-        };
-        /** The grid applies the state it starts from without animation until the next turn. */
-        const startAnimating = async () => {
-            await act(async () => {
-                await asyncSetTimeout(0);
-            });
-        };
-
-        it('a header moved right by keyboard keeps focus', async () => {
-            renderThreeColumns();
-            await waitFor(() => expect(colIds('.ag-row')).toEqual(['a', 'b', 'c']));
-            await startAnimating();
-
-            const moved = document.querySelector<HTMLElement>('.ag-header-cell[col-id="a"]')!;
-            act(() => moved.focus());
-            await userEvent.setup().keyboard('{Shift>}{ArrowRight}{/Shift}');
-
-            await rowsInOrder(['b', 'a', 'c']);
-            expect(document.activeElement).toBe(moved);
-        });
-
-        it('a cell editor keeps focus when its column moves', async () => {
-            const apiRef = renderThreeColumns();
-            await waitFor(() => expect(colIds('.ag-row')).toEqual(['a', 'b', 'c']));
-            await startAnimating();
-
-            act(() => apiRef.current!.startEditingCell({ rowIndex: 0, colKey: 'a' }));
-            const eEditor = await waitFor(() => {
-                const eInput = document.querySelector<HTMLElement>('.ag-row [col-id="a"] input')!;
-                expect(document.activeElement).toBe(eInput);
-                return eInput;
-            });
-            act(() => apiRef.current!.moveColumns(['a'], 1));
-
-            await rowsInOrder(['b', 'a', 'c']);
-            expect({ focused: document.activeElement, editing: apiRef.current!.getEditingCells().length }).toEqual({
-                focused: eEditor,
-                editing: 1,
-            });
-        });
     });
 });

@@ -478,7 +478,6 @@ export { doDeltaSort as _doDeltaSort } from './clientSideRowModel/deltaSort';
 
 export { _createElement } from './utils/element';
 export type { ElementParams } from './utils/element';
-export { _executeAfterColumnSlide } from './columnMove/columnMoveUtils';
 export { _isStopPropagationForAgGrid, _stopPropagationForAgGrid } from './utils/gridEvent';
 export {
     _addFocusableContainerListener,

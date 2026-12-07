@@ -1,12 +1,5 @@
-import {
-    _addOrRemoveAttribute,
-    _getActiveDomElement,
-    _setAriaColIndex,
-    _setAriaRowIndex,
-    _setChildOrderKeepingFocus,
-} from 'ag-stack';
+import { _addOrRemoveAttribute, _getActiveDomElement, _setAriaColIndex, _setAriaRowIndex } from 'ag-stack';
 
-import { _executeAfterColumnSlide } from '../../columnMove/columnMoveUtils';
 import { _createElement } from '../../utils/element';
 import { Component } from '../../widgets/component';
 import type { AbstractHeaderCellComp } from '../cells/abstractCell/abstractHeaderCellComp';
@@ -34,11 +27,6 @@ export class HeaderRowComp extends Component {
     private readonly ePinnedRightWrapper: HTMLElement;
     /** The element each lane's cells go in, by lane. */
     private readonly eLanes: HTMLElement[];
-    /** The cell elements in column order, as last set, and where each lane's run of them starts. */
-    private guis: HTMLElement[] = [];
-    private laneStarts = [0, 0, 0, 0];
-    /** Whether an {@link orderLanes} waits for the column move slide to end. */
-    private orderQueued = false;
     private readonly pinnedWidthsCache: PinnedSectionWidthsCache = {
         pinnedLeftWidth: undefined,
         centerWidth: undefined,
@@ -140,8 +128,6 @@ export class HeaderRowComp extends Component {
         // a new cell goes in before the next one already drawn, as body rows do, so the lane keeps column order
         // without moving a drawn cell, which would cancel its slide transition
         const laneStarts = [0, centreStart, rightStart, len];
-        this.guis = guis;
-        this.laneStarts = laneStarts;
         for (let lane = 0; lane < 3; ++lane) {
             const eLane = eLanes[lane];
             let eNext: HTMLElement | null = null;
@@ -168,49 +154,26 @@ export class HeaderRowComp extends Component {
         this.updatePinnedCellGroupWidths();
 
         if (forceOrder) {
-            this.orderLanes();
-        } else if (!this.isInOrder()) {
-            this.queueOrderLanes();
-        }
-    }
-
-    private queueOrderLanes(): void {
-        if (this.orderQueued) {
-            return;
-        }
-        this.orderQueued = true;
-        _executeAfterColumnSlide(this.beans, this.orderAfterSlide);
-    }
-
-    private readonly orderAfterSlide = (): void => {
-        this.orderQueued = false;
-        if (this.isAlive()) {
-            this.orderLanes();
-        }
-    };
-
-    /** Each lane's cells in the order of its run of the cells last set. */
-    private orderLanes(): void {
-        const eActive = _getActiveDomElement(this.beans);
-        const { eLanes, guis, laneStarts } = this;
-        for (let lane = 0; lane < 3; ++lane) {
-            _setChildOrderKeepingFocus(eLanes[lane], guis.slice(laneStarts[lane], laneStarts[lane + 1]), eActive);
-        }
-    }
-
-    /** Whether each lane holds its run of the cells last set, in that order. */
-    private isInOrder(): boolean {
-        const { eLanes, guis, laneStarts } = this;
-        for (let lane = 0; lane < 3; ++lane) {
-            let eChild = eLanes[lane].firstElementChild;
-            for (let i = laneStarts[lane], end = laneStarts[lane + 1]; i < end; ++i) {
-                if (eChild !== guis[i]) {
-                    return false;
+            const active = _getActiveDomElement(this.beans);
+            // each lane's cells in the order of its run of `cells`
+            for (let lane = 0; lane < 3; ++lane) {
+                const eLane = eLanes[lane];
+                const start = laneStarts[lane];
+                for (let i = start, end = laneStarts[lane + 1]; i < end; ++i) {
+                    const gui = guis[i];
+                    const actual = eLane.children[i - start];
+                    if (actual !== gui && gui.contains(active)) {
+                        // Move its neighbours instead of detaching the focused header.
+                        const after = gui.nextSibling;
+                        while (eLane.children[i - start] !== gui) {
+                            eLane.insertBefore(eLane.children[i - start], after);
+                        }
+                    } else if (actual !== gui) {
+                        actual.before(gui); // the lane holds its run's cells, so one is at each index
+                    }
                 }
-                eChild = eChild.nextElementSibling;
             }
         }
-        return true;
     }
 
     private createAriaCellEl(ctrl: HeaderAriaCellCtrl): HTMLElement {

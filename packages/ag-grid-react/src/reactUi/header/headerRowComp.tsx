@@ -1,5 +1,11 @@
-import { _addOrRemoveAttribute, _setAriaRowIndex } from 'ag-stack';
-import React, { memo, useCallback, useContext, useRef, useState } from 'react';
+import {
+    _addOrRemoveAttribute,
+    _getActiveDomElement,
+    _getDeepActiveElement,
+    _isNothingFocused,
+    _setAriaRowIndex,
+} from 'ag-stack';
+import React, { memo, useCallback, useContext, useLayoutEffect, useRef, useState } from 'react';
 
 import type {
     HeaderCellCtrl,
@@ -13,7 +19,6 @@ import type {
 import {
     HeaderAriaCellCtrl,
     _EmptyBean,
-    _executeAfterColumnSlide,
     _isHeaderFocusSuppressed,
     _updatePinnedSectionWidths,
 } from 'ag-grid-community';
@@ -44,19 +49,6 @@ const nextLane = (
         : getNextValueIfDifferent(prev, ctrls.slice(start, end), forceOrder, true);
 };
 
-/** Whether `lane` holds the cells `ctrls` holds from `start` to `end`, in that order. */
-const isLaneInOrder = (lane: HeaderRowCell[], ctrls: HeaderRowCell[], start: number, end: number): boolean => {
-    if (lane.length !== end - start) {
-        return false;
-    }
-    for (let i = 0, len = lane.length; i < len; ++i) {
-        if (lane[i] !== ctrls[start + i]) {
-            return false;
-        }
-    }
-    return true;
-};
-
 const HeaderRowComp = ({
     ctrl,
     setRowGui,
@@ -76,8 +68,15 @@ const HeaderRowComp = ({
     // the cell ctrls rendered in each lane: left, centre, right
     const lanesRef = useRef<HeaderRowCell[][]>([[], [], []]);
     const [lanes, setLanes] = useState(lanesRef.current);
-    /** The cells last set, in column order, while a slide delays putting the lanes in that order. */
-    const unorderedRef = useRef<HeaderRowCell[][] | null>(null);
+    const focusedHeader = useRef<HTMLElement | null>(null);
+    useLayoutEffect(() => {
+        const target = focusedHeader.current;
+        focusedHeader.current = null;
+        // React's focus restoration does not reach inside shadow roots.
+        if (target?.isConnected && ctrl.isAlive() && !context.isDestroyed() && _isNothingFocused(beans)) {
+            target.focus({ preventScroll: true });
+        }
+    }, [lanes, beans, ctrl, context]);
     const [tabIndex, setTabIndex] = useState<number | undefined>(() =>
         _isHeaderFocusSuppressed(beans) ? undefined : gos.get('tabIndex')
     );
@@ -129,33 +128,14 @@ const HeaderRowComp = ({
                     const centre = nextLane(prevCentre, ctrls, centreStart, rightStart, forceOrder);
                     const right = nextLane(prevRight, ctrls, rightStart, ctrls.length, forceOrder);
                     if (left !== prevLeft || centre !== prevCentre || right !== prevRight) {
+                        if (ctrl.type === 'group') {
+                            focusedHeader.current = eGui.current?.contains(_getActiveDomElement(beans))
+                                ? (_getDeepActiveElement(beans) as HTMLElement | null)
+                                : null;
+                        }
                         const next = [left, centre, right];
                         lanesRef.current = next;
                         agFlushSync(afterScroll, () => setLanes(next));
-                    }
-                    const inOrder =
-                        isLaneInOrder(left, ctrls, 0, centreStart) &&
-                        isLaneInOrder(centre, ctrls, centreStart, rightStart) &&
-                        isLaneInOrder(right, ctrls, rightStart, ctrls.length);
-                    if (inOrder) {
-                        unorderedRef.current = null;
-                        return;
-                    }
-                    const queued = unorderedRef.current !== null;
-                    unorderedRef.current = [
-                        ctrls.slice(0, centreStart),
-                        ctrls.slice(centreStart, rightStart),
-                        ctrls.slice(rightStart),
-                    ];
-                    if (!queued) {
-                        _executeAfterColumnSlide(beans, () => {
-                            const ordered = unorderedRef.current;
-                            unorderedRef.current = null;
-                            if (ordered && ctrl.isAlive()) {
-                                lanesRef.current = ordered;
-                                setLanes(ordered);
-                            }
-                        });
                     }
                 },
                 refreshPinnedCellGroupWidths: () => refreshPinnedWidths(),
@@ -180,7 +160,7 @@ const HeaderRowComp = ({
 
             ctrl.setComp(compProxy, compBean.current);
         },
-        [beans, context, ctrl, refreshPinnedWidths, setRowGui]
+        [context, ctrl, refreshPinnedWidths, setRowGui]
     );
 
     const createCellJsx = useCallback(

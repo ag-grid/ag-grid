@@ -1,4 +1,4 @@
-import { CssClassManager, _areEqual } from 'ag-stack';
+import { CssClassManager } from 'ag-stack';
 import React, { memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import type {
@@ -16,7 +16,7 @@ import type {
     RowStyle,
     UserCompDetails,
 } from 'ag-grid-community';
-import { _EmptyBean, _executeAfterColumnSlide } from 'ag-grid-community';
+import { _EmptyBean } from 'ag-grid-community';
 
 import { BeansContext, RenderModeContext } from '../beansContext';
 import CellComp from '../cells/cellComp';
@@ -24,16 +24,13 @@ import { showJsComp } from '../jsComp';
 import { agFlushSync, agUseSyncExternalStore, getNextValueIfDifferent, isComponentStateless } from '../utils';
 
 const RowComp = ({ rowCtrl }: { rowCtrl: RowCtrl }) => {
-    const beans = useContext(BeansContext);
-    const { context } = beans;
+    const { context } = useContext(BeansContext);
 
     const enableUses = useContext(RenderModeContext) === 'default';
 
     const compBean = useRef<_EmptyBean>();
 
     const domOrderRef = useRef<boolean>(rowCtrl.getDomOrder());
-    /** Whether putting the lanes in column order waits for the column move slide to end. */
-    const orderQueuedRef = useRef(false);
     const isFullWidth = rowCtrl.isFullWidth();
     const fullWidthAnchorRole = rowCtrl.getFullWidthAnchorRole();
 
@@ -130,27 +127,6 @@ const RowComp = ({ rowCtrl }: { rowCtrl: RowCtrl }) => {
             lanes[1].notify();
             lanes[2].notify();
         };
-        const orderLanes = () => {
-            let changed = lanes[0].order();
-            changed = lanes[1].order() || changed;
-            changed = lanes[2].order() || changed;
-            if (changed) {
-                notifyLanes();
-            }
-        };
-        const orderAfterSlide = () => {
-            orderQueuedRef.current = false;
-            if (rowCtrl.isAlive()) {
-                orderLanes();
-            }
-        };
-        const queueOrderLanes = () => {
-            if (orderQueuedRef.current) {
-                return;
-            }
-            orderQueuedRef.current = true;
-            _executeAfterColumnSlide(beans, orderAfterSlide);
-        };
         const compProxy: IRowComp = {
             // the rowTop is managed by state, instead of direct style manipulation by rowCtrl (like all the other styles)
             // as we need to have an initial value when it's placed into he DOM for the first time, for animation to work.
@@ -170,7 +146,13 @@ const RowComp = ({ rowCtrl }: { rowCtrl: RowCtrl }) => {
                     return;
                 }
                 // an unchanged lane is not given again, so one shown unordered is put in order here
-                orderLanes();
+                let changed = lanes[0].order();
+                changed = lanes[1].order() || changed;
+                changed = lanes[2].order() || changed;
+                if (!changed) {
+                    return;
+                }
+                notifyLanes();
             },
             setRowIndex,
             setRowId,
@@ -183,16 +165,14 @@ const RowComp = ({ rowCtrl }: { rowCtrl: RowCtrl }) => {
                 let changed = lanes[0].take(left, colsVersion, domOrder);
                 changed = lanes[1].take(center, colsVersion, domOrder) || changed;
                 changed = lanes[2].take(right, colsVersion, domOrder) || changed;
-                if (changed) {
-                    // the changed lanes go in one commit
-                    if (enableUses) {
-                        notifyLanes();
-                    } else {
-                        agFlushSync(useFlushSync, notifyLanes);
-                    }
+                if (!changed) {
+                    return;
                 }
-                if (!lanes[0].isInOrder() || !lanes[1].isInOrder() || !lanes[2].isInOrder()) {
-                    queueOrderLanes();
+                // the changed lanes go in one commit
+                if (enableUses) {
+                    notifyLanes();
+                } else {
+                    agFlushSync(useFlushSync, notifyLanes);
                 }
             },
             getPinnedLeftRowElement: () => ePinnedLeftCells.current ?? undefined,
@@ -558,12 +538,6 @@ class CellLane {
         this.cells = cells;
         this.pending = true;
         return true;
-    }
-
-    /** Whether the lane shows the list the row last gave, in its order. */
-    public isInOrder(): boolean {
-        const { cells, given } = this;
-        return cells === given || given === undefined || cells === undefined || _areEqual(cells, given);
     }
 
     /** Shows the list the row last gave, which keeps its cells in column order. */

@@ -1,21 +1,9 @@
 import { waitFor } from '@testing-library/dom';
 import { userEvent } from '@testing-library/user-event';
-import {
-    DragEventDispatcher,
-    TestGridsManager,
-    accessibleRowCells,
-    asyncSetTimeout,
-    isHiddenFromAt,
-} from 'ag-test-utils';
+import { DragEventDispatcher, TestGridsManager, accessibleRowCells, isHiddenFromAt } from 'ag-test-utils';
 import { expect } from 'vitest';
 
-import {
-    ClientSideRowModelApiModule,
-    ClientSideRowModelModule,
-    ColumnApiModule,
-    ScrollApiModule,
-    getGridElement,
-} from 'ag-grid-community';
+import { ClientSideRowModelModule, ColumnApiModule, ScrollApiModule, getGridElement } from 'ag-grid-community';
 import type { ColDef, ColGroupDef, ColumnGroup, GridApi } from 'ag-grid-community';
 import { PivotModule, RowNumbersModule } from 'ag-grid-enterprise';
 
@@ -70,14 +58,7 @@ const groupsOf = (api: GridApi, colId: string, engine: Engine = 'chromium') =>
 
 describe('column group headers in the browser table model', () => {
     const gridsManager = new TestGridsManager({
-        modules: [
-            ClientSideRowModelApiModule,
-            ClientSideRowModelModule,
-            ColumnApiModule,
-            PivotModule,
-            RowNumbersModule,
-            ScrollApiModule,
-        ],
+        modules: [ClientSideRowModelModule, ColumnApiModule, PivotModule, RowNumbersModule, ScrollApiModule],
     });
 
     afterEach(() => {
@@ -469,10 +450,7 @@ describe('column group headers in the browser table model', () => {
     const sportsResultsCell = (api: GridApi) =>
         getGridElement(api)!.querySelector<HTMLElement>('.ag-header-group-cell[col-id^="sr_"]')!;
 
-    test('after a group is dragged before another, every header and body row is in column order, and each column is announced with its own group', async () => {
-        const api = createMedalGrid('groupDragAria');
-        await waitFor(() => expect(groupsOf(api, 'total')).toEqual(['Sports Results']));
-
+    const dragSportsFirst = async (api: GridApi) => {
         const viewport = getGridElement(api)!.querySelector('.ag-grid-viewport')!;
         const dispatcher = new DragEventDispatcher('mouse', null, false);
         try {
@@ -484,12 +462,19 @@ describe('column group headers in the browser table model', () => {
         } finally {
             dispatcher.reset();
         }
-        expect(api.getAllDisplayedColumns().map((col) => col.getColId())).toEqual(['total', 'athlete', 'country']);
-        // a row drawn after the move goes in column order from the start, so the rows drawn before must follow it
-        api.applyTransaction({ add: [{ athlete: 'B', country: 'D', total: 1 }] });
+    };
 
+    test('after a group is dragged before another, each column is announced with its own group', async () => {
+        const api = createMedalGrid('groupDragAria');
+        await waitFor(() => expect(groupsOf(api, 'total')).toEqual(['Sports Results']));
+
+        await dragSportsFirst(api);
+        expect(api.getAllDisplayedColumns().map((col) => col.getColId())).toEqual(['total', 'athlete', 'country']);
         const columnOrder = ['total', 'athlete', 'country'];
-        await waitFor(() => expect(rowsColIds(api)).toEqual([columnOrder, columnOrder, columnOrder]));
+        expect(rowsColIds(api)).toEqual([
+            ['athlete', 'country', 'total'],
+            ['athlete', 'country', 'total'],
+        ]);
         expect(columnOrder.map((colId) => groupsOf(api, colId))).toEqual([
             ['Sports Results'],
             ['Name & Country'],
@@ -501,15 +486,16 @@ describe('column group headers in the browser table model', () => {
         const api = createMedalGrid('movedGroupExpandAria');
         await waitFor(() => expect(groupsOf(api, 'total')).toEqual(['Sports Results']));
 
-        // the state the grid starts from is applied without animation until the next turn
-        await asyncSetTimeout(0);
-        api.moveColumns(['total', 'gold', 'silver', 'bronze'], 0);
+        await dragSportsFirst(api);
         // drawn cells keep their place while they slide
         expect(rowsColIds(api)).toEqual([
             ['athlete', 'country', 'total'],
             ['athlete', 'country', 'total'],
         ]);
-        api.setColumnGroupOpened('sr', true);
+        const focusedGroup = sportsResultsCell(api);
+        focusedGroup.focus();
+        await userEvent.setup().click(focusedGroup.querySelector('.ag-header-expand-icon-collapsed')!);
+        expect(document.activeElement).toBe(focusedGroup);
 
         await waitFor(() =>
             expect(['gold', 'silver', 'bronze', 'athlete', 'country'].map((colId) => groupsOf(api, colId))).toEqual([
@@ -522,7 +508,7 @@ describe('column group headers in the browser table model', () => {
         );
     });
 
-    test('a header moved by keyboard keeps focus as its row is put in column order', async () => {
+    test('a header moved by keyboard keeps focus and its columns retain their group association', async () => {
         const api = createMedalGrid('keyboardMoveAria');
         await waitFor(() => expect(groupsOf(api, 'total')).toEqual(['Sports Results']));
 
@@ -539,7 +525,11 @@ describe('column group headers in the browser table model', () => {
         );
 
         const columnOrder = api.getAllDisplayedColumns().map((col) => col.getColId());
-        await waitFor(() => expect(rowsColIds(api)).toEqual([columnOrder, columnOrder]));
+        await waitFor(() =>
+            expect(columnOrder.map((colId) => groupsOf(api, colId))).toEqual(
+                columnOrder.map((colId) => [colId === 'total' ? 'Sports Results' : 'Name & Country'])
+            )
+        );
         expect(document.activeElement).toBe(moved);
     });
 });
