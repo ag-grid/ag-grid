@@ -1,18 +1,14 @@
-// A click on the row that is the whole selection is a deselection, which means the click path first asks `isSoleSelection`. That read is O(1) on a flat grid but walks the selected
-// nodes under `groupSelects: 'descendants'`, so both shapes are measured.
-//
-// Each iteration clicks the same row, so state alternates: select, then deselect. The measurement is
-// the whole gesture — the `isSoleSelection` read plus the selection mutation it enables — and the
-// mutation dominates for the grouped case, where selecting a group touches every descendant.
+// A click selects a row, or deselects the sole selected one (v37 on); it first asks `isSoleSelection`, which walks
+// the selected nodes under `groupSelects: 'descendants'`. Each call is one gesture from its state, set untimed.
 import { suite } from 'vitest';
 
 import type { ColDef, GridApi, GridOptions } from 'ag-grid-community';
-import { ClientSideRowModelModule, RowSelectionModule, getGridElement } from 'ag-grid-community';
+import { ClientSideRowModelModule, RowApiModule, RowSelectionModule, getGridElement } from 'ag-grid-community';
 import { RowGroupingModule } from 'ag-grid-enterprise';
 
-import { BenchGridsManager, bench } from './bench-utils';
+import { BenchGridsManager, bench, untimedPrepare } from './bench-utils';
 
-const modules = [ClientSideRowModelModule, RowSelectionModule, RowGroupingModule];
+const modules = [ClientSideRowModelModule, RowApiModule, RowSelectionModule, RowGroupingModule];
 
 const ROW_COUNT = 20_000;
 
@@ -43,24 +39,53 @@ suite('row selection — click toggle', () => {
     const benchClick = (name: string, gridOptions: GridOptions, rowData: any[]) => {
         const id = `RSCT${++gridSeq}`;
         let api!: GridApi;
-        bench(
-            name,
-            () => {
-                clickRow(api, 0);
+        let clicks = 0;
+        const click = () => {
+            ++clicks;
+            clickRow(api, 0);
+            api.flushAllAnimationFrames();
+        };
+        // deselectAll, as v36's setNodesSelected(false) left a row a click had selected still selected.
+        const setRowSelected = (selected: boolean) => {
+            // A click that changed nothing would read as a very fast gesture.
+            if (clicks && api.getDisplayedRowAtIndex(0)!.isSelected() === selected) {
+                throw new Error(`click on row 0 did not ${selected ? 'deselect' : 'select'} it`);
+            }
+            if (selected) {
+                api.setNodesSelected({ nodes: [api.getDisplayedRowAtIndex(0)!], newValue: true });
+            } else {
+                api.deselectAll();
+            }
+            api.flushAllAnimationFrames();
+        };
+        const options = {
+            setup: async () => {
+                clicks = 0;
+                await gridsManager.reset();
+                api = gridsManager.createGrid(id, { ...gridOptions, rowData });
                 api.flushAllAnimationFrames();
             },
-            {
-                setup: async () => {
-                    await gridsManager.reset();
-                    api = gridsManager.createGrid(id, { ...gridOptions, rowData });
-                    api.flushAllAnimationFrames();
-                },
-            }
+        };
+        bench(
+            `${name}: select`,
+            untimedPrepare(
+                () => setRowSelected(false),
+                () => click()
+            ),
+            options
+        );
+        bench(
+            `${name}: deselect the sole selected row`,
+            untimedPrepare(
+                () => setRowSelected(true),
+                () => click()
+            ),
+            options
         );
     };
 
     benchClick(
-        'flat — toggle the sole selected row',
+        'flat, one row',
         {
             columnDefs: flatColumnDefs,
             rowSelection: {
@@ -72,9 +97,9 @@ suite('row selection — click toggle', () => {
         buildRowData(1)
     );
 
-    // one group owning every row, so the click selects and deselects the largest possible subtree
+    // One group owning every row, so the click selects or deselects the largest possible subtree.
     benchClick(
-        'groupSelects descendants — toggle a group owning every row',
+        'groupSelects descendants, a group owning every row',
         {
             columnDefs: groupedColumnDefs,
             rowSelection: {
@@ -88,7 +113,7 @@ suite('row selection — click toggle', () => {
     );
 
     benchClick(
-        'groupSelects descendants — toggle one group of 200',
+        'groupSelects descendants, one group of 200',
         {
             columnDefs: groupedColumnDefs,
             rowSelection: {
