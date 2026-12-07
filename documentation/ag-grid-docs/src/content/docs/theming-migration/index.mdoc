@@ -112,7 +112,7 @@ Then load `ag-grid.css` from `ag-grid-community/css`, and the file for your them
 
 ```js
 import 'ag-grid-community/css/ag-grid.css';
-import 'ag-grid-community/css/icon-set-balham.css';
+import 'ag-grid-community/css/icon-set-alpine.css';
 ```
 
 Static CSS themes have no `withParams`, so set parameters as CSS variables, as described in step 3. See [Static CSS Files](./theming-static-css/) for the full setup, including choosing parts and loading fonts.
@@ -181,7 +181,7 @@ These legacy variables held a colour, width or style. Combine their values into 
 
 There is no one-to-one replacement. If you are using these old variables you need to follow the guidance for each item.
 
-- `--ag-grid-size` → `--ag-spacing`. Grid size was the base unit that most element sizes were multiples of (zero grid size = zero-height rows), while spacing sets the padding around elements (zero spacing = rows with no padding around the text). The default row height is `max(--ag-icon-size, --ag-cell-font-size) + --ag-spacing * 3.25`. The icon size is the larger of the two in every built-in theme, so you can determine a good spacing by measuring your row height, subtracting the icon size (16px by default), and dividing by `3.25`.
+- `--ag-grid-size` → `--ag-spacing`. Grid size was the base unit that most element sizes were multiples of (zero grid size = zero-height rows), while spacing sets the padding around elements (zero spacing = rows with no padding around the text). Start with the default spacing for your theme and adjust as appropriate to create a similar amount of padding across the grid.
 - `--ag-borders`, `--ag-borders-critical`, `--ag-borders-secondary` → individual border variables. See [Customising Borders](./theming-borders/).
 - `--ag-checkbox-background-color`, `--ag-checkbox-checked-color`, `--ag-checkbox-unchecked-color`, `--ag-checkbox-indeterminate-color` → new checkbox variables such as `--ag-checkbox-checked-background-color`. See [Styling Checkboxes](./theming-widgets/#styling-checkboxes).
 - `--ag-selected-row-checkbox-*` → new variables such as `--ag-selected-row-checkbox-checked-background-color`. See [High Contrast Colours on Selected Rows](./theming-selections/#high-contrast-colours-on-selected-rows).
