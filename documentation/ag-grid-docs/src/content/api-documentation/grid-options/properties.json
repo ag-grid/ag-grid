@@ -1919,8 +1919,8 @@
         },
         "serverSideEnableClientSideSort": {
             "more": {
-                "name": "Sorting on the Client",
-                "url": "./server-side-model-sorting/#sorting-on-the-client"
+                "name": "Client-side Sorting",
+                "url": "./server-side-model-sorting/#client-side-sorting"
             }
         },
         "serverSideOnlyRefreshFilteredGroups": {
