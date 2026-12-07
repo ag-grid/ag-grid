@@ -95,6 +95,9 @@ function getServerSideDatasource(server: ReturnType<typeof FakeServer>): IServer
 
 async function refreshGrandTotalAsync(params: IServerSideGetRowsParams<OlympicRow>) {
     const { api, request } = params;
+    if (api.isDestroyed()) {
+        return;
+    }
     const thisRequestId = ++latestGrandTotalRequestId;
     console.log(`[GrandTotal] - request ${thisRequestId} started`);
 
@@ -115,6 +118,9 @@ async function refreshGrandTotalAsync(params: IServerSideGetRowsParams<OlympicRo
         return;
     }
 
+    if (api.isDestroyed()) {
+        return;
+    }
     api.applyServerSideTransaction({ add: [grandTotalData] });
     console.log(`[GrandTotal] - request ${thisRequestId} applied`);
 }
