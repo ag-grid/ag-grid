@@ -6,6 +6,7 @@ import { getGridElement } from 'ag-grid-community';
 
 import type { Zone } from './dropZoneMoveMenuHarness';
 import {
+    MOVE_TO_ENTRIES,
     defaultMenuEntries,
     disabledEntries,
     menuEntries,
@@ -109,13 +110,13 @@ describe('drop zone move menus', () => {
             }
         });
 
-        test('opens read-only chips with sort items and disabled moves and Remove Field, without Move to', async () => {
-            const api = await create(zone, onlyPanelUnderTest);
+        test('opens read-only chips with sort items and disabled Move to, moves and Remove Field', async () => {
+            const api = await create(zone);
             api.setGridOption('functionsReadOnly', true);
             const item = pill(api, zone, horizontal);
             expect(item.getAttribute('aria-haspopup')).toBe('menu');
             const menu = await open(api, zone, horizontal);
-            expect(menuEntries(menu)).toEqual(defaultMenuEntries(zone, horizontal, false));
+            expect(menuEntries(menu)).toEqual(defaultMenuEntries(zone, horizontal));
             expect(disabledEntries(menu)).toEqual(readOnlyDisabledEntries(zone, horizontal));
             await user.click(getByRole(menu, 'menuitem', { name: moveLabels(horizontal)[0] }));
             await user.click(getByRole(menu, 'menuitem', { name: 'Remove Field' }));
@@ -152,7 +153,6 @@ describe('drop zone move menus', () => {
 
         test('keeps only the applicable explicitly requested items under read-only', async () => {
             const api = await create(zone, {
-                ...onlyPanelUnderTest,
                 functionsReadOnly: true,
                 getColumnDropZoneMenuItems: () => [
                     'moveToRowGroups',
@@ -169,8 +169,9 @@ describe('drop zone move menus', () => {
             const item = pill(api, zone, horizontal);
             expect(item.getAttribute('aria-haspopup')).toBe('menu');
             const menu = await open(api, zone, horizontal);
-            expect(menuEntries(menu)).toEqual([...moveLabels(horizontal), 'Remove Field', 'Sort Ascending']);
-            expect(disabledEntries(menu)).toEqual([...moveLabels(horizontal), 'Remove Field']);
+            const disabled = [...MOVE_TO_ENTRIES[zone], ...moveLabels(horizontal), 'Remove Field'];
+            expect(menuEntries(menu)).toEqual([...disabled, 'Sort Ascending']);
+            expect(disabledEntries(menu)).toEqual(disabled);
         });
 
         test.each([false, undefined])(

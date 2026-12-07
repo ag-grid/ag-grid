@@ -163,7 +163,7 @@ const VALUE_ENTRIES: Record<Zone, string[]> = {
     pivot: [],
     aggregation: ['Value Aggregation'],
 };
-const MOVE_TO_ENTRIES: Record<Zone, string[]> = {
+export const MOVE_TO_ENTRIES: Record<Zone, string[]> = {
     rowGroup: ['Move to Values'],
     pivot: ['Move to Row Groups', 'Move to Values'],
     aggregation: ['Move to Row Groups'],
@@ -173,7 +173,7 @@ export const moveLabels = (horizontal: boolean) =>
     horizontal ? ['Move Left', 'Move Right'] : ['Move Up', 'Move Down'];
 
 /**
- * The default menu of a chip in the `create` fixture, optionally without its Move to items (as for a read-only chip),
+ * The default menu of a chip in the `create` fixture, optionally without its Move to items (as when no target applies),
  * and with Show Values As for a Values chip whose column offers it.
  */
 export const defaultMenuEntries = (zone: Zone, horizontal = false, withMoveTo = true, withShowValuesAs = false) =>
@@ -190,6 +190,7 @@ export const defaultMenuEntries = (zone: Zone, horizontal = false, withMoveTo = 
 /** The disabled items of a read-only chip's default menu. */
 export const readOnlyDisabledEntries = (zone: Zone, horizontal = false) => [
     ...VALUE_ENTRIES[zone],
+    ...MOVE_TO_ENTRIES[zone],
     ...moveLabels(horizontal),
     'Remove Field',
 ];
