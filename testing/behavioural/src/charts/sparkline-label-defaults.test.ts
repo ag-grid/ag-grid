@@ -104,4 +104,22 @@ describe('sparkline label and highlight defaults', () => {
         expect(bar.highlight?.unhighlightedItem?.opacity).toBe(1);
         expect(createSparkline.mock.calls[0][0].label?.formatter).toBe(formatter);
     });
+
+    const unconfiguredGlow: AgSparklineOptions[] = [{ type: 'bar' }, { type: 'area', marker: { enabled: true } }];
+    test.each(unconfiguredGlow)('hovered item does not glow: %j', async (sparklineOptions) => {
+        const series = await getProcessedSeries<AgBarSeriesOptions>(sparklineOptions);
+
+        expect(series.highlight?.highlightedItem?.glow?.enabled).toBe(false);
+    });
+
+    const configuredGlow: AgSparklineOptions[] = [
+        { type: 'bar', glow: { enabled: true } },
+        { type: 'line', marker: { enabled: true, glow: { enabled: true } } },
+        { type: 'area', highlight: { highlightedItem: { glow: { enabled: true } } } },
+    ];
+    test.each(configuredGlow)('configured glow keeps the hover glow: %j', async (sparklineOptions) => {
+        const series = await getProcessedSeries<AgBarSeriesOptions>(sparklineOptions);
+
+        expect(series.highlight?.highlightedItem?.glow?.enabled).toBe(true);
+    });
 });
