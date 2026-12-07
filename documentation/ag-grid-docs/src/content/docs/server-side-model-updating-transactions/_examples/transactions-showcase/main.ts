@@ -97,7 +97,13 @@ const gridOptions: GridOptions = {
 
         // register interest in data changes
         registerObserver({
-            transactionFunc: (t: ServerSideTransaction) => params.api.applyServerSideTransactionAsync(t),
+            transactionFunc: (t: ServerSideTransaction) => {
+                if (params.api.isDestroyed()) {
+                    getFakeServer().stopUpdates();
+                    return;
+                }
+                params.api.applyServerSideTransactionAsync(t);
+            },
             groupedFields: ['product', 'portfolio', 'book'],
         });
     },
@@ -170,7 +176,13 @@ function onColumnRowGroupChanged(event: ColumnRowGroupChangedEvent) {
     const groupedFields = groupedColumns.map((col) => col.colId);
 
     registerObserver({
-        transactionFunc: (t: ServerSideTransaction) => gridApi!.applyServerSideTransactionAsync(t),
+        transactionFunc: (t: ServerSideTransaction) => {
+            if (gridApi!.isDestroyed()) {
+                getFakeServer().stopUpdates();
+                return;
+            }
+            gridApi!.applyServerSideTransactionAsync(t);
+        },
         groupedFields: groupedFields.length === 0 ? undefined : groupedFields,
     });
 }
