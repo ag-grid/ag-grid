@@ -653,4 +653,82 @@ describe('Tooltip lifecycle', () => {
         await vi.advanceTimersByTimeAsync(1);
         expect(visibleText()).toEqual(['First']);
     });
+
+    test('a cell builds its hover tracking on first hover only, once, and stops waiting for it then', async () => {
+        const added = vi.spyOn(HTMLElement.prototype, 'addEventListener');
+        const removed = vi.spyOn(HTMLElement.prototype, 'removeEventListener');
+        const { first, second } = await createGrid();
+        const listenersOnCells = (spy: typeof added, type: string) =>
+            spy.mock.contexts.filter(
+                (cell, i) =>
+                    spy.mock.calls[i][0] === type && cell instanceof HTMLElement && cell.classList.contains('ag-cell')
+            );
+
+        expect(listenersOnCells(added, 'mousemove')).toEqual([]);
+
+        enter(first);
+        leave(first);
+        enter(first);
+        expect({
+            tracking: listenersOnCells(added, 'mousemove'),
+            stoppedWaiting: listenersOnCells(removed, 'mouseenter'),
+        }).toEqual({ tracking: [first], stoppedWaiting: [first] });
+
+        enter(second);
+        expect(listenersOnCells(added, 'mousemove')).toEqual([first, second]);
+        expect(visibleText()).toEqual([]);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(visibleText()).toEqual(['Second']);
+    });
+
+    test('destroyed cells, editors and grids leave no tooltip source referenced from their elements', async () => {
+        const api = await gridMgr.createGridAndWait('tooltip-lifecycle-release', {
+            columnDefs: [
+                { field: 'value', tooltip: true, headerTooltip: 'Value' },
+                {
+                    field: 'done',
+                    tooltip: true,
+                    editable: true,
+                    cellEditor: 'agCheckboxCellEditor',
+                    cellEditorParams: { getValidationErrors: () => ['Rejected'] },
+                },
+            ],
+            rowData: [{ value: 'First', done: true }],
+            tooltipShowDelay: 0,
+        });
+        const grid = getGridElement(api)!;
+        const heldSources = (elements: Element[]) =>
+            elements.flatMap((element) =>
+                Object.getOwnPropertySymbols(element)
+                    .filter((key) => key.description === 'agTooltipSource')
+                    .flatMap((key) => {
+                        const sources = [];
+                        for (let source = Reflect.get(element, key); source; source = source.nextTooltipSource) {
+                            sources.push(source);
+                        }
+                        return sources;
+                    })
+            ).length;
+
+        enter(grid.querySelector<HTMLElement>('.ag-cell')!);
+        api.startEditingCell({ rowIndex: 0, colKey: 'done' });
+        const editingCell = grid.querySelector('.ag-cell-inline-editing')!;
+        expect(heldSources([editingCell])).toBe(2);
+
+        api.stopEditing(true);
+        expect(heldSources([editingCell])).toBe(1);
+
+        const cells = Array.from(grid.querySelectorAll('.ag-cell'));
+        const allElements = [grid, ...Array.from(grid.querySelectorAll('*'))];
+        expect(heldSources(cells)).toBe(2);
+
+        api.startEditingCell({ rowIndex: 0, colKey: 'done' });
+        expect(heldSources(cells)).toBe(3);
+        api.setGridOption('rowData', []);
+        expect(heldSources(cells)).toBe(0);
+        expect(heldSources(allElements)).toBeGreaterThan(0);
+
+        api.destroy();
+        expect(heldSources(allElements)).toBe(0);
+    });
 });

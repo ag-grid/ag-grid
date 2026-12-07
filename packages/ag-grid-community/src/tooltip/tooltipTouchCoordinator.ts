@@ -1,3 +1,6 @@
+import { _getTooltipSources } from 'ag-stack';
+import type { TooltipSourceEntry } from 'ag-stack';
+
 import type { NamedBean } from '../context/bean';
 import { BeanStub } from '../context/beanStub';
 import type { LongTapEvent } from '../widgets/touchListener';
@@ -5,19 +8,12 @@ import { TouchListener } from '../widgets/touchListener';
 
 const COMPATIBILITY_MOUSE_EVENT_WINDOW_MS = 800;
 
-interface TooltipTouchTarget {
-    element: HTMLElement;
-    canShow: () => boolean;
-    show: (touchStart: Touch) => void;
-    active: boolean;
-}
-
 export class TooltipTouchCoordinator extends BeanStub implements NamedBean {
     beanName = 'tooltipTouchSvc' as const;
 
-    private readonly targets = new Map<HTMLElement, TooltipTouchTarget[]>();
-    private touchCandidates: TooltipTouchTarget[] = [];
-    private selectedTarget: TooltipTouchTarget | undefined;
+    /** The elements along the touch's path holding tooltip sources, innermost first. */
+    private touchCandidates: Node[] = [];
+    private selectedSource: TooltipSourceEntry | undefined;
     private lastTouchEventTime = 0;
     private lastTouchPath: EventTarget[] | undefined;
 
@@ -31,11 +27,9 @@ export class TooltipTouchCoordinator extends BeanStub implements NamedBean {
             getLongTapTarget: () => this.resolveLongTapTarget(),
         });
         touchListener.addEventListener('longTap', ({ touchStart }: LongTapEvent) => {
-            const target = this.selectedTarget;
-            this.selectedTarget = undefined;
-            if (target?.active) {
-                target.show(touchStart);
-            }
+            const source = this.selectedSource;
+            this.selectedSource = undefined;
+            source?.showTooltipForTouch(touchStart);
         });
 
         const recordTouch = (event: TouchEvent) => {
@@ -51,18 +45,6 @@ export class TooltipTouchCoordinator extends BeanStub implements NamedBean {
             doc.removeEventListener('touchend', recordTouch, true);
             doc.removeEventListener('touchcancel', recordTouch, true);
         });
-    }
-
-    public registerSource(element: HTMLElement, canShow: () => boolean, show: (touchStart: Touch) => void): () => void {
-        const target: TooltipTouchTarget = { element, canShow, show, active: true };
-        const existing = this.targets.get(element);
-        if (existing) {
-            existing.push(target);
-        } else {
-            this.targets.set(element, [target]);
-        }
-
-        return () => this.unregisterSource(target);
     }
 
     /**
@@ -84,7 +66,7 @@ export class TooltipTouchCoordinator extends BeanStub implements NamedBean {
     }
 
     private startTracking(event: TouchEvent): boolean {
-        this.selectedTarget = undefined;
+        this.selectedSource = undefined;
         if (this.gos.get('suppressTouch')) {
             return false;
         }
@@ -98,56 +80,43 @@ export class TooltipTouchCoordinator extends BeanStub implements NamedBean {
     }
 
     private resolveLongTapTarget(): Element | undefined {
-        for (const target of this.touchCandidates) {
-            if (target.active && target.canShow()) {
-                this.selectedTarget = target;
-                return target.element;
+        const candidates = this.touchCandidates;
+        const sourceKey = this.beans.environment.tooltipSourceKey;
+        for (let i = 0, len = candidates.length; i < len; ++i) {
+            const element = candidates[i];
+            let source = _getTooltipSources(sourceKey, element);
+            while (source) {
+                if (source.canShowTooltip()) {
+                    this.selectedSource = source;
+                    return element as Element;
+                }
+                source = source.nextTooltipSource;
             }
         }
-        this.selectedTarget = undefined;
+        this.selectedSource = undefined;
         return undefined;
     }
 
-    private getCandidates(event: Event): TooltipTouchTarget[] {
+    private getCandidates(event: Event): Node[] {
         const path = event.composedPath();
         // Use the original element, not the shadow host exposed to the document listener.
         if (!this.beans.environment.isElementInThisInstance(path[0] as HTMLElement)) {
             return [];
         }
-        const candidates: TooltipTouchTarget[] = [];
-        for (const item of path) {
-            const targets = this.targets.get(item as HTMLElement);
-            if (!targets) {
-                continue;
-            }
-            for (let i = targets.length - 1; i >= 0; i--) {
-                if (targets[i].active) {
-                    candidates.push(targets[i]);
-                }
+        const sourceKey = this.beans.environment.tooltipSourceKey;
+        const candidates: Node[] = [];
+        for (let i = 0, len = path.length; i < len; ++i) {
+            const element = path[i] as Node;
+            if (_getTooltipSources(sourceKey, element)) {
+                candidates.push(element);
             }
         }
         return candidates;
     }
 
-    private unregisterSource(target: TooltipTouchTarget): void {
-        target.active = false;
-        const targets = this.targets.get(target.element);
-        if (!targets) {
-            return;
-        }
-        const index = targets.indexOf(target);
-        if (index >= 0) {
-            targets.splice(index, 1);
-        }
-        if (targets.length === 0) {
-            this.targets.delete(target.element);
-        }
-    }
-
     public override destroy(): void {
-        this.targets.clear();
         this.touchCandidates = [];
-        this.selectedTarget = undefined;
+        this.selectedSource = undefined;
         this.lastTouchPath = undefined;
         super.destroy();
     }
