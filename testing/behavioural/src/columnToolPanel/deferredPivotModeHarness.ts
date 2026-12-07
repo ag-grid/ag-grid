@@ -391,7 +391,7 @@ export function createPrimaryColumnComp(toolPanel: any, label: string): any {
     const rowIndex = displayedColsList.findIndex((item) => item.displayName === label);
     expect(rowIndex).toBeGreaterThanOrEqual(0);
 
-    return listPanel['createComponentFromItem'](displayedColsList[rowIndex], document.createElement('div'));
+    return listPanel['createComponentFromItem'](displayedColsList[rowIndex], document.createElement('div'), rowIndex);
 }
 
 /** The drag item the primary column's tool panel drag source builds when a drag starts. */
