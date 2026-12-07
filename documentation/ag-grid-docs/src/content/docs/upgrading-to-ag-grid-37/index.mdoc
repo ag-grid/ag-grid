@@ -154,6 +154,11 @@ This does not reproduce the exact previous appearance. Focus and built-in contro
 - Cells no longer have a transparent 1px border. The focused cell border, cell selection borders and the fill handle preview are drawn over the cells, so they never move the cell content. A border that your CSS adds to `.ag-cell` now takes up space inside the cell. In legacy themes, `--ag-cell-horizontal-border` now defaults to `none`, so cells no longer have a transparent 1px border between columns.
 - The `.ag-cell-range-top`, `.ag-cell-range-right`, `.ag-cell-range-bottom`, `.ag-cell-range-left` and `.ag-selection-fill-*` CSS classes are removed. Use the `rangeSelectionBorderColor`, `rangeSelectionBorderStyle` and `rangeSelectionBorderWidth` [theme parameters](./theming-selections/#cell-selections) to style cell selection borders.
 
+### Loading Rows and Overlays
+
+- The skeleton shown in loading cells (`.ag-skeleton-effect`) now takes its corner radius from the `borderRadius` theme parameter. Previously it was `0.25rem`. Themes with a large `borderRadius` show rounder skeletons. To keep the previous shape, add `.ag-skeleton-effect { border-radius: 0.25rem; }` to your CSS. The new `rowLoadingSkeletonEffectBorder` theme parameter sets a border on the skeleton; it has no border except in the Opal theme. See [Loading Rows](./loading-rows/#enabling-loading-rows).
+- The **Browse** button of the File Input overlay now has the `ag-button` class, so it takes the theme's button styles. Check any CSS that styles `.ag-file-input-browse`. See [File Input](./overlays-provided/#file-input).
+
 ### Column Drop Zones
 
 - Drop zone pills have a new look and behaviour. Each pill now shows a menu button that opens the pill menu, the remove (X) button is gone, and clicking a Values pill sorts its column. The pill menu now includes sort, Value Aggregation and Show Values As (Values pills), Move to and Remove Field items, which are also passed to `getColumnDropZoneMenuItems` in `defaultItems`. See [Drop Zone Menus](./tool-panel-columns-customising/#drop-zone-menus) for how pills and their menus now behave.
