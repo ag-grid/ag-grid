@@ -1009,4 +1009,90 @@ describe('Rich Select cell editor', () => {
             expect(highlighted()).toBe('Llama');
         });
     });
+
+    describe('asynchronous filtering', () => {
+        const typeSearch = async (gridDiv: HTMLElement, text: string): Promise<void> => {
+            const input = gridDiv.querySelector<HTMLInputElement>('.ag-rich-select-field-input input')!;
+            input.focus();
+            await userEvent.clear(input);
+            await userEvent.type(input, text);
+        };
+
+        test('search results highlight the first match, and Enter commits it', async () => {
+            const values = ({ search }: { search?: string }) =>
+                new Promise<string[]>((resolve) =>
+                    setTimeout(() => resolve(['English', 'Spanish', 'French'].filter((v) => v.includes(search ?? ''))))
+                );
+            const api = await createGrid({
+                columnDefs: [
+                    baseColDef({
+                        values,
+                        allowTyping: true,
+                        filterList: true,
+                        filterListAsync: true,
+                        searchDebounceDelay: 0,
+                    }),
+                ],
+                rowData: [{ id: '0', a: 'English' }],
+                getRowId: (p) => p.data.id,
+            });
+            const gridDiv = getGridElement(api)! as HTMLElement;
+            const popup = await openEditor(api, gridDiv, 0, 'a');
+
+            await typeSearch(gridDiv, 'an');
+
+            await waitFor(() => expect(getRowLabels(popup)).toEqual(['Spanish']));
+            await waitFor(() => expect(getHighlightedRow(popup)?.textContent?.trim()).toBe('Spanish'));
+
+            await userEvent.keyboard('{Enter}');
+            await waitFor(() => expect(getAllRows(api)[0].data.a).toBe('Spanish'));
+        });
+
+        test('paged search results replace the highlight of the current value with the first match', async () => {
+            const dataset = Array.from({ length: 100 }, (_, i) => `Item-${i + 1}`);
+            const valuesPage = ({ search, startRow, endRow }: { search: string; startRow: number; endRow: number }) =>
+                new Promise((resolve) =>
+                    setTimeout(() => {
+                        const filtered = dataset.filter((v) => v.includes(search));
+                        resolve({ values: filtered.slice(startRow, endRow), lastRow: filtered.length });
+                    })
+                );
+            const api = await createGrid({
+                columnDefs: [
+                    {
+                        field: 'a',
+                        editable: true,
+                        cellEditor: 'agRichSelectCellEditor',
+                        cellEditorParams: {
+                            valuesPage,
+                            valuesPageSize: 80,
+                            // the current value, Item-61, opens at index 40 of the first page
+                            valuesPageInitialStartRow: () => 20,
+                            allowTyping: true,
+                            filterList: true,
+                            filterListAsync: true,
+                            searchDebounceDelay: 0,
+                        },
+                    },
+                ],
+                rowData: [{ id: '0', a: 'Item-61' }],
+                getRowId: (p) => p.data.id,
+            });
+            const gridDiv = getGridElement(api)! as HTMLElement;
+            const popup = await openEditor(api, gridDiv, 0, 'a');
+            await waitFor(() => expect(getHighlightedRow(popup)?.textContent?.trim()).toBe('Item-61'));
+
+            // 19 matches, so none sits at the current value's index 40
+            await typeSearch(gridDiv, '7');
+
+            await waitFor(() => expect(getRowLabels(popup)[0]).toBe('Item-7'));
+            await waitFor(() => expect(getHighlightedRow(popup)?.textContent?.trim()).toBe('Item-7'));
+
+            await userEvent.keyboard('{ArrowDown}');
+            await waitFor(() => expect(getHighlightedRow(popup)?.textContent?.trim()).toBe('Item-17'));
+
+            await userEvent.keyboard('{Enter}');
+            await waitFor(() => expect(getAllRows(api)[0].data.a).toBe('Item-17'));
+        });
+    });
 });
