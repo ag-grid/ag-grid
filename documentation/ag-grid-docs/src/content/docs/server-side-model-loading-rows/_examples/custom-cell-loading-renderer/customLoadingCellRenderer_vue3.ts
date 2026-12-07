@@ -1,5 +1,5 @@
 export default {
     template: `
-      <img src="https://www.ag-grid.com/example-assets/loading.gif">
+      <span class="ag-icon ag-icon-loading" role="presentation" unselectable="on"></span>
     `,
 };

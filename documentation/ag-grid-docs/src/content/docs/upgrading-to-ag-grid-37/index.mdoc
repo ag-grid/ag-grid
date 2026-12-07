@@ -139,6 +139,18 @@ This does not reproduce the exact previous appearance. Focus and built-in contro
 
 - The Aggregation Panel (`agAggregationComponent`) no longer converts string values to numbers. String values are still included in `count`, but numeric-looking strings such as `'1001'` no longer contribute to `sum`, `min`, `max` or `avg`. To aggregate numbers supplied as strings, convert them to numbers in the row data or with a [Value Getter](./value-getters/). See [Status Bar Configuration](./status-bar/#configuration).
 
+### Row Sorting
+
+- `NaN` values now sort after all other values when sorting ascending, and before them when sorting descending. Previously `NaN` compared equal to every value. See [Missing Values](./row-sorting/#missing-values).
+
+### Pagination
+
+- The `aria-label`s of the pagination buttons are now "Go to first page", "Go to previous page", "Go to next page" and "Go to last page". Previously they were "First Page", "Previous Page", "Next Page" and "Last Page". Tests that find these buttons by label need updating. See [Pagination Accessibility](./row-pagination/#pagination-accessibility).
+
+### Row Dragging
+
+- The default drag text for a single row with no cell value now reads "1 row". Previously it read "1 rows". The row count text now uses the new `rowDragSingleRow` and `rowDragRowCount` locale keys. See [Custom Row Drag Text](./row-dragging-customisation/#custom-row-drag-text).
+
 ### Row Styling
 
 - Row elements now always fill the full width of the grid, even if columns don't fill the full width. This covers row borders, odd-row backgrounds, hover and selection highlights, and styles from `rowStyle`, `getRowStyle`, `rowClass` and `rowClassRules`. Cell styles and column borders still stop at the last column.
@@ -153,6 +165,11 @@ This does not reproduce the exact previous appearance. Focus and built-in contro
 
 - Cells no longer have a transparent 1px border. The focused cell border, cell selection borders and the fill handle preview are drawn over the cells, so they never move the cell content. A border that your CSS adds to `.ag-cell` now takes up space inside the cell. In legacy themes, `--ag-cell-horizontal-border` now defaults to `none`, so cells no longer have a transparent 1px border between columns.
 - The `.ag-cell-range-top`, `.ag-cell-range-right`, `.ag-cell-range-bottom`, `.ag-cell-range-left` and `.ag-selection-fill-*` CSS classes are removed. Use the `rangeSelectionBorderColor`, `rangeSelectionBorderStyle` and `rangeSelectionBorderWidth` [theme parameters](./theming-selections/#cell-selections) to style cell selection borders.
+
+### Loading Rows and Overlays
+
+- The skeleton shown in loading cells (`.ag-skeleton-effect`) now takes its corner radius from the `borderRadius` theme parameter. Previously it was `0.25rem`. Themes with a large `borderRadius` show rounder skeletons. To keep the previous shape, add `.ag-skeleton-effect { border-radius: 0.25rem; }` to your CSS. The new `rowLoadingSkeletonEffectBorder` theme parameter sets a border on the skeleton; it has no border except in the Opal theme. See [Loading Rows](./loading-rows/#enabling-loading-rows).
+- The **Browse** button of the File Input overlay now has the `ag-button` class, so it takes the theme's button styles. See [File Input](./overlays-provided/#file-input).
 
 ### Column Drop Zones
 
@@ -172,6 +189,10 @@ This does not reproduce the exact previous appearance. Focus and built-in contro
 - When rows are grouped, the provided full width loading row is now indented to the level of the rows being loaded, so its spinner lines up with the expand and collapse icons of the rows around it. To display loading rows without indentation, add `.ag-row-loading .ag-loading { padding-inline-start: var(--ag-cell-horizontal-padding); }` to your CSS. See [Full Width Loading Row](./server-side-model-loading-rows/#full-width-loading-row).
 - `ServerSideTransactionResult.unapplied` now lists the rows to add that the grid skipped. Until 36 these rows were dropped silently. A row is skipped when no `addIndex` is given while the store's row count is unknown, when `addIndex` is past the end of the store, when a row with the same ID is already loaded, or when a later row in the same `add` has the same ID. The status stays `Applied`, so applications that read `unapplied` may now find rows there. See [Rows That Cannot Be Added](./server-side-model-updating-transactions/#rows-that-cannot-be-added).
 - A grand total row with `grandTotalRow: 'top'` now sticks to the top of the viewport when scrolling, as it does with the Client-Side Row Model. To let it scroll with the rows as before, set `suppressStickyTotalRow: 'grand'`. See [Suppress Sticky Rows](./aggregation-total-rows/#suppress-sticky-rows).
+- When a transaction removes selected rows, `selectionChanged` now fires with `source: 'rowDataChanged'`. Previously the source was `'api'`.
+- `api.setServerSideSelectionState` now deselects the loaded rows, including the root row node, that `isRowSelectable` rejects. Previously the state was applied as given. With `groupSelects: 'descendants'`, a rejected group row or root row node is left selected, as its selection is what selects its descendants.
+- With `groupSelects: 'descendants'`, deselecting a group row or the root row node that `isRowSelectable` rejects now deselects its descendants. Previously the deselection was ignored.
+- Changing the `rowHeight` grid option now changes the height of the loaded rows in the Server-Side, Infinite and Viewport Row Models. Previously, rows already loaded kept their height. In the Server-Side Row Model this also resets heights set with `rowNode.setRowHeight()`, as `api.resetRowHeights()` does. See [SSRM Row Height](./server-side-model-row-height/#changing-row-height).
 
 ### Localisation
 

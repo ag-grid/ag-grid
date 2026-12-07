@@ -29,7 +29,7 @@
  *   results:  ./tmp/   (relative to this script)
  *
  * Options:
- *   --runs <n>        Rounds `all` may run (default 3), and above 1 two more for a slower lean. 1 is a screen,
+ *   --runs <n>        Rounds `all` may run (default 3), and above 1 three more for a slower lean. 1 is a screen,
  *                     reported at whatever confidence one round gives. base/test always run one round.
  *   --all-rounds      Run every bench in every round (to seed the noise history or validate the screen).
  *   --filter <glob>   Filter benchmark files (forwarded to vitest bench). Repeatable, and the run covers
@@ -103,7 +103,7 @@ that likelihood as its confidence. Round 1 runs every bench; later rounds rerun,
 changes and what more runs could settle or change.
 
 Options:
-  --runs <n>         Rounds all may run (default 3; above 1, two more for a slower lean; 1 = screen only)
+  --runs <n>         Rounds all may run (default 3; above 1, three more for a slower lean; 1 = screen only)
   --all-rounds       Every bench in every round (seeds the noise history, validates the screen)
   --filter <glob>    Filter benchmark files (repeatable; the run covers the union)
   --output <path>    Results directory (default: ./tmp)
@@ -176,7 +176,7 @@ for (let i = 1; i < args.length; i++) {
 
 // A bench leaning slower may run this many rounds past --runs: a slowdown gets investigated, so one is reported only
 // once more rounds have confirmed it or pulled it back to the same.
-const SLOWER_EXTRA_ROUNDS = 2;
+const SLOWER_EXTRA_ROUNDS = 3;
 
 // Only a paired `all` can adapt: base/test have nothing to compare against mid-run.
 const adaptive = command === 'all';
@@ -1167,9 +1167,14 @@ const testSide = collectSide(testRuns);
 // Below FLOOR_PCT a change is too small to act on, however precisely it is measured: it is `same`.
 const FLOOR_PCT = 2;
 const FLOOR_LOG = Math.log(1 + FLOOR_PCT / 100);
-// The share of unchanged benches and the scale of real changes, until a run has enough benches to fit its own,
-// rounded from a fit on 150-bench runs (86%, 6.6%).
-const DEFAULT_PRIOR = { unchanged: 0.85, scale: 0.06 };
+// Real changes run from a few percent to several-fold: a changed bench's θ mixes Laplace scales, one per doubling.
+const SLAB_SCALES = [0.01, 0.02, 0.04, 0.08, 0.16, 0.32, 0.64, 1.28];
+// Until a run can fit its own: a single-scale fit on 150-bench runs (86% unchanged, 6.6%), split over 4% and 8%.
+const DEFAULT_PRIOR = { unchanged: 0.85, weights: SLAB_SCALES.map((s) => (s === 0.04 || s === 0.08 ? 0.5 : 0)) };
+// EM converges well within this; a share is kept above this floor so its log stays finite.
+const PRIOR_EM_ITERATIONS = 300;
+const PRIOR_EM_TOLERANCE = 1e-6;
+const PRIOR_MIN_SHARE = 1e-9;
 // A result this likely is settled; later rounds rerun only what could still get there.
 const SETTLED = 0.95;
 // The two-sided 95% point: where a few slices' t tail is matched, and a `same` result's ± range.
@@ -1181,9 +1186,14 @@ const DEFAULT_NOISE = { tau: 0.03, outlierShare: 0.08, outlierTau: 0.13 };
 const MAX_OUTLIERS = 3;
 // Fewer benches than this make a median or MAD across them too rough to trust.
 const MIN_POOL = 10;
-// The empirical null narrows intervals only from this many benches, and to no less than NULL_MIN_FACTOR.
+// The empirical null and the prior are fitted only from this many benches, the null's factor on a ×1.05 grid.
 const NULL_NARROW_POOL = 30;
 const NULL_MIN_FACTOR = 0.5;
+const NULL_MAX_FACTOR = 8;
+const NULL_FACTOR_STEP = 1.05;
+// A bench's rounds correct its modelled noise from this many on, weighed against the model as this many rounds.
+const ROUND_SPREAD_MIN_ROUNDS = 3;
+const ROUND_SPREAD_PRIOR_DF = 4;
 // The A/A self-check is calibrated where a tenth of its checks lie beyond, so a dozen of them set the scale, not the
 // one or two most extreme checks of a run.
 const SELF_CHECK_TARGET = 0.1;
@@ -1196,6 +1206,7 @@ const HISTORY_COHORTS = 50;
 
 const LOG_2PI = Math.log(2 * Math.PI);
 const pctOf = (logRatio) => (Math.exp(logRatio) - 1) * 100;
+const sdOf = (variance) => Math.max(1e-9, Math.sqrt(variance));
 const logNormal = (delta, sd) => -((delta / sd) ** 2) / 2 - Math.log(sd) - LOG_2PI / 2;
 
 function logSumExp(values) {
@@ -1503,7 +1514,7 @@ function mixtureOf(rounds, noise, scale = 1) {
         }
         const logPrior = outliers * noise.logOutlier + (k - outliers) * noise.logOrdinary;
         const logWeight = logPrior - misfit / 2 - logVariances / 2 - ((k - 1) * LOG_2PI) / 2 - Math.log(weights) / 2;
-        components.push({ logWeight, delta, meanDelta: meanDelta / weights, variance: 1 / weights });
+        components.push({ logWeight, delta, meanDelta: meanDelta / weights, variance: 1 / weights, misfit });
     }
     const logMarginal = logSumExp(components.map((c) => c.logWeight));
     for (const c of components) {
@@ -1584,21 +1595,42 @@ for (const e of roundEstimates) {
     e.meanDelta -= sessionShift;
 }
 
-// Empirical null: in an A/B most benches don't change, so the run's own z-scores show its real noise, either
-// way: on A/A runs the slice and τ model over-covered ~2×. Outliers are the mixture's, so the all-ordinary
-// account is measured, and every variance is then scaled by it.
-const zScores = comparisons.map((c) => {
-    const core = mixtureOf(c.rounds, noise).components[0];
-    return core.delta / Math.sqrt(core.variance);
-});
-const zCentre = zScores.length ? median(zScores) : 0;
-const nullFloor = zScores.length >= NULL_NARROW_POOL ? NULL_MIN_FACTOR : 1;
-const nullFactor =
-    zScores.length >= MIN_POOL ? Math.max(nullFloor, 1.4826 * median(zScores.map((z) => Math.abs(z - zCentre)))) : 1;
+// Empirical null: the run's own spread corrects the noise model, fitted with the prior so real changes do not count
+// as noise. A filtered run's benches are picked, often as suspects, so it keeps the defaults.
+let nullFactor = 1;
+let prior = { ...DEFAULT_PRIOR, fitted: false };
+if (!isPartial && comparisons.length >= NULL_NARROW_POOL) {
+    let bestLogLikelihood = -Infinity;
+    for (let factor = NULL_MIN_FACTOR; factor <= NULL_MAX_FACTOR; factor *= NULL_FACTOR_STEP) {
+        const mixtures = comparisons.map((c) => mixtureOf(c.rounds, noise, factor ** 2));
+        const fit = fitPrior(mixtures.map((m) => m.components));
+        // fitPrior sees weights normalised per bench; how well the rounds agree at this factor is in logMarginal.
+        let logLikelihood = fit.logLikelihood;
+        for (const m of mixtures) {
+            logLikelihood += m.logMarginal;
+        }
+        if (logLikelihood > bestLogLikelihood) {
+            bestLogLikelihood = logLikelihood;
+            nullFactor = factor;
+            prior = fit.prior;
+        }
+    }
+}
 const nullScale = nullFactor ** 2;
 
+/** From ROUND_SPREAD_MIN_ROUNDS, each way's variance is rescaled by how well the bench's rounds agree under it. */
+function withRoundSpread(components, k) {
+    if (k >= ROUND_SPREAD_MIN_ROUNDS) {
+        for (const c of components) {
+            c.spread = (ROUND_SPREAD_PRIOR_DF + c.misfit) / (ROUND_SPREAD_PRIOR_DF + k - 1);
+            c.variance *= c.spread;
+        }
+    }
+    return components;
+}
+
 for (const c of comparisons) {
-    c.mixture = mixtureOf(c.rounds, noise, nullScale).components;
+    c.mixture = withRoundSpread(mixtureOf(c.rounds, noise, nullScale).components, c.rounds.length);
     c.all = summaryOf(c.mixture);
     c.core = c.mixture[0];
     c.firstMixture = c.rounds[0].round === 1 ? mixtureOf([c.rounds[0]], noise, nullScale).components : null;
@@ -1606,8 +1638,8 @@ for (const c of comparisons) {
 
 // ── Result: the likeliest of faster / slower / same ──
 //
-// A bench's true change θ is 0 if unchanged, else Laplace(scale), and its estimate adds normal noise. The run's
-// estimates fit the unchanged share and scale by maximum likelihood; each posterior splits at ±floor.
+// θ is 0 if unchanged, else from the slab's Laplace scales, its estimate adding normal noise; each posterior splits at
+// ±floor.
 
 /** log of the slab's mass in each region, over θ within ±8 sd of the estimate (a sd/10 grid); one shared offset. */
 function slabLogMass(delta, sd, scale) {
@@ -1633,60 +1665,101 @@ function slabLogMass(delta, sd, scale) {
     return { faster, slower, same, base };
 }
 
-/** The unchanged spike's log likelihood and the slab's, for one estimate. */
-function logLikelihoods(delta, sd, prior) {
-    const slab = slabLogMass(delta, sd, prior.scale);
-    const spike = Math.log(prior.unchanged) + logNormal(delta, sd);
-    return { spike, slab, changed: Math.log(1 - prior.unchanged) + slab.base };
+/** Each slab scale's log mass for one estimate, and the share of it faster, slower and same. */
+function slabParts(delta, sd) {
+    return SLAB_SCALES.map((scale) => {
+        const slab = slabLogMass(delta, sd, scale);
+        const total = slab.faster + slab.slower + slab.same;
+        return {
+            logMass: slab.base + Math.log(total),
+            faster: slab.faster / total,
+            slower: slab.slower / total,
+            same: slab.same / total,
+        };
+    });
 }
 
-const sdOf = (variance) => Math.max(1e-9, Math.sqrt(variance));
-
-/** The unchanged share and change scale that make the run's mixtures likeliest; the default for a small run. */
-function fitPrior(mixtures) {
-    if (mixtures.length < NULL_NARROW_POOL) {
-        return { ...DEFAULT_PRIOR, fitted: false };
+/** The unchanged spike's log likelihood and the slab's, for one estimate, with the slab's split by region. */
+function logLikelihoods(delta, sd, prior) {
+    const parts = slabParts(delta, sd);
+    const logs = parts.map((p, i) => Math.log(prior.weights[i]) + p.logMass);
+    const slabLog = logSumExp(logs);
+    const slab = { faster: 0, slower: 0, same: 0 };
+    for (let i = 0; i < parts.length; i++) {
+        const share = Math.exp(logs[i] - slabLog);
+        slab.faster += share * parts[i].faster;
+        slab.slower += share * parts[i].slower;
+        slab.same += share * parts[i].same;
     }
-    // A component's weight, noise and spike likelihood do not depend on the prior, so they are computed once.
-    const parts = mixtures.map((mixture) =>
+    const spike = Math.log(prior.unchanged) + logNormal(delta, sd);
+    return { spike, slab, changed: Math.log(1 - prior.unchanged) + slabLog };
+}
+
+/** The unchanged share and slab weights that make the run's mixtures likeliest (EM), and that log likelihood. */
+function fitPrior(mixtures) {
+    // Per bench, per mixture component: its weight, then the spike's and each scale's log likelihood (prior-free).
+    const benches = mixtures.map((mixture) =>
         mixture.map((m) => {
             const sd = sdOf(m.variance);
-            return { delta: m.delta, sd, logWeight: Math.log(m.weight), spike: logNormal(m.delta, sd) };
+            return {
+                logWeight: Math.log(m.weight),
+                logs: [logNormal(m.delta, sd), ...slabParts(m.delta, sd).map((p) => p.logMass)],
+            };
         })
     );
-    let best = { logLikelihood: -Infinity, prior: DEFAULT_PRIOR };
-    for (let scale = 0.002; scale < 0.5; scale *= 1.1) {
-        // The slab's mass does not depend on the unchanged share, so it is computed once per scale.
-        const slabs = parts.map((bench) =>
-            bench.map((p) => {
-                const slab = slabLogMass(p.delta, p.sd, scale);
-                return slab.base + Math.log(slab.faster + slab.slower + slab.same);
-            })
-        );
-        for (let unchanged = 0.3; unchanged < 0.996; unchanged += 0.005) {
-            const logUnchanged = Math.log(unchanged);
-            const logChanged = Math.log(1 - unchanged);
-            let logLikelihood = 0;
-            for (let i = 0; i < parts.length; i++) {
-                const bench = parts[i];
-                const terms = [];
-                for (let j = 0; j < bench.length; j++) {
-                    const spike = logUnchanged + bench[j].spike;
-                    const changed = logChanged + slabs[i][j];
-                    const top = Math.max(spike, changed);
-                    terms.push(bench[j].logWeight + top + Math.log(Math.exp(spike - top) + Math.exp(changed - top)));
+    // Class 0 is unchanged, class k the slab scale k - 1.
+    let shares = [DEFAULT_PRIOR.unchanged, ...DEFAULT_PRIOR.weights.map((w) => (1 - DEFAULT_PRIOR.unchanged) * w)];
+    let logLikelihood = -Infinity;
+    for (let iteration = 0; iteration < PRIOR_EM_ITERATIONS; iteration++) {
+        const totals = shares.map(() => 0);
+        logLikelihood = 0;
+        const logShares = shares.map((s) => Math.log(Math.max(s, PRIOR_MIN_SHARE)));
+        for (const bench of benches) {
+            const terms = [];
+            for (const m of bench) {
+                for (let k = 0; k < logShares.length; k++) {
+                    terms.push(m.logWeight + logShares[k] + m.logs[k]);
                 }
-                logLikelihood += logSumExp(terms);
             }
-            if (logLikelihood > best.logLikelihood) {
-                best = { logLikelihood, prior: { unchanged, scale } };
+            const norm = logSumExp(terms);
+            logLikelihood += norm;
+            for (let t = 0; t < terms.length; t++) {
+                totals[t % logShares.length] += Math.exp(terms[t] - norm);
             }
         }
+        const next = totals.map((total) => total / benches.length);
+        const moved = Math.max(...next.map((s, k) => Math.abs(s - shares[k])));
+        shares = next;
+        if (moved < PRIOR_EM_TOLERANCE) {
+            break;
+        }
     }
-    return { ...best.prior, fitted: true };
+    const unchanged = Math.min(shares[0], 1 - PRIOR_MIN_SHARE);
+    const changed = 1 - shares[0];
+    return {
+        logLikelihood,
+        prior: { unchanged, weights: shares.slice(1).map((s) => Math.max(s / changed, PRIOR_MIN_SHARE)), fitted: true },
+    };
 }
 
-const prior = fitPrior(comparisons.map((c) => c.mixture));
+/** The median size of a real change under the prior's slab: where its scales' mass beyond m sums to a half. */
+function typicalChange(prior) {
+    let low = 0;
+    let high = 10;
+    for (let i = 0; i < 60; i++) {
+        const mid = (low + high) / 2;
+        let beyond = 0;
+        for (let k = 0; k < SLAB_SCALES.length; k++) {
+            beyond += prior.weights[k] * Math.exp(-mid / SLAB_SCALES[k]);
+        }
+        if (beyond > 0.5) {
+            low = mid;
+        } else {
+            high = mid;
+        }
+    }
+    return low;
+}
 
 /** The likeliest of `faster` / `slower` / `same` for a mixture of estimates of ln(base / test), and its probability. */
 function resultOf(mixture) {
@@ -1751,7 +1824,7 @@ for (const c of comparisons) {
         for (const e of c.rounds) {
             perRound += nullScale * (e.within + noise.tau2);
         }
-        perRound /= c.rounds.length;
+        perRound *= (c.core.spread ?? 1) / c.rounds.length;
         const variance = 1 / (1 / c.core.variance + remainingRounds / perRound);
         const best = resultOf([{ weight: 1, delta: c.all.delta, variance }]);
         reachable = leansSlower || best.confidence >= settledAt || best.result !== c.result;
@@ -1836,7 +1909,10 @@ writeFileSync(
             paired,
             sessionShiftPct: round(pctOf(sessionShift), 2),
             floorPct: FLOOR_PCT,
-            prior: { unchangedPct: round(prior.unchanged * 100, 1), scalePct: round(pctOf(prior.scale), 2) },
+            prior: {
+                unchangedPct: round(prior.unchanged * 100, 1),
+                typicalChangePct: round(pctOf(typicalChange(prior)), 2),
+            },
             results: resultCounts,
             selfCheck: { outside: selfOutside, total: selfZ.length, factor: round(selfFactor, 3) },
             nullFactor: round(nullFactor, 3),
@@ -1927,6 +2003,34 @@ let md = partialFilter ? `# Benchmark Comparison (partial)\n\n` : `# Benchmark C
 if (partialFilter) {
     md += `> ⚠️ **Partial run** — filtered to \`${partialFilter}\`. This is not a complete comparison.\n\n`;
 }
+const fasterChanges = changes.filter((c) => c.result === 'faster');
+// Worst first, as faster ones are biggest first.
+const slowerChanges = changes.filter((c) => c.result === 'slower').sort((a, b) => a.all.delta - b.all.delta);
+// The changes alone, to copy and paste; with no file column, a name repeated in the table gets its suite.
+const condensedTable = (list) => {
+    const nameCounts = new Map();
+    for (const c of list) {
+        nameCounts.set(c.name, (nameCounts.get(c.name) ?? 0) + 1);
+    }
+    return mdTable(
+        ['Benchmark', 'Result', 'ms per call, base → test'],
+        list.map((c) => [
+            nameCounts.get(c.name) > 1 ? `${c.group.split(' > ').pop()} › ${c.name}` : c.name,
+            fmtResult(c),
+            `${fmtMs(c.baseMs)} → ${fmtMs(c.testMs)}`,
+        ]),
+        [false, false, true]
+    );
+};
+if (changes.length) {
+    md += `## Condensed\n\n`;
+    if (fasterChanges.length) {
+        md += `**Faster**\n\n${condensedTable(fasterChanges)}`;
+    }
+    if (slowerChanges.length) {
+        md += `**Slower**\n\n${condensedTable(slowerChanges)}`;
+    }
+}
 const totalDurationMs = (baseMeta.durationMs ?? 0) + (testMeta.durationMs ?? 0);
 
 const reportEnv = baseMeta.env ?? testMeta.env ?? {};
@@ -1973,9 +2077,9 @@ md += `- **Result** — test's speed relative to base: ↑ faster, ↓ slower, ~
 md += `± the measurement's 95% range)\n`;
 md += `- **Confidence** — how likely the result is right, given that ${Math.round(prior.unchanged * 100)}% of benches `;
 md += `${prior.fitted ? 'in this run' : 'in a typical run'} did not change and a real `;
-md += `change is typically ${pctOf(prior.scale).toFixed(1)}%; from every round's calls, between-process noise `;
+md += `change is typically ${pctOf(typicalChange(prior)).toFixed(1)}%; from every round's calls, between-process noise `;
 md += `(±${noiseLabel.tau}%, and ±${noiseLabel.outlier}% for the ${noiseLabel.share}% of process pairs that land far off; `;
-md += `${fittedNoise.fitted ? 'learned on this machine' : 'default'}) and the run's own spread across benches`;
+md += `${fittedNoise.fitted ? 'learned on this machine' : 'default'})${isPartial ? '' : " and the run's own spread across benches"}`;
 md += selfFactor > 1 ? `; within-run noise widened ×${selfFactor.toFixed(2)} by the A/A self-check\n` : `\n`;
 if (recordConfirmed) {
     md += `- **Round-1 changes upheld** — ${recordUpheld} of ${recordConfirmed} in ${Object.keys(record.cohorts).length} recorded runs\n`;
@@ -2004,11 +2108,14 @@ const changeTable = (list) =>
         [false, ...RESULT_RIGHT, false]
     );
 
-md += `## Changes\n\n`;
-if (changes.length) {
-    md += changeTable(changes);
-} else {
-    md += `No benchmark changed with at least ${REPORTED * 100}% confidence.\n\n`;
+if (fasterChanges.length) {
+    md += `## Faster\n\n${changeTable(fasterChanges)}`;
+}
+if (slowerChanges.length) {
+    md += `## Slower\n\n${changeTable(slowerChanges)}`;
+}
+if (!changes.length) {
+    md += `## Changes\n\nNo benchmark changed with at least ${REPORTED * 100}% confidence.\n\n`;
 }
 
 // Measured slower but not confirmed: kept in view, as a lean that repeats across runs is worth a targeted rerun.

@@ -27,11 +27,11 @@ ModuleRegistry.registerModules([
 
 const columnDefs: ColDef[] = [
     { field: 'id' },
-    { field: 'athlete', width: 150 },
+    { field: 'athlete', width: 150, filter: 'agTextColumnFilter' },
     { field: 'age' },
-    { field: 'country' },
+    { field: 'country', filter: 'agTextColumnFilter' },
     { field: 'year' },
-    { field: 'sport' },
+    { field: 'sport', filter: 'agTextColumnFilter' },
     { field: 'gold' },
     { field: 'silver' },
     { field: 'bronze' },
@@ -44,7 +44,7 @@ const gridOptions: GridOptions<IOlympicData> = {
         editable: true,
         flex: 1,
         minWidth: 100,
-        filter: true,
+        filter: 'agNumberColumnFilter',
     },
     loadingCellRenderer: CustomLoadingCellRenderer,
     loadingCellRendererParams: {

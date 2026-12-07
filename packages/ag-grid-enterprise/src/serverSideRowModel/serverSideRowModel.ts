@@ -868,7 +868,7 @@ export class ServerSideRowModel extends BeanStub implements NamedBean, IServerSi
 
     private readonly onRowHeightChanged_debounced = _debounce(this, this.onRowHeightChanged.bind(this), 100);
     /**
-     * @deprecated v33.1
+     * @deprecated v33.1.0 - use `gridApi.onRowHeightChanged()` instead
      */
     public onRowHeightChangedDebounced(): void {
         this.onRowHeightChanged_debounced();
