@@ -120,4 +120,49 @@ describe('React header rows in the browser table model', () => {
         act(() => apiRef.current!.setGridOption('columnDefs', columnDefs('Renamed')));
         await waitFor(() => expect(groupNames()).toEqual(['Renamed', 'Renamed']));
     });
+
+    it('after a moved group expands, the header and body rows are in column order, with each group over its columns', async () => {
+        const apiRef: { current?: GridApi } = {};
+        render(
+            <AgGridReact
+                rowData={[{ a: 1, b: 2, t: 3, x: 4, y: 5 }]}
+                columnDefs={[
+                    { groupId: 'g1', headerName: 'G1', children: [{ field: 'a' }, { field: 'b' }] },
+                    {
+                        groupId: 'g2',
+                        headerName: 'G2',
+                        children: [
+                            { field: 't', columnGroupShow: 'closed' },
+                            { field: 'x', columnGroupShow: 'open' },
+                            { field: 'y', columnGroupShow: 'open' },
+                        ],
+                    },
+                ]}
+                modules={[AllCommunityModule]}
+                onGridReady={(e: GridReadyEvent) => {
+                    apiRef.current = e.api;
+                }}
+            />
+        );
+        const colIds = (row: Element) => accessibleRowCells(row).map((cell) => cell.getAttribute('col-id'));
+        const rows = () => ({
+            groups: accessibleRowCells(document.querySelector('.ag-header-row-group')!).map((cell) =>
+                cell.textContent!.trim()
+            ),
+            columns: colIds(document.querySelector('.ag-header-row-column')!),
+            body: colIds(document.querySelector('.ag-row')!),
+        });
+        await waitFor(() => expect(rows().body).toEqual(['a', 'b', 't']));
+
+        act(() => apiRef.current!.moveColumns(['t', 'x', 'y'], 0));
+        act(() => apiRef.current!.setColumnGroupOpened('g2', true));
+
+        await waitFor(() =>
+            expect(rows()).toEqual({
+                groups: ['G2', 'G2', 'G1', 'G1'],
+                columns: ['x', 'y', 'a', 'b'],
+                body: ['x', 'y', 'a', 'b'],
+            })
+        );
+    });
 });

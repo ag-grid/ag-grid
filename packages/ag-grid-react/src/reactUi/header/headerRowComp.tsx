@@ -43,6 +43,19 @@ const nextLane = (
         : getNextValueIfDifferent(prev, ctrls.slice(start, end), forceOrder, true);
 };
 
+/** Whether `lane` holds the cells `ctrls` holds from `start` to `end`, in that order. */
+const isLaneInOrder = (lane: HeaderRowCell[], ctrls: HeaderRowCell[], start: number, end: number): boolean => {
+    if (lane.length !== end - start) {
+        return false;
+    }
+    for (let i = 0, len = lane.length; i < len; ++i) {
+        if (lane[i] !== ctrls[start + i]) {
+            return false;
+        }
+    }
+    return true;
+};
+
 const HeaderRowComp = ({
     ctrl,
     setRowGui,
@@ -62,6 +75,8 @@ const HeaderRowComp = ({
     // the cell ctrls rendered in each lane: left, centre, right
     const lanesRef = useRef<HeaderRowCell[][]>([[], [], []]);
     const [lanes, setLanes] = useState(lanesRef.current);
+    /** The cells last set, in column order, while a slide delays putting the lanes in that order. */
+    const unorderedRef = useRef<HeaderRowCell[][] | null>(null);
     const [tabIndex, setTabIndex] = useState<number | undefined>(() =>
         _isHeaderFocusSuppressed(beans) ? undefined : gos.get('tabIndex')
     );
@@ -117,6 +132,38 @@ const HeaderRowComp = ({
                         lanesRef.current = next;
                         agFlushSync(afterScroll, () => setLanes(next));
                     }
+                    const inOrder =
+                        isLaneInOrder(left, ctrls, 0, centreStart) &&
+                        isLaneInOrder(centre, ctrls, centreStart, rightStart) &&
+                        isLaneInOrder(right, ctrls, rightStart, ctrls.length);
+                    if (inOrder) {
+                        unorderedRef.current = null;
+                        return;
+                    }
+                    const queued = unorderedRef.current !== null;
+                    unorderedRef.current = [
+                        ctrls.slice(0, centreStart),
+                        ctrls.slice(centreStart, rightStart),
+                        ctrls.slice(rightStart),
+                    ];
+                    if (!queued) {
+                        // rendered cells keep their place while columns move, so they slide; once the slide ends
+                        // they go in column order, as screen readers pair header and body cells by place in the row
+                        const order = () => {
+                            const ordered = unorderedRef.current;
+                            unorderedRef.current = null;
+                            if (ordered && ctrl.isAlive()) {
+                                lanesRef.current = ordered;
+                                setLanes(ordered);
+                            }
+                        };
+                        const colAnimation = beans.colAnimation;
+                        if (colAnimation) {
+                            colAnimation.executeLaterVMTurn(order); // at once when no slide is running
+                        } else {
+                            order();
+                        }
+                    }
                 },
                 refreshPinnedCellGroupWidths: () => refreshPinnedWidths(),
                 setWidth: (value) => {
@@ -140,7 +187,7 @@ const HeaderRowComp = ({
 
             ctrl.setComp(compProxy, compBean.current);
         },
-        [context, ctrl, refreshPinnedWidths, setRowGui]
+        [beans, context, ctrl, refreshPinnedWidths, setRowGui]
     );
 
     const createCellJsx = useCallback(
