@@ -40,7 +40,6 @@ import {
     BeanStub,
     _addColumnDefaultAndTypes,
     _addGridCommonParams,
-    _getKindColumn,
     _isCalculatedColumnsEnabled,
     _mergedEqual,
     _normaliseCalculatedExpression,
@@ -190,10 +189,10 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
             bean.addManagedListeners(column, { colDefChanged: refresh });
             bean.addManagedEventListeners({ newColumnsLoaded: refresh, columnHeaderNameChanged: refresh });
         },
-        refresh: (column) => _getKindColumn(column)?.calculated === true,
+        refresh: (column) => column.primaryColumn?.calculated === true,
         getTooltip: (column) => {
-            const kindColumn = _getKindColumn(column);
-            return kindColumn?.calculated ? this.getExpressionTooltip(kindColumn) : null;
+            const primaryColumn = column.primaryColumn;
+            return primaryColumn?.calculated ? this.getExpressionTooltip(primaryColumn) : null;
         },
     };
 

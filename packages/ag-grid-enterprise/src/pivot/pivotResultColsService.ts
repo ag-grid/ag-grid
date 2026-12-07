@@ -49,7 +49,7 @@ export class PivotResultColsService extends BeanStub implements NamedBean, IPivo
         const valueColumnToFind = this.colModel.getNonPivotCol(valueColKey);
         for (let i = 0, len = pivotCols.length; i < len; ++i) {
             const column = pivotCols[i];
-            if (column.pivotValueColumn === valueColumnToFind && _areEqual(column.colDef.pivotKeys, pivotKeys)) {
+            if (column.primaryColumn === valueColumnToFind && _areEqual(column.colDef.pivotKeys, pivotKeys)) {
                 return column;
             }
         }

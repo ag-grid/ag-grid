@@ -1,4 +1,4 @@
-import { _pushToMapArray } from 'ag-stack';
+import { _areEqual, _pushToMapArray } from 'ag-stack';
 
 import type { AgColumn } from '../entities/agColumn';
 import type { AgProvidedColumnGroup } from '../entities/agProvidedColumnGroup';
@@ -54,11 +54,13 @@ export const applyPrevColumnsOrder = (
         return userColsSvc?.seatUserCols(colsList, colsById, colPositionMap) ?? colsList;
     }
 
-    // Phase 2: bucket new cols. New service col -> after the preserved service col it trails (front if none),
-    // so a runtime-added auto col stays with its siblings; rest -> `additionalCols`.
+    // Phase 2: bucket new cols. New service col -> after the preserved service col it trails (front if none), so a
+    // runtime-added auto col stays with its siblings; rest -> after its anchor, else `orphans`.
     const serviceFront: AgColumn[] = [];
-    const additionalCols: AgColumn[] = [];
+    const orphans: AgColumn[] = [];
     let serviceFollowers: Map<AgColumn, AgColumn[]> | null = null;
+    let followers: Map<AgColumn, AgColumn[]> | null = null;
+    let hasSiblings: boolean | undefined;
     let lastPreserved: AgColumn | null = null;
     for (let i = 0; i < colsListLen; ++i) {
         const col = colsList[i];
@@ -74,22 +76,24 @@ export const applyPrevColumnsOrder = (
                 serviceFollowers ??= new Map<AgColumn, AgColumn[]>();
                 _pushToMapArray(serviceFollowers, lastPreserved, col);
             }
+            continue;
+        }
+        // flat colDefs have no group-sibling anchors to find
+        hasSiblings ??= anyPreservedHasSiblings(preservedOrder);
+        const anchor = hasSiblings
+            ? (findCreatedPivotResultAnchor(colsList, i, colPositionMap, userColsSvc) ??
+              findPreviousSibling(col, colPositionMap, groupHighestLeaf))
+            : null;
+        if (anchor === null) {
+            orphans.push(col);
         } else {
-            additionalCols.push(col);
+            followers ??= new Map<AgColumn, AgColumn[]>();
+            _pushToMapArray(followers, anchor, col);
         }
     }
 
-    // Phase 3: resolve group-sibling anchors for additional cols (skipped for flat colDefs).
-    let followers: Map<AgColumn, AgColumn[]> | null = null;
-    let noSiblings: AgColumn[] = additionalCols;
-    if (additionalCols.length > 0 && anyPreservedHasSiblings(preservedOrder)) {
-        const partitioned = partitionBySiblings(additionalCols, colPositionMap, groupHighestLeaf, userColsSvc);
-        followers = partitioned.followers;
-        noSiblings = partitioned.orphans;
-    }
-
-    // Phase 4: emit forward — front service cols, each preserved col with its trailing service cols then
-    // group-sibling followers, then orphans; created cols are then seated after their sources.
+    // Phase 3: emit forward — front service cols, each preserved col with its trailing service cols then
+    // anchored followers, then orphans; created cols are then seated after their sources.
     const result = new Array<AgColumn>(colsListLen);
     let pos = 0;
     for (let i = 0, len = serviceFront.length; i < len; ++i) {
@@ -111,8 +115,8 @@ export const applyPrevColumnsOrder = (
             }
         }
     }
-    for (let i = 0, len = noSiblings.length; i < len; ++i) {
-        result[pos++] = noSiblings[i];
+    for (let i = 0, len = orphans.length; i < len; ++i) {
+        result[pos++] = orphans[i];
     }
     return userColsSvc?.seatUserCols(result, colsById, colPositionMap) ?? result;
 };
@@ -181,47 +185,22 @@ const anyPreservedHasSiblings = (preservedOrder: AgColumn[]): boolean => {
     return false;
 };
 
-/** Map each `additionalCols` entry to its previous-refresh sibling anchor:
- *  `{ followers: anchor -> following cols, orphans: cols with no anchor }`. */
-const partitionBySiblings = (
-    additionalCols: AgColumn[],
-    colPositionMap: Map<AgColumn, number>,
-    groupHighestLeaf: Map<AgProvidedColumnGroup, AgColumn>,
-    userColsSvc: IUserColumnsService | undefined
-): { followers: Map<AgColumn, AgColumn[]>; orphans: AgColumn[] } => {
-    const followers = new Map<AgColumn, AgColumn[]>();
-    const orphans: AgColumn[] = [];
-    for (let i = 0, len = additionalCols.length; i < len; ++i) {
-        const col = additionalCols[i];
-        const anchor =
-            findCreatedPivotResultAnchor(col, colPositionMap, userColsSvc) ??
-            findPreviousSibling(col, colPositionMap, groupHighestLeaf);
-        if (anchor == null) {
-            orphans.push(col);
-            continue;
-        }
-        _pushToMapArray(followers, anchor, col);
-    }
-    return { followers, orphans };
-};
-
-/** A pivot result column of a created column follows the nearest kept column before it in its group (Values order). */
+/** A created column's pivot result column follows the nearest kept one built before it for the same pivot keys. */
 const findCreatedPivotResultAnchor = (
-    col: AgColumn,
+    colsList: AgColumn[],
+    index: number,
     positionMap: Map<AgColumn, number>,
     userColsSvc: IUserColumnsService | undefined
 ): AgColumn | null => {
+    const col = colsList[index];
     const valueCol = col.pivotValueColumn;
     if (valueCol == null || !userColsSvc?.isCreated(valueCol.colId)) {
         return null;
     }
-    const siblings = col.originalParent?.children;
-    if (!siblings) {
-        return null;
-    }
-    for (let i = siblings.indexOf(col) - 1; i >= 0; --i) {
-        const previous = siblings[i];
-        if (!previous.isColumn) {
+    const pivotKeys = col.colDef.pivotKeys;
+    for (let i = index - 1; i >= 0; --i) {
+        const previous = colsList[i];
+        if (previous.pivotValueColumn == null || !_areEqual(previous.colDef.pivotKeys, pivotKeys)) {
             return null;
         }
         if (positionMap.has(previous)) {

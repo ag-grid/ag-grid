@@ -227,7 +227,7 @@ export class MenuItemMapper extends BeanStub implements NamedBean {
                           }
                         : null;
                 case 'valueAggSubMenu':
-                    if (aggFuncSvc && valueColsSvc && (column?.primary || column?.pivotValueColumn)) {
+                    if (aggFuncSvc && valueColsSvc && column?.primaryColumn) {
                         return {
                             name: localeTextFunc('valueAggregation', 'Value Aggregation'),
                             icon: _createIconNoSpan('menuValue', beans, null),
@@ -699,7 +699,7 @@ function createColumnAggregationSubMenu(
     valueColsSvc: IValueColsService,
     localeTextFunc: LocaleTextFunc
 ): MenuItemDef[] {
-    const columnToUse = column.primary ? column : (column.pivotValueColumn as AgColumn | null | undefined);
+    const columnToUse = column.primaryColumn;
     if (columnToUse == null) {
         return [];
     }

@@ -16,7 +16,8 @@ export interface IDuplicateColumnsService extends Bean {
     /** The column the user duplicates from `column`'s menu: itself, or a pivot result column's value column; `null`
      *  when the grid UI offers no duplicate. */
     getDuplicateSource(column: AgColumn): AgColumn | null;
-    /** Adds a copy of `column` right of it, with its current state, and scrolls the copy into view when shown. */
+    /** Adds a copy of `column`'s duplicate source right of it, with its current state, and scrolls the copy into view
+     *  when shown: itself, or for a pivot result column its column under the same pivot keys. */
     duplicateColumn(column: AgColumn, source: ColumnEventType): void;
     /** Takes the duplicate `column` out of the grid and grid state; its colId stays retired for the grid's lifetime. */
     removeDuplicate(column: AgColumn, source: ColumnEventType): void;
