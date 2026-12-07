@@ -128,6 +128,9 @@ function createDatasource(): IServerSideDatasource<Row> {
 }
 
 function onServerMessage(api: GridApi<Row>, message: ServerMessage) {
+    if (api.isDestroyed()) {
+        return;
+    }
     if (message.type === 'rows') {
         const { requestId, rowData, rowCount } = message;
         pendingRequests.get(requestId)?.success({ rowData, rowCount });

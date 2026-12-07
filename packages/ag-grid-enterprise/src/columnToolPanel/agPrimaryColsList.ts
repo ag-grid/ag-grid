@@ -59,7 +59,7 @@ class UIColumnModel implements VirtualListModel {
 
 const PRIMARY_COLS_LIST_PANEL_CLASS = 'ag-column-select-list';
 
-type AgPrimaryColsListEvent = 'groupExpanded' | 'selectionChanged';
+type AgPrimaryColsListEvent = 'groupExpanded' | 'selectionChanged' | 'noRowsToFocus';
 
 /** What a list rebuild carries from the old group items to the new ones, matched by groupId. */
 interface GroupStates {
@@ -165,11 +165,11 @@ export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
 
         this.appendChild(virtualList.getGui());
 
-        virtualList.setComponentCreator((item: ColumnModelItem, listItemElement: HTMLElement) => {
+        virtualList.setComponentCreator((item: ColumnModelItem, listItemElement: HTMLElement, rowIndex: number) => {
             _setAriaLevel(listItemElement, item.depth + 1);
             _setAriaPosInSet(listItemElement, item.ariaPosInSet);
             _setAriaSetSize(listItemElement, item.ariaSetSize);
-            return this.createComponentFromItem(item, listItemElement);
+            return this.createComponentFromItem(item, listItemElement, rowIndex);
         });
 
         if (this.colModel.ready) {
@@ -278,8 +278,11 @@ export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
         return (index === -1 ? undefined : this.virtualList.getComponentAt(index)?.getGui().parentElement) ?? undefined;
     }
 
-    /** Only refocuses when the rebuild dropped focus, so focus an action moved on purpose (e.g. to an editor) stays put. */
-    private refocusItemIfLost(item: ColumnModelItem, eOldRow: HTMLElement): void {
+    /**
+     * Only refocuses when the rebuild dropped focus, so focus an action moved on purpose (e.g. to an editor) stays put.
+     * An item the rebuild removed hands focus to the row now at its index, or out of the list when none remain.
+     */
+    private refocusItemIfLost(item: ColumnModelItem, eOldRow: HTMLElement, oldRowIndex: number): void {
         // After the redraw `refresh` queued, and after the closing menu has restored focus.
         this.virtualList.awaitStable(() =>
             window.setTimeout(() => {
@@ -291,7 +294,13 @@ export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
                 if (focusLost) {
                     // A group split by column order has several rows sharing its groupId; a leaf picks this one.
                     const leafColumn = item.group ? item.columnGroup.getLeafColumns()[0] : undefined;
-                    void this.focusRowIfAlive(this.indexOfItem(item, leafColumn));
+                    const index = this.indexOfItem(item, leafColumn);
+                    const rowCount = this.displayedColsList.length;
+                    if (index === -1 && rowCount === 0) {
+                        this.dispatchLocalEvent({ type: 'noRowsToFocus' });
+                    } else {
+                        void this.focusRowIfAlive(index === -1 ? Math.min(oldRowIndex, rowCount - 1) : index);
+                    }
                 }
             }, 0)
         );
@@ -308,7 +317,8 @@ export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
 
     private createComponentFromItem(
         item: ColumnModelItem,
-        listItemElement: HTMLElement
+        listItemElement: HTMLElement,
+        rowIndex: number
     ): ToolPanelColumnGroupComp | ToolPanelColumnComp {
         const { allowDragging, eventType, params, source, groupsExist } = this;
         const columnMove = this.isPreventMove
@@ -317,7 +327,7 @@ export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
                   canMove: (isUp: boolean) => !!this.getMoveTarget(item, isUp),
                   move: (isUp: boolean) => this.moveItems(item, isUp),
               };
-        const refocusIfLost = (eOldRow: HTMLElement) => this.refocusItemIfLost(item, eOldRow);
+        const refocusIfLost = (eOldRow: HTMLElement) => this.refocusItemIfLost(item, eOldRow, rowIndex);
         if (item.group) {
             const renderedGroup = new ToolPanelColumnGroupComp(
                 item,

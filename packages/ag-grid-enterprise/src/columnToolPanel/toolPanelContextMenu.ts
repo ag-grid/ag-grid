@@ -203,15 +203,22 @@ export class ToolPanelContextMenu extends Component {
         const { beans, gos, params } = this;
         validateMenuItem(gos, key);
         const item = _createUserColumnMenuItem(beans, key, column, this.eventType);
-        if (!item || !isDeferredMode(params)) {
-            return item;
+        if (!item) {
+            return null;
         }
         const action = item.action;
+        const deferMode = isDeferredMode(params);
         return {
             ...item,
             action: () => {
-                beans.columnStateUpdateStrategy.applyKeepingPendingChanges(action);
-                this.refreshDeferredUi();
+                if (deferMode) {
+                    beans.columnStateUpdateStrategy.applyKeepingPendingChanges(action);
+                    refreshDeferredToolPanelUi(beans, params);
+                } else {
+                    action();
+                }
+                // adding or removing a column rebuilds the list rows in either mode
+                this.refocusIfLost?.(this.parentEl);
             },
         };
     }

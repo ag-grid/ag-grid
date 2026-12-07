@@ -80,7 +80,7 @@ This does not reproduce the exact previous appearance. Focus and built-in contro
 
 ### Integrated Charts
 
-- Refer to [Upgrade to AG Charts 15](https://www.ag-grid.com/charts/r/upgrade-to-ag-charts-15/) for behaviour and breaking changes.
+- Refer to [Upgrade to AG Charts 15](https://www.ag-grid.com/charts/r/upgrade-to-ag-charts-15/) for breaking changes.
 
 ## Behaviour Changes
 
@@ -173,7 +173,7 @@ This does not reproduce the exact previous appearance. Focus and built-in contro
 
 ### Column Drop Zones
 
-- Drop zone pills have a new look and behaviour. Each pill now shows a menu button that opens the pill menu, the remove (X) button is gone, and clicking a Values pill sorts its column. The pill menu now includes sort, Value Aggregation and Show Values As (Values pills), Move to and Remove Field items, which are also passed to `getColumnDropZoneMenuItems` in `defaultItems`. See [Drop Zone Menus](./tool-panel-columns-customising/#drop-zone-menus) for how pills and their menus now behave.
+- Drop zone pills have a new look and behaviour. Each pill now shows a menu button that opens the pill menu, the remove (X) button is gone, and clicking a Values pill sorts its column. Clicking a Values pill no longer opens the aggregation picker, and in pivot mode it does nothing, as Values pills don't sort there. To change a column's aggregation, open the pill menu with the menu button or a right-click, then choose Value Aggregation. The pill menu now includes sort, Value Aggregation and Show Values As (Values pills), Move to and Remove Field items, which are also passed to `getColumnDropZoneMenuItems` in `defaultItems`. See [Drop Zone Menus](./tool-panel-columns-customising/#drop-zone-menus) for how pills and their menus now behave.
 
 ### Calculated Columns
 
@@ -221,6 +221,13 @@ This does not reproduce the exact previous appearance. Focus and built-in contro
 - Removing a grid option prop from `AgGridReact` now resets the option, as setting the prop to `undefined` does. Previously the grid kept the last value. To keep a value, including one changed through the grid UI or `api.setGridOption`, keep passing the prop.
 
 {% /if %}
+
+### Integrated Charts
+
+- By default, tooltips show only the hovered series. Previously, charts with 2 or 3 series showed every series.
+- By default, hovering an item makes it glow instead of showing a 2px stroke. It also no longer dims the other items in its series, for example in Heatmap and Funnel charts. Treemap and Sunburst charts only dim the other branches.
+- By default, secondary axis titles on the right now read bottom to top, matching the left axis.
+- Refer to [Upgrade to AG Charts 15](https://www.ag-grid.com/charts/r/upgrade-to-ag-charts-15/) for details of these and other behaviour changes.
 
 ## Removal of Deprecated APIs
 

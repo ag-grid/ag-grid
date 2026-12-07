@@ -511,6 +511,9 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
             const hasRefreshed = listComponent.selectValue(value);
             if (!hasRefreshed) {
                 listComponent.refresh();
+                if (listComponent.getHighlightedIndex() < 0) {
+                    listComponent.highlightIndex(0);
+                }
             }
         }
         this.alignPickerToComponent();

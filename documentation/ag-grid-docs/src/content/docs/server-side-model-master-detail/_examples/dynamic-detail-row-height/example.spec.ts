@@ -14,7 +14,7 @@ test.agExample(import.meta, () => {
         await expect(masterRow('Liam Padberg')).toBeVisible();
         await masterRow('Liam Padberg').locator('.ag-group-contracted').first().click();
 
-        // Helene Ferry (29 call records) is auto-expanded on load via onGridReady.
+        // Helene Ferry (29 call records) is auto-expanded on load via onFirstDataRendered.
         const detailShort = page
             .locator('.ag-details-row')
             .filter({ has: page.locator('[col-id="callId"]', { hasText: '2000' }) })

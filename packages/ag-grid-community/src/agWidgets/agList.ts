@@ -202,6 +202,15 @@ export class AgList<
         return this.displayValue;
     }
 
+    public getTickWidthAdjustment(): number {
+        const { listItems } = this;
+        let adjustment = 0;
+        for (let i = 0, len = listItems.length; i < len; ++i) {
+            adjustment = Math.max(adjustment, listItems[i].getTickWidthAdjustment());
+        }
+        return adjustment;
+    }
+
     public refreshHighlighted(): void {
         this.clearHighlighted();
         const item = this.listItems[Math.max(this.selectedIndex, 0)];

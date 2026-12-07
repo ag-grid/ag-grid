@@ -112,7 +112,13 @@ function getServerSideDatasource(server: any) {
 let interval: any;
 
 function startUpdates() {
-    interval = setInterval(() => randomUpdates({ numUpdate: 10, numAdd: 1, numRemove: 1 }), 10);
+    interval = setInterval(() => {
+        if (gridApi!.isDestroyed()) {
+            clearInterval(interval);
+            return;
+        }
+        randomUpdates({ numUpdate: 10, numAdd: 1, numRemove: 1 });
+    }, 10);
     disable('#stopUpdates', false);
     disable('#startUpdates', true);
 }

@@ -14,6 +14,7 @@ import {
     _formatSize,
     _getAbsoluteWidth,
     _getInnerHeight,
+    _getInnerWidth,
     _isNothingFocused,
     _setAriaControls,
     _setAriaDisabled,
@@ -344,9 +345,25 @@ export abstract class AgPickerField<
 
         ePicker.style.setProperty('max-height', maxHeight);
 
+        const widthAdjustment = this.getPickerWidthAdjustment();
+        if (widthAdjustment > 0) {
+            const width = ePicker.offsetWidth;
+            const availableWidth = Math.min(
+                _getInnerWidth(popupSvc.getPopupParent()),
+                eWrapper.ownerDocument.documentElement.clientWidth
+            );
+            if (availableWidth > width) {
+                _setElementWidth(ePicker, Math.min(width + widthAdjustment, availableWidth));
+            }
+        }
+
         this.alignPickerToComponent();
 
         return addPopupRes.hideFunc;
+    }
+
+    protected getPickerWidthAdjustment(): number {
+        return 0;
     }
 
     protected alignPickerToComponent(): void {
