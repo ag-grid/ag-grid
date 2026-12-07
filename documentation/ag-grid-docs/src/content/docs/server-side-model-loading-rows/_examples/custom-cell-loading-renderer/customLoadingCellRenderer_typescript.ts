@@ -1,9 +1,11 @@
 export class CustomLoadingCellRenderer {
-    eGui!: HTMLImageElement;
+    eGui!: HTMLElement;
 
     init() {
-        this.eGui = document.createElement('img');
-        this.eGui.src = 'https://www.ag-grid.com/example-assets/loading.gif';
+        this.eGui = document.createElement('span');
+        this.eGui.className = 'ag-icon ag-icon-loading';
+        this.eGui.setAttribute('role', 'presentation');
+        this.eGui.setAttribute('unselectable', 'on');
     }
 
     getGui() {
