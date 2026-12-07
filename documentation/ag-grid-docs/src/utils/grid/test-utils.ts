@@ -477,11 +477,17 @@ async function checkForErrorsAndTearDownExample(errors: string[], page: Page, pe
 
     const exampleRemoved = await page.evaluate(() => {
         const win: any = window;
-        if (!win.tearDownExample) {
-            return false;
+        if (win.tearDownExample) {
+            win.tearDownExample();
+            return true;
         }
-        win.tearDownExample();
-        return true;
+        // Provided Vue examples mount without keeping the app, so unmount it through the container.
+        const vueApp = (document.querySelector('#app') as any)?.__vue_app__;
+        if (vueApp) {
+            vueApp.unmount();
+            return true;
+        }
+        return false;
     });
     if (exampleRemoved) {
         const root = page.locator('.ag-root-wrapper');
