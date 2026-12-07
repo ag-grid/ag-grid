@@ -366,6 +366,21 @@ function addProvidedReactTearDown(fileContent: string, folderPath: string): stri
     return fileContent + '\n' + wrapTearDownExample('(window as any).tearDownExample = () => root.unmount();');
 }
 
+/** Lets the docs e2e unmount a provided Vue example, as the generator does for generated ones. */
+function addProvidedVueTearDown(fileContent: string, folderPath: string): string {
+    if (fileContent.includes('tearDownExample')) {
+        return fileContent;
+    }
+    const inlineMount = /createApp\((\w+)\)\.mount\('#app'\);/;
+    const withApp = fileContent.replace(inlineMount, "const app = createApp($1);\napp.mount('#app');");
+    if (!withApp.includes('const app = createApp(')) {
+        throw new Error(
+            `Provided example ${folderPath}/provided/vue3/main.ts must mount with \`createApp(...).mount('#app')\` or \`const app = createApp(...)\` so the docs e2e can unmount it`
+        );
+    }
+    return withApp + '\n' + wrapTearDownExample('(window as any).tearDownExample = () => app.unmount();');
+}
+
 // process the provided files and updates the file collections passed into it
 async function processProvidedFiles(
     internalFramework: InternalFramework,
@@ -403,6 +418,9 @@ async function processProvidedFiles(
                     fileName === 'index.tsx'
                 ) {
                     fileContent = addProvidedReactTearDown(fileContent, folderPath);
+                }
+                if (internalFramework === 'vue3' && fileName === 'main.ts') {
+                    fileContent = addProvidedVueTearDown(fileContent, folderPath);
                 }
 
                 provideFrameworkFiles[writeToFileName] = fileContent;
