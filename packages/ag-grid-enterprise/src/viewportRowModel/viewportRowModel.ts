@@ -339,6 +339,9 @@ export class ViewportRowModel extends BeanStub implements NamedBean, IRowModel {
     }
 
     private setRowData(rowData: { [key: number]: any }): void {
+        if (!this.isAlive()) {
+            return;
+        }
         // see if user is providing the id's
         const getRowIdFunc = _getRowIdCallback(this.beans);
         const existingNodesById = new Map<string, RowNode>();
@@ -408,7 +411,7 @@ export class ViewportRowModel extends BeanStub implements NamedBean, IRowModel {
     }
 
     public setRowCount(rowCount: number, keepRenderedRows = false): void {
-        if (rowCount === this.rowCount) {
+        if (!this.isAlive() || rowCount === this.rowCount) {
             return;
         }
 
