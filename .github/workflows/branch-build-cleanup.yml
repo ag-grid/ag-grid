@@ -1,0 +1,43 @@
+name: Branch build clean-up
+
+# Deletes the branch build that the Branch Builds extension made for a PR's branch, and its deploy on
+# testing.ag-grid.com, when the PR closes or merges.
+#
+# pull_request_target runs this file as it is on the base branch, so PRs from branches made before it
+# existed are cleaned up too. No PR code is checked out: only the shared action, from the base branch.
+
+on:
+    pull_request_target:
+        types:
+            - closed
+
+permissions:
+    contents: read
+    pull-requests: read
+
+jobs:
+    branch_build_cleanup:
+        runs-on: ubuntu-latest
+        name: Delete branch build
+        # Branch builds are only made for branches in this repo, and a fork's branch could share a name
+        # with one of them.
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        # Two PRs from the same branch closing together would otherwise both delete its build.
+        concurrency:
+            group: branch-build-cleanup-${{ github.event.pull_request.head.ref }}
+            cancel-in-progress: false
+        timeout-minutes: 60
+        steps:
+            - name: Checkout the shared action
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  fetch-depth: 1
+                  persist-credentials: false
+                  sparse-checkout: external/ag-shared/github/actions/branch-build-cleanup
+
+            - name: Delete branch build
+              uses: ./external/ag-shared/github/actions/branch-build-cleanup
+              with:
+                  product: grid
+                  branch: ${{ github.event.pull_request.head.ref }}
+                  teamcity_token: ${{ secrets.TEAMCITY_BRANCH_BUILD_TOKEN }}
