@@ -13,6 +13,7 @@ import type {
 import {
     HeaderAriaCellCtrl,
     _EmptyBean,
+    _executeAfterColumnSlide,
     _isHeaderFocusSuppressed,
     _updatePinnedSectionWidths,
 } from 'ag-grid-community';
@@ -147,22 +148,14 @@ const HeaderRowComp = ({
                         ctrls.slice(rightStart),
                     ];
                     if (!queued) {
-                        // rendered cells keep their place while columns move, so they slide; once the slide ends
-                        // they go in column order, as screen readers pair header and body cells by place in the row
-                        const order = () => {
+                        _executeAfterColumnSlide(beans, () => {
                             const ordered = unorderedRef.current;
                             unorderedRef.current = null;
                             if (ordered && ctrl.isAlive()) {
                                 lanesRef.current = ordered;
                                 setLanes(ordered);
                             }
-                        };
-                        const colAnimation = beans.colAnimation;
-                        if (colAnimation) {
-                            colAnimation.executeLaterVMTurn(order); // at once when no slide is running
-                        } else {
-                            order();
-                        }
+                        });
                     }
                 },
                 refreshPinnedCellGroupWidths: () => refreshPinnedWidths(),

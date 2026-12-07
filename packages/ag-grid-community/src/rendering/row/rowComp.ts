@@ -1,11 +1,12 @@
-import { _addStylesToElement, _getActiveDomElement, _setDomChildOrder } from 'ag-stack';
+import { _addStylesToElement, _getActiveDomElement, _setChildOrderKeepingFocus, _setDomChildOrder } from 'ag-stack';
 
+import { _executeAfterColumnSlide } from '../../columnMove/columnMoveUtils';
 import type { BeanCollection } from '../../context/context';
 import type { RowStyle } from '../../entities/gridOptions';
 import type { ColumnPinnedSide } from '../../interfaces/iColumn';
 import type { HorizontalSection, HorizontalSectionMap } from '../../interfaces/iGridSection';
 import type { UserCompDetails } from '../../interfaces/iUserCompDetails';
-import { _createElement, _setChildOrderKeepingFocus } from '../../utils/element';
+import { _createElement } from '../../utils/element';
 import { Component } from '../../widgets/component';
 import { CellComp } from '../cell/cellComp';
 import type { CellCtrl } from '../cell/cellCtrl';
@@ -320,28 +321,20 @@ export class RowComp extends Component {
         }
     }
 
-    /**
-     * Drawn cells keep their place while columns move, so they slide; once the slide ends they go in column order,
-     * as screen readers pair each body cell with the header cell at its place in the row.
-     */
     private queueOrderLanes(): void {
         if (this.orderQueued) {
             return;
         }
         this.orderQueued = true;
-        const order = () => {
-            this.orderQueued = false;
-            if (this.isAlive()) {
-                this.orderLanes();
-            }
-        };
-        const colAnimation = this.beans.colAnimation;
-        if (colAnimation) {
-            colAnimation.executeLaterVMTurn(order); // at once when no slide is running
-        } else {
-            order();
-        }
+        _executeAfterColumnSlide(this.beans, this.orderAfterSlide);
     }
+
+    private readonly orderAfterSlide = (): void => {
+        this.orderQueued = false;
+        if (this.isAlive()) {
+            this.orderLanes();
+        }
+    };
 
     private orderLanes(): void {
         const eActive = _getActiveDomElement(this.beans);

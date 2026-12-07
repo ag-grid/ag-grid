@@ -247,6 +247,7 @@ export {
     _radioCssClass,
     _removeFromParent,
     _requestAnimationFrame,
+    _setChildOrderKeepingFocus,
     _setDisabled,
     _setDisplayed,
     _setDomChildOrder,

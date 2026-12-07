@@ -1,6 +1,13 @@
-import { _addOrRemoveAttribute, _getActiveDomElement, _setAriaColIndex, _setAriaRowIndex } from 'ag-stack';
+import {
+    _addOrRemoveAttribute,
+    _getActiveDomElement,
+    _setAriaColIndex,
+    _setAriaRowIndex,
+    _setChildOrderKeepingFocus,
+} from 'ag-stack';
 
-import { _createElement, _setChildOrderKeepingFocus } from '../../utils/element';
+import { _executeAfterColumnSlide } from '../../columnMove/columnMoveUtils';
+import { _createElement } from '../../utils/element';
 import { Component } from '../../widgets/component';
 import type { AbstractHeaderCellComp } from '../cells/abstractCell/abstractHeaderCellComp';
 import type { AbstractHeaderCellCtrl, HeaderCellCtrlInstanceId } from '../cells/abstractCell/abstractHeaderCellCtrl';
@@ -167,28 +174,20 @@ export class HeaderRowComp extends Component {
         }
     }
 
-    /**
-     * Drawn cells keep their place while columns move, so they slide; once the slide ends they go in column order,
-     * as screen readers pair each header cell with the body cell at its place in the row.
-     */
     private queueOrderLanes(): void {
         if (this.orderQueued) {
             return;
         }
         this.orderQueued = true;
-        const order = () => {
-            this.orderQueued = false;
-            if (this.isAlive()) {
-                this.orderLanes();
-            }
-        };
-        const colAnimation = this.beans.colAnimation;
-        if (colAnimation) {
-            colAnimation.executeLaterVMTurn(order); // at once when no slide is running
-        } else {
-            order();
-        }
+        _executeAfterColumnSlide(this.beans, this.orderAfterSlide);
     }
+
+    private readonly orderAfterSlide = (): void => {
+        this.orderQueued = false;
+        if (this.isAlive()) {
+            this.orderLanes();
+        }
+    };
 
     /** Each lane's cells in the order of its run of the cells last set. */
     private orderLanes(): void {

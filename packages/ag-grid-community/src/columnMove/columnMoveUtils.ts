@@ -1,5 +1,6 @@
 import { _indexMap } from 'ag-stack';
 
+import type { BeanCollection } from '../context/context';
 import type { AgColumn } from '../entities/agColumn';
 import type { AgProvidedColumnGroup } from '../entities/agProvidedColumnGroup';
 import { isProvidedColumnGroup } from '../entities/agProvidedColumnGroup';
@@ -121,4 +122,18 @@ export function doesMovePassMarryChildren(
     };
 
     return visit(gridBalancedTree);
+}
+
+/**
+ * Runs `func` once the column move slide in flight ends, or at once when none is. Drawn cells keep their DOM place
+ * while they slide, so a row puts its cells in column order here, as screen readers pair cells by place in the row.
+ * @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time.
+ */
+export function _executeAfterColumnSlide(beans: BeanCollection, func: () => void): void {
+    const colAnimation = beans.colAnimation;
+    if (colAnimation) {
+        colAnimation.executeLaterVMTurn(func);
+    } else {
+        func();
+    }
 }

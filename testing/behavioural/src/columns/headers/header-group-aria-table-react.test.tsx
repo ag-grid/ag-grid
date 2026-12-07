@@ -1,5 +1,6 @@
 import { act, cleanup, render, waitFor } from '@testing-library/react';
-import { accessibleRowCells } from 'ag-test-utils';
+import { userEvent } from '@testing-library/user-event';
+import { accessibleRowCells, asyncSetTimeout } from 'ag-test-utils';
 import React from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -164,5 +165,67 @@ describe('React header rows in the browser table model', () => {
                 body: ['x', 'y', 'a', 'b'],
             })
         );
+    });
+
+    describe('focus as a row is put in column order', () => {
+        const renderThreeColumns = () => {
+            const apiRef: { current?: GridApi } = {};
+            render(
+                <AgGridReact
+                    rowData={[{ a: 1, b: 2, c: 3 }]}
+                    columnDefs={[{ field: 'a', editable: true }, { field: 'b' }, { field: 'c' }]}
+                    modules={[AllCommunityModule]}
+                    onGridReady={(e: GridReadyEvent) => {
+                        apiRef.current = e.api;
+                    }}
+                />
+            );
+            return apiRef;
+        };
+        const colIds = (selector: string) =>
+            Array.from(document.querySelectorAll(`${selector} [col-id]`), (cell) => cell.getAttribute('col-id'));
+        const rowsInOrder = async (columnOrder: string[]) => {
+            await waitFor(() => expect(colIds('.ag-header-row-column')).toEqual(columnOrder));
+            await waitFor(() => expect(colIds('.ag-row')).toEqual(columnOrder));
+        };
+        /** The grid applies the state it starts from without animation until the next turn. */
+        const startAnimating = async () => {
+            await act(async () => {
+                await asyncSetTimeout(0);
+            });
+        };
+
+        it('a header moved right by keyboard keeps focus', async () => {
+            renderThreeColumns();
+            await waitFor(() => expect(colIds('.ag-row')).toEqual(['a', 'b', 'c']));
+            await startAnimating();
+
+            const moved = document.querySelector<HTMLElement>('.ag-header-cell[col-id="a"]')!;
+            act(() => moved.focus());
+            await userEvent.setup().keyboard('{Shift>}{ArrowRight}{/Shift}');
+
+            await rowsInOrder(['b', 'a', 'c']);
+            expect(document.activeElement).toBe(moved);
+        });
+
+        it('a cell editor keeps focus when its column moves', async () => {
+            const apiRef = renderThreeColumns();
+            await waitFor(() => expect(colIds('.ag-row')).toEqual(['a', 'b', 'c']));
+            await startAnimating();
+
+            act(() => apiRef.current!.startEditingCell({ rowIndex: 0, colKey: 'a' }));
+            const eEditor = await waitFor(() => {
+                const eInput = document.querySelector<HTMLElement>('.ag-row [col-id="a"] input')!;
+                expect(document.activeElement).toBe(eInput);
+                return eInput;
+            });
+            act(() => apiRef.current!.moveColumns(['a'], 1));
+
+            await rowsInOrder(['b', 'a', 'c']);
+            expect({ focused: document.activeElement, editing: apiRef.current!.getEditingCells().length }).toEqual({
+                focused: eEditor,
+                editing: 1,
+            });
+        });
     });
 });

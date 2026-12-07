@@ -16,7 +16,7 @@ import type {
     RowStyle,
     UserCompDetails,
 } from 'ag-grid-community';
-import { _EmptyBean } from 'ag-grid-community';
+import { _EmptyBean, _executeAfterColumnSlide } from 'ag-grid-community';
 
 import { BeansContext, RenderModeContext } from '../beansContext';
 import CellComp from '../cells/cellComp';
@@ -138,25 +138,18 @@ const RowComp = ({ rowCtrl }: { rowCtrl: RowCtrl }) => {
                 notifyLanes();
             }
         };
-        // rendered cells keep their place while columns move, so they slide; once the slide ends they go in column
-        // order, as screen readers pair each body cell with the header cell at its place in the row
+        const orderAfterSlide = () => {
+            orderQueuedRef.current = false;
+            if (rowCtrl.isAlive()) {
+                orderLanes();
+            }
+        };
         const queueOrderLanes = () => {
             if (orderQueuedRef.current) {
                 return;
             }
             orderQueuedRef.current = true;
-            const order = () => {
-                orderQueuedRef.current = false;
-                if (rowCtrl.isAlive()) {
-                    orderLanes();
-                }
-            };
-            const colAnimation = beans.colAnimation;
-            if (colAnimation) {
-                colAnimation.executeLaterVMTurn(order); // at once when no slide is running
-            } else {
-                order();
-            }
+            _executeAfterColumnSlide(beans, orderAfterSlide);
         };
         const compProxy: IRowComp = {
             // the rowTop is managed by state, instead of direct style manipulation by rowCtrl (like all the other styles)
