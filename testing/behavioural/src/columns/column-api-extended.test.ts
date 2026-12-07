@@ -1,3 +1,4 @@
+import { waitFor } from '@testing-library/dom';
 import { ALL_SEVERITIES, GridColumns, GridRows, TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
 
 import type { ColDef, Column } from 'ag-grid-community';
@@ -300,6 +301,22 @@ describe('Column API — extended coverage', () => {
             await new GridRows(api, `returns null when not in pivot mode final state`).check(`
                 ROOT id:ROOT_NODE_ID
             `);
+        });
+
+        test('returns the value column, never the pivotColumnGroupTotals total before it that sums every value column', async () => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [
+                    { field: 'year', pivot: true },
+                    { field: 'gold', aggFunc: 'sum' },
+                    { field: 'silver', aggFunc: 'sum' },
+                ],
+                pivotMode: true,
+                pivotColumnGroupTotals: 'before',
+                rowData: [{ year: 2000, gold: 5, silver: 1 }],
+            });
+            await waitFor(() => expect(api.getPivotResultColumns()?.length).toBe(3));
+
+            expect(api.getPivotResultColumn(['2000'], 'gold')?.getColId()).toBe('pivot_year_2000_gold');
         });
     });
 
