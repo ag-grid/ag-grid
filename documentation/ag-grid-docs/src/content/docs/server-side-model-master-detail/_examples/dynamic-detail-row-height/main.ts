@@ -1,10 +1,10 @@
 import { FakeServer } from '@example-fake-servers/standard';
 
 import type {
+    FirstDataRenderedEvent,
     GetDetailRowDataParams,
     GridApi,
     GridOptions,
-    GridReadyEvent,
     IDetailCellRendererParams,
     IServerSideDatasource,
     RowHeightParams,
@@ -89,17 +89,12 @@ const gridOptions: GridOptions = {
             return allDetailRowHeight + (sizes.headerHeight || 0) + offset;
         }
     },
-    onGridReady: (params: GridReadyEvent) => {
-        setTimeout(() => {
-            if (params.api.isDestroyed()) {
-                return;
-            }
-            // expand some master row
-            const someRow = params.api.getRowNode('1');
-            if (someRow) {
-                someRow.setExpanded(true);
-            }
-        }, 1000);
+    onFirstDataRendered: (params: FirstDataRenderedEvent) => {
+        // expand some master row
+        const someRow = params.api.getRowNode('1');
+        if (someRow) {
+            someRow.setExpanded(true);
+        }
     },
 };
 

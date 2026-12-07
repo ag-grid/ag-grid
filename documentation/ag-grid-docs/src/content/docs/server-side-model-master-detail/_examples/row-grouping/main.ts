@@ -73,17 +73,12 @@ const gridOptions: GridOptions = {
             params.successCallback(params.data.callRecords);
         },
     } as IDetailCellRendererParams<IAccount, ICallRecord>,
-    onGridReady: (params) => {
-        setTimeout(() => {
-            if (params.api.isDestroyed()) {
-                return;
-            }
-            // expand some master row
-            const someRow = params.api.getRowNode('1');
-            if (someRow) {
-                someRow.setExpanded(true);
-            }
-        }, 1000);
+    onFirstDataRendered: (params) => {
+        // expand some master row
+        const someRow = params.api.getRowNode('1');
+        if (someRow) {
+            someRow.setExpanded(true);
+        }
     },
 };
 
