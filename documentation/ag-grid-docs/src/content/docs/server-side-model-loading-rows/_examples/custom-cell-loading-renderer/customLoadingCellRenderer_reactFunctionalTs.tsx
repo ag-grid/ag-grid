@@ -1,5 +1,5 @@
 import React from 'react';
 
 export default () => {
-    return <img src="https://www.ag-grid.com/example-assets/loading.gif" />;
+    return <span className="ag-icon ag-icon-loading" role="presentation" unselectable="on"></span>;
 };
