@@ -247,7 +247,7 @@
             "type": "Integration"
         },
         {
-            "link": "https://wtmdoc.walkingtec.cn/",
+            "link": "https://github.com/dotnetcore/wtm",
             "repo": "https://github.com/dotnetcore/wtm",
             "title": "WTM",
             "description": "Walkingtec.mvvm framework (WTM) is a rapid development framework based on .net core.",
@@ -358,7 +358,7 @@
             "repo": "https://github.com/sipb/hydrant",
             "title": "Hydrant",
             "description": "MIT semester course planning app",
-            "link": "https://hydrant.mit.edu/",
+            "link": "https://github.com/sipb/hydrant",
             "type": "Product",
             "open_source": true,
             "stars": 21
@@ -541,7 +541,7 @@
             "open_source": true,
             "stars": 2700,
             "type": "Product",
-            "link": "https://mylg.io"
+            "link": "https://github.com/mehrdadrad/mylg"
         },
         {
             "title": "OpenEMM",
@@ -685,7 +685,7 @@
             "open_source": true,
             "stars": 30,
             "type": "Product",
-            "link": "https://ciphyr.io"
+            "link": "https://github.com/oslabs-beta/Ciphyr"
         },
         {
             "title": "Orbital",
@@ -739,7 +739,7 @@
             "open_source": true,
             "stars": 800,
             "type": "Product",
-            "link": "https://datacap.edurt.io/"
+            "link": "https://github.com/devlive-community/datacap"
         },
         {
             "title": "SD WebUI Agent Scheduler",
@@ -775,7 +775,7 @@
             "open_source": true,
             "stars": 60,
             "type": "Product",
-            "link": "https://domino-workflows.io/"
+            "link": "https://github.com/Tauffer-Consulting/domino"
         },
         {
             "title": "SudoEMR",
@@ -811,7 +811,7 @@
             "open_source": true,
             "stars": 30,
             "type": "Product",
-            "link": "https://scout.tsdataclinic.com"
+            "link": "https://github.com/tsdataclinic/scout"
         },
         {
             "title": "Van (Chinese)",
@@ -1054,7 +1054,7 @@
             "open_source": true,
             "stars": 60,
             "type": "Product",
-            "link": "https://artgen.io"
+            "link": "https://github.com/ArtgenIO/Core"
         },
         {
             "title": "Quake",
@@ -1164,7 +1164,7 @@
             "open_source": true,
             "stars": 1500,
             "type": "Product",
-            "link": "https://aspnetcorespa.fullstackpro.co.uk/"
+            "link": "https://github.com/fullstackproltd/AspNetCoreSpa"
         },
         {
             "title": "Switchboard Dapp",
@@ -1380,7 +1380,7 @@
             "open_source": true,
             "stars": 370,
             "type": "Product",
-            "link": "http://accountgo.net/"
+            "link": "https://github.com/AccountGo/accountgo"
         },
         {
             "title": "Krypto Trading Bot",
@@ -1416,7 +1416,7 @@
             "open_source": true,
             "stars": 200,
             "type": "Product",
-            "link": "https://siembol.io/"
+            "link": "https://github.com/G-Research/siembol"
         },
         {
             "title": "Scancode Workbench",
