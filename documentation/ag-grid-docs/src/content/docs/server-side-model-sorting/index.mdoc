@@ -1,12 +1,16 @@
 ---
 title: "SSRM Sorting"
 enterprise: true
+movedAnchors:
+    sorting: server-side-model-sorting/#enabling-sorting
+    server-side-sorting: server-side-model-sorting/#sorting-on-the-server
+    client-side-sorting: server-side-model-sorting/#sorting-on-the-client
 ---
 
 With Sorting in the SSRM, the grid sends the sort model to the server, which returns the rows in that order. When the
 grid has all the rows of a group, it can also sort them on the client.
 
-## Sorting
+## Enabling Sorting
 
 Sorting is enabled by default in the grid and controlled via the `sortable` column definition attribute.
 
@@ -22,7 +26,7 @@ const gridOptions = {
 
 For more details on sorting configurations see the section on [Row Sorting](./row-sorting/).
 
-## Server-side Sorting
+## Sorting on the Server
 
 The actual sorting of rows is performed on the server when using the Server-Side Row Model. When a sort is applied in the
 grid a request is made for more rows via `getRows(params)` on the [Server-Side Datasource](./server-side-model-datasource/).
@@ -42,17 +46,17 @@ The request object sent to the server contains sort metadata in the `sortModel` 
 Notice in the snippet above that the `sortModel` contains an array of models for each column that has active sorts in
 the grid. The column ID and sort type can then be used by the server to perform the actual sorting.
 
-The server also decides where missing values and `NaN` values go, as the `sortModel` does not include the column's [sortMissingValues](./row-sorting/#missing-values). The grid only applies `sortMissingValues` itself when [Client-side Sorting](#client-side-sorting) is enabled.
+The server also decides where missing values and `NaN` values go, as the `sortModel` does not include the column's [sortMissingValues](./row-sorting/#missing-values). The grid only applies `sortMissingValues` itself when [Sorting on the Client](#sorting-on-the-client) is enabled.
 
 The example below demonstrates sorting using the SSRM. Note the following:
 
 - The server uses the metadata contained in the `sortModel` to sort the rows.
-- Open the browser's dev console to view the `sortModel` supplied in the request to the datasource.
+- The console below the example shows the `sortModel` supplied in the request to the datasource.
 - Try single / multi-column (using {% kbd "⇧ Shift" /%} key) sorting by clicking on column headers.
 
 {% gridExampleRunner title="Server Side Sorting" name="server-side-sorting" /%}
 
-## Client-side Sorting
+## Sorting on the Client
 
 The Server-Side Row Model supports client-side sorting, which can be enabled using the property `serverSideEnableClientSideSort`.
 With this property enabled, if the grid has all of the rows belonging to a group, the grid can sort these rows on the client-side.

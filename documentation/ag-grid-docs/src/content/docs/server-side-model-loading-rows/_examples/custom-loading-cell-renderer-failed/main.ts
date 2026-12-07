@@ -26,15 +26,15 @@ ModuleRegistry.registerModules([
 ]);
 
 const columnDefs: ColDef[] = [
-    { field: 'id' },
-    { field: 'athlete', width: 150 },
-    { field: 'age' },
-    { field: 'country' },
-    { field: 'year' },
-    { field: 'sport' },
-    { field: 'gold' },
-    { field: 'silver' },
-    { field: 'bronze' },
+    { field: 'id', filter: 'agNumberColumnFilter' },
+    { field: 'athlete', width: 150, filter: 'agTextColumnFilter' },
+    { field: 'age', filter: 'agNumberColumnFilter' },
+    { field: 'country', filter: 'agTextColumnFilter' },
+    { field: 'year', filter: 'agNumberColumnFilter' },
+    { field: 'sport', filter: 'agTextColumnFilter' },
+    { field: 'gold', filter: 'agNumberColumnFilter' },
+    { field: 'silver', filter: 'agNumberColumnFilter' },
+    { field: 'bronze', filter: 'agNumberColumnFilter' },
 ];
 
 let gridApi: GridApi<IOlympicData>;
@@ -44,7 +44,6 @@ const gridOptions: GridOptions<IOlympicData> = {
         editable: true,
         flex: 1,
         minWidth: 100,
-        filter: true,
     },
     loadingCellRenderer: CustomLoadingCellRenderer,
     loadingCellRendererParams: {
