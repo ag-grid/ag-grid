@@ -162,9 +162,10 @@ export function createMockServer() {
 
         // pretend we are on a network, send message to client after 20ms
         sendEventAsync(connectionId: number | string, event: ServerEvent) {
-            const listener = this.connections[connectionId].listener;
+            const connections = this.connections;
             setTimeout(function () {
-                listener(event);
+                // a client that disconnected meanwhile gets nothing
+                connections[connectionId]?.listener(event);
             }, 20);
         }
 

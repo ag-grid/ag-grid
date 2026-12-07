@@ -315,6 +315,22 @@ describe('viewport row model', () => {
             expect(destroyed).toBe(true);
         });
 
+        test('ignores datasource answers that arrive after the grid is destroyed', async () => {
+            const { api, ranges, getDs } = createViewportGrid('myGrid');
+            await asyncSetTimeout(0);
+            const [firstRow, lastRow] = ranges[ranges.length - 1];
+            const ds = getDs();
+
+            api.destroy();
+
+            const lateData: Record<number, { id: string; name: string }> = {};
+            for (let i = firstRow; i <= lastRow; i++) {
+                lateData[i] = { id: `${i}`, name: `late-${i}` };
+            }
+            expect(() => ds.setRowData(lateData)).not.toThrow();
+            expect(() => ds.setRowCount(ROW_COUNT * 2, true)).not.toThrow();
+        });
+
         test('warns when the datasource has no init method', () => {
             // A datasource without init is the misconfiguration under test; assert the warning fires.
             enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [226] });
