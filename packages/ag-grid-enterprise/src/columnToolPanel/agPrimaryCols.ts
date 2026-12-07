@@ -62,6 +62,7 @@ export class AgPrimaryCols extends Component {
                 params.onStateUpdated();
             },
             selectionChanged: (event) => primaryColsHeaderPanel.setSelectionState(event.state),
+            noRowsToFocus: () => primaryColsHeaderPanel.focusFilter(),
         });
 
         primaryColsListPanel.init(params, allowDragging, eventType, source);
