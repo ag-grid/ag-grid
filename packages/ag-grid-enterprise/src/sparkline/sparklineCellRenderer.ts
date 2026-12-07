@@ -5,6 +5,7 @@ import type { AgColumn, Environment, ICellRenderer, ISparklineCellRendererParams
 import { Component, _formatNumberCommas } from 'ag-grid-community';
 
 import { getCellWidgetsWidth } from '../cellRenderers/cellWidgetUtils';
+import { withSparklineDefaults } from './sparklineDefaults';
 import {
     getChartTypeLabel,
     getSparklineAriaTemplate,
@@ -116,7 +117,7 @@ export class SparklineCellRenderer extends Component implements ICellRenderer {
                 width,
                 height,
                 ...(this.env.getThemeType() === 'static' ? { injectStyles: false } : {}),
-                ...params.sparklineOptions,
+                ...withSparklineDefaults(params.sparklineOptions),
                 ...(styleNonce ? { styleNonce } : {}),
                 data,
                 context: this.createContext(),
