@@ -61,8 +61,8 @@ function getDisplayedAthletes(api: GridApi<TestRow>): string[] {
     return result;
 }
 
-function getInput(gridDiv: HTMLElement): HTMLInputElement {
-    const input = gridDiv.querySelector<HTMLInputElement>('.ag-advanced-filter input[type=text]');
+function getInput(gridDiv: Element | undefined): HTMLInputElement {
+    const input = gridDiv?.querySelector<HTMLInputElement>('.ag-advanced-filter input[type=text]');
     if (!input) {
         throw new Error('Advanced filter input not found');
     }
@@ -148,7 +148,7 @@ describe('Advanced Filter - Autocomplete Interaction', () => {
                 └── LEAF id:5 athlete:"" age:null date:"2024-01-01" hasGold:true country:""
             `);
             await asyncSetTimeout(0);
-            const input = getInput(getGridElement(api)! as HTMLElement);
+            const input = getInput(getGridElement(api));
 
             typeInto(input, '[');
             await asyncSetTimeout(0);
@@ -189,7 +189,7 @@ describe('Advanced Filter - Autocomplete Interaction', () => {
                     └── LEAF id:5 athlete:"" age:null date:"2024-01-01" hasGold:true country:""
                 `);
             await asyncSetTimeout(0);
-            const input = getInput(getGridElement(api)! as HTMLElement);
+            const input = getInput(getGridElement(api));
 
             // Type a unique prefix that matches only 'Athlete'
             typeInto(input, '[Athle');
@@ -235,7 +235,7 @@ describe('Advanced Filter - Autocomplete Interaction', () => {
                 └── LEAF id:5 athlete:"" age:null date:"2024-01-01" hasGold:true country:""
             `);
             await asyncSetTimeout(0);
-            const input = getInput(getGridElement(api)! as HTMLElement);
+            const input = getInput(getGridElement(api));
 
             typeInto(input, '[Ag');
             await asyncSetTimeout(0);
@@ -277,7 +277,7 @@ describe('Advanced Filter - Autocomplete Interaction', () => {
                 └── LEAF id:5 athlete:"" age:null date:"2024-01-01" hasGold:true country:""
             `);
             await asyncSetTimeout(0);
-            const input = getInput(getGridElement(api)! as HTMLElement);
+            const input = getInput(getGridElement(api));
 
             typeInto(input, '[Has');
             await asyncSetTimeout(0);
@@ -314,7 +314,7 @@ describe('Advanced Filter - Autocomplete Interaction', () => {
                 └── won "Won" width:200
             `);
             await asyncSetTimeout(0);
-            const input = getInput(getGridElement(api)! as HTMLElement);
+            const input = getInput(getGridElement(api));
 
             // All three hold 'o'; only Order starts with it, so length does not decide.
             typeInto(input, '[o');
@@ -360,7 +360,7 @@ describe('Advanced Filter - Autocomplete Interaction', () => {
                 └── LEAF id:5 athlete:"" age:null date:"2024-01-01" hasGold:true country:""
             `);
             await asyncSetTimeout(0);
-            const input = getInput(getGridElement(api)! as HTMLElement);
+            const input = getInput(getGridElement(api));
 
             typeInto(input, '[Athle');
             await asyncSetTimeout(0);
@@ -402,7 +402,7 @@ describe('Advanced Filter - Autocomplete Interaction', () => {
                     └── LEAF id:5 athlete:"" age:null date:"2024-01-01" hasGold:true country:""
                 `);
             await asyncSetTimeout(0);
-            const input = getInput(getGridElement(api)! as HTMLElement);
+            const input = getInput(getGridElement(api));
 
             // Select Athlete column
             typeInto(input, '[Athle');
@@ -453,7 +453,7 @@ describe('Advanced Filter - Autocomplete Interaction', () => {
                 └── LEAF id:5 athlete:"" age:null date:"2024-01-01" hasGold:true country:""
             `);
             await asyncSetTimeout(0);
-            const input = getInput(getGridElement(api)! as HTMLElement);
+            const input = getInput(getGridElement(api));
 
             // Select Age column
             typeInto(input, '[Ag');
@@ -485,7 +485,7 @@ describe('Advanced Filter - Autocomplete Interaction', () => {
         test('retargeting the operator leaves the operand already written alone', async () => {
             const api = gridsManager.createGrid('grid1', DEFAULT_OPTIONS);
             await asyncSetTimeout(0);
-            const input = getInput(getGridElement(api)! as HTMLElement);
+            const input = getInput(getGridElement(api));
 
             const partial = '[Athlete] eq "Bolt"';
             typeInto(input, partial, partial.indexOf(' "Bolt"'));
@@ -502,7 +502,7 @@ describe('Advanced Filter - Autocomplete Interaction', () => {
         test('a range operator does not reopen a bracket the expression already has', async () => {
             const api = gridsManager.createGrid('grid1', DEFAULT_OPTIONS);
             await asyncSetTimeout(0);
-            const input = getInput(getGridElement(api)! as HTMLElement);
+            const input = getInput(getGridElement(api));
 
             const partial = '[Age] betw (20, 26)';
             typeInto(input, partial, partial.indexOf(' (20'));
@@ -539,7 +539,7 @@ describe('Advanced Filter - Autocomplete Interaction', () => {
                 └── LEAF id:5 athlete:"" age:null date:"2024-01-01" hasGold:true country:""
             `);
             await asyncSetTimeout(0);
-            const input = getInput(getGridElement(api)! as HTMLElement);
+            const input = getInput(getGridElement(api));
 
             // Step 1: Select column
             typeInto(input, '[Athle');
@@ -595,7 +595,7 @@ describe('Advanced Filter - Autocomplete Interaction', () => {
                 └── LEAF id:5 athlete:"" age:null date:"2024-01-01" hasGold:true country:""
             `);
             await asyncSetTimeout(0);
-            const input = getInput(getGridElement(api)! as HTMLElement);
+            const input = getInput(getGridElement(api));
 
             // Select Age
             typeInto(input, '[Ag');
@@ -645,7 +645,7 @@ describe('Advanced Filter - Autocomplete Interaction', () => {
                 └── LEAF id:5 athlete:"" age:null date:"2024-01-01" hasGold:true country:""
             `);
             await asyncSetTimeout(0);
-            const input = getInput(getGridElement(api)! as HTMLElement);
+            const input = getInput(getGridElement(api));
 
             // Select Has Gold
             typeInto(input, '[Has');
@@ -693,7 +693,7 @@ describe('Advanced Filter - Autocomplete Interaction', () => {
                 └── LEAF id:5 athlete:"" age:null date:"2024-01-01" hasGold:true country:""
             `);
             await asyncSetTimeout(0);
-            const input = getInput(getGridElement(api)! as HTMLElement);
+            const input = getInput(getGridElement(api));
 
             // Select Age
             typeInto(input, '[Ag');
@@ -741,7 +741,7 @@ describe('Advanced Filter - Autocomplete Interaction', () => {
                 └── LEAF id:5 athlete:"" age:null date:"2024-01-01" hasGold:true country:""
             `);
             await asyncSetTimeout(0);
-            const input = getInput(getGridElement(api)! as HTMLElement);
+            const input = getInput(getGridElement(api));
 
             typeInto(input, '[');
             await asyncSetTimeout(0);
@@ -782,7 +782,7 @@ describe('Advanced Filter - Autocomplete Interaction', () => {
                 └── LEAF id:5 athlete:"" age:null date:"2024-01-01" hasGold:true country:""
             `);
             await asyncSetTimeout(0);
-            const input = getInput(getGridElement(api)! as HTMLElement);
+            const input = getInput(getGridElement(api));
 
             typeInto(input, '[Athle');
             await asyncSetTimeout(0);
@@ -825,7 +825,7 @@ describe('Advanced Filter - Autocomplete Interaction', () => {
                 └── LEAF id:5 athlete:"" age:null date:"2024-01-01" hasGold:true country:""
             `);
             await asyncSetTimeout(0);
-            const input = getInput(getGridElement(api)! as HTMLElement);
+            const input = getInput(getGridElement(api));
 
             // Type '[' to get all columns, first will be selected
             typeInto(input, '[');
@@ -876,7 +876,7 @@ describe('Advanced Filter - Autocomplete Interaction', () => {
                 └── country "Country" width:200
             `);
             await asyncSetTimeout(0);
-            const input = getInput(getGridElement(api)! as HTMLElement);
+            const input = getInput(getGridElement(api));
 
             typeInto(input, '[');
             await asyncSetTimeout(0);
@@ -895,6 +895,27 @@ describe('Advanced Filter - Autocomplete Interaction', () => {
             await asyncSetTimeout(0);
             expect(input.value).toContain('[Athlete]');
         });
+
+        test('retaining a selection made in a narrowed list keeps that column, not the one at its row', async () => {
+            const api = gridsManager.createGrid('grid1', DEFAULT_OPTIONS);
+            await asyncSetTimeout(0);
+            const input = getInput(getGridElement(api));
+
+            // Only Country holds "Co", so it is the first row shown though third of the alphabetical columns.
+            typeInto(input, '[Co');
+            await waitFor(() => expectActiveOption(2));
+
+            // Nothing holds "Cx" and it is no selection plus a space, so the list empties and the row is stale.
+            typeInto(input, '[Cx');
+            await waitFor(() => expectActiveOption(null));
+
+            typeInto(input, '[Country ');
+            await waitFor(() => expectActiveOption(2));
+
+            selectAutocomplete(input);
+            await asyncSetTimeout(0);
+            expect(input.value).toContain('[Country]');
+        });
     });
 
     describe('Page navigation', () => {
@@ -905,7 +926,7 @@ describe('Advanced Filter - Autocomplete Interaction', () => {
         test('the page keys move through the list rather than scrolling the grid behind it', async () => {
             const api = gridsManager.createGrid('grid1', DEFAULT_OPTIONS);
             await asyncSetTimeout(0);
-            const input = getInput(getGridElement(api)! as HTMLElement);
+            const input = getInput(getGridElement(api));
 
             typeInto(input, '[');
             await asyncSetTimeout(0);
@@ -951,7 +972,7 @@ describe('Advanced Filter - Autocomplete Interaction', () => {
                 └── LEAF id:5 athlete:"" age:null date:"2024-01-01" hasGold:true country:""
             `);
             await asyncSetTimeout(0);
-            const input = getInput(getGridElement(api)! as HTMLElement);
+            const input = getInput(getGridElement(api));
 
             // Build: [Athlete] contains "phelps"
             typeInto(input, '[Athle');
