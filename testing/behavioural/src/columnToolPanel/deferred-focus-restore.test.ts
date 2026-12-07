@@ -259,6 +259,24 @@ describe('deferred column tool panel keeps keyboard focus', () => {
             await waitFor(() => expect(gridApi.getColumn('doubled')).toBeNull());
             await expectRowFocused(viewport, 'Total');
         });
+
+        test('Remove Column on the only column a search matches moves focus to the search input', async () => {
+            const { gridApi, gridDiv, viewport, toolPanelGui } = await createGrid(
+                buttons,
+                [...columnDefs, { colId: 'doubled', headerName: 'Doubled', calculatedExpression: '[total] * 2' }],
+                { calculatedColumns: true }
+            );
+            const searchInput = toolPanelGui.querySelector<HTMLInputElement>(
+                '.ag-column-select-header-filter-wrapper input'
+            )!;
+            await userEvent.type(searchInput, 'Doubled');
+            await waitFor(() => expect(getRowLabels(viewport)).toEqual(['Doubled']));
+
+            await runMenuItemFromKeyboard(gridDiv, viewport, 'Doubled', 'Remove Column');
+
+            await waitFor(() => expect(gridApi.getColumn('doubled')).toBeNull());
+            await waitFor(() => expect(document.activeElement).toBe(searchInput));
+        });
     });
 
     test('Remove Column chosen with the mouse moves focus to the row that takes its place', async () => {

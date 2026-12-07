@@ -59,7 +59,7 @@ class UIColumnModel implements VirtualListModel {
 
 const PRIMARY_COLS_LIST_PANEL_CLASS = 'ag-column-select-list';
 
-type AgPrimaryColsListEvent = 'groupExpanded' | 'selectionChanged';
+type AgPrimaryColsListEvent = 'groupExpanded' | 'selectionChanged' | 'noRowsToFocus';
 
 /** What a list rebuild carries from the old group items to the new ones, matched by groupId. */
 interface GroupStates {
@@ -280,7 +280,7 @@ export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
 
     /**
      * Only refocuses when the rebuild dropped focus, so focus an action moved on purpose (e.g. to an editor) stays put.
-     * An item the rebuild removed hands focus to the row now at its index.
+     * An item the rebuild removed hands focus to the row now at its index, or out of the list when none remain.
      */
     private refocusItemIfLost(item: ColumnModelItem, eOldRow: HTMLElement, oldRowIndex: number): void {
         // After the redraw `refresh` queued, and after the closing menu has restored focus.
@@ -295,9 +295,12 @@ export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
                     // A group split by column order has several rows sharing its groupId; a leaf picks this one.
                     const leafColumn = item.group ? item.columnGroup.getLeafColumns()[0] : undefined;
                     const index = this.indexOfItem(item, leafColumn);
-                    void this.focusRowIfAlive(
-                        index === -1 ? Math.min(oldRowIndex, this.displayedColsList.length - 1) : index
-                    );
+                    const rowCount = this.displayedColsList.length;
+                    if (index === -1 && rowCount === 0) {
+                        this.dispatchLocalEvent({ type: 'noRowsToFocus' });
+                    } else {
+                        void this.focusRowIfAlive(index === -1 ? Math.min(oldRowIndex, rowCount - 1) : index);
+                    }
                 }
             }, 0)
         );
