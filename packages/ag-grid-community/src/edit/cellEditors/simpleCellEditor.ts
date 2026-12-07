@@ -35,6 +35,7 @@ export class SimpleCellEditor<
         // disable initial tooltips added to the input field
         // let the validation handle tooltips.
         eEditor.getInputElement().setAttribute('title', '');
+        eEditor.suppressErrorMessage();
 
         cellEditorInput.init(eEditor, params);
         let startValue: string | null | undefined;

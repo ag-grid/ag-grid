@@ -40,6 +40,7 @@ export class LargeTextCellEditor extends AgAbstractCellEditor<ILargeTextEditorPa
         // disable initial tooltips added to the input field
         // let the validation handle tooltips.
         eEditor.getInputElement().setAttribute('title', '');
+        eEditor.suppressErrorMessage();
 
         eEditor
             .setAutoComplete(browserAutoComplete)

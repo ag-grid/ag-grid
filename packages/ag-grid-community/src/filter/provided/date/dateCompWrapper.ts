@@ -6,6 +6,7 @@ import type { Context } from '../../../context/context';
 import type { ColDef } from '../../../entities/colDef';
 import type { IDateComp, IDateParams } from '../../../interfaces/dateComponent';
 import type { IAfterGuiAttachedParams } from '../../../interfaces/iAfterGuiAttachedParams';
+import { DefaultDateComponent } from './defaultDateComponent';
 
 const CLASS_INPUT_FIELD = '.ag-input-field-input';
 
@@ -121,7 +122,12 @@ export class DateCompWrapper {
     }
 
     public setCustomValidity(message: string, reportMode: ValidationReportMode = 'immediate'): void {
-        const eInput = this.dateComp?.getGui().querySelector<HTMLInputElement>(CLASS_INPUT_FIELD);
+        const dateComp = this.dateComp;
+        if (dateComp instanceof DefaultDateComponent) {
+            dateComp.setCustomValidity(message);
+            return;
+        }
+        const eInput = dateComp?.getGui().querySelector<HTMLInputElement>(CLASS_INPUT_FIELD);
 
         if (eInput && 'setCustomValidity' in eInput) {
             const isInvalid = message.length > 0;

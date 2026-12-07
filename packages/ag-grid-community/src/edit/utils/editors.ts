@@ -983,7 +983,9 @@ export function _populateModelValidationErrors(
         editSvc?.applyRowEditStyles(rowCtrl);
         for (const cellCtrl of rowCtrl.getAllCellCtrls()) {
             cellCtrl.tooltipFeature?.refreshTooltip(true);
-            cellCtrl.editorTooltipFeature?.refreshTooltip(true);
+            const editorTooltip = cellCtrl.editorTooltipFeature;
+            editorTooltip?.refreshTooltip(true);
+            editorTooltip?.showTooltipOnFocus();
             editSvc?.applyCellEditStyles(cellCtrl);
         }
     }

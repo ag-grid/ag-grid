@@ -1,4 +1,11 @@
-import type { AgBeanCollection, AgElementParams, BaseEvents, BaseProperties, IPropertiesService } from 'ag-stack';
+import type {
+    AgBeanCollection,
+    AgElementParams,
+    BaseEvents,
+    BaseProperties,
+    IPropertiesService,
+    ITooltipFeature,
+} from 'ag-stack';
 import {
     RefPlaceholder,
     _addManagedElementListeners,
@@ -70,6 +77,8 @@ export abstract class AgAbstractInputField<
     protected readonly eWrapper: HTMLElement = RefPlaceholder;
     protected readonly eInput: TElement = RefPlaceholder;
     private autoCompleteOverride: boolean | string | undefined;
+    private errorMessageSuppressed = false;
+    private errorTooltip: ITooltipFeature | undefined;
 
     constructor(
         config?: TConfig,
@@ -111,12 +120,44 @@ export abstract class AgAbstractInputField<
 
         this.addInputListeners();
         this.activateTabIndex([eInput], tabIndex);
+
+        _addManagedElementListeners(this, eInput, { focusin: () => this.refreshErrorMessage() });
     }
 
     protected addInputListeners() {
         _addManagedElementListeners(this, this.eInput, {
             input: (e: InputEvent) => this.setValue((e.target as HTMLInputElement).value as TValue),
         });
+    }
+
+    public override setValue(value?: TValue | null, silent?: boolean): this {
+        super.setValue(value, silent);
+        this.refreshErrorMessage();
+        return this;
+    }
+
+    /** For owners that display this input's validation errors themselves. */
+    public suppressErrorMessage(): this {
+        this.errorMessageSuppressed = true;
+        return this;
+    }
+
+    /** Shows the input's validation message, native or custom, while the input has focus. */
+    protected refreshErrorMessage(): void {
+        const eInput = this.eInput;
+        if (this.errorMessageSuppressed || (!this.errorTooltip && eInput.validity.valid)) {
+            return;
+        }
+        this.errorTooltip ??= this.addTooltip({
+            errorMessage: true,
+            getGui: () => eInput,
+            getLocation: () => 'inputError',
+            getTooltip: () => ({ value: eInput.validationMessage }),
+            shouldDisplayTooltip: () => !eInput.validity.valid,
+        });
+        const errorTooltip = this.errorTooltip;
+        errorTooltip?.refreshTooltip(true);
+        errorTooltip?.showTooltipOnFocus();
     }
 
     public setInputType(inputType?: string) {

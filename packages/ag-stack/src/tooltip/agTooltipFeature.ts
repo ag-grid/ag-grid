@@ -185,7 +185,7 @@ export class AgTooltipFeature<
     }
 
     public refreshTooltip(clearWithEmptyString?: boolean): void {
-        this.browserTooltips = this.beans.gos.get('enableBrowserTooltips')!;
+        this.browserTooltips = !this.ctrl.errorMessage && !!this.beans.gos.get('enableBrowserTooltips');
         if (!this.eventSource || this.browserTooltips || this.removeSourceListeners) {
             this.setupSourceListeners();
         }

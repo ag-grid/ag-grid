@@ -240,6 +240,7 @@ export class CalculatedColumnForm extends Component {
         };
 
         this.eTitle
+            .suppressErrorMessage()
             .setLabel(translate('calculatedColumnTitle', 'Title'))
             .setLabelAlignment('top')
             .setValue(this.draft.headerName, true);
@@ -256,6 +257,7 @@ export class CalculatedColumnForm extends Component {
             }
         }
         this.eExpression
+            .suppressErrorMessage()
             .setLabel(translate('calculatedColumnExpression', 'Expression'))
             .setLabelAlignment('top')
             .setAutoComplete(false)
@@ -446,13 +448,11 @@ export class CalculatedColumnForm extends Component {
         const message = invalid ? errors.join('\n') : null;
         input.classList.toggle('invalid', invalid);
         _setAriaInvalid(input, invalid);
-        if (message === feedback.message) {
-            return;
+        if (message !== feedback.message) {
+            description.textContent = message ?? '';
+            feedback.message = message;
+            _setAriaDescribedBy(input, message ? description.id : undefined);
         }
-        feedback.tooltip?.attemptToHideTooltip();
-        description.textContent = message ?? '';
-        feedback.message = message;
-        _setAriaDescribedBy(input, message ? description.id : undefined);
         if (message && !feedback.tooltip) {
             feedback.tooltip = this.createValidationTooltip(
                 () => input,
@@ -473,9 +473,12 @@ export class CalculatedColumnForm extends Component {
     ): TooltipFeature | undefined {
         return this.createOptionalManagedBean(
             this.beans.tooltipSvc?.createTooltip({
+                errorMessage: true,
                 getGui,
                 getTooltip: () => ({ value: getMessage() }),
                 getLocation: () => 'calculatedColumnExpression',
+                // the field's own error description already announces the message
+                getTooltipAccessibleName: getMessage,
                 shouldDisplayTooltip: () => !!getMessage(),
             })
         );

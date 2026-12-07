@@ -117,7 +117,7 @@ describe('calculated column validation tooltips', () => {
         });
 
         test.each(['headerName', 'calculatedExpression'] as const)(
-            `%s errors update while focused in ${applyMode} mode without reopening dismissed feedback`,
+            `%s errors update while focused in ${applyMode} mode, and typing reopens dismissed feedback`,
             async (field) => {
                 const api = createGrid('validation-tooltip', {
                     calculatedColumns: {
@@ -143,15 +143,12 @@ describe('calculated column validation tooltips', () => {
 
                 change(input, '1');
                 expect(input).toHaveAttribute('aria-invalid', 'true');
-                expect(input).toHaveAccessibleDescription(expect.stringContaining('Error 1'));
-                await vi.advanceTimersByTimeAsync(199);
-                expect(tooltipText()).toEqual([]);
-                await vi.advanceTimersByTimeAsync(1);
+                expect(input).toHaveAccessibleDescription('Error 1');
+                await vi.advanceTimersByTimeAsync(0);
                 expect(tooltipText()).toEqual(['Error 1']);
-                const tooltip = getVisibleTooltips()[0];
                 change(input, '1 ');
                 await vi.advanceTimersByTimeAsync(200);
-                expect(getVisibleTooltips()).toEqual([tooltip]);
+                expect(tooltipText()).toEqual(['Error 1']);
 
                 input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
                 expect(tooltipText()).toEqual([]);
@@ -159,7 +156,7 @@ describe('calculated column validation tooltips', () => {
                 expect(dialog).toBeInTheDocument();
                 change(input, '1  ');
                 await vi.advanceTimersByTimeAsync(200);
-                expect(tooltipText()).toEqual([]);
+                expect(tooltipText()).toEqual(['Error 1']);
 
                 change(input, '2');
                 await vi.advanceTimersByTimeAsync(200);
@@ -182,31 +179,25 @@ describe('calculated column validation tooltips', () => {
         );
     }
 
-    test.each(['hover', 'focus'] as const)('respects the %s trigger when an error appears', async (tooltipTrigger) => {
-        const api = createGrid('validation-trigger', {
-            calculatedColumns: { applyMode: 'deferred' },
-            columnDefs: [{ colId: 'profit', headerName: 'Profit', calculatedExpression: '3' }],
-            rowData: [{ id: 'r1' }],
-            tooltipTrigger,
-            tooltipShowDelay: 1000,
-        });
-        api.openCalculatedColumnDialog('profit');
-        const input = getExpressionInput();
-        input.focus();
-        vi.useFakeTimers();
-        change(input, '');
-        await vi.advanceTimersByTimeAsync(999);
-        expect(tooltipText()).toEqual([]);
-        await vi.advanceTimersByTimeAsync(1);
-        expect(tooltipText()).toEqual(tooltipTrigger === 'focus' ? ['Enter an expression'] : []);
-        if (tooltipTrigger === 'hover') {
-            await vi.advanceTimersByTimeAsync(1000);
-            expect(tooltipText()).toEqual([]);
-            input.dispatchEvent(new MouseEvent('mouseenter'));
-            await vi.advanceTimersByTimeAsync(1000);
+    test.each(['hover', 'focus'] as const)(
+        'shows an error immediately on the focused field with the %s trigger',
+        async (tooltipTrigger) => {
+            const api = createGrid('validation-trigger', {
+                calculatedColumns: { applyMode: 'deferred' },
+                columnDefs: [{ colId: 'profit', headerName: 'Profit', calculatedExpression: '3' }],
+                rowData: [{ id: 'r1' }],
+                tooltipTrigger,
+                tooltipShowDelay: 1000,
+            });
+            api.openCalculatedColumnDialog('profit');
+            const input = getExpressionInput();
+            input.focus();
+            vi.useFakeTimers();
+            change(input, '');
+            await vi.advanceTimersByTimeAsync(0);
             expect(tooltipText()).toEqual(['Enter an expression']);
         }
-    });
+    );
 
     test('errors on other fields stay hidden until those fields receive focus', async () => {
         const api = createGrid('unfocused-validation', {

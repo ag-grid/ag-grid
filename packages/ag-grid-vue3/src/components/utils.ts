@@ -309,13 +309,14 @@ export interface Props<TData> {
          */
     suppressMenuHide?: boolean,
     /** Set to `true` to use the browser's default tooltip instead of using the grid's Tooltip Component.
+         * Does not affect input error messages, which always use the grid's Tooltip Component.
          * @default false
          * @initial
          * @agModule `TooltipModule`
          */
     enableBrowserTooltips?: boolean,
     /** Hide built-in control hints only.
-         * Automatic text tooltips, explicitly configured tooltips and validation tooltips are unaffected.
+         * Automatic text tooltips, explicitly configured tooltips, validation tooltips and input error messages are unaffected.
          * @default false
          * @agModule `TooltipModule`
          */
@@ -334,6 +335,7 @@ export interface Props<TData> {
          *  - `hoverOrFocus` - The tooltip shows on hover or keyboard focus after `tooltipShowDelay`.
          * Source-specific show delays take precedence in all modes.
          * Built-in control tooltips always show on hover and immediately on focus.
+         * Does not affect input error messages, which show while an invalid input has focus.
          * @default 'hover'
          * @initial
          * @agModule `TooltipModule`
@@ -367,6 +369,7 @@ export interface Props<TData> {
          * Built-in control tooltips use this delay on hover but show immediately on focus.
          * Filter Apply-button validation and Advanced Filter validation tooltips override this delay with 1000ms.
          * Pointer switching uses `tooltipSwitchShowDelay` instead.
+         * Does not affect input error messages, which show immediately on focus or hover.
          *     **Note:** This property does not work if `enableBrowserTooltips` is `true`.
          * @default 2000
          * @agModule `TooltipModule`
@@ -374,6 +377,7 @@ export interface Props<TData> {
     tooltipShowDelay?: number,
     /** The delay in milliseconds before a tooltip is shown when moving the pointer from one tooltip-enabled element to
          * another while the previous tooltip is still visible or pending hide.
+         * Does not affect input error messages, which show immediately.
          *     **Note:** This property does not work if `enableBrowserTooltips` is `true`.
          * @default 200
          * @agModule `TooltipModule`
@@ -381,6 +385,7 @@ export interface Props<TData> {
     tooltipSwitchShowDelay?: number,
     /** An optional timeout in milliseconds after a tooltip appears. By default there is no timed hide.
          * A timeout does not close an interactive tooltip while keyboard focus is inside it.
+         * Does not affect input error messages, which stay until the input is valid or loses focus.
          *     **Note:** This property does not work if `enableBrowserTooltips` is `true`.
          * @agModule `TooltipModule`
          */

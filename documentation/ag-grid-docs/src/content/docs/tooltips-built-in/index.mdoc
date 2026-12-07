@@ -103,7 +103,7 @@ They are centred above their control when space allows and stay inside the grid 
 
 ## Suppression
 
-Set `suppressBuiltInTooltips: true` to hide control hints and floating-filter value previews. Automatic text tooltips on cells, headers and list items, explicitly configured text tooltips and validation tooltips are unaffected.
+Set `suppressBuiltInTooltips: true` to hide control hints and floating-filter value previews. Automatic text tooltips on cells, headers and list items, explicitly configured text tooltips, validation tooltips and [error messages](#error-messages) are unaffected.
 
 ```{% frameworkTransform=true %}
 const gridOptions = {
@@ -136,6 +136,12 @@ const gridOptions = {
 
 Side Bar tabs configure their tooltips with `ToolPanelDef.tooltipKey` and `tooltipDefault`. See [Tab Tooltips](./side-bar/#tab-tooltips).
 
-## Validation Tooltips
+## Error Messages
 
-The grid also shows error tooltips for invalid input, which `suppressBuiltInTooltips` does not affect: see [Cell Editing Validation](./cell-editing-validation/), [Calculated Columns](./calculated-columns-validation/) and the [Number](./filter-number/) and [Date](./filter-date/) Filter inputs.
+When an input the grid renders is invalid, its error message appears as soon as the input has focus, or as soon as the focused input becomes invalid. It stays until the input is valid or loses focus. `Escape` dismisses it, and typing shows it again. Hovering an invalid input shows its message immediately too. This applies to cell editors, filter inputs, the pagination page input, the [Calculated Columns](./calculated-columns-validation/) dialog and Integrated Charts settings.
+
+Error messages ignore the tooltip delays, `tooltipTrigger`, `enableBrowserTooltips` and `suppressBuiltInTooltips`. They use `tooltipPosition`, `tooltipInteraction` and the theme's tooltip error colours, and a cell editor's message renders with the column's `tooltipComponent`. See [Cell Editing Validation](./cell-editing-validation/) and the [Number](./filter-number/) and [Date](./filter-date/) Filter inputs.
+
+Tooltip components and the `tooltipPosition` and `tooltipInteraction` callbacks receive `location: 'inputError'` for error messages on filter, pagination and chart settings inputs.
+
+A [custom Date Component](./filter-date/#custom-selection-component) shows the browser's validation message instead.

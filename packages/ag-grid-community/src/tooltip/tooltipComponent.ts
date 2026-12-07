@@ -25,6 +25,7 @@ export type TooltipLocation =
     | 'header'
     | 'headerGroup'
     | 'input'
+    | 'inputError'
     | 'listItem'
     | 'menu'
     | 'pagination'

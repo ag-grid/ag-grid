@@ -1,5 +1,6 @@
 import type { _PaginationGridApi } from '../api/gridApi';
 import type { _ModuleWithApi } from '../interfaces/iModule';
+import { TooltipModule } from '../tooltip/tooltipModule';
 import { VERSION } from '../version';
 import { PopupModule } from '../widgets/popupModule';
 import {
@@ -37,5 +38,5 @@ export const PaginationModule: _ModuleWithApi<_PaginationGridApi> = {
         paginationGoToLastPage,
         paginationGoToPage,
     },
-    dependsOn: [PopupModule],
+    dependsOn: [PopupModule, TooltipModule],
 };

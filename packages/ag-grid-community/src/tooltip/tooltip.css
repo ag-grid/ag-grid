@@ -15,6 +15,7 @@
     /* tooltips must sit above all in-grid layers and popups. */
     z-index: 99999;
 
+    &:where(.ag-input-error-tooltip),
     &:where(.ag-cell-editor-tooltip),
     &:where(.ag-cell-formula-tooltip),
     &:where(.ag-calculated-column-expression-tooltip) {

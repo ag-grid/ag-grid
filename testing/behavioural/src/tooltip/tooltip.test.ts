@@ -630,9 +630,14 @@ describe('Tooltips', () => {
         await userEvent.keyboard('bad');
         await asyncSetTimeout(1);
 
-        // B is not editable, so it is not editing and resolves the row's validation error
-        await userEvent.hover(await waitFor(() => getByTestId(gridDiv, agTestIdFor.cell('r1', 'B'))));
-        await waitForTooltips(1);
+        // The focused editor shows the row error as its own error message
+        await waitFor(() => expect(visibleTooltipTexts()).toEqual(['Row is not allowed']));
+
+        // B is not editable, so it is not editing and resolves the row's validation error. The pointer
+        // has to move there, or the stationary-pointer guard leaves the focused editor's message in place.
+        const cellB = await waitFor(() => getByTestId(gridDiv, agTestIdFor.cell('r1', 'B')));
+        cellB.dispatchEvent(new MouseEvent('mouseenter', { clientX: 20, clientY: 30 }));
+        await waitFor(() => expect(getTooltips()[0]).toHaveClass('validation-error-tooltip'));
         expect(getTooltips()[0]).toHaveClass('validation-error-tooltip');
         expect(getTooltips()[0]).toHaveTextContent('Row is not allowed');
         const expected = expect.objectContaining({

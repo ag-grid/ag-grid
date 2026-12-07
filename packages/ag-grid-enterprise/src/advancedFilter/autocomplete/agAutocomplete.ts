@@ -78,7 +78,7 @@ export class AgAutocomplete extends Component<AgAutocompleteEvent> {
 
     public postConstruct(): void {
         this.eAutocompleteInput.onValueChange((value) => this.onValueChanged(value));
-        this.eAutocompleteInput.setAutoComplete(false);
+        this.eAutocompleteInput.setAutoComplete(false).suppressErrorMessage();
 
         this.addGuiEventListener('keydown', this.onKeyDown.bind(this));
 

@@ -203,6 +203,7 @@ export function _createCellEditorTooltipSource(
 
     const translate = _getLocaleTextFunc(beans.localeSvc);
     return {
+        errorMessage: true,
         getGui: () => eGui,
         getTooltip: () => ({
             value: getEditErrors(beans, cellCtrl, translate),

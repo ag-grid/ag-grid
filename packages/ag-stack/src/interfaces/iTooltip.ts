@@ -8,6 +8,8 @@ export interface ITooltipFeature {
 
     attemptToHideTooltip(): void;
 
+    showTooltipOnFocus(): void;
+
     destroy(): void;
 }
 
@@ -24,6 +26,11 @@ export interface TooltipDetails<TLocation extends string> {
 export interface TooltipCtrl<TLocation extends string, TDetails extends TooltipDetails<TLocation>> {
     /** Identifies an opt-in built-in control tooltip. Ordinary tooltip sources leave this unset. */
     control?: string;
+    /**
+     * Marks a validation error message, which shows immediately and stays until focus leaves.
+     * Tooltip delays, `tooltipTrigger` and `enableBrowserTooltips` do not apply.
+     */
+    errorMessage?: boolean;
     getTooltip?(): TDetails;
     getGui(): HTMLElement;
     /** The grid-rendered text whose truncation controls a text preview. */

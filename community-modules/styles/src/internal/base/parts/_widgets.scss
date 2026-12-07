@@ -1126,6 +1126,7 @@
         border-radius: var(--ag-card-radius);
         white-space: normal;
 
+        &.ag-input-error-tooltip,
         &.ag-cell-editor-tooltip,
         &.ag-cell-formula-tooltip,
         &.ag-calculated-column-expression-tooltip {

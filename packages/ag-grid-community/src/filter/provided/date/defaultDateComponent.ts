@@ -90,6 +90,10 @@ export class DefaultDateComponent extends Component implements IDateComp {
         this.params.onFocusIn?.();
     }
 
+    public setCustomValidity(message: string): void {
+        this.eDateInput.setCustomValidity(message);
+    }
+
     private setParams(params: IDateParams): void {
         // re-applied on refresh so params updates re-pin (or clear) the override
         this.eDateInput.setAutoComplete(params.filterParams?.browserAutoComplete);

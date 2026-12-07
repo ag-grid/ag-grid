@@ -1,7 +1,7 @@
 import type { IntegratedModule } from 'ag-charts-types';
 
 import type { Module, ModuleName, _GridChartsGridApi, _ModuleWithApi } from 'ag-grid-community';
-import { _PopupModule, _SharedDragAndDropModule, _setAgPackageInfo } from 'ag-grid-community';
+import { TooltipModule, _PopupModule, _SharedDragAndDropModule, _setAgPackageInfo } from 'ag-grid-community';
 
 import { EnterpriseCoreModule } from '../agGridEnterpriseModule';
 import type { ILicenseManager } from '../license/shared/licenseManager';
@@ -57,6 +57,7 @@ const dependsOn: Module[] = [
     _SharedDragAndDropModule,
     _PopupModule,
     MenuItemModule,
+    TooltipModule,
 ];
 const moduleName: ModuleName = 'IntegratedCharts';
 

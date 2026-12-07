@@ -135,6 +135,9 @@ export abstract class BaseTooltipStateManager<
     }
 
     protected getTooltipTrigger(): NonNullable<BaseProperties['tooltipTrigger']> {
+        if (this.tooltipCtrl.errorMessage) {
+            return 'hoverOrFocus';
+        }
         const trigger = this.gos.get('tooltipTrigger');
         return trigger === 'focus' || trigger === 'hoverOrFocus' ? trigger : 'hover';
     }
@@ -841,6 +844,9 @@ export abstract class BaseTooltipStateManager<
     }
 
     protected getTooltipDelay(type: 'Show' | 'Hide' | 'SwitchShow'): number | undefined {
+        if (this.tooltipCtrl.errorMessage) {
+            return type === 'Hide' ? undefined : 0;
+        }
         return this.tooltipCtrl[`getTooltip${type}DelayOverride`]?.() ?? this.gos.get(`tooltip${type}Delay`);
     }
 
