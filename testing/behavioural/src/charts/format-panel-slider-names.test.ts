@@ -61,4 +61,18 @@ describe('chart format panel slider names', () => {
 
         expect(labels).toEqual(expect.arrayContaining(['Top', 'Right', 'Bottom', 'Left']));
     });
+
+    // The angle select's dial cannot take focus, so its number input is the only control a keyboard reaches.
+    test('the axis label rotation number input is named by the visible label', async () => {
+        await openFormatPanel();
+
+        const angleSelects = Array.from(document.querySelectorAll<HTMLElement>('.ag-angle-select'));
+        expect(angleSelects.length).toBeGreaterThan(0);
+
+        for (const angleSelect of angleSelects) {
+            const label = angleSelect.querySelector<HTMLElement>(':scope > .ag-label')!.textContent!;
+            expect(label).toContain('Rotation');
+            expect(getByRole(angleSelect, 'spinbutton', { name: label, hidden: true })).toBeDefined();
+        }
+    });
 });
