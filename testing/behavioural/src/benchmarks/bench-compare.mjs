@@ -1602,9 +1602,15 @@ let prior = { ...DEFAULT_PRIOR, fitted: false };
 if (!isPartial && comparisons.length >= NULL_NARROW_POOL) {
     let bestLogLikelihood = -Infinity;
     for (let factor = NULL_MIN_FACTOR; factor <= NULL_MAX_FACTOR; factor *= NULL_FACTOR_STEP) {
-        const fit = fitPrior(comparisons.map((c) => mixtureOf(c.rounds, noise, factor ** 2).components));
-        if (fit.logLikelihood > bestLogLikelihood) {
-            bestLogLikelihood = fit.logLikelihood;
+        const mixtures = comparisons.map((c) => mixtureOf(c.rounds, noise, factor ** 2));
+        const fit = fitPrior(mixtures.map((m) => m.components));
+        // fitPrior sees weights normalised per bench; how well the rounds agree at this factor is in logMarginal.
+        let logLikelihood = fit.logLikelihood;
+        for (const m of mixtures) {
+            logLikelihood += m.logMarginal;
+        }
+        if (logLikelihood > bestLogLikelihood) {
+            bestLogLikelihood = logLikelihood;
             nullFactor = factor;
             prior = fit.prior;
         }
