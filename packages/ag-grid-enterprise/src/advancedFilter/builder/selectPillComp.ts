@@ -1,6 +1,11 @@
 import { _getInnerWidth, _setAriaLabel, _setAriaLabelledBy } from 'ag-stack';
 
-import type { ElementParams, RichSelectParams } from 'ag-grid-community';
+import type {
+    ElementParams,
+    FieldPickerValueSelectedEvent,
+    RichSelectParams,
+    WithoutGridCommon,
+} from 'ag-grid-community';
 import { AgInputTextFieldSelector, _stopPropagationForAgGrid } from 'ag-grid-community';
 
 import { AgRichSelect } from '../../widgets/agRichSelect';
@@ -111,6 +116,22 @@ export class SelectPillComp extends AgRichSelect<AutocompleteEntry> {
         }
 
         return target < maxWidth;
+    }
+
+    /** Tab commits the highlighted option like Enter, and the builder only applies a picker selection. */
+    protected override onTabKeyDown(): void {
+        const previousValue = this.value;
+        super.onTabKeyDown();
+        const value = this.value;
+        if (value === previousValue) {
+            return;
+        }
+        const event: WithoutGridCommon<FieldPickerValueSelectedEvent> = {
+            type: 'fieldPickerValueSelected',
+            fromEnterKey: false,
+            value,
+        };
+        this.dispatchLocalEvent(event);
     }
 
     protected override onEnterKeyDown(event: KeyboardEvent): void {

@@ -1154,7 +1154,7 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
         this.setValue(selectedValues.slice(0, -1), true);
     }
 
-    private onTabKeyDown(): void {
+    protected onTabKeyDown(): void {
         const { config, isPickerDisplayed, listComponent } = this;
         const { multiSelect } = config;
 

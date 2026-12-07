@@ -1,3 +1,4 @@
+import { waitFor } from '@testing-library/dom';
 import {
     AdvancedFilterBuilderHarness,
     FilterDom,
@@ -21,7 +22,7 @@ import type {
 } from 'ag-grid-community';
 import { MultiFilterModule } from 'ag-grid-enterprise';
 
-import { DEFAULT_OPTIONS, ROW_DATA, SET_MODULES } from './advancedFilterSetFixture';
+import { DEFAULT_OPTIONS, ROW_DATA, SET_MODULES, SET_OPTIONS, TEXT_OPTIONS } from './advancedFilterSetFixture';
 
 describe('Advanced Filter - Set Filter in the Builder', () => {
     const gridsManager = new TestGridsManager({ modules: SET_MODULES });
@@ -769,6 +770,27 @@ describe('Advanced Filter - Set Filter Builder round trip', () => {
             true
         );
         expect(builder.applyDisabled()).toBe(true);
+    });
+
+    test('Tab on a set option in the operator picker applies it, adding the values pill', async () => {
+        const api = await gridsManager.createGridAndWait('grid1', DEFAULT_OPTIONS);
+        const builder = await AdvancedFilterBuilderHarness.open(api);
+        await builder.addCondition();
+        const [item] = await builder.conditionItems();
+        await builder.selectColumn(item, 'Country');
+
+        const pill = await builder.openOperatorPicker(item);
+        for (let i = 0; i < TEXT_OPTIONS.length; ++i) {
+            pill.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+        }
+        await waitFor(() => expect(builder.highlightedOption()).toBe(SET_OPTIONS[0]));
+        pill.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+        await asyncSetTimeout(0);
+
+        expect(builder.operatorPillText(item)).toBe(SET_OPTIONS[0]);
+        expect(builder.valuePills(item)[0].classList.contains('ag-advanced-filter-builder-set-values-pill-empty')).toBe(
+            true
+        );
     });
 
     test('Escape closes the picker and hands focus back to the pill, as the input pill does', async () => {

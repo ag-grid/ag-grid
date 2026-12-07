@@ -117,6 +117,58 @@ describe('Advanced Filter — builder keyboard navigation & reorder', () => {
         await waitFor(() => expect(builder.columnPillText(condition)).toBe('Age'));
     });
 
+    test('Tab straight after opening a new operator pill applies the highlighted operator, adding its value pill', async () => {
+        const api = await gridsManager.createGridAndWait('grid1', OPTS);
+        const builder = await AdvancedFilterBuilderHarness.open(api);
+        await builder.addCondition();
+        const [condition] = await builder.conditionItems();
+        await builder.selectColumn(condition, 'Age');
+
+        const pill = await builder.openOperatorPicker(condition);
+        pill.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+        await asyncSetTimeout(0);
+
+        expect(builder.operatorPillText(condition)).toBe('=');
+        expect(builder.valuePillText(condition)).toBe('Enter a value...');
+    });
+
+    test('Tab on an operator that takes no value completes the condition', async () => {
+        const api = await gridsManager.createGridAndWait('grid1', OPTS);
+        const builder = await AdvancedFilterBuilderHarness.open(api);
+        await builder.addCondition();
+        const [condition] = await builder.conditionItems();
+        await builder.selectColumn(condition, 'Age');
+
+        const pill = await builder.openOperatorPicker(condition);
+        // = != > >= < <= is between, then is blank
+        for (let i = 0; i < 7; ++i) {
+            pill.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+        }
+        await waitFor(() => expect(builder.highlightedOption()).toBe('is blank'));
+        pill.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+        await asyncSetTimeout(0);
+
+        expect(builder.operatorPillText(condition)).toBe('is blank');
+        expect(builder.applyDisabled()).toBe(false);
+    });
+
+    test('Tab on another join operator applies it to the model, not just the pill', async () => {
+        const api = await gridsManager.createGridAndWait('grid1', OPTS);
+        api.setAdvancedFilterModel(AND_MODEL);
+        await asyncSetTimeout(0);
+
+        const builder = await AdvancedFilterBuilderHarness.open(api);
+        const [join] = await builder.joinItems();
+        const pill = await builder.openJoinPicker(join);
+        pill.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+        await waitFor(() => expect(builder.highlightedOption()).toBe('OR'));
+        pill.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+        await asyncSetTimeout(0);
+        await builder.apply();
+
+        await waitFor(() => expect(api.getAdvancedFilterModel()).toEqual({ ...AND_MODEL, type: 'OR' }));
+    });
+
     test('the Move Down button reorders sibling conditions (keyboard Enter)', async () => {
         const api = await gridsManager.createGridAndWait('grid1', OPTS);
         api.setAdvancedFilterModel(AND_MODEL);

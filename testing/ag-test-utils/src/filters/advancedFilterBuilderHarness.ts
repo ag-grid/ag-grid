@@ -86,6 +86,23 @@ export class AdvancedFilterBuilderHarness {
         return this.openPillPicker(item, COLUMN_PILL);
     }
 
+    /** Opens the operator pill on `item` and returns the pill, which handles the picker's keys. */
+    public openOperatorPicker(item: HTMLElement): Promise<HTMLElement> {
+        return this.openPillPicker(item, OPTION_PILL);
+    }
+
+    /** Opens the join pill on a join `item` and returns the pill, which handles the picker's keys. */
+    public openJoinPicker(item: HTMLElement): Promise<HTMLElement> {
+        return this.openPillPicker(item, JOIN_PILL);
+    }
+
+    /** The option an open pill picker highlights, which arrow keys move a frame after the keydown. */
+    public highlightedOption(): string | null {
+        return (
+            document.querySelector(`${RICH_SELECT_ITEM} .ag-rich-select-row-highlighted`)?.textContent?.trim() ?? null
+        );
+    }
+
     /** Opens the operator pill on `item` and selects `displayName` from the rich-select. */
     public async selectOperator(item: HTMLElement, displayName: string): Promise<this> {
         await this.selectPill(item, OPTION_PILL, displayName);
