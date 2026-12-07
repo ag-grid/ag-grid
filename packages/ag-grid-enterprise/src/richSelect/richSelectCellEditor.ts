@@ -54,10 +54,12 @@ export class RichSelectCellEditor<TData = any, TValue = any, TContext = any> ext
 
         this.eEditor = richSelect;
         this.seededValue = this.params.value;
-        richSelect.setAriaLabel(
+        const ariaLabel =
             this.beans.colNames.getDisplayNameForColumn(this.params.column as AgColumn, 'header', true) ||
-                this.getLocaleTextFunc()('ariaLabelRichSelectField', 'Rich Select Field')
-        );
+            this.getLocaleTextFunc()('ariaLabelRichSelectField', 'Rich Select Field');
+        richSelect.setAriaLabel(ariaLabel);
+        // The list opens with the editor and NVDA announces the list, not the focused combobox.
+        richSelect.setListAriaLabel(ariaLabel);
         richSelect.addCss('ag-cell-editor');
         this.appendChild(richSelect);
 

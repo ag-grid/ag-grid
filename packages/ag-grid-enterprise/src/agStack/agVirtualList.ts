@@ -86,7 +86,7 @@ export class AgVirtualList<
     private readonly cssIdentifier: string;
     private readonly ariaRole: string;
     private readonly retainRoleWhenEmpty: boolean;
-    private readonly listName?: string;
+    private listName?: string;
 
     protected model: VirtualListModel;
     private readonly renderedRows = new Map<number, { rowComponent: C; eDiv: HTMLDivElement; value: V }>();
@@ -152,6 +152,11 @@ export class AgVirtualList<
             this.rowHeight = this.getItemHeight();
             this.refresh();
         }
+    }
+
+    public setListName(listName: string): void {
+        this.listName = listName;
+        this.refreshAriaProperties();
     }
 
     private refreshAriaProperties(): void {
