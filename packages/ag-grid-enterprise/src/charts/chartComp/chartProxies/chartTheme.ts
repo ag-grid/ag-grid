@@ -388,11 +388,7 @@ export function getSeriesHighlight(
     crossFiltering: boolean,
     isSingleSeries?: boolean
 ): AgMultiSeriesHighlightOptions<AgBaseHighlightStyleOptions> {
-    const highlight: AgMultiSeriesHighlightOptions<AgBaseHighlightStyleOptions> = {
-        highlightedItem: {
-            strokeWidth: 2,
-        },
-    };
+    const highlight: AgMultiSeriesHighlightOptions<AgBaseHighlightStyleOptions> = {};
     if (!isSingleSeries) {
         highlight.unhighlightedSeries = {
             opacity: 1,
