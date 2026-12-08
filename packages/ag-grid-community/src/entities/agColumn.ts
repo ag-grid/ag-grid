@@ -687,16 +687,16 @@ export class AgColumn<TValue = any>
         this.showRowGroup = colDef.showRowGroup;
         const pivotValueColumn = colDef.pivotValueColumn as AgColumn | null | undefined;
         this.pivotValueColumn = pivotValueColumn;
-        let primaryColumn: AgColumn | null = this;
-        if (!this.primary) {
+        if (this.primary) {
+            this.primaryColumn = this;
+        } else {
             // a keyed total sums every value column only under `pivotColumnGroupTotals`, the one mode building such totals
             const groupTotal =
                 colDef.pivotTotalColumnIds != null &&
                 !!colDef.pivotKeys?.length &&
                 !!this.gos.get('pivotColumnGroupTotals');
-            primaryColumn = groupTotal ? null : (pivotValueColumn ?? null);
+            this.primaryColumn = groupTotal ? null : (pivotValueColumn ?? null);
         }
-        this.primaryColumn = primaryColumn;
         this.valueFormatter = colDef.valueFormatter;
         this.refData = colDef.refData;
         this.enableCellChangeFlash = colDef.enableCellChangeFlash;
