@@ -383,8 +383,9 @@ export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
             // A custom layout set via setColumnLayout owns the panel: grid column changes leave it untouched
             // until the app calls setColumnLayout again to pick up added/removed columns.
             if (deferApply) {
-                // deferred rows show the staged state only on this refresh; immediate rows follow grid events
+                // deferred rows show the staged state and names only on this refresh; immediate rows follow grid events
                 this.syncVisibleSelectionState();
+                this.refreshNames();
             }
             this.fireSelectionChangedEvent();
             return;

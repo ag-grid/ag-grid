@@ -364,8 +364,12 @@ describe('duplicate columns - deferred Columns Tool Panel', () => {
             gridsManager.reset();
 
             const api = createGrid('processed-title-source-removed', { ...byName, sideBar: deferredSideBar });
-            expect({ actual: await steps(api), expected }).toEqual({
+            const actual = await steps(api);
+            applyButton(api).click();
+            const applied = api.getAllGridColumns().map((column) => api.getDisplayNameForColumn(column, 'header'));
+            expect({ actual, applied, expected }).toEqual({
                 actual: expected,
+                applied: expected.removed,
                 expected: {
                     copied: ['Gold', 'Silver', 'Total', 'Y of Total', 'Y of Y of Total'],
                     removed: ['Gold', 'Silver', 'Total', 'Y'],

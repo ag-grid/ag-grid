@@ -492,6 +492,15 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
         return _addColumnDefaultAndTypes(this.beans, builtColDef, colId, false);
     }
 
+    public flushStagedDialogEdits(): void {
+        for (const [colId, openDialog] of this.openDialogsByColId) {
+            if (!openDialog.staging) {
+                continue;
+            }
+            this.flushLiveApplyUpdate(colId);
+        }
+    }
+
     public closeStagedDialogs(): void {
         for (const [colId, openDialog] of this.openDialogsByColId) {
             if (!openDialog.staging) {

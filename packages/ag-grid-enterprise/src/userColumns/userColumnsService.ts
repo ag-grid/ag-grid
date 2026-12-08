@@ -303,6 +303,28 @@ export class UserColumnsService extends BeanStub implements NamedBean, IUserColu
         };
         this.entries.forEach(unanchor); // every record, and the copies whose colId the definitions declare
         this.parked.forEach(unanchor);
+        this.staged.forEach(unanchor);
+    }
+
+    public applyStagedAnchors(source: ColumnEventType): void {
+        const records = this.records;
+        let changed = false;
+        for (const [colId, staged] of this.staged) {
+            const record = records.get(colId);
+            if (record === undefined || record.anchorColId === staged.anchorColId) {
+                continue;
+            }
+            record.anchorColId = staged.anchorColId;
+            changed = true;
+        }
+        if (changed) {
+            this.beans.colModel.rebuildCols(source);
+        }
+    }
+
+    public dropStaged(colId: string): void {
+        this.beans.context.destroyBean(this.staged.get(colId)?.instance ?? undefined);
+        this.clearAnchorsOn(colId);
     }
 
     /** The records' previous instances, standing in for them in a build that has not made them yet. */

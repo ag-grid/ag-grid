@@ -529,6 +529,7 @@ class DeferredColumnStateUpdateStrategy implements ColumnStateConcreteUpdateStra
     }
 
     public commit() {
+        this.beans.calculatedColsSvc?.flushStagedDialogEdits();
         const { beans, state } = this;
         const { colModel, syncSvc } = beans;
         let copy: AgColumn | undefined;
@@ -674,7 +675,7 @@ class DeferredColumnStateUpdateStrategy implements ColumnStateConcreteUpdateStra
                 draft.colIds = draft.colIds.filter((id) => id !== colId);
             }
         }
-        beans.context.destroyBean(staged.column);
+        beans.userColsSvc!.dropStaged(colId);
     }
 
     /** Keeps `ops` as the staged changes to the user columns, the draft dropped once none is left. */
@@ -1458,6 +1459,7 @@ function withStagedCopies(colIds: string[], copies: ReadonlyMap<string, Duplicat
 function applyUserColumnOps(beans: StrategyBeans, userColumns: UserColumnOp[]): AgColumn | undefined {
     const colModel = beans.colModel;
     let lastCopy: AgColumn | undefined;
+    let copyEventType: ColumnEventType | undefined;
     for (let i = 0, len = userColumns.length; i < len; ++i) {
         const op = userColumns[i];
         if (op.type === 'remove') {
@@ -1477,7 +1479,12 @@ function applyUserColumnOps(beans: StrategyBeans, userColumns: UserColumnOp[]): 
         const copy = source && beans.duplicateColsSvc?.applyStagedCopy(source, op.eventType, op.colId);
         if (copy) {
             lastCopy = copy;
+            copyEventType = op.eventType;
         }
+    }
+    if (copyEventType) {
+        // made beside the column they copy, the copies a dropped copy left are then anchored as its removal leaves them
+        beans.userColsSvc!.applyStagedAnchors(copyEventType);
     }
     return lastCopy;
 }

@@ -231,6 +231,8 @@ export interface ICalculatedColumnsService extends Bean {
         expressionError: CalculatedExpressionError | undefined,
         getStagedColDef: (column: AgColumn) => ColDef | undefined
     ): ColDef | undefined;
+    /** Stages the edits each dialog opened with staging holds for `applyDebounce`, before Apply applies them. */
+    flushStagedDialogEdits(): void;
     /** Closes each dialog opened with staging, as what they staged is discarded. */
     closeStagedDialogs(): void;
     /** Closes the dialog open on the column `colId`, as its removal does. */

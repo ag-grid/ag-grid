@@ -25,6 +25,7 @@ import {
     deferredSideBar,
     findToolPanelRow,
     openToolPanelMenu,
+    order,
     renameInToolPanel,
     rowData,
     sideBar,
@@ -312,6 +313,67 @@ describe('duplicate columns - deferred Columns Tool Panel', () => {
         });
     });
 
+    test('Cancel shows the names a custom layout held before Edit Column Name staged new ones', async () => {
+        const api = createGrid('deferred-rename-layout-cancel', {
+            sideBar: {
+                toolPanels: [
+                    {
+                        ...deferredPanel('columns'),
+                        toolPanelParams: { buttons: ['apply', 'cancel'], suppressSyncLayoutWithGrid: true },
+                    },
+                ],
+            },
+            columnDefs: [{ field: 'country' }, { field: 'gold', headerNameEditable: true }],
+        });
+        api.openToolPanel('columns');
+        const toolPanel = await waitFor(() => {
+            const instance = api.getToolPanelInstance<IColumnToolPanel>('columns');
+            if (!instance) {
+                throw new Error('the Columns Tool Panel is not created');
+            }
+            return instance;
+        });
+        toolPanel.setColumnLayout([
+            { groupId: 'medals', headerName: 'Medals', headerNameEditable: true, children: [{ field: 'gold' }] },
+            { field: 'country' },
+        ]);
+        const labels = () => ({ groups: toolPanelRowLabels(api, 'group'), columns: toolPanelRowLabels(api, 'column') });
+        await renameInToolPanel(api, 'Medals', 'Awards');
+        await renameInToolPanel(api, 'Gold', 'Golden');
+        const staged = labels();
+        cancelButton(api).click();
+        expect({ staged, cancelled: labels() }).toEqual({
+            staged: { groups: ['Awards'], columns: ['Golden', 'Country'] },
+            cancelled: { groups: ['Medals'], columns: ['Gold', 'Country'] },
+        });
+    });
+
+    test('Apply in the panel applies an edit its Edit Calculated Column dialog holds for applyDebounce', async () => {
+        const api = createGrid('deferred-apply-pending-dialog-edit', {
+            sideBar: deferredSideBar,
+            calculatedColumns: { applyDebounce: 10000 },
+            columnDefs: [
+                { field: 'gold' },
+                { field: 'silver' },
+                { colId: 'total', headerName: 'Total', calculatedExpression: '[gold] + [silver]' },
+            ],
+        });
+        await clickToolPanelCheckbox(api, 'Silver');
+        await clickToolPanelItem(api, 'Total', 'Edit Calculated Column');
+        setExpression('[Gold] * 2');
+        applyButton(api).click();
+        const applied = {
+            expression: api.getColumnDef('total')?.calculatedExpression,
+            silverVisible: api.getColumn('silver')!.isVisible(),
+            applyDisabled: applyButton(api).disabled,
+        };
+        closeDialog();
+        expect({ applied, closed: { applyDisabled: applyButton(api).disabled } }).toEqual({
+            applied: { expression: '[gold] * 2', silverVisible: false, applyDisabled: true },
+            closed: { applyDisabled: true },
+        });
+    });
+
     test('Cancel and a change outside the panel close the Edit Calculated Column dialog and the Edit Column Name editor opened from the panel', async () => {
         const api = createGrid('deferred-cancel-closes-editors', {
             sideBar: deferredSideBar,
@@ -580,5 +642,78 @@ describe('duplicate columns - deferred Columns Tool Panel', () => {
                 copyRemoved: { expression: '[silver] * 100', value: 200 },
             },
         });
+    });
+
+    test('Remove Column in the panel closes a live calculated column dialog as the user does, keeping its pending edit and lock after Cancel', async () => {
+        const api = createGrid('deferred-remove-live-dialog', {
+            sideBar: deferredSideBar,
+            calculatedColumns: {
+                applyDebounce: 100000,
+                processColDef: (params) => ({ ...params.colDef, calculatedColumnReadOnly: true }),
+            },
+            columnDefs: [{ field: 'gold' }, { field: 'silver' }],
+        });
+        api.openAddCalculatedColumnDialog('gold');
+        getCalculatedColumnDialog();
+        const colId = order(api).find((id) => id !== 'gold' && id !== 'silver')!;
+        const title = api.getDisplayNameForColumn(api.getColumn(colId)!, 'columnToolPanel')!;
+        setTitle('Sum');
+
+        await clickToolPanelItem(api, title, 'Remove Column');
+        await waitFor(() => expect(document.querySelectorAll('.ag-calculated-column-dialog')).toHaveLength(0));
+        cancelButton(api).click();
+        await waitFor(() => expect(applyButton(api).disabled).toBe(true));
+        const column = api.getColumn(colId)!;
+        expect({
+            order: order(api),
+            title: api.getDisplayNameForColumn(column, 'header'),
+            readOnly: column.getColDef().calculatedColumnReadOnly,
+        }).toEqual({ order: ['gold', colId, 'silver'], title: 'Sum', readOnly: true });
+    });
+
+    test('Remove Column in the panel on a column the live calculated column dialog is creating removes it on Apply, though its close locked it', async () => {
+        const api = createGrid('deferred-remove-live-creation-apply', {
+            sideBar: deferredSideBar,
+            calculatedColumns: {
+                processColDef: (params) => ({ ...params.colDef, calculatedColumnReadOnly: true }),
+            },
+            columnDefs: [{ field: 'gold' }, { field: 'silver' }],
+        });
+        api.openAddCalculatedColumnDialog('gold');
+        getCalculatedColumnDialog();
+        const colId = order(api).find((id) => id !== 'gold' && id !== 'silver')!;
+        const title = api.getDisplayNameForColumn(api.getColumn(colId)!, 'columnToolPanel')!;
+
+        await clickToolPanelItem(api, title, 'Remove Column');
+        await waitFor(() => expect(applyButton(api).disabled).toBe(false));
+        const locked = api.getColumn(colId)!.getColDef().calculatedColumnReadOnly;
+        applyButton(api).click();
+        await waitFor(() => expect(applyButton(api).disabled).toBe(true));
+        expect({ locked, order: order(api) }).toEqual({ locked: true, order: ['gold', 'silver'] });
+    });
+
+    test('a calculated column dialog opened from the Grid API keeps applying at once when the panel asks to edit its column', async () => {
+        const api = createGrid('deferred-dialog-keeps-mode', {
+            sideBar: deferredSideBar,
+            calculatedColumns: true,
+            columnDefs: [
+                { field: 'gold' },
+                { field: 'silver' },
+                { colId: 'total', headerName: 'Total', calculatedExpression: '[gold] + [silver]' },
+            ],
+        });
+        await clickToolPanelCheckbox(api, 'Silver');
+        await waitFor(() => expect(applyButton(api).disabled).toBe(false));
+        api.openCalculatedColumnDialog('total');
+        getCalculatedColumnDialog();
+        await clickToolPanelItem(api, 'Total', 'Edit Calculated Column');
+        setTitle('Sum');
+        await waitFor(() => expect(api.getDisplayNameForColumn(api.getColumn('total')!, 'header')).toBe('Sum'));
+        closeDialog();
+        expect({
+            dialogs: document.querySelectorAll('.ag-calculated-column-dialog').length,
+            silverVisible: api.getColumn('silver')!.isVisible(),
+            applyDisabled: applyButton(api).disabled,
+        }).toEqual({ dialogs: 0, silverVisible: true, applyDisabled: false });
     });
 });
