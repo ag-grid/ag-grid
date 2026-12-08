@@ -59,8 +59,10 @@ For example, the top-level request of the example above is:
 ## Returning Aggregated Values on Group Rows
 
 Return each aggregated value on the group row under the column's field, beside the group key. The grid reads it as it
-reads any other value, through the column's `field` or `valueGetter`. Leaf rows are returned as they are. The server
-can answer the request above with:
+reads any other value, through the column's `field` or `valueGetter`. Leaf rows are returned as they are. A
+[Duplicated Column](./duplicate-columns/) shares its source's field, so return its value under its column ID, the `id`
+in `valueCols`, such as `duplicate_1`. A copy of a column with a `valueGetter` runs that getter, which reads the
+copy's value as `params.data[params.column.getColId()]`. The server can answer the request above with:
 
 ```js
 params.success({
