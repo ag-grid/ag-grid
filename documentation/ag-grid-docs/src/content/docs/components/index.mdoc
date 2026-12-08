@@ -378,6 +378,12 @@ The grid comes with pre-registered components that can be used. Each component p
 
 Every component in the tables above can be overridden. Register your component in the `components` grid option under the provided name and the grid uses it wherever it would use the provided component.
 
+{% if isFramework("react") %}
+{% note %}
+In React, `agGroupCellRenderer`, `agGroupRowRenderer` and `agDetailCellRenderer` cannot be overridden through `components`. Set [`cellRenderer`](./component-cell-renderer/), [`groupRowRenderer`](./grouping-group-rows/#custom-cell-renderer) or [`detailCellRenderer`](./master-detail-custom-detail/) explicitly instead.
+{% /note %}
+{% /if %}
+
 {% if isFramework("javascript") %}
 
 ```js
