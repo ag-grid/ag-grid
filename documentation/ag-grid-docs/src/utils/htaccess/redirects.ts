@@ -3001,11 +3001,6 @@ export const SITE_301_REDIRECTS: Redirect[] = [
     { from: '/react-data-grid/filter-provided-simple/', to: '/react-data-grid/filtering/' },
     { from: '/vue-data-grid/filter-provided-simple/', to: '/vue-data-grid/filtering/' },
 
-    { from: '/javascript-data-grid/filter-custom/', to: '/javascript-data-grid/component-filter/' },
-    { from: '/angular-data-grid/filter-custom/', to: '/angular-data-grid/component-filter/' },
-    { from: '/react-data-grid/filter-custom/', to: '/react-data-grid/component-filter/' },
-    { from: '/vue-data-grid/filter-custom/', to: '/vue-data-grid/component-filter/' },
-
     { from: '/javascript-data-grid/grid-features/', to: 'https://www.ag-grid.com/' },
     { from: '/angular-data-grid/grid-features/', to: 'https://www.ag-grid.com/' },
     { from: '/react-data-grid/grid-features/', to: 'https://www.ag-grid.com/' },
