@@ -9,8 +9,7 @@
                 "path": "./accessibility-conformance-report-vpat/"
             },
             {
-                "text": "New Theme - Opal",
-                "path": "./opal-theme/"
+                "text": "New Theme - Opal"
             },
             {
                 "text": "Multiple Aggregations per Column",
