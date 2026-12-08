@@ -8,8 +8,9 @@ import type {
     IServerSideGetRowsParams,
     IServerSideGetRowsRequest,
 } from 'ag-grid-community';
-import { NumberFilterModule, TextFilterModule, getGridElement } from 'ag-grid-community';
+import { GridStateModule, NumberFilterModule, TextFilterModule, getGridElement } from 'ag-grid-community';
 import {
+    DuplicateColumnsModule,
     PivotModule,
     RowGroupingModule,
     ServerSideRowModelApiModule,
@@ -643,5 +644,122 @@ describe('SSRM pivot header height', () => {
         await waitFor(() => expect(rowClasses(api)).toEqual(['ag-header-row-column', 'ag-header-row-filter']));
         await waitForNoLoadingRows(api);
         await waitFor(() => expect(headerHeight(api)).toBe(30 + 40 + border));
+    });
+});
+
+describe('SSRM pivot result fields of value columns whose ids hold the separator', () => {
+    const gridsManager = new TestGridsManager({
+        modules: [
+            DuplicateColumnsModule,
+            GridStateModule,
+            PivotModule,
+            RowGroupingModule,
+            ServerSideRowModelApiModule,
+            ServerSideRowModelModule,
+        ],
+    });
+
+    beforeEach(() => gridsManager.reset());
+    afterEach(() => gridsManager.reset());
+
+    // Answers every request with one field per year and value column, keyed by the value column's id.
+    const yearsDatasource: IServerSideDatasource = {
+        getRows: (params: IServerSideGetRowsParams) => {
+            const fields: string[] = [];
+            for (const year of ['2020', '2024']) {
+                for (const valueCol of params.request.valueCols) {
+                    fields.push(`${year}_${valueCol.id}`);
+                }
+            }
+            params.success({ rowData: [{ country: 'USA' }], pivotResultFields: fields });
+        },
+    };
+
+    const pivotResults = (api: GridApi) =>
+        (api.getPivotResultColumns() ?? []).map((col) => ({
+            colId: col.getColId(),
+            pivotKeys: col.getColDef().pivotKeys,
+            header: api.getDisplayNameForColumn(col, 'header'),
+            group: col.getParent()?.getColGroupDef()?.headerName,
+        }));
+
+    test('a field whose parts after the pivot keys name no value column splits at every separator', async () => {
+        const api: GridApi = await gridsManager.createGridAndWait('ssrm-pivot-separator-in-key', {
+            columnDefs: [
+                { field: 'country', rowGroup: true, hide: true },
+                { field: 'year', pivot: true, hide: true },
+                { field: 'gold', aggFunc: 'sum', hide: true },
+            ],
+            pivotMode: true,
+            rowModelType: 'serverSide',
+            serverSideDatasource: {
+                getRows: (params: IServerSideGetRowsParams) =>
+                    params.success({ rowData: [{ country: 'USA' }], pivotResultFields: ['2020_q1_gold'] }),
+            },
+        });
+        await waitFor(() => expect(api.getPivotResultColumns()?.length).toBe(1));
+
+        expect(pivotResults(api)).toEqual([
+            { colId: '2020_q1_gold', pivotKeys: ['2020', 'q1'], header: 'Gold', group: 'q1' },
+        ]);
+    });
+
+    test('a field takes the value column leaving one key per pivot column, though a longer id also ends it', async () => {
+        const api: GridApi = await gridsManager.createGridAndWait('ssrm-pivot-separator-depth', {
+            columnDefs: [
+                { field: 'country', rowGroup: true, hide: true },
+                { field: 'year', pivot: true, hide: true },
+                { field: 'metal', pivot: true, hide: true },
+                { colId: 'total', field: 'total', aggFunc: 'sum', hide: true },
+                { colId: 'gold_total', field: 'goldTotal', aggFunc: 'sum', hide: true },
+            ],
+            pivotMode: true,
+            rowModelType: 'serverSide',
+            serverSideDatasource: {
+                getRows: (params: IServerSideGetRowsParams) =>
+                    params.success({
+                        rowData: [{ country: 'USA' }],
+                        pivotResultFields: ['2020_gold_total', '2020_gold_gold_total'],
+                    }),
+            },
+        });
+        await waitForNoLoadingRows(api);
+        const name = (colId: string) => api.getDisplayNameForColumn(api.getColumn(colId)!, 'header');
+        expect(pivotResults(api)).toEqual([
+            { colId: '2020_gold_total', pivotKeys: ['2020', 'gold'], header: name('total'), group: 'gold' },
+            { colId: '2020_gold_gold_total', pivotKeys: ['2020', 'gold'], header: name('gold_total'), group: 'gold' },
+        ]);
+    });
+
+    test('a copy and a declared id holding the default separator each get one column per year, named as their value column', async () => {
+        const api: GridApi = await gridsManager.createGridAndWait('ssrm-pivot-separator-ids', {
+            columnDefs: [
+                { field: 'country', rowGroup: true, hide: true },
+                { field: 'year', pivot: true, hide: true },
+                { field: 'gold', aggFunc: 'sum', enableValue: true, hide: true },
+                { colId: 'total', field: 'total', aggFunc: 'sum', hide: true },
+                { colId: 'gold_total', field: 'total', aggFunc: 'avg', hide: true },
+            ],
+            initialState: {
+                userColumns: [{ colId: 'duplicate_1', type: 'duplicate', created: true, sourceColId: 'gold' }],
+            },
+            pivotMode: true,
+            rowModelType: 'serverSide',
+            serverSideDatasource: yearsDatasource,
+        });
+        await waitForNoLoadingRows(api);
+        const valueIds = api.getValueColumns().map((col) => col.getColId());
+        const name = (colId: string) => api.getDisplayNameForColumn(api.getColumn(colId)!, 'header');
+
+        const expected = [];
+        for (const year of ['2020', '2024']) {
+            for (const valueId of valueIds) {
+                expected.push({ colId: `${year}_${valueId}`, pivotKeys: [year], header: name(valueId), group: year });
+            }
+        }
+        expect({ valueIds, results: pivotResults(api) }).toEqual({
+            valueIds: ['gold', 'total', 'gold_total', 'duplicate_1'],
+            results: expected,
+        });
     });
 });
