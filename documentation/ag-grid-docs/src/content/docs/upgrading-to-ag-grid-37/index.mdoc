@@ -49,13 +49,10 @@ To automate the upgrade, use the [`ag-update` AI skill](./skills), which reads t
 
 These types now match the values the grid already returns. Runtime behaviour is unchanged, but code written against the old types may need updating.
 
-- `IRowNode.sibling` is typed `IRowNode | undefined`, matching its value on rows with no group footer link. Check it before reading a property, for example `rowNode.sibling?.<property>`.
+- `IRowNode.sibling` is typed `IRowNode | undefined`, matching its value on rows with no group footer link.
 - `Column.getPinned()`, `ColumnGroup.getPinned()` and the `pinned` property of the `columnPinned` event are typed `ColumnPinnedSide` (`'left' | 'right' | null`), as they never returned a boolean or `undefined`. Comparisons such as `getPinned() === true` no longer compile: compare with `'left'`, or use `isPinnedLeft()`.
 - `Column.getSort()` is typed `'asc' | 'desc' | null`, as it never returned `undefined`. TypeScript does not flag `getSort() === undefined`, which is always `false`: replace it with `getSort() == null`.
-
-### Filtering
-
-- `FilterChangedEventSourceType` now includes `'gridInitializing'`. Code that switches exhaustively over `FilterChangedEvent.source`, or maps every source value, must handle it.
+- `FilterChangedEventSourceType` now includes `'gridInitializing'`.
 
 ### Root Row Node
 
@@ -168,7 +165,7 @@ To restore the previous start padding, add `.ag-cell-inline-editing .ag-input-fi
 
 ### PDF Export
 
-- When exported columns are narrower than the printable page, row backgrounds and borders now extend across the remaining width. Columns retain their exported widths and cell styles stay inside their cells. Narrow RTL tables align to the right printable edge, with row decoration extending to the left. See [PDF Export - Columns](./pdf-export-columns/#column-widths).
+- When exported columns are narrower than the printable page, row backgrounds and borders now extend across the remaining width. Column widths and cell styles are unchanged. See [PDF Export - Columns](./pdf-export-columns/#column-widths).
 
 ### Cell Styling
 
@@ -182,7 +179,7 @@ To restore the previous start padding, add `.ag-cell-inline-editing .ag-input-fi
 
 ### Column Drop Zones
 
-- Drop zone pills have a new look and behaviour. Each pill now shows a menu button that opens the pill menu, the remove (X) button is gone, and clicking a Values pill sorts its column. Clicking a Values pill no longer opens the aggregation picker, and in pivot mode it does nothing, as Values pills don't sort there. To change a column's aggregation, open the pill menu with the menu button or a right-click, then choose Value Aggregation. The pill menu now includes sort, Value Aggregation and Show Values As (Values pills), Move to and Remove Field items, which are also passed to `getColumnDropZoneMenuItems` in `defaultItems`. See [Drop Zone Menus](./tool-panel-columns-customising/#drop-zone-menus) for how pills and their menus now behave.
+- Drop zone pills have a new look and behaviour. Each pill now shows a menu button that opens the pill menu, the remove (X) button is gone, and clicking a Values pill sorts its column. Clicking a Values pill no longer opens the aggregation picker, and in pivot mode it does nothing, as Values pills don't sort there. To change a column's aggregation, open the pill menu with the menu button or a right-click, then choose Value Aggregation. The pill menu now includes Sort, Value Aggregation and Show Values As (Values pills), Move to and Remove Field items, which are also passed to `getColumnDropZoneMenuItems` in `defaultItems`. See [Drop Zone Menus](./tool-panel-columns-customising/#drop-zone-menus) for how pills and their menus now behave.
 
 ### Calculated Columns
 
@@ -300,6 +297,10 @@ For a Multi Filter child, these replacements act on the whole Multi Filter, whos
 
 In the Server-Side Row Model only `firstChild` was ever set, and it has no direct replacement; listen to the `modelUpdated` event to re-check row positions.
 
+### Events
+
+- Row node events `firstChildChanged`, `lastChildChanged` and `childIndexChanged` - removed. With the Client-Side Row Model, listen to the grid's `modelUpdated` event and read `rowNode.parent.childrenAfterSort` instead. The Server-Side Row Model only ever dispatched `firstChildChanged`; listen to the `modelUpdated` event instead.
+
 ### Interfaces and Types
 
 - `ChartType`, `CrossFilterChartType`: `'doughnut'` - removed, please use `'donut'` instead. This applies to `createRangeChart`, `createPivotChart`, `createCrossFilterChart`, `updateChart` and `chartGroupsDef.pieGroup`. Calling `createRangeChart`, `createPivotChart` or `createCrossFilterChart` with `chartType: 'doughnut'` now logs a warning and does not create a chart, and `updateChart` with `chartType: 'doughnut'` also logs a warning. Chart models saved before v37 with `'doughnut'` can still be restored with `restoreChart`.
@@ -310,10 +311,6 @@ In the Server-Side Row Model only `firstChild` was ever set, and it has no direc
 - `ServerSideStoreParams` - removed, use `ServerSideGroupLevelParams` instead.
 - `IDetailCellRendererParams`: `agGridReact` and `frameworkComponentWrapper` - removed, they were not used.
 - `FirstChildChangedEvent`, `LastChildChangedEvent` and `ChildIndexChangedEvent` - removed, along with the row node events below.
-
-### Events
-
-- Row node events `firstChildChanged`, `lastChildChanged` and `childIndexChanged` - removed. With the Client-Side Row Model, listen to the grid's `modelUpdated` event and read `rowNode.parent.childrenAfterSort` instead. The Server-Side Row Model only ever dispatched `firstChildChanged`; listen to the `modelUpdated` event instead.
 
 {% if isFramework("react") %}
 
