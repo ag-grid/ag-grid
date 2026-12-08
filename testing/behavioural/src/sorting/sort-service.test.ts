@@ -1171,6 +1171,41 @@ describe('SortService', () => {
         });
     });
 
+    describe('a header click on a group column showing a mixed sort', () => {
+        test.each([
+            { country: 'desc', year: 'asc' },
+            { country: 'asc', year: 'desc' },
+        ] as const)('starts at ascending for Country $country and Year $year', async (sorts) => {
+            const api = await gridMgr.createGridAndWait('g', {
+                columnDefs: [
+                    { field: 'country', rowGroup: true, hide: true, sort: sorts.country },
+                    { field: 'year', rowGroup: true, hide: true, sort: sorts.year },
+                ],
+                rowData: [
+                    { country: 'Ireland', year: 2000 },
+                    { country: 'Spain', year: 2004 },
+                ],
+            });
+            const sortOf = (colId: string) => api.getColumn(colId)!.getSort() ?? null;
+
+            TestGridsManager.getHTMLElement(api)!
+                .querySelector('.ag-header-cell[col-id="ag-Grid-AutoColumn"] .ag-header-cell-label')!
+                .dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+
+            await waitFor(() =>
+                expect({
+                    group: sortOf('ag-Grid-AutoColumn'),
+                    country: sortOf('country'),
+                    year: sortOf('year'),
+                }).toEqual({
+                    group: 'asc',
+                    country: 'asc',
+                    year: 'asc',
+                })
+            );
+        });
+    });
+
     describe('sort with data changes', () => {
         test('sort order updates after setRowData', async () => {
             const api = gridMgr.createGrid('g', {

@@ -282,14 +282,22 @@ export class SortService extends BeanStub implements NamedBean {
         this.setSortForColumn(column, sortDef, multiSort, source, index);
     }
 
-    /** A coupled group column without a sort of its own continues from the sort its sources give it. */
+    /** A coupled group column without a sort of its own continues from the sort all its sorted sources share. */
     private getProgressSortDef(column: AgColumn): SortDef | null {
         const sortDef = column.getSortDef();
         if (sortDef?.direction || !this.coupled || !column.showRowGroup) {
             return sortDef;
         }
-        const coupledSortDef = this.getCoupledGroupSortDef(column);
-        return coupledSortDef.direction ? coupledSortDef : sortDef;
+        const sourceCols = this.beans.showRowGroupCols?.getSourceColumnsForGroupColumn(column);
+        let shared: SortDef | null = null;
+        for (let i = 0, len = sourceCols?.length ?? 0; i < len; ++i) {
+            const sourceSortDef = this.getColSortDef(sourceCols![i]);
+            if (shared && sourceSortDef && !areSortDefsEqual(shared, sourceSortDef)) {
+                return sortDef;
+            }
+            shared ??= sourceSortDef;
+        }
+        return shared ?? sortDef;
     }
 
     public progressSortFromEvent(column: AgColumn, event: MouseEvent | KeyboardEvent): void {
