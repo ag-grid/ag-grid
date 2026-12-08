@@ -69,7 +69,19 @@ const gridOptions: GridOptions = {
         cellRenderer: colourCellRenderer,
         floatingFilter: true,
     },
-    sideBar: 'filters',
+    sideBar: {
+        toolPanels: [
+            {
+                id: 'filters',
+                labelDefault: 'Filters',
+                labelKey: 'filters',
+                iconKey: 'filter',
+                toolPanel: 'agFiltersToolPanel',
+                width: 280,
+            },
+        ],
+        defaultToolPanel: 'filters',
+    },
     onFirstDataRendered: onFirstDataRendered,
     rowData: getData(),
 };
