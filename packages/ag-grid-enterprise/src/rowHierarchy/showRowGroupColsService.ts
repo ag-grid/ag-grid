@@ -109,14 +109,8 @@ export class ShowRowGroupColsService extends BeanStub implements NamedBean, ISho
             this.beans.sortSvc.keepSorts(taken);
         }
         for (const [groupCol, sources] of sourcesByGroupCol) {
-            const oldSources = oldSourcesByGroupCol.get(groupCol);
-            if (!oldSources) {
-                continue;
-            }
-            const { sortSvc } = this.beans;
-            const regainedSort = sources.some((col) => !oldSources.includes(col) && !!sortSvc.getColSortDef(col));
-            if (regainedSort || oldSources.some((col) => !sources.includes(col))) {
-                sortSvc.refreshCoupledGroupSort(groupCol, regainedSort);
+            if (oldSourcesByGroupCol.get(groupCol)?.some((col) => !sources.includes(col))) {
+                this.beans.sortSvc.refreshCoupledGroupSort(groupCol);
             }
         }
 

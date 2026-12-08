@@ -1127,9 +1127,9 @@ describe('SortService', () => {
             regroup: () => void
         ) => {
             regroup();
-            await waitFor(() => expect(api.getRowGroupColumns().map((col) => col.getColId())).toEqual(['country', 'year']));
-            expect(groupSortOf()).toBe('asc');
-
+            await waitFor(() =>
+                expect(api.getRowGroupColumns().map((col) => col.getColId())).toEqual(['country', 'year'])
+            );
             clickHeader('ag-Grid-AutoColumn');
             await waitFor(() => expect(groupSortOf()).toBe('desc'));
             expect({ country: sortOf('country'), year: sortOf('year') }).toEqual({ country: 'desc', year: 'desc' });
