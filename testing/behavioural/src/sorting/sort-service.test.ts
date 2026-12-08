@@ -1090,6 +1090,87 @@ describe('SortService', () => {
         });
     });
 
+    describe('a group column that regains a row grouped column whose sort it showed', () => {
+        const createPanelGrid = async () => {
+            const api = await gridMgr.createGridAndWait(
+                'g',
+                {
+                    columnDefs: [
+                        { field: 'country', rowGroup: true, enableRowGroup: true, hide: true },
+                        { field: 'year', rowGroup: true, enableRowGroup: true, hide: true },
+                        { field: 'sport', enableRowGroup: true },
+                    ],
+                    rowGroupPanelShow: 'always',
+                    rowData: [
+                        { country: 'Ireland', year: 2000, sport: 'Rowing' },
+                        { country: 'Spain', year: 2004, sport: 'Swimming' },
+                    ],
+                },
+                { modules: [RowGroupingPanelModule] }
+            );
+            const gridDiv = TestGridsManager.getHTMLElement(api)!;
+            const chip = (text: string) =>
+                Array.from(gridDiv.querySelectorAll<HTMLElement>('.ag-column-drop-cell')).find((el) =>
+                    el.textContent?.includes(text)
+                )!;
+            const clickHeader = (colId: string, shiftKey = false) =>
+                gridDiv
+                    .querySelector(`.ag-header-cell[col-id="${colId}"] .ag-header-cell-label`)!
+                    .dispatchEvent(new MouseEvent('click', { shiftKey, bubbles: true, cancelable: true }));
+            const sortOf = (colId: string) => api.getColumn(colId)!.getSort() ?? null;
+            const groupSortOf = () => api.getColumnState().find((s) => s.colId === 'ag-Grid-AutoColumn')?.sort ?? null;
+            return { api, chip, clickHeader, sortOf, groupSortOf };
+        };
+
+        const clicksGroupHeaderDescending = async (
+            { api, clickHeader, sortOf, groupSortOf }: Awaited<ReturnType<typeof createPanelGrid>>,
+            regroup: () => void
+        ) => {
+            regroup();
+            await waitFor(() => expect(api.getRowGroupColumns().map((col) => col.getColId())).toEqual(['country', 'year']));
+            expect(groupSortOf()).toBe('asc');
+
+            clickHeader('ag-Grid-AutoColumn');
+            await waitFor(() => expect(groupSortOf()).toBe('desc'));
+            expect({ country: sortOf('country'), year: sortOf('year') }).toEqual({ country: 'desc', year: 'desc' });
+        };
+
+        test('a pill removal then adding the column back leaves the group column sorted', async () => {
+            const grid = await createPanelGrid();
+            grid.chip('Country').click();
+            await waitFor(() => expect(grid.groupSortOf()).toBe('asc'));
+
+            grid.chip('Country').dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true }));
+            await waitFor(() => expect(grid.groupSortOf()).toBeNull());
+
+            await clicksGroupHeaderDescending(grid, () => grid.api.setRowGroupColumns(['country', 'year']));
+        });
+
+        test('setRowGroupColumns without then with the column leaves the group column sorted', async () => {
+            const grid = await createPanelGrid();
+            grid.chip('Country').click();
+            await waitFor(() => expect(grid.groupSortOf()).toBe('asc'));
+
+            grid.api.setRowGroupColumns(['year']);
+            await waitFor(() => expect(grid.groupSortOf()).toBeNull());
+
+            await clicksGroupHeaderDescending(grid, () => grid.api.setRowGroupColumns(['country', 'year']));
+        });
+
+        test('the same with a second sort on another column', async () => {
+            const grid = await createPanelGrid();
+            grid.chip('Country').click();
+            await waitFor(() => expect(grid.groupSortOf()).toBe('asc'));
+            grid.clickHeader('sport', true);
+            await waitFor(() => expect(grid.sortOf('sport')).toBe('asc'));
+
+            grid.api.setRowGroupColumns(['year']);
+            await waitFor(() => expect(grid.groupSortOf()).toBeNull());
+
+            await clicksGroupHeaderDescending(grid, () => grid.api.setRowGroupColumns(['country', 'year']));
+        });
+    });
+
     describe('sort with data changes', () => {
         test('sort order updates after setRowData', async () => {
             const api = gridMgr.createGrid('g', {

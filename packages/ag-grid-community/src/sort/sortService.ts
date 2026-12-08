@@ -263,9 +263,9 @@ export class SortService extends BeanStub implements NamedBean {
         this.invalidate();
     }
 
-    /** A group column that lost sources derives its sort from those left; a sort it owns, they report, so it keeps. */
-    public refreshCoupledGroupSort(groupCol: AgColumn): void {
-        if (!this.coupled || !groupCol.sortDef.direction) {
+    /** A group column whose sources changed derives its sort from them; a sort it owns, they report, so it keeps. */
+    public refreshCoupledGroupSort(groupCol: AgColumn, regainedSort: boolean): void {
+        if (!this.coupled || (!regainedSort && !groupCol.sortDef.direction)) {
             return;
         }
         const source = this.beans.syncSvc.updateSource ?? 'api';
