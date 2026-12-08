@@ -78,6 +78,16 @@ const gridOptions = {
 
 This does not reproduce the exact previous appearance. Focus and built-in control tooltips always anchor to the target; `tooltipMouseTrack: true` implies pointer anchoring for ordinary hover tooltips. Native browser positioning is unchanged. See [Tooltip Positioning](./tooltips-positioning/).
 
+### Cell Editing
+
+- Text in inline text and number cell editors now lines up with the cell values in the rows above and below, so it moves a few pixels further into the cell.
+- `inputPaddingStart` no longer sets where text starts in inline text and number cell editors; `cellHorizontalPadding` does. Other editors and popup editors are unchanged.
+- In right-aligned columns, text, number and date editors now right-align their value.
+- In the Material theme, the inline cell editor no longer adds padding around the input or grows taller than the row.
+- Remove any CSS or `inputPaddingStart` overrides that you added to line inline editors up with cell values.
+
+To restore the previous start padding, add `.ag-cell-inline-editing .ag-input-field-input { padding-inline-start: var(--ag-input-padding-start); }` to your CSS.
+
 ### Integrated Charts
 
 - Refer to [Upgrade to AG Charts 15](https://www.ag-grid.com/charts/r/upgrade-to-ag-charts-15/) for breaking changes.

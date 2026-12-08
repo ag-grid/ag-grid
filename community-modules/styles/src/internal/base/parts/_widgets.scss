@@ -704,6 +704,43 @@
         }
     }
 
+    // line the text of inline text and number editors up with the cell values in other rows
+    .ag-cell-inline-editing .ag-cell-editor:is(.ag-text-field, .ag-number-field) .ag-input-field-input {
+        @include ag.unthemed-rtl(
+            (
+                padding-left: var(--ag-cell-horizontal-padding),
+            )
+        );
+
+        // the direction class matches the specificity of the padding rule, above the themes' input styles
+        :is(.ag-ltr, .ag-rtl) & {
+            border: none;
+            padding-top: 0;
+            padding-bottom: 0;
+        }
+    }
+
+    .ag-right-aligned-cell.ag-cell-inline-editing
+        .ag-cell-editor:is(.ag-text-field, .ag-number-field)
+        .ag-input-field-input {
+        @include ag.unthemed-rtl(
+            (
+                text-align: right,
+                padding-left: var(--ag-grid-size),
+                padding-right: var(--ag-cell-horizontal-padding),
+            )
+        );
+    }
+
+    // date editors keep their padding, as the extra inset would truncate the date beside the calendar icon
+    .ag-right-aligned-cell.ag-cell-inline-editing .ag-cell-editor.ag-date-field .ag-input-field-input {
+        @include ag.unthemed-rtl(
+            (
+                text-align: right,
+            )
+        );
+    }
+
     .ag-popup-editor .ag-rich-select-value {
         height: var(--ag-row-height);
         min-width: 200px;

@@ -16,3 +16,13 @@
         }
     }
 }
+
+.ag-cell-inline-editing::before {
+    border: var(--ag-cell-editing-border);
+}
+
+@media (forced-colors: active) {
+    .ag-cell-inline-editing:where(.ag-cell-editing-error, .ag-cell-editor-input-invalid)::before {
+        border-color: Mark;
+    }
+}
