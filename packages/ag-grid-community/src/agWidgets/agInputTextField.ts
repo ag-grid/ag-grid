@@ -1,5 +1,12 @@
 import type { AgBeanCollection, AgComponentSelector, BaseEvents, BaseProperties, IPropertiesService } from 'ag-stack';
-import { _addManagedElementListeners, _createAgElement, _exists, _setAriaLabel, _setDisplayed } from 'ag-stack';
+import {
+    KeyCode,
+    _addManagedElementListeners,
+    _createAgElement,
+    _exists,
+    _setAriaLabel,
+    _setDisplayed,
+} from 'ag-stack';
 
 import type { AgAbstractInputFieldEvent } from './agAbstractInputField';
 import { AgAbstractInputField } from './agAbstractInputField';
@@ -162,9 +169,19 @@ export class AgInputTextField<
         _addManagedElementListeners(this, eClearButton, {
             mousedown: (event: MouseEvent) => event.preventDefault(),
             click: () => this.clearInput(),
+            keydown: (event: KeyboardEvent) => this.onClearButtonKeyDown(event),
         });
         this.eWrapper.appendChild(eClearButton);
         this.eClearButton = eClearButton;
+    }
+
+    private onClearButtonKeyDown(event: KeyboardEvent): void {
+        if (event.key !== KeyCode.ENTER || event.defaultPrevented) {
+            return;
+        }
+        // Containers that act on Enter (filter apply) skip a prevented event; preventing also cancels the native click.
+        event.preventDefault();
+        this.clearInput();
     }
 
     private createSearchIcon(): void {
