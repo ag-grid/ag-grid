@@ -131,11 +131,6 @@ To restore the previous start padding, add `.ag-cell-inline-editing .ag-input-fi
 - {% kbd "␣ Space" /%} on a cell without a selection checkbox now follows `enableClickSelection`, and selects or deselects the row as clicking it would. With click selection disabled, the default, it no longer changes the selection, and neither does {% kbd "⇧ Shift" /%}+{% kbd "␣ Space" /%}, which selects a range of rows; on a selection checkbox cell both still work. Set `enableClickSelection: true` to select rows with {% kbd "␣ Space" /%} from any cell. See [Click Selection](./row-selection-multi-row/#enable-click-selection--deselection).
 - {% kbd "^ Ctrl" /%}+{% kbd "␣ Space" /%} on a cell now adds the row to or removes it from the selection, as {% kbd "^ Ctrl" /%}-click does.
 
-### Validation
-
-- With [Development Validation](./dev-validation/) enabled, apps that set `suppressPropertyNamesCheck` now see unknown-property warnings for their custom keys.
-- Until custom data is moved into `context`, `enableDevValidations({ suppress: [307, 310] })` keeps these warnings out of the validation overlay and stops `throwOn` from throwing on them but they are still logged to the console. See [Suppressing Diagnostics](./dev-validation/#suppressing-diagnostics).
-
 ### Status Bar
 
 - The Aggregation Panel (`agAggregationComponent`) no longer converts string values to numbers. String values are still included in `count`, but numeric-looking strings such as `'1001'` no longer contribute to `sum`, `min`, `max` or `avg`. To aggregate numbers supplied as strings, convert them to numbers in the row data or with a [Value Getter](./value-getters/). See [Status Bar Configuration](./status-bar/#configuration).
@@ -217,7 +212,7 @@ To restore the previous start padding, add `.ag-cell-inline-editing .ag-input-fi
 
 {% if isFramework("react") %}
 
-### Grid Options
+### AgGridReact Props
 
 - Removing a grid option prop from `AgGridReact` now resets the option, as setting the prop to `undefined` does. Previously the grid kept the last value. To keep a value, including one changed through the grid UI or `api.setGridOption`, keep passing the prop.
 
@@ -238,7 +233,7 @@ The following deprecated APIs have now been removed.
 
 ### Grid Options
 
-- `suppressPropertyNamesCheck` - removed, put custom data in `context` instead.
+- `suppressPropertyNamesCheck` - removed, put custom data in the `context` property of the grid options or a column definition instead.
 - `suppressBrowserResizeObserver` - removed, it had no effect as the grid always uses the browser's `ResizeObserver`.
 
 ### Column Definitions
