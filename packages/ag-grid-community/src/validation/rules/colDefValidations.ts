@@ -165,6 +165,9 @@ const COLUMN_DEFINITION_VALIDATIONS: () => Validations<ColDef | ColGroupDef> = (
         allowFormula: {
             supportedRowModels: ['clientSide'],
         },
+        enableDuplicate: {
+            supportedRowModels: ['clientSide', 'infinite', 'viewport'],
+        },
         showValuesAs: {
             supportedRowModels: ['clientSide'],
         },

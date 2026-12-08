@@ -6,6 +6,10 @@ enterprise: true
 
 Duplicate Columns lets users add a copy of a column from the grid's menus, then set the copy's width, aggregation or header name apart from the original.
 
+{% note %}
+Duplicate Columns is not supported with the [Server-Side Row Model](./server-side-model/).
+{% /note %}
+
 ## Enabling Duplicate Columns
 
 Set `enableDuplicate` on the columns users can copy, and register `DuplicateColumnsModule` with the [Column Menu](./column-menu/):

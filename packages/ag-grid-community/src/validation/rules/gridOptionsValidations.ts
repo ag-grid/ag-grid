@@ -474,6 +474,9 @@ const GRID_OPTION_VALIDATIONS: () => Validations<GridOptions> = () => {
         initialGroupOrderComparator: {
             supportedRowModels: ['clientSide'],
         },
+        processDuplicateColDef: {
+            supportedRowModels: ['clientSide', 'infinite', 'viewport'],
+        },
         ssrmExpandAllAffectsAllRows: {
             validate: (options) => {
                 if (typeof options.ssrmExpandAllAffectsAllRows === 'boolean') {
