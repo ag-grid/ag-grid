@@ -88,7 +88,7 @@ const themeOpalParams = () => ({
     fontSize: 16,
     iconSize: 18,
     headerFontWeight: 400,
-    headerFontSize: 16,
+    headerFontSize: { ref: 'fontSize' },
     statusBarLabelFontWeight: 400,
     statusBarValueFontWeight: 600,
     rowVerticalPaddingScale: 30 / 26,
