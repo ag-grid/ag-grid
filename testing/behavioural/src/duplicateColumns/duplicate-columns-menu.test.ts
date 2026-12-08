@@ -2570,3 +2570,107 @@ describe('duplicate columns - user column type', () => {
         });
     });
 });
+
+describe('duplicate columns - row models', () => {
+    let warnSpy: ReturnType<typeof vi.spyOn>;
+
+    beforeEach(() => {
+        gridsManager.reset();
+        enableDevValidations({ throwOn: [] });
+        warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    });
+
+    afterEach(() => {
+        warnSpy.mockRestore();
+        gridsManager.reset();
+    });
+
+    const ssrmOptions = (): Partial<GridOptions> => ({
+        rowModelType: 'serverSide',
+        serverSideDatasource: { getRows: (params) => params.success({ rowData, rowCount: rowData.length }) },
+    });
+
+    const rowModelWarnings = (): string[] =>
+        warnSpy.mock.calls
+            .filter((args: unknown[]) => String(args[0]).includes('warning #309'))
+            .map((args: unknown[]) => String(args[1]));
+
+    test('enableDuplicate warns and changes no menu', async () => {
+        const api = gridsManager.createGrid('dup-ssrm-menus', {
+            ...ssrmOptions(),
+            sideBar,
+            columnDefs: [
+                { field: 'gold', enableDuplicate: true },
+                { field: 'silver' },
+                { field: 'country', enableDuplicate: true, mainMenuItems: ['duplicateColumn', 'pinSubMenu'] },
+            ],
+        });
+
+        expect(rowModelWarnings()).toEqual([
+            expect.stringContaining('`enableDuplicate` is not supported with the `serverSide` row model'),
+        ]);
+        expect(await columnMenuEntries(api, 'gold', 'Pin Column')).toEqual(
+            await columnMenuEntries(api, 'silver', 'Pin Column')
+        );
+        expect(await columnMenuEntries(api, 'country', 'Pin Column')).toEqual(['Pin Column']);
+
+        await openToolPanelMenu(api, 'Gold');
+        await waitFor(() =>
+            expect(openMenuEntries()).toEqual(['Scroll Gold into View', 'separator', 'Move Up', 'Move Down'])
+        );
+    });
+
+    test.each<[string, Partial<GridOptions>]>([
+        [
+            'Infinite',
+            {
+                rowModelType: 'infinite',
+                datasource: { getRows: (params) => params.successCallback(rowData, rowData.length) },
+            },
+        ],
+        [
+            'Viewport',
+            {
+                rowModelType: 'viewport',
+                viewportDatasource: { init: (params) => params.setRowCount(0), setViewportRange: () => {} },
+            },
+        ],
+    ])('the %s Row Model offers Duplicate Column with no warning', async (_name, options) => {
+        const api = gridsManager.createGrid('dup-other-row-model', {
+            ...options,
+            processDuplicateColDef: (params) => params.colDef,
+            columnDefs: [{ field: 'gold', enableDuplicate: true }, { field: 'silver' }],
+        });
+        await columnMenuEntries(api, 'gold', 'Duplicate Column');
+        expect(rowModelWarnings()).toEqual([]);
+    });
+
+    test('processDuplicateColDef warns', () => {
+        gridsManager.createGrid('dup-ssrm-process', {
+            ...ssrmOptions(),
+            processDuplicateColDef: (params) => params.colDef,
+            columnDefs: [{ field: 'gold' }],
+        });
+        expect(rowModelWarnings()).toEqual([
+            expect.stringContaining('`processDuplicateColDef` is not supported with the `serverSide` row model'),
+        ]);
+    });
+
+    test('a copy in the restored state builds no column', async () => {
+        const api = gridsManager.createGrid('dup-ssrm-state', {
+            ...ssrmOptions(),
+            columnDefs: [{ field: 'gold' }, { field: 'silver' }],
+            initialState: {
+                userColumns: [{ colId: 'goldCopy', type: 'duplicate', created: true, sourceColId: 'gold' }],
+            },
+        });
+        await asyncSetTimeout(0);
+        expect(order(api)).toEqual(['gold', 'silver']);
+
+        api.setState({
+            userColumns: [{ colId: 'silverCopy', type: 'duplicate', created: true, sourceColId: 'silver' }],
+        });
+        await asyncSetTimeout(0);
+        expect(order(api)).toEqual(['gold', 'silver']);
+    });
+});

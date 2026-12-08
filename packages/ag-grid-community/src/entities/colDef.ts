@@ -380,6 +380,7 @@ export interface ColDef<TData = any, TValue = any> extends AbstractColDef<TData,
     /**
      * Set to `true` to let users duplicate this column from the grid UI.
      * The copy is independent of this column and saved in Grid State.
+     * Not supported with the Server-Side Row Model.
      * @default false
      * @agModule `DuplicateColumnsModule`
      */

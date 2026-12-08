@@ -14,7 +14,13 @@ import type {
     _GridOptionReactions,
     _ReactionSlot,
 } from 'ag-grid-community';
-import { BeanStub, _addGridCommonParams, _applyColumnState, _toColumnId } from 'ag-grid-community';
+import {
+    BeanStub,
+    _addGridCommonParams,
+    _applyColumnState,
+    _isServerSideRowModel,
+    _toColumnId,
+} from 'ag-grid-community';
 
 import type {
     UserColDefProcessor,
@@ -96,6 +102,8 @@ export class DuplicateColumnsService extends BeanStub implements NamedBean, IDup
 
     // Guaranteed present: registered by SharedUserColumnsModule, which DuplicateColumnsModule depends on.
     private userColsSvc!: UserColumnsService;
+    // `rowModelType` is initial-only.
+    private enabled = false;
 
     public wireBeans(beans: BeanCollection): void {
         this.optionReactions = beans.syncSvc.reactions.add(DUPLICATE_COLS_OPTION_REACTIONS, ['columns']);
@@ -104,11 +112,12 @@ export class DuplicateColumnsService extends BeanStub implements NamedBean, IDup
     public postConstruct(): void {
         const userColsSvc = this.beans.userColsSvc as UserColumnsService;
         this.userColsSvc = userColsSvc;
+        this.enabled = !_isServerSideRowModel(this.gos);
         userColsSvc.registerKind(this);
     }
 
     public isEnabled(): boolean {
-        return true;
+        return this.enabled;
     }
 
     public ownsState(state: UserColumnState): boolean {
@@ -166,7 +175,7 @@ export class DuplicateColumnsService extends BeanStub implements NamedBean, IDup
 
     public getDuplicateSource(column: AgColumn): AgColumn | null {
         const source = column.primaryColumn;
-        if (!source) {
+        if (!source || !this.enabled) {
             return null;
         }
         const colDef = source.colDef;

@@ -2154,6 +2154,7 @@ export interface Props<TData> {
          * The grid ignores the sort, row grouping, pivot, Values order, selection checkboxes, drag and
          * `calculatedExpression` it returns, and applies its `aggFunc` and `showValuesAs` only when the copy is made.
          * Copies of calculated columns are calculated columns, customised by `calculatedColumns.processColDef` instead.
+         * Not supported with the Server-Side Row Model.
          * @agModule `DuplicateColumnsModule`
          */
     processDuplicateColDef?: ProcessDuplicateColDef<TData>,
