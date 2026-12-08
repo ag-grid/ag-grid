@@ -1,0 +1,7 @@
+@use 'design-system' as *;
+
+// Wrapping the table takes it out of the docs page's `article > table` rule, so the fixed layout is set here too.
+.numericTable :global(table) {
+    table-layout: fixed;
+    font-variant-numeric: tabular-nums;
+}

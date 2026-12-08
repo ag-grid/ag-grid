@@ -220,6 +220,9 @@ export default defineMarkdocConfig({
             render: component('./src/components/module-mappings/ModuleMappings.astro'),
         },
         majorTable,
+        numericTable: {
+            render: component('./src/components/numeric-table/NumericTable.astro'),
+        },
         conformanceLevel: {
             render: component('./src/components/conformance-level/ConformanceLevel.astro'),
             attributes: {
