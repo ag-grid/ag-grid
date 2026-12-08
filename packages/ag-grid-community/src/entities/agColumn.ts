@@ -9,7 +9,7 @@ import { BeanStub } from '../context/beanStub';
 import type { BeanCollection } from '../context/context';
 import type { ColumnEvent, ColumnEventType, ColumnStateUpdatedEvent } from '../events';
 import type { GridOptionsService } from '../gridOptionsService';
-import { _addGridCommonParams } from '../gridOptionsUtils';
+import { _addGridCommonParams, _isServerSideRowModel } from '../gridOptionsUtils';
 import type {
     Column,
     ColumnEventName,
@@ -184,6 +184,9 @@ export class AgColumn<TValue = any>
     public valueGetter: string | ValueGetterFunc<any, TValue> | undefined = undefined;
     /** Read once per value read, so rows of a column without it pay a single property load. */
     public aggValueGetter: AggValueGetterFunc<any, TValue> | undefined = undefined;
+    /** On SSRM aggregate rows, the `data` key of a duplicate's aggregate when it has no `valueGetter`: its colId, as
+     *  its field is its source's. `undefined` on every other column, so their rows pay one property load. */
+    public ssrmAggField: string | undefined = undefined;
     public allowFormula: boolean = false;
     public showRowGroup: string | boolean | undefined = undefined;
     public pivotValueColumn: AgColumn | null | undefined = undefined;
@@ -680,6 +683,10 @@ export class AgColumn<TValue = any>
         const colDef = this.colDef;
         this.valueGetter = colDef.valueGetter;
         this.aggValueGetter = colDef.aggValueGetter;
+        this.ssrmAggField =
+            (this.colFlags & COL_FLAG_COPY) !== 0 && colDef.valueGetter == null && _isServerSideRowModel(this.gos)
+                ? this.colId
+                : undefined;
         this.allowFormula = colDef.allowFormula === true;
         this.showRowGroup = colDef.showRowGroup;
         this.pivotValueColumn = colDef.pivotValueColumn as AgColumn | null | undefined;

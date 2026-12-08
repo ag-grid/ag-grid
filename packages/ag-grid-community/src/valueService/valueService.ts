@@ -302,7 +302,7 @@ export class ValueService extends BeanStub implements NamedBean {
     // Reads committed data for `column` exactly as given — NO pivot-result-column redirection and no
     // pending-edit lookup. Callers that may hold a pivot result column (pivot edit, API reads, pivot
     // aggregation) must pre-resolve via `_resolvePivotColumnForRow`. Run the getValue benchmark to verify.
-    // This does NOT resolve pending edit values (edit or batch). `_getFilterValueSource` mirrors its precedence.
+    // This does NOT resolve pending edit values (edit or batch); `_getFilterValueSource` mirrors it on leaf rows.
     // `colDef.aggValueGetter` is applied at the end: a column without it pays one property read. Pass
     // `skipAggValueGetter` for reads that need the stored value, such as parent aggregation and group keys.
     public getValueFromData(
@@ -393,6 +393,10 @@ export class ValueService extends BeanStub implements NamedBean {
     // PERFORMANCE CRITICAL — the inner resolver for every non-calculated-column read on the hot path
     // (reached from getValueFromData). Keep allocation-free and branch-cheap; run the getValue benchmark.
     private resolveCoreValue(column: AgColumn, rowNode: IRowNode, ignoreAggData: boolean): any {
+        const ssrmAggField = column.ssrmAggField;
+        if (ssrmAggField !== undefined && !ignoreAggData && this.isAggValueGetterRow(column, rowNode)) {
+            return rowNode.data?.[ssrmAggField];
+        }
         const isGroup = rowNode.group;
 
         // Skipped for group rows — formulas + row grouping are not supported together.
@@ -637,6 +641,7 @@ export class ValueService extends BeanStub implements NamedBean {
         let valueSetterChanged = false;
 
         if (data && aggGetterEdit !== 'setter') {
+            const ssrmAggField = column.ssrmAggField;
             const externalFormulaResult = this.handleExternalFormulaChange({
                 column,
                 eventSource,
@@ -655,7 +660,10 @@ export class ValueService extends BeanStub implements NamedBean {
                 params,
                 rowData: data,
                 valueSetter: colDef.valueSetter,
-                field: colDef.field,
+                field:
+                    ssrmAggField !== undefined && this.isAggValueGetterRow(column, rowNode)
+                        ? ssrmAggField
+                        : colDef.field,
             });
 
             // default to true if user forgot to return a value (possible without TypeScript)

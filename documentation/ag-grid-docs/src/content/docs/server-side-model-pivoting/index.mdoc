@@ -74,6 +74,11 @@ const gridOptions = {
 
 Note above that `serverSidePivotResultFieldSeparator` is not necessary as the default value is `'_'`.
 
+A value column ID, as sent in the request's `valueCols`, may contain the separator, such as `gold_total` or the
+`duplicate_1` of a [Duplicated Column](./duplicate-columns/): when the parts after one key per pivot column name a value
+column, the grid reads them as one ID. A pivot key that contains the
+separator cannot be told apart from two keys, so choose a separator that appears in none of the pivot keys.
+
 The following snippet shows how to supply the `pivotResultFields` to the grid via the `success` callback:
 
 ```js

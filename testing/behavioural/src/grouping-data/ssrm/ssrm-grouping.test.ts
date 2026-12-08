@@ -1,5 +1,12 @@
 import { waitFor } from '@testing-library/dom';
-import { GridRows, TestGridsManager, ssrmExpandAndLoadAll, unindentText, waitForNoLoadingRows } from 'ag-test-utils';
+import {
+    GridRows,
+    TestGridsManager,
+    clickMenuOption,
+    ssrmExpandAndLoadAll,
+    unindentText,
+    waitForNoLoadingRows,
+} from 'ag-test-utils';
 
 import type {
     GetRowIdParams,
@@ -7,8 +14,20 @@ import type {
     IServerSideGetRowsParams,
     IServerSideGetRowsRequest,
 } from 'ag-grid-community';
-import { CsvExportModule, GROUP_TOTAL_ROW_ID_PREFIX } from 'ag-grid-community';
-import { RowGroupingModule, ServerSideRowModelModule } from 'ag-grid-enterprise';
+import {
+    CsvExportModule,
+    GRAND_TOTAL_ROW_ID,
+    GROUP_TOTAL_ROW_ID_PREFIX,
+    GridStateModule,
+    getGridElement,
+} from 'ag-grid-community';
+import {
+    ColumnMenuModule,
+    DuplicateColumnsModule,
+    RowGroupingModule,
+    ServerSideRowModelModule,
+    TreeDataModule,
+} from 'ag-grid-enterprise';
 
 describe('csv exports for server-side grouping', () => {
     const gridManager = new TestGridsManager({
@@ -659,5 +678,286 @@ describe('SSRM custom group column naming its grouped column', () => {
         api.applyColumnState({ state: [{ colId: 'g', sort: 'asc' }] });
 
         await waitFor(() => expect(requests.sort()).toEqual(['["Italy"]', '["Spain"]', '[]']));
+    });
+});
+
+describe('a duplicated value column with server-side grouping', () => {
+    const gridManager = new TestGridsManager({
+        modules: [
+            ColumnMenuModule,
+            DuplicateColumnsModule,
+            GridStateModule,
+            RowGroupingModule,
+            ServerSideRowModelModule,
+            TreeDataModule,
+        ],
+    });
+
+    afterEach(() => {
+        gridManager.reset();
+    });
+
+    const leaves = [
+        { id: 'us-2020', country: 'USA', gold: 8 },
+        { id: 'us-2024', country: 'USA', gold: 4 },
+        { id: 'ru-2020', country: 'Russia', gold: 2 },
+        { id: 'ru-2024', country: 'Russia', gold: 6 },
+    ];
+    const aggregate = (aggFunc: string, values: number[]) => {
+        const sum = values.reduce((a, b) => a + b, 0);
+        return aggFunc === 'avg' ? sum / values.length : sum;
+    };
+
+    // Returns each aggregate under its value column's id, as the request's valueCols name it.
+    const datasource: IServerSideDatasource = {
+        getRows: (params: IServerSideGetRowsParams) => {
+            const { groupKeys, valueCols } = params.request;
+            const totals = (country: string | null) => {
+                const values = leaves.filter((row) => country === null || row.country === country).map((r) => r.gold);
+                return Object.fromEntries(valueCols.map((col) => [col.id, aggregate(col.aggFunc!, values)]));
+            };
+            const rowData = groupKeys.length
+                ? leaves.filter((row) => row.country === groupKeys[0]).map((row) => ({ ...row }))
+                : ['USA', 'Russia'].map((country) => ({ id: country, country, ...totals(country) }));
+            params.success({ rowData, grandTotalData: totals(null) });
+        },
+    };
+
+    test('group, group total and grand total rows show the copy its own aggregate; leaf rows show the field', async () => {
+        const api = gridManager.createGrid('ssrm-duplicate-value-col', {
+            columnDefs: [
+                { field: 'country', rowGroup: true, hide: true },
+                { field: 'gold', aggFunc: 'sum' },
+            ],
+            initialState: {
+                userColumns: [{ colId: 'duplicate_1', type: 'duplicate', created: true, sourceColId: 'gold' }],
+            },
+            groupTotalRow: 'bottom',
+            grandTotalRow: 'bottom',
+            getRowId: ({ data, parentKeys }) => [...(parentKeys ?? []), data.id].join('/'),
+            rowModelType: 'serverSide',
+            serverSideDatasource: datasource,
+        });
+        await waitForNoLoadingRows(api);
+        api.setColumnAggFunc('duplicate_1', 'avg');
+        await waitFor(() => expect(api.getRowNode('USA')?.data.duplicate_1).toBe(6));
+        api.getRowNode('USA')!.setExpanded(true);
+        await waitForNoLoadingRows(api);
+
+        const cellText = (rowId: string, colId: string) =>
+            getGridElement(api)!.querySelector(`.ag-row[row-id="${rowId}"] .ag-cell[col-id="${colId}"]`)?.textContent;
+        const values = (rowId: string) => {
+            const rowNode = api.getRowNode(rowId)!;
+            return ['gold', 'duplicate_1'].map((colKey) => api.getCellValue({ rowNode, colKey }));
+        };
+        expect({
+            openGroupCells: ['gold', 'duplicate_1'].map((colId) => cellText('USA', colId)),
+            group: values('Russia'),
+            groupTotal: values(GROUP_TOTAL_ROW_ID_PREFIX + 'USA'),
+            grandTotal: values(GRAND_TOTAL_ROW_ID),
+            leaf: values('USA/us-2020'),
+        }).toEqual({
+            openGroupCells: ['', ''],
+            group: [8, 4],
+            groupTotal: [12, 6],
+            grandTotal: [20, 5],
+            leaf: [8, 8],
+        });
+    });
+
+    test('a copy whose source is gone shows #REF! on group rows too', async () => {
+        const api = gridManager.createGrid('ssrm-duplicate-ref-error', {
+            columnDefs: [
+                { field: 'country', rowGroup: true, hide: true },
+                { field: 'silver', aggFunc: 'sum' },
+            ],
+            initialState: {
+                userColumns: [{ colId: 'duplicate_1', type: 'duplicate', created: true, sourceColId: 'gold' }],
+                aggregation: { aggregationModel: [{ colId: 'duplicate_1', aggFunc: 'sum' }] },
+                rowGroup: { groupColIds: ['country'] },
+            },
+            getRowId: (params) => params.data.id,
+            rowModelType: 'serverSide',
+            serverSideDatasource: {
+                getRows: (params) =>
+                    params.success({ rowData: [{ id: 'USA', country: 'USA', silver: 3, duplicate_1: 7 }] }),
+            },
+        });
+        await waitForNoLoadingRows(api);
+        const group = api.getRowNode('USA')!;
+        expect({
+            group: group.group,
+            aggregated: api.getColumn('duplicate_1')!.isValueActive(),
+            value: api.getCellValue({ rowNode: group, colKey: 'duplicate_1' }),
+        }).toEqual({ group: true, aggregated: true, value: '#REF!' });
+    });
+
+    test('setting the copy on a group row writes its own value and leaves its source alone', async () => {
+        const api = gridManager.createGrid('ssrm-duplicate-value-col-set', {
+            columnDefs: [
+                { field: 'country', rowGroup: true, hide: true },
+                { field: 'gold', aggFunc: 'sum' },
+            ],
+            initialState: {
+                userColumns: [{ colId: 'duplicate_1', type: 'duplicate', created: true, sourceColId: 'gold' }],
+            },
+            getRowId: (params) => params.data.id,
+            rowModelType: 'serverSide',
+            serverSideDatasource: {
+                getRows: (params) =>
+                    params.success({ rowData: [{ id: 'USA', country: 'USA', gold: 12, duplicate_1: 6 }] }),
+            },
+        });
+        await waitForNoLoadingRows(api);
+        const group = api.getRowNode('USA')!;
+
+        group.setDataValue('duplicate_1', 99);
+        group.setDataValue('gold', 13);
+
+        expect({
+            data: group.data,
+            values: ['gold', 'duplicate_1'].map((colKey) => api.getCellValue({ rowNode: group, colKey })),
+        }).toEqual({
+            data: { id: 'USA', country: 'USA', gold: 13, duplicate_1: 99 },
+            values: [13, 99],
+        });
+    });
+
+    test('setting the copy on a leaf row writes the field it shares with its source', async () => {
+        const api = gridManager.createGrid('ssrm-duplicate-value-col-set-leaf', {
+            columnDefs: [
+                { field: 'country', rowGroup: true, hide: true },
+                { field: 'gold', aggFunc: 'sum' },
+            ],
+            initialState: {
+                userColumns: [{ colId: 'duplicate_1', type: 'duplicate', created: true, sourceColId: 'gold' }],
+            },
+            getRowId: ({ data, parentKeys }) => [...(parentKeys ?? []), data.id].join('/'),
+            rowModelType: 'serverSide',
+            serverSideDatasource: datasource,
+        });
+        await waitForNoLoadingRows(api);
+        api.getRowNode('USA')!.setExpanded(true);
+        await waitFor(() => expect(api.getRowNode('USA/us-2020')?.data.gold).toBe(8));
+        const leaf = api.getRowNode('USA/us-2020')!;
+
+        leaf.setDataValue('duplicate_1', 50);
+
+        expect({
+            gold: leaf.data.gold,
+            values: ['gold', 'duplicate_1'].map((colKey) => api.getCellValue({ rowNode: leaf, colKey })),
+        }).toEqual({ gold: 50, values: [50, 50] });
+    });
+
+    test('a copy of a valueGetter column runs the getter on group rows, as its source does', async () => {
+        const api = gridManager.createGrid('ssrm-duplicate-value-getter', {
+            columnDefs: [
+                { field: 'country', rowGroup: true, hide: true },
+                { colId: 'gold', valueGetter: (params) => params.data?.gold, aggFunc: 'sum' },
+            ],
+            initialState: {
+                userColumns: [{ colId: 'duplicate_1', type: 'duplicate', created: true, sourceColId: 'gold' }],
+            },
+            getRowId: (params) => params.data.id,
+            rowModelType: 'serverSide',
+            serverSideDatasource: datasource,
+        });
+        await waitForNoLoadingRows(api);
+        api.setColumnAggFunc('duplicate_1', 'avg');
+        await waitFor(() => expect(api.getRowNode('USA')?.data.duplicate_1).toBe(6));
+
+        const group = api.getRowNode('USA')!;
+        expect(['gold', 'duplicate_1'].map((colKey) => api.getCellValue({ rowNode: group, colKey }))).toEqual([12, 12]);
+    });
+
+    test('a tree data parent row shows the copy its own aggregate; its children show the field', async () => {
+        const api = gridManager.createGrid('ssrm-duplicate-tree-data', {
+            columnDefs: [{ field: 'gold', aggFunc: 'sum' }],
+            initialState: {
+                userColumns: [{ colId: 'duplicate_1', type: 'duplicate', created: true, sourceColId: 'gold' }],
+                aggregation: {
+                    aggregationModel: [
+                        { colId: 'gold', aggFunc: 'sum' },
+                        { colId: 'duplicate_1', aggFunc: 'avg' },
+                    ],
+                },
+            },
+            treeData: true,
+            isServerSideGroup: (data) => !!data.group,
+            getServerSideGroupKey: (data) => data.id,
+            getRowId: (params) => params.data.id,
+            rowModelType: 'serverSide',
+            serverSideDatasource: {
+                getRows: (params: IServerSideGetRowsParams) =>
+                    params.success({
+                        rowData: params.request.groupKeys.length
+                            ? [
+                                  { id: 'c1', gold: 8 },
+                                  { id: 'c2', gold: 4 },
+                              ]
+                            : [{ id: 'p', group: true, gold: 12, duplicate_1: 6 }],
+                    }),
+            },
+        });
+        await waitForNoLoadingRows(api);
+        api.getRowNode('p')!.setExpanded(true);
+        await waitFor(() => expect(api.getRowNode('c1')?.data.gold).toBe(8));
+
+        expect(
+            ['p', 'c1'].map((id) =>
+                ['gold', 'duplicate_1'].map((colKey) => api.getCellValue({ rowNode: api.getRowNode(id)!, colKey }))
+            )
+        ).toEqual([
+            [12, 6],
+            [8, 8],
+        ]);
+    });
+
+    test('a copy of a copy reads its own aggregate', async () => {
+        const api = gridManager.createGrid('ssrm-duplicate-of-duplicate', {
+            columnDefs: [
+                { field: 'country', rowGroup: true, hide: true },
+                { field: 'gold', aggFunc: 'sum' },
+            ],
+            initialState: {
+                userColumns: [{ colId: 'duplicate_1', type: 'duplicate', created: true, sourceColId: 'gold' }],
+            },
+            defaultColDef: { enableDuplicate: true },
+            getRowId: (params) => params.data.id,
+            rowModelType: 'serverSide',
+            serverSideDatasource: datasource,
+        });
+        await waitForNoLoadingRows(api);
+        api.showColumnMenu('duplicate_1');
+        await clickMenuOption('Duplicate Column');
+        await waitFor(() => expect(api.getColumn('duplicate_2')).not.toBeNull());
+        api.setColumnAggFunc('duplicate_2', 'avg');
+        await waitFor(() => expect(api.getRowNode('Russia')?.data.duplicate_2).toBe(4));
+
+        const group = api.getRowNode('Russia')!;
+        expect(
+            ['gold', 'duplicate_1', 'duplicate_2'].map((colKey) => api.getCellValue({ rowNode: group, colKey }))
+        ).toEqual([8, 8, 4]);
+    });
+
+    test("a copy keeps its source's own aggValueGetter", async () => {
+        const api = gridManager.createGrid('ssrm-duplicate-own-agg-getter', {
+            columnDefs: [
+                { field: 'country', rowGroup: true, hide: true },
+                { field: 'gold', aggFunc: 'sum', aggValueGetter: (params) => `${params.aggFunc}:${params.value}` },
+            ],
+            initialState: {
+                userColumns: [{ colId: 'duplicate_1', type: 'duplicate', created: true, sourceColId: 'gold' }],
+            },
+            getRowId: (params) => params.data.id,
+            rowModelType: 'serverSide',
+            serverSideDatasource: datasource,
+        });
+        await waitForNoLoadingRows(api);
+        const group = api.getRowNode('Russia')!;
+        expect(['gold', 'duplicate_1'].map((colKey) => api.getCellValue({ rowNode: group, colKey }))).toEqual([
+            'sum:8',
+            'sum:8',
+        ]);
     });
 });
