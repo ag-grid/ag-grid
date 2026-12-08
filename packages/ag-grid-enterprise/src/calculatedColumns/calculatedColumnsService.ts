@@ -1046,6 +1046,7 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
                           })
                       )
                 : undefined,
+            staging,
         });
         return {
             colId,

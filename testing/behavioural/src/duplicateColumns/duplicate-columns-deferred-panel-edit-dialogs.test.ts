@@ -374,6 +374,78 @@ describe('duplicate columns - deferred Columns Tool Panel', () => {
         });
     });
 
+    test('Edit Calculated Column references columns and groups by the names the panel shows, staged ones included, as a panel without Apply does', async () => {
+        const steps = async (api: GridApi, apply: () => void) => {
+            await renameInToolPanel(api, 'Gold', 'Medals');
+            await renameInToolPanel(api, 'B', 'Z');
+            await clickToolPanelItem(api, 'Total', 'Edit Calculated Column');
+            const opened = getExpressionInput().value;
+            setExpression('[Medals] * [Z Count]');
+            closeDialog();
+            apply();
+            return { opened, stored: api.getColumnDef('total')?.calculatedExpression };
+        };
+        const options = (sideBarDef: GridOptions['sideBar']): Partial<GridOptions> => ({
+            sideBar: sideBarDef,
+            calculatedColumns: true,
+            columnDefs: [
+                { field: 'gold', headerNameEditable: true },
+                { groupId: 'a', headerName: 'A', children: [{ field: 'silver', headerName: 'Count' }] },
+                {
+                    groupId: 'b',
+                    headerName: 'B',
+                    headerNameEditable: true,
+                    children: [{ field: 'bronze', headerName: 'Count' }],
+                },
+                { colId: 'total', headerName: 'Total', calculatedExpression: '[gold] + [bronze]' },
+            ],
+        });
+        const immediate = await steps(createGrid('staged-references-immediate', options(sideBar)), () => {});
+        gridsManager.reset();
+        const api = createGrid('staged-references', options(deferredSideBar));
+        expect({ deferred: await steps(api, () => applyButton(api).click()), immediate }).toEqual({
+            deferred: immediate,
+            immediate: { opened: '[Medals] + [Z Count]', stored: '[gold] * [bronze]' },
+        });
+    });
+
+    test('Edit Calculated Column keeps the last accepted title staged when getValidationErrors rejects a later one, as a panel without Apply does', async () => {
+        const steps = async (api: GridApi, apply: () => void) => {
+            await clickToolPanelItem(api, 'Total', 'Edit Calculated Column');
+            setTitle('Sum');
+            await waitFor(() => expect(toolPanelRowLabels(api, 'column')).toContain('Sum'));
+            setTitle('Forbidden');
+            // the rejected title flushes on the next frame, as the accepted one did
+            await waitFor(() => expect(calculatedTitleInput().value).toBe('Forbidden'));
+            await new Promise((resolve) => requestAnimationFrame(resolve));
+            const shown = toolPanelRowLabels(api, 'column');
+            closeDialog();
+            apply();
+            const column = api.getColumn('total')!;
+            return { shown, applied: api.getDisplayNameForColumn(column, 'header') };
+        };
+        const options = (sideBarDef: GridOptions['sideBar']): Partial<GridOptions> => ({
+            sideBar: sideBarDef,
+            calculatedColumns: {
+                getValidationErrors: (params) => ({
+                    headerName: params.colDef.headerName === 'Forbidden' ? ['Choose another title.'] : [],
+                }),
+            },
+            columnDefs: [
+                { field: 'gold' },
+                { field: 'silver' },
+                { colId: 'total', headerName: 'Total', calculatedExpression: '[gold] + [silver]' },
+            ],
+        });
+        const immediate = await steps(createGrid('rejected-title-immediate', options(sideBar)), () => {});
+        gridsManager.reset();
+        const api = createGrid('rejected-title', options(deferredSideBar));
+        expect({ deferred: await steps(api, () => applyButton(api).click()), immediate }).toEqual({
+            deferred: immediate,
+            immediate: { shown: ['Gold', 'Silver', 'Sum'], applied: 'Sum' },
+        });
+    });
+
     test('Cancel and a change outside the panel close the Edit Calculated Column dialog and the Edit Column Name editor opened from the panel', async () => {
         const api = createGrid('deferred-cancel-closes-editors', {
             sideBar: deferredSideBar,

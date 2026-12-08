@@ -708,10 +708,12 @@ class DeferredColumnStateUpdateStrategy implements ColumnStateConcreteUpdateStra
         const beans = this.beans;
         // the colDefs built from the staged updates, this column's and those built from it
         this.builtColDefs.clear();
+        // a field the update leaves out keeps its staged value, as the live column keeps its own
+        const next = staged ? { ...staged.update, ...update } : update;
         // staged holds only what Apply changes: an update the live column equals (typed back, made outside) is dropped
         if (
             beans.colModel.getNonPivotColById(colId) &&
-            !beans.calculatedColsSvc!.isUpdateChanging(column, update, expressionError)
+            !beans.calculatedColsSvc!.isUpdateChanging(column, next, expressionError)
         ) {
             if (staged) {
                 this.unstageCalculatedUpdate(staged);
@@ -719,7 +721,7 @@ class DeferredColumnStateUpdateStrategy implements ColumnStateConcreteUpdateStra
             return;
         }
         if (staged) {
-            staged.update = update;
+            staged.update = next;
             staged.expressionError = expressionError;
         } else {
             this.addUserColumnOp({
