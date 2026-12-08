@@ -55,7 +55,6 @@ export default defineMarkdocConfig({
                  * Snippets transform the code based on the user selected framework
                  */
                 frameworkTransform: Boolean,
-                language: String,
                 lineNumbers: Boolean,
                 suppressFrameworkContext: Boolean,
                 spaceBetweenProperties: Boolean,
