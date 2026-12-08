@@ -121,10 +121,11 @@ test.agExample(import.meta, () => {
                 agIdFor.setFilterInstanceMiniFilterInput({ source: 'filter-toolpanel', colLabel })
             ).toHaveValue('');
         }
+        // The lists are virtualised, so check entries near the top that the search hid.
         await expect(async () => {
-            expect(await listed(INSENSITIVE)).toContain('Red');
-            expect(await listed(SENSITIVE)).toContain('RED');
-            expect(await listed(SENSITIVE_SEARCH)).toContain('red');
+            expect(await listed(INSENSITIVE)).toContain('Black');
+            expect(await listed(SENSITIVE)).toContain('BLACK');
+            expect(await listed(SENSITIVE_SEARCH)).toContain('BLACK');
         }).toPass();
     });
 });
