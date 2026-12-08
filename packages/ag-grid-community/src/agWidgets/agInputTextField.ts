@@ -176,12 +176,10 @@ export class AgInputTextField<
     }
 
     private onClearButtonKeyDown(event: KeyboardEvent): void {
-        if (event.key !== KeyCode.ENTER) {
-            return;
+        if (event.key === KeyCode.ENTER) {
+            // the native click clears; stop Enter reaching containers that act on it (filter apply)
+            event.stopPropagation();
         }
-        // Containers that act on Enter (filter apply) skip a prevented event; preventing also cancels the native click.
-        event.preventDefault();
-        this.clearInput();
     }
 
     private createSearchIcon(): void {
