@@ -195,6 +195,14 @@ class ReactTransformer extends SnippetTransformer {
         // keep track of visited properties for framework context
         this.propertiesVisited.push(getName(property));
 
+        // a scalar needs no variable of its own, unless the variable is needed to carry a comment
+        if (isScalarExpr(property.value) && !property.comment) {
+            const jsxProperty = `${propertyName}=${this.getJsxValue(property.value)}`;
+            this.inlineProperties.push(jsxProperty);
+            this.inlinePropertiesWithValues.push(jsxProperty);
+            return '';
+        }
+
         // only add extra line between grid properties option enabled and not first property
         const extraLine = this.options.spaceBetweenProperties && this.propertiesVisited.length > 1 ? '\n' : '';
         const comment = extraLine + (property.comment ? `//${property.comment}\n` : '');
@@ -203,6 +211,14 @@ class ReactTransformer extends SnippetTransformer {
         this.inlinePropertiesWithValues.push(`${propertyName}=${getReactValue(property)}`);
 
         return ''; // react grid options are gathered and added later in the framework context
+    }
+
+    getJsxValue(node) {
+        if (typeof node.value === 'string' && !node.value.includes('"')) {
+            return `"${node.value}"`;
+        }
+        const [start, end] = node.range;
+        return `{${this.snippet.slice(start, end)}}`;
     }
 
     parseExpression(expression, variableExpression) {
@@ -393,3 +409,7 @@ const isVarDeclarator = (node) => node.type === 'VariableDeclarator';
 const isExprStatement = (node) => node.type === 'ExpressionStatement';
 const isLabelStatement = (node) => node.type === 'LabeledStatement';
 const isBlockStatement = (node) => node.type === 'BlockStatement';
+const isScalarExpr = (node) =>
+    node.type === 'Literal' ||
+    node.type === 'Identifier' ||
+    (node.type === 'UnaryExpression' && isScalarExpr(node.argument));

@@ -242,4 +242,14 @@ const gridOptions = {
             getDataPath: null
         }`);
     });
+
+    describe('given scalar properties with comments, quoted strings and identifiers', () => {
+        runSnippetFrameworkTests(`const gridOptions = {
+    // set a fixed row height
+    rowHeight: 40,
+    overlayLoadingTemplate: '<span class="loading">Loading</span>',
+    groupDefaultExpanded: -1,
+    theme: myTheme,
+};`);
+    });
 });
