@@ -304,11 +304,11 @@ describe('staticCssTheme', () => {
         expect(String(warnings[0][1])).toContain('`styleNonce`, `themeCssLayer`');
     });
 
-    test('theme: legacy logs a deprecation warning pointing to staticCssTheme', async () => {
+    test('theme: legacy logs a deprecation warning pointing to the migration guide', async () => {
         await createGrid({ theme: 'legacy' });
 
         const warnings = diagnostics(consoleWarnSpy, 306);
         expect(warnings).toHaveLength(1);
-        expect(String(warnings[0][1])).toContain('`staticCssTheme`');
+        expect(String(warnings[0][1])).toContain('/theming-migration/');
     });
 });
