@@ -1,8 +1,8 @@
 import { ensureGridReady, expect, test, waitForGridContent } from '@utils/grid/test-utils';
 
-const INSENSITIVE = 'Case Insensitive (default)';
-const SENSITIVE = 'Case Sensitive';
-const SENSITIVE_SEARCH = 'Case Sensitive Search';
+const INSENSITIVE = 'Case-Insensitive (default)';
+const SENSITIVE = 'Case-Sensitive Values';
+const SENSITIVE_SEARCH = 'Case-Sensitive Values + Search';
 
 async function waitForFilterItems(page: any, colLabel: string) {
     await page
@@ -81,4 +81,50 @@ test.agExample(import.meta, () => {
             }).toPass();
         }
     );
+
+    test.eachFramework('The buttons type into every Mini Filter and clear it', async ({ agIdFor, page }) => {
+        await ensureGridReady(page);
+        await waitForGridContent(page);
+        await waitForFilterItems(page, SENSITIVE_SEARCH);
+
+        await page.getByRole('button', { name: 'Search for "black"' }).click();
+
+        const listed = async (colLabel: string) =>
+            (await agIdFor.filterToolPanelGroup(colLabel).locator('.ag-set-filter-item').allInnerTexts())
+                .map((v) => v.trim())
+                .filter((v) => v !== '(Select All)');
+
+        await expect(async () => {
+            expect(await listed(INSENSITIVE)).toEqual(['Black']);
+            expect((await listed(SENSITIVE)).sort()).toEqual(['BLACK', 'Black', 'black']);
+            expect(await listed(SENSITIVE_SEARCH)).toEqual(['black']);
+        }).toPass();
+
+        for (const colLabel of [INSENSITIVE, SENSITIVE, SENSITIVE_SEARCH]) {
+            await expect(
+                agIdFor.setFilterInstanceMiniFilterInput({ source: 'filter-toolpanel', colLabel })
+            ).toHaveValue('black');
+        }
+
+        // Only the last column matches the typed casing, and 'reen' is in both Green and green.
+        await page.getByRole('button', { name: 'Search for "reen"' }).click();
+        await expect(async () => {
+            expect(await listed(INSENSITIVE)).toEqual(['Green']);
+            expect((await listed(SENSITIVE)).sort()).toEqual(['GREEN', 'Green', 'green']);
+            expect((await listed(SENSITIVE_SEARCH)).sort()).toEqual(['Green', 'green']);
+        }).toPass();
+
+        await page.getByRole('button', { name: 'Clear Searches' }).click();
+
+        for (const colLabel of [INSENSITIVE, SENSITIVE, SENSITIVE_SEARCH]) {
+            await expect(
+                agIdFor.setFilterInstanceMiniFilterInput({ source: 'filter-toolpanel', colLabel })
+            ).toHaveValue('');
+        }
+        await expect(async () => {
+            expect(await listed(INSENSITIVE)).toContain('Red');
+            expect(await listed(SENSITIVE)).toContain('RED');
+            expect(await listed(SENSITIVE_SEARCH)).toContain('red');
+        }).toPass();
+    });
 });

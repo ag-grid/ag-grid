@@ -1,7 +1,7 @@
 import React, { StrictMode, useCallback, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import type { ColDef, FirstDataRenderedEvent } from 'ag-grid-community';
+import type { ColDef, FirstDataRenderedEvent, SetFilterUi } from 'ag-grid-community';
 import { ClientSideRowModelModule, enableDevValidations } from 'ag-grid-community';
 import {
     ColumnMenuModule,
@@ -81,7 +81,8 @@ const GridExample = () => {
     ]);
     const [columnDefs, setColumnDefs] = useState<ColDef[]>([
         {
-            headerName: 'Case Insensitive (default)',
+            colId: 'insensitive',
+            headerName: 'Case-Insensitive (default)',
             field: 'colour',
             filter: 'agSetColumnFilter',
             filterParams: {
@@ -90,7 +91,8 @@ const GridExample = () => {
             },
         },
         {
-            headerName: 'Case Sensitive',
+            colId: 'sensitive',
+            headerName: 'Case-Sensitive Values',
             field: 'colour',
             filter: 'agSetColumnFilter',
             filterParams: {
@@ -99,7 +101,8 @@ const GridExample = () => {
             },
         },
         {
-            headerName: 'Case Sensitive Search',
+            colId: 'sensitiveSearch',
+            headerName: 'Case-Sensitive Values + Search',
             field: 'colour',
             filter: 'agSetColumnFilter',
             filterParams: {
@@ -122,10 +125,38 @@ const GridExample = () => {
         gridRef.current!.api.getToolPanelInstance('filters')!.expandFilters();
     }, []);
 
+    const setMiniFilters = useCallback((value: string | null) => {
+        ['insensitive', 'sensitive', 'sensitiveSearch'].forEach((colId) => {
+            gridRef.current!.api.getColumnFilterInstance<SetFilterUi>(colId).then((filter) => {
+                filter!.setMiniFilter(value);
+            });
+        });
+    }, []);
+
+    const searchFor = useCallback(
+        (text: string) => {
+            const api = gridRef.current!.api;
+            api.openToolPanel('filters');
+            api.getToolPanelInstance('filters')!.expandFilters();
+            setMiniFilters(text);
+        },
+        [setMiniFilters]
+    );
+
+    const clearSearches = useCallback(() => setMiniFilters(null), [setMiniFilters]);
+
     return (
         <AgGridProvider modules={modules}>
             <div style={containerStyle}>
-                <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+                <div className="example-wrapper">
+                    <div className="example-controls">
+                        <div className="controls-row">
+                            <button onClick={() => searchFor('black')}>Search for "black"</button>
+                            <button onClick={() => searchFor('reen')}>Search for "reen"</button>
+                            <button onClick={clearSearches}>Clear Searches</button>
+                        </div>
+                    </div>
+
                     <div style={gridStyle}>
                         <AgGridReact
                             ref={gridRef}
