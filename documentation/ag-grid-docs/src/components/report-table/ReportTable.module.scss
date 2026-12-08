@@ -33,7 +33,7 @@
 }
 
 .reportTable :global(td code) {
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
 }
 
 // Paper can't scroll, so printed tables fit the page width and size their columns to their content.
