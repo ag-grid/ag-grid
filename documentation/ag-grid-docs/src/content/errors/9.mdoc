@@ -17,7 +17,7 @@ The grid stays silent when it cannot be measured at all — a grid inside a `dis
 What has to be loaded depends on how the grid is themed:
 
 - With the [Theming API](./theming/), the default since v33, the grid injects its own CSS as it initialises and the variables come with it. If they are missing, something is stopping that stylesheet from applying.
-- With [legacy themes](./theming-migration/#continue-with-legacy-themes) (`theme: 'legacy'`), you load the CSS yourself: `ag-grid.css` plus a theme file such as `ag-theme-quartz.css`. Both files scope their variables to an element whose class begins `ag-theme-`, so the class matters as much as the files: without it on the grid or an ancestor, the variables are undefined even though the CSS loaded.
+- With [legacy themes](./theming-migration/) (`theme: 'legacy'`), you load the CSS yourself: `ag-grid.css` plus a theme file such as `ag-theme-quartz.css`. Both files scope their variables to an element whose class begins `ag-theme-`, so the class matters as much as the files: without it on the grid or an ancestor, the variables are undefined even though the CSS loaded.
 
 ### Check when the grid is created
 
