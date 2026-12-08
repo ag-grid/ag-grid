@@ -682,6 +682,68 @@ describe('Sorting', () => {
 
         afterEach(() => groupGridMgr.reset());
 
+        describe('each sorted column shows its own sort-order number', () => {
+            const createGrid = () =>
+                groupGridMgr.createGridAndWait('coupled-group-unique-numbers', {
+                    columnDefs: [
+                        { field: 'country', rowGroup: true, sortable: true },
+                        { field: 'year', rowGroup: true, sortable: true },
+                        { field: 'athlete', sortable: true },
+                        { field: 'total', sortable: true },
+                    ],
+                    autoGroupColumnDef: { headerName: 'Group' },
+                    rowGroupPanelShow: 'always',
+                    rowData: [
+                        { country: 'Ireland', year: 2000, athlete: 'a', total: 1 },
+                        { country: 'Spain', year: 2008, athlete: 'b', total: 2 },
+                    ],
+                });
+            const orderOf = (api: GridApi, colId: string) => {
+                const el = getGridElement(api)!.querySelector(`.ag-header-cell[col-id="${colId}"] .ag-sort-order`);
+                return el && !el.classList.contains('ag-hidden') ? el.textContent : null;
+            };
+            const orders = (api: GridApi) =>
+                ['country', 'year', 'ag-Grid-AutoColumn', 'total', 'athlete'].map((id) => orderOf(api, id) ?? null);
+            const shiftClick = (el: Element | null) =>
+                el!.dispatchEvent(new MouseEvent('click', { shiftKey: true, bubbles: true, cancelable: true }));
+            const headerLabel = (api: GridApi, colId: string) =>
+                getGridElement(api)!.querySelector(`.ag-header-cell[col-id="${colId}"] .ag-header-cell-label`);
+            const chip = (api: GridApi, index: number) =>
+                getGridElement(api)!.querySelectorAll('.ag-column-drop-horizontal-rowgroup .ag-column-drop-cell')[
+                    index
+                ];
+
+            test('applyColumnState', async () => {
+                const api = await createGrid();
+                api.applyColumnState({
+                    state: [
+                        { colId: 'country', sort: 'asc', sortIndex: 0 },
+                        { colId: 'year', sort: 'asc', sortIndex: 1 },
+                        { colId: 'ag-Grid-AutoColumn', sort: 'asc', sortIndex: 2 },
+                        { colId: 'total', sort: 'desc', sortIndex: 3 },
+                        { colId: 'athlete', sort: 'asc', sortIndex: 4 },
+                    ],
+                });
+                await waitFor(() => expect(orders(api)).toEqual(['1', '2', '3', '4', '5']));
+            });
+
+            test('shift-clicking the headers', async () => {
+                const api = await createGrid();
+                await userEvent.click(headerLabel(api, 'total') as HTMLElement);
+                shiftClick(headerLabel(api, 'athlete'));
+                shiftClick(headerLabel(api, 'ag-Grid-AutoColumn'));
+                await waitFor(() => expect(orders(api)).toEqual(['3', '4', '5', '1', '2']));
+            });
+
+            test('shift-clicking the row group chips', async () => {
+                const api = await createGrid();
+                await userEvent.click(headerLabel(api, 'total') as HTMLElement);
+                shiftClick(chip(api, 0));
+                shiftClick(chip(api, 1));
+                await waitFor(() => expect(orders(api)).toEqual(['2', '3', '4', '1', null]));
+            });
+        });
+
         test('clearing the group column sort via the country chip clears its sort-order badge', async () => {
             const api = await groupGridMgr.createGridAndWait('coupled-group-chip-sort', {
                 columnDefs: [

@@ -12,5 +12,4 @@ export interface IShowRowGroupColsService {
     getSortSources(groupCol: AgColumn): AgColumn[] | undefined;
     isRowGroupDisplayed(column: AgColumn, colId: string): boolean;
     interleaveSortedColumns(sorted: AgColumn[]): AgColumn[];
-    fillCoupledSortIndexMap(sortedCols: AgColumn[], map: Map<AgColumn, number>): number;
 }
