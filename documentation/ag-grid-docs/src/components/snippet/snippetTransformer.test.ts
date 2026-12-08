@@ -249,6 +249,8 @@ const gridOptions = {
     rowHeight: 40,
     overlayLoadingTemplate: '<span class="loading">Loading</span>',
     groupDefaultExpanded: -1,
+    quickFilterText: '&lt;',
+    rowClass: 'first\\nsecond',
     theme: myTheme,
 };`);
     });
