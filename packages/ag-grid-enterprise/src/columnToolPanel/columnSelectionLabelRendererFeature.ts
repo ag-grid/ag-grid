@@ -10,6 +10,8 @@ import type {
 } from 'ag-grid-community';
 import { BeanStub, _addGridCommonParams } from 'ag-grid-community';
 
+import type { ColumnModelItem } from './columnModelItem';
+
 const ColumnLabelRendererComponent: ComponentType<IColumnSelectionLabelRendererComp> = {
     name: 'columnLabelRenderer',
     optionalMethods: ['refresh'],
@@ -31,7 +33,7 @@ export class ColumnSelectionLabelRendererFeature extends BeanStub {
         private readonly source: ColumnSelectionPanelSource,
         private readonly column: Column | null,
         private readonly columnGroup: ProvidedColumnGroup | null,
-        private readonly getDisplayName: () => string | null
+        private readonly modelItem: ColumnModelItem
     ) {
         super();
     }
@@ -96,9 +98,10 @@ export class ColumnSelectionLabelRendererFeature extends BeanStub {
     }
 
     private getParams(): IColumnSelectionLabelRendererParams {
-        const { gos, column, columnGroup, source } = this;
+        const { gos, column, columnGroup, source, modelItem } = this;
         return _addGridCommonParams(gos, {
-            displayName: this.getDisplayName(),
+            displayName: modelItem.displayName,
+            displayNameWithoutAggFunc: modelItem.nameWithoutAggFunc,
             column,
             columnGroup,
             source,

@@ -2,12 +2,17 @@ import { _areEqual, _jsonEquals } from 'ag-stack';
 
 import type {
     AgColumn,
+    AgProvidedColumnGroup,
     BeanCollection,
+    CalculatedColumnUpdate,
+    CalculatedExpressionError,
     ColAggFunc,
+    ColDef,
     ColumnEventType,
     ColumnState,
     IColsService,
     IColumnStateUpdateStrategy,
+    IDeferredColumnStaging,
     ShowValuesAs,
     ShowValuesAsStateValue,
     SortDef,
@@ -19,19 +24,26 @@ import {
     _resolvePivotSort,
     _setColsVisible,
     isColumnGroupAutoCol,
+    isProvidedColumnGroup,
     isSpecialCol,
 } from 'ag-grid-community';
 
+import { _removeUserColumn } from '../../menu/userColumnMenuItems';
+import { refreshDeferredToolPanelNames, refreshDeferredToolPanels } from '../toolPanelDeferredUiUtils';
 import type {
     ColumnStateConcreteUpdateStrategy,
     CommitOperation,
     CommitOperations,
     DeferredState,
+    HeaderNamesDraft,
     RoleColIdsDraft,
+    UserColumnOp,
 } from './columnStateUpdateTypes';
 
 const noop = () => {};
 type StrategyBeans = BeanCollection;
+type DuplicateOp = Extract<UserColumnOp, { type: 'duplicate' }>;
+type UpdateCalculatedOp = Extract<UserColumnOp, { type: 'updateCalculated' }>;
 
 function withoutColumns(columns: AgColumn[], toRemove: AgColumn[]): AgColumn[] {
     const removed = new Set(toRemove);
@@ -126,6 +138,9 @@ export class ColumnStateUpdateExecutionStrategy extends BeanStub implements ICol
     }
     public isApplyingChanges(): boolean {
         return this.getDeferredUpdateStrategy().isApplyingChanges();
+    }
+    public getDeferredStaging(): IDeferredColumnStaging {
+        return this.getDeferredUpdateStrategy();
     }
     public hasPendingChanges(deferMode: boolean): boolean {
         return this.getUpdateStrategy(deferMode).hasPendingChanges();
@@ -367,22 +382,57 @@ class SynchronousColumnStateUpdateStrategy implements ColumnStateConcreteUpdateS
     }
 }
 
-class DeferredColumnStateUpdateStrategy implements ColumnStateConcreteUpdateStrategy {
+class DeferredColumnStateUpdateStrategy implements ColumnStateConcreteUpdateStrategy, IDeferredColumnStaging {
     private state: DeferredState = {};
     private sequence = 0;
     private applying = false;
+    /** The colDefs {@link getStagedColDef} built by colId, `null` for none, until the staged updates change. */
+    private readonly builtColDefs = new Map<string, ColDef | null>();
 
     constructor(private readonly beans: StrategyBeans) {}
 
     public reset() {
+        this.clear();
+        // an editor or dialog opened with staging would keep staging after the discard
+        const beans = this.beans;
+        beans.colHeaderEditSvc?.closeStagedEditor();
+        beans.calculatedColsSvc?.closeStagedDialogs();
+    }
+
+    private clear(): void {
+        const copies = this.state.userColumns?.copies;
         this.sequence = 0;
         this.state = {};
+        this.builtColDefs.clear();
+        if (copies) {
+            const context = this.beans.context;
+            for (const op of copies.values()) {
+                context.destroyBean(op.column);
+            }
+        }
     }
 
     public hasPendingChanges(): boolean {
         const { state, beans } = this;
-        const { columnState, columnOrder, rowGroup, aggregation, pivot, pivotMode, sort, aggFuncs } = state;
+        const {
+            userColumns,
+            columnState,
+            columnOrder,
+            rowGroup,
+            aggregation,
+            pivot,
+            pivotMode,
+            sort,
+            aggFuncs,
+            headerNames,
+        } = state;
 
+        if (
+            userColumns &&
+            (userColumns.copies.size || userColumns.ops.some((op) => beans.colModel.getNonPivotColById(op.colId)))
+        ) {
+            return true;
+        }
         if (columnState) {
             for (const [colId, patch] of columnState.patches) {
                 const column = beans.colModel.getNonPivotColById(colId);
@@ -420,6 +470,22 @@ class DeferredColumnStateUpdateStrategy implements ColumnStateConcreteUpdateStra
         }
         if (pivotMode && pivotMode.pivotMode !== beans.colModel.pivotMode) {
             return true;
+        }
+        if (headerNames) {
+            const colModel = beans.colModel;
+            for (const [colId, headerName] of headerNames.columns) {
+                const column = colModel.getNonPivotColById(colId);
+                if (column && headerName !== column.headerNameOverride) {
+                    return true;
+                }
+            }
+            const overrides = colModel.groupHeaderNameOverrides;
+            for (const [groupId, staged] of headerNames.groups) {
+                if (staged.headerName === overrides.get(groupId)) {
+                    continue;
+                }
+                return true;
+            }
         }
 
         if (sort) {
@@ -464,27 +530,33 @@ class DeferredColumnStateUpdateStrategy implements ColumnStateConcreteUpdateStra
 
     public commit() {
         const { beans, state } = this;
-        const operations: CommitOperations = [];
-        for (const type of Object.keys(state) as CommitOperation['type'][]) {
-            const operation = state[type];
-            if (operation) {
-                operations.push({ type, ...operation } as CommitOperation);
-            }
-        }
-
-        const sortedEntries = operations.sort((a, b) => a.seq - b.seq);
-        // read before any operation runs, as an earlier one setting the pivot columns ends the restore
-        const pivotModeDraft = state.pivotMode;
-        const pivotModeColIds =
-            pivotModeDraft &&
-            (pivotModeDraft.pivotMode ? this.getSwitchOnPivotColIds() : this.getSwitchOffPivotColIds());
-
         const { colModel, syncSvc } = beans;
+        let copy: AgColumn | undefined;
         this.applying = true;
         try {
             // one update: each role change, row refresh and layout event once for the whole apply
             syncSvc.beginUpdate();
             try {
+                const userColumns = state.userColumns;
+                if (userColumns) {
+                    // a made column's name comes from its own colDef, built after the other staged changes
+                    userColumns.calculated.clear();
+                    // first, so the drafts below can name the columns they make
+                    copy = this.applyRebasingDrafts(() => applyUserColumnOps(beans, userColumns.ops));
+                }
+                const operations: CommitOperations = [];
+                for (const type of Object.keys(state) as (keyof DeferredState)[]) {
+                    const operation = state[type];
+                    if (operation && type !== 'userColumns') {
+                        operations.push({ type, ...operation } as CommitOperation);
+                    }
+                }
+                const sortedEntries = operations.sort((a, b) => a.seq - b.seq);
+                // read before any draft runs, as an earlier one setting the pivot columns ends the restore
+                const pivotModeDraft = state.pivotMode;
+                const pivotModeColIds =
+                    pivotModeDraft &&
+                    (pivotModeDraft.pivotMode ? this.getSwitchOnPivotColIds() : this.getSwitchOffPivotColIds());
                 for (const operation of sortedEntries) {
                     const type = operation.type;
                     if (type === 'pivotMode' || type === 'columnOrder' || type === 'columnState' || type === 'sort') {
@@ -498,7 +570,11 @@ class DeferredColumnStateUpdateStrategy implements ColumnStateConcreteUpdateStra
             }
         } finally {
             this.applying = false;
-            this.reset();
+            this.clear();
+        }
+        // Duplicate Column shows its copy, which the staged column order may since have moved
+        if (copy) {
+            beans.ctrlsSvc.getScrollFeature().ensureColumnVisible(copy);
         }
     }
 
@@ -507,21 +583,312 @@ class DeferredColumnStateUpdateStrategy implements ColumnStateConcreteUpdateStra
     }
 
     public applyKeepingPendingChanges(change: () => void): void {
+        if (this.applying) {
+            change(); // the commit or keeping change running it rebases what is staged
+            return;
+        }
+        const state = this.state;
+        // with nothing staged, the change's own events refresh the panels
+        if (Object.keys(state).length === 0) {
+            change();
+            return;
+        }
+        this.applying = true;
+        try {
+            this.applyRebasingDrafts(change);
+        } finally {
+            this.applying = false;
+        }
+        // processColDef builds a staged colDef from columns the change may alter, and the change may make it moot
+        const colModel = this.beans.colModel;
+        for (const op of state.userColumns?.calculated.values() ?? []) {
+            const column = colModel.getNonPivotColById(op.colId) ?? this.getStagedColumn(op.colId);
+            if (!column) {
+                continue;
+            }
+            this.stageCalculatedUpdate(column, op.update, op.expressionError);
+        }
+        // the change may drop staged copies or make staged changes moot
+        refreshDeferredToolPanels(this.beans);
+    }
+
+    public getStagedColumn(colId: string): AgColumn | undefined {
+        return this.findStagedCopy(colId)?.column;
+    }
+
+    private findStagedCopy(colId: string): DuplicateOp | undefined {
+        return this.state.userColumns?.copies.get(colId);
+    }
+
+    public removeUserColumn(column: AgColumn, eventType: ColumnEventType): void {
+        const colId = column.colId;
+        const staged = this.findStagedCopy(colId);
+        if (staged) {
+            this.dropStagedCopy(staged);
+        } else {
+            // the column stays until Apply, so its dialog closes as the user closes it
+            this.beans.calculatedColsSvc?.closeCalculatedColumnDialogKeepingEdits(colId);
+            this.addUserColumnOp({ type: 'remove', colId, eventType });
+        }
+    }
+
+    /** Drops a staged copy as a build drops a column; the copies staged from it copy what it copied, in its place. */
+    private dropStagedCopy(staged: DuplicateOp): void {
+        const { beans, state } = this;
+        const userColumns = state.userColumns!;
+        const colId = staged.colId;
+        beans.calculatedColsSvc?.closeCalculatedColumnDialog(colId);
+        const copies = userColumns.copies;
+        copies.delete(colId);
+        userColumns.calculated.delete(colId);
+        // the copies it leaves are built from another column
+        this.builtColDefs.clear();
+        const stagedOps = userColumns.ops;
+        const ops: UserColumnOp[] = [];
+        let index = 0;
+        for (let i = 0, len = stagedOps.length; i < len; ++i) {
+            const op = stagedOps[i];
+            if (op === staged) {
+                index = ops.length;
+            } else if (op.colId !== colId && (op.type !== 'duplicate' || op.sourceColId !== colId)) {
+                ops.push(op);
+            }
+        }
+        // in staged order, as the panel shows them: an earlier drop moved ops, so ops can hold them in another order
+        const sourceColId = staged.sourceColId;
+        const moved: UserColumnOp[] = [];
+        for (const op of copies.values()) {
+            if (op.sourceColId !== colId) {
+                continue;
+            }
+            op.sourceColId = sourceColId;
+            moved.push(op);
+        }
+        // in its place, Apply makes them while the column they copy is there, before a later removal of it
+        ops.splice(index, 0, ...moved);
+        this.setUserColumnOps(ops);
+        // the keyed drafts need no cleanup: their readers and commit's _applyColumnState skip a colId no column holds
+        for (const key of COL_ID_LIST_DRAFTS) {
+            const draft = state[key];
+            if (draft) {
+                draft.colIds = draft.colIds.filter((id) => id !== colId);
+            }
+        }
+        beans.context.destroyBean(staged.column);
+    }
+
+    /** Keeps `ops` as the staged changes to the user columns, the draft dropped once none is left. */
+    private setUserColumnOps(ops: UserColumnOp[]): void {
+        const state = this.state;
+        if (ops.length) {
+            state.userColumns!.ops = ops;
+        } else {
+            delete state.userColumns;
+        }
+    }
+
+    public stageCalculatedColumnUpdate(
+        column: AgColumn,
+        update: CalculatedColumnUpdate,
+        expressionError: CalculatedExpressionError | undefined
+    ): void {
+        this.stageCalculatedUpdate(column, update, expressionError);
+        refreshDeferredToolPanelNames(this.beans);
+    }
+
+    /** Stages `update` for the calculated `column`; the caller refreshes the panels. */
+    private stageCalculatedUpdate(
+        column: AgColumn,
+        update: CalculatedColumnUpdate,
+        expressionError: CalculatedExpressionError | undefined
+    ): void {
+        const colId = column.colId;
+        const staged = this.findStagedCalculatedUpdate(colId);
+        const beans = this.beans;
+        // the colDefs built from the staged updates, this column's and those built from it
+        this.builtColDefs.clear();
+        // staged holds only what Apply changes: an update the live column equals (typed back, made outside) is dropped
+        if (
+            beans.colModel.getNonPivotColById(colId) &&
+            !beans.calculatedColsSvc!.isUpdateChanging(column, update, expressionError)
+        ) {
+            if (staged) {
+                this.unstageCalculatedUpdate(staged);
+            }
+            return;
+        }
+        if (staged) {
+            staged.update = update;
+            staged.expressionError = expressionError;
+        } else {
+            this.addUserColumnOp({
+                type: 'updateCalculated',
+                colId,
+                update,
+                expressionError,
+                eventType: 'calculatedColumn',
+            });
+        }
+    }
+
+    private unstageCalculatedUpdate(staged: UpdateCalculatedOp): void {
+        const userColumns = this.state.userColumns!;
+        userColumns.calculated.delete(staged.colId);
+        this.setUserColumnOps(userColumns.ops.filter((op) => op !== staged));
+    }
+
+    public getStagedCalculatedColumnUpdate(column: AgColumn): CalculatedColumnUpdate | undefined {
+        return this.findStagedCalculatedUpdate(column.colId)?.update;
+    }
+
+    private findStagedCalculatedUpdate(colId: string): UpdateCalculatedOp | undefined {
+        return this.state.userColumns?.calculated.get(colId);
+    }
+
+    public duplicateUserColumn(column: AgColumn, eventType: ColumnEventType): void {
+        const copy = this.beans.duplicateColsSvc?.createStagedCopy(column);
+        if (!copy) {
+            return;
+        }
+        const state = this.state;
+        const sourceColId = column.colId;
+        const colId = copy.colId;
+        this.addUserColumnOp({ type: 'duplicate', colId, sourceColId, column: copy, eventType });
+        // the copy starts as the panel shows its source; commit makes it from the live one, then applies these
+        const hide = !this.isColumnVisibleInToolPanel(column);
+        const showValuesAs = state.columnState?.patches.get(sourceColId)?.showValuesAs;
+        this.applyColumnState([{ colId, hide, showValuesAs }], eventType);
+        const headerName = state.headerNames?.columns.get(sourceColId) ?? column.headerNameOverride;
+        if (headerName != null) {
+            this.nextHeaderNamesDraft().columns.set(colId, headerName);
+        }
+        const calculatedUpdate = this.findStagedCalculatedUpdate(sourceColId);
+        if (calculatedUpdate) {
+            this.stageCalculatedUpdate(copy, calculatedUpdate.update, calculatedUpdate.expressionError);
+        }
+        this.addCopyToDrafts(column, copy, eventType);
+    }
+
+    /** Puts a staged copy where commit makes it: after its source in the column order, and in Values with it. */
+    private addCopyToDrafts(source: AgColumn, copy: AgColumn, eventType: ColumnEventType): void {
+        const copyColId = copy.colId;
+        const { beans, state } = this;
+        const sourceColId = source.colId;
+        const columnOrder = state.columnOrder;
+        if (columnOrder) {
+            insertCopyColId(columnOrder.colIds, getPrimaryColumnIds(beans), sourceColId, copyColId);
+        }
+        const valueColumns = this.getValueColumns();
+        const sourceIndex = valueColumns.indexOf(source);
+        if (sourceIndex === -1) {
+            return;
+        }
+        valueColumns.splice(sourceIndex + 1, 0, copy);
+        this.setValueColumns(valueColumns, eventType);
+        // after the Values insert, which would give the copy its own colDef's aggregation
+        this.setColumnAggFunc(copy, this.getColumnAggFunc(source), eventType);
+    }
+
+    private addUserColumnOp(op: UserColumnOp): void {
+        const state = this.state;
+        state.userColumns ??= { ops: [], copies: new Map(), removed: new Set(), calculated: new Map() };
+        const userColumns = state.userColumns;
+        userColumns.ops.push(op);
+        if (op.type === 'duplicate') {
+            userColumns.copies.set(op.colId, op);
+        } else if (op.type === 'remove') {
+            userColumns.removed.add(op.colId);
+        } else {
+            userColumns.calculated.set(op.colId, op);
+        }
+    }
+
+    public stageHeaderName(target: AgColumn | AgProvidedColumnGroup, headerName: string): void {
+        const headerNames = this.nextHeaderNamesDraft();
+        if (isProvidedColumnGroup(target)) {
+            headerNames.groups.set(target.groupId, { group: target, headerName });
+        } else {
+            headerNames.columns.set(target.colId, headerName);
+        }
+        refreshDeferredToolPanelNames(this.beans);
+    }
+
+    /** The headerNames draft, made the latest change staged. */
+    private nextHeaderNamesDraft(): HeaderNamesDraft {
+        const state = this.state;
+        const draft: HeaderNamesDraft = state.headerNames ?? {
+            columns: new Map(),
+            groups: new Map(),
+            seq: 0,
+            eventType: 'uiColumnHeaderEdit',
+        };
+        draft.seq = nextSeq(this.sequence);
+        this.sequence = draft.seq;
+        state.headerNames = draft;
+        return draft;
+    }
+
+    public getStagedHeaderName(target: AgColumn | AgProvidedColumnGroup): string | undefined {
+        const headerNames = this.state.headerNames;
+        return isProvidedColumnGroup(target)
+            ? headerNames?.groups.get(target.groupId)?.headerName
+            : headerNames?.columns.get(target.colId);
+    }
+
+    public getStagedColDef(column: AgColumn): ColDef | undefined {
+        const calculated = this.state.userColumns?.calculated;
+        // a colDef changes only with a staged update, its column's or that of the column processColDef reads
+        if (!calculated?.size) {
+            return undefined;
+        }
+        const colId = column.colId;
+        const builtColDefs = this.builtColDefs;
+        let colDef = builtColDefs.get(colId);
+        if (colDef === undefined) {
+            const op = calculated.get(colId);
+            colDef =
+                this.beans.calculatedColsSvc!.buildStagedColDef(column, op?.update, op?.expressionError, (source) =>
+                    this.getStagedColDef(source)
+                ) ?? null;
+            builtColDefs.set(colId, colDef);
+        }
+        return colDef ?? undefined;
+    }
+
+    /** Runs `change` and moves the staged lists onto the columns it leaves; returns what `change` returns. */
+    private applyRebasingDrafts<T>(change: () => T): T {
         const { beans, state } = this;
         const staged = COL_ID_LIST_DRAFTS.filter((key) => state[key]);
         const before = staged.map((key) => LIVE_COL_IDS[key](beans));
-        const wasApplying = this.applying;
-        this.applying = true;
-        try {
-            change();
-        } finally {
-            this.applying = wasApplying;
-        }
+        const stagedColumns = state.userColumns?.copies;
+        const result = change();
+        this.dropOrphanedCopies();
         // the draft's lists name the columns from before the change
         for (let i = 0, len = staged.length; i < len; ++i) {
             const key = staged[i];
             const draft = state[key]!;
-            draft.colIds = rebaseColIds(beans, draft.colIds, before[i], LIVE_COL_IDS[key](beans));
+            draft.colIds = rebaseColIds(beans, draft.colIds, before[i], LIVE_COL_IDS[key](beans), stagedColumns);
+        }
+        return result;
+    }
+
+    /** Drops each staged copy whose column to copy is gone, live and staged. */
+    private dropOrphanedCopies(): void {
+        const copies = this.state.userColumns?.copies;
+        if (!copies) {
+            return;
+        }
+        const colModel = this.beans.colModel;
+        // in staged order: a staged source comes first, and its drop has given its copies its own source
+        for (const op of copies.values()) {
+            if (
+                colModel.getNonPivotColById(op.colId) ||
+                colModel.getNonPivotColById(op.sourceColId) ||
+                copies.has(op.sourceColId)
+            ) {
+                continue;
+            }
+            this.dropStagedCopy(op);
         }
     }
 
@@ -605,6 +972,16 @@ class DeferredColumnStateUpdateStrategy implements ColumnStateConcreteUpdateStra
                 );
                 break;
             }
+            case 'headerNames': {
+                const { colHeaderEditSvc, colModel } = beans;
+                for (const [colId, headerName] of operation.columns) {
+                    colModel.getNonPivotColById(colId)?.setHeaderNameOverride(headerName, operation.eventType);
+                }
+                for (const staged of operation.groups.values()) {
+                    colHeaderEditSvc?.applyHeaderName(staged.group, staged.headerName);
+                }
+                break;
+            }
             case 'aggFuncs': {
                 for (const [colId, aggFunc] of operation.values) {
                     const column = beans.colModel.getNonPivotColById(colId);
@@ -630,7 +1007,8 @@ class DeferredColumnStateUpdateStrategy implements ColumnStateConcreteUpdateStra
 
     public moveColumns(columns: AgColumn[], targetIndex: number, eventType: ColumnEventType): void {
         const movingColIds = new Set(columns.map((column) => column.colId));
-        const orderedColIds = this.state.columnOrder?.colIds ?? getPrimaryColumnIds(this.beans);
+        // targetIndex indexes the list the panel shows, staged copies included
+        const orderedColIds = this.getPrimaryColumns().map((column) => column.colId);
 
         const remaining = orderedColIds.filter((colId) => !movingColIds.has(colId));
         const movedIds = columns.map((column) => column.colId);
@@ -818,6 +1196,7 @@ class DeferredColumnStateUpdateStrategy implements ColumnStateConcreteUpdateStra
     public getRowGroupColumns(): AgColumn[] {
         return getDraftColumns(
             this.beans,
+            this.state,
             getDraftFunctionColumnIds(
                 this.state.rowGroup?.colIds,
                 this.beans.rowGroupColsSvc?.columns,
@@ -828,16 +1207,24 @@ class DeferredColumnStateUpdateStrategy implements ColumnStateConcreteUpdateStra
     }
 
     public getPrimaryColumns(): AgColumn[] {
-        return getDraftColumns(this.beans, this.state.columnOrder?.colIds ?? getPrimaryColumnIds(this.beans));
+        const state = this.state;
+        // every columnOrder writer keeps the staged copies in the draft
+        const colIds =
+            state.columnOrder?.colIds ?? withStagedCopies(getPrimaryColumnIds(this.beans), state.userColumns?.copies);
+        return getDraftColumns(this.beans, state, colIds);
     }
 
+    /** Whether the panel shows its own column order: a staged order, or columns staged in or out. */
     public hasDeferredColumnOrder(): boolean {
-        return !!this.state.columnOrder;
+        const state = this.state;
+        const userColumns = state.userColumns;
+        return !!state.columnOrder || !!(userColumns && (userColumns.copies.size || userColumns.removed.size));
     }
 
     public getValueColumns(): AgColumn[] {
         return getDraftColumns(
             this.beans,
+            this.state,
             getDraftFunctionColumnIds(
                 this.state.aggregation?.colIds,
                 this.beans.valueColsSvc?.columns,
@@ -852,7 +1239,7 @@ class DeferredColumnStateUpdateStrategy implements ColumnStateConcreteUpdateStra
             return [];
         }
 
-        return getDraftColumns(this.beans, this.getStagedPivotColIds());
+        return getDraftColumns(this.beans, this.state, this.getStagedPivotColIds());
     }
 
     /** The pivot columns staged for pivot mode: the staged list, else the restored one, else the grid's, patched. */
@@ -988,14 +1375,22 @@ const LIVE_COL_IDS: Record<(typeof COL_ID_LIST_DRAFTS)[number], (beans: Strategy
     pivot: (beans) => getColIds(beans.pivotColsSvc?.columns),
 };
 
-/** `colIds` less the columns gone, plus each new live one after the nearest live column before it still in `colIds`. */
-function rebaseColIds(beans: StrategyBeans, colIds: string[], before: string[], after: string[]): string[] {
+/** `colIds` less the columns gone, plus each new column no draft stages, after its nearest kept predecessor. */
+function rebaseColIds(
+    beans: StrategyBeans,
+    colIds: string[],
+    before: string[],
+    after: string[],
+    stagedColumns: ReadonlyMap<string, unknown> | undefined
+): string[] {
     const colModel = beans.colModel;
-    const result = colIds.filter((colId) => colModel.getNonPivotColById(colId));
+    const result = colIds.filter(
+        (colId) => colModel.getNonPivotColById(colId) != null || stagedColumns?.has(colId) === true
+    );
     const wasLive = new Set(before);
     for (let i = 0, len = after.length; i < len; ++i) {
         const colId = after[i];
-        if (!wasLive.has(colId)) {
+        if (!wasLive.has(colId) && !stagedColumns?.has(colId)) {
             let index = -1;
             for (let j = i - 1; j >= 0 && index === -1; --j) {
                 index = result.indexOf(after[j]);
@@ -1006,13 +1401,85 @@ function rebaseColIds(beans: StrategyBeans, colIds: string[], before: string[], 
     return result;
 }
 
-function getDraftColumns(beans: BeanStub['beans'], colIds: string[] | undefined): AgColumn[] {
+/** The columns `colIds` names, less those gone or staged for removal. */
+function getDraftColumns(beans: StrategyBeans, state: DeferredState, colIds: string[] | undefined): AgColumn[] {
     if (!colIds) {
         return [];
     }
-    return colIds
-        .map((colId) => beans.colModel.getNonPivotColById(colId))
-        .filter((column): column is AgColumn => !!column);
+    const userColumns = state.userColumns;
+    const removed = userColumns?.removed;
+    const copies = userColumns?.copies;
+    const colModel = beans.colModel;
+    const columns: AgColumn[] = [];
+    for (let i = 0, len = colIds.length; i < len; ++i) {
+        const colId = colIds[i];
+        const column = removed?.has(colId)
+            ? undefined
+            : (colModel.getNonPivotColById(colId) ?? copies?.get(colId)?.column);
+        if (column) {
+            columns.push(column);
+        }
+    }
+    return columns;
+}
+
+/** Puts `copyColId` after its source in `colIds`, else after the nearest column before the source in `live`. */
+function insertCopyColId(colIds: string[], live: string[], sourceColId: string, copyColId: string): void {
+    let index = colIds.indexOf(sourceColId);
+    for (let i = live.indexOf(sourceColId) - 1; i >= 0 && index === -1; --i) {
+        index = colIds.indexOf(live[i]);
+    }
+    colIds.splice(index + 1, 0, copyColId);
+}
+
+/** `colIds` with each staged copy it lacks right after the column it copies, as Duplicate Column places it. */
+function withStagedCopies(colIds: string[], copies: ReadonlyMap<string, DuplicateOp> | undefined): string[] {
+    let result = colIds;
+    if (copies) {
+        for (const op of copies.values()) {
+            if (result.includes(op.colId)) {
+                continue;
+            }
+            // a copy whose column to copy is gone is dropped once the change removing it ends
+            const sourceIndex = result.indexOf(op.sourceColId);
+            if (sourceIndex === -1) {
+                continue;
+            }
+            if (result === colIds) {
+                result = colIds.slice();
+            }
+            result.splice(sourceIndex + 1, 0, op.colId);
+        }
+    }
+    return result;
+}
+
+/** Makes each staged change to the user-created columns, in the order staged; returns the last copy made. */
+function applyUserColumnOps(beans: StrategyBeans, userColumns: UserColumnOp[]): AgColumn | undefined {
+    const colModel = beans.colModel;
+    let lastCopy: AgColumn | undefined;
+    for (let i = 0, len = userColumns.length; i < len; ++i) {
+        const op = userColumns[i];
+        if (op.type === 'remove') {
+            const column = colModel.getNonPivotColById(op.colId);
+            if (column?.calculated) {
+                beans.calculatedColsSvc?.applyStagedRemoval(column);
+            } else if (column) {
+                _removeUserColumn(beans, column, op.eventType);
+            }
+            continue;
+        }
+        if (op.type === 'updateCalculated') {
+            beans.calculatedColsSvc?.updateCalculatedColumn(op.colId, op.update, op.expressionError);
+            continue;
+        }
+        const source = colModel.getNonPivotColById(op.sourceColId);
+        const copy = source && beans.duplicateColsSvc?.applyStagedCopy(source, op.eventType, op.colId);
+        if (copy) {
+            lastCopy = copy;
+        }
+    }
+    return lastCopy;
 }
 
 function getColIds(columns: AgColumn[] | undefined): string[] {

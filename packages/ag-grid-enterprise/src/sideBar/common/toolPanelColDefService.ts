@@ -1,11 +1,19 @@
-import type { AbstractColDef, AgColumn, BeanCollection, ColDef, ColumnModel } from 'ag-grid-community';
+import type {
+    AbstractColDef,
+    AgColumn,
+    BeanCollection,
+    ColDef,
+    ColumnModel,
+    IDeferredColumnStaging,
+} from 'ag-grid-community';
 import { AgProvidedColumnGroup, _toColumnId, isProvidedColumnGroup } from 'ag-grid-community';
 
 import { isColGroupDef, mergeLeafPathTrees } from './sideBarUtils';
 
 export function toolPanelCreateColumnTree(
     beans: BeanCollection,
-    colDefs: AbstractColDef[]
+    colDefs: AbstractColDef[],
+    staging?: IDeferredColumnStaging
 ): (AgColumn | AgProvidedColumnGroup)[] {
     const { colModel } = beans;
     const invalidColIds: AbstractColDef[] = [];
@@ -31,7 +39,7 @@ export function toolPanelCreateColumnTree(
         } else {
             const colDef = abstractColDef as ColDef;
             const key = colDef.colId ? colDef.colId : colDef.field;
-            const column = colModel.getNonPivotCol(key!)!;
+            const column = (colModel.getNonPivotCol(key!) ?? staging?.getStagedColumn(key!))!;
 
             if (!column) {
                 invalidColIds.push(colDef);

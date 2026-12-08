@@ -260,9 +260,7 @@ export class ColumnToolPanel extends Component implements IColumnToolPanel, IToo
     private readonly onPivotModePanelValueChanged = (): void => {
         this.refreshToolPanelLayouts();
         this.setLastVisible();
-        this.buttonsComp?.updateValidity(
-            this.beans.columnStateUpdateStrategy.hasPendingChanges(this.isDeferModeEnabled)
-        );
+        this.refreshApply();
     };
 
     /** Recaptures the grid state at every columnEverythingChanged; resets staged changes on an outside no-op. */
@@ -342,6 +340,18 @@ export class ColumnToolPanel extends Component implements IColumnToolPanel, IToo
         this.refreshToolPanelLayouts();
         this.setLastVisible();
         this.pivotModePanel?.refreshEditStrategy();
+        this.refreshApply();
+    }
+
+    public refreshDeferredNames(): void {
+        this.primaryColsPanel.refreshNames();
+        this.rowGroupDropZonePanel?.refreshNames();
+        this.valuesDropZonePanel?.refreshNames();
+        this.pivotDropZonePanel?.refreshNames();
+        this.refreshApply();
+    }
+
+    private refreshApply(): void {
         this.buttonsComp?.updateValidity(
             this.beans.columnStateUpdateStrategy.hasPendingChanges(this.isDeferModeEnabled)
         );

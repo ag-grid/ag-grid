@@ -55,7 +55,7 @@ export class DropZoneColumnComp extends PillDragComp<AgColumn> {
     }
 
     public override postConstruct(): void {
-        const { sortSvc, colNames } = this.beans;
+        const sortSvc = this.beans.sortSvc;
         this.template = {
             tag: 'span',
             role: 'option',
@@ -80,7 +80,7 @@ export class DropZoneColumnComp extends PillDragComp<AgColumn> {
         };
         this.agComponents = [sortSvc.SortIndicatorSelector];
 
-        this.displayName = colNames.getDisplayNameForColumn(this.column, 'columnDrop');
+        this.displayName = this.readDisplayName();
 
         super.postConstruct();
 
@@ -94,13 +94,23 @@ export class DropZoneColumnComp extends PillDragComp<AgColumn> {
 
         // A rename leaves the drop zone's column lists unchanged, so the panel won't rebuild this pill.
         this.addManagedListeners(this.column, {
-            headerNameChanged: () => {
-                this.displayName = colNames.getDisplayNameForColumn(this.column, 'columnDrop');
-                this.refreshDisplay();
-            },
+            headerNameChanged: this.refreshName.bind(this),
         });
 
         this.setupSort();
+    }
+
+    /** Shows the column's name again, after a rename or a name its deferred panel staged. */
+    public refreshName(): void {
+        this.displayName = this.readDisplayName();
+        this.refreshDisplay();
+    }
+
+    /** The column's name; a deferred panel's chip shows the name staged until Apply, as the panel's rows do. */
+    private readDisplayName(): string | null {
+        const beans = this.beans;
+        const staging = this.deferApply ? beans.columnStateUpdateStrategy.getDeferredStaging() : undefined;
+        return beans.colNames.getDisplayNameForColumn(this.column, 'columnDrop', false, staging);
     }
 
     /** Called by the drop zone as the sorts it shows may have changed. */

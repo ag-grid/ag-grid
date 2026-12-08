@@ -1,4 +1,4 @@
-import type { AgProvidedColumnGroup, BeanCollection, HeaderLocation } from 'ag-grid-community';
+import type { AgProvidedColumnGroup, BeanCollection, HeaderLocation, IDeferredColumnStaging } from 'ag-grid-community';
 
 /** Tool panels build their own copy of each group; user callbacks get the grid's group where one exists. */
 export function getGridColumnGroup(beans: BeanCollection, group: AgProvidedColumnGroup): AgProvidedColumnGroup {
@@ -12,12 +12,14 @@ export function getGridColumnGroup(beans: BeanCollection, group: AgProvidedColum
 export function getProvidedGroupDisplayName(
     beans: BeanCollection,
     group: AgProvidedColumnGroup,
-    location: HeaderLocation
+    location: HeaderLocation,
+    staging?: IDeferredColumnStaging
 ): string | null {
     return beans.colNames.getDisplayNameForProvidedColumnGroup(
         null,
         getGridColumnGroup(beans, group),
         location,
-        group.colGroupDef
+        group.colGroupDef,
+        staging
     );
 }

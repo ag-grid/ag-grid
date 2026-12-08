@@ -102,6 +102,13 @@ export abstract class BaseDropZonePanel extends PillDropZonePanel<DropZoneColumn
         return Math.min(numberOfLockedCols, numberOfGroupCols);
     }
 
+    /** Refreshes the name each chip shows, after a deferred panel staged one. */
+    public refreshNames(): void {
+        for (const comp of this.chipComps.values()) {
+            comp.refreshName();
+        }
+    }
+
     /** Refreshes the sort each chip shows. */
     protected refreshSorts(): void {
         for (const comp of this.chipComps.values()) {

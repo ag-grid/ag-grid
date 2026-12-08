@@ -584,25 +584,8 @@ export class MenuItemMapper extends BeanStub implements NamedBean {
                             }),
                     };
                 }
-                case 'editCalculatedColumn': {
-                    if (!calculatedColsSvc?.isEnabled() || !column?.calculated) {
-                        return null;
-                    }
-                    const headerPosition = focusSvc.focusedHeader ?? { headerRowIndex: 0, column };
-                    const readOnly = !!column.colDef.calculatedColumnReadOnly;
-
-                    return {
-                        name: readOnly
-                            ? localeTextFunc('calculatedColumnView', 'View Calculated Column')
-                            : localeTextFunc('calculatedColumnEdit', 'Edit Calculated Column'),
-                        icon: _createIconNoSpan('calculatedColumnEdit', beans, null),
-                        action: () =>
-                            calculatedColsSvc.openCalculatedColumnDialog(column, 'edit', true, {
-                                getEventSource: sourceElement,
-                                headerPosition,
-                            }),
-                    };
-                }
+                case 'editCalculatedColumn':
+                    return calculatedColsSvc?.getEditMenuItem(column, sourceElement) ?? null;
 
                 case 'removeCalculatedColumn':
                 case 'removeColumn':
