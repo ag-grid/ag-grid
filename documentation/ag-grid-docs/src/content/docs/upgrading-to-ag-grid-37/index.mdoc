@@ -47,7 +47,7 @@ To automate the upgrade, use the [`ag-update` AI skill](./skills), which reads t
 
 ### TypeScript Type Corrections
 
-These types now match the values the grid already returns. Runtime behaviour is unchanged, but code written against the old types may need updating.
+These types now match the values the grid already returns. Runtime behaviour is unchanged.
 
 - `IRowNode.sibling` is typed `IRowNode | undefined`, matching its value on rows with no group footer link.
 - `Column.getPinned()`, `ColumnGroup.getPinned()` and the `pinned` property of the `columnPinned` event are typed `ColumnPinnedSide` (`'left' | 'right' | null`), as they never returned a boolean or `undefined`. Comparisons such as `getPinned() === true` no longer compile.
@@ -95,7 +95,6 @@ To restore the previous start padding, add `.ag-cell-inline-editing .ag-input-fi
 - Tooltips no longer hide after 10 seconds by default. Set `tooltipHideDelay: 10000` to restore the timeout.
 - All tooltips now accept the pointer and remain open while hovered. `tooltipInteraction` is only needed for focusable custom content; use `true` or a callback to select individual sources.
 - `Escape` dismisses an open tooltip without also cancelling editing or closing its source menu.
-- The default trigger for ordinary tooltips remains `'hover'`. Use `'hoverOrFocus'` to support both mouse and keyboard users. Focus descriptions are available before the visual tooltip appears; use `getTooltipAriaDescription` for structured custom values.
 - TypeScript: header tooltip callbacks (including `headerTooltipValueGetter`) use `HeaderTooltipCallbackParams`, whose `value` is a displayed header name, not the column's cell value. `tooltipValueGetter` uses `TooltipCallbackParams`; `getTooltipAriaDescription` uses `TooltipContentParams`. These callback params no longer expose `hideTooltipCallback`, which remains available to tooltip components through `ITooltipParams`.
 
 ### Filtering
