@@ -233,10 +233,11 @@ Custom Cell Renderers can register a tooltip by calling the `setTooltip` method 
 {% interfaceDocumentation interfaceName="CustomCellRendererProps" names=["setTooltip"] /%}
 {% /if %}
 
-The example below registers a tooltip on the Athlete cells. The following can be noted:
+The example below registers a tooltip on every Athlete cell, with a `shouldDisplayTooltip` callback that only allows it when the row's Gold value is greater than 1. The following can be noted:
 
-- The `shouldDisplayTooltip` callback is evaluated each time the tooltip is about to show, so only athletes with more than one gold medal display it.
-- Edit a Gold value to above 1 and the Athlete tooltip appears for that row without the cell being re-rendered.
+- Hovering Michael Phelps (8 gold medals) shows the tooltip.
+- Hovering Natalie Coughlin (1 gold medal) shows no tooltip.
+- Edit Natalie Coughlin's Gold value to 2 and hover her Athlete cell again: the tooltip now shows. The callback is evaluated each time the tooltip is about to show, so the cell does not need to be re-rendered.
 
 {% gridExampleRunner title="Cell Renderer Tooltips" name="dynamic-tooltips" /%}
 
