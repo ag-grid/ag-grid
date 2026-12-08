@@ -53,11 +53,25 @@ These types now match the values the grid already returns. Runtime behaviour is 
 - `Column.getPinned()`, `ColumnGroup.getPinned()` and the `pinned` property of the `columnPinned` event are typed `ColumnPinnedSide` (`'left' | 'right' | null`), as they never returned a boolean or `undefined`. Comparisons such as `getPinned() === true` no longer compile.
 - `Column.getSort()` is typed `'asc' | 'desc' | null`, as it never returned `undefined`. TypeScript does not flag `getSort() === undefined`, which is always `false`.
 - `FilterChangedEventSourceType` now includes `'gridInitializing'`.
+- Header tooltip callbacks (including `headerTooltipValueGetter`) use `HeaderTooltipCallbackParams`, whose `value` is a displayed header name, not the column's cell value. `tooltipValueGetter` uses `TooltipCallbackParams`; `getTooltipAriaDescription` uses `TooltipContentParams`. These callback params no longer expose `hideTooltipCallback`, which remains available to tooltip components through `ITooltipParams`.
 
 ### Root Row Node
 
 - The root row node's `id` is `ROOT_NODE_ID` in every row model. In the Server-Side, Infinite and Viewport Row Models it was previously `undefined`.
 - `api.getRowNode(ROOT_NODE_ID)` returns the root row node in every row model, and `api.setNodesSelected` can select it.
+
+### Integrated Charts
+
+- Refer to [Upgrade to AG Charts 15](https://www.ag-grid.com/charts/r/upgrade-to-ag-charts-15/) for breaking changes.
+
+## Behaviour Changes
+
+### Tooltips
+
+- `tooltipTrigger: 'focus'` now uses the same show-delay rules as hover for ordinary tooltips. Set `tooltipShowDelay: 0` for immediate display, except for filter Apply-button validation and Advanced Filter validation tooltips, which override it with 1 second. Pointer switching uses `tooltipSwitchShowDelay` instead (200 ms by default). Screen-reader descriptions remain available immediately on focus.
+- Tooltips no longer hide after 10 seconds by default. Set `tooltipHideDelay: 10000` to restore the timeout.
+- All tooltips now accept the pointer and remain open while hovered. `tooltipInteraction` is only needed for focusable custom content; use `true` or a callback to select individual sources.
+- `Escape` dismisses an open tooltip without also cancelling editing or closing its source menu.
 
 ### Tooltip Positioning
 
@@ -73,29 +87,6 @@ const gridOptions = {
 ```
 
 This does not reproduce the exact previous appearance. Focus and built-in control tooltips always anchor to the target; `tooltipMouseTrack: true` implies pointer anchoring for ordinary hover tooltips. Native browser positioning is unchanged. See [Tooltip Positioning](./tooltips-positioning/).
-
-### Cell Editing
-
-- Text in inline text and number cell editors now lines up with the cell values in the rows above and below, so it moves a few pixels further into the cell.
-- `inputPaddingStart` no longer sets where text starts in inline text and number cell editors; `cellHorizontalPadding` does. Other editors and popup editors are unchanged.
-- In right-aligned columns, text, number and date editors now right-align their value.
-- In the Material theme, the inline cell editor no longer adds padding around the input or grows taller than the row.
-
-To restore the previous start padding, add `.ag-cell-inline-editing .ag-input-field-input { padding-inline-start: var(--ag-input-padding-start); }` to your CSS.
-
-### Integrated Charts
-
-- Refer to [Upgrade to AG Charts 15](https://www.ag-grid.com/charts/r/upgrade-to-ag-charts-15/) for breaking changes.
-
-## Behaviour Changes
-
-### Tooltips
-
-- `tooltipTrigger: 'focus'` now uses the same show-delay rules as hover for ordinary tooltips. Set `tooltipShowDelay: 0` for immediate display, except for filter Apply-button validation and Advanced Filter validation tooltips, which override it with 1 second. Pointer switching uses `tooltipSwitchShowDelay` instead (200 ms by default). Screen-reader descriptions remain available immediately on focus.
-- Tooltips no longer hide after 10 seconds by default. Set `tooltipHideDelay: 10000` to restore the timeout.
-- All tooltips now accept the pointer and remain open while hovered. `tooltipInteraction` is only needed for focusable custom content; use `true` or a callback to select individual sources.
-- `Escape` dismisses an open tooltip without also cancelling editing or closing its source menu.
-- TypeScript: header tooltip callbacks (including `headerTooltipValueGetter`) use `HeaderTooltipCallbackParams`, whose `value` is a displayed header name, not the column's cell value. `tooltipValueGetter` uses `TooltipCallbackParams`; `getTooltipAriaDescription` uses `TooltipContentParams`. These callback params no longer expose `hideTooltipCallback`, which remains available to tooltip components through `ITooltipParams`.
 
 ### Filtering
 
@@ -118,8 +109,14 @@ To restore the previous start padding, add `.ag-cell-inline-editing .ag-input-fi
 
 ### Cell Editing
 
+- Text in inline text and number cell editors now lines up with the cell values in the rows above and below, so it moves a few pixels further into the cell.
+- `inputPaddingStart` no longer sets where text starts in inline text and number cell editors; `cellHorizontalPadding` does. Other editors and popup editors are unchanged.
+- In right-aligned columns, text, number and date editors now right-align their value.
+- In the Material theme, the inline cell editor no longer adds padding around the input or grows taller than the row.
 - When `allowTyping` is not enabled and no `searchType` is set, typing in the [Rich Select Cell Editor](./provided-cell-editors-rich-select-customisation/#search-values) now moves to the first value that starts with the typed text, instead of the closest fuzzy match. To keep the previous behaviour, set `searchType: 'fuzzy'` in `cellEditorParams`.
 - A cell being edited whose value fails validation now uses the new `cellEditingInvalidBorder` [theme parameter](./theming-parameters/), a solid border in `invalidColor` as wide as `rangeSelectionBorderWidth`. Previously the error state kept the width and style of `cellEditingBorder` and only changed its colour. If you set the width or style of `cellEditingBorder`, set them on `cellEditingInvalidBorder` too, for example `cellEditingInvalidBorder: { width: 3, style: 'dashed', color: { ref: 'invalidColor' } }`.
+
+To restore the previous start padding, add `.ag-cell-inline-editing .ag-input-field-input { padding-inline-start: var(--ag-input-padding-start); }` to your CSS.
 
 ### Keyboard Interaction
 
