@@ -313,6 +313,7 @@ async function renderTagBlock(node: Node, ctx: RenderContext): Promise<string> {
         case 'br':
         case 'enterpriseIcon':
         case 'studioIcon':
+        case 'conformanceLevel':
             return renderTagInline(node, ctx);
         default:
             return renderDelegatedTag(node, ctx);
@@ -406,6 +407,9 @@ function renderTagInline(node: Node, ctx: RenderContext): string {
         case 'studioIcon':
             // An AG Studio product icon; its label stands in for it, and a decorative one has none.
             return escapeMarkdownText(stringifyAttr(node.attributes.alt, ctx));
+        case 'conformanceLevel':
+            // An accessibility conformance report rating badge: its level is the text it shows.
+            return escapeMarkdownText(stringifyAttr(node.attributes.level, ctx));
         case 'link':
             return renderLink(node, ctx);
         case 'image':
