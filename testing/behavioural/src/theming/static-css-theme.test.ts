@@ -3,7 +3,7 @@ import { _setStyleInjectionEnabledForTesting } from 'ag-stack';
 import { TestGridsManager } from 'ag-test-utils';
 import type { MockInstance } from 'vitest';
 
-import type { GridOptions, StaticCssThemeOptions } from 'ag-grid-community';
+import type { GridApi, GridOptions, StaticCssThemeOptions } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ValidationModule,
@@ -150,6 +150,40 @@ describe('staticCssTheme', () => {
             expect(gridClasses()).toContain('ag-theme-alpine');
             expect(gridClasses()).toContain('ag-theme-part-color-scheme-dark');
             expect(gridClasses()).not.toContain('ag-theme-quartz');
+        });
+    });
+
+    const showColumnMenuRoot = async (api: GridApi) => {
+        api.showColumnMenu('make');
+        const menu = await waitFor(() => {
+            const el = document.querySelector('.ag-menu');
+            if (!el) {
+                throw new Error('Column menu not shown');
+            }
+            return el;
+        });
+        return menu.closest('.ag-styled-root.ag-static-css-theme')!;
+    };
+
+    test('applies rootClass to the grid and popup styled roots', async () => {
+        const api = await createGrid({ theme: staticCssTheme({ rootClass: 'my-theme' }) });
+
+        expect(gridClasses()).toContain('my-theme');
+        const popupRoot = await showColumnMenuRoot(api);
+        expect([...popupRoot.classList]).toContain('my-theme');
+    });
+
+    test('removes rootClass from the grid and popup styled roots when the theme option changes', async () => {
+        const api = await createGrid({ theme: staticCssTheme({ rootClass: 'my-theme' }) });
+        const popupRoot = await showColumnMenuRoot(api);
+        expect(popupRoot.classList.contains('my-theme')).toBe(true);
+
+        api.setGridOption('theme', staticCssTheme());
+
+        await waitFor(() => {
+            expect(gridClasses()).not.toContain('my-theme');
+            expect(popupRoot.isConnected).toBe(true);
+            expect(popupRoot.classList.contains('my-theme')).toBe(false);
         });
     });
 

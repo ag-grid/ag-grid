@@ -35,13 +35,18 @@ export interface StaticCssThemeOptions {
      * @default false
      */
     useLinkedImages?: boolean;
+    /**
+     * A CSS class to add to the root element of the grid and of each of its popups, so that CSS rules can
+     * target this theme, e.g. `rootClass: 'my-theme'` with `.my-theme { --ag-row-border: solid 1px red; }`.
+     */
+    rootClass?: string;
 }
 
 /**
  * The options of `staticCssTheme` that choose a part.
  * @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time.
  */
-export type StaticCssThemePart = Exclude<keyof StaticCssThemeOptions, 'theme' | 'useLinkedImages'>;
+export type StaticCssThemePart = Exclude<keyof StaticCssThemeOptions, 'theme' | 'useLinkedImages' | 'rootClass'>;
 
 export const staticCssThemeBrand: unique symbol = Symbol();
 
