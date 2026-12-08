@@ -274,8 +274,22 @@ export class SortService extends BeanStub implements NamedBean {
     }
 
     public progressSort(column: AgColumn, multiSort: boolean, source: ColumnEventType): void {
-        const { sortDef, index } = this.getNextSortDefAndIndex(column, column.getSortDef(), column.sortCycleIndex);
+        const { sortDef, index } = this.getNextSortDefAndIndex(
+            column,
+            this.getProgressSortDef(column),
+            column.sortCycleIndex
+        );
         this.setSortForColumn(column, sortDef, multiSort, source, index);
+    }
+
+    /** A coupled group column without a sort of its own continues from the sort its sources give it. */
+    private getProgressSortDef(column: AgColumn): SortDef | null {
+        const sortDef = column.getSortDef();
+        if (sortDef?.direction || !this.coupled || !column.showRowGroup) {
+            return sortDef;
+        }
+        const coupledSortDef = this.getCoupledGroupSortDef(column);
+        return coupledSortDef.direction ? coupledSortDef : sortDef;
     }
 
     public progressSortFromEvent(column: AgColumn, event: MouseEvent | KeyboardEvent): void {
