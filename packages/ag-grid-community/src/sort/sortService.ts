@@ -23,6 +23,7 @@ interface SortedOrder {
     reportedIndexes: Map<AgColumn, number>;
     displayIndexes: Map<AgColumn, number> | null;
     displaySortCount: number;
+    displayDistinctSorts: number;
 }
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
@@ -578,7 +579,13 @@ export class SortService extends BeanStub implements NamedBean {
      *  interleaves each display group col with its source row-group cols. */
     private loadOrder(): SortedOrder {
         const [cols, reportedIndexes] = this.resolveSortedCols(true);
-        const order: SortedOrder = { cols, reportedIndexes, displayIndexes: null, displaySortCount: 0 };
+        const order: SortedOrder = {
+            cols,
+            reportedIndexes,
+            displayIndexes: null,
+            displaySortCount: 0,
+            displayDistinctSorts: 0,
+        };
         this.order = order;
         return order;
     }
@@ -627,16 +634,45 @@ export class SortService extends BeanStub implements NamedBean {
         return [pivotMode ? result.filter(isPivotSorted) : result, reported];
     }
 
-    /** Col -> display index: its place in the sorted order, so each sorted column shows its own number. */
+    /** Col -> display index: its place among the displayed sorted columns; a hidden row grouped column takes none,
+     *  its group column taking its place when that has no sort of its own and shows no visible source. */
     private loadDisplayIndexes(order: SortedOrder): void {
         const sortedCols = order.cols;
-        const len = sortedCols.length;
+        const showRowGroupCols = this.coupled ? this.beans.showRowGroupCols : undefined;
         const map = new Map<AgColumn, number>();
-        for (let i = 0; i < len; ++i) {
-            map.set(sortedCols[i], i);
+        const owners = new Set<AgColumn>();
+        for (let i = 0, len = sortedCols.length; i < len; ++i) {
+            const col = sortedCols[i];
+            let shown: AgColumn | undefined = col.isVisible() ? col : undefined;
+            if (!shown && showRowGroupCols) {
+                const groupCol = showRowGroupCols.getGroupColsForSource(col)?.[0];
+                if (
+                    groupCol &&
+                    !map.has(groupCol) &&
+                    !sortedCols.includes(groupCol) &&
+                    !this.hasVisibleSource(groupCol)
+                ) {
+                    shown = groupCol;
+                }
+            }
+            if (shown) {
+                map.set(shown, map.size);
+                owners.add(this.getSortOwner(col));
+            }
         }
-        order.displaySortCount = len;
+        order.displaySortCount = map.size;
+        order.displayDistinctSorts = owners.size;
         order.displayIndexes = map;
+    }
+
+    private hasVisibleSource(groupCol: AgColumn): boolean {
+        const sources = this.beans.showRowGroupCols?.getSourceColumnsForGroupColumn(groupCol);
+        for (let i = 0, len = sources?.length ?? 0; i < len; ++i) {
+            if (sources![i].isVisible()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public getSortOptions(): SortOption[] {
@@ -700,25 +736,12 @@ export class SortService extends BeanStub implements NamedBean {
     }
 
     public getDisplaySortIndex(column: AgColumn): number | undefined {
-        const indexes = this.getDisplayOrder().displayIndexes!;
-        const index = indexes.get(column);
-        if (index !== undefined || !column.showRowGroup || !this.coupled) {
-            return index;
-        }
-        // a group column without a sort of its own shows the arrow of its first sorted source, so that source's number
-        const sources = this.beans.showRowGroupCols?.getSourceColumnsForGroupColumn(column);
-        for (let i = 0, len = sources?.length ?? 0; i < len; ++i) {
-            const sourceIndex = indexes.get(sources![i]);
-            if (sourceIndex !== undefined) {
-                return sourceIndex;
-            }
-        }
-        return undefined;
+        return this.getDisplayOrder().displayIndexes!.get(column);
     }
 
-    /** `true` when the indicator should show ordinal numbers (2+ distinct display indices). */
+    /** `true` when the indicator should show ordinal numbers: 2+ distinct sorts are displayed. */
     public isMultiSort(): boolean {
-        return this.getDisplaySortCount() > 1;
+        return this.getDisplayOrder().displayDistinctSorts > 1;
     }
 
     public getDisplaySortCount(): number {

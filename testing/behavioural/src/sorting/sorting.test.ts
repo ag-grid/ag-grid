@@ -5,6 +5,7 @@ import { GridColumns, GridRows, TestGridsManager, asyncSetTimeout } from 'ag-tes
 import type {
     AutoGroupColumnDef,
     GridApi,
+    GridOptions,
     IGetRowsParams,
     IHeaderComp,
     IHeaderParams,
@@ -18,7 +19,7 @@ import {
     getGridElement,
     setupAgTestIds,
 } from 'ag-grid-community';
-import { RowGroupingModule, RowGroupingPanelModule, TreeDataModule } from 'ag-grid-enterprise';
+import { PivotModule, RowGroupingModule, RowGroupingPanelModule, TreeDataModule } from 'ag-grid-enterprise';
 
 describe('Sorting', () => {
     const gridMgr = new TestGridsManager({
@@ -677,10 +678,92 @@ describe('Sorting', () => {
 
     describe('coupled group sort via row group panel chip', () => {
         const groupGridMgr = new TestGridsManager({
-            modules: [ClientSideRowModelModule, RowGroupingModule, RowGroupingPanelModule],
+            modules: [ClientSideRowModelModule, RowGroupingModule, RowGroupingPanelModule, PivotModule],
         });
 
         afterEach(() => groupGridMgr.reset());
+
+        describe('numbers count the displayed sorts only', () => {
+            const rowData = [
+                { country: 'Ireland', year: 2000, athlete: 'a', sport: 'x', total: 1 },
+                { country: 'Spain', year: 2008, athlete: 'b', sport: 'y', total: 2 },
+            ];
+            const make = (options: GridOptions, hidden: boolean) =>
+                groupGridMgr.createGridAndWait('coupled-group-numbers', {
+                    columnDefs: [
+                        { field: 'country', rowGroup: true, hide: hidden, sortable: true },
+                        { field: 'year', rowGroup: true, hide: hidden, sortable: true },
+                        { field: 'athlete', sortable: true },
+                        { field: 'sport', sortable: true },
+                        { field: 'total', aggFunc: 'sum' },
+                    ],
+                    autoGroupColumnDef: { headerName: 'Group' },
+                    rowData,
+                    ...options,
+                });
+            const headerLabel = (api: GridApi, colId: string) =>
+                getGridElement(api)!.querySelector(`.ag-header-cell[col-id="${colId}"] .ag-header-cell-label`);
+            const clickHeader = (api: GridApi, colId: string, shiftKey = false) =>
+                headerLabel(api, colId)!.dispatchEvent(
+                    new MouseEvent('click', { shiftKey, bubbles: true, cancelable: true })
+                );
+            const numbers = (api: GridApi, colIds: string[]) =>
+                colIds.map((colId) => {
+                    const el = getGridElement(api)!.querySelector(`.ag-header-cell[col-id="${colId}"] .ag-sort-order`);
+                    return el && !el.classList.contains('ag-hidden') ? el.textContent : null;
+                });
+            const groupAscending = (api: GridApi) =>
+                waitFor(() => expect(api.getColumn('ag-Grid-AutoColumn')!.getSort()).toBe('asc'));
+
+            test('hidden row groups: one click on Group shows arrows only', async () => {
+                const api = await make({}, true);
+                clickHeader(api, 'ag-Grid-AutoColumn');
+                await groupAscending(api);
+                expect(numbers(api, ['ag-Grid-AutoColumn', 'athlete', 'sport'])).toEqual([null, null, null]);
+            });
+
+            test('hidden row groups: Group then shift-click Sport shows 1 and 2', async () => {
+                const api = await make({}, true);
+                clickHeader(api, 'ag-Grid-AutoColumn');
+                await groupAscending(api);
+                clickHeader(api, 'sport', true);
+                await waitFor(() => expect(numbers(api, ['ag-Grid-AutoColumn', 'sport'])).toEqual(['1', '2']));
+            });
+
+            test('visible row groups: one click on Group shows arrows only', async () => {
+                const api = await make({}, false);
+                clickHeader(api, 'ag-Grid-AutoColumn');
+                await groupAscending(api);
+                expect(numbers(api, ['ag-Grid-AutoColumn', 'country', 'year'])).toEqual([null, null, null]);
+            });
+
+            test('pivot mode: one click on Group shows arrows only', async () => {
+                const api = await make({ pivotMode: true }, true);
+                clickHeader(api, 'ag-Grid-AutoColumn');
+                await groupAscending(api);
+                expect(numbers(api, ['ag-Grid-AutoColumn'])).toEqual([null]);
+            });
+
+            test('multipleColumns: one click on the Country group column shows arrows only', async () => {
+                const api = await make({ groupDisplayType: 'multipleColumns' }, false);
+                clickHeader(api, 'ag-Grid-AutoColumn-country');
+                await waitFor(() => expect(api.getColumn('ag-Grid-AutoColumn-country')!.getSort()).toBe('asc'));
+                expect(numbers(api, ['ag-Grid-AutoColumn-country', 'country', 'year'])).toEqual([null, null, null]);
+            });
+
+            test('sorted row groups without a sort on the Group column: Group has no number', async () => {
+                const api = await groupGridMgr.createGridAndWait('coupled-group-mixed-load', {
+                    columnDefs: [
+                        { field: 'country', rowGroup: true, sort: 'desc' },
+                        { field: 'year', rowGroup: true, sort: 'asc' },
+                        { field: 'athlete' },
+                    ],
+                    autoGroupColumnDef: { headerName: 'Group' },
+                    rowData,
+                });
+                expect(numbers(api, ['ag-Grid-AutoColumn', 'country', 'year'])).toEqual([null, '1', '2']);
+            });
+        });
 
         describe('each sorted column shows its own sort-order number', () => {
             const createGrid = () =>

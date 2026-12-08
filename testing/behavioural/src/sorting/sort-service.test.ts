@@ -983,7 +983,7 @@ describe('SortService', () => {
             // an ordinal: display-a + source-a = "1", display-b + source-b = "2". Pre-fix bug
             // would have produced "1" and "3" (array positions in the interleaved sortedCols list)
             // instead of "1" and "2".
-            expect(visibleOrders.sort()).toEqual(['1', '1', '2', '2']);
+            expect(visibleOrders.sort()).toEqual(['1', '2']);
 
             // Also exercise the DOM validator so its aria-sort check runs against coupled-mode display cols.
             await new GridColumns(api, 'multi-sort coupled').checkColumns(`

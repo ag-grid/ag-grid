@@ -707,7 +707,7 @@ export class HeaderCellCtrl extends AbstractHeaderCellCtrl<IHeaderCellComp, AgCo
         }
         const sortIndex = sortSvc.getDisplaySortIndex(column);
         const sortCount = sortSvc.getDisplaySortCount();
-        if (sortIndex != null && sortCount > 1) {
+        if (sortIndex != null && sortSvc.isMultiSort()) {
             const priority = String(sortIndex + 1);
             const count = String(sortCount);
             const sortPriority = _translateTokens(
