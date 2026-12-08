@@ -758,7 +758,7 @@
             },
             {
                 "text": "Display Tooltips for Truncated Cell Values and Column Headers",
-                "path": "./tooltips-columns/#tooltips-for-truncated-text"
+                "path": "./tooltips-columns/#tooltip-show-mode"
             },
             {
                 "text": "Exporting Grid Content as a Formatted Excel Table",

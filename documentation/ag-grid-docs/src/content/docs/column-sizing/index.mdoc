@@ -3,7 +3,7 @@ title: "Column Sizing"
 description: "Column Sizing controls the way Columns are sized within the $framework Data Grid. Use auto-sizing or column-flex to control Column Size programmatically."
 ---
 
-Columns can be resized by dragging the right edge of the column header or by using the keyboard. For narrow columns, set `tooltipShowMode: 'auto'` to show [Tooltips for Truncated Text](./tooltips-columns/#tooltips-for-truncated-text).
+Columns can be resized by dragging the right edge of the column header or by using the keyboard. The grid can also size columns for you: Column Flex shares the available width between columns, and auto-sizing fits columns to the grid width or to their cell contents.
 
 ## Sizing
 
@@ -112,6 +112,8 @@ Column default widths, rather than current widths, are used while calculating th
 the result is deterministic and does not depend on any column resizing the user may have manually done.
 
 A parameters object can be provided with minimum and maximum widths, either for all columns or for specific columns, to further restrain the column's resulting width from that function call. These widths will not exceed the column's defined minimum and maximum widths.
+
+Text in columns that shrink to fit the grid can be truncated. Set `tooltipShowMode: 'auto'` to show the full value in a tooltip, see [Tooltip Show Mode](./tooltips-columns/#tooltip-show-mode).
 
 {% note %}
 For example assuming a grid with three columns, the algorithm will be as follows:
