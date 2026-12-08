@@ -41,8 +41,15 @@
     position: absolute;
     inset: 0;
     z-index: 1;
+    border: var(--ag-cell-editing-border);
     border-radius: inherit;
     pointer-events: none;
+}
+
+@media (forced-colors: active) {
+    .ag-cell-inline-editing:where(.ag-cell-editing-error, .ag-cell-editor-input-invalid)::before {
+        border-color: Mark;
+    }
 }
 
 /* line the text of inline text and number editors up with the cell values in other rows */

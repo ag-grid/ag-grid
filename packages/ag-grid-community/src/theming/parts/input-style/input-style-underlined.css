@@ -12,10 +12,8 @@
     border-right: none;
 }
 
-/* frame inline editors with the cell editing border, underlined like a focused input */
+/* underline inline editors like a focused input */
 .ag-cell-inline-editing::before {
-    border-top: var(--ag-cell-editing-border);
-    border-inline: var(--ag-cell-editing-border);
     border-bottom: var(--ag-input-focus-border);
 }
 
