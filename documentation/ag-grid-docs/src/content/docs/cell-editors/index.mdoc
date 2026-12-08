@@ -22,7 +22,7 @@ The provided editors' input fields share the grid-wide input behaviour (clear bu
 
 Cell Editor Components are configured using the `cellEditor` property of the [Column Definition](./column-definitions/).
 
-{% apiDocumentation source="column-properties/properties.json" section="editing" names=["cellEditor"] /%}
+{% apiDocumentation source="col-def/properties.json" section="editing" names=["cellEditor"] /%}
 
 ```{% frameworkTransform=true %}
 const gridOptions = {
@@ -49,7 +49,7 @@ See [Registering Custom Components](./components/#registering-custom-components)
 
 The `colDef.cellEditorSelector` function allows setting different Editor Components for different Rows within a Column.
 
-{% apiDocumentation source="column-properties/properties.json" section="editing" names=["cellEditorSelector"] /%}
+{% apiDocumentation source="col-def/properties.json" section="editing" names=["cellEditorSelector"] /%}
 
 The `params` passed to `cellEditorSelector` are the same as those passed to the Editor Component. Typically the selector will use this to check the row's contents and choose an editor accordingly.
 
@@ -110,7 +110,7 @@ Here is a full example:
 
 The property `colDef.cellEditorParams` allows custom props to be passed to editors.
 
-{% apiDocumentation source="column-properties/properties.json" section="editing" names=["cellEditorParams"] /%}
+{% apiDocumentation source="col-def/properties.json" section="editing" names=["cellEditorParams"] /%}
 
 {% partial file="./_complementing-component-javascript.mdoc" /%}
 {% partial file="./_complementing-component-angular.mdoc" /%}
@@ -230,7 +230,7 @@ The following code snippet is one you could include for a simple text editor, wh
 
 If you implement `colDef.suppressKeyboardEvent()`, you can tell the grid which events you want to process and which not. The advantage of this method of the previous method is it takes the responsibility out of the cell editor and into the column definition. So if you are using a reusable, or third party, cell editor, and the editor doesn't have this logic in it, you can add the logic via configuration.
 
-{% apiDocumentation source="column-properties/properties.json" section="columns" names=["suppressKeyboardEvent"] /%}
+{% apiDocumentation source="col-def/properties.json" section="columns" names=["suppressKeyboardEvent"] /%}
 
 {% partial file="./_keyboard-option-2-javascript.mdoc" /%}
 {% partial file="./_keyboard-option-2-angular.mdoc" /%}

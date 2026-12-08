@@ -643,7 +643,7 @@ export const COL_DEF_VALIDATORS: () => OptionsValidator<ColDef | ColGroupDef> = 
             objectName: 'colDef',
             allProperties,
             allValidNames: buildAllValidNames(allProperties, deprecations),
-            docsUrl: 'column-properties/',
+            docsUrl: 'col-def/',
             deprecations,
             validations: COLUMN_DEFINITION_VALIDATIONS(),
         };

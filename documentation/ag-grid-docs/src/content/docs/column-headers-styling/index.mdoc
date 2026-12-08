@@ -10,7 +10,7 @@ Column Headers can be styled using CSS classes and inline styles. Header row hei
 Used to provide CSS styles directly (not using a class) to the header. Can be either an object
 of CSS styles, or a function returning an object of CSS styles.
 
-{% apiDocumentation source="column-properties/properties.json" section="header" names=["headerStyle"] /%}
+{% apiDocumentation source="col-def/properties.json" section="header" names=["headerStyle"] /%}
 
 ```{% frameworkTransform=true spaceBetweenProperties=true %}
 const gridOptions = {
@@ -43,7 +43,7 @@ Provides a class for the header. Can be a string (a class), array of strings
 
 The classes are applied to the column's header cell and its floating filter cell. In a function, `params.floatingFilter` is `true` for the floating filter cell and `false` for column and column group header cells. To target only header cells in CSS, use `.ag-header-cell:not(.ag-floating-filter)`.
 
-{% apiDocumentation source="column-properties/properties.json" section="header" names=["headerClass"] /%}
+{% apiDocumentation source="col-def/properties.json" section="header" names=["headerClass"] /%}
 
 ```{% frameworkTransform=true spaceBetweenProperties=true %}
 const gridOptions = {

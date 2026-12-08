@@ -63,7 +63,16 @@ export const getPropertiesFromSource = async ({
             if (!codeConfig) {
                 throw new Error(`${s} codeSrc file not found: ${codeSrc}`);
             }
-            validateDocumentedProperties(propsFile, codeConfig, s);
+            const siblingFiles = await Promise.all(
+                (config.validateWith ?? []).map(async (name: string) => {
+                    const sibling = await getEntry('apiDocumentation', name.replace('.json', ''));
+                    if (!sibling) {
+                        throw new Error(`${s} validateWith file not found: ${name}`);
+                    }
+                    return sibling.data;
+                })
+            );
+            validateDocumentedProperties(propsFile, codeConfig, s, siblingFiles);
         }
     }
 
@@ -75,10 +84,18 @@ export const getPropertiesFromSource = async ({
     };
 };
 
-function validateDocumentedProperties(propsFile: any, codeConfig: any, source: string) {
+/**
+ * `siblingFiles` are the other files that together document the same code source (e.g. ColDef and
+ * ColGroupDef share one source). A key is only reported as missing if no file in the set documents it.
+ */
+function validateDocumentedProperties(propsFile: any, codeConfig: any, source: string, siblingFiles: any[] = []) {
     const config = propsFile['_config_'];
     const codeSrc = config.codeSrc;
-    const undocumentedProperties = config.undocumentedProperties ?? {};
+    const undocumentedProperties = Object.assign(
+        {},
+        ...siblingFiles.map((f) => f['_config_']?.undocumentedProperties),
+        config.undocumentedProperties
+    );
 
     const keysToDocument = new Set(
         Object.keys(codeConfig).filter((k) => {
@@ -106,12 +123,16 @@ function validateDocumentedProperties(propsFile: any, codeConfig: any, source: s
         })
     );
 
-    const documentedKeys = Object.entries(propsFile)
-        .filter(([k]) => k !== '_config_')
-        .flatMap(([, section]) => Object.keys(section as object).filter((k) => k !== 'meta'));
+    const getDocumentedKeys = (file: any) =>
+        Object.entries(file)
+            .filter(([k]) => k !== '_config_')
+            .flatMap(([, section]) => Object.keys(section as object).filter((k) => k !== 'meta'));
+
+    const documentedKeys = getDocumentedKeys(propsFile);
+    const allDocumentedKeys = new Set([...documentedKeys, ...siblingFiles.flatMap(getDocumentedKeys)]);
 
     const stale = documentedKeys.filter((k) => !keysToDocument.has(k));
-    const undocumented = [...keysToDocument].filter((k) => !documentedKeys.includes(k));
+    const undocumented = [...keysToDocument].filter((k) => !allDocumentedKeys.has(k));
 
     if (stale.length || undocumented.length) {
         const msgs: string[] = [];

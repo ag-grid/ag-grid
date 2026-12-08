@@ -134,7 +134,7 @@ RequestHeader edit* If-None-Match '-gzip"' '"'
     RewriteEngine On
 
     RewriteCond %{HTTP_HOST} !^(www\\.)?ag-grid\\.com$ [NC]
-    RewriteRule ^ - [S=231]
+    RewriteRule ^ - [S=243]
 
     # SE-64 / SE-66: single-hop chain shortening. These run before the https-upgrade and
     # host-swap so a matching legacy path on either www.ag-grid.com or ag-grid.com (any
@@ -159,6 +159,18 @@ RequestHeader edit* If-None-Match '-gzip"' '"'
     RewriteRule "^/?javascript-grid/filter-provided/$" "https://www.ag-grid.com/javascript-data-grid/filtering/" [R=301,L]
     RewriteRule "^/?javascript-grid/filter-provided-simple/$" "https://www.ag-grid.com/javascript-data-grid/filtering/" [R=301,L]
     RewriteRule "^/?javascript-grid/flashing-cells/$" "https://www.ag-grid.com/javascript-data-grid/change-cell-renderers/" [R=301,L]
+    RewriteRule "^/?javascript-grid/column-object/$" "https://www.ag-grid.com/javascript-data-grid/column/" [R=301,L]
+    RewriteRule "^/?javascript-grid/column-properties/$" "https://www.ag-grid.com/javascript-data-grid/col-def/" [R=301,L]
+    RewriteRule "^/?javascript-grid/row-object/$" "https://www.ag-grid.com/javascript-data-grid/row-node/" [R=301,L]
+    RewriteRule "^/?angular-grid/column-object/$" "https://www.ag-grid.com/angular-data-grid/column/" [R=301,L]
+    RewriteRule "^/?angular-grid/column-properties/$" "https://www.ag-grid.com/angular-data-grid/col-def/" [R=301,L]
+    RewriteRule "^/?angular-grid/row-object/$" "https://www.ag-grid.com/angular-data-grid/row-node/" [R=301,L]
+    RewriteRule "^/?react-grid/column-object/$" "https://www.ag-grid.com/react-data-grid/column/" [R=301,L]
+    RewriteRule "^/?react-grid/column-properties/$" "https://www.ag-grid.com/react-data-grid/col-def/" [R=301,L]
+    RewriteRule "^/?react-grid/row-object/$" "https://www.ag-grid.com/react-data-grid/row-node/" [R=301,L]
+    RewriteRule "^/?vue-grid/column-object/$" "https://www.ag-grid.com/vue-data-grid/column/" [R=301,L]
+    RewriteRule "^/?vue-grid/column-properties/$" "https://www.ag-grid.com/vue-data-grid/col-def/" [R=301,L]
+    RewriteRule "^/?vue-grid/row-object/$" "https://www.ag-grid.com/vue-data-grid/row-node/" [R=301,L]
     RewriteRule "^/?javascript-grid/grid-callbacks/$" "https://www.ag-grid.com/javascript-data-grid/grid-options/" [R=301,L]
     RewriteRule "^/?javascript-grid/grid-features/$" "https://www.ag-grid.com/" [R=301,L]
     RewriteRule "^/?javascript-grid/grid-properties/$" "https://www.ag-grid.com/javascript-data-grid/grid-options/" [R=301,L]
@@ -847,6 +859,22 @@ RequestHeader edit* If-None-Match '-gzip"' '"'
     Redirect 301 /javascript-data-grid/grid-callbacks/ /javascript-data-grid/grid-options/
     Redirect 301 /react-data-grid/grid-callbacks/ /react-data-grid/grid-options/
     Redirect 301 /vue-data-grid/grid-callbacks/ /vue-data-grid/grid-options/
+    Redirect 301 /angular-data-grid/column-properties/ /angular-data-grid/col-def/
+    Redirect 301 /javascript-data-grid/column-properties/ /javascript-data-grid/col-def/
+    Redirect 301 /react-data-grid/column-properties/ /react-data-grid/col-def/
+    Redirect 301 /vue-data-grid/column-properties/ /vue-data-grid/col-def/
+    Redirect 301 /angular-data-grid/column-object-group/ /angular-data-grid/column-group/
+    Redirect 301 /javascript-data-grid/column-object-group/ /javascript-data-grid/column-group/
+    Redirect 301 /react-data-grid/column-object-group/ /react-data-grid/column-group/
+    Redirect 301 /vue-data-grid/column-object-group/ /vue-data-grid/column-group/
+    Redirect 301 /angular-data-grid/column-object/ /angular-data-grid/column/
+    Redirect 301 /javascript-data-grid/column-object/ /javascript-data-grid/column/
+    Redirect 301 /react-data-grid/column-object/ /react-data-grid/column/
+    Redirect 301 /vue-data-grid/column-object/ /vue-data-grid/column/
+    Redirect 301 /angular-data-grid/row-object/ /angular-data-grid/row-node/
+    Redirect 301 /javascript-data-grid/row-object/ /javascript-data-grid/row-node/
+    Redirect 301 /react-data-grid/row-object/ /react-data-grid/row-node/
+    Redirect 301 /vue-data-grid/row-object/ /vue-data-grid/row-node/
     Redirect 301 /documentation-main/documentation.php /documentation/
     Redirect 301 /documentation/angular/accessibility/ /angular-data-grid/accessibility/
     Redirect 301 /documentation/angular/accessing-data/ /angular-data-grid/accessing-data/
@@ -870,9 +898,9 @@ RequestHeader edit* If-None-Match '-gzip"' '"'
     Redirect 301 /documentation/angular/column-interface/ /angular-data-grid/column-interface/
     Redirect 301 /documentation/angular/column-menu/ /angular-data-grid/column-menu/
     Redirect 301 /documentation/angular/column-moving/ /angular-data-grid/column-moving/
-    Redirect 301 /documentation/angular/column-object/ /angular-data-grid/column-object/
+    Redirect 301 /documentation/angular/column-object/ /angular-data-grid/column/
     Redirect 301 /documentation/angular/column-pinning/ /angular-data-grid/column-pinning/
-    Redirect 301 /documentation/angular/column-properties/ /angular-data-grid/column-properties/
+    Redirect 301 /documentation/angular/column-properties/ /angular-data-grid/col-def/
     Redirect 301 /documentation/angular/column-sizing/ /angular-data-grid/column-sizing/
     Redirect 301 /documentation/angular/column-spanning/ /angular-data-grid/column-spanning/
     Redirect 301 /documentation/angular/column-state/ /angular-data-grid/column-state/
@@ -980,7 +1008,7 @@ RequestHeader edit* If-None-Match '-gzip"' '"'
     Redirect 301 /documentation/angular/row-dragging/ /angular-data-grid/row-dragging/
     Redirect 301 /documentation/angular/row-height/ /angular-data-grid/row-height/
     Redirect 301 /documentation/angular/row-models/ /angular-data-grid/row-models/
-    Redirect 301 /documentation/angular/row-object/ /angular-data-grid/row-object/
+    Redirect 301 /documentation/angular/row-object/ /angular-data-grid/row-node/
     Redirect 301 /documentation/angular/row-pagination/ /angular-data-grid/row-pagination/
     Redirect 301 /documentation/angular/row-pinning/ /angular-data-grid/row-pinning/
     Redirect 301 /documentation/angular/row-selection/ /angular-data-grid/row-selection/
@@ -1067,9 +1095,9 @@ RequestHeader edit* If-None-Match '-gzip"' '"'
     Redirect 301 /documentation/javascript/column-interface/ /javascript-data-grid/column-interface/
     Redirect 301 /documentation/javascript/column-menu/ /javascript-data-grid/column-menu/
     Redirect 301 /documentation/javascript/column-moving/ /javascript-data-grid/column-moving/
-    Redirect 301 /documentation/javascript/column-object/ /javascript-data-grid/column-object/
+    Redirect 301 /documentation/javascript/column-object/ /javascript-data-grid/column/
     Redirect 301 /documentation/javascript/column-pinning/ /javascript-data-grid/column-pinning/
-    Redirect 301 /documentation/javascript/column-properties/ /javascript-data-grid/column-properties/
+    Redirect 301 /documentation/javascript/column-properties/ /javascript-data-grid/col-def/
     Redirect 301 /documentation/javascript/column-sizing/ /javascript-data-grid/column-sizing/
     Redirect 301 /documentation/javascript/column-spanning/ /javascript-data-grid/column-spanning/
     Redirect 301 /documentation/javascript/column-state/ /javascript-data-grid/column-state/
@@ -1177,7 +1205,7 @@ RequestHeader edit* If-None-Match '-gzip"' '"'
     Redirect 301 /documentation/javascript/row-dragging/ /javascript-data-grid/row-dragging/
     Redirect 301 /documentation/javascript/row-height/ /javascript-data-grid/row-height/
     Redirect 301 /documentation/javascript/row-models/ /javascript-data-grid/row-models/
-    Redirect 301 /documentation/javascript/row-object/ /javascript-data-grid/row-object/
+    Redirect 301 /documentation/javascript/row-object/ /javascript-data-grid/row-node/
     Redirect 301 /documentation/javascript/row-pagination/ /javascript-data-grid/row-pagination/
     Redirect 301 /documentation/javascript/row-pinning/ /javascript-data-grid/row-pinning/
     Redirect 301 /documentation/javascript/row-selection/ /javascript-data-grid/row-selection/
@@ -1255,9 +1283,9 @@ RequestHeader edit* If-None-Match '-gzip"' '"'
     Redirect 301 /documentation/react/column-interface/ /react-data-grid/column-interface/
     Redirect 301 /documentation/react/column-menu/ /react-data-grid/column-menu/
     Redirect 301 /documentation/react/column-moving/ /react-data-grid/column-moving/
-    Redirect 301 /documentation/react/column-object/ /react-data-grid/column-object/
+    Redirect 301 /documentation/react/column-object/ /react-data-grid/column/
     Redirect 301 /documentation/react/column-pinning/ /react-data-grid/column-pinning/
-    Redirect 301 /documentation/react/column-properties/ /react-data-grid/column-properties/
+    Redirect 301 /documentation/react/column-properties/ /react-data-grid/col-def/
     Redirect 301 /documentation/react/column-sizing/ /react-data-grid/column-sizing/
     Redirect 301 /documentation/react/column-spanning/ /react-data-grid/column-spanning/
     Redirect 301 /documentation/react/column-state/ /react-data-grid/column-state/
@@ -1371,7 +1399,7 @@ RequestHeader edit* If-None-Match '-gzip"' '"'
     Redirect 301 /documentation/react/row-dragging/ /react-data-grid/row-dragging/
     Redirect 301 /documentation/react/row-height/ /react-data-grid/row-height/
     Redirect 301 /documentation/react/row-models/ /react-data-grid/row-models/
-    Redirect 301 /documentation/react/row-object/ /react-data-grid/row-object/
+    Redirect 301 /documentation/react/row-object/ /react-data-grid/row-node/
     Redirect 301 /documentation/react/row-pagination/ /react-data-grid/row-pagination/
     Redirect 301 /documentation/react/row-pinning/ /react-data-grid/row-pinning/
     Redirect 301 /documentation/react/row-selection/ /react-data-grid/row-selection/
@@ -1449,9 +1477,9 @@ RequestHeader edit* If-None-Match '-gzip"' '"'
     Redirect 301 /documentation/vue/column-interface/ /vue-data-grid/column-interface/
     Redirect 301 /documentation/vue/column-menu/ /vue-data-grid/column-menu/
     Redirect 301 /documentation/vue/column-moving/ /vue-data-grid/column-moving/
-    Redirect 301 /documentation/vue/column-object/ /vue-data-grid/column-object/
+    Redirect 301 /documentation/vue/column-object/ /vue-data-grid/column/
     Redirect 301 /documentation/vue/column-pinning/ /vue-data-grid/column-pinning/
-    Redirect 301 /documentation/vue/column-properties/ /vue-data-grid/column-properties/
+    Redirect 301 /documentation/vue/column-properties/ /vue-data-grid/col-def/
     Redirect 301 /documentation/vue/column-sizing/ /vue-data-grid/column-sizing/
     Redirect 301 /documentation/vue/column-spanning/ /vue-data-grid/column-spanning/
     Redirect 301 /documentation/vue/column-state/ /vue-data-grid/column-state/
@@ -1559,7 +1587,7 @@ RequestHeader edit* If-None-Match '-gzip"' '"'
     Redirect 301 /documentation/vue/row-dragging/ /vue-data-grid/row-dragging/
     Redirect 301 /documentation/vue/row-height/ /vue-data-grid/row-height/
     Redirect 301 /documentation/vue/row-models/ /vue-data-grid/row-models/
-    Redirect 301 /documentation/vue/row-object/ /vue-data-grid/row-object/
+    Redirect 301 /documentation/vue/row-object/ /vue-data-grid/row-node/
     Redirect 301 /documentation/vue/row-pagination/ /vue-data-grid/row-pagination/
     Redirect 301 /documentation/vue/row-pinning/ /vue-data-grid/row-pinning/
     Redirect 301 /documentation/vue/row-selection/ /vue-data-grid/row-selection/
@@ -1650,11 +1678,11 @@ RequestHeader edit* If-None-Match '-gzip"' '"'
     Redirect 301 /javascript-grid-column-interface/ /javascript-data-grid/column-interface/
     Redirect 301 /javascript-grid-column-menu/ /javascript-data-grid/column-menu/
     Redirect 301 /javascript-grid-column-moving/ /javascript-data-grid/column-moving/
-    Redirect 301 /javascript-grid-column-properties/ /javascript-data-grid/column-properties/
+    Redirect 301 /javascript-grid-column-properties/ /javascript-data-grid/col-def/
     Redirect 301 /javascript-grid-column-spanning/ /javascript-data-grid/column-spanning/
     Redirect 301 /javascript-grid-column-state/ /javascript-data-grid/column-state/
     Redirect 301 /javascript-grid-column-updating-definitions/ /javascript-data-grid/column-updating-definitions/
-    Redirect 301 /javascript-grid-column/ /javascript-data-grid/column-object/
+    Redirect 301 /javascript-grid-column/ /javascript-data-grid/column/
     Redirect 301 /javascript-grid-component-types/ /javascript-data-grid/components/
     Redirect 301 /javascript-grid-components/ /javascript-data-grid/components/
     Redirect 301 /javascript-grid-context-menu/ /javascript-data-grid/context-menu/
@@ -1754,7 +1782,7 @@ RequestHeader edit* If-None-Match '-gzip"' '"'
     Redirect 301 /javascript-grid-row-dragging/ /javascript-data-grid/row-dragging/
     Redirect 301 /javascript-grid-row-height/ /javascript-data-grid/row-height/
     Redirect 301 /javascript-grid-row-models/ /javascript-data-grid/row-models/
-    Redirect 301 /javascript-grid-row-node/ /javascript-data-grid/row-object/
+    Redirect 301 /javascript-grid-row-node/ /javascript-data-grid/row-node/
     Redirect 301 /javascript-grid-row-pinning/ /javascript-data-grid/row-pinning/
     Redirect 301 /javascript-grid-row-spanning/ /javascript-data-grid/row-spanning/
     Redirect 301 /javascript-grid-row-styles/ /javascript-data-grid/row-styles/
@@ -1827,9 +1855,9 @@ RequestHeader edit* If-None-Match '-gzip"' '"'
     Redirect 301 /javascript-grid/column-interface/ /javascript-data-grid/column-interface/
     Redirect 301 /javascript-grid/column-menu/ /javascript-data-grid/column-menu/
     Redirect 301 /javascript-grid/column-moving/ /javascript-data-grid/column-moving/
-    Redirect 301 /javascript-grid/column-object/ /javascript-data-grid/column-object/
+    Redirect 301 /javascript-grid/column-object/ /javascript-data-grid/column/
     Redirect 301 /javascript-grid/column-pinning/ /javascript-data-grid/column-pinning/
-    Redirect 301 /javascript-grid/column-properties/ /javascript-data-grid/column-properties/
+    Redirect 301 /javascript-grid/column-properties/ /javascript-data-grid/col-def/
     Redirect 301 /javascript-grid/column-sizing/ /javascript-data-grid/column-sizing/
     Redirect 301 /javascript-grid/column-spanning/ /javascript-data-grid/column-spanning/
     Redirect 301 /javascript-grid/column-state/ /javascript-data-grid/column-state/
@@ -1946,7 +1974,7 @@ RequestHeader edit* If-None-Match '-gzip"' '"'
     Redirect 301 /javascript-grid/row-dragging-to-grid/ /javascript-data-grid/row-dragging-to-grid/
     Redirect 301 /javascript-grid/row-height/ /javascript-data-grid/row-height/
     Redirect 301 /javascript-grid/row-models/ /javascript-data-grid/row-models/
-    Redirect 301 /javascript-grid/row-object/ /javascript-data-grid/row-object/
+    Redirect 301 /javascript-grid/row-object/ /javascript-data-grid/row-node/
     Redirect 301 /javascript-grid/row-pagination/ /javascript-data-grid/row-pagination/
     Redirect 301 /javascript-grid/row-pinning/ /javascript-data-grid/row-pinning/
     Redirect 301 /javascript-grid/row-selection/ /javascript-data-grid/row-selection/
@@ -2019,9 +2047,9 @@ RequestHeader edit* If-None-Match '-gzip"' '"'
     Redirect 301 /angular-grid/column-interface/ /angular-data-grid/column-interface/
     Redirect 301 /angular-grid/column-menu/ /angular-data-grid/column-menu/
     Redirect 301 /angular-grid/column-moving/ /angular-data-grid/column-moving/
-    Redirect 301 /angular-grid/column-object/ /angular-data-grid/column-object/
+    Redirect 301 /angular-grid/column-object/ /angular-data-grid/column/
     Redirect 301 /angular-grid/column-pinning/ /angular-data-grid/column-pinning/
-    Redirect 301 /angular-grid/column-properties/ /angular-data-grid/column-properties/
+    Redirect 301 /angular-grid/column-properties/ /angular-data-grid/col-def/
     Redirect 301 /angular-grid/column-sizing/ /angular-data-grid/column-sizing/
     Redirect 301 /angular-grid/column-spanning/ /angular-data-grid/column-spanning/
     Redirect 301 /angular-grid/column-state/ /angular-data-grid/column-state/
@@ -2138,7 +2166,7 @@ RequestHeader edit* If-None-Match '-gzip"' '"'
     Redirect 301 /angular-grid/row-dragging-to-grid/ /angular-data-grid/row-dragging-to-grid/
     Redirect 301 /angular-grid/row-height/ /angular-data-grid/row-height/
     Redirect 301 /angular-grid/row-models/ /angular-data-grid/row-models/
-    Redirect 301 /angular-grid/row-object/ /angular-data-grid/row-object/
+    Redirect 301 /angular-grid/row-object/ /angular-data-grid/row-node/
     Redirect 301 /angular-grid/row-pagination/ /angular-data-grid/row-pagination/
     Redirect 301 /angular-grid/row-pinning/ /angular-data-grid/row-pinning/
     Redirect 301 /angular-grid/row-selection/ /angular-data-grid/row-selection/
@@ -2212,9 +2240,9 @@ RequestHeader edit* If-None-Match '-gzip"' '"'
     Redirect 301 /react-grid/column-interface/ /react-data-grid/column-interface/
     Redirect 301 /react-grid/column-menu/ /react-data-grid/column-menu/
     Redirect 301 /react-grid/column-moving/ /react-data-grid/column-moving/
-    Redirect 301 /react-grid/column-object/ /react-data-grid/column-object/
+    Redirect 301 /react-grid/column-object/ /react-data-grid/column/
     Redirect 301 /react-grid/column-pinning/ /react-data-grid/column-pinning/
-    Redirect 301 /react-grid/column-properties/ /react-data-grid/column-properties/
+    Redirect 301 /react-grid/column-properties/ /react-data-grid/col-def/
     Redirect 301 /react-grid/column-sizing/ /react-data-grid/column-sizing/
     Redirect 301 /react-grid/column-spanning/ /react-data-grid/column-spanning/
     Redirect 301 /react-grid/column-state/ /react-data-grid/column-state/
@@ -2337,7 +2365,7 @@ RequestHeader edit* If-None-Match '-gzip"' '"'
     Redirect 301 /react-grid/row-dragging-to-grid/ /react-data-grid/row-dragging-to-grid/
     Redirect 301 /react-grid/row-height/ /react-data-grid/row-height/
     Redirect 301 /react-grid/row-models/ /react-data-grid/row-models/
-    Redirect 301 /react-grid/row-object/ /react-data-grid/row-object/
+    Redirect 301 /react-grid/row-object/ /react-data-grid/row-node/
     Redirect 301 /react-grid/row-pagination/ /react-data-grid/row-pagination/
     Redirect 301 /react-grid/row-pinning/ /react-data-grid/row-pinning/
     Redirect 301 /react-grid/row-selection/ /react-data-grid/row-selection/
@@ -2411,9 +2439,9 @@ RequestHeader edit* If-None-Match '-gzip"' '"'
     Redirect 301 /vue-grid/column-interface/ /vue-data-grid/column-interface/
     Redirect 301 /vue-grid/column-menu/ /vue-data-grid/column-menu/
     Redirect 301 /vue-grid/column-moving/ /vue-data-grid/column-moving/
-    Redirect 301 /vue-grid/column-object/ /vue-data-grid/column-object/
+    Redirect 301 /vue-grid/column-object/ /vue-data-grid/column/
     Redirect 301 /vue-grid/column-pinning/ /vue-data-grid/column-pinning/
-    Redirect 301 /vue-grid/column-properties/ /vue-data-grid/column-properties/
+    Redirect 301 /vue-grid/column-properties/ /vue-data-grid/col-def/
     Redirect 301 /vue-grid/column-sizing/ /vue-data-grid/column-sizing/
     Redirect 301 /vue-grid/column-spanning/ /vue-data-grid/column-spanning/
     Redirect 301 /vue-grid/column-state/ /vue-data-grid/column-state/
@@ -2530,7 +2558,7 @@ RequestHeader edit* If-None-Match '-gzip"' '"'
     Redirect 301 /vue-grid/row-dragging-to-grid/ /vue-data-grid/row-dragging-to-grid/
     Redirect 301 /vue-grid/row-height/ /vue-data-grid/row-height/
     Redirect 301 /vue-grid/row-models/ /vue-data-grid/row-models/
-    Redirect 301 /vue-grid/row-object/ /vue-data-grid/row-object/
+    Redirect 301 /vue-grid/row-object/ /vue-data-grid/row-node/
     Redirect 301 /vue-grid/row-pagination/ /vue-data-grid/row-pagination/
     Redirect 301 /vue-grid/row-pinning/ /vue-data-grid/row-pinning/
     Redirect 301 /vue-grid/row-selection/ /vue-data-grid/row-selection/
@@ -2915,7 +2943,7 @@ RequestHeader edit* If-None-Match '-gzip"' '"'
     Redirect 301 /javascript-grid-cell-style/ /javascript-data-grid/cell-styles/
     Redirect 301 /javascript-grid-cell-style-theme/ /javascript-data-grid/cell-styles/
     Redirect 301 /javascript-grid-cell-styling/ /javascript-data-grid/cell-styles/
-    Redirect 301 /javascript-grid-columnproperties/ /javascript-data-grid/column-properties/
+    Redirect 301 /javascript-grid-columnproperties/ /javascript-data-grid/col-def/
     Redirect 301 /javascript-grid-pinned-columns/ /javascript-data-grid/column-pinning/
     Redirect 301 /javascript-grid-auto-size-columns/ /javascript-data-grid/column-sizing/
     Redirect 301 /javascript-grid-user-experience/ /javascript-data-grid/keyboard-navigation/
@@ -2955,7 +2983,7 @@ RequestHeader edit* If-None-Match '-gzip"' '"'
     Redirect 301 /documentation/grid-api/ /javascript-data-grid/grid-api/
     Redirect 301 /documentation/api/gridOptions/ /javascript-data-grid/grid-options/
     Redirect 301 /documentation/gridOptionsApi/settings/gridProperties/theme/ /javascript-data-grid/themes/
-    Redirect 301 /documentation/api/interfaces/coldefinition.coldef/ /javascript-data-grid/column-properties/
+    Redirect 301 /documentation/api/interfaces/coldefinition.coldef/ /javascript-data-grid/col-def/
     Redirect 301 /documentation/v35-1/changelog/ /changelog/
     Redirect 301 /getting-started/ /javascript-data-grid/getting-started/
     Redirect 301 /download/ /javascript-data-grid/installation/

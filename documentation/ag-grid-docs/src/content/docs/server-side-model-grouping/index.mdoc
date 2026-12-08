@@ -139,9 +139,9 @@ function isServerSideGroupOpenByDefault(params) {
 Server-Side Open By Default requires [Row IDs](./server-side-model-configuration/#providing-row-ids) to be supplied to the grid.
 {% /note %}
 
-Use the [Row Node](./row-object/) method `getRoute()` to inspect the route of a row node.
+Use the [Row Node](./row-node/) method `getRoute()` to inspect the route of a row node.
 
-{% apiDocumentation source="row-object/properties.json" section="serverSide" names=["getRoute"] /%}
+{% apiDocumentation source="row-node/properties.json" section="serverSide" names=["getRoute"] /%}
 
 Below shows `isServerSideGroupOpenByDefault()` and `getRoute` in action. Note the following:
 
@@ -286,7 +286,7 @@ Changes made outside the Columns Tool Panel — such as dragging columns into th
 
 ## API Reference
 
-{% apiDocumentation source="column-properties/properties.json" section="grouping" names=["rowGroup"] /%}
+{% apiDocumentation source="col-def/properties.json" section="grouping" names=["rowGroup"] /%}
 
 {% apiDocumentation source="grid-options/properties.json" section="serverSideRowModel" names=["serverSideOnlyRefreshFilteredGroups"] /%}
 

@@ -1,0 +1,74 @@
+{
+    "_config_": {
+        "codeSrc": "column-options.AUTO.json",
+        "validate": true,
+        "validateWith": ["col-def/properties.json"]
+    },
+    "groups": {
+        "meta": {
+            "displayName": "Groups",
+            "description": "For column groups, the property `children` is mandatory. When the grid sees `children` it knows it's a column group.",
+            "page": {
+                "name": "Column Groups",
+                "url": "./column-groups/"
+            }
+        },
+        "children": {
+            "isRequired": true
+        },
+        "groupId": {},
+        "context": {},
+        "marryChildren": {},
+        "openByDefault": {},
+        "columnGroupShow": {}
+    },
+    "header": {
+        "meta": {
+            "displayName": "Header",
+            "page": {
+                "name": "Column Headers",
+                "url": "./column-headers/"
+            }
+        },
+        "headerName": {},
+        "headerClass": {},
+        "headerTooltip": {},
+        "autoHeaderHeight": {
+            "more": {
+                "name": "Auto Header Height",
+                "url": "./column-groups/"
+            }
+        },
+        "headerGroupComponent": {
+            "description": "The custom header group component to be used for rendering the component header. If none specified the default AG Grid is used.",
+            "more": {
+                "name": "Header Group Component",
+                "url": "./column-headers/"
+            }
+        },
+        "headerGroupComponentParams": {},
+        "suppressSpanHeaderHeight": {},
+        "suppressStickyLabel": {}
+    },
+    "tooltips": {
+        "meta": {
+            "displayName": "Tooltips"
+        },
+        "tooltipComponent": {
+            "description": "Provide your own tooltip component for the column group.",
+            "more": {
+                "name": "Tooltip Component",
+                "url": "./tooltips"
+            }
+        },
+        "tooltipComponentParams": {}
+    },
+    "accessories": {
+        "meta": {
+            "displayName": "Accessories"
+        },
+        "toolPanelClass": {},
+        "suppressColumnsToolPanel": {},
+        "suppressFiltersToolPanel": {}
+    }
+}

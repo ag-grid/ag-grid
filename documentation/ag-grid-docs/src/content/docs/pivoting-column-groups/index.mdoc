@@ -34,7 +34,7 @@ const gridOptions = {
 The pivot result groups are initially displayed in alphabetical order. You can change this default order by providing a `pivotComparator`
 function to the pivoted column's definition.
 
-{% apiDocumentation source="column-properties/properties.json" section="pivoting" names=["pivotComparator"] /%}
+{% apiDocumentation source="col-def/properties.json" section="pivoting" names=["pivotComparator"] /%}
 
 In the example below, note that a `pivotComparator` has been supplied to the `sport` column, and the pivot result groups are instead
 sorted in reversed alphabetical order.
@@ -87,7 +87,7 @@ const gridOptions = {
 End users can sort the pivot columns by clicking a pivot column's pill in the pivot panel or the Column Tool Panel,
 the same way row group columns are sorted from their pills.
 
-{% apiDocumentation source="column-properties/properties.json" section="pivoting" names=["pivotSort"] /%}
+{% apiDocumentation source="col-def/properties.json" section="pivoting" names=["pivotSort"] /%}
 
 `pivotSort` is independent of `sort`: it controls the order of a pivoted column's result columns only, and neither
 direction flows to or from the column's own sort. Pivot columns the grid generates are sorted ascending by default,
@@ -117,9 +117,9 @@ Set the `pivotPanelSuppressSort` grid option to `true` to disable this interacti
 
 When pivoting by date/time values, the grid can optionally generate pivot group columns based on components of the date/time.
 
-To enable this for a particular column, use the `groupHierarchy` property of the [Column Definition](./column-properties/#reference-grouping-groupHierarchy).
+To enable this for a particular column, use the `groupHierarchy` property of the [Column Definition](./col-def/#reference-grouping-groupHierarchy).
 
-{% apiDocumentation source="column-properties/properties.json" section="grouping" names=["groupHierarchy"] /%}
+{% apiDocumentation source="col-def/properties.json" section="grouping" names=["groupHierarchy"] /%}
 
 ```{% frameworkTransform=true %}
 const gridOptions = {

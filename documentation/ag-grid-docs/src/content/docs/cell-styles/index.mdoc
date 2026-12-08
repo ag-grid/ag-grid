@@ -21,7 +21,7 @@ If you want to change the default appearance of _all_ cells in order to customis
 Used to provide CSS styles directly (not using a class) to the cell. Can be either an object
 of CSS styles, or a function returning an object of CSS styles.
 
-{% apiDocumentation source="column-properties/properties.json" section="styling" names=["cellStyle"] /%}
+{% apiDocumentation source="col-def/properties.json" section="styling" names=["cellStyle"] /%}
 
 ```{% frameworkTransform=true spaceBetweenProperties=true %}
 const gridOptions = {
@@ -53,7 +53,7 @@ const gridOptions = {
 Provides a class for the cells in this column. Can be a string (a class), array of strings
 (array of classes), or a function (that returns a string or an array of strings).
 
-{% apiDocumentation source="column-properties/properties.json" section="styling" names=["cellClass"] /%}
+{% apiDocumentation source="col-def/properties.json" section="styling" names=["cellClass"] /%}
 
 ```{% frameworkTransform=true spaceBetweenProperties=true %}
 const gridOptions = {
@@ -95,7 +95,7 @@ These rules are provided as a JavaScript map where the keys are the class names 
 that if evaluated to true, the class gets used. The expression can either be a JavaScript function,
 or a string which is treated as a shorthand for a function by the grid.
 
-{% apiDocumentation source="column-properties/properties.json" section="styling" names=["cellClassRules"] /%}
+{% apiDocumentation source="col-def/properties.json" section="styling" names=["cellClassRules"] /%}
 
 The following snippet is cellClassRules using functions on a year column:
 
