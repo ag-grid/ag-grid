@@ -1,6 +1,6 @@
 {
   "name": "@ag-grid-community/locale",
-  "version": "37.0.0-beta.20261207.164",
+  "version": "37.0.0-beta.20261207.1735",
   "description": "Localisation Module for AG Grid, providing translations in 46 languages.",
   "main": "./dist/package/main.cjs.js",
   "types": "./dist/types/src/main.d.ts",

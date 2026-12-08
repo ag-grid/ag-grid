@@ -265,6 +265,10 @@
     border: var(--ag-range-selection-border-width) var(--ag-range-selection-border-style)
         var(--ag-range-selection-border-color);
     pointer-events: none;
+
+    /* allow people to style the corners of on the cell and have the focus outline match it */
+    border-radius: inherit;
+    corner-shape: inherit;
 }
 
 /* remove the box shadow added by default to all focussed divs because rows
