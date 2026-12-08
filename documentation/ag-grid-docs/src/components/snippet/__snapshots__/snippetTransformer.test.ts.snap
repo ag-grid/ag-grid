@@ -2626,6 +2626,362 @@ const myValueFormatter = params => {
 };"
 `;
 
+exports[`Snippet Component > given import statements > it should create 'angular' snippets 1`] = `
+"import { themeOpal } from 'ag-grid-community';
+
+<ag-grid-angular
+    [theme]="theme"
+    [loadThemeGoogleFonts]="loadThemeGoogleFonts"
+    /* other grid options ... */ />
+
+this.theme = themeOpal;
+this.loadThemeGoogleFonts = true;"
+`;
+
+exports[`Snippet Component > given import statements > it should create 'angular' snippets with space between properties 1`] = `
+"import { themeOpal } from 'ag-grid-community';
+
+<ag-grid-angular
+    [theme]="theme"
+    [loadThemeGoogleFonts]="loadThemeGoogleFonts"
+    /* other grid options ... */ />
+
+this.theme = themeOpal;
+
+this.loadThemeGoogleFonts = true;"
+`;
+
+exports[`Snippet Component > given import statements > it should create 'angular' snippets without framework context 1`] = `
+"import { themeOpal } from 'ag-grid-community';
+
+this.theme = themeOpal;
+this.loadThemeGoogleFonts = true;"
+`;
+
+exports[`Snippet Component > given import statements > it should create 'angular' snippets without framework context and space between properties 1`] = `
+"import { themeOpal } from 'ag-grid-community';
+
+this.theme = themeOpal;
+
+this.loadThemeGoogleFonts = true;"
+`;
+
+exports[`Snippet Component > given import statements > it should create 'javascript' snippets 1`] = `
+"import { themeOpal } from 'ag-grid-community';
+
+const gridOptions = {
+    theme: themeOpal,
+    loadThemeGoogleFonts: true,
+
+    // other grid options ...
+}"
+`;
+
+exports[`Snippet Component > given import statements > it should create 'javascript' snippets with space between properties 1`] = `
+"import { themeOpal } from 'ag-grid-community';
+
+const gridOptions = {
+    theme: themeOpal,
+
+    loadThemeGoogleFonts: true,
+
+    // other grid options ...
+}"
+`;
+
+exports[`Snippet Component > given import statements > it should create 'javascript' snippets without framework context 1`] = `
+"import { themeOpal } from 'ag-grid-community';
+
+theme: themeOpal,
+loadThemeGoogleFonts: true,"
+`;
+
+exports[`Snippet Component > given import statements > it should create 'javascript' snippets without framework context and space between properties 1`] = `
+"import { themeOpal } from 'ag-grid-community';
+
+theme: themeOpal,
+
+loadThemeGoogleFonts: true,"
+`;
+
+exports[`Snippet Component > given import statements > it should create 'react' snippets 1`] = `
+"import { themeOpal } from 'ag-grid-community';
+
+<AgGridReact
+    theme={themeOpal}
+    loadThemeGoogleFonts={true}
+/>"
+`;
+
+exports[`Snippet Component > given import statements > it should create 'react' snippets with space between properties 1`] = `
+"import { themeOpal } from 'ag-grid-community';
+
+<AgGridReact
+    theme={themeOpal}
+    loadThemeGoogleFonts={true}
+/>"
+`;
+
+exports[`Snippet Component > given import statements > it should create 'react' snippets without framework context 1`] = `
+"import { themeOpal } from 'ag-grid-community';
+
+<AgGridReact
+    theme={themeOpal}
+    loadThemeGoogleFonts={true}
+/>"
+`;
+
+exports[`Snippet Component > given import statements > it should create 'react' snippets without framework context and space between properties 1`] = `
+"import { themeOpal } from 'ag-grid-community';
+
+<AgGridReact
+    theme={themeOpal}
+    loadThemeGoogleFonts={true}
+/>"
+`;
+
+exports[`Snippet Component > given import statements > it should create 'vue' snippets 1`] = `
+"import { themeOpal } from 'ag-grid-community';
+
+<ag-grid-vue
+    :theme="theme"
+    :loadThemeGoogleFonts="loadThemeGoogleFonts"
+    /* other grid options ... */>
+</ag-grid-vue>
+
+this.theme = themeOpal;
+this.loadThemeGoogleFonts = true;"
+`;
+
+exports[`Snippet Component > given import statements > it should create 'vue' snippets with space between properties 1`] = `
+"import { themeOpal } from 'ag-grid-community';
+
+<ag-grid-vue
+    :theme="theme"
+    :loadThemeGoogleFonts="loadThemeGoogleFonts"
+    /* other grid options ... */>
+</ag-grid-vue>
+
+this.theme = themeOpal;
+
+this.loadThemeGoogleFonts = true;"
+`;
+
+exports[`Snippet Component > given import statements > it should create 'vue' snippets without framework context 1`] = `
+"import { themeOpal } from 'ag-grid-community';
+
+this.theme = themeOpal;
+this.loadThemeGoogleFonts = true;"
+`;
+
+exports[`Snippet Component > given import statements > it should create 'vue' snippets without framework context and space between properties 1`] = `
+"import { themeOpal } from 'ag-grid-community';
+
+this.theme = themeOpal;
+
+this.loadThemeGoogleFonts = true;"
+`;
+
+exports[`Snippet Component > given scalar properties with comments, quoted strings and identifiers > it should create 'angular' snippets 1`] = `
+"<ag-grid-angular
+    [rowHeight]="rowHeight"
+    [overlayLoadingTemplate]="overlayLoadingTemplate"
+    [groupDefaultExpanded]="groupDefaultExpanded"
+    [theme]="theme"
+    /* other grid options ... */ />
+
+// set a fixed row height
+this.rowHeight = 40;
+this.overlayLoadingTemplate = '<span class="loading">Loading</span>';
+this.groupDefaultExpanded = -1;
+this.theme = myTheme;"
+`;
+
+exports[`Snippet Component > given scalar properties with comments, quoted strings and identifiers > it should create 'angular' snippets with space between properties 1`] = `
+"<ag-grid-angular
+    [rowHeight]="rowHeight"
+    [overlayLoadingTemplate]="overlayLoadingTemplate"
+    [groupDefaultExpanded]="groupDefaultExpanded"
+    [theme]="theme"
+    /* other grid options ... */ />
+
+// set a fixed row height
+this.rowHeight = 40;
+
+this.overlayLoadingTemplate = '<span class="loading">Loading</span>';
+
+this.groupDefaultExpanded = -1;
+
+this.theme = myTheme;"
+`;
+
+exports[`Snippet Component > given scalar properties with comments, quoted strings and identifiers > it should create 'angular' snippets without framework context 1`] = `
+"// set a fixed row height
+this.rowHeight = 40;
+this.overlayLoadingTemplate = '<span class="loading">Loading</span>';
+this.groupDefaultExpanded = -1;
+this.theme = myTheme;"
+`;
+
+exports[`Snippet Component > given scalar properties with comments, quoted strings and identifiers > it should create 'angular' snippets without framework context and space between properties 1`] = `
+"// set a fixed row height
+this.rowHeight = 40;
+
+this.overlayLoadingTemplate = '<span class="loading">Loading</span>';
+
+this.groupDefaultExpanded = -1;
+
+this.theme = myTheme;"
+`;
+
+exports[`Snippet Component > given scalar properties with comments, quoted strings and identifiers > it should create 'javascript' snippets 1`] = `
+"const gridOptions = {
+    // set a fixed row height
+    rowHeight: 40,
+    overlayLoadingTemplate: '<span class="loading">Loading</span>',
+    groupDefaultExpanded: -1,
+    theme: myTheme,
+
+    // other grid options ...
+}"
+`;
+
+exports[`Snippet Component > given scalar properties with comments, quoted strings and identifiers > it should create 'javascript' snippets with space between properties 1`] = `
+"const gridOptions = {
+    // set a fixed row height
+    rowHeight: 40,
+
+    overlayLoadingTemplate: '<span class="loading">Loading</span>',
+
+    groupDefaultExpanded: -1,
+
+    theme: myTheme,
+
+    // other grid options ...
+}"
+`;
+
+exports[`Snippet Component > given scalar properties with comments, quoted strings and identifiers > it should create 'javascript' snippets without framework context 1`] = `
+"// set a fixed row height
+rowHeight: 40,
+overlayLoadingTemplate: '<span class="loading">Loading</span>',
+groupDefaultExpanded: -1,
+theme: myTheme,"
+`;
+
+exports[`Snippet Component > given scalar properties with comments, quoted strings and identifiers > it should create 'javascript' snippets without framework context and space between properties 1`] = `
+"// set a fixed row height
+rowHeight: 40,
+
+overlayLoadingTemplate: '<span class="loading">Loading</span>',
+
+groupDefaultExpanded: -1,
+
+theme: myTheme,"
+`;
+
+exports[`Snippet Component > given scalar properties with comments, quoted strings and identifiers > it should create 'react' snippets 1`] = `
+"// set a fixed row height
+const rowHeight = 40;
+
+<AgGridReact
+    rowHeight={rowHeight}
+    overlayLoadingTemplate={'<span class="loading">Loading</span>'}
+    groupDefaultExpanded={-1}
+    theme={myTheme}
+/>"
+`;
+
+exports[`Snippet Component > given scalar properties with comments, quoted strings and identifiers > it should create 'react' snippets with space between properties 1`] = `
+"// set a fixed row height
+const rowHeight = 40;
+
+<AgGridReact
+    rowHeight={rowHeight}
+    overlayLoadingTemplate={'<span class="loading">Loading</span>'}
+    groupDefaultExpanded={-1}
+    theme={myTheme}
+/>"
+`;
+
+exports[`Snippet Component > given scalar properties with comments, quoted strings and identifiers > it should create 'react' snippets without framework context 1`] = `
+"// set a fixed row height
+const rowHeight = 40;
+
+<AgGridReact
+    rowHeight={rowHeight}
+    overlayLoadingTemplate={'<span class="loading">Loading</span>'}
+    groupDefaultExpanded={-1}
+    theme={myTheme}
+/>"
+`;
+
+exports[`Snippet Component > given scalar properties with comments, quoted strings and identifiers > it should create 'react' snippets without framework context and space between properties 1`] = `
+"// set a fixed row height
+const rowHeight = 40;
+
+<AgGridReact
+    rowHeight={rowHeight}
+    overlayLoadingTemplate={'<span class="loading">Loading</span>'}
+    groupDefaultExpanded={-1}
+    theme={myTheme}
+/>"
+`;
+
+exports[`Snippet Component > given scalar properties with comments, quoted strings and identifiers > it should create 'vue' snippets 1`] = `
+"<ag-grid-vue
+    :rowHeight="rowHeight"
+    :overlayLoadingTemplate="overlayLoadingTemplate"
+    :groupDefaultExpanded="groupDefaultExpanded"
+    :theme="theme"
+    /* other grid options ... */>
+</ag-grid-vue>
+
+// set a fixed row height
+this.rowHeight = 40;
+this.overlayLoadingTemplate = '<span class="loading">Loading</span>';
+this.groupDefaultExpanded = -1;
+this.theme = myTheme;"
+`;
+
+exports[`Snippet Component > given scalar properties with comments, quoted strings and identifiers > it should create 'vue' snippets with space between properties 1`] = `
+"<ag-grid-vue
+    :rowHeight="rowHeight"
+    :overlayLoadingTemplate="overlayLoadingTemplate"
+    :groupDefaultExpanded="groupDefaultExpanded"
+    :theme="theme"
+    /* other grid options ... */>
+</ag-grid-vue>
+
+// set a fixed row height
+this.rowHeight = 40;
+
+this.overlayLoadingTemplate = '<span class="loading">Loading</span>';
+
+this.groupDefaultExpanded = -1;
+
+this.theme = myTheme;"
+`;
+
+exports[`Snippet Component > given scalar properties with comments, quoted strings and identifiers > it should create 'vue' snippets without framework context 1`] = `
+"// set a fixed row height
+this.rowHeight = 40;
+this.overlayLoadingTemplate = '<span class="loading">Loading</span>';
+this.groupDefaultExpanded = -1;
+this.theme = myTheme;"
+`;
+
+exports[`Snippet Component > given scalar properties with comments, quoted strings and identifiers > it should create 'vue' snippets without framework context and space between properties 1`] = `
+"// set a fixed row height
+this.rowHeight = 40;
+
+this.overlayLoadingTemplate = '<span class="loading">Loading</span>';
+
+this.groupDefaultExpanded = -1;
+
+this.theme = myTheme;"
+`;
+
 exports[`Snippet Component > given simple column definitions > it should create 'angular' snippets 1`] = `
 "<ag-grid-angular
     [columnDefs]="columnDefs"
@@ -2951,104 +3307,54 @@ getDataPath: null,"
 `;
 
 exports[`Snippet Component > given useMemo and useCallback properties with JS literals does not add useMemo or useCallback > it should create 'react' snippets 1`] = `
-"const popupParent = -Infinity;
-const cellSelection = 'xxx';
-const rowSelection = "X";
-const sideBar = undefined;
-const statusBar = NaN;
-const autoSizeStrategy = true;
-const rowNumbers = false;
-const getDataPath = null;
-
-<AgGridReact
-    popupParent={popupParent}
-    cellSelection={cellSelection}
-    rowSelection={rowSelection}
-    sideBar={sideBar}
-    statusBar={statusBar}
-    autoSizeStrategy={autoSizeStrategy}
-    rowNumbers={rowNumbers}
-    getDataPath={getDataPath}
+"<AgGridReact
+    popupParent={-Infinity}
+    cellSelection="xxx"
+    rowSelection="X"
+    sideBar={undefined}
+    statusBar={NaN}
+    autoSizeStrategy={true}
+    rowNumbers={false}
+    getDataPath={null}
 />"
 `;
 
 exports[`Snippet Component > given useMemo and useCallback properties with JS literals does not add useMemo or useCallback > it should create 'react' snippets with space between properties 1`] = `
-"const popupParent = -Infinity;
-
-const cellSelection = 'xxx';
-
-const rowSelection = "X";
-
-const sideBar = undefined;
-
-const statusBar = NaN;
-
-const autoSizeStrategy = true;
-
-const rowNumbers = false;
-
-const getDataPath = null;
-
-<AgGridReact
-    popupParent={popupParent}
-    cellSelection={cellSelection}
-    rowSelection={rowSelection}
-    sideBar={sideBar}
-    statusBar={statusBar}
-    autoSizeStrategy={autoSizeStrategy}
-    rowNumbers={rowNumbers}
-    getDataPath={getDataPath}
+"<AgGridReact
+    popupParent={-Infinity}
+    cellSelection="xxx"
+    rowSelection="X"
+    sideBar={undefined}
+    statusBar={NaN}
+    autoSizeStrategy={true}
+    rowNumbers={false}
+    getDataPath={null}
 />"
 `;
 
 exports[`Snippet Component > given useMemo and useCallback properties with JS literals does not add useMemo or useCallback > it should create 'react' snippets without framework context 1`] = `
-"const popupParent = -Infinity;
-const cellSelection = 'xxx';
-const rowSelection = "X";
-const sideBar = undefined;
-const statusBar = NaN;
-const autoSizeStrategy = true;
-const rowNumbers = false;
-const getDataPath = null;
-
-<AgGridReact
-    popupParent={popupParent}
-    cellSelection={cellSelection}
-    rowSelection={rowSelection}
-    sideBar={sideBar}
-    statusBar={statusBar}
-    autoSizeStrategy={autoSizeStrategy}
-    rowNumbers={rowNumbers}
-    getDataPath={getDataPath}
+"<AgGridReact
+    popupParent={-Infinity}
+    cellSelection="xxx"
+    rowSelection="X"
+    sideBar={undefined}
+    statusBar={NaN}
+    autoSizeStrategy={true}
+    rowNumbers={false}
+    getDataPath={null}
 />"
 `;
 
 exports[`Snippet Component > given useMemo and useCallback properties with JS literals does not add useMemo or useCallback > it should create 'react' snippets without framework context and space between properties 1`] = `
-"const popupParent = -Infinity;
-
-const cellSelection = 'xxx';
-
-const rowSelection = "X";
-
-const sideBar = undefined;
-
-const statusBar = NaN;
-
-const autoSizeStrategy = true;
-
-const rowNumbers = false;
-
-const getDataPath = null;
-
-<AgGridReact
-    popupParent={popupParent}
-    cellSelection={cellSelection}
-    rowSelection={rowSelection}
-    sideBar={sideBar}
-    statusBar={statusBar}
-    autoSizeStrategy={autoSizeStrategy}
-    rowNumbers={rowNumbers}
-    getDataPath={getDataPath}
+"<AgGridReact
+    popupParent={-Infinity}
+    cellSelection="xxx"
+    rowSelection="X"
+    sideBar={undefined}
+    statusBar={NaN}
+    autoSizeStrategy={true}
+    rowNumbers={false}
+    getDataPath={null}
 />"
 `;
 

@@ -1326,8 +1326,15 @@
                         },
                         {
                             "type": "item",
-                            "title": "Accessibility (ARIA)",
-                            "path": "accessibility"
+                            "title": "Accessibility",
+                            "path": "accessibility",
+                            "children": [
+                                {
+                                    "type": "item",
+                                    "title": "Opal Theme",
+                                    "path": "opal-theme"
+                                }
+                            ]
                         },
                         {
                             "type": "item",
