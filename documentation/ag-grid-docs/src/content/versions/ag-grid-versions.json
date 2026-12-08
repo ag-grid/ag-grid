@@ -2,8 +2,16 @@
     {
         "version": "37.0.0",
         "date": "9th December 2026",
-        "landingPageHighlight": "Multiple Aggregations per Column, Streaming Updates for SSRM, Tooltip Improvements, Accessibility Improvements, Performance Improvements",
+        "landingPageHighlight": "Accessibility Conformance Report (VPAT), New Theme - Opal, Multiple Aggregations per Column, Streaming Updates for SSRM, Tooltip Improvements",
         "highlights": [
+            {
+                "text": "Accessibility Conformance Report (VPAT)",
+                "path": "./accessibility-conformance-report-vpat/"
+            },
+            {
+                "text": "New Theme - Opal",
+                "path": "./opal-theme/"
+            },
             {
                 "text": "Multiple Aggregations per Column",
                 "path": "./aggregation-columns/#multiple-aggregations-per-column"
@@ -15,13 +23,6 @@
             {
                 "text": "Tooltip Improvements",
                 "path": "./tooltips/"
-            },
-            {
-                "text": "Accessibility Improvements",
-                "path": "./accessibility/"
-            },
-            {
-                "text": "Performance Improvements"
             }
         ],
         "notesPath": "./upgrading-to-ag-grid-37",
