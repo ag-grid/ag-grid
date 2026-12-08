@@ -128,12 +128,26 @@ describe('drop zone chip menu move to and remove', () => {
     test.each<{ name: string; options: GridOptions; chip: string }>([
         { name: 'functionsReadOnly', options: { functionsReadOnly: true }, chip: 'B' },
         { name: 'a locked group column', options: { groupLockGroupColumns: 1 }, chip: 'A' },
-    ])('disables Remove Field and moves, and offers no Move to, for $name', async ({ options, chip }) => {
+    ])('disables Move to, moves and Remove Field for $name', async ({ options, chip }) => {
         const api = await create('rowGroup', options);
         const menu = await open(api, 'rowGroup', false, chip);
-        expect(menuEntries(menu)).toEqual([...SORT, ...MOVE_REMOVE]);
-        expect(disabledEntries(menu)).toEqual(['Move Up', 'Move Down', 'Remove Field']);
+        expect(menuEntries(menu)).toEqual([...SORT, 'Move to Values', 'separator', ...MOVE_REMOVE]);
+        expect(disabledEntries(menu)).toEqual(['Move to Values', 'Move Up', 'Move Down', 'Remove Field']);
     });
+
+    test.each([false, true])(
+        'RTI-3568 read-only pivot mode Row Groups chips show Move to disabled, horizontal=%s',
+        async (horizontal) => {
+            const api = await create('rowGroup', { pivotMode: true, functionsReadOnly: true });
+            const menu = await open(api, 'rowGroup', horizontal);
+            const moveTo = ['Move to Values', 'Move to Column Labels'];
+            expect(menuEntries(menu)).toEqual(expect.arrayContaining(moveTo));
+            expect(disabledEntries(menu)).toEqual(expect.arrayContaining(moveTo));
+            await userEvent.click(getByRole(menu, 'menuitem', { name: 'Move to Column Labels' }));
+            expect(order(api, 'rowGroup')).toEqual(['a', 'b', 'c']);
+            expect(order(api, 'pivot')).toEqual([]);
+        }
+    );
 
     test.each([
         { horizontal: false, key: { key: 'F10', shiftKey: true }, item: 'Remove Field', values: [] },
