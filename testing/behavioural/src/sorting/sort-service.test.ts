@@ -1021,10 +1021,10 @@ describe('SortService', () => {
                     el.textContent?.includes(text)
                 )!;
             const clickChip = (text: string) => chip(text).click();
-            const shiftClickHeader = (colId: string) =>
+            const clickHeader = (colId: string, shiftKey = false) =>
                 gridDiv
                     .querySelector(`.ag-header-cell[col-id="${colId}"] .ag-header-cell-label`)!
-                    .dispatchEvent(new MouseEvent('click', { shiftKey: true, bubbles: true, cancelable: true }));
+                    .dispatchEvent(new MouseEvent('click', { shiftKey, bubbles: true, cancelable: true }));
             const sorts = () =>
                 Object.fromEntries(
                     api.getColumnState().map(({ colId, sort, sortIndex }) => [colId, [sort ?? null, sortIndex ?? null]])
@@ -1033,7 +1033,7 @@ describe('SortService', () => {
                 Array.from(gridDiv.querySelectorAll('.ag-header-cell .ag-sort-order')).filter(
                     (el) => !el.classList.contains('ag-hidden')
                 );
-            return { api, clickChip, shiftClickHeader, sorts, shownSortOrders };
+            return { api, clickChip, clickHeader, sorts, shownSortOrders };
         };
 
         test('keeps no sort it derived, so the removed column is the only one sorted', async () => {
@@ -1056,11 +1056,11 @@ describe('SortService', () => {
         });
 
         test('keeps no sort it derived when a second column was sorted with it', async () => {
-            const { api, clickChip, shiftClickHeader, sorts, shownSortOrders } = await createPanelGrid();
+            const { api, clickChip, clickHeader, sorts, shownSortOrders } = await createPanelGrid();
 
             clickChip('Country');
             await waitFor(() => expect(api.getColumn('country')!.getSort()).toBe('asc'));
-            shiftClickHeader('sport');
+            clickHeader('sport', true);
             await waitFor(() => expect(api.getColumn('sport')!.getSort()).toBe('asc'));
 
             api.setRowGroupColumns(['year']);
@@ -1074,6 +1074,19 @@ describe('SortService', () => {
                 })
             );
             expect(shownSortOrders().map((el) => el.textContent)).toEqual(['1', '2']);
+        });
+
+        test('keeps a sort given to the group column itself', async () => {
+            const { api, clickHeader } = await createPanelGrid();
+
+            clickHeader('ag-Grid-AutoColumn');
+            await waitFor(() => expect(api.getColumn('ag-Grid-AutoColumn')!.getSort()).toBe('asc'));
+
+            api.setRowGroupColumns(['year']);
+
+            await waitFor(() => expect(api.getRowGroupColumns().map((col) => col.getColId())).toEqual(['year']));
+            expect(api.getColumn('ag-Grid-AutoColumn')!.getSort()).toBe('asc');
+            expect(api.getColumn('year')!.getSort()).toBe('asc');
         });
     });
 
