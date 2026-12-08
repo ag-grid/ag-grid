@@ -78,7 +78,7 @@ For more info see: ${getValidationDocLink()}/modules/`;
 const legacyFilterMigrationLink = () => `${getValidationDocLink()}/enable-filter-handlers-migration/`;
 
 const legacyFilterModeAdvice = () =>
-    `Legacy filter mode stops being the default in v38, when \`enableFilterHandlers\` defaults to \`true\`. Migrate to filter handlers: ${legacyFilterMigrationLink()} . Or, to keep legacy filter mode for now, set \`enableFilterHandlers: false\`.`;
+    `Legacy filter mode will stop being the default in a future version, when \`enableFilterHandlers\` will default to \`true\`. Migrate to filter handlers: ${legacyFilterMigrationLink()} . Or, to keep legacy filter mode for now, set \`enableFilterHandlers: false\`.`;
 
 function convertToUserModuleName(moduleName: ModuleName, inModuleRegistration = false) {
     if (inModuleRegistration && (moduleName === 'IntegratedCharts' || moduleName === 'Sparklines')) {
@@ -1005,7 +1005,7 @@ export const AG_GRID_ERRORS = {
     347: () =>
         `A legacy Multi Filter method (\`getModel\`, \`setModel\`, \`isFilterActive\`, \`doesFilterPass\`, \`applyModel\` or \`getModelFromUi\`) was called without \`enableFilterHandlers\` set. With filter handlers, the Multi Filter instance does not have these methods; use the grid's filter model API instead. ${legacyFilterModeAdvice()}` as const,
     348: () =>
-        `\`enableFilterHandlers: false\` is deprecated. Legacy filter mode will be removed in a major version after v38. See ${legacyFilterMigrationLink()}` as const,
+        `\`enableFilterHandlers: false\` is deprecated. Legacy filter mode will be removed in a future major version. See ${legacyFilterMigrationLink()}` as const,
     349: () =>
         `The \`theme\` grid option is a static CSS theme, but legacy theme CSS from \`ag-grid-community/styles\` is loaded. Static CSS themes use the CSS files in \`ag-grid-community/css\`, which cannot be combined with the legacy files. See ${getValidationDocLink()}/theming-static-css/` as const,
     350: ({ linked }: { linked: boolean }) =>

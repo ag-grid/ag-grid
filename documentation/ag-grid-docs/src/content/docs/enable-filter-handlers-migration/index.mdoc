@@ -9,7 +9,7 @@ This page is a complete checklist and primarily written for AI agents, covering 
 
 ## Overview
 
-Filter handlers were introduced in AG Grid 34 and have been the recommended approach since. Legacy filter mode applies when the grid option `enableFilterHandlers` is not set or is `false`. It is deprecated in AG Grid 37. In AG Grid 38, `enableFilterHandlers` defaults to `true`, which changes how custom filter components, custom floating filters, `filterModified` listeners and some Multi Filter features behave.
+Filter handlers were introduced in AG Grid 34 and have been the recommended approach since. Legacy filter mode applies when the grid option `enableFilterHandlers` is not set or is `false`. It is deprecated in AG Grid 37. In a future version, `enableFilterHandlers` will default to `true`, which will change how custom filter components, custom floating filters, `filterModified` listeners and some Multi Filter features behave.
 
 Migrating takes four steps:
 
@@ -384,4 +384,4 @@ See [Applying Multi Filters](./filter-multi/#applying-multi-filters).
 
 ## Keeping Legacy Mode Temporarily
 
-To keep legacy filter mode while you migrate, set `enableFilterHandlers: false`. This silences warnings #343 to #347. It is deprecated, logs [warning #348](./errors/348/) in development, and legacy filter mode will be removed in a major version after AG Grid 38. See [Filter Component - Legacy](./component-filter-legacy/) and [Floating Filter Component - Legacy](./component-floating-filter-legacy/) for the legacy behaviour.
+To keep legacy filter mode while you migrate, set `enableFilterHandlers: false`. This silences warnings #343 to #347. It is deprecated, logs [warning #348](./errors/348/) in development, and legacy filter mode will be removed in a future major version. See [Filter Component - Legacy](./component-filter-legacy/) and [Floating Filter Component - Legacy](./component-floating-filter-legacy/) for the legacy behaviour.
