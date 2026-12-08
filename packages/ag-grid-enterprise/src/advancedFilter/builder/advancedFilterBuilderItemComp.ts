@@ -375,7 +375,7 @@ export class AdvancedFilterBuilderItemComp extends TabGuardComp<AdvancedFilterBu
                 })
             );
             this.addManagedListeners(comp, {
-                fieldPickerValueSelected: ({ value }: FieldPickerValueSelectedEvent) => onUpdated(value?.key),
+                fieldValueChanged: () => onUpdated((comp.getValue() as AutocompleteEntry | null)?.key),
             });
             return comp;
         } else {
