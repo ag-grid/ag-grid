@@ -56,13 +56,7 @@
         transition: background-color 0.5s;
     }
 
-    .ag-row-last:not(.ag-row-first) .ag-cell-inline-editing {
-        bottom: 0;
-    }
-
     .ag-cell-inline-editing {
-        padding: var(--ag-grid-size);
-        height: calc(var(--ag-row-height) + var(--ag-grid-size) * 3);
         border-color: var(--ag-border-color) !important;
     }
 
@@ -70,6 +64,11 @@
         .ag-cell-inline-editing {
             border-color: var(--ag-input-focus-border-color) !important;
         }
+    }
+
+    // underline inline editors like a focused input
+    .ag-cell.ag-cell-inline-editing::before {
+        border-bottom-width: 2px;
     }
 
     .ag-column-drop-vertical {

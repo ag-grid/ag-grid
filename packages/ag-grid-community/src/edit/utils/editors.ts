@@ -181,6 +181,7 @@ export function _setupEditor(
     const popupLocation: 'over' | 'under' | undefined = popupPositionFromSelector ?? colDef.cellEditorPopupPosition;
 
     checkAndPreventDefault(compDetails.params, event);
+    compDetails.params.popup = popup;
 
     if (!cellCtrl) {
         return;
