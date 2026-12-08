@@ -263,6 +263,16 @@ export class SortService extends BeanStub implements NamedBean {
         this.invalidate();
     }
 
+    /** A group column that lost sources derives its sort from those left; a sort it owns, they report, so it keeps. */
+    public refreshCoupledGroupSort(groupCol: AgColumn): void {
+        if (!this.coupled || !groupCol.sortDef.direction) {
+            return;
+        }
+        const source = this.beans.syncSvc.updateSource ?? 'api';
+        this.setColSort(groupCol, this.getCoupledGroupSortDef(groupCol), source, undefined, true);
+        this.rankSorts([], source);
+    }
+
     public progressSort(column: AgColumn, multiSort: boolean, source: ColumnEventType): void {
         const { sortDef, index } = this.getNextSortDefAndIndex(column, column.getSortDef(), column.sortCycleIndex);
         this.setSortForColumn(column, sortDef, multiSort, source, index);
