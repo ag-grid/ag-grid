@@ -387,7 +387,7 @@
     contain: layout;
 }
 
-:where(.ag-sort-indicator-icon:not(.ag-hidden)) ~ .ag-sort-order {
+.ag-sort-order {
     padding-left: 0;
 }
 
@@ -406,7 +406,7 @@
         padding-right: var(--ag-spacing);
     }
 
-    :where(.ag-sort-indicator-icon:not(.ag-hidden)) ~ .ag-sort-order {
+    .ag-sort-order {
         padding-right: 0;
     }
 }

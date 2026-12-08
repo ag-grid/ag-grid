@@ -101,11 +101,18 @@ export class ShowRowGroupColsService extends BeanStub implements NamedBean, ISho
                 _pushToMapArray(groupColsBySource, sources[j], groupCol);
             }
         }
+        const oldSourcesByGroupCol = this.sourcesByGroupCol;
         const taken = this.recordLinkChanges(sourcesByGroupCol, groupColsBySource);
         this.groupColsBySource = groupColsBySource;
         this.sourcesByGroupCol = sourcesByGroupCol;
         if (taken) {
             this.beans.sortSvc.keepSorts(taken);
+        }
+        for (const [groupCol, sources] of sourcesByGroupCol) {
+            const lost = oldSourcesByGroupCol.get(groupCol)?.filter((col) => !sources.includes(col));
+            if (lost?.length) {
+                this.beans.sortSvc.dropLostDerivedSort(groupCol, lost);
+            }
         }
 
         showRowGroupColsSetChanged ||= showRowGroupColsCount !== oldShowRowGroupColsLLen;

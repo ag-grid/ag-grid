@@ -19,6 +19,7 @@ import {
     ColumnsToolPanelModule,
     PivotModule,
     RowGroupingModule,
+    RowGroupingPanelModule,
     SideBarModule,
     TreeDataModule,
 } from 'ag-grid-enterprise';
@@ -993,6 +994,86 @@ describe('SortService', () => {
                 ├── b "B" width:200 sort:asc sortIndex:1 rowGroup
                 └── c "C" width:200
             `);
+        });
+    });
+
+    describe('a group column that loses the row grouped column it showed the sort of', () => {
+        const createPanelGrid = async () => {
+            const api = await gridMgr.createGridAndWait(
+                'g',
+                {
+                    columnDefs: [
+                        { field: 'country', rowGroup: true, enableRowGroup: true, hide: true },
+                        { field: 'year', rowGroup: true, enableRowGroup: true, hide: true },
+                        { field: 'sport', enableRowGroup: true },
+                    ],
+                    rowGroupPanelShow: 'always',
+                    rowData: [
+                        { country: 'Ireland', year: 2000, sport: 'Rowing' },
+                        { country: 'Spain', year: 2004, sport: 'Swimming' },
+                    ],
+                },
+                { modules: [RowGroupingPanelModule] }
+            );
+            const gridDiv = TestGridsManager.getHTMLElement(api)!;
+            const chip = (text: string) =>
+                Array.from(gridDiv.querySelectorAll<HTMLElement>('.ag-column-drop-cell')).find((el) =>
+                    el.textContent?.includes(text)
+                )!;
+            const clickChip = (text: string) => chip(text).click();
+            const shiftClickHeader = (colId: string) =>
+                gridDiv
+                    .querySelector(`.ag-header-cell[col-id="${colId}"] .ag-header-cell-label`)!
+                    .dispatchEvent(new MouseEvent('click', { shiftKey: true, bubbles: true, cancelable: true }));
+            const sorts = () =>
+                Object.fromEntries(
+                    api.getColumnState().map(({ colId, sort, sortIndex }) => [colId, [sort ?? null, sortIndex ?? null]])
+                );
+            const shownSortOrders = () =>
+                Array.from(gridDiv.querySelectorAll('.ag-header-cell .ag-sort-order')).filter(
+                    (el) => !el.classList.contains('ag-hidden')
+                );
+            return { api, clickChip, shiftClickHeader, sorts, shownSortOrders };
+        };
+
+        test('keeps no sort it derived, so the removed column is the only one sorted', async () => {
+            const { api, clickChip, sorts, shownSortOrders } = await createPanelGrid();
+
+            clickChip('Country');
+            await waitFor(() => expect(api.getColumn('country')!.getSort()).toBe('asc'));
+
+            api.setRowGroupColumns(['year']);
+
+            await waitFor(() =>
+                expect(sorts()).toEqual({
+                    country: ['asc', 0],
+                    year: [null, null],
+                    sport: [null, null],
+                    'ag-Grid-AutoColumn': [null, null],
+                })
+            );
+            expect(shownSortOrders()).toEqual([]);
+        });
+
+        test('keeps no sort it derived when a second column was sorted with it', async () => {
+            const { api, clickChip, shiftClickHeader, sorts, shownSortOrders } = await createPanelGrid();
+
+            clickChip('Country');
+            await waitFor(() => expect(api.getColumn('country')!.getSort()).toBe('asc'));
+            shiftClickHeader('sport');
+            await waitFor(() => expect(api.getColumn('sport')!.getSort()).toBe('asc'));
+
+            api.setRowGroupColumns(['year']);
+
+            await waitFor(() =>
+                expect(sorts()).toEqual({
+                    country: ['asc', 0],
+                    year: [null, null],
+                    sport: ['asc', 1],
+                    'ag-Grid-AutoColumn': [null, null],
+                })
+            );
+            expect(shownSortOrders().map((el) => el.textContent)).toEqual(['1', '2']);
         });
     });
 
