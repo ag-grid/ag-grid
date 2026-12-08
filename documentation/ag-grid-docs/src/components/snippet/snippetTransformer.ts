@@ -214,8 +214,7 @@ class ReactTransformer extends SnippetTransformer {
     }
 
     getJsxValue(node) {
-        // JSX attribute strings decode HTML entities, and Babel collapses line breaks, so strings containing
-        // either keep their JavaScript form
+        // render a string as attr="value" if it doesn't contain any characters that can't safely be put inside JSX attribute strings
         if (typeof node.value === 'string' && !/["&\r\n]/.test(node.value)) {
             return `"${node.value}"`;
         }
