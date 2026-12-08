@@ -12,6 +12,8 @@ import type { AgColumn, ColDef, GridApi, IColumnStateUpdateStrategy } from 'ag-g
 import { enableDevValidations, getGridElement, setupAgTestIds } from 'ag-grid-community';
 import { AllEnterpriseModule } from 'ag-grid-enterprise';
 
+import { applyButton, clickToolPanelItem } from '../duplicateColumns/duplicateColumnsToolPanel';
+
 // Listening to a deprecated event raises deprecation #306, which the global throw-on-validation setup would throw on.
 beforeEach(() => {
     enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [306] });
@@ -482,6 +484,135 @@ describe('deferred column tool panel with suppressSyncLayoutWithGrid', () => {
                 ds.onGridExit(null);
                 expect(ds.getDefaultIconName()).toBe('notAllowed');
             }
+        });
+    });
+
+    // A custom layout owns the panel's order whether changes apply at once or wait for Apply.
+    describe('custom layout set with setColumnLayout', () => {
+        const customLayout: ColDef[] = [
+            { field: 'gold' },
+            { field: 'sport' },
+            { field: 'athlete' },
+            { field: 'age' },
+            { field: 'country' },
+        ];
+
+        async function createCustomLayoutPanel(deferred: boolean) {
+            const gridApi = await gridMgr.createGridAndWait(deferred ? 'deferredGrid' : 'immediateGrid', {
+                columnDefs: baseColumnDefs,
+                rowData,
+                sideBar: {
+                    toolPanels: [
+                        {
+                            id: 'columns',
+                            labelDefault: 'Columns',
+                            labelKey: 'columns',
+                            iconKey: 'columns',
+                            toolPanel: 'agColumnsToolPanel',
+                            toolPanelParams: {
+                                suppressSyncLayoutWithGrid: true,
+                                ...(deferred ? { buttons: ['apply', 'cancel'] as const } : {}),
+                            },
+                        },
+                    ],
+                    defaultToolPanel: 'columns',
+                },
+            });
+            const toolPanel = gridApi.getToolPanelInstance('columns')!;
+            toolPanel.setColumnLayout(customLayout);
+            const toolPanelGui = getGridElement(gridApi)!.querySelector<HTMLElement>('.ag-column-panel')!;
+            // happy-dom needs a viewport height to render the virtual-list rows.
+            const viewport = toolPanelGui.querySelector<HTMLElement>('.ag-column-select-virtual-list-viewport')!;
+            Object.defineProperty(viewport, 'offsetHeight', { value: 300, configurable: true });
+            viewport.dispatchEvent(new Event('scroll'));
+            await waitFor(() => expect(shownRows()).toHaveLength(customLayout.length));
+
+            /** Each rendered row as "Label ticked" or "Label unticked", top to bottom. */
+            function shownRows(): string[] {
+                return Array.from(viewport.querySelectorAll<HTMLElement>('.ag-virtual-list-item'))
+                    .sort((a, b) => Number(a.getAttribute('aria-rowindex')) - Number(b.getAttribute('aria-rowindex')))
+                    .map((row) => {
+                        const label = row.querySelector('.ag-column-select-column-label')!.textContent!.trim();
+                        const input = row.querySelector<HTMLInputElement>('.ag-column-select-checkbox input')!;
+                        return `${label} ${input.checked ? 'ticked' : 'unticked'}`;
+                    });
+            }
+
+            const untick = (label: string) =>
+                getByText(viewport, label)
+                    .closest('.ag-virtual-list-item')!
+                    .querySelector<HTMLInputElement>('.ag-column-select-checkbox input')!
+                    .click();
+            const clickButton = (text: string) =>
+                Array.from(toolPanelGui.querySelectorAll<HTMLButtonElement>('.ag-column-panel-buttons-button'))
+                    .find((button) => button.textContent?.trim() === text)!
+                    .click();
+
+            return { gridApi, shownRows, untick, clickButton };
+        }
+
+        const layoutAfterUntickingAge = [
+            'Gold ticked',
+            'Sport ticked',
+            'Athlete ticked',
+            'Age unticked',
+            'Country ticked',
+        ];
+
+        test('a deferred panel keeps the custom layout through a staged change and Apply, as an immediate panel does', async () => {
+            const immediate = await createCustomLayoutPanel(false);
+            immediate.untick('Age');
+            await waitFor(() => expect(immediate.gridApi.getColumn('age')!.isVisible()).toBe(false));
+            expect(immediate.shownRows()).toEqual(layoutAfterUntickingAge);
+            gridMgr.reset();
+
+            const deferred = await createCustomLayoutPanel(true);
+            deferred.untick('Age');
+            await waitFor(() => expect(deferred.shownRows()).toEqual(layoutAfterUntickingAge));
+            expect(deferred.gridApi.getColumn('age')!.isVisible()).toBe(true);
+
+            deferred.clickButton('Apply');
+            await waitFor(() => expect(deferred.gridApi.getColumn('age')!.isVisible()).toBe(false));
+            expect(deferred.shownRows()).toEqual(layoutAfterUntickingAge);
+        });
+
+        test('a deferred panel keeps the custom layout through a staged Duplicate Column and Apply, as an immediate panel does', async () => {
+            const initialRows = ['Gold ticked', 'Sport ticked', 'Athlete ticked', 'Age ticked', 'Country ticked'];
+            const immediate = await createCustomLayoutPanel(false);
+            immediate.gridApi.setGridOption('defaultColDef', { enableDuplicate: true });
+            await clickToolPanelItem(immediate.gridApi, 'Gold', 'Duplicate Column');
+            await waitFor(() => expect(immediate.gridApi.getColumn('duplicate_1')).not.toBeNull());
+            expect(immediate.shownRows()).toEqual(initialRows);
+            gridMgr.reset();
+
+            const deferred = await createCustomLayoutPanel(true);
+            deferred.gridApi.setGridOption('defaultColDef', { enableDuplicate: true });
+            await clickToolPanelItem(deferred.gridApi, 'Gold', 'Duplicate Column');
+            await waitFor(() => expect(applyButton(deferred.gridApi).disabled).toBe(false));
+            expect(deferred.shownRows()).toEqual(initialRows);
+
+            deferred.clickButton('Apply');
+            await waitFor(() => expect(deferred.gridApi.getColumn('duplicate_1')).not.toBeNull());
+            expect(deferred.shownRows()).toEqual(initialRows);
+        });
+
+        test('a deferred panel keeps the custom layout when Cancel discards a staged change', async () => {
+            const deferred = await createCustomLayoutPanel(true);
+            const initialRows = deferred.shownRows();
+            expect(initialRows).toEqual([
+                'Gold ticked',
+                'Sport ticked',
+                'Athlete ticked',
+                'Age ticked',
+                'Country ticked',
+            ]);
+
+            deferred.untick('Age');
+            await waitFor(() => expect(deferred.shownRows()).toEqual(layoutAfterUntickingAge));
+
+            deferred.clickButton('Cancel');
+            await waitFor(() => expect(deferred.shownRows()).toEqual(initialRows));
+            expect(deferred.gridApi.getColumn('age')!.isVisible()).toBe(true);
         });
     });
 

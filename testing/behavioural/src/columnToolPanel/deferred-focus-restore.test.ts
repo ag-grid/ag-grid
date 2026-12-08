@@ -256,8 +256,10 @@ describe('deferred column tool panel keeps keyboard focus', () => {
 
             await runMenuItemFromKeyboard(gridDiv, viewport, 'Doubled', 'Remove Column');
 
-            await waitFor(() => expect(gridApi.getColumn('doubled')).toBeNull());
+            await waitFor(() => expect(getRowLabels(viewport)).toEqual(['Athlete', 'Silver', 'Total']));
             await expectRowFocused(viewport, 'Total');
+            // the panel stages the removal until Apply, else the grid loses the column at once
+            expect({ inGrid: gridApi.getColumn('doubled') != null }).toEqual({ inGrid: buttons.includes('apply') });
         });
 
         test('Remove Column on the only column a search matches moves focus to the search input', async () => {
@@ -274,8 +276,9 @@ describe('deferred column tool panel keeps keyboard focus', () => {
 
             await runMenuItemFromKeyboard(gridDiv, viewport, 'Doubled', 'Remove Column');
 
-            await waitFor(() => expect(gridApi.getColumn('doubled')).toBeNull());
+            await waitFor(() => expect(getRowLabels(viewport)).toEqual([]));
             await waitFor(() => expect(document.activeElement).toBe(searchInput));
+            expect({ inGrid: gridApi.getColumn('doubled') != null }).toEqual({ inGrid: buttons.includes('apply') });
         });
     });
 

@@ -5,6 +5,8 @@ import type { IColumnSelectionLabelRendererComp, IColumnSelectionLabelRendererPa
 import { AgPromise, getGridElement } from 'ag-grid-community';
 import { AllEnterpriseModule } from 'ag-grid-enterprise';
 
+import { cancelButton, renameInToolPanel } from '../duplicateColumns/duplicateColumnsToolPanel';
+
 describe('column selection label renderer', () => {
     const gridMgr = new TestGridsManager({ modules: [AllEnterpriseModule] });
 
@@ -299,7 +301,7 @@ describe('column selection label renderer', () => {
         expect(destroyCount).toBe(destroyCountBeforeReplacement + 1);
     });
 
-    test('gives renderers the aggregated name, and the plain name through getDisplayNameForColumn', async () => {
+    test('gives renderers the aggregated name and the name without it, staged in a deferred panel until Cancel', async () => {
         class LabelRenderer implements IColumnSelectionLabelRendererComp {
             private readonly eGui = document.createElement('span');
 
@@ -309,10 +311,10 @@ describe('column selection label renderer', () => {
             }
 
             public refresh(params: IColumnSelectionLabelRendererParams): boolean {
-                const plainName = params.column
+                const appliedName = params.column
                     ? params.api.getDisplayNameForColumn(params.column, 'columnToolPanel')
                     : '';
-                this.eGui.textContent = `${params.displayName} / ${plainName}`;
+                this.eGui.textContent = `${params.displayName} / ${params.displayNameWithoutAggFunc} / ${appliedName}`;
                 return true;
             }
 
@@ -324,7 +326,7 @@ describe('column selection label renderer', () => {
         const api = await gridMgr.createGridAndWait('agg-column-label-renderer', {
             columnDefs: [
                 { field: 'country', rowGroup: true },
-                { field: 'gold', aggFunc: 'sum' },
+                { field: 'gold', aggFunc: 'sum', headerNameEditable: true },
             ],
             rowData: [{ country: 'USA', gold: 1 }],
             sideBar: {
@@ -335,7 +337,7 @@ describe('column selection label renderer', () => {
                         labelKey: 'columns',
                         iconKey: 'columns',
                         toolPanel: 'agColumnsToolPanel',
-                        toolPanelParams: { columnLabelRenderer: LabelRenderer },
+                        toolPanelParams: { columnLabelRenderer: LabelRenderer, buttons: ['apply', 'cancel'] },
                     },
                 ],
                 defaultToolPanel: 'columns',
@@ -348,14 +350,20 @@ describe('column selection label renderer', () => {
 
         await waitFor(() => {
             renderVirtualList(gridElement);
-            expect(labels()).toEqual(['Country / Country', 'sum(Gold) / Gold']);
+            expect(labels()).toEqual(['Country / Country / Country', 'sum(Gold) / Gold / Gold']);
         });
 
+        await renameInToolPanel(api, 'sum(Gold) / Gold / Gold', 'Or');
+        await waitFor(() => expect(labels()).toEqual(['Country / Country / Country', 'sum(Or) / Or / Gold']));
+
+        cancelButton(api).click();
+        await waitFor(() => expect(labels()).toEqual(['Country / Country / Country', 'sum(Gold) / Gold / Gold']));
+
         api.applyColumnState({ state: [{ colId: 'gold', headerName: 'Medals' }] });
-        await waitFor(() => expect(labels()).toEqual(['Country / Country', 'sum(Medals) / Medals']));
+        await waitFor(() => expect(labels()).toEqual(['Country / Country / Country', 'sum(Medals) / Medals / Medals']));
 
         api.setGridOption('suppressAggFuncInHeader', true);
-        await waitFor(() => expect(labels()).toEqual(['Country / Country', 'Medals / Medals']));
+        await waitFor(() => expect(labels()).toEqual(['Country / Country / Country', 'Medals / Medals / Medals']));
     });
 
     test('destroys renderer instances with the panel', async () => {
