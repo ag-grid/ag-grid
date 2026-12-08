@@ -120,7 +120,7 @@ export class GridChartComp extends Component {
 
     constructor(params: GridChartParams) {
         super(/* html */ `
-            <div style="height: 100%; width: 100%;">
+            <div>
                 <div class="ag-chart" data-ref="eWrapper">
                     <div data-ref="eChartContainer" class="ag-chart-components-wrapper ag-chart-menu-hidden">
                         <div data-ref="eChart" class="ag-chart-canvas-wrapper"></div>
@@ -130,6 +130,9 @@ export class GridChartComp extends Component {
                 </div>
             </div>
             `);
+        const { style } = this.getGui();
+        style.height = '100%';
+        style.width = '100%';
         this.params = params;
     }
 
