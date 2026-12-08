@@ -1,7 +1,7 @@
 import { TestGridsManager, objectUrls } from 'ag-test-utils';
 import * as XLSX from 'xlsx';
 
-import type { ExcelExportParams, GridApi } from 'ag-grid-community';
+import type { ExcelExportParams, ExcelSheetPageSetup, GridApi } from 'ag-grid-community';
 import { CellStyleModule, ClientSideRowModelModule } from 'ag-grid-community';
 import { ExcelExportModule } from 'ag-grid-enterprise';
 
@@ -37,6 +37,75 @@ describe('Excel export', () => {
         const sheetXml = new TextDecoder().decode(XLSX.CFB.find(zip, '/xl/worksheets/sheet1.xml').content);
         return Number(/<pane\b[^>]*xSplit="(\d+)"/.exec(sheetXml)?.[1] ?? 0);
     };
+
+    describe.each([false, true])('page setup (compressed: %s)', (compressed) => {
+        const paperSizes: Record<NonNullable<ExcelSheetPageSetup['pageSize']>, number> = {
+            Letter: 1,
+            'Letter Small': 2,
+            Tabloid: 3,
+            Ledger: 4,
+            Legal: 5,
+            Statement: 6,
+            Executive: 7,
+            A3: 8,
+            A4: 9,
+            'A4 Small': 10,
+            A5: 11,
+            A6: 70,
+            B4: 12,
+            B5: 13,
+            Folio: 14,
+            Envelope: 36,
+            'Envelope DL': 27,
+            'Envelope C5': 28,
+            'Envelope B5': 34,
+            'Envelope C3': 29,
+            'Envelope C4': 30,
+            'Envelope C6': 31,
+            'Envelope Monarch': 37,
+            'Japanese Postcard': 43,
+            'Japanese Double Postcard': 69,
+        };
+
+        const exportPageSetup = async (pageSetup?: ExcelSheetPageSetup) => {
+            const api = gridsManager.createGrid('excel-page-setup', {
+                columnDefs: [{ field: 'value' }],
+                rowData: [{ value: 'test' }],
+            });
+            let blob: Blob | string | undefined;
+            if (compressed) {
+                await api.exportDataAsExcel({ pageSetup });
+                blob = await objectUrls.pullBlob();
+            } else {
+                blob = api.getDataAsExcel({ pageSetup });
+            }
+            if (!(blob instanceof Blob)) {
+                throw new Error('Expected an Excel workbook');
+            }
+            const zip = XLSX.CFB.read(new Uint8Array(await blob.arrayBuffer()), { type: 'array' });
+            const sheetXml = new TextDecoder().decode(XLSX.CFB.find(zip, '/xl/worksheets/sheet1.xml').content);
+            return new DOMParser().parseFromString(sheetXml, 'application/xml').querySelector('pageSetup');
+        };
+
+        test.each(Object.entries(paperSizes))('exports %s with paperSize=%i', async (pageSize, paperSize) => {
+            const pageSetup = await exportPageSetup({ pageSize: pageSize as ExcelSheetPageSetup['pageSize'] });
+
+            expect(pageSetup?.getAttribute('paperSize')).toBe(String(paperSize));
+        });
+
+        test.each([undefined, null, '', 'unknown', 'toString', 'constructor', '__proto__'])(
+            'defaults to Letter for an omitted or unsupported page size: %j',
+            async (pageSize) => {
+                const pageSetup = await exportPageSetup({ pageSize: pageSize as ExcelSheetPageSetup['pageSize'] });
+
+                expect(pageSetup?.getAttribute('paperSize')).toBe('1');
+            }
+        );
+
+        test('omits page setup when it is not configured', async () => {
+            expect(await exportPageSetup()).toBeNull();
+        });
+    });
 
     test.each([false, true])('reuses image bytes but preserves each placement (compressed: %s)', async (compressed) => {
         const api = gridsManager.createGrid('excel-repeated-images', {
