@@ -66,6 +66,25 @@ body {
 }
 ```
 
+If you don't want every grid on the page to have the same parameters, you can provide a class with `rootClass`. The grid adds this class to its root element and to the root element of each of its popups, so the parameters also apply to popups rendered outside the grid:
+
+```{% frameworkTransform=true %}
+const gridOptions = {
+    theme: staticCssTheme({ rootClass: 'my-theme' }),
+};
+```
+
+```css
+.my-theme {
+    --ag-accent-color: red;
+    --ag-menu-border: solid 2px red;
+}
+```
+
+In this example, `popupParent` is set to `document.body`, and the column menu still uses the colours set on `.my-theme`:
+
+{% gridExampleRunner title="Targeting a Static CSS Theme" name="root-class" /%}
+
 ## Choosing Parts
 
 With no options, `staticCssTheme()` is equivalent to the default theme.

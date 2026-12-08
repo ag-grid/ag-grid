@@ -134,6 +134,7 @@ export const _STATIC_CSS_THEME_PARTS: {
 const NON_PART_OPTIONS: ValueSet<Exclude<keyof StaticCssThemeOptions, StaticCssThemePart>> = {
     theme: true,
     useLinkedImages: true,
+    rootClass: true,
 };
 
 const has = (values: object, key: string) => Object.prototype.hasOwnProperty.call(values, key);
