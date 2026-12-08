@@ -3,6 +3,11 @@
 // Wide tables scroll sideways on narrow screens instead of squashing their columns.
 .reportTable {
     overflow-x: auto;
+
+    &:focus-visible {
+        outline: 2px solid var(--color-link);
+        outline-offset: 2px;
+    }
 }
 
 // Wrapping the table takes it out of the docs page's `article > table` rules, so their layout and type are repeated here.

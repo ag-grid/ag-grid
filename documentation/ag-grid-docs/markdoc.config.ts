@@ -222,6 +222,9 @@ export default defineMarkdocConfig({
         majorTable,
         reportTable: {
             render: component('./src/components/report-table/ReportTable.astro'),
+            attributes: {
+                label: { type: String, required: true },
+            },
         },
         conformanceLevel: {
             render: component('./src/components/conformance-level/ConformanceLevel.astro'),

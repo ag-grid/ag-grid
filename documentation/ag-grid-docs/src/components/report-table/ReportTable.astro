@@ -1,7 +1,14 @@
 ---
 import styles from './ReportTable.module.scss';
+
+interface Props {
+    label: string;
+}
+
+const { label } = Astro.props;
 ---
 
-<div class={styles.reportTable}>
+{/* Focusable so keyboard users can scroll a table that overflows: Safari doesn't focus scroll containers. */}
+<div class={styles.reportTable} tabindex="0" role="region" aria-label={label}>
     <slot />
 </div>
