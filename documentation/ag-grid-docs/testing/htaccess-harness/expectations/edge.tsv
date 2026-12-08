@@ -252,8 +252,8 @@ www	/favicon.ico	200		cc=public, max-age=86400
 www	/sitemap-index.xml	200		cc=public, max-age=86400
 www	/sitemap-0.xml	200		cc=public, max-age=86400
 www	/llms.txt	200		cc=public, max-age=86400	ct~^text/plain
-# The IndexNow key file, shared with the blog: served as-is at the root, so it covers every docs URL.
-www	/73d05b76595de964296ad4586045d7b1.txt	200		cc=public, max-age=86400	ct~^text/plain
+# The docs' IndexNow key file: served as-is at the root, so it covers every docs URL.
+www	/eae84c47af781ceb751554fced526091.txt	200		cc=public, max-age=86400	ct~^text/plain
 www	/.well-known/mcp/server-card.json	200		cc=public, max-age=86400
 www	/fonts/pdf-export/IBMPlexSansJP-Bold.ttf	200		cc=public, max-age=86400
 www	/charts/sitemap-0.xml	200		cc=public, max-age=86400
