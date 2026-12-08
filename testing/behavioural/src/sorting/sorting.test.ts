@@ -763,6 +763,50 @@ describe('Sorting', () => {
                 });
                 expect(numbers(api, ['ag-Grid-AutoColumn', 'country', 'year'])).toEqual([null, '1', '2']);
             });
+
+            test('hidden sorted source: Group shows its mixed sort numbered beside another sort', async () => {
+                const api = await groupGridMgr.createGridAndWait('coupled-group-unsorted-sibling', {
+                    columnDefs: [
+                        { field: 'country', rowGroup: true, hide: true, sort: 'asc', sortIndex: 0 },
+                        { field: 'year', rowGroup: true },
+                        { field: 'athlete', sort: 'asc', sortIndex: 1 },
+                    ],
+                    autoGroupColumnDef: { headerName: 'Group' },
+                    rowData,
+                });
+                expect(numbers(api, ['ag-Grid-AutoColumn', 'athlete'])).toEqual(['1', '2']);
+            });
+
+            describe('hiding and showing a sorted column renumbers the others', () => {
+                const makeSorted = (athleteHidden: boolean) =>
+                    groupGridMgr.createGridAndWait('sorted-visibility-numbers', {
+                        columnDefs: [
+                            { field: 'athlete', hide: athleteHidden, sort: 'asc', sortIndex: 0 },
+                            { field: 'sport', sort: 'asc', sortIndex: 1 },
+                        ],
+                        rowData,
+                    });
+
+                test('hide via setColumnsVisible', async () => {
+                    const api = await makeSorted(false);
+                    expect(numbers(api, ['athlete', 'sport'])).toEqual(['1', '2']);
+                    api.setColumnsVisible(['athlete'], false);
+                    await waitFor(() => expect(numbers(api, ['sport'])).toEqual([null]));
+                });
+
+                test('show via setColumnsVisible', async () => {
+                    const api = await makeSorted(true);
+                    expect(numbers(api, ['sport'])).toEqual([null]);
+                    api.setColumnsVisible(['athlete'], true);
+                    await waitFor(() => expect(numbers(api, ['athlete', 'sport'])).toEqual(['1', '2']));
+                });
+
+                test('hide via applyColumnState', async () => {
+                    const api = await makeSorted(false);
+                    api.applyColumnState({ state: [{ colId: 'athlete', hide: true }] });
+                    await waitFor(() => expect(numbers(api, ['sport'])).toEqual([null]));
+                });
+            });
         });
 
         describe('each sorted column shows its own sort-order number', () => {

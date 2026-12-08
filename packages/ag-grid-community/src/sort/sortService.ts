@@ -62,6 +62,17 @@ export class SortService extends BeanStub implements NamedBean {
         this.opts = null;
     }
 
+    /** The display numbers read which columns are visible: drop them, and have the headers follow. */
+    public visibilityChanged(): void {
+        const order = this.order;
+        if (order) {
+            order.displayIndexes = null;
+        }
+        if (order ? order.cols.length : this.isAnySorted(this.beans.colModel.colDefList)) {
+            this.beans.syncSvc.changes.headerChanges.sort = true;
+        }
+    }
+
     /** Uncoupled, a row grouped column keeps the sort it has; coupled, one without a sort has its group column's. */
     public updateCoupled(source: ColumnEventType): boolean {
         const coupled = this.beans.rowNodeSorter.sortingCoupledToGroup;
@@ -650,7 +661,7 @@ export class SortService extends BeanStub implements NamedBean {
                     groupCol &&
                     !map.has(groupCol) &&
                     !sortedCols.includes(groupCol) &&
-                    !this.hasVisibleSource(groupCol)
+                    !this.hasVisibleSortedSource(groupCol, sortedCols)
                 ) {
                     shown = groupCol;
                 }
@@ -665,10 +676,10 @@ export class SortService extends BeanStub implements NamedBean {
         order.displayIndexes = map;
     }
 
-    private hasVisibleSource(groupCol: AgColumn): boolean {
+    private hasVisibleSortedSource(groupCol: AgColumn, sortedCols: AgColumn[]): boolean {
         const sources = this.beans.showRowGroupCols?.getSourceColumnsForGroupColumn(groupCol);
         for (let i = 0, len = sources?.length ?? 0; i < len; ++i) {
-            if (sources![i].isVisible()) {
+            if (sources![i].isVisible() && sortedCols.includes(sources![i])) {
                 return true;
             }
         }

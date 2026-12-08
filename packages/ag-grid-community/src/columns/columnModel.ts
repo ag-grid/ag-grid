@@ -763,6 +763,7 @@ export class ColumnModel extends BeanStub implements NamedBean {
     public refreshColsDerivedState(): void {
         const beans = this.beans;
         beans.showRowGroupCols?.refresh();
+        beans.sortSvc.visibilityChanged();
         beans.visibleCols.clear();
         beans.colViewport.invalidateHeaderRows();
     }
