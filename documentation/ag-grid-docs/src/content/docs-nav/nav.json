@@ -988,8 +988,9 @@
                             "path": "floating-filters"
                         },
                         {
-                            "type": "group",
+                            "type": "item",
                             "title": "Custom Filters",
+                            "path": "filter-custom",
                             "children": [
                                 {
                                     "type": "item",
@@ -1000,11 +1001,6 @@
                                     "type": "item",
                                     "title": "Floating Filter Component",
                                     "path": "component-floating-filter"
-                                },
-                                {
-                                    "type": "item",
-                                    "title": "Migrating to Filter Handlers",
-                                    "path": "enable-filter-handlers-migration"
                                 }
                             ]
                         },
@@ -1049,6 +1045,11 @@
                             "type": "item",
                             "title": "Quick Filter",
                             "path": "filter-quick"
+                        },
+                        {
+                            "type": "item",
+                            "title": "Migrating to Filter Handlers",
+                            "path": "enable-filter-handlers-migration"
                         }
                     ]
                 },
