@@ -2570,3 +2570,33 @@ describe('duplicate columns - user column type', () => {
         });
     });
 });
+
+describe('duplicate columns - client-side aggregation', () => {
+    afterEach(() => gridsManager.reset());
+
+    test('a copy aggregates its own function on group rows', async () => {
+        const api = createGrid('dup-csrm-agg', {
+            columnDefs: [
+                { field: 'country', rowGroup: true, hide: true },
+                { field: 'gold', aggFunc: 'sum' },
+            ],
+            initialState: {
+                userColumns: [{ colId: 'duplicate_1', type: 'duplicate', created: true, sourceColId: 'gold' }],
+            },
+        });
+        api.setColumnAggFunc('duplicate_1', 'avg');
+        const groups: { key: string | null; values: unknown[] }[] = [];
+        api.forEachNode((node) => {
+            if (node.group) {
+                groups.push({
+                    key: node.key,
+                    values: ['gold', 'duplicate_1'].map((colKey) => api.getCellValue({ rowNode: node, colKey })),
+                });
+            }
+        });
+        expect(groups).toEqual([
+            { key: 'IT', values: [4, { count: 2, value: 2 }] },
+            { key: 'UK', values: [5, { count: 1, value: 5 }] },
+        ]);
+    });
+});

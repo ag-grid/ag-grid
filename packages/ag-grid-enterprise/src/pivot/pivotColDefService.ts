@@ -631,13 +631,23 @@ export class PivotColDefService extends BeanStub implements NamedBean, IPivotCol
         // than reconstructing it for every group node during the recursive walk.
         const levelComparators = pivotColumns.map((col) => this.getPivotGroupComparator(col));
         const pivotDefaultExpanded = this.gos.get('pivotDefaultExpanded');
+        const separator = this.fieldSeparator;
+        const pivotColumnCount = pivotColumns.length;
         type UniqueValue = Map<string, UniqueValue>;
         // tear the ids down into groups, while this could be done in-step with the next stage, the lookup is faster
         // than searching col group children array for the right group
         const uniqueValues: UniqueValue = new Map(); // use maps over objects as objects sort numeric keys
         for (let i = 0; i < fields.length; i++) {
             const field = fields[i];
-            const parts = field.split(this.fieldSeparator);
+            const parts = field.split(separator);
+            // A value column id holding the separator spans the parts after one key per pivot column.
+            if (parts.length > pivotColumnCount + 1) {
+                const valueColId = parts.slice(pivotColumnCount).join(separator);
+                if (this.colModel.getNonPivotCol(valueColId)?.aggregationActive) {
+                    parts.length = pivotColumnCount;
+                    parts.push(valueColId);
+                }
+            }
 
             let level: UniqueValue = uniqueValues;
             for (let p = 0; p < parts.length; p++) {
