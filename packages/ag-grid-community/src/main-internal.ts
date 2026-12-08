@@ -54,7 +54,6 @@ export {
     _convertColumnEventSourceType,
     _destroyColumnTreeAll,
     _getColumnStateFromColDef,
-    _getKindColumn,
     _isHeaderNameChangeForGroup,
     _toColumnId,
     isColumnGroupAutoCol,

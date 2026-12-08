@@ -131,15 +131,15 @@ body {
     position: absolute;
     top: 0;
     right: var(--layout-horizontal-margins);
-    bottom: 54px;
+    bottom: 56px;
     left: var(--layout-horizontal-margins);
     background-color: var(--color-bg-primary);
     border-radius: 8px;
 
-    @media screen and (max-width: 500px) {
+    @media screen and (max-width: 644px) {
         top: $spacing-size-4;
         right: $spacing-size-4;
-        bottom: 70px;
+        bottom: 120px;
         left: $spacing-size-4;
     }
 

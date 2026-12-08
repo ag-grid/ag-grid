@@ -130,6 +130,9 @@ const VueExample = defineComponent({
                 flex: 1,
                 minWidth: 100,
                 filter: true,
+                enableRowGroup: true,
+                enablePivot: true,
+                enableValue: true,
             },
             rowData: (() => {
                 const rowData = [];

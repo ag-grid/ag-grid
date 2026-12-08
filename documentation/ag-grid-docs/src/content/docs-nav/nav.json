@@ -282,7 +282,7 @@
                         },
                         {
                             "type": "item",
-                            "title": "Migration from v32",
+                            "title": "Migrate to Theming API",
                             "path": "theming-migration"
                         },
                         {

@@ -190,6 +190,9 @@ export class AgColumn<TValue = any>
     public allowFormula: boolean = false;
     public showRowGroup: string | boolean | undefined = undefined;
     public pivotValueColumn: AgColumn | null | undefined = undefined;
+    /** The column whose features this column's header and menu offer: itself, or a pivot result column's value column;
+     *  `null` for a `pivotColumnGroupTotals` total, which sums every value column of its group. */
+    public primaryColumn: AgColumn | null = null;
     public valueFormatter: string | ValueFormatterFunc<any, TValue> | undefined = undefined;
     public refData: RefData | undefined = undefined;
     public enableCellChangeFlash: boolean | undefined = undefined;
@@ -689,7 +692,18 @@ export class AgColumn<TValue = any>
                 : undefined;
         this.allowFormula = colDef.allowFormula === true;
         this.showRowGroup = colDef.showRowGroup;
-        this.pivotValueColumn = colDef.pivotValueColumn as AgColumn | null | undefined;
+        const pivotValueColumn = colDef.pivotValueColumn as AgColumn | null | undefined;
+        this.pivotValueColumn = pivotValueColumn;
+        if (this.primary) {
+            this.primaryColumn = this;
+        } else {
+            // a keyed total sums every value column only under `pivotColumnGroupTotals`, the one mode building such totals
+            const groupTotal =
+                colDef.pivotTotalColumnIds != null &&
+                !!colDef.pivotKeys?.length &&
+                !!this.gos.get('pivotColumnGroupTotals');
+            this.primaryColumn = groupTotal ? null : (pivotValueColumn ?? null);
+        }
         this.valueFormatter = colDef.valueFormatter;
         this.refData = colDef.refData;
         this.enableCellChangeFlash = colDef.enableCellChangeFlash;

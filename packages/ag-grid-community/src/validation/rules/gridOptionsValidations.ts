@@ -6,7 +6,7 @@ import type { CalculatedColumnsOptions } from '../../interfaces/iCalculatedColum
 import { _BOOLEAN_GRID_OPTIONS, _GET_ALL_GRID_OPTIONS, _NUMBER_GRID_OPTIONS } from '../../propertyKeys';
 import { _PUBLIC_EVENT_HANDLERS_MAP } from '../../publicEventHandlersMap';
 import { _mergeDeep } from '../../utils/mergeDeep';
-import { _errMsg } from '../logging';
+import { _errMsg, getValidationDocLink } from '../logging';
 import type {
     Deprecations,
     OptionsValidator,
@@ -884,8 +884,7 @@ const GRID_OPTION_VALIDATIONS: () => Validations<GridOptions> = () => {
                     return _createDeprecationWarning(306, {
                         version: '37.0',
                         name: "theme: 'legacy'",
-                        message:
-                            'Use a Theming API theme like `themeQuartz`, or `staticCssTheme` to load its CSS from static files, e.g. for a strict Content Security Policy.',
+                        message: `See the migration guide: ${getValidationDocLink()}/theming-migration/`,
                     });
                 }
                 if (_isStaticCssTheme(theme)) {
