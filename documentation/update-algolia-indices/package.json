@@ -1,6 +1,6 @@
 {
   "name": "update-algolia-indices",
-  "version": "37.0.0-beta.20261208.1454",
+  "version": "37.0.0-beta.20261208.1612",
   "description": "Update algolia indices",
   "author": "AG Grid <info@ag-grid.com>",
   "main": "src/index.ts",
