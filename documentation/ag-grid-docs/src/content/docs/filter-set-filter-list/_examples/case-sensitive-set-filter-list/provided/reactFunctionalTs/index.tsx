@@ -81,7 +81,7 @@ const GridExample = () => {
     ]);
     const [columnDefs, setColumnDefs] = useState<ColDef[]>([
         {
-            headerName: 'Case Insensitive (default)',
+            headerName: 'Case-Insensitive (default)',
             field: 'colour',
             filter: 'agSetColumnFilter',
             filterParams: {
@@ -90,7 +90,7 @@ const GridExample = () => {
             },
         },
         {
-            headerName: 'Case Sensitive',
+            headerName: 'Case-Sensitive Values',
             field: 'colour',
             filter: 'agSetColumnFilter',
             filterParams: {
@@ -99,7 +99,7 @@ const GridExample = () => {
             },
         },
         {
-            headerName: 'Case Sensitive Search',
+            headerName: 'Case-Sensitive Values + Search',
             field: 'colour',
             filter: 'agSetColumnFilter',
             filterParams: {

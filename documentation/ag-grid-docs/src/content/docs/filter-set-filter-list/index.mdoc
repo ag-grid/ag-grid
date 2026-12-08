@@ -295,14 +295,11 @@ const gridOptions = {
 The `caseSensitive` option also affects [API](./filter-set-api/#enabling-case-sensitivity) behaviours. [Mini Filter](./filter-set-mini-filter/#enabling-case-sensitive-searches) searches still ignore case unless `miniFilterCaseSensitive` is also enabled.
 {% /note %}
 
-The following example demonstrates the difference in behaviour between `caseSensitive: false` (the default) and `caseSensitive: true`:
+The following example shows the same data in three columns, with every colour in three casings (`Black`, `BLACK` and `black`). Each column's filter is shown in the Filters tool panel:
 
-- The case insensitive column's Filter List has seven distinct values with unique colours.
-    - Typing `black` into the Mini Filter will match `Black`.
-- The case sensitive column's Filter List has 21 distinct values, although there are only seven distinct colours ignoring case.
-    - Typing `black` into the Mini Filter will list `Black`, `black` and `BLACK`, as the search ignores case.
-- The case sensitive search column also sets `miniFilterCaseSensitive: true`, and has the same 21 distinct values.
-    - Typing `black` into the Mini Filter will match only `black`, but not `Black` or `BLACK`.
+- **Case-Insensitive (default)** (`caseSensitive: false`): values that differ only by case are one **Filter List** entry, shown as the first value found, so the list has seven entries. Typing `black` into the **Mini Filter** lists only `Black`.
+- **Case-Sensitive Values** (`caseSensitive: true`): each casing is its own **Filter List** entry, so the list has 21 entries. The **Mini Filter** still ignores case, so typing `black` lists `Black`, `BLACK` and `black`.
+- **Case-Sensitive Values + Search** (`caseSensitive: true` and `miniFilterCaseSensitive: true`): the same 21 **Filter List** entries, but the **Mini Filter** also matches case, so typing `black` lists only `black`.
 
 {% gridExampleRunner title="Enabling SetFilter Case-Sensitivity" name="case-sensitive-set-filter-list"  exampleHeight=720 /%}
 

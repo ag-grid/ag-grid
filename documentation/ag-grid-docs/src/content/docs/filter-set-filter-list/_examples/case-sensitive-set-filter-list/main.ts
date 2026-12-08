@@ -35,7 +35,7 @@ let gridApi: GridApi;
 const gridOptions: GridOptions = {
     columnDefs: [
         {
-            headerName: 'Case Insensitive (default)',
+            headerName: 'Case-Insensitive (default)',
             field: 'colour',
             filter: 'agSetColumnFilter',
             filterParams: {
@@ -44,7 +44,7 @@ const gridOptions: GridOptions = {
             } as ISetFilterParams,
         },
         {
-            headerName: 'Case Sensitive',
+            headerName: 'Case-Sensitive Values',
             field: 'colour',
             filter: 'agSetColumnFilter',
             filterParams: {
@@ -53,7 +53,7 @@ const gridOptions: GridOptions = {
             } as ISetFilterParams,
         },
         {
-            headerName: 'Case Sensitive Search',
+            headerName: 'Case-Sensitive Values + Search',
             field: 'colour',
             filter: 'agSetColumnFilter',
             filterParams: {
