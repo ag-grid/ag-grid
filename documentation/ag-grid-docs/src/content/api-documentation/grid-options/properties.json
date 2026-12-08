@@ -1305,7 +1305,7 @@
         "pivotColumnGroupTotals": {
             "more": {
                 "name": "Pivot Column Group Totals",
-                "url": "./pivoting-totals/#column-group-totals"
+                "url": "./pivoting-totals/#combined-group-totals"
             }
         },
         "pivotSuppressAutoColumn": {

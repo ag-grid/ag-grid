@@ -14,6 +14,29 @@ The example below demonstrates that when collapsed, group totals are displayed f
 
 {% gridExampleRunner title="Expandable Pivot Column Groups" name="expandable-pivot-column-groups" /%}
 
+### Combined Group Totals
+
+To show one total per pivot column group instead, set the `pivotColumnGroupTotals` grid option to `"before"` or `"after"`. The group then gets a single Total column that aggregates all of its value columns together, positioned before or after the group's other columns.
+This replaces the per-aggregation group totals described above.
+
+```{% frameworkTransform=true %}
+const gridOptions = {
+    pivotColumnGroupTotals: 'after',
+}
+```
+
+When a group is collapsed, only its Total column is displayed. Expanding the group reveals the columns that make up the total, with the Total column still shown.
+
+Note the following:
+
+- All value columns must use the same aggregation function. If they differ, no Total columns are added.
+- Only groups with more than one child column get a Total column.
+- When pivoting by multiple columns, each level of column groups gets its own Total column.
+
+The example below sums **Gold**, **Silver** and **Bronze** for each year, so each year's Total column holds the number of medals won that year. Expand a year to see the breakdown by medal.
+
+{% gridExampleRunner title="Combined Group Totals" name="combined-group-totals" /%}
+
 ## Row Totals
 
 A total column can be included for each aggregation by using the `pivotRowTotals` grid option. This option can be set to `"before"` or `"after"` determining the position
