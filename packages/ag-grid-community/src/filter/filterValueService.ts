@@ -21,7 +21,7 @@ export interface FilterValueSource {
 }
 
 /**
- * Mirrors the precedence of `getValueWithGetter` and `ValueService.getValueFromData`, which must stay in step.
+ * Mirrors the precedence of `getValueWithGetter` and `ValueService.getValueFromData` on leaf rows; keep them in step.
  * @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time.
  */
 export function _getFilterValueSource(

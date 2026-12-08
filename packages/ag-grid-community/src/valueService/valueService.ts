@@ -302,7 +302,7 @@ export class ValueService extends BeanStub implements NamedBean {
     // Reads committed data for `column` exactly as given — NO pivot-result-column redirection and no
     // pending-edit lookup. Callers that may hold a pivot result column (pivot edit, API reads, pivot
     // aggregation) must pre-resolve via `_resolvePivotColumnForRow`. Run the getValue benchmark to verify.
-    // This does NOT resolve pending edit values (edit or batch). `_getFilterValueSource` mirrors its precedence.
+    // This does NOT resolve pending edit values (edit or batch); `_getFilterValueSource` mirrors it on leaf rows.
     // `colDef.aggValueGetter` is applied at the end: a column without it pays one property read. Pass
     // `skipAggValueGetter` for reads that need the stored value, such as parent aggregation and group keys.
     public getValueFromData(
@@ -393,6 +393,10 @@ export class ValueService extends BeanStub implements NamedBean {
     // PERFORMANCE CRITICAL — the inner resolver for every non-calculated-column read on the hot path
     // (reached from getValueFromData). Keep allocation-free and branch-cheap; run the getValue benchmark.
     private resolveCoreValue(column: AgColumn, rowNode: IRowNode, ignoreAggData: boolean): any {
+        const ssrmAggField = column.ssrmAggField;
+        if (ssrmAggField !== undefined && !ignoreAggData && this.isAggValueGetterRow(column, rowNode)) {
+            return rowNode.data?.[ssrmAggField];
+        }
         const isGroup = rowNode.group;
 
         // Skipped for group rows — formulas + row grouping are not supported together.
@@ -637,6 +641,8 @@ export class ValueService extends BeanStub implements NamedBean {
         let valueSetterChanged = false;
 
         if (data && aggGetterEdit !== 'setter') {
+            const ssrmAggField = column.ssrmAggField;
+            const isSsrmAggWrite = ssrmAggField !== undefined && this.isAggValueGetterRow(column, rowNode);
             const externalFormulaResult = this.handleExternalFormulaChange({
                 column,
                 eventSource,
@@ -655,7 +661,8 @@ export class ValueService extends BeanStub implements NamedBean {
                 params,
                 rowData: data,
                 valueSetter: colDef.valueSetter,
-                field: colDef.field,
+                field: isSsrmAggWrite ? ssrmAggField : colDef.field,
+                fieldPath: isSsrmAggWrite ? null : column.fieldPath,
             });
 
             // default to true if user forgot to return a value (possible without TypeScript)
@@ -800,6 +807,7 @@ export class ValueService extends BeanStub implements NamedBean {
                     rowData: rowNode.data,
                     valueSetter,
                     field,
+                    fieldPath: column.fieldPath,
                 });
             }
 
@@ -818,11 +826,13 @@ export class ValueService extends BeanStub implements NamedBean {
         params: ValueSetterParams;
         rowData: any;
         field: string | undefined;
+        /** `field` split at its dots, `null` to write `field` as one key. */
+        fieldPath: string[] | null;
         rowNode: IRowNode;
         column: AgColumn;
         newValue: any;
     }): boolean | undefined {
-        const { valueSetter, params: setterParams, rowData, field, column, newValue } = params;
+        const { valueSetter, params: setterParams, rowData, field, fieldPath, column, newValue } = params;
 
         if (valueSetter != null && valueSetter !== '') {
             if (typeof valueSetter === 'function') {
@@ -834,7 +844,6 @@ export class ValueService extends BeanStub implements NamedBean {
         if (!rowData || !field || column.fieldHasProtoKey) {
             return false;
         }
-        const fieldPath = column.fieldPath;
         let valuesAreSame = false;
         if (fieldPath === null) {
             valuesAreSame = rowData[field] === newValue;
