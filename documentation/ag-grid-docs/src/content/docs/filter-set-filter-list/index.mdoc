@@ -295,15 +295,13 @@ const gridOptions = {
 The `caseSensitive` option also affects [API](./filter-set-api/#enabling-case-sensitivity) behaviours. [Mini Filter](./filter-set-mini-filter/#enabling-case-sensitive-searches) searches still ignore case unless `miniFilterCaseSensitive` is also enabled.
 {% /note %}
 
-The following example shows the same data in three columns, with every colour in three casings (`Black`, `BLACK` and `black`). Click **Search for "black"** to type `black` into each column's **Mini Filter** in the Filters tool panel, and **Clear Searches** to empty them again:
+The following example shows the same data in three columns, with every colour in three casings (`Black`, `BLACK` and `black`). Each column's filter is shown in the Filters tool panel:
 
-- **Case-Insensitive (default)** (`caseSensitive: false`): values that differ only by case are one **Filter List** entry, shown as the first value found, so the list has seven entries. Searching `black` lists only `Black`.
-- **Case-Sensitive Values** (`caseSensitive: true`): each casing is its own **Filter List** entry, so the list has 21 entries. The **Mini Filter** still ignores case, so searching `black` lists `Black`, `BLACK` and `black`.
-- **Case-Sensitive Values + Search** (`caseSensitive: true` and `miniFilterCaseSensitive: true`): the same 21 **Filter List** entries, but the **Mini Filter** also matches case, so searching `black` lists only `black`.
+- **Case-Insensitive (default)** (`caseSensitive: false`): values that differ only by case are one **Filter List** entry, shown as the first value found, so the list has seven entries. Typing `black` into the **Mini Filter** lists only `Black`.
+- **Case-Sensitive Values** (`caseSensitive: true`): each casing is its own **Filter List** entry, so the list has 21 entries. The **Mini Filter** still ignores case, so typing `black` lists `Black`, `BLACK` and `black`.
+- **Case-Sensitive Values + Search** (`caseSensitive: true` and `miniFilterCaseSensitive: true`): the same 21 **Filter List** entries, but the **Mini Filter** also matches case, so typing `black` lists only `black`.
 
-Click **Search for "reen"** to see that a case-sensitive search matches the case of the typed text, not of the whole value: the **Case-Sensitive Values + Search** column lists `Green` and `green`, but not `GREEN`.
-
-{% gridExampleRunner title="Enabling SetFilter Case-Sensitivity" name="case-sensitive-set-filter-list"  exampleHeight=760 /%}
+{% gridExampleRunner title="Enabling SetFilter Case-Sensitivity" name="case-sensitive-set-filter-list"  exampleHeight=720 /%}
 
 If case differences need to be normalised to remove redundant values from the data-source for filtering, a [Value Formatter](#value-formatter) should be used.
 
