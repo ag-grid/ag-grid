@@ -1,4 +1,5 @@
 import { fireEvent, waitFor } from '@testing-library/dom';
+import { userEvent } from '@testing-library/user-event';
 import {
     ALL_SEVERITIES,
     ColumnFilterHarness,
@@ -21,15 +22,6 @@ import type { SetFilterHandler } from 'ag-grid-enterprise';
 import { SetFilterModule } from 'ag-grid-enterprise';
 
 const ROW_DATA = [{ country: 'Ireland' }, { country: 'Italy' }];
-
-/** happy-dom has no button activation: a browser clicks a button on an Enter keydown that nothing cancelled. */
-function pressEnterOnButton(button: HTMLButtonElement): void {
-    button.focus();
-    if (fireEvent.keyDown(button, { key: 'Enter' })) {
-        fireEvent.click(button);
-    }
-    fireEvent.keyUp(document.activeElement!, { key: 'Enter' });
-}
 
 describe('Filter input clear button', () => {
     const gridsManager = new TestGridsManager({
@@ -87,7 +79,9 @@ describe('Filter input clear button', () => {
         const input = harness.input('text');
         const clearButton = input.parentElement!.querySelector<HTMLButtonElement>('.ag-input-field-clear-button')!;
 
-        pressEnterOnButton(clearButton);
+        const user = userEvent.setup();
+        clearButton.focus();
+        await user.keyboard('{Enter}');
         await asyncSetTimeout(0);
 
         expect(input.value).toBe('');
@@ -218,7 +212,9 @@ describe('Filter input clear button', () => {
         const miniFilterInput = document.querySelector<HTMLInputElement>('.ag-mini-filter input[type="text"]')!;
         const clearButton = document.querySelector<HTMLButtonElement>('.ag-mini-filter .ag-input-field-clear-button')!;
 
-        pressEnterOnButton(clearButton);
+        const user = userEvent.setup();
+        clearButton.focus();
+        await user.keyboard('{Enter}');
         await asyncSetTimeout(0);
 
         expect(miniFilterInput.value).toBe('');

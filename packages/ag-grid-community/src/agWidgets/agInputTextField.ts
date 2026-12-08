@@ -176,7 +176,7 @@ export class AgInputTextField<
     }
 
     private onClearButtonKeyDown(event: KeyboardEvent): void {
-        if (event.key !== KeyCode.ENTER || event.defaultPrevented) {
+        if (event.key !== KeyCode.ENTER) {
             return;
         }
         // Containers that act on Enter (filter apply) skip a prevented event; preventing also cancels the native click.
