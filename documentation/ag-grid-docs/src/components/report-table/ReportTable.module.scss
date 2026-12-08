@@ -13,12 +13,14 @@
 }
 
 // The narrowest widths at which every badge and header still fits its column.
-.reportTable :global(table:has(th:nth-child(3))) {
-    min-width: 720px;
-}
+@media screen {
+    .reportTable :global(table:has(th:nth-child(3))) {
+        min-width: 720px;
+    }
 
-.reportTable :global(table:has(th:nth-child(7))) {
-    min-width: 900px;
+    .reportTable :global(table:has(th:nth-child(7))) {
+        min-width: 900px;
+    }
 }
 
 // Right-aligned cells already get inline padding from the shared table styles.
@@ -32,4 +34,19 @@
 
 .reportTable :global(td code) {
     overflow-wrap: anywhere;
+}
+
+// Paper can't scroll, so printed tables fit the page width and size their columns to their content.
+@media print {
+    .reportTable {
+        overflow: visible;
+    }
+
+    .reportTable :global(table) {
+        table-layout: auto;
+    }
+
+    .reportTable :global(tr) {
+        break-inside: avoid;
+    }
 }
