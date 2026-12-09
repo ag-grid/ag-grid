@@ -35,8 +35,10 @@ const CODE_FILE = /\.(astro|[cm]?[jt]sx?)$/i;
 const COMMENT_LINE = /^\s*(\/\/|\/\*|\*)/;
 /** Astro renders these with its own markdown pipeline, which does not add the trailing slash. */
 const PLAIN_MARKDOWN_FILE = /\.mdx?$/i;
+const MARKDOC_FILE = /\.mdoc$/i;
 const AMPERSAND_ENTITY = /&(?:amp|#38|#x26);/gi;
-const decodeAmpersands = (href: string) => href.replace(AMPERSAND_ENTITY, '&');
+/** The href as the shape rules read it: a markdoc `./` link resolves under the site root like a `/` link. */
+const toCheckedHref = (href: string) => href.replace(/^\.\//, '/').replace(AMPERSAND_ENTITY, '&');
 
 /** Absolute links to any ag-grid.com host; `isInternalHref` decides which hosts are this site. */
 const ABSOLUTE_LINK =
@@ -47,7 +49,8 @@ const INTERPOLATION_NEXT = /^[{<$]/;
 const BASE_ASSIGNMENT = /\b[\w$]*(?:base|prefix|origin|root|host|domain|site_?urls?)[\w$]*["']?\s*[:=]\s*\[?\s*["'`]$/i;
 const BASE_KEY = /base|prefix|origin|root/i;
 
-const HREF_ATTRIBUTE = /\bhref\s*=\s*\{?\s*(?<q>["'`])(?<href>\/(?!\/)[^"'`\s]*)\k<q>/g;
+/** The quotes may be escaped, as in HTML held in a JSON string. */
+const HREF_ATTRIBUTE = /\bhref\s*=\s*\{?\s*\\?(?<q>["'`])(?<href>\/(?!\/)[^"'`\s\\]*)\\?\k<q>/g;
 /** Link-valued keys only: keys such as `path` and `from` hold routes, not links. */
 const CODE_LINK_KEY =
     /(?<![\w$])["']?(?<key>href|url|link|[a-z][a-zA-Z]*(?:Url|Href|Link))["']?\s*:\s*(?<q>["'`])(?<href>\/(?!\/)[^"'`\s]*)\k<q>/g;
@@ -55,12 +58,13 @@ const CODE_LINK_KEY =
 const JSON_LINK_KEY =
     /(?<![\w$])"(?<key>href|url|link|[a-z][a-zA-Z]*(?:Url|Href|Link))"\s*:\s*"(?<href>\/(?!\/)[^"\s]*)"/g;
 const MARKDOWN_LINK = /\]\(\s*(?<href>\/(?!\/)[^)\s]*)/g;
+const MARKDOC_LINK = /\]\(\s*(?<href>\.?\/(?!\/)[^)\s]*)/g;
 const JSON_FILE = /\.json$/i;
 
 const relativeLinkPatterns = (file: string) => [
     { pattern: HREF_ATTRIBUTE, slashAdded: false },
     { pattern: JSON_FILE.test(file) ? JSON_LINK_KEY : CODE_LINK_KEY, slashAdded: false },
-    { pattern: MARKDOWN_LINK, slashAdded: true },
+    { pattern: MARKDOC_FILE.test(file) ? MARKDOC_LINK : MARKDOWN_LINK, slashAdded: true },
 ];
 
 /** Whether `path` is a source file that can hold page links. */
@@ -107,14 +111,14 @@ export function extractSourceLinks(text: string, file: string): SourceLink[] {
         .flatMap((lineText, index) =>
             extractLineLinks(lineText, file)
                 .map((link) => ({ ...link, line: index + 1 }))
-                .filter(({ href }) => isInternalHref(decodeAmpersands(href)))
+                .filter(({ href }) => isInternalHref(toCheckedHref(href)))
         );
 }
 
 /** The links in `text`, the contents of `file`, that would redirect or carry UTM parameters. */
 export function getSourceLinkShapeIssues(text: string, file: string): SourceLinkShapeIssue[] {
     return extractSourceLinks(text, file).flatMap(({ line, column, href, slashAdded }) =>
-        getInternalLinkShapeIssues(decodeAmpersands(href))
+        getInternalLinkShapeIssues(toCheckedHref(href))
             .filter((issue) => !(slashAdded && issue.type === 'missing-trailing-slash'))
             .map((issue) => ({
                 line,

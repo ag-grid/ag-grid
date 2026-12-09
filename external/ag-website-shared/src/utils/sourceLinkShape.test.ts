@@ -82,6 +82,22 @@ describe('getSourceLinkShapeIssues', () => {
         expect(rules('[Pricing](/pricing?utm_source=x)', 'src/content/docs/a.mdoc')).toEqual(['utm-parameters']);
     });
 
+    it('checks markdoc framework links as root links, and reports them as written', () => {
+        expect(getSourceLinkShapeIssues('[Rows](./row-data/?utm_source=x)', 'src/content/docs/a.mdoc')).toMatchObject([
+            { rule: 'utm-parameters', href: './row-data/?utm_source=x' },
+        ]);
+        expect(rules('[Rows](./row-data//sorting/)', 'src/content/docs/a.mdoc')).toEqual(['double-slash']);
+        expect(rules('[Rows](./row-data)', 'src/content/docs/a.mdoc')).toEqual([]);
+        expect(hrefs('[Notes](./notes?utm_source=x)', 'README.md')).toEqual([]);
+    });
+
+    it('reads hrefs whose quotes are escaped inside a JSON string', () => {
+        expect(rules('{ "body": "<a href=\\"/pricing\\">Pricing</a>" }', 'src/content/about.json')).toEqual([
+            'missing-trailing-slash',
+        ]);
+        expect(rules('{ "body": "<a href=\\"/pricing/\\">Pricing</a>" }', 'src/content/about.json')).toEqual([]);
+    });
+
     it('decodes encoded ampersands before reading the query, and reports the link as written', () => {
         const [issue] = getSourceLinkShapeIssues('<a href="/pricing/?a=1&amp;utm_medium=x">', 'a.astro');
         expect(issue).toMatchObject({ rule: 'utm-parameters', href: '/pricing/?a=1&amp;utm_medium=x' });
