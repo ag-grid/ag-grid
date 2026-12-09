@@ -1,6 +1,6 @@
 {
   "name": "ag-grid-csp",
-  "version": "37.0.0-beta.20261209.1237",
+  "version": "37.0.0-beta.20261209.1359",
   "description": "CSP testing for AG Grid",
   "main": "index.js",
   "author": "AG Grid <info@ag-grid.com>",
