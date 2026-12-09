@@ -23,6 +23,8 @@ To automate the upgrade, use the [`ag-update` AI skill](./skills), which reads t
 
 ## Breaking Changes
 
+{% expandingSection headerText="Breaking Changes" %}
+
 {% if isFramework("react") %}
 
 ### Frameworks
@@ -64,18 +66,19 @@ These types now match the values the grid already returns. Runtime behaviour is 
 
 - Refer to [Upgrade to AG Charts 15](https://www.ag-grid.com/charts/r/upgrade-to-ag-charts-15/) for breaking changes.
 
+{% /expandingSection %}
+
 ## Behaviour Changes
+
+{% expandingSection headerText="Behaviour Changes" %}
 
 ### Tooltips
 
-- `tooltipTrigger: 'focus'` now uses the same show-delay rules as hover for ordinary tooltips. Set `tooltipShowDelay: 0` for immediate display, except for filter Apply-button validation and Advanced Filter validation tooltips, which override it with 1 second. Pointer switching uses `tooltipSwitchShowDelay` instead (200 ms by default). Screen-reader descriptions remain available immediately on focus.
+- `tooltipTrigger: 'focus'` tooltips now wait for `tooltipShowDelay`, where in v36 they showed immediately. Set `tooltipShowDelay: 0` to show them immediately.
 - Tooltips no longer hide after 10 seconds by default. Set `tooltipHideDelay: 10000` to restore the timeout.
 - All tooltips now accept the pointer and remain open while hovered. `tooltipInteraction` is only needed for focusable custom content; use `true` or a callback to select individual sources.
 - `Escape` dismisses an open tooltip without also cancelling editing or closing its source menu.
-
-### Tooltip Positioning
-
-Grid tooltips now default to target anchoring, `top-start` placement, and an arrow. For pointer-style tooltips without arrows:
+- Grid tooltips now default to target anchoring, `top-start` placement, and an arrow. For pointer-style tooltips without arrows:
 
 ```{% frameworkTransform=true %}
 const gridOptions = {
@@ -86,11 +89,11 @@ const gridOptions = {
 };
 ```
 
-This does not reproduce the exact previous appearance. Focus and built-in control tooltips always anchor to the target; `tooltipMouseTrack: true` implies pointer anchoring for ordinary hover tooltips. See [Tooltip Positioning](./tooltips-positioning/).
+Focus tooltips and the new [Built-in Control Tooltips](./tooltips-built-in/) always anchor to the target; `tooltipMouseTrack: true` implies pointer anchoring for ordinary hover tooltips. See [Tooltip Positioning](./tooltips-positioning/).
 
 ### Filtering
 
-- Restoring column filters, the Advanced Filter or a toolbar-managed Quick Filter from `initialState` now fires `filterChanged` with `source: 'gridInitializing'`, instead of `'columnFilter'`, `'advancedFilter'` or `'quickFilter'`. Restoring with `api.setState()` still reports `'api'`. See [Grid State](./grid-state/).
+- Restoring filter state via `initialState` now fires `filterChanged` with `source: 'gridInitializing'`, instead of `'columnFilter'`, `'advancedFilter'` or `'quickFilter'` depending on the filter used.
 - Opening a Text, Number or Date Filter focuses the filter option dropdown before the value input. Press {% kbd "⇥ Tab" /%} to enter a value. If the dropdown is hidden or disabled, focus moves to the first available control. Set Filter and custom filter initial focus is unchanged.
 - With `caseSensitive: true`, the Set Filter Mini Filter search now ignores case. Values that differ only by case are still filtered separately, and listed separately except in a Tree List. Set `miniFilterCaseSensitive: true` to restore the case-sensitive search. See [Enabling Case-Sensitive Searches](./filter-set-mini-filter/#enabling-case-sensitive-searches).
 - Typing in the Advanced Filter Builder dropdowns now moves to the first value that starts with the typed text, instead of the closest fuzzy match.
@@ -101,10 +104,9 @@ This does not reproduce the exact previous appearance. Focus and built-in contro
 ### Column Headers
 
 - `headerClass` classes are now also added to the column's floating filter cell, and the `headerClass` callback receives `params.floatingFilter` (`true` for floating filter cells, `false` for column and column group header cells). To keep header-only styling, return classes only when `params.floatingFilter` is `false`, or narrow selectors with `.ag-header-cell:not(.ag-floating-filter)`.
-- A `headerClass` callback is now also called for every floating filter cell (every column has one when any column has a floating filter), including on pin and column definition changes, so callbacks with side effects run more often. See [Column Headers Styling](./column-headers-styling/#header-class).
-- In a multi-column sort, the sort index now shows on the far side of the sort icon from the header text, for example `Athlete ↑ 1`, where v36 showed `Athlete 1 ↑`. Right-aligned headers are unchanged. Set its colour with the `headerSortIndexTextColor` [theme parameter](./theming-parameters/). Custom header templates copied from the previous [Default Template](./column-headers-components/#default-template) keep the old order; move `eSortOrder` after the sort icons to match.
-- Each column group header row now has a `role="columnheader"` cell for every displayed column, so screen readers announce each column with its own groups. Visually hidden cells with the `ag-header-aria-cell` class repeat a group's name above its second and later columns. See [Accessibility](./accessibility/).
-- In tests, `getByRole('columnheader', { name: groupName })` and `getByText(groupName)` now match one element per column of the group, so a Playwright locator in strict mode fails. `getAllByRole('columnheader')` returns more cells, and a header row's text content repeats group names.
+- A `headerClass` callback is now also called for every floating filter cell. See [Column Headers Styling](./column-headers-styling/#header-class).
+- In a multi-column sort, the sort index now follows the sort icon, so `Athlete 1 ↑` becomes `Athlete ↑ 1`. The new `headerSortIndexTextColor` [theme parameter](./theming-parameters/) sets its colour.
+- Each column group header row now has a `role="columnheader"` cell for every displayed column, so screen readers announce each column with its own groups. Visually hidden cells with the `ag-header-aria-cell` class repeat a group's name above its second and later columns, so `getByRole('columnheader', { name: groupName })` and `getByText(groupName)` match one element per column of the group. In Playwright strict mode this throws. See [Accessibility](./accessibility/).
 - Column group header cells no longer have `aria-colspan`.
 
 ### Cell Editing
@@ -176,7 +178,7 @@ To restore the previous start padding, add `.ag-cell-inline-editing .ag-input-fi
 ### Calculated Columns
 
 - **Remove Calculated Column** is now **Remove Column**, with the `columnRemove` icon (a cross) instead of a minus. In the column menu, **Edit Calculated Column** moves next to it, out of the section holding **Create Calculated Column**. The Columns Tool Panel's context menu now offers both **Edit Calculated Column** and **Remove Column**.
-- The `calculatedColumnRemove` locale key is no longer in the locale bundles; a value set in `localeText`, or a `calculatedColumnRemove` icon, still applies to calculated columns. See [Calculated Columns](./calculated-columns/).
+- The `calculatedColumnRemove` locale key is no longer in the locale bundles. Values set for it in `localeText` or `icons` still apply to calculated columns. See [Calculated Columns](./calculated-columns/).
 
 ### Columns Tool Panel
 
@@ -185,8 +187,8 @@ To restore the previous start padding, add `.ag-cell-inline-editing .ag-input-fi
 ### Server-Side Row Model
 
 - When rows are grouped, the provided full width loading row is now indented to the level of the rows being loaded, so its spinner lines up with the expand and collapse icons of the rows around it. To display loading rows without indentation, add `.ag-row-loading .ag-loading { padding-inline-start: var(--ag-cell-horizontal-padding); }` to your CSS. See [Full Width Loading Row](./server-side-model-loading-rows/#full-width-loading-row).
-- `ServerSideTransactionResult.unapplied` now lists the rows to add that the grid skipped. Until 36 these rows were dropped silently. A row is skipped when no `addIndex` is given while the store's row count is unknown, when `addIndex` is past the end of the store, when a row with the same ID is already loaded, or when a later row in the same `add` has the same ID. The status stays `Applied`. See [Rows That Cannot Be Added](./server-side-model-updating-transactions/#rows-that-cannot-be-added).
-- A grand total row with `grandTotalRow: 'top'` now sticks to the top of the viewport when scrolling, as it does with the Client-Side Row Model. To let it scroll with the rows as before, set `suppressStickyTotalRow: 'grand'`. See [Suppress Sticky Rows](./aggregation-total-rows/#suppress-sticky-rows).
+- `ServerSideTransactionResult.unapplied` now lists the rows to add that the grid skipped. Until 36 these rows were dropped silently. See [Rows That Cannot Be Added](./server-side-model-updating-transactions/#rows-that-cannot-be-added).
+- A grand total row with `grandTotalRow: 'top'` now sticks to the top of the viewport when scrolling. To let it scroll with the rows as before, set `suppressStickyTotalRow: 'grand'`. See [Suppress Sticky Rows](./aggregation-total-rows/#suppress-sticky-rows).
 - When a transaction removes selected rows, `selectionChanged` now fires with `source: 'rowDataChanged'`. Previously the source was `'api'`.
 - `api.setServerSideSelectionState` now deselects the loaded rows, including the root row node, that `isRowSelectable` rejects. Previously the state was applied as given. With `groupSelects: 'descendants'`, a rejected group row or root row node is left selected, as its selection is what selects its descendants. Also with `groupSelects: 'descendants'`, deselecting a group row or the root row node that `isRowSelectable` rejects now deselects its descendants. Previously the deselection was ignored.
 - Changing the `rowHeight` grid option now changes the height of the loaded rows in the Server-Side, Infinite and Viewport Row Models. Previously, rows already loaded kept their height. In the Server-Side Row Model this also resets heights set with `rowNode.setRowHeight()`, as `api.resetRowHeights()` does. See [SSRM Row Height](./server-side-model-row-height/#changing-row-height).
@@ -225,6 +227,8 @@ To restore the previous start padding, add `.ag-cell-inline-editing .ag-input-fi
 - By default, secondary axis titles on the right now read bottom to top, matching the left axis.
 - Refer to [Upgrade to AG Charts 15](https://www.ag-grid.com/charts/r/upgrade-to-ag-charts-15/) for details of these and other behaviour changes.
 
+{% /expandingSection %}
+
 ## Removal of Deprecated APIs
 
 The following deprecated APIs have now been removed.
@@ -234,73 +238,19 @@ The following deprecated APIs have now been removed.
 ### Grid Options
 
 - `suppressPropertyNamesCheck` - removed, put custom data in the `context` property of the grid options or a column definition instead.
-- `suppressBrowserResizeObserver` - removed, it had no effect as the grid always uses the browser's `ResizeObserver`.
+- `suppressBrowserResizeObserver` - removed, it had no effect.
 
 ### Column Definitions
 
 - `rowGroupingHierarchy` - removed, use `groupHierarchy` instead.
-- Rich Select Cell Editor: `colDef.keyCreator` is no longer used to build the search strings for object values - removed, please use `cellEditorParams.formatValue` (or a `valueFormatter`) instead. Columns with object values that only define a `keyCreator` no longer support typeahead search in the Rich Select Cell Editor. `colDef.keyCreator` itself is unchanged and is still used for grouping and the Set Filter.
-
-### Filtering
-
-- Set Filter instance methods `setFilterValues()`, `resetFilterValues()`, `refreshFilterValues()`, `getFilterKeys()` and `getFilterValues()` - removed, call them on the Set Filter handler instead, via `api.getColumnFilterHandler<SetFilterHandler>(colKey)`. For a Set Filter inside a Multi Filter, use `getChildFilterInstance<SetFilterUi>(index).getFilterHandler()`.
-- `ISetFilter` - removed, use `SetFilterUi` for the instance from `api.getColumnFilterInstance()` and `SetFilterHandler` for the handler from `api.getColumnFilterHandler()`. Its typed `getModel()` and `setModel()` go with it. For `getModelFromUi()`, use `api.getColumnFilterModel(key, true)` instead (requires `enableFilterHandlers`; in legacy filter mode the instance methods are still available on `IProvidedFilter`).
-- `onNewRowsLoaded()` on grid-provided filter instances and `onAnyFilterChanged()` on the Set Filter instance - removed, they were internal no-ops with no replacement. Custom legacy filters that implement them are still called.
-- `suppressAdvancedFilterEval` - removed, it had no effect.
-- `ScalarFilterParams` - removed, use `IScalarFilterParams & IFilterParams` instead.
-- `rowModel` in filter params (`IFilterParams`, `filterParams` functions and the React `CustomFilterProps`) - removed. Filter params were the only place the grid exposed its row model, so the row model is no longer available. Use the grid API via `params.api` instead.
-
-| Removed                  | Replacement                    |
-| ------------------------ | ------------------------------ |
-| `rowModel.forEachNode()` | `api.forEachNode()`            |
-| `rowModel.getRow()`      | `api.getDisplayedRowAtIndex()` |
-| `rowModel.getRowNode()`  | `api.getRowNode()`             |
-| `rowModel.getRowCount()` | `api.getDisplayedRowCount()`   |
-
-`api.forEachLeafNode()`, `api.forEachNodeAfterFilter()` and `api.forEachNodeAfterFilterAndSort()` are also available. Other `IRowModel` members have no API equivalent; raise an issue if you rely on one.
-
-- `getModel()`, `setModel()`, `isFilterActive()` and `doesFilterPass()` on grid-provided filter instances (Text, Number, BigInt, Date and Set Filters, including as Multi Filter children) - removed. Calling one does nothing and logs an error naming its replacement. Use the grid's filter model API instead. Custom legacy filter components and the legacy Multi Filter keep their own methods. The `ProvidedFilter`, `TextFilter`, `NumberFilter`, `BigIntFilter`, `DateFilter` and `SetFilter` classes no longer satisfy `IFilterComp`; type instances as `ISimpleFilter`, or `SetFilterUi` for the Set Filter.
-- `IProvidedFilter` - no longer extends `IFilter`, so it and `ISimpleFilter` no longer declare `getModel()`, `setModel()`, `isFilterActive()`, `doesFilterPass()`, `getModelAsString()` or `refresh()`. `IMultiFilter` still extends `IFilter`.
-- `FilterModifiedEvent.filterInstance` - now typed `IFilterComp | IProvidedFilter`.
-
-| Removed                                                                             | Replacement                                                                                                                                                          |
-| ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `api.getColumnFilterInstance(col).then((f) => f.getModel())`                        | `api.getColumnFilterModel(col)`                                                                                                                                      |
-| `f.isFilterActive()`                                                                | `api.getColumnFilterModel(col) != null`                                                                                                                              |
-| `f.setModel(model)`                                                                 | `api.setColumnFilterModel(col, model).then(() => api.onFilterChanged())`                                                                                             |
-| `event.filterInstance.getModel()` in a `filterModified` handler                     | `api.getColumnFilterModel(event.column)`                                                                                                                             |
-| `params.parentFilterInstance((p) => p.setModel(model))` in a legacy floating filter | `params.api.setColumnFilterModel(params.column, model).then(() => params.filterParams.filterChangedCallback())`                                                      |
-| `f.doesFilterPass({ node, data })`                                                  | `api.getColumnFilterHandler<FilterHandler>(col)?.doesFilterPass({ node, data, model: api.getColumnFilterModel(col), handlerParams: {} as FilterHandlerBaseParams })` |
-
-`api.setColumnFilterModel()` takes a column key, returns a native `Promise`, waits for data type inference to finish, and does nothing while the Advanced Filter is enabled. The grid-provided filter handlers do not read `handlerParams`, hence the cast.
-
-For a Multi Filter child, these replacements act on the whole Multi Filter, whose model is `{ filterType: 'multi', filterModels }`: read the child's model from `filterModels[index]`, and set it by setting the whole Multi Filter model. In legacy filter mode the Multi Filter has no handler, so call `doesFilterPass()` on the Multi Filter instance instead.
-
-`api.getColumnFilterInstance()`, `getChildFilterInstance()` and a floating filter's `parentFilterInstance` default to the deprecated `IFilter` type, so these calls still compile. On grid-provided filters they do nothing and log an error. Pass a type such as `getColumnFilterInstance<ISimpleFilter>()` or `IFloatingFilterParams<ISimpleFilter>` to find them.
+- `colDef.keyCreator` in the Rich Select Cell Editor - no longer used to build search strings for object values, use `cellEditorParams.formatValue` (or a `valueFormatter`) instead. Columns with object values that only define a `keyCreator` no longer support typeahead search. `keyCreator` is still used for grouping and the Set Filter.
 
 ### Row Node
 
-- `firstChild` - removed. With the Client-Side Row Model, use `rowNode.parent?.childrenAfterSort?.[0] === rowNode` instead.
-- `lastChild` - removed. With the Client-Side Row Model, use `rowNode.parent?.childrenAfterSort?.at(-1) === rowNode` instead.
-- `childIndex` - removed. With the Client-Side Row Model, use `rowNode.parent?.childrenAfterSort?.indexOf(rowNode)` instead.
 - `isFullWidthCell()` - removed, check `rowNode.detail`, then the `isFullWidthRow` grid option callback instead.
-
-In the Server-Side Row Model only `firstChild` was ever set, and it has no direct replacement; listen to the `modelUpdated` event to re-check row positions.
-
-### Events
-
-- Row node events `firstChildChanged`, `lastChildChanged` and `childIndexChanged` - removed. With the Client-Side Row Model, listen to the grid's `modelUpdated` event and read `rowNode.parent.childrenAfterSort` instead. The Server-Side Row Model only ever dispatched `firstChildChanged`; listen to the `modelUpdated` event instead.
-
-### Interfaces and Types
-
-- `ChartType`, `CrossFilterChartType`: `'doughnut'` - removed, please use `'donut'` instead. This applies to `createRangeChart`, `createPivotChart`, `createCrossFilterChart`, `updateChart` and `chartGroupsDef.pieGroup`. Calling `createRangeChart`, `createPivotChart` or `createCrossFilterChart` with `chartType: 'doughnut'` now logs a warning and does not create a chart, and `updateChart` with `chartType: 'doughnut'` also logs a warning. Chart models saved before v37 with `'doughnut'` can still be restored with `restoreChart`.
-- `EditingCellPosition`: `column` and `colKey` - removed, please use `colId` instead. This affects the results of `api.getEditingCells()` and the `editorsState` entries passed to the `getFullRowEditValidationErrors` callback. `startEditingCell({ colKey })` is unchanged.
-- `ChartCreated`, `ChartRangeSelectionChanged`, `ChartOptionsChanged`, `ChartDestroyed` and `AsyncTransactionsFlushed` - removed, use `ChartCreatedEvent`, `ChartRangeSelectionChangedEvent`, `ChartOptionsChangedEvent`, `ChartDestroyedEvent` and `AsyncTransactionsFlushedEvent` instead.
-- `IRowModel`, `IClientSideRowModel` and `IServerSideRowModel` - now internal. They are still exported, but can change without notice.
-- `ExpandCollapseAllEvent` - removed, use `ExpandOrCollapseAllEvent` instead.
-- `ServerSideStoreParams` - removed, use `ServerSideGroupLevelParams` instead.
-- `IDetailCellRendererParams`: `agGridReact` and `frameworkComponentWrapper` - removed, they were not used.
-- `FirstChildChangedEvent`, `LastChildChangedEvent` and `ChildIndexChangedEvent` - removed, along with the row node events below.
+- `firstChild`, `lastChild` and `childIndex` - removed. With the Client-Side Row Model, find the row's position in `rowNode.parent?.childrenAfterSort` instead.
+- `firstChildChanged`, `lastChildChanged` and `childIndexChanged` events - removed. With the Client-Side Row Model, listen to the grid's `modelUpdated` event instead.
+- In the Server-Side Row Model only `firstChild` was set and only `firstChildChanged` was dispatched. Neither has a direct replacement; listen to the `modelUpdated` event to re-check row positions.
 
 {% if isFramework("react") %}
 
@@ -311,13 +261,84 @@ In the Server-Side Row Model only `firstChild` was ever set, and it has no direc
 
 {% /if %}
 
+### Filtering
+
+| Removed                                                                                                                                    | Replacement                                                                                                                                                                                              |
+| ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ISetFilter`                                                                                                                               | `SetFilterUi` for the instance from `api.getColumnFilterInstance()`, `SetFilterHandler` for the handler from `api.getColumnFilterHandler()`. Its typed `getModel()` and `setModel()` are removed with it |
+| Set Filter instance methods `setFilterValues()`, `resetFilterValues()`, `refreshFilterValues()`, `getFilterKeys()` and `getFilterValues()` | The same methods on the handler from `api.getColumnFilterHandler<SetFilterHandler>(colKey)`. For a Set Filter inside a Multi Filter, use `getChildFilterInstance<SetFilterUi>(index).getFilterHandler()` |
+| `ScalarFilterParams`                                                                                                                       | `IScalarFilterParams & IFilterParams`                                                                                                                                                                    |
+| `onNewRowsLoaded()` on grid-provided filter instances and `onAnyFilterChanged()` on the Set Filter instance                                | None, they were internal no-ops. Custom legacy filters that implement them are still called                                                                                                              |
+| `suppressAdvancedFilterEval`                                                                                                               | None, it had no effect                                                                                                                                                                                   |
+| `rowModel` in `IFilterParams`, `filterParams` functions and the React `CustomFilterProps`                                                  | `params.api`, see [rowModel in Filter Params](#rowmodel-in-filter-params)                                                                                                                                |
+
+#### rowModel in Filter Params
+
+Filter params were the only place the grid exposed its row model, so the row model is no longer available.
+
+| Removed                  | Replacement                    |
+| ------------------------ | ------------------------------ |
+| `rowModel.forEachNode()` | `api.forEachNode()`            |
+| `rowModel.getRow()`      | `api.getDisplayedRowAtIndex()` |
+| `rowModel.getRowNode()`  | `api.getRowNode()`             |
+| `rowModel.getRowCount()` | `api.getDisplayedRowCount()`   |
+
+`api.forEachLeafNode()`, `api.forEachNodeAfterFilter()` and `api.forEachNodeAfterFilterAndSort()` are also available. Other `IRowModel` members have no API equivalent; raise an issue if you rely on one.
+
+#### Filter Instance Methods
+
+`getModel()`, `setModel()`, `isFilterActive()` and `doesFilterPass()` are removed from grid-provided filter instances (Text, Number, BigInt, Date and Set Filters, including as Multi Filter children). Calling one does nothing and logs an error naming its replacement. Custom legacy filter components and the legacy Multi Filter keep their own methods.
+
+| Removed                                                                             | Replacement                                                                                                                                                          |
+| ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `api.getColumnFilterInstance(col).then((f) => f.getModel())`                        | `api.getColumnFilterModel(col)`                                                                                                                                      |
+| `f.isFilterActive()`                                                                | `api.getColumnFilterModel(col) != null`                                                                                                                              |
+| `f.setModel(model)`                                                                 | `api.setColumnFilterModel(col, model).then(() => api.onFilterChanged())`                                                                                             |
+| `f.getModelFromUi()`                                                                | `api.getColumnFilterModel(col, true)`, which requires `enableFilterHandlers`. In legacy filter mode the method is still available on `IProvidedFilter`               |
+| `event.filterInstance.getModel()` in a `filterModified` handler                     | `api.getColumnFilterModel(event.column)`                                                                                                                             |
+| `params.parentFilterInstance((p) => p.setModel(model))` in a legacy floating filter | `params.api.setColumnFilterModel(params.column, model).then(() => params.filterParams.filterChangedCallback())`                                                      |
+| `f.doesFilterPass({ node, data })`                                                  | `api.getColumnFilterHandler<FilterHandler>(col)?.doesFilterPass({ node, data, model: api.getColumnFilterModel(col), handlerParams: {} as FilterHandlerBaseParams })` |
+
+`api.setColumnFilterModel()` takes a column key, returns a native `Promise`, waits for data type inference to finish, and does nothing while the Advanced Filter is enabled. The grid-provided filter handlers do not read `handlerParams`, hence the cast.
+
+For a Multi Filter child, these replacements act on the whole Multi Filter, whose model is `{ filterType: 'multi', filterModels }`: read the child's model from `filterModels[index]`, and set it by setting the whole Multi Filter model. In legacy filter mode the Multi Filter has no handler, so call `doesFilterPass()` on the Multi Filter instance instead.
+
+`api.getColumnFilterInstance()`, `getChildFilterInstance()` and a floating filter's `parentFilterInstance` default to the deprecated `IFilter` type, so these calls still compile. On grid-provided filters they do nothing and log an error. Pass a type such as `getColumnFilterInstance<ISimpleFilter>()` or `IFloatingFilterParams<ISimpleFilter>` to find them.
+
+#### Type Changes
+
+- The `ProvidedFilter`, `TextFilter`, `NumberFilter`, `BigIntFilter`, `DateFilter` and `SetFilter` classes no longer satisfy `IFilterComp`. Type instances as `ISimpleFilter`, or `SetFilterUi` for the Set Filter.
+- `IProvidedFilter` no longer extends `IFilter`, so it and `ISimpleFilter` no longer declare `getModel()`, `setModel()`, `isFilterActive()`, `doesFilterPass()`, `getModelAsString()` or `refresh()`. `IMultiFilter` still extends `IFilter`.
+- `FilterModifiedEvent.filterInstance` is now typed `IFilterComp | IProvidedFilter`.
+
+### Interfaces and Types
+
+| Removed                                                                        | Replacement                            |
+| ------------------------------------------------------------------------------ | -------------------------------------- |
+| `'doughnut'` in `ChartType` and `CrossFilterChartType`                         | `'donut'`                              |
+| `EditingCellPosition.column` and `colKey`                                      | `colId`                                |
+| `ChartCreated`                                                                 | `ChartCreatedEvent`                    |
+| `ChartRangeSelectionChanged`                                                   | `ChartRangeSelectionChangedEvent`      |
+| `ChartOptionsChanged`                                                          | `ChartOptionsChangedEvent`             |
+| `ChartDestroyed`                                                               | `ChartDestroyedEvent`                  |
+| `AsyncTransactionsFlushed`                                                     | `AsyncTransactionsFlushedEvent`        |
+| `ExpandCollapseAllEvent`                                                       | `ExpandOrCollapseAllEvent`             |
+| `ServerSideStoreParams`                                                        | `ServerSideGroupLevelParams`           |
+| `IDetailCellRendererParams.agGridReact` and `frameworkComponentWrapper`        | None, they were not used               |
+| `FirstChildChangedEvent`, `LastChildChangedEvent` and `ChildIndexChangedEvent` | None, removed with the row node events |
+
+- Creating or updating a chart with `chartType: 'doughnut'` now logs a warning and does not create or update the chart. Chart models saved before v37 with `'doughnut'` can still be restored with `restoreChart`.
+- `IRowModel`, `IClientSideRowModel` and `IServerSideRowModel` - now internal. They are still exported, but can change without notice.
+
 {% /expandingSection %}
 
 ## Deprecations
 
+{% expandingSection headerText="Deprecations" %}
+
 ### Themes
 
-Legacy themes, which use `theme: 'legacy'` and the CSS files in `ag-grid-community/styles`, are deprecated and will be removed in a future major version. With [Development Validation](./dev-validation/) enabled, setting `theme: 'legacy'` now logs a deprecation warning.
+Legacy themes, which use `theme: 'legacy'` and the CSS files in `ag-grid-community/styles`, are deprecated and will be removed in a future major version.
 
 To upgrade, use one of:
 
@@ -326,61 +347,14 @@ To upgrade, use one of:
 
 ### Filtering
 
-Legacy filter mode, which applies when the grid option `enableFilterHandlers` is not set or is `false`, is deprecated. The APIs below remain supported and continue to work in AG Grid 37, but the replacements are recommended. In a future version `enableFilterHandlers` will default to `true`, and legacy filter mode will be removed in a future major version. See [Migrating to Filter Handlers](./enable-filter-handlers-migration/), and [Filter Component](./component-filter/#migrating-to-filter-handlers) for the features filter handlers enable.
+Legacy filter mode, which applies when `enableFilterHandlers` is not set or is `false`, is deprecated. It covers custom filter components, custom floating filters, `filterModified` listeners, and Multi Filter `buttons`, `closeOnApply` and instance methods.
 
-When `enableFilterHandlers` is not set, AG Grid 37 logs a warning for each of these cases that is in use: custom filter components, custom floating filters, `filterModified` listeners, and Multi Filter `buttons`, `closeOnApply` or legacy methods. The warnings are logged in production as well as in development. Setting `enableFilterHandlers: false` logs a deprecation in development only.
+The legacy APIs still work in AG Grid 37. Their replacements only take effect with `enableFilterHandlers: true`, and a filter component supports only one mode, so all custom filters change together with the flag. In a future version `enableFilterHandlers` will default to `true`, and legacy mode will be removed in the version after. See [Filter Component](./component-filter/#migrating-to-filter-handlers) for the features filter handlers enable.
 
-Apps that use `enableDevValidations({ throwOn: ['warning'] })` with legacy filters and `enableFilterHandlers` unset will now throw where the legacy feature is first used: usually when the grid is created, or for Multi Filter buttons and methods, when the filter is created or the method is called.
+When `enableFilterHandlers` is not set, AG Grid 37 logs a warning if a legacy feature is used. Setting `enableFilterHandlers: false` downgrades it to a development-only deprecation warning. See [Keeping Legacy Mode Temporarily](./enable-filter-handlers-migration/#keeping-legacy-mode-temporarily).
 
-| Deprecated                                                                                                    | Replacement                                                                                                                                                                   |
-| ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `enableFilterHandlers: false` (legacy filter mode)                                                            | `enableFilterHandlers: true`                                                                                                                                                  |
-| `onFilterModified` / `filterModified` event                                                                   | `onFilterUiChanged` / `filterUiChanged` and `onFloatingFilterUiChanged` / `floatingFilterUiChanged`                                                                           |
-| `IFilter`, `IFilterComp`                                                                                      | `FilterDisplayComp`, with the filter logic as a `doesFilterPass` callback or `handler`                                                                                        |
-| `IFilterType`                                                                                                 | `ColumnFilter`                                                                                                                                                                |
-| `IFloatingFilter`, `IFloatingFilterComp`, `IFloatingFilterType`                                               | `FloatingFilterDisplay`, `FloatingFilterDisplayComp`                                                                                                                          |
-| `IFilterParams.filterChangedCallback`                                                                         | `FilterDisplayParams.onModelChange`                                                                                                                                           |
-| `IFilterParams.filterModifiedCallback`                                                                        | `FilterDisplayParams.onUiChange`                                                                                                                                              |
-| `IFloatingFilterParams.parentFilterInstance`, `IFloatingFilterParentCallback`                                 | `FloatingFilterDisplayParams.model` and `onModelChange`                                                                                                                       |
-| `IFloatingFilterParams.currentParentModel`                                                                    | `FloatingFilterDisplayParams.model`                                                                                                                                           |
-| `onFloatingFilterChanged()` on filter instances                                                               | `onModelChange` in a `FloatingFilterDisplayComp`                                                                                                                              |
-| `applyModel()`, `getModelFromUi()` on filter instances                                                        | `api.doFilterAction({ colId, action: 'apply' })`, `api.getColumnFilterModel(column, true)`                                                                                    |
-| The `getModel`, `setModel`, `isFilterActive` and `doesFilterPass` methods of `IMultiFilter` and `MultiFilter` | `api.getColumnFilterModel`, `api.setColumnFilterModel`, `api.getColumnFilterModel(column) != null`, and `doesFilterPass()` on the handler from `api.getColumnFilterHandler()` |
-| The `MultiFilter` class                                                                                       | `IMultiFilter`                                                                                                                                                                |
+See [Deprecated APIs and Replacements](./enable-filter-handlers-migration/#deprecated-apis-and-replacements) for the full list, and [Migrating to Filter Handlers](./enable-filter-handlers-migration/) for the steps.
 
-The types for the params the grid passes to the provided filters are replaced by display params types, which include `model`, `state` and `onModelChange`:
-
-| Deprecated             | Replacement                   |
-| ---------------------- | ----------------------------- |
-| `ProvidedFilterParams` | `ProvidedFilterDisplayParams` |
-| `SimpleFilterParams`   | `SimpleFilterDisplayParams`   |
-| `TextFilterParams`     | `TextFilterDisplayParams`     |
-| `NumberFilterParams`   | `NumberFilterDisplayParams`   |
-| `BigIntFilterParams`   | `BigIntFilterDisplayParams`   |
-| `DateFilterParams`     | `DateFilterDisplayParams`     |
-| `SetFilterParams`      | `SetFilterDisplayParams`      |
-| `MultiFilterParams`    | `MultiFilterDisplayParams`    |
-
-{% if isFramework("react") %}
-
-| Deprecated                  | Replacement                        |
-| --------------------------- | ---------------------------------- |
-| `useGridFilter`             | `useGridFilterDisplay`             |
-| `CustomFilterProps`         | `CustomFilterDisplayProps`         |
-| `CustomFilterCallbacks`     | `CustomFilterDisplayCallbacks`     |
-| `CustomFloatingFilterProps` | `CustomFloatingFilterDisplayProps` |
-
-{% /if %}
-
-{% if isFramework("angular") %}
-
-| Deprecated                   | Replacement                         |
-| ---------------------------- | ----------------------------------- |
-| `IFilterAngularComp`         | `IFilterDisplayAngularComp`         |
-| `IFloatingFilterAngularComp` | `IFloatingFilterDisplayAngularComp` |
-
-{% /if %}
-
-See [Migrating to Filter Handlers](./enable-filter-handlers-migration/).
+{% /expandingSection %}
 
 {% changelogSection version=$migrationVersion /%}

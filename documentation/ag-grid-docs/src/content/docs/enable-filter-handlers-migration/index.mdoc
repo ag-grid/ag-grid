@@ -382,6 +382,58 @@ See [Applying Multi Filters](./filter-multi/#applying-multi-filters).
 3. Check each migrated filter: apply a filter from the filter popup and from the floating filter, reload any saved filter model, and confirm the displayed rows. For custom filters, also confirm the filter appears active only when the model is not `null`.
 4. If the application has tests that depend on `filterModified`, the Multi Filter instance methods, or the `null` entries in a Multi Filter model, update them as described above.
 
+## Deprecated APIs and Replacements
+
+The deprecated APIs remain supported in AG Grid 37. Apart from the events, the replacements only take effect with `enableFilterHandlers: true`.
+
+| Deprecated                                                                                                    | Replacement                                                                                                                                                                   |
+| ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `onFilterModified` / `filterModified` event                                                                   | `onFilterUiChanged` / `filterUiChanged` and `onFloatingFilterUiChanged` / `floatingFilterUiChanged`                                                                           |
+| `IFilter`, `IFilterComp`                                                                                      | `FilterDisplayComp`, with the filter logic as a `doesFilterPass` callback or `handler`                                                                                        |
+| `IFilterType`                                                                                                 | `ColumnFilter`                                                                                                                                                                |
+| `IFloatingFilter`, `IFloatingFilterComp`, `IFloatingFilterType`                                               | `FloatingFilterDisplay`, `FloatingFilterDisplayComp`                                                                                                                          |
+| `IFilterParams.filterChangedCallback`                                                                         | `FilterDisplayParams.onModelChange`                                                                                                                                           |
+| `IFilterParams.filterModifiedCallback`                                                                        | `FilterDisplayParams.onUiChange`                                                                                                                                              |
+| `IFloatingFilterParams.parentFilterInstance`, `IFloatingFilterParentCallback`                                 | `FloatingFilterDisplayParams.model` and `onModelChange`                                                                                                                       |
+| `IFloatingFilterParams.currentParentModel`                                                                    | `FloatingFilterDisplayParams.model`                                                                                                                                           |
+| `onFloatingFilterChanged()` on filter instances                                                               | `onModelChange` in a `FloatingFilterDisplayComp`                                                                                                                              |
+| `applyModel()`, `getModelFromUi()` on filter instances                                                        | `api.doFilterAction({ colId, action: 'apply' })`, `api.getColumnFilterModel(column, true)`                                                                                    |
+| The `getModel`, `setModel`, `isFilterActive` and `doesFilterPass` methods of `IMultiFilter` and `MultiFilter` | `api.getColumnFilterModel`, `api.setColumnFilterModel`, `api.getColumnFilterModel(column) != null`, and `doesFilterPass()` on the handler from `api.getColumnFilterHandler()` |
+| The `MultiFilter` class                                                                                       | `IMultiFilter`                                                                                                                                                                |
+
+The types for the params the grid passes to the provided filters are replaced by display params types, which include `model`, `state` and `onModelChange`:
+
+| Deprecated             | Replacement                   |
+| ---------------------- | ----------------------------- |
+| `ProvidedFilterParams` | `ProvidedFilterDisplayParams` |
+| `SimpleFilterParams`   | `SimpleFilterDisplayParams`   |
+| `TextFilterParams`     | `TextFilterDisplayParams`     |
+| `NumberFilterParams`   | `NumberFilterDisplayParams`   |
+| `BigIntFilterParams`   | `BigIntFilterDisplayParams`   |
+| `DateFilterParams`     | `DateFilterDisplayParams`     |
+| `SetFilterParams`      | `SetFilterDisplayParams`      |
+| `MultiFilterParams`    | `MultiFilterDisplayParams`    |
+
+{% if isFramework("react") %}
+
+| Deprecated                  | Replacement                        |
+| --------------------------- | ---------------------------------- |
+| `useGridFilter`             | `useGridFilterDisplay`             |
+| `CustomFilterProps`         | `CustomFilterDisplayProps`         |
+| `CustomFilterCallbacks`     | `CustomFilterDisplayCallbacks`     |
+| `CustomFloatingFilterProps` | `CustomFloatingFilterDisplayProps` |
+
+{% /if %}
+
+{% if isFramework("angular") %}
+
+| Deprecated                   | Replacement                         |
+| ---------------------------- | ----------------------------------- |
+| `IFilterAngularComp`         | `IFilterDisplayAngularComp`         |
+| `IFloatingFilterAngularComp` | `IFloatingFilterDisplayAngularComp` |
+
+{% /if %}
+
 ## Keeping Legacy Mode Temporarily
 
 To keep legacy filter mode while you migrate, set `enableFilterHandlers: false`. This silences warnings #343 to #347. It is deprecated, logs [warning #348](./errors/348/) in development, and legacy filter mode will be removed in a future major version. See [Filter Component - Legacy](./component-filter-legacy/) and [Floating Filter Component - Legacy](./component-floating-filter-legacy/) for the legacy behaviour.
