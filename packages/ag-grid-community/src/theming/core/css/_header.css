@@ -242,7 +242,8 @@
     }
 
     .ag-header-label-icon,
-    .ag-header-menu-icon {
+    .ag-header-menu-icon,
+    .ag-header-cell-filter-button {
         margin-left: var(--ag-spacing);
     }
 }
@@ -254,7 +255,8 @@
     }
 
     .ag-header-label-icon,
-    .ag-header-menu-icon {
+    .ag-header-menu-icon,
+    .ag-header-cell-filter-button {
         margin-right: var(--ag-spacing);
     }
 }
@@ -373,5 +375,38 @@
 
 .ag-sort-indicator-container {
     display: flex;
-    gap: var(--ag-spacing);
+    align-items: baseline;
+}
+
+/* a cap-height box sitting on the text baseline, so the sort icon centres on the digits of the sort index.
+   Layout containment stops the icon's own baseline being used for the alignment */
+.ag-sort-indicator-icon:where(:not(.ag-sort-order)) {
+    display: flex;
+    align-items: center;
+    height: 1cap;
+    contain: layout;
+}
+
+.ag-sort-order {
+    padding-left: 0;
+}
+
+:where(.ag-header-cell) .ag-sort-order {
+    color: var(--ag-header-sort-index-text-color);
+}
+
+/* keep the sort index on the far side of the icon from the header text */
+:where(.ag-right-aligned-header) {
+    .ag-sort-indicator-container {
+        flex-direction: row-reverse;
+    }
+
+    .ag-sort-indicator-icon {
+        padding-left: 0;
+        padding-right: var(--ag-spacing);
+    }
+
+    .ag-sort-order {
+        padding-right: 0;
+    }
 }
