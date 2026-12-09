@@ -215,6 +215,23 @@ export class ShowRowGroupColsService extends BeanStub implements NamedBean, ISho
         return result;
     }
 
+    public fillCoupledSortIndexMap(sortedCols: AgColumn[], map: Map<AgColumn, number>): number {
+        let idx = -1;
+        const groupIdx = new Map<AgColumn, number>();
+        for (let i = 0, len = sortedCols.length; i < len; ++i) {
+            const groupCol = this.getSortGroupCol(sortedCols[i]);
+            let colIdx = groupIdx.get(groupCol);
+            if (colIdx === undefined) {
+                colIdx = ++idx;
+                groupIdx.set(groupCol, colIdx);
+                // the group column shows the ordinal of the sorts it ranks, sorted itself or not
+                map.set(groupCol, colIdx);
+            }
+            map.set(sortedCols[i], colIdx);
+        }
+        return idx;
+    }
+
     /** The group column a sorted column ranks with: the one whose sort it has, else the first showing it. */
     private getSortGroupCol(col: AgColumn): AgColumn {
         const owner = this.beans.sortSvc.getSortOwner(col);
