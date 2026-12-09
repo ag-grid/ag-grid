@@ -783,7 +783,7 @@ export const AG_GRID_LOCALE_ZH_HK = {
     ariaColumnSelectCollapseAll: '摺疊所有欄組',
     ariaDateFilterInput: '日期篩選器輸入',
     ariaDefaultListName: '列表',
-    ariaFilterColumnsInput: '搜索列',
+    ariaFilterColumnsInput: '搜索欄位',
     ariaFilterFromValue: '從值篩選',
     ariaFilterFromValueForColumn: '${variable}的篩選起始值',
     ariaFilterInput: '篩選器輸入',
