@@ -101,7 +101,12 @@ export { _isStaticCssTheme } from './theming/staticCssThemeTypes';
 export type { StaticCssThemePart } from './theming/staticCssThemeTypes';
 export { _setStyleInjectionEnabledForTesting } from './theming/inject';
 export { PartImpl } from './theming/partImpl';
-export { defaultFontFamily, defaultLightColorSchemeParams, sharedDefaults } from './theming/shared/shared-css';
+export {
+    defaultFontFamily,
+    defaultLightColorSchemeParams,
+    defaultMonospaceFontFamily,
+    sharedDefaults,
+} from './theming/shared/shared-css';
 export type { SharedThemeParams } from './theming/shared/shared-css';
 export {
     _createStyledRootElements,
