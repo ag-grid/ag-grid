@@ -41,8 +41,7 @@ The report covers the grid itself. Your pages, and the content and custom compon
 
 ## How We Test
 
-- **Manual**: each major release is audited against WCAG 2.2 with the keyboard, the browser's accessibility tree, screen readers, and measurements of contrast, target size, reflow and text spacing. The ACR's Evaluation Methods section lists the browsers and screen readers used for each release.
-- **Customer audits**: issues found by our customers' auditors are checked against the criterion they fail and recorded as exceptions in the ACR until they are fixed.
+Each major release is audited against WCAG 2.2 with the keyboard, the browser's accessibility tree, screen readers, and measurements of contrast, target size, reflow and text spacing. The ACR's [Evaluation Methods](./accessibility-conformance-report-vpat/#methods) section lists the browsers and screen readers used for each release.
 
 Screen readers interpret ARIA differently, so the same grid can be announced differently by different readers. We implement the standard rather than tuning for one reader. Test your application with the screen readers your users have, and recommend the one that works best.
 
@@ -71,8 +70,10 @@ These options are off by default because they cost performance or change behavio
 - **Keep the DOM in display order**: `ensureDomOrder: true` keeps rows and columns in the DOM in the order they appear, so screen readers read them in that order (1.3.2). Without it, a moved column keeps its old place in the DOM. It turns off row animation.
 - **Stop group rows sticking**: `suppressGroupRowsSticky: true` stops group rows from sticking to the top while scrolling, which otherwise puts them out of order (1.3.2).
 - **Show selection without colour**: keep the row selection checkboxes that [`rowSelection`](./row-selection-multi-row/) shows by default (1.4.1).
-- **Make tooltips available from the keyboard**: [`tooltipTrigger: 'hoverOrFocus'`](./tooltips-show-hide/#tooltip-trigger) shows tooltips on hover and when a cell or header gets keyboard focus, and Escape closes them. Tooltips already stay open while the pointer is over them (1.4.13, 2.1.1).
+- **Tell chart series apart without colour**: put `'ag-opal'` first in [`chartThemes`](./integrated-charts-customisation/#provided-themes), or `'ag-opal-dark'` with a dark colour scheme, so Integrated Charts give each series a pattern and an outline as well as a colour (1.4.1, 1.4.11).
+- **Make tooltips available from the keyboard**: [`tooltipTrigger: 'hoverOrFocus'`](./tooltips-show-hide/#tooltip-trigger) shows tooltips on hover and when a cell or header gets keyboard focus, and Escape closes them. [`enableControlTooltips: true`](./tooltips-built-in/) gives icon buttons, such as the pagination and column menu buttons, tooltips too. Tooltips already stay open while the pointer is over them (1.4.13, 2.1.1).
 - **Let text grow instead of clipping**: [`wrapText` with `autoHeight`](./row-height/#text-wrapping-and-displaying-multi-line-text), and [`wrapHeaderText` with `autoHeaderHeight`](./column-headers/), make rows and headers taller when users enlarge text or increase text spacing (1.4.4, 1.4.12).
+- **Let text follow the browser's font size**: set the theme's [`fontSize`](./theming-fonts/) in rem, for example `themeOpal.withParams({ fontSize: '1rem' })`, so grid text, including the headers, grows with the default font size users choose in their browser (Section 508 503.2, EN 301 549 11.7).
 - **Reduce motion**: when the user's system asks for reduced motion, turn off row and column animations (2.3.3):
 
     ```{% frameworkTransform=true %}
@@ -90,7 +91,7 @@ These options are off by default because they cost performance or change behavio
 
 ## Example: Accessible Grid
 
-The example below uses the Opal theme with the options above on all 8,618 rows of the Olympic winners data. It names the grid, keeps the rendered rows and columns in display order while you scroll, shows selection with checkboxes, wraps text, shows tooltips on hover and keyboard focus, and respects the reduced motion setting.
+The example below uses the Opal theme with the options above that apply to it, on all 8,618 rows of the Olympic winners data. It names the grid, keeps the rendered rows and columns in display order while you scroll, shows selection with checkboxes, wraps text, shows tooltips on hover and keyboard focus, and respects the reduced motion setting.
 
 Try it with the keyboard: move to the Total Medals header or one of its cells to see a tooltip, and press Escape to close it. A screen reader announces the grid as "Olympic medal winners" and reads each cell's row and column position, even though only the rows in view are rendered.
 
