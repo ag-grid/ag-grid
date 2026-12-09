@@ -24,7 +24,7 @@ export interface ILicenseManager {
 
 export class LicenseManager {
     // eslint-disable-next-line no-restricted-syntax
-    private static readonly RELEASE_INFORMATION: string = 'MTc5NjQ2MTgwMzkzNA==';
+    private static readonly RELEASE_INFORMATION: string = 'MTc5NjgyNzM2MDE4Nw==';
     // eslint-disable-next-line no-restricted-syntax
     private static licenseKey: string;
     // eslint-disable-next-line no-restricted-syntax
