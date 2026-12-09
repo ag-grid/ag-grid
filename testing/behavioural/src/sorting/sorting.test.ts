@@ -777,6 +777,30 @@ describe('Sorting', () => {
                 expect(numbers(api, ['ag-Grid-AutoColumn', 'athlete'])).toEqual(['1', '2']);
             });
 
+            describe('hidden sorted source shown by several custom group columns', () => {
+                const makeCustom = (firstGroupHidden: boolean) =>
+                    groupGridMgr.createGridAndWait('custom-group-cols-numbers', {
+                        groupDisplayType: 'custom',
+                        columnDefs: [
+                            { field: 'country', rowGroup: true, hide: true, sort: 'asc', sortIndex: 0 },
+                            { colId: 'group1', showRowGroup: 'country', hide: firstGroupHidden },
+                            { colId: 'group2', showRowGroup: 'country' },
+                            { field: 'athlete', sort: 'asc', sortIndex: 1 },
+                        ],
+                        rowData,
+                    });
+
+                test('each visible group column is numbered', async () => {
+                    const api = await makeCustom(false);
+                    expect(numbers(api, ['group1', 'group2', 'athlete'])).toEqual(['1', '2', '3']);
+                });
+
+                test('the group column left visible is numbered when the first is hidden', async () => {
+                    const api = await makeCustom(true);
+                    expect(numbers(api, ['group2', 'athlete'])).toEqual(['1', '2']);
+                });
+            });
+
             describe('hiding and showing a sorted column renumbers the others', () => {
                 const makeSorted = (athleteHidden: boolean) =>
                     groupGridMgr.createGridAndWait('sorted-visibility-numbers', {

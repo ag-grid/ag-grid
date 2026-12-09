@@ -646,7 +646,7 @@ export class SortService extends BeanStub implements NamedBean {
     }
 
     /** Col -> display index: its place among the displayed sorted columns; a hidden row grouped column takes none,
-     *  its group column taking its place when that has no sort of its own and shows no visible source. */
+     *  every visible group column of it taking its place when that has no sort of its own and shows no visible source. */
     private loadDisplayIndexes(order: SortedOrder): void {
         const sortedCols = order.cols;
         const showRowGroupCols = this.coupled ? this.beans.showRowGroupCols : undefined;
@@ -654,21 +654,23 @@ export class SortService extends BeanStub implements NamedBean {
         const owners = new Set<AgColumn>();
         for (let i = 0, len = sortedCols.length; i < len; ++i) {
             const col = sortedCols[i];
-            let shown: AgColumn | undefined = col.isVisible() ? col : undefined;
-            if (!shown && showRowGroupCols) {
-                const groupCol = showRowGroupCols.getGroupColsForSource(col)?.[0];
-                if (
-                    groupCol &&
-                    !map.has(groupCol) &&
-                    !sortedCols.includes(groupCol) &&
-                    !this.hasVisibleSortedSource(groupCol, sortedCols)
-                ) {
-                    shown = groupCol;
-                }
-            }
-            if (shown) {
-                map.set(shown, map.size);
+            if (col.isVisible()) {
+                map.set(col, map.size);
                 owners.add(this.getSortOwner(col));
+            } else if (showRowGroupCols) {
+                const groupCols = showRowGroupCols.getGroupColsForSource(col);
+                for (let g = 0, gLen = groupCols?.length ?? 0; g < gLen; ++g) {
+                    const groupCol = groupCols![g];
+                    if (
+                        groupCol.isVisible() &&
+                        !map.has(groupCol) &&
+                        !sortedCols.includes(groupCol) &&
+                        !this.hasVisibleSortedSource(groupCol, sortedCols)
+                    ) {
+                        map.set(groupCol, map.size);
+                        owners.add(this.getSortOwner(col));
+                    }
+                }
             }
         }
         order.displaySortCount = map.size;
