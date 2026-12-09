@@ -242,4 +242,13 @@ const gridOptions = {
             getDataPath: null
         }`);
     });
+
+    describe('given import statements', () => {
+        runSnippetFrameworkTests(`import { themeOpal } from 'ag-grid-community';
+
+const gridOptions = {
+    theme: themeOpal,
+    loadThemeGoogleFonts: true,
+};`);
+    });
 });
