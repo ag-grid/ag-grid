@@ -803,7 +803,7 @@ export const AG_GRID_LOCALE_LT_LT = {
     ariaColumnSelectCollapseAll: 'Suskleisti visas stulpelių grupes',
     ariaDateFilterInput: 'Datos filtro laukas',
     ariaDefaultListName: 'Sąrašas',
-    ariaFilterColumnsInput: 'Stulpelių filtravimo laukas',
+    ariaFilterColumnsInput: 'Paieška stulpeliuose',
     ariaFilterFromValue: 'Filtruoti nuo reikšmės',
     ariaFilterFromValueForColumn: 'Filtruoti stulpelį ${variable} nuo reikšmės',
     ariaFilterInput: 'Filtro laukas',

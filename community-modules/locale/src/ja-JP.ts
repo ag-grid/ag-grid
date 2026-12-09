@@ -784,7 +784,7 @@ export const AG_GRID_LOCALE_JA_JP = {
     ariaColumnSelectCollapseAll: 'すべての列グループを折りたたむ',
     ariaDateFilterInput: '日付フィルター入力',
     ariaDefaultListName: 'リスト',
-    ariaFilterColumnsInput: 'フィルター列入力',
+    ariaFilterColumnsInput: '列を検索',
     ariaFilterFromValue: '値からフィルター',
     ariaFilterFromValueForColumn: '${variable}を値からフィルター',
     ariaFilterInput: 'フィルター入力',

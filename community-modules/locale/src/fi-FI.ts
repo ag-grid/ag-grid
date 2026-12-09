@@ -789,7 +789,7 @@ export const AG_GRID_LOCALE_FI_FI = {
     ariaColumnSelectCollapseAll: 'Tiivistä kaikki sarakeryhmät',
     ariaDateFilterInput: 'Päivämäärän suodattimen syöte',
     ariaDefaultListName: 'Lista',
-    ariaFilterColumnsInput: 'Suodata sarakkeiden syöte',
+    ariaFilterColumnsInput: 'Haku sarakkeista',
     ariaFilterFromValue: 'Suodata arvosta',
     ariaFilterFromValueForColumn: 'Suodata saraketta ${variable} arvosta',
     ariaFilterInput: 'Suodattimen syöte',

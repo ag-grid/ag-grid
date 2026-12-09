@@ -784,7 +784,7 @@ export const AG_GRID_LOCALE_SK_SK = {
     ariaColumnSelectCollapseAll: 'Zbaliť všetky skupiny stĺpcov',
     ariaDateFilterInput: 'Vstup Dátumového Filtra',
     ariaDefaultListName: 'Zoznam',
-    ariaFilterColumnsInput: 'Vstup Filtra pre Stĺpce',
+    ariaFilterColumnsInput: 'Vyhľadávanie stĺpcov',
     ariaFilterFromValue: 'Filtrovať od hodnoty',
     ariaFilterFromValueForColumn: 'Filtrovať stĺpec ${variable} od hodnoty',
     ariaFilterInput: 'Vstup Filtra',

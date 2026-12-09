@@ -800,7 +800,7 @@ export const AG_GRID_LOCALE_BN_IN = {
     ariaColumnSelectCollapseAll: 'সব কলাম গ্রুপ সংকুচিত করুন',
     ariaDateFilterInput: 'তারিখ ফিল্টার ইনপুট',
     ariaDefaultListName: 'তালিকা',
-    ariaFilterColumnsInput: 'কলাম ফিল্টার ইনপুট',
+    ariaFilterColumnsInput: 'কলাম সার্চ করুন',
     ariaFilterFromValue: 'মান থেকে ফিল্টার করুন',
     ariaFilterFromValueForColumn: 'মান থেকে ${variable} ফিল্টার করুন',
     ariaFilterInput: 'ফিল্টার ইনপুট',

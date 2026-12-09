@@ -800,7 +800,7 @@ export const AG_GRID_LOCALE_SR_LATN_RS = {
     ariaColumnSelectCollapseAll: 'Skupi sve grupe kolona',
     ariaDateFilterInput: 'Unos filtera datuma',
     ariaDefaultListName: 'Lista',
-    ariaFilterColumnsInput: 'Unos za filtriranje kolona',
+    ariaFilterColumnsInput: 'Pretraga kolona',
     ariaFilterFromValue: 'Filtriraj od vrednosti',
     ariaFilterFromValueForColumn: 'Filtriraj kolonu ${variable} od vrednosti',
     ariaFilterInput: 'Unos filtera',

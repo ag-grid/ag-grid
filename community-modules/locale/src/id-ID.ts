@@ -802,7 +802,7 @@ export const AG_GRID_LOCALE_ID_ID = {
     ariaColumnSelectCollapseAll: 'Ciutkan Semua Grup Kolom',
     ariaDateFilterInput: 'Input Filter Tanggal',
     ariaDefaultListName: 'Daftar',
-    ariaFilterColumnsInput: 'Input Filter Kolom',
+    ariaFilterColumnsInput: 'Cari kolom',
     ariaFilterFromValue: 'Filter dari nilai',
     ariaFilterFromValueForColumn: 'Filter ${variable} dari nilai',
     ariaFilterInput: 'Input Filter',

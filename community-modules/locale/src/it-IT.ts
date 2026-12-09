@@ -789,7 +789,7 @@ export const AG_GRID_LOCALE_IT_IT = {
     ariaColumnSelectCollapseAll: 'Comprimi tutti i gruppi di colonne',
     ariaDateFilterInput: 'Inserimento Filtro Data',
     ariaDefaultListName: 'Lista',
-    ariaFilterColumnsInput: 'Inserimento Filtro Colonne',
+    ariaFilterColumnsInput: 'Cerca colonne',
     ariaFilterFromValue: 'Filtra dal valore',
     ariaFilterFromValueForColumn: 'Filtra ${variable} dal valore',
     ariaFilterInput: 'Inserimento Filtro',

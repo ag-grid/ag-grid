@@ -800,7 +800,7 @@ export const AG_GRID_LOCALE_ET_EE = {
     ariaColumnSelectCollapseAll: 'Ahenda kõik veerurühmad',
     ariaDateFilterInput: 'Kuupäevafiltri sisend',
     ariaDefaultListName: 'Loend',
-    ariaFilterColumnsInput: 'Filtri veergude sisend',
+    ariaFilterColumnsInput: 'Otsi veerge',
     ariaFilterFromValue: 'Filtreeri väärtusest',
     ariaFilterFromValueForColumn: 'Filtreeri veergu ${variable} väärtusest',
     ariaFilterInput: 'Filtri sisend',

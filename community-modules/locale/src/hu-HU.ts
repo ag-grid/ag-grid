@@ -790,7 +790,7 @@ export const AG_GRID_LOCALE_HU_HU = {
     ariaColumnSelectCollapseAll: 'Az összes oszlopcsoport összecsukása',
     ariaDateFilterInput: 'Dátum szűrő bevitel',
     ariaDefaultListName: 'Lista',
-    ariaFilterColumnsInput: 'Oszlopok szűrése bevitel',
+    ariaFilterColumnsInput: 'Keresés az oszlopokban',
     ariaFilterFromValue: 'Szűrés értéktől',
     ariaFilterFromValueForColumn: '${variable} oszlop szűrése értéktől',
     ariaFilterInput: 'Szűrő bevitel',

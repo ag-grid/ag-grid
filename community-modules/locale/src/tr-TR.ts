@@ -787,7 +787,7 @@ export const AG_GRID_LOCALE_TR_TR = {
     ariaColumnSelectCollapseAll: 'Tüm sütun gruplarını daralt',
     ariaDateFilterInput: 'Tarih Filtre Girişi',
     ariaDefaultListName: 'Liste',
-    ariaFilterColumnsInput: 'Sütunları Filtrele Girişi',
+    ariaFilterColumnsInput: 'Sütunlarda Ara',
     ariaFilterFromValue: 'Değerden filtrele',
     ariaFilterFromValueForColumn: '${variable} sütununu değerden filtrele',
     ariaFilterInput: 'Filtre Girişi',
