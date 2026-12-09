@@ -33,6 +33,7 @@ import {
 } from '@utils/markdoc/functions/libraryVersions';
 import { getFrameworkCapitalised } from '@utils/markdoc/getFrameworkCapitalised';
 
+import { CONFORMANCE_LEVELS } from './src/components/conformance-level/conformanceLevels';
 import { agChartsVersion, agGridVersion } from './src/constants';
 import versionsData from './src/content/versions/ag-grid-versions.json';
 import { errorParam } from './src/utils/markdoc/tags/errorParam';
@@ -219,5 +220,20 @@ export default defineMarkdocConfig({
             render: component('./src/components/module-mappings/ModuleMappings.astro'),
         },
         majorTable,
+        reportTable: {
+            render: component('./src/components/report-table/ReportTable.astro'),
+            attributes: {
+                label: { type: String, required: true },
+            },
+        },
+        dash: {
+            render: component('./src/components/report-table/Dash.astro'),
+        },
+        conformanceLevel: {
+            render: component('./src/components/conformance-level/ConformanceLevel.astro'),
+            attributes: {
+                level: { type: String, required: true, matches: [...CONFORMANCE_LEVELS] },
+            },
+        },
     },
 });
