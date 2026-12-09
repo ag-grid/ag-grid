@@ -72,12 +72,85 @@ These types now match the values the grid already returns. Runtime behaviour is 
 
 {% expandingSection headerText="Behaviour Changes" %}
 
+### Row Selection
+
+- With `enableClickSelection: true` and `enableSelectionWithoutKeys` left `false`, clicking the only selected row now deselects it. A double-click leaves it selected. Clicking a selected row while other rows are selected still reduces the selection to that row. `'enableSelection'` prevents the deselection, and `'enableDeselection'` prevents the reselection, so a double-click leaves the row deselected.
+- {% kbd "␣ Space" /%} on a cell without a selection checkbox now follows `enableClickSelection`, and selects or deselects the row as clicking it would. With click selection disabled, the default, {% kbd "␣ Space" /%} and {% kbd "⇧ Shift" /%}+{% kbd "␣ Space" /%}, which selects a range of rows, no longer change the selection on these cells. On a selection checkbox cell both still work. Set `enableClickSelection: true` to select rows with {% kbd "␣ Space" /%} from any cell. See [Click Selection](./row-selection-multi-row/#enable-click-selection--deselection).
+- {% kbd "^ Ctrl" /%}+{% kbd "␣ Space" /%} on a cell now adds the row to or removes it from the selection, as {% kbd "^ Ctrl" /%}-click does.
+
+### Filtering
+
+- Restoring filter state via `initialState` now fires `filterChanged` with `source: 'gridInitializing'`, instead of `'columnFilter'`, `'advancedFilter'` or `'quickFilter'` depending on the filter used.
+- Opening a Text, Number or Date Filter focuses the filter option dropdown before the value input. Press {% kbd "⇥ Tab" /%} to enter a value. If the dropdown is hidden or disabled, focus moves to the first available control. Set Filter and custom filter initial focus is unchanged.
+- With `caseSensitive: true`, the Set Filter Mini Filter search now ignores case. Values that differ only by case are still filtered separately, and listed separately except in a Tree List. Set `miniFilterCaseSensitive: true` to restore the case-sensitive search. See [Enabling Case-Sensitive Searches](./filter-set-mini-filter/#enabling-case-sensitive-searches).
+- Typing in the Advanced Filter Builder dropdowns now moves to the first value that starts with the typed text, instead of the closest fuzzy match.
+
+#### Read-Only Floating Filters
+
+- The floating filter inputs of the Set Filter, of simple filters the floating filter can't edit (for example with two conditions), of filters with `readOnly: true` and of custom filters that implement `getModelAsString()` are now read-only instead of disabled. They can be focused, so the floating filter row has more {% kbd "⇥ Tab" /%} stops, and when a filter is applied they show a clear button, except for `readOnly: true` filters. See [Read-Only Floating Filters](./floating-filters/#read-only-floating-filters).
+- Clicking one of these read-only inputs now opens the filter popup instead of doing nothing.
+- These read-only inputs no longer use the disabled input colours. If you styled them with the disabled input theme parameters (for example `inputDisabledTextColor`), use `inputReadOnlyTextColor`, `inputReadOnlyBackgroundColor` and `inputReadOnlyBorder` instead. With Legacy Themes, use `--ag-input-read-only-text-color`, `--ag-input-read-only-background-color` and `--ag-input-read-only-border-color`.
+
+### Status Bar
+
+- The Aggregation Panel (`agAggregationComponent`) no longer converts string values to numbers. String values are still included in `count`, but numeric-looking strings such as `'1001'` no longer contribute to `sum`, `min`, `max` or `avg`. To aggregate numbers supplied as strings, convert them to numbers in the row data or with a [Value Getter](./value-getters/). See [Status Bar Configuration](./status-bar/#configuration).
+
+### Row Sorting
+
+- `NaN` values now sort after all other values when sorting ascending, and before them when sorting descending. Previously `NaN` compared equal to every value. See [Missing Values](./row-sorting/#missing-values).
+
+### Server-Side Row Model
+
+- `ServerSideTransactionResult.unapplied` now lists the rows to add that the grid skipped. Until 36 these rows were dropped silently. See [Rows That Cannot Be Added](./server-side-model-updating-transactions/#rows-that-cannot-be-added).
+- A grand total row with `grandTotalRow: 'top'` now sticks to the top of the viewport when scrolling. To let it scroll with the rows as before, set `suppressStickyTotalRow: 'grand'`. See [Suppress Sticky Rows](./aggregation-total-rows/#suppress-sticky-rows).
+- Changing the `rowHeight` grid option now changes the height of the loaded rows in the Server-Side, Infinite and Viewport Row Models. Previously, rows already loaded kept their height. In the Server-Side Row Model this also resets heights set with `rowNode.setRowHeight()`, as `api.resetRowHeights()` does. See [SSRM Row Height](./server-side-model-row-height/#changing-row-height).
+- When rows are grouped, the provided full width loading row is now indented to the level of the rows being loaded, so its spinner lines up with the expand and collapse icons of the rows around it. To display loading rows without indentation, add `.ag-row-loading .ag-loading { padding-inline-start: var(--ag-cell-horizontal-padding); }` to your CSS. See [Full Width Loading Row](./server-side-model-loading-rows/#full-width-loading-row).
+
+#### Selection
+
+- When a transaction removes selected rows, `selectionChanged` now fires with `source: 'rowDataChanged'`. Previously the source was `'api'`.
+- `api.setServerSideSelectionState` now deselects the loaded rows, including the root row node, that `isRowSelectable` rejects. Previously the state was applied as given. With `groupSelects: 'descendants'`, a rejected group row or root row node is left selected, as its selection is what selects its descendants. Also with `groupSelects: 'descendants'`, deselecting a group row or the root row node that `isRowSelectable` rejects now deselects its descendants. Previously the deselection was ignored.
+
+{% if isFramework("react") %}
+
+### AgGridReact Props
+
+- Removing a grid option prop from `AgGridReact` now resets the option, as setting the prop to `undefined` does. Previously the grid kept the last value. To keep a value, including one changed through the grid UI or `api.setGridOption`, keep passing the prop.
+
+{% /if %}
+
+### Cell Editing
+
+- When `allowTyping` is not enabled and no `searchType` is set, typing in the [Rich Select Cell Editor](./provided-cell-editors-rich-select-customisation/#search-values) now moves to the first value that starts with the typed text, instead of the closest fuzzy match. To keep the previous behaviour, set `searchType: 'fuzzy'` in `cellEditorParams`.
+- A cell being edited whose value fails validation now uses the new `cellEditingInvalidBorder` [theme parameter](./theming-parameters/), a solid border in `invalidColor` as wide as `rangeSelectionBorderWidth`. Previously the error state kept the width and style of `cellEditingBorder` and only changed its colour. If you set the width or style of `cellEditingBorder`, set them on `cellEditingInvalidBorder` too, for example `cellEditingInvalidBorder: { width: 3, style: 'dashed', color: { ref: 'invalidColor' } }`.
+
+#### Inline Editor Layout
+
+- Text in inline text and number cell editors now lines up with the cell values in the rows above and below, so it moves a few pixels further into the cell.
+- `inputPaddingStart` no longer sets where text starts in inline text and number cell editors; `cellHorizontalPadding` does.
+- In right-aligned columns, text, number and date editors now right-align their value.
+- In the Material theme, the inline cell editor no longer adds padding around the input or grows taller than the row.
+
+To restore the previous start padding, add `.ag-cell-inline-editing .ag-input-field-input { padding-inline-start: var(--ag-input-padding-start); }` to your CSS.
+
+### Keyboard Interaction
+
+- Dropdowns distinguish the selected value, keyboard-focused option and hovered option. Moving the pointer no longer moves keyboard focus; arrow keys continue from the keyboard-focused option. Only committed selections are marked with `aria-selected`. The selected background stays visible while focus moves.
+- {% kbd "␣ Space" /%} now selects, toggles and expands when released rather than when pressed, as native checkboxes and buttons do, so holding it no longer repeats the action. Tests that simulate {% kbd "␣ Space" /%} with only a `keydown` event no longer trigger it.
+- The focus ring in select and rich select dropdowns, Set Filter lists and Columns Tool Panel lists uses the new `listItemFocusShadow` theme parameter (`--ag-list-item-focus-shadow` for legacy themes). Quartz and Material use a 2px ring; Alpine and Balham inherit `focusShadow`. See [Styling Widgets](./theming-widgets/).
+- Select dropdowns and the Rich Select Cell Editor show a tick on selected items. To change it, set the `selectSelected` and `richSelectSelected` [icons](./custom-icons/), or its colour with the `listItemSelectedIconColor` theme parameter. In the Rich Select, the tick is added after the content of a custom cell renderer.
+
 ### Tooltips
+
+#### Timing and Interaction
 
 - `tooltipTrigger: 'focus'` tooltips now wait for `tooltipShowDelay`, where in v36 they showed immediately. Set `tooltipShowDelay: 0` to show them immediately.
 - Tooltips no longer hide after 10 seconds by default. Set `tooltipHideDelay: 10000` to restore the timeout.
 - All tooltips now accept the pointer and remain open while hovered. `tooltipInteraction` is only needed for focusable custom content; use `true` or a callback to select individual sources.
 - `Escape` dismisses an open tooltip without also cancelling editing or closing its source menu.
+
+#### Positioning
+
 - Grid tooltips now default to target anchoring, `top-start` placement, and an arrow. For pointer-style tooltips without arrows:
 
 ```{% frameworkTransform=true %}
@@ -91,55 +164,49 @@ const gridOptions = {
 
 Focus tooltips and the new [Built-in Control Tooltips](./tooltips-built-in/) always anchor to the target; `tooltipMouseTrack: true` implies pointer anchoring for ordinary hover tooltips. See [Tooltip Positioning](./tooltips-positioning/).
 
-### Filtering
+### Columns Tool Panel
 
-- Restoring filter state via `initialState` now fires `filterChanged` with `source: 'gridInitializing'`, instead of `'columnFilter'`, `'advancedFilter'` or `'quickFilter'` depending on the filter used.
-- Opening a Text, Number or Date Filter focuses the filter option dropdown before the value input. Press {% kbd "⇥ Tab" /%} to enter a value. If the dropdown is hidden or disabled, focus moves to the first available control. Set Filter and custom filter initial focus is unchanged.
-- With `caseSensitive: true`, the Set Filter Mini Filter search now ignores case. Values that differ only by case are still filtered separately, and listed separately except in a Tree List. Set `miniFilterCaseSensitive: true` to restore the case-sensitive search. See [Enabling Case-Sensitive Searches](./filter-set-mini-filter/#enabling-case-sensitive-searches).
-- Typing in the Advanced Filter Builder dropdowns now moves to the first value that starts with the typed text, instead of the closest fuzzy match.
-- The floating filter inputs of the Set Filter, of simple filters the floating filter can't edit (for example with two conditions), of filters with `readOnly: true` and of custom filters that implement `getModelAsString()` are now read-only instead of disabled. They can be focused, so the floating filter row has more {% kbd "⇥ Tab" /%} stops, and when a filter is applied they show a clear button, except for `readOnly: true` filters. See [Read-Only Floating Filters](./floating-filters/#read-only-floating-filters).
-- Clicking one of these read-only inputs now opens the filter popup instead of doing nothing.
-- These read-only inputs no longer use the disabled input colours. If you styled them with the disabled input theme parameters (for example `inputDisabledTextColor`), use `inputReadOnlyTextColor`, `inputReadOnlyBackgroundColor` and `inputReadOnlyBorder` instead. With Legacy Themes, use `--ag-input-read-only-text-color`, `--ag-input-read-only-background-color` and `--ag-input-read-only-border-color`.
+- The column list in the Columns Tool Panel and Column Chooser now names aggregated columns as their headers do, for example `sum(Gold)` instead of `Gold`. Set `suppressAggFuncInHeader: true` to show plain names in both. Custom label renderers receive this name in `displayName`. Call `api.getDisplayNameForColumn(column, 'columnToolPanel')` for the plain name. The list item names and the `agTestIdFor` list item ids both include the aggregation function.
+
+### Calculated Columns
+
+- **Remove Calculated Column** is now **Remove Column**, with the `columnRemove` icon (a cross) instead of a minus. In the column menu, **Edit Calculated Column** moves next to it, out of the section holding **Create Calculated Column**. The Columns Tool Panel's context menu now offers both **Edit Calculated Column** and **Remove Column**.
+- The `calculatedColumnRemove` locale key is no longer in the locale bundles. Values set for it in `localeText` or `icons` still apply to calculated columns. See [Calculated Columns](./calculated-columns/).
+
+### Column Drop Zones
+
+- Drop zone pills have a new look and behaviour. Each pill now shows a menu button that opens the pill menu, and the remove (X) button is gone.
+- Clicking a Values pill now sorts its column instead of opening the aggregation picker, and in pivot mode it does nothing, as Values pills don't sort there. To change a column's aggregation, open the pill menu with the menu button or a right-click, then choose Value Aggregation.
+- The pill menu now includes Sort, Value Aggregation and Show Values As (Values pills), Move to and Remove Field items, which are also passed to `getColumnDropZoneMenuItems` in `defaultItems`. See [Drop Zone Menus](./tool-panel-columns-customising/#drop-zone-menus).
+
+### Row Styling
+
+- Row elements now always fill the full width of the grid, even if columns don't fill the full width. This covers row borders, odd-row backgrounds, hover and selection highlights, and styles from `rowStyle`, `getRowStyle`, `rowClass` and `rowClassRules`. Cell styles and column borders still stop at the last column.
+- The row border is now drawn on `.ag-row`, not on the `.ag-grid-pinned-left-cells`, `.ag-grid-scrolling-cells` and `.ag-grid-pinned-right-cells` elements inside it. Move any CSS that changes or removes row borders on those elements to `.ag-row`. A `border-bottom` set on `.ag-row`, for example through `rowStyle`, now replaces the theme's row border instead of adding a second border.
+- `.ag-grid-scrolling-cells` now grows to fill the width between the pinned columns, so it can be wider than its columns.
+- In PDF export, when exported columns are narrower than the printable page, row backgrounds and borders also extend across the remaining width. See [PDF Export - Columns](./pdf-export-columns/#column-widths).
+
+### Cell Styling
+
+- The `.ag-cell-range-top`, `.ag-cell-range-right`, `.ag-cell-range-bottom`, `.ag-cell-range-left` and `.ag-selection-fill-*` CSS classes are removed. Use the `rangeSelectionBorderColor`, `rangeSelectionBorderStyle` and `rangeSelectionBorderWidth` [theme parameters](./theming-selections/#cell-selections) to style cell selection borders.
+- Cells no longer have a transparent 1px border. The focused cell border, cell selection borders and the fill handle preview are drawn over the cells, so they never move the cell content. A border that your CSS adds to `.ag-cell` now takes up space inside the cell. In legacy themes, `--ag-cell-horizontal-border` now defaults to `none`.
 
 ### Column Headers
 
-- `headerClass` classes are now also added to the column's floating filter cell, and the `headerClass` callback receives `params.floatingFilter` (`true` for floating filter cells, `false` for column and column group header cells). To keep header-only styling, return classes only when `params.floatingFilter` is `false`, or narrow selectors with `.ag-header-cell:not(.ag-floating-filter)`.
-- A `headerClass` callback is now also called for every floating filter cell. See [Column Headers Styling](./column-headers-styling/#header-class).
-- In a multi-column sort, the sort index now follows the sort icon, so `Athlete 1 ↑` becomes `Athlete ↑ 1`. The new `headerSortIndexTextColor` [theme parameter](./theming-parameters/) sets its colour.
+- `headerClass` classes are now also added to the column's floating filter cell, and a `headerClass` callback is now also called for each floating filter cell. Its `params.floatingFilter` is `true` for floating filter cells and `false` for column and column group header cells. To keep header-only styling, return classes only when `params.floatingFilter` is `false`, or narrow selectors with `.ag-header-cell:not(.ag-floating-filter)`. See [Column Headers Styling](./column-headers-styling/#header-class).
 - Each column group header row now has a `role="columnheader"` cell for every displayed column, so screen readers announce each column with its own groups. Visually hidden cells with the `ag-header-aria-cell` class repeat a group's name above its second and later columns, so `getByRole('columnheader', { name: groupName })` and `getByText(groupName)` match one element per column of the group. In Playwright strict mode this throws. See [Accessibility](./accessibility/).
 - Column group header cells no longer have `aria-colspan`.
+- In a multi-column sort, the sort index now follows the sort icon, so `Athlete 1 ↑` becomes `Athlete ↑ 1`. The new `headerSortIndexTextColor` [theme parameter](./theming-parameters/) sets its colour.
 
-### Cell Editing
+### Loading Rows and Overlays
 
-- Text in inline text and number cell editors now lines up with the cell values in the rows above and below, so it moves a few pixels further into the cell.
-- `inputPaddingStart` no longer sets where text starts in inline text and number cell editors; `cellHorizontalPadding` does.
-- In right-aligned columns, text, number and date editors now right-align their value.
-- In the Material theme, the inline cell editor no longer adds padding around the input or grows taller than the row.
-- When `allowTyping` is not enabled and no `searchType` is set, typing in the [Rich Select Cell Editor](./provided-cell-editors-rich-select-customisation/#search-values) now moves to the first value that starts with the typed text, instead of the closest fuzzy match. To keep the previous behaviour, set `searchType: 'fuzzy'` in `cellEditorParams`.
-- A cell being edited whose value fails validation now uses the new `cellEditingInvalidBorder` [theme parameter](./theming-parameters/), a solid border in `invalidColor` as wide as `rangeSelectionBorderWidth`. Previously the error state kept the width and style of `cellEditingBorder` and only changed its colour. If you set the width or style of `cellEditingBorder`, set them on `cellEditingInvalidBorder` too, for example `cellEditingInvalidBorder: { width: 3, style: 'dashed', color: { ref: 'invalidColor' } }`.
+- The skeleton shown in loading cells (`.ag-skeleton-effect`) now takes its corner radius from the `borderRadius` theme parameter. Previously it was `0.25rem`. Themes with a large `borderRadius` show rounder skeletons. To keep the previous shape, add `.ag-skeleton-effect { border-radius: 0.25rem; }` to your CSS. The new `rowLoadingSkeletonEffectBorder` theme parameter sets a border on the skeleton; it has no border except in the Opal theme. See [Loading Rows](./loading-rows/#enabling-loading-rows).
+- The **Browse** button of the File Input overlay now has the `ag-button` class, so it takes the theme's button styles. See [File Input](./overlays-provided/#file-input).
 
-To restore the previous start padding, add `.ag-cell-inline-editing .ag-input-field-input { padding-inline-start: var(--ag-input-padding-start); }` to your CSS.
+### Column State
 
-### Keyboard Interaction
-
-- Dropdowns distinguish the selected value, keyboard-focused option and hovered option. Moving the pointer no longer moves keyboard focus; arrow keys continue from the keyboard-focused option. Only committed selections are marked with `aria-selected`. The selected background stays visible while focus moves.
-- The focus ring in select and rich select dropdowns, Set Filter lists and Columns Tool Panel lists uses the new `listItemFocusShadow` theme parameter (`--ag-list-item-focus-shadow` for legacy themes). Quartz and Material use a 2px ring; Alpine and Balham inherit `focusShadow`. See [Styling Widgets](./theming-widgets/).
-- Select dropdowns and the Rich Select Cell Editor show a tick on selected items. To change it, set the `selectSelected` and `richSelectSelected` [icons](./custom-icons/), or its colour with the `listItemSelectedIconColor` theme parameter. In the Rich Select, the tick is added after the content of a custom cell renderer.
-- {% kbd "␣ Space" /%} now selects, toggles and expands when released rather than when pressed, as native checkboxes and buttons do, so holding it no longer repeats the action. Tests that simulate {% kbd "␣ Space" /%} with only a `keydown` event no longer trigger it.
-
-### Row Selection
-
-- With `enableClickSelection: true` and `enableSelectionWithoutKeys` left `false`, clicking the only selected row now deselects it. A double-click leaves it selected. Clicking a selected row while other rows are selected still reduces the selection to that row. `'enableSelection'` prevents the deselection, and `'enableDeselection'` prevents the reselection, so a double-click leaves the row deselected.
-- {% kbd "␣ Space" /%} on a cell without a selection checkbox now follows `enableClickSelection`, and selects or deselects the row as clicking it would. With click selection disabled, the default, {% kbd "␣ Space" /%} and {% kbd "⇧ Shift" /%}+{% kbd "␣ Space" /%}, which selects a range of rows, no longer change the selection on these cells. On a selection checkbox cell both still work. Set `enableClickSelection: true` to select rows with {% kbd "␣ Space" /%} from any cell. See [Click Selection](./row-selection-multi-row/#enable-click-selection--deselection).
-- {% kbd "^ Ctrl" /%}+{% kbd "␣ Space" /%} on a cell now adds the row to or removes it from the selection, as {% kbd "^ Ctrl" /%}-click does.
-
-### Status Bar
-
-- The Aggregation Panel (`agAggregationComponent`) no longer converts string values to numbers. String values are still included in `count`, but numeric-looking strings such as `'1001'` no longer contribute to `sum`, `min`, `max` or `avg`. To aggregate numbers supplied as strings, convert them to numbers in the row data or with a [Value Getter](./value-getters/). See [Status Bar Configuration](./status-bar/#configuration).
-
-### Row Sorting
-
-- `NaN` values now sort after all other values when sorting ascending, and before them when sorting descending. Previously `NaN` compared equal to every value. See [Missing Values](./row-sorting/#missing-values).
+- Updating `defaultColDef`, `columnTypes`, `dataTypeDefinitions` or `suppressFieldDotNotation` no longer resets the column order. Columns the user has moved stay where they are. This includes calculated columns, the auto group column and pivot result columns. Before, these updates put the columns back in the order of the column definitions. The new option values still take effect.
+- Only setting new `columnDefs` resets the column order, as before. This also applies when `columnDefs` is updated in the same `updateGridOptions` call as one of the options above. If `maintainColumnOrder` is set, the order is kept in every case. When `enableStrictPivotColumnOrder` is set, pivot result columns still go back to their strict order. See [Maintain Column Order](./column-updating-definitions/#maintain-column-order).
 
 ### Pagination
 
@@ -148,50 +215,6 @@ To restore the previous start padding, add `.ag-cell-inline-editing .ag-input-fi
 ### Row Dragging
 
 - The default drag text for a single row with no cell value now reads "1 row". Previously it read "1 rows". The row count text now uses the new `rowDragSingleRow` and `rowDragRowCount` locale keys. See [Custom Row Drag Text](./row-dragging-customisation/#custom-row-drag-text).
-
-### Row Styling
-
-- Row elements now always fill the full width of the grid, even if columns don't fill the full width. This covers row borders, odd-row backgrounds, hover and selection highlights, and styles from `rowStyle`, `getRowStyle`, `rowClass` and `rowClassRules`. Cell styles and column borders still stop at the last column.
-- The row border is now drawn on `.ag-row`, not on the `.ag-grid-pinned-left-cells`, `.ag-grid-scrolling-cells` and `.ag-grid-pinned-right-cells` elements inside it. Move any CSS that changes or removes row borders on those elements to `.ag-row`. A `border-bottom` set on `.ag-row`, for example through `rowStyle`, now replaces the theme's row border instead of adding a second border.
-- `.ag-grid-scrolling-cells` now grows to fill the width between the pinned columns, so it can be wider than its columns.
-
-### PDF Export
-
-- When exported columns are narrower than the printable page, row backgrounds and borders now extend across the remaining width. See [PDF Export - Columns](./pdf-export-columns/#column-widths).
-
-### Cell Styling
-
-- Cells no longer have a transparent 1px border. The focused cell border, cell selection borders and the fill handle preview are drawn over the cells, so they never move the cell content. A border that your CSS adds to `.ag-cell` now takes up space inside the cell. In legacy themes, `--ag-cell-horizontal-border` now defaults to `none`.
-- The `.ag-cell-range-top`, `.ag-cell-range-right`, `.ag-cell-range-bottom`, `.ag-cell-range-left` and `.ag-selection-fill-*` CSS classes are removed. Use the `rangeSelectionBorderColor`, `rangeSelectionBorderStyle` and `rangeSelectionBorderWidth` [theme parameters](./theming-selections/#cell-selections) to style cell selection borders.
-
-### Loading Rows and Overlays
-
-- The skeleton shown in loading cells (`.ag-skeleton-effect`) now takes its corner radius from the `borderRadius` theme parameter. Previously it was `0.25rem`. Themes with a large `borderRadius` show rounder skeletons. To keep the previous shape, add `.ag-skeleton-effect { border-radius: 0.25rem; }` to your CSS. The new `rowLoadingSkeletonEffectBorder` theme parameter sets a border on the skeleton; it has no border except in the Opal theme. See [Loading Rows](./loading-rows/#enabling-loading-rows).
-- The **Browse** button of the File Input overlay now has the `ag-button` class, so it takes the theme's button styles. See [File Input](./overlays-provided/#file-input).
-
-### Column Drop Zones
-
-- Drop zone pills have a new look and behaviour. Each pill now shows a menu button that opens the pill menu, and the remove (X) button is gone.
-- Clicking a Values pill now sorts its column instead of opening the aggregation picker, and in pivot mode it does nothing, as Values pills don't sort there. To change a column's aggregation, open the pill menu with the menu button or a right-click, then choose Value Aggregation.
-- The pill menu now includes Sort, Value Aggregation and Show Values As (Values pills), Move to and Remove Field items, which are also passed to `getColumnDropZoneMenuItems` in `defaultItems`. See [Drop Zone Menus](./tool-panel-columns-customising/#drop-zone-menus).
-
-### Calculated Columns
-
-- **Remove Calculated Column** is now **Remove Column**, with the `columnRemove` icon (a cross) instead of a minus. In the column menu, **Edit Calculated Column** moves next to it, out of the section holding **Create Calculated Column**. The Columns Tool Panel's context menu now offers both **Edit Calculated Column** and **Remove Column**.
-- The `calculatedColumnRemove` locale key is no longer in the locale bundles. Values set for it in `localeText` or `icons` still apply to calculated columns. See [Calculated Columns](./calculated-columns/).
-
-### Columns Tool Panel
-
-- The column list in the Columns Tool Panel and Column Chooser now names aggregated columns as their headers do, for example `sum(Gold)` instead of `Gold`. Set `suppressAggFuncInHeader: true` to show plain names in both. Custom label renderers receive this name in `displayName`. Call `api.getDisplayNameForColumn(column, 'columnToolPanel')` for the plain name. The list item names and the `agTestIdFor` list item ids both include the aggregation function.
-
-### Server-Side Row Model
-
-- When rows are grouped, the provided full width loading row is now indented to the level of the rows being loaded, so its spinner lines up with the expand and collapse icons of the rows around it. To display loading rows without indentation, add `.ag-row-loading .ag-loading { padding-inline-start: var(--ag-cell-horizontal-padding); }` to your CSS. See [Full Width Loading Row](./server-side-model-loading-rows/#full-width-loading-row).
-- `ServerSideTransactionResult.unapplied` now lists the rows to add that the grid skipped. Until 36 these rows were dropped silently. See [Rows That Cannot Be Added](./server-side-model-updating-transactions/#rows-that-cannot-be-added).
-- A grand total row with `grandTotalRow: 'top'` now sticks to the top of the viewport when scrolling. To let it scroll with the rows as before, set `suppressStickyTotalRow: 'grand'`. See [Suppress Sticky Rows](./aggregation-total-rows/#suppress-sticky-rows).
-- When a transaction removes selected rows, `selectionChanged` now fires with `source: 'rowDataChanged'`. Previously the source was `'api'`.
-- `api.setServerSideSelectionState` now deselects the loaded rows, including the root row node, that `isRowSelectable` rejects. Previously the state was applied as given. With `groupSelects: 'descendants'`, a rejected group row or root row node is left selected, as its selection is what selects its descendants. Also with `groupSelects: 'descendants'`, deselecting a group row or the root row node that `isRowSelectable` rejects now deselects its descendants. Previously the deselection was ignored.
-- Changing the `rowHeight` grid option now changes the height of the loaded rows in the Server-Side, Infinite and Viewport Row Models. Previously, rows already loaded kept their height. In the Server-Side Row Model this also resets heights set with `rowNode.setRowHeight()`, as `api.resetRowHeights()` does. See [SSRM Row Height](./server-side-model-row-height/#changing-row-height).
 
 ### Localisation
 
@@ -206,19 +229,6 @@ To restore the previous start padding, add `.ag-cell-inline-editing .ag-input-fi
 | `ariaFilterValue`                          | `ariaFilterValueForColumn`           | `${variable} Filter Value`       |
 | `ariaFilterFromValue`                      | `ariaFilterFromValueForColumn`       | `${variable} Filter from value`  |
 | `ariaFilterToValue`                        | `ariaFilterToValueForColumn`         | `${variable} Filter to value`    |
-
-### Column State
-
-- Updating `defaultColDef`, `columnTypes`, `dataTypeDefinitions` or `suppressFieldDotNotation` no longer resets the column order. Columns the user has moved stay where they are. This includes calculated columns, the auto group column and pivot result columns. Before, these updates put the columns back in the order of the column definitions. The new option values still take effect.
-- Only setting new `columnDefs` resets the column order, as before. This also applies when `columnDefs` is updated in the same `updateGridOptions` call as one of the options above. If `maintainColumnOrder` is set, the order is kept in every case. When `enableStrictPivotColumnOrder` is set, pivot result columns still go back to their strict order. See [Maintain Column Order](./column-updating-definitions/#maintain-column-order).
-
-{% if isFramework("react") %}
-
-### AgGridReact Props
-
-- Removing a grid option prop from `AgGridReact` now resets the option, as setting the prop to `undefined` does. Previously the grid kept the last value. To keep a value, including one changed through the grid UI or `api.setGridOption`, keep passing the prop.
-
-{% /if %}
 
 ### Integrated Charts
 
