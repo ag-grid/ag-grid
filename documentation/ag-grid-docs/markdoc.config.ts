@@ -226,6 +226,9 @@ export default defineMarkdocConfig({
                 label: { type: String, required: true },
             },
         },
+        dash: {
+            render: component('./src/components/report-table/Dash.astro'),
+        },
         conformanceLevel: {
             render: component('./src/components/conformance-level/ConformanceLevel.astro'),
             attributes: {

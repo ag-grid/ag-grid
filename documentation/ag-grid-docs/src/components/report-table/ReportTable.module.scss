@@ -2,6 +2,8 @@
 
 // Wide tables scroll sideways on narrow screens instead of squashing their columns.
 .reportTable {
+    // Keeps absolutely positioned content, such as screen-reader-only text, inside the scroll area.
+    position: relative;
     overflow-x: auto;
 
     &:focus-visible {
@@ -23,7 +25,7 @@
         min-width: 720px;
     }
 
-    .reportTable :global(table:has(th:nth-child(7))) {
+    .reportTable :global(table:has(th:nth-child(6))) {
         min-width: 900px;
     }
 }
