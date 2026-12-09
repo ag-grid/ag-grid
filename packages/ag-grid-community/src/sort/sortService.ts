@@ -263,33 +263,9 @@ export class SortService extends BeanStub implements NamedBean {
         this.invalidate();
     }
 
-    /** A group column that lost sources derives its sort from those left; a sort it owns, they report, so it keeps. */
-    public refreshCoupledGroupSort(groupCol: AgColumn): void {
-        if (!this.coupled || !groupCol.sortDef.direction) {
-            return;
-        }
-        const source = this.beans.syncSvc.updateSource ?? 'api';
-        this.setColSort(groupCol, this.getCoupledGroupSortDef(groupCol), source, undefined, true);
-        this.rankSorts([], source);
-    }
-
     public progressSort(column: AgColumn, multiSort: boolean, source: ColumnEventType): void {
-        const { sortDef, index } = this.getNextSortDefAndIndex(
-            column,
-            this.getProgressSortDef(column),
-            column.sortCycleIndex
-        );
+        const { sortDef, index } = this.getNextSortDefAndIndex(column, column.getSortDef(), column.sortCycleIndex);
         this.setSortForColumn(column, sortDef, multiSort, source, index);
-    }
-
-    /** A coupled group column without a sort of its own continues from the sort its sources give it. */
-    private getProgressSortDef(column: AgColumn): SortDef | null {
-        const sortDef = column.getSortDef();
-        if (sortDef?.direction || !this.coupled || !column.showRowGroup) {
-            return sortDef;
-        }
-        const coupledSortDef = this.getCoupledGroupSortDef(column);
-        return coupledSortDef.direction ? coupledSortDef : sortDef;
     }
 
     public progressSortFromEvent(column: AgColumn, event: MouseEvent | KeyboardEvent): void {
@@ -575,7 +551,7 @@ export class SortService extends BeanStub implements NamedBean {
     }
 
     /** Sorted cols in display order. Pivot drops primary leaves (irrelevant to the result); coupled mode
-     *  interleaves each display group col with its source row-group cols. */
+     *  interleaves each display group col with its source row-group cols (shared display index). */
     private loadOrder(): SortedOrder {
         const [cols, reportedIndexes] = this.resolveSortedCols(true);
         const order: SortedOrder = { cols, reportedIndexes, displayIndexes: null, displaySortCount: 0 };
@@ -627,15 +603,24 @@ export class SortService extends BeanStub implements NamedBean {
         return [pivotMode ? result.filter(isPivotSorted) : result, reported];
     }
 
-    /** Col -> display index: its place in the sorted order, so each sorted column shows its own number. */
+    /** Col -> display index. Coupled mode: source row-group cols share their display col's index (which
+     *  counts display cols only). */
     private loadDisplayIndexes(order: SortedOrder): void {
         const sortedCols = order.cols;
-        const len = sortedCols.length;
         const map = new Map<AgColumn, number>();
-        for (let i = 0; i < len; ++i) {
-            map.set(sortedCols[i], i);
+        const len = sortedCols.length;
+        const showRowGroupCols = this.beans.showRowGroupCols;
+        let idx: number;
+        if (this.coupled && showRowGroupCols) {
+            // Coupled mode: source cols share their display group col's index (enterprise).
+            idx = showRowGroupCols.fillCoupledSortIndexMap(sortedCols, map);
+        } else {
+            for (let i = 0; i < len; ++i) {
+                map.set(sortedCols[i], i);
+            }
+            idx = len - 1;
         }
-        order.displaySortCount = len;
+        order.displaySortCount = idx + 1;
         order.displayIndexes = map;
     }
 
@@ -700,20 +685,7 @@ export class SortService extends BeanStub implements NamedBean {
     }
 
     public getDisplaySortIndex(column: AgColumn): number | undefined {
-        const indexes = this.getDisplayOrder().displayIndexes!;
-        const index = indexes.get(column);
-        if (index !== undefined || !column.showRowGroup || !this.coupled) {
-            return index;
-        }
-        // a group column without a sort of its own shows the arrow of its first sorted source, so that source's number
-        const sources = this.beans.showRowGroupCols?.getSourceColumnsForGroupColumn(column);
-        for (let i = 0, len = sources?.length ?? 0; i < len; ++i) {
-            const sourceIndex = indexes.get(sources![i]);
-            if (sourceIndex !== undefined) {
-                return sourceIndex;
-            }
-        }
-        return undefined;
+        return this.getDisplayOrder().displayIndexes!.get(column);
     }
 
     /** `true` when the indicator should show ordinal numbers (2+ distinct display indices). */
