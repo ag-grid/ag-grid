@@ -6,9 +6,13 @@ interface Props {
 }
 
 const { label } = Astro.props;
+
+// Name the table too: screen readers' table lists and table navigation don't use the region's name.
+const escapedLabel = label.replaceAll('&', '&amp;').replaceAll('"', '&quot;');
+const table = (await Astro.slots.render('default')).replace('<table', `<table aria-label="${escapedLabel}"`);
 ---
 
 {/* Focusable so keyboard users can scroll a table that overflows: Safari doesn't focus scroll containers. */}
 <div class={styles.reportTable} tabindex="0" role="region" aria-label={label}>
-    <slot />
+    <Fragment set:html={table} />
 </div>
