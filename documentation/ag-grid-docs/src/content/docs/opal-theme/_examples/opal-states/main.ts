@@ -42,6 +42,9 @@ const gridOptions: GridOptions<IOlympicData> = {
     onFirstDataRendered: (params: FirstDataRenderedEvent<IOlympicData>) => {
         params.api.findNext();
         params.api.startBatchEdit();
+        const rowNode = params.api.getDisplayedRowAtIndex(2);
+        rowNode?.setDataValue('athlete', 'Edited Athlete', 'batch');
+        rowNode?.setDataValue('country', 'Edited Country', 'batch');
     },
 };
 
