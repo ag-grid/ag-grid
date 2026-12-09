@@ -103,3 +103,5 @@ The grid can only be as accessible as the content you give it:
 - Make custom cell renderers, headers, editors and filters accessible: use native controls or ARIA roles, label icon buttons, and keep them usable from the keyboard.
 - Don't use colour alone in cell styles or renderers to show meaning. Add text or an icon.
 - Check the contrast of any colours you set through [theme parameters](./theming-parameters/) or CSS. The [Theme Builder](./theming-theme-builder/) helps you try colours before you set them.
+- Set the page language with the `lang` attribute. The grid sets none of its own, so if the grid's content is in a different language from the page, set `lang` on the grid's container too.
+- Give keyboard users a way past large grids, such as a skip link or landmarks around the grid: Tab moves from cell to cell inside the grid.
