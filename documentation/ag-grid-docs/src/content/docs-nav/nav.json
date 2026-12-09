@@ -1334,6 +1334,11 @@
                                     "type": "item",
                                     "title": "Opal Theme",
                                     "path": "opal-theme"
+                                },
+                                {
+                                    "type": "item",
+                                    "title": "Conformance Report (VPAT)",
+                                    "path": "accessibility-conformance-report-vpat"
                                 }
                             ]
                         },
