@@ -400,7 +400,8 @@ export class SortService extends BeanStub implements NamedBean {
         }
         const groupCol = groupCols[i < len ? i : 0];
         const newer = column.sortGen - groupCol.sortGen;
-        return newer > 0 || (newer === 0 && column.sortDef.direction) ? column : groupCol;
+        const ownsTie = newer === 0 && column.sortDef.direction && !areSortDefsEqual(column.sortDef, groupCol.sortDef);
+        return newer > 0 || ownsTie ? column : groupCol;
     }
 
     /** The sort a column reports: its sort owner's, so a group column reports its own; its header, its sources'. */
@@ -655,8 +656,10 @@ export class SortService extends BeanStub implements NamedBean {
         for (let i = 0, len = sortedCols.length; i < len; ++i) {
             const col = sortedCols[i];
             if (col.isVisible()) {
-                map.set(col, map.size);
-                owners.add(this.getSortOwner(col));
+                if (this.isNumbered(col, sortedCols)) {
+                    map.set(col, map.size);
+                    owners.add(this.getSortOwner(col));
+                }
             } else if (showRowGroupCols) {
                 const groupCols = showRowGroupCols.getGroupColsForSource(col);
                 for (let g = 0, gLen = groupCols?.length ?? 0; g < gLen; ++g) {
@@ -676,6 +679,29 @@ export class SortService extends BeanStub implements NamedBean {
         order.displaySortCount = map.size;
         order.displayDistinctSorts = owners.size;
         order.displayIndexes = map;
+    }
+
+    /** A visible sorted column is numbered when it shows an arrow. A group column with visible sorted sources is not
+     *  when it is mixed, or when its sort only repeats theirs: they carry the numbers. */
+    private isNumbered(col: AgColumn, sortedCols: AgColumn[]): boolean {
+        const direction = this.getDisplaySort(col)?.direction;
+        if (!direction) {
+            return false;
+        }
+        if (!this.coupled || !col.showRowGroup || !this.hasVisibleSortedSource(col, sortedCols)) {
+            return true;
+        }
+        return direction !== 'mixed' && !this.repeatsSources(col);
+    }
+
+    private repeatsSources(groupCol: AgColumn): boolean {
+        const sources = this.beans.showRowGroupCols!.getSourceColumnsForGroupColumn(groupCol)!;
+        for (let i = 0, len = sources.length; i < len; ++i) {
+            if (this.getSortOwner(sources[i]) === groupCol) {
+                return false;
+            }
+        }
+        return areSortDefsEqual(groupCol.sortDef, this.getCoupledGroupSortDef(groupCol));
     }
 
     private hasVisibleSortedSource(groupCol: AgColumn, sortedCols: AgColumn[]): boolean {
