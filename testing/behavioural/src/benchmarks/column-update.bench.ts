@@ -146,6 +146,22 @@ suite('column update — applyColumnState / getColumnState paths (tiny rowData)'
         }
     );
 
+    // Sort numbers read which columns are shown, so the header refresh after a visibility change recounts them.
+    const sortedGrouped50 = cols50.map((def, i) =>
+        i < 6 ? { ...def, rowGroup: true, hide: true, sort: 'asc' as const, sortIndex: i } : def
+    );
+    const groupIds6 = ids50.slice(0, 6);
+    benchUpdate(
+        'show and hide 6 sorted row group cols of 50 cols, headers refreshed',
+        { columnDefs: sortedGrouped50 },
+        (api) => {
+            api.setColumnsVisible(groupIds6, true);
+            api.flushAllAnimationFrames();
+            api.setColumnsVisible(groupIds6, false);
+            api.flushAllAnimationFrames();
+        }
+    );
+
     const pinLeft50: ColumnState[] = ids50.map((colId, i) => ({ colId, pinned: i < 5 ? ('left' as const) : null }));
     const unpinned50: ColumnState[] = ids50.map((colId) => ({ colId, pinned: null }));
     benchUpdate('applyColumnState pin and unpin 5 of 50 cols', { columnDefs: cols50 }, (api) => {
