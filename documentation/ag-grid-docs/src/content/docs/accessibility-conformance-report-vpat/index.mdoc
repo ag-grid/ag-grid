@@ -5,21 +5,6 @@ description: "The Accessibility Conformance Report (VPAT) for the $framework Dat
 
 AG Grid Accessibility Conformance Report, International Edition, based on VPAT® Version 2.5 Rev INT.
 
-## Contents
-
-1. [Report Information](#product)
-2. [Results by Standard](#summary)
-3. [Notes](#notes)
-4. [Evaluated Configuration](#config)
-5. [Evaluation Methods Used](#methods)
-6. [Applicable Standards and Guidelines](#standards)
-7. [Terms](#terms)
-8. [WCAG 2.x Report](#wcag): [Level A](#wcag-a), [AA](#wcag-aa), [AAA](#wcag-aaa)
-9. [Revised Section 508 Report](#s508)
-10. [EN 301 549 Report](#en)
-11. [Legal Disclaimer](#legal)
-12. [Download](#download)
-
 ## Report Information {% #product %}
 
 {% reportTable label="Report Information" %}
@@ -125,7 +110,7 @@ The terms used in the Conformance Level information are defined as follows:
 - {% conformanceLevel level="Not Applicable" /%} The criterion is not relevant to the product.
 - {% conformanceLevel level="Not Evaluated" /%} The product has not been evaluated against the criterion. This can only be used in WCAG Level AAA criteria.
 
-## WCAG 2.x Report {% #wcag %}
+## WCAG 2.2 Report {% #wcag %}
 
 Each criterion applies to Section 508 through 501.1 (WCAG 2.0 criteria only) and to EN 301 549 clause 9 with the same number (WCAG 2.0 and 2.1 criteria, for example 1.1.1 is 9.1.1.1). Criteria added in WCAG 2.1 and 2.2 are marked. Level AAA is not required by either standard and is reported for information.
 
@@ -273,7 +258,7 @@ Not applicable: AG Grid is software.
 
 | Criteria {% width="24%" %}                                               | Conformance Level {% width="18%" %}                | Remarks and Explanations {% width="58%" %}                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | ------------------------------------------------------------------------ | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 501.1 Scope – Incorporation of WCAG 2.0 AA {% #s508-501-1 %}             | {% conformanceLevel level="See remarks" /%}        | See the [WCAG 2.x Report](#wcag). Section 508 incorporates WCAG 2.0 Level A and AA.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| 501.1 Scope – Incorporation of WCAG 2.0 AA {% #s508-501-1 %}             | {% conformanceLevel level="See remarks" /%}        | See the [WCAG 2.2 Report](#wcag). Section 508 incorporates WCAG 2.0 Level A and AA.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | 502.2.1 User Control of Accessibility Features {% #s508-502-2-1 %}       | {% conformanceLevel level="Not Applicable" /%}     | Applies to platform software.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | 502.2.2 No Disruption of Accessibility Features {% #s508-502-2-2 %}      | {% conformanceLevel level="Supports" /%}           | The grid doesn’t override platform accessibility settings, and its themes follow forced-colours modes.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | 502.3.1 Object Information {% #s508-502-3-1 %}                           | {% conformanceLevel level="Partially Supports" /%} | See [WCAG 4.1.2](#sc-4-1-2).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
@@ -375,8 +360,8 @@ Not applicable: AG Grid is software.
 
 | Criteria {% width="24%" %}                                              | Conformance Level {% width="18%" %}            | Remarks and Explanations {% width="58%" %}                                                                                         |
 | ----------------------------------------------------------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| 9.1 WCAG 2.1 Level A and AA success criteria (9.1 to 9.4) {% #en-9-1 %} | {% conformanceLevel level="See remarks" /%}    | See the [WCAG 2.x Report, Levels A and AA](#wcag). EN 301 549 V3.2.1 uses WCAG 2.1, so the criteria added in WCAG 2.2 don’t apply. |
-| 9.5 WCAG 2.1 AAA Success Criteria {% #en-9-5 %}                         | {% conformanceLevel level="See remarks" /%}    | Informative. See the [WCAG 2.x Report, Level AAA](#wcag-aaa).                                                                      |
+| 9.1 WCAG 2.1 Level A and AA success criteria (9.1 to 9.4) {% #en-9-1 %} | {% conformanceLevel level="See remarks" /%}    | See the [WCAG 2.2 Report, Levels A and AA](#wcag). EN 301 549 V3.2.1 uses WCAG 2.1, so the criteria added in WCAG 2.2 don’t apply. |
+| 9.5 WCAG 2.1 AAA Success Criteria {% #en-9-5 %}                         | {% conformanceLevel level="See remarks" /%}    | Informative. See the [WCAG 2.2 Report, Level AAA](#wcag-aaa).                                                                      |
 | 9.6 WCAG conformance requirements {% #en-9-6 %}                         | {% conformanceLevel level="Not Applicable" /%} | AG Grid is a component. Conformance claims are made for the application’s pages.                                                   |
 
 {% /reportTable %}
