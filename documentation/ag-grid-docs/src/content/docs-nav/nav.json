@@ -1327,23 +1327,6 @@
                         },
                         {
                             "type": "item",
-                            "title": "Accessibility",
-                            "path": "accessibility",
-                            "children": [
-                                {
-                                    "type": "item",
-                                    "title": "Opal Theme",
-                                    "path": "opal-theme"
-                                },
-                                {
-                                    "type": "item",
-                                    "title": "Conformance Report (VPAT)",
-                                    "path": "accessibility-conformance-report-vpat"
-                                }
-                            ]
-                        },
-                        {
-                            "type": "item",
                             "title": "RTL Text Direction",
                             "path": "rtl"
                         },
@@ -1356,6 +1339,27 @@
                             "type": "item",
                             "title": "Localisation",
                             "path": "localisation"
+                        }
+                    ]
+                },
+                {
+                    "type": "group",
+                    "title": "Accessibility",
+                    "children": [
+                        {
+                            "type": "item",
+                            "title": "Overview",
+                            "path": "accessibility"
+                        },
+                        {
+                            "type": "item",
+                            "title": "Opal Theme",
+                            "path": "opal-theme"
+                        },
+                        {
+                            "type": "item",
+                            "title": "Conformance Report (VPAT)",
+                            "path": "accessibility-conformance-report-vpat"
                         }
                     ]
                 }
