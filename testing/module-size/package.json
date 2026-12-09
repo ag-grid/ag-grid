@@ -1,7 +1,7 @@
 {
   "name": "ag-grid-module-size",
   "private": true,
-  "version": "37.0.0-beta.20261208.1718",
+  "version": "37.0.0-beta.20261209.950",
   "scripts": {
     "dev": "vite",
     "cp-app": "cp ./src/App_Src.tsx ./src/App_AUTO.tsx",
@@ -12,11 +12,11 @@
     "test:e2e": "tsx moduleCombinations.ts"
   },
   "dependencies": {
-    "ag-charts-community": "15.0.0-beta.20261208.1635",
-    "ag-charts-enterprise": "15.0.0-beta.20261208.1635",
-    "ag-grid-community": "37.0.0-beta.20261208.1718",
-    "ag-grid-enterprise": "37.0.0-beta.20261208.1718",
-    "ag-grid-react": "37.0.0-beta.20261208.1718",
+    "ag-charts-community": "15.0.0-beta.20261209",
+    "ag-charts-enterprise": "15.0.0-beta.20261209",
+    "ag-grid-community": "37.0.0-beta.20261209.950",
+    "ag-grid-enterprise": "37.0.0-beta.20261209.950",
+    "ag-grid-react": "37.0.0-beta.20261209.950",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
