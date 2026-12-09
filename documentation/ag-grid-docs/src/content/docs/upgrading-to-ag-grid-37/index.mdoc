@@ -91,23 +91,9 @@ These types now match the values the grid already returns. Runtime behaviour is 
 - Clicking one of these read-only inputs now opens the filter popup instead of doing nothing.
 - These read-only inputs no longer use the disabled input colours. If you styled them with the disabled input theme parameters (for example `inputDisabledTextColor`), use `inputReadOnlyTextColor`, `inputReadOnlyBackgroundColor` and `inputReadOnlyBorder` instead. With Legacy Themes, use `--ag-input-read-only-text-color`, `--ag-input-read-only-background-color` and `--ag-input-read-only-border-color`.
 
-### Status Bar
-
-- The Aggregation Panel (`agAggregationComponent`) no longer converts string values to numbers. String values are still included in `count`, but numeric-looking strings such as `'1001'` no longer contribute to `sum`, `min`, `max` or `avg`. To aggregate numbers supplied as strings, convert them to numbers in the row data or with a [Value Getter](./value-getters/). See [Status Bar Configuration](./status-bar/#configuration).
-
-### Row Sorting
-
-- `NaN` values now sort after all other values when sorting ascending, and before them when sorting descending. Previously `NaN` compared equal to every value. See [Missing Values](./row-sorting/#missing-values).
-
 ### Server-Side Row Model
 
 - `ServerSideTransactionResult.unapplied` now lists the rows to add that the grid skipped. Until 36 these rows were dropped silently. See [Rows That Cannot Be Added](./server-side-model-updating-transactions/#rows-that-cannot-be-added).
-- A grand total row with `grandTotalRow: 'top'` now sticks to the top of the viewport when scrolling. To let it scroll with the rows as before, set `suppressStickyTotalRow: 'grand'`. See [Suppress Sticky Rows](./aggregation-total-rows/#suppress-sticky-rows).
-- Changing the `rowHeight` grid option now changes the height of the loaded rows in the Server-Side, Infinite and Viewport Row Models. Previously, rows already loaded kept their height. In the Server-Side Row Model this also resets heights set with `rowNode.setRowHeight()`, as `api.resetRowHeights()` does. See [SSRM Row Height](./server-side-model-row-height/#changing-row-height).
-- When rows are grouped, the provided full width loading row is now indented to the level of the rows being loaded, so its spinner lines up with the expand and collapse icons of the rows around it. To display loading rows without indentation, add `.ag-row-loading .ag-loading { padding-inline-start: var(--ag-cell-horizontal-padding); }` to your CSS. See [Full Width Loading Row](./server-side-model-loading-rows/#full-width-loading-row).
-
-#### Selection
-
 - When a transaction removes selected rows, `selectionChanged` now fires with `source: 'rowDataChanged'`. Previously the source was `'api'`.
 - `api.setServerSideSelectionState` now deselects the loaded rows, including the root row node, that `isRowSelectable` rejects. Previously the state was applied as given. With `groupSelects: 'descendants'`, a rejected group row or root row node is left selected, as its selection is what selects its descendants. Also with `groupSelects: 'descendants'`, deselecting a group row or the root row node that `isRowSelectable` rejects now deselects its descendants. Previously the deselection was ignored.
 
@@ -123,15 +109,7 @@ These types now match the values the grid already returns. Runtime behaviour is 
 
 - When `allowTyping` is not enabled and no `searchType` is set, typing in the [Rich Select Cell Editor](./provided-cell-editors-rich-select-customisation/#search-values) now moves to the first value that starts with the typed text, instead of the closest fuzzy match. To keep the previous behaviour, set `searchType: 'fuzzy'` in `cellEditorParams`.
 - A cell being edited whose value fails validation now uses the new `cellEditingInvalidBorder` [theme parameter](./theming-parameters/), a solid border in `invalidColor` as wide as `rangeSelectionBorderWidth`. Previously the error state kept the width and style of `cellEditingBorder` and only changed its colour. If you set the width or style of `cellEditingBorder`, set them on `cellEditingInvalidBorder` too, for example `cellEditingInvalidBorder: { width: 3, style: 'dashed', color: { ref: 'invalidColor' } }`.
-
-#### Inline Editor Layout
-
-- Text in inline text and number cell editors now lines up with the cell values in the rows above and below, so it moves a few pixels further into the cell.
-- `inputPaddingStart` no longer sets where text starts in inline text and number cell editors; `cellHorizontalPadding` does.
-- In right-aligned columns, text, number and date editors now right-align their value.
-- In the Material theme, the inline cell editor no longer adds padding around the input or grows taller than the row.
-
-To restore the previous start padding, add `.ag-cell-inline-editing .ag-input-field-input { padding-inline-start: var(--ag-input-padding-start); }` to your CSS.
+- Inline text and number cell editors now line up their text with the cell values above and below, so it moves a few pixels further into the cell; `cellHorizontalPadding` sets this start position instead of `inputPaddingStart`, and editors in right-aligned columns right-align their value.
 
 ### Keyboard Interaction
 
@@ -170,7 +148,8 @@ Focus tooltips and the new [Built-in Control Tooltips](./tooltips-built-in/) alw
 
 ### Calculated Columns
 
-- **Remove Calculated Column** is now **Remove Column**, with the `columnRemove` icon (a cross) instead of a minus. In the column menu, **Edit Calculated Column** moves next to it, out of the section holding **Create Calculated Column**. The Columns Tool Panel's context menu now offers both **Edit Calculated Column** and **Remove Column**.
+- **Remove Calculated Column** is now **Remove Column**
+- The Columns Tool Panel's context menu now offers both **Edit Calculated Column** and **Remove Column**.
 - The `calculatedColumnRemove` locale key is no longer in the locale bundles. Values set for it in `localeText` or `icons` still apply to calculated columns. See [Calculated Columns](./calculated-columns/).
 
 ### Column Drop Zones
@@ -197,24 +176,6 @@ Focus tooltips and the new [Built-in Control Tooltips](./tooltips-built-in/) alw
 - Each column group header row now has a `role="columnheader"` cell for every displayed column, so screen readers announce each column with its own groups. Visually hidden cells with the `ag-header-aria-cell` class repeat a group's name above its second and later columns, so `getByRole('columnheader', { name: groupName })` and `getByText(groupName)` match one element per column of the group. In Playwright strict mode this throws. See [Accessibility](./accessibility/).
 - Column group header cells no longer have `aria-colspan`.
 - In a multi-column sort, the sort index now follows the sort icon, so `Athlete 1 ↑` becomes `Athlete ↑ 1`. The new `headerSortIndexTextColor` [theme parameter](./theming-parameters/) sets its colour.
-
-### Loading Rows and Overlays
-
-- The skeleton shown in loading cells (`.ag-skeleton-effect`) now takes its corner radius from the `borderRadius` theme parameter. Previously it was `0.25rem`. Themes with a large `borderRadius` show rounder skeletons. To keep the previous shape, add `.ag-skeleton-effect { border-radius: 0.25rem; }` to your CSS. The new `rowLoadingSkeletonEffectBorder` theme parameter sets a border on the skeleton; it has no border except in the Opal theme. See [Loading Rows](./loading-rows/#enabling-loading-rows).
-- The **Browse** button of the File Input overlay now has the `ag-button` class, so it takes the theme's button styles. See [File Input](./overlays-provided/#file-input).
-
-### Column State
-
-- Updating `defaultColDef`, `columnTypes`, `dataTypeDefinitions` or `suppressFieldDotNotation` no longer resets the column order. Columns the user has moved stay where they are. This includes calculated columns, the auto group column and pivot result columns. Before, these updates put the columns back in the order of the column definitions. The new option values still take effect.
-- Only setting new `columnDefs` resets the column order, as before. This also applies when `columnDefs` is updated in the same `updateGridOptions` call as one of the options above. If `maintainColumnOrder` is set, the order is kept in every case. When `enableStrictPivotColumnOrder` is set, pivot result columns still go back to their strict order. See [Maintain Column Order](./column-updating-definitions/#maintain-column-order).
-
-### Pagination
-
-- The `aria-label`s of the pagination buttons are now "Go to first page", "Go to previous page", "Go to next page" and "Go to last page". Previously they were "First Page", "Previous Page", "Next Page" and "Last Page". See [Pagination Accessibility](./row-pagination/#pagination-accessibility).
-
-### Row Dragging
-
-- The default drag text for a single row with no cell value now reads "1 row". Previously it read "1 rows". The row count text now uses the new `rowDragSingleRow` and `rowDragRowCount` locale keys. See [Custom Row Drag Text](./row-dragging-customisation/#custom-row-drag-text).
 
 ### Localisation
 
