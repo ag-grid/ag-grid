@@ -58,7 +58,8 @@
         }
 
         .ag-header-label-icon,
-        .ag-header-menu-icon {
+        .ag-header-menu-icon,
+        .ag-header-cell-filter-button {
             @include ag.unthemed-rtl(
                 (
                     margin-left: var(--ag-grid-size),
@@ -74,7 +75,8 @@
         }
 
         .ag-header-label-icon,
-        .ag-header-menu-icon {
+        .ag-header-menu-icon,
+        .ag-header-cell-filter-button {
             @include ag.unthemed-rtl(
                 (
                     margin-right: var(--ag-grid-size),

@@ -132,6 +132,16 @@
     // column sort direction indicator
     .ag-sort-indicator-container {
         display: flex;
+        align-items: baseline;
+    }
+
+    // a cap-height box sitting on the text baseline, so the sort icon centres on the digits of the sort index.
+    // Layout containment stops the icon's own baseline being used for the alignment
+    .ag-sort-indicator-icon:not(.ag-sort-order) {
+        display: flex;
+        align-items: center;
+        height: 1cap;
+        contain: layout;
     }
 
     .ag-sort-indicator-icon {
@@ -140,5 +150,41 @@
                 padding-left: var(--ag-grid-size),
             )
         );
+    }
+
+    .ag-sort-order {
+        @include ag.unthemed-rtl(
+            (
+                padding-left: 0,
+            )
+        );
+    }
+
+    .ag-header-cell .ag-sort-order {
+        color: var(--ag-header-sort-index-text-color);
+    }
+
+    // keep the sort index on the far side of the icon from the header text
+    .ag-right-aligned-header {
+        .ag-sort-indicator-container {
+            flex-direction: row-reverse;
+        }
+
+        .ag-sort-indicator-icon {
+            @include ag.unthemed-rtl(
+                (
+                    padding-left: 0,
+                    padding-right: var(--ag-grid-size),
+                )
+            );
+        }
+
+        .ag-sort-order {
+            @include ag.unthemed-rtl(
+                (
+                    padding-right: 0,
+                )
+            );
+        }
     }
 }
