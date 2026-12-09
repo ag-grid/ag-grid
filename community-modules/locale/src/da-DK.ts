@@ -786,7 +786,7 @@ export const AG_GRID_LOCALE_DA_DK = {
     ariaColumnSelectCollapseAll: 'Skjul alle kolonnegrupper',
     ariaDateFilterInput: 'Dato Filter Input',
     ariaDefaultListName: 'Liste',
-    ariaFilterColumnsInput: 'Filtrer Kolonner Input',
+    ariaFilterColumnsInput: 'Søg i kolonner',
     ariaFilterFromValue: 'Filtrer fra værdi',
     ariaFilterFromValueForColumn: 'Filtrer ${variable} fra værdi',
     ariaFilterInput: 'Filter Input',

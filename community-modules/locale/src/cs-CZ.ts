@@ -785,7 +785,7 @@ export const AG_GRID_LOCALE_CS_CZ = {
     ariaColumnSelectCollapseAll: 'Sbalit všechny skupiny sloupců',
     ariaDateFilterInput: 'Vstup datového filtru',
     ariaDefaultListName: 'Seznam',
-    ariaFilterColumnsInput: 'Vstup filtru sloupců',
+    ariaFilterColumnsInput: 'Hledat sloupce',
     ariaFilterFromValue: 'Filtrovat od hodnoty',
     ariaFilterFromValueForColumn: 'Filtrovat sloupec ${variable} od hodnoty',
     ariaFilterInput: 'Vstup filtru',

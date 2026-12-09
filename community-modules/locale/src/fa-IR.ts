@@ -784,7 +784,7 @@ export const AG_GRID_LOCALE_FA_IR = {
     ariaColumnSelectCollapseAll: 'بستن همه گروه‌های ستون',
     ariaDateFilterInput: 'ورودی فیلتر تاریخ',
     ariaDefaultListName: 'لیست',
-    ariaFilterColumnsInput: 'ورودی فیلتر ستون‌ها',
+    ariaFilterColumnsInput: 'جستجو در ستون‌ها',
     ariaFilterFromValue: 'فیلتر از مقدار',
     ariaFilterFromValueForColumn: 'فیلتر از مقدار برای ${variable}',
     ariaFilterInput: 'ورودی فیلتر',

@@ -786,7 +786,7 @@ export const AG_GRID_LOCALE_HR_HR = {
     ariaColumnSelectCollapseAll: 'Sažmi sve grupe stupaca',
     ariaDateFilterInput: 'Unos filtera datuma',
     ariaDefaultListName: 'Popis',
-    ariaFilterColumnsInput: 'Unos za filtriranje stupaca',
+    ariaFilterColumnsInput: 'Traži stupce',
     ariaFilterFromValue: 'Filtriraj od vrijednosti',
     ariaFilterFromValueForColumn: 'Filtriraj stupac ${variable} od vrijednosti',
     ariaFilterInput: 'Unos filtera',

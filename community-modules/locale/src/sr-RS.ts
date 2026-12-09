@@ -800,7 +800,7 @@ export const AG_GRID_LOCALE_SR_RS = {
     ariaColumnSelectCollapseAll: 'Скупи све групе колона',
     ariaDateFilterInput: 'Унос филтера датума',
     ariaDefaultListName: 'Листа',
-    ariaFilterColumnsInput: 'Унос за филтрирање колона',
+    ariaFilterColumnsInput: 'Претрага колона',
     ariaFilterFromValue: 'Филтрирај од вредности',
     ariaFilterFromValueForColumn: 'Филтрирај колону ${variable} од вредности',
     ariaFilterInput: 'Унос филтера',

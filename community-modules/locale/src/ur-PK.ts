@@ -784,7 +784,7 @@ export const AG_GRID_LOCALE_UR_PK = {
     ariaColumnSelectCollapseAll: 'تمام کالم گروپس کو سکیڑیں',
     ariaDateFilterInput: 'تاریخ فلٹر انپٹ',
     ariaDefaultListName: 'فہرست',
-    ariaFilterColumnsInput: 'کالمز فلٹر انپٹ',
+    ariaFilterColumnsInput: 'کالمز تلاش کریں',
     ariaFilterFromValue: 'قدر سے فلٹر کریں',
     ariaFilterFromValueForColumn: '${variable} کو قدر سے فلٹر کریں',
     ariaFilterInput: 'فلٹر انپٹ',

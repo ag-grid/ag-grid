@@ -798,7 +798,7 @@ export const AG_GRID_LOCALE_BN_BD = {
     ariaColumnSelectCollapseAll: 'সব কলাম গ্রুপ সংকুচিত করুন',
     ariaDateFilterInput: 'তারিখ ফিল্টার ইনপুট',
     ariaDefaultListName: 'তালিকা',
-    ariaFilterColumnsInput: 'ফিল্টার কলাম ইনপুট',
+    ariaFilterColumnsInput: 'কলাম অনুসন্ধান করুন',
     ariaFilterFromValue: 'মান থেকে ফিল্টার করুন',
     ariaFilterFromValueForColumn: 'মান থেকে ${variable} ফিল্টার করুন',
     ariaFilterInput: 'ফিল্টার ইনপুট',

@@ -789,7 +789,7 @@ export const AG_GRID_LOCALE_EL_GR = {
     ariaColumnSelectCollapseAll: 'Σύμπτυξη όλων των ομάδων στηλών',
     ariaDateFilterInput: 'Εισαγωγή Φίλτρου Ημερομηνίας',
     ariaDefaultListName: 'Λίστα',
-    ariaFilterColumnsInput: 'Εισαγωγή Φιλτραρίσματος Στηλών',
+    ariaFilterColumnsInput: 'Αναζήτηση στηλών',
     ariaFilterFromValue: 'Φίλτρο από τιμή',
     ariaFilterFromValueForColumn: 'Φίλτρο στήλης ${variable} από τιμή',
     ariaFilterInput: 'Εισαγωγή Φίλτρου',

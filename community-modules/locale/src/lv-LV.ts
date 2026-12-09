@@ -801,7 +801,7 @@ export const AG_GRID_LOCALE_LV_LV = {
     ariaColumnSelectCollapseAll: 'Sakļaut visas kolonnu grupas',
     ariaDateFilterInput: 'Datuma filtra ievade',
     ariaDefaultListName: 'Saraksts',
-    ariaFilterColumnsInput: 'Kolonnu filtra ievade',
+    ariaFilterColumnsInput: 'Meklēt kolonnas',
     ariaFilterFromValue: 'Filtrēt no vērtības',
     ariaFilterFromValueForColumn: 'Filtrēt kolonnu ${variable} no vērtības',
     ariaFilterInput: 'Filtra ievade',

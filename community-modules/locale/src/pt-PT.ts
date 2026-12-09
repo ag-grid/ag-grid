@@ -788,7 +788,7 @@ export const AG_GRID_LOCALE_PT_PT = {
     ariaColumnSelectCollapseAll: 'Recolher todos os grupos de colunas',
     ariaDateFilterInput: 'Entrada de Filtro de Data',
     ariaDefaultListName: 'Lista',
-    ariaFilterColumnsInput: 'Entrada de Filtro de Colunas',
+    ariaFilterColumnsInput: 'Pesquisar colunas',
     ariaFilterFromValue: 'Filtrar a partir do valor',
     ariaFilterFromValueForColumn: 'Filtrar ${variable} a partir do valor',
     ariaFilterInput: 'Entrada de Filtro',

@@ -785,7 +785,7 @@ export const AG_GRID_LOCALE_VI_VN = {
     ariaColumnSelectCollapseAll: 'Thu gọn tất cả nhóm cột',
     ariaDateFilterInput: 'Đầu vào Bộ lọc Ngày',
     ariaDefaultListName: 'Danh sách',
-    ariaFilterColumnsInput: 'Đầu vào Lọc Cột',
+    ariaFilterColumnsInput: 'Tìm kiếm cột',
     ariaFilterFromValue: 'Lọc từ giá trị',
     ariaFilterFromValueForColumn: 'Lọc ${variable} từ giá trị',
     ariaFilterInput: 'Đầu vào Bộ lọc',

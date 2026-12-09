@@ -789,7 +789,7 @@ export const AG_GRID_LOCALE_DE_DE = {
     ariaColumnSelectCollapseAll: 'Alle Spaltengruppen zuklappen',
     ariaDateFilterInput: 'Datum-Filtereingang',
     ariaDefaultListName: 'Liste',
-    ariaFilterColumnsInput: 'Filterspalteneingang',
+    ariaFilterColumnsInput: 'Suchen in Spalten',
     ariaFilterFromValue: 'Filter vom Wert',
     ariaFilterFromValueForColumn: 'Filter vom Wert für ${variable}',
     ariaFilterInput: 'Filtereingang',
