@@ -24,7 +24,7 @@ import { AutomatedIntegratedCharts } from '@ag-website-shared/components/automat
 import { FrameworkTextAnimation } from '@ag-website-shared/components/framework-text-animation/FrameworkTextAnimation';
 import LogoMark from '@components/logo/LogoMark';
 import { urlWithPrefix } from '@utils/urlWithPrefix';
-import { DEFAULT_FRAMEWORK, DISABLE_MARKDOWN_DOCS } from '@constants';
+import { DEFAULT_FRAMEWORK, DISABLE_MARKDOWN_DOCS, FRAMEWORKS, isFrameworkLandingHub } from '@constants';
 import { buildSiteNavigationElement, siteRootUrl } from '@ag-website-shared/utils/structuredData';
 import TechnicalReviewCredit from '@components/technical-review-credit/TechnicalReviewCredit.astro';
 import { buildHomepageFAQPage } from '@utils/docsStructuredData';
@@ -72,36 +72,14 @@ const siteNavigationStructuredData = buildSiteNavigationElement({
 // Render the markdown FAQ answers to HTML on the server so Markdoc stays out of the client bundle.
 const renderedFaqData = renderFAQAnswers(faqData, 'react');
 
-const frameworksData = [
-    {
-        name: 'react',
-        url: urlWithPrefix({
-            framework: 'react',
-            url: './getting-started',
-        }),
-    },
-    {
-        name: 'angular',
-        url: urlWithPrefix({
-            framework: 'angular',
-            url: './getting-started',
-        }),
-    },
-    {
-        name: 'vue',
-        url: urlWithPrefix({
-            framework: 'vue',
-            url: './getting-started',
-        }),
-    },
-    {
-        name: 'javascript',
-        url: urlWithPrefix({
-            framework: 'javascript',
-            url: './getting-started',
-        }),
-    },
-];
+// The tiles' image text names each framework's data grid, so frameworks with a landing hub link
+// to it; the rest go to the framework's getting-started page.
+const frameworksData = FRAMEWORKS.map((framework) => ({
+    name: framework,
+    url: isFrameworkLandingHub(framework)
+        ? urlWithBaseUrl(`/${framework}-data-grid/`)
+        : urlWithPrefix({ framework, url: './getting-started' }),
+}));
 
 const markdownUrl = DISABLE_MARKDOWN_DOCS ? undefined : urlWithBaseUrl('/index.md');
 ---
