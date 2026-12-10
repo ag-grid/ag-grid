@@ -116,6 +116,108 @@ describe('relative date ranges', () => {
     );
 });
 
+describe('relative date ranges at the end of a month', () => {
+    it('resolves month-based presets to the right range on the 29th-31st', () => {
+        // [today, preset, expected from, expected to]; the range is [from, to)
+        const cases: [Date, PresetKey, Date, Date][] = [
+            // 31 May 2026 (TC1)
+            [new Date(2026, 4, 31, 12), 'thisQuarter', new Date(2026, 3, 1), new Date(2026, 6, 1)],
+            [new Date(2026, 4, 31, 12), 'lastQuarter', new Date(2026, 0, 1), new Date(2026, 3, 1)],
+            [new Date(2026, 4, 31, 12), 'nextQuarter', new Date(2026, 6, 1), new Date(2026, 9, 1)],
+            [new Date(2026, 4, 31, 12), 'nextMonth', new Date(2026, 5, 1), new Date(2026, 6, 1)],
+            // 31 Aug 2026 (TC2): six months back, clamped to the end of February
+            [new Date(2026, 7, 31, 12), 'last6Months', new Date(2026, 1, 28), new Date(2026, 8, 1)],
+            // Other days named in the ticket
+            [new Date(2026, 6, 31, 12), 'thisQuarter', new Date(2026, 6, 1), new Date(2026, 9, 1)],
+            [new Date(2026, 2, 31, 12), 'nextQuarter', new Date(2026, 3, 1), new Date(2026, 6, 1)],
+            [new Date(2026, 0, 30, 12), 'nextMonth', new Date(2026, 1, 1), new Date(2026, 2, 1)],
+            [new Date(2026, 9, 31, 12), 'nextMonth', new Date(2026, 10, 1), new Date(2026, 11, 1)],
+            [new Date(2026, 11, 31, 12), 'last6Months', new Date(2026, 5, 30), new Date(2027, 0, 1)],
+            // 29 Feb of a leap year: N years back clamps to 28 Feb; whole-year presets keep the right year
+            [new Date(2028, 1, 29, 12), 'last12Months', new Date(2027, 1, 28), new Date(2028, 2, 1)],
+            [new Date(2028, 1, 29, 12), 'last24Months', new Date(2026, 1, 28), new Date(2028, 2, 1)],
+            [new Date(2028, 1, 29, 12), 'lastYear', new Date(2027, 0, 1), new Date(2028, 0, 1)],
+            [new Date(2028, 1, 29, 12), 'nextYear', new Date(2029, 0, 1), new Date(2030, 0, 1)],
+        ];
+
+        const toRow = ([now, preset, from, to]: [Date, PresetKey, Date, Date]) =>
+            `${now.toDateString()} ${preset}: ${from.toString()} - ${to.toString()}`;
+        const actual = cases.map(([now, preset]) => {
+            const [from, to] = presetDateFilterTypeRelativeFromToMap[preset](new Date(now), new Date(now));
+            return toRow([now, preset, from, to]);
+        });
+
+        expect(actual).toEqual(cases.map(toRow));
+    });
+});
+
+describe('relative date ranges on every day of 2026-2028', () => {
+    const originalLocale = (Intl as any).Locale;
+
+    afterEach(() => {
+        (Intl as any).Locale = originalLocale;
+    });
+
+    /** The ranges documented on `presetDateFilterTypeRelativeFromToMap`, built only from `new Date(y, m, d)`. */
+    const referenceRange = (preset: PresetKey, now: Date, firstDayOfWeek: number): [Date, Date] => {
+        const [y, m, d] = [now.getFullYear(), now.getMonth(), now.getDate()];
+        const day = (dd: number, mm = m, yy = y) => new Date(yy, mm, dd);
+        const weekStart = d - ((now.getDay() - firstDayOfWeek + 7) % 7);
+        const quarterStart = Math.floor(m / 3) * 3;
+        const monthsAgo = (n: number) => day(Math.min(d, new Date(y, m - n + 1, 0).getDate()), m - n);
+        const ranges: Record<PresetKey, () => [Date, Date]> = {
+            today: () => [day(d), day(d + 1)],
+            yesterday: () => [day(d - 1), day(d)],
+            tomorrow: () => [day(d + 1), day(d + 2)],
+            thisWeek: () => [day(weekStart), day(weekStart + 7)],
+            lastWeek: () => [day(weekStart - 7), day(weekStart)],
+            nextWeek: () => [day(weekStart + 7), day(weekStart + 14)],
+            thisMonth: () => [day(1), day(1, m + 1)],
+            lastMonth: () => [day(1, m - 1), day(1)],
+            nextMonth: () => [day(1, m + 1), day(1, m + 2)],
+            thisQuarter: () => [day(1, quarterStart), day(1, quarterStart + 3)],
+            lastQuarter: () => [day(1, quarterStart - 3), day(1, quarterStart)],
+            nextQuarter: () => [day(1, quarterStart + 3), day(1, quarterStart + 6)],
+            thisYear: () => [day(1, 0), day(1, 0, y + 1)],
+            lastYear: () => [day(1, 0, y - 1), day(1, 0)],
+            nextYear: () => [day(1, 0, y + 1), day(1, 0, y + 2)],
+            yearToDate: () => [day(1, 0), day(d + 1)],
+            last7Days: () => [day(d - 7), day(d + 1)],
+            last30Days: () => [day(d - 30), day(d + 1)],
+            last90Days: () => [day(d - 90), day(d + 1)],
+            last6Months: () => [monthsAgo(6), day(d + 1)],
+            last12Months: () => [monthsAgo(12), day(d + 1)],
+            last24Months: () => [monthsAgo(24), day(d + 1)],
+        };
+        return ranges[preset]();
+    };
+
+    it.each([0, 1, 6])('match the reference with %i as the first day of the week', async (firstDayOfWeek) => {
+        (Intl as any).Locale = class {
+            getWeekInfo() {
+                return { firstDay: firstDayOfWeek };
+            }
+        };
+        vi.resetModules();
+        const { presetDateFilterTypeRelativeFromToMap: rangeFns } = await import('./relativeDateRanges');
+
+        const mismatches: string[] = [];
+        for (let now = new Date(2026, 0, 1, 12); now.getFullYear() < 2029; now.setDate(now.getDate() + 1)) {
+            for (const preset of Object.keys(rangeFns) as PresetKey[]) {
+                const actual = rangeFns[preset](new Date(now), new Date(now)).map((date) => date.toString());
+                const expected = referenceRange(preset, now, firstDayOfWeek).map((date) => date.toString());
+                if (actual.join() !== expected.join()) {
+                    mismatches.push(
+                        `${now.toDateString()} ${preset}: ${actual.join(' - ')} != ${expected.join(' - ')}`
+                    );
+                }
+            }
+        }
+
+        expect(mismatches).toEqual([]);
+    });
+});
+
 describe('getFirstDayOfWeek', () => {
     const base = new Date('2020-04-08T12:34:56.000Z');
     const originalLocale = (Intl as any).Locale;
