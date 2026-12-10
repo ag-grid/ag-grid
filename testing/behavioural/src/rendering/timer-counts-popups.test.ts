@@ -1,38 +1,38 @@
-import { TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
+import { TestGridsManager } from 'ag-test-utils';
 
 import type { ColDef, GridApi, GridOptions } from 'ag-grid-community';
 import { AllCommunityModule } from 'ag-grid-community';
 import { AllEnterpriseModule } from 'ag-grid-enterprise';
 
 import type { TimerCeilings, TimerCounts } from './timer-counts-harness';
-import { checkTimerCounts, columnFields, makeRows, trackTimers } from './timer-counts-harness';
+import { checkTimerCounts, columnFields, makeRows, settleTimers, trackTimers } from './timer-counts-harness';
 
 /** Ceilings per `module|scenario|phase`, 1.5× the count at the 37.0.0 baseline (see `timer-counts.test.ts`). */
 const CEILINGS: TimerCeilings = {
-    'AllCommunityModule|column filter popup|hide popup': { timeout: 4, interval: 4, raf: 4 },
-    'AllCommunityModule|column filter popup|setup': { timeout: 23, interval: 5, raf: 20 },
-    'AllCommunityModule|column filter popup|show column filter': { timeout: 8, interval: 5, raf: 6 },
-    'AllCommunityModule|tooltips|data change under a shown tooltip': { timeout: 5, interval: 4, raf: 4 },
-    'AllCommunityModule|tooltips|hover 20 cells': { timeout: 32, interval: 4, raf: 4 },
-    'AllCommunityModule|tooltips|setup': { timeout: 23, interval: 5, raf: 20 },
+    'AllCommunityModule|column filter popup|hide popup': { timeout: 5, interval: 4, raf: 5 },
+    'AllCommunityModule|column filter popup|setup': { timeout: 24, interval: 5, raf: 20 },
+    'AllCommunityModule|column filter popup|show column filter': { timeout: 8, interval: 5, raf: 7 },
+    'AllCommunityModule|tooltips|data change under a shown tooltip': { timeout: 6, interval: 4, raf: 5 },
+    'AllCommunityModule|tooltips|hover 20 cells': { timeout: 30, interval: 4, raf: 4 },
+    'AllCommunityModule|tooltips|setup': { timeout: 24, interval: 5, raf: 20 },
     'AllCommunityModule|tooltips|show one tooltip': { timeout: 7, interval: 4, raf: 5 },
-    'AllEnterpriseModule|column filter popup|hide popup': { timeout: 4, interval: 4, raf: 6 },
-    'AllEnterpriseModule|column filter popup|setup': { timeout: 24, interval: 5, raf: 20 },
-    'AllEnterpriseModule|column filter popup|show column filter': { timeout: 9, interval: 5, raf: 6 },
-    'AllEnterpriseModule|column menu|hide popup': { timeout: 4, interval: 4, raf: 4 },
-    'AllEnterpriseModule|column menu|hide popup again': { timeout: 4, interval: 4, raf: 4 },
-    'AllEnterpriseModule|column menu|setup': { timeout: 24, interval: 5, raf: 21 },
+    'AllEnterpriseModule|column filter popup|hide popup': { timeout: 4, interval: 4, raf: 4 },
+    'AllEnterpriseModule|column filter popup|setup': { timeout: 26, interval: 5, raf: 20 },
+    'AllEnterpriseModule|column filter popup|show column filter': { timeout: 9, interval: 5, raf: 8 },
+    'AllEnterpriseModule|column menu|hide popup': { timeout: 5, interval: 4, raf: 5 },
+    'AllEnterpriseModule|column menu|hide popup again': { timeout: 5, interval: 4, raf: 5 },
+    'AllEnterpriseModule|column menu|setup': { timeout: 26, interval: 5, raf: 21 },
     'AllEnterpriseModule|column menu|show column menu': { timeout: 7, interval: 5, raf: 6 },
     'AllEnterpriseModule|column menu|show column menu on another column': { timeout: 7, interval: 5, raf: 6 },
-    'AllEnterpriseModule|set filter|clear filter': { timeout: 11, interval: 4, raf: 8 },
-    'AllEnterpriseModule|set filter|hide popup': { timeout: 5, interval: 4, raf: 5 },
-    'AllEnterpriseModule|set filter|replace rowData with a set filter': { timeout: 17, interval: 4, raf: 10 },
-    'AllEnterpriseModule|set filter|set filter model': { timeout: 9, interval: 4, raf: 7 },
-    'AllEnterpriseModule|set filter|setup': { timeout: 24, interval: 5, raf: 21 },
-    'AllEnterpriseModule|set filter|show set filter': { timeout: 9, interval: 5, raf: 6 },
-    'AllEnterpriseModule|tooltips|data change under a shown tooltip': { timeout: 7, interval: 4, raf: 4 },
-    'AllEnterpriseModule|tooltips|hover 20 cells': { timeout: 32, interval: 4, raf: 4 },
-    'AllEnterpriseModule|tooltips|setup': { timeout: 24, interval: 5, raf: 21 },
+    'AllEnterpriseModule|set filter|clear filter': { timeout: 14, interval: 4, raf: 12 },
+    'AllEnterpriseModule|set filter|hide popup': { timeout: 4, interval: 4, raf: 4 },
+    'AllEnterpriseModule|set filter|replace rowData with a set filter': { timeout: 17, interval: 4, raf: 12 },
+    'AllEnterpriseModule|set filter|set filter model': { timeout: 11, interval: 4, raf: 8 },
+    'AllEnterpriseModule|set filter|setup': { timeout: 26, interval: 5, raf: 21 },
+    'AllEnterpriseModule|set filter|show set filter': { timeout: 9, interval: 5, raf: 8 },
+    'AllEnterpriseModule|tooltips|data change under a shown tooltip': { timeout: 8, interval: 4, raf: 5 },
+    'AllEnterpriseModule|tooltips|hover 20 cells': { timeout: 30, interval: 4, raf: 4 },
+    'AllEnterpriseModule|tooltips|setup': { timeout: 26, interval: 5, raf: 21 },
     'AllEnterpriseModule|tooltips|show one tooltip': { timeout: 7, interval: 4, raf: 5 },
 };
 
@@ -41,6 +41,8 @@ type Measure = (phase: string, action: () => unknown) => Promise<void>;
 interface Scenario {
     name: string;
     enterpriseOnly?: boolean;
+    /** Tick length (ms) of the settle wait, for a scenario whose timers are real delays. */
+    settleMs?: number;
     options: () => GridOptions;
     run: (api: GridApi, measure: Measure) => Promise<void>;
 }
@@ -130,7 +132,7 @@ describe.each([
                 const measure: Measure = async (phase, action) => {
                     tracker.reset();
                     await action();
-                    await asyncSetTimeout(0);
+                    await settleTimers(tracker, scenario.settleMs);
                     measured.set(`${label}|${scenario.name}|${phase}`, tracker.read());
                 };
 

@@ -5,33 +5,33 @@ import { AllCommunityModule } from 'ag-grid-community';
 import { AllEnterpriseModule } from 'ag-grid-enterprise';
 
 import type { TimerCeilings, TimerCounts } from './timer-counts-harness';
-import { checkTimerCounts, columnFields, makeRows, trackTimers } from './timer-counts-harness';
+import { checkTimerCounts, columnFields, makeRows, settleTimers, trackTimers } from './timer-counts-harness';
 
 /** Ceilings per `module|scenario|phase`, 1.5× the count at the 37.0.0 baseline (see `timer-counts.test.ts`). */
 const CEILINGS: TimerCeilings = {
-    'AllCommunityModule|filtering|clear filter': { timeout: 6, interval: 4, raf: 6 },
-    'AllCommunityModule|filtering|column filter': { timeout: 8, interval: 4, raf: 5 },
+    'AllCommunityModule|filtering|clear filter': { timeout: 8, interval: 4, raf: 6 },
+    'AllCommunityModule|filtering|column filter': { timeout: 8, interval: 4, raf: 6 },
     'AllCommunityModule|filtering|quick filter': { timeout: 5, interval: 4, raf: 5 },
-    'AllCommunityModule|filtering|setup': { timeout: 23, interval: 5, raf: 20 },
-    'AllCommunityModule|infinite row model|refreshInfiniteCache': { timeout: 7, interval: 4, raf: 5 },
-    'AllCommunityModule|infinite row model|setup': { timeout: 32, interval: 5, raf: 21 },
-    'AllCommunityModule|infinite row model|sort': { timeout: 9, interval: 4, raf: 7 },
+    'AllCommunityModule|filtering|setup': { timeout: 24, interval: 5, raf: 20 },
+    'AllCommunityModule|infinite row model|refreshInfiniteCache': { timeout: 7, interval: 4, raf: 6 },
+    'AllCommunityModule|infinite row model|setup': { timeout: 33, interval: 5, raf: 21 },
+    'AllCommunityModule|infinite row model|sort': { timeout: 12, interval: 4, raf: 9 },
     'AllEnterpriseModule|filtering|clear filter': { timeout: 4, interval: 4, raf: 4 },
-    'AllEnterpriseModule|filtering|column filter': { timeout: 6, interval: 4, raf: 5 },
-    'AllEnterpriseModule|filtering|quick filter': { timeout: 8, interval: 4, raf: 5 },
-    'AllEnterpriseModule|filtering|setup': { timeout: 24, interval: 5, raf: 20 },
+    'AllEnterpriseModule|filtering|column filter': { timeout: 5, interval: 4, raf: 5 },
+    'AllEnterpriseModule|filtering|quick filter': { timeout: 8, interval: 4, raf: 6 },
+    'AllEnterpriseModule|filtering|setup': { timeout: 26, interval: 5, raf: 20 },
     'AllEnterpriseModule|infinite row model|refreshInfiniteCache': { timeout: 9, interval: 4, raf: 5 },
-    'AllEnterpriseModule|infinite row model|setup': { timeout: 36, interval: 5, raf: 21 },
-    'AllEnterpriseModule|infinite row model|sort': { timeout: 10, interval: 4, raf: 6 },
-    'AllEnterpriseModule|master detail|collapse detail rows': { timeout: 50, interval: 4, raf: 42 },
-    'AllEnterpriseModule|master detail|expand 5 detail rows': { timeout: 65, interval: 4, raf: 33 },
-    'AllEnterpriseModule|master detail|setup': { timeout: 24, interval: 5, raf: 23 },
-    'AllEnterpriseModule|server-side row grouping|collapse all': { timeout: 10, interval: 4, raf: 5 },
-    'AllEnterpriseModule|server-side row grouping|expand 5 groups': { timeout: 42, interval: 4, raf: 9 },
-    'AllEnterpriseModule|server-side row grouping|setup': { timeout: 33, interval: 5, raf: 18 },
-    'AllEnterpriseModule|server-side row model|refreshServerSide': { timeout: 9, interval: 4, raf: 6 },
-    'AllEnterpriseModule|server-side row model|setup': { timeout: 33, interval: 5, raf: 18 },
-    'AllEnterpriseModule|server-side row model|sort': { timeout: 10, interval: 4, raf: 5 },
+    'AllEnterpriseModule|infinite row model|setup': { timeout: 38, interval: 5, raf: 21 },
+    'AllEnterpriseModule|infinite row model|sort': { timeout: 17, interval: 4, raf: 9 },
+    'AllEnterpriseModule|master detail|collapse detail rows': { timeout: 17, interval: 4, raf: 7 },
+    'AllEnterpriseModule|master detail|expand 5 detail rows': { timeout: 144, interval: 4, raf: 84 },
+    'AllEnterpriseModule|master detail|setup': { timeout: 26, interval: 5, raf: 21 },
+    'AllEnterpriseModule|server-side row grouping|collapse all': { timeout: 9, interval: 4, raf: 5 },
+    'AllEnterpriseModule|server-side row grouping|expand 5 groups': { timeout: 65, interval: 4, raf: 21 },
+    'AllEnterpriseModule|server-side row grouping|setup': { timeout: 35, interval: 5, raf: 18 },
+    'AllEnterpriseModule|server-side row model|refreshServerSide': { timeout: 14, interval: 4, raf: 9 },
+    'AllEnterpriseModule|server-side row model|setup': { timeout: 35, interval: 5, raf: 17 },
+    'AllEnterpriseModule|server-side row model|sort': { timeout: 12, interval: 4, raf: 6 },
 };
 
 type Measure = (phase: string, action: () => unknown) => Promise<void>;
@@ -39,6 +39,8 @@ type Measure = (phase: string, action: () => unknown) => Promise<void>;
 interface Scenario {
     name: string;
     enterpriseOnly?: boolean;
+    /** Tick length (ms) of the settle wait, for a scenario whose timers are real delays. */
+    settleMs?: number;
     options: () => GridOptions;
     run: (api: GridApi, measure: Measure) => Promise<void>;
 }
@@ -108,15 +110,14 @@ const scenarios: Scenario[] = [
             getRowId: (p) => String(p.data.id),
         }),
         run: async (api, measure) => {
+            // Taken first: expanding a row inserts its detail row, which shifts every index after it.
+            const masters = [0, 1, 2, 3, 4].map((i) => api.getDisplayedRowAtIndex(i)!);
             await measure('expand 5 detail rows', () => {
-                for (let i = 0; i < 5; ++i) {
-                    api.getDisplayedRowAtIndex(i)!.setExpanded(true);
-                }
+                masters.forEach((node) => node.setExpanded(true));
             });
+            expect(masters.every((node) => node.expanded)).toBe(true);
             await measure('collapse detail rows', () => {
-                for (let i = 0; i < 5; ++i) {
-                    api.getDisplayedRowAtIndex(i)!.setExpanded(false);
-                }
+                masters.forEach((node) => node.setExpanded(false));
             });
         },
     },
@@ -144,12 +145,15 @@ const scenarios: Scenario[] = [
             getRowId: (p) => String(p.data.id),
         }),
         run: async (api, measure) => {
+            // Taken first: expanding a group inserts its children, which shifts every index after it.
+            const groups = [0, 1, 2, 3, 4].map((i) => api.getDisplayedRowAtIndex(i)!);
             await measure('expand 5 groups', async () => {
-                for (let i = 0; i < 5; ++i) {
-                    api.getDisplayedRowAtIndex(i)!.setExpanded(true);
+                for (const group of groups) {
+                    group.setExpanded(true);
                     await asyncSetTimeout(0);
                 }
             });
+            expect(groups.every((group) => group.expanded)).toBe(true);
             await measure('collapse all', () => api.collapseAll());
         },
     },
@@ -172,7 +176,7 @@ describe.each([
                 const measure: Measure = async (phase, action) => {
                     tracker.reset();
                     await action();
-                    await asyncSetTimeout(0);
+                    await settleTimers(tracker, scenario.settleMs);
                     measured.set(`${label}|${scenario.name}|${phase}`, tracker.read());
                 };
 

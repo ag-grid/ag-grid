@@ -1,4 +1,4 @@
-import { printTestReport } from 'ag-test-utils';
+import { asyncSetTimeout, printTestReport } from 'ag-test-utils';
 import { mockGridLayout } from 'ag-test-utils/polyfills/mockGridLayout';
 
 /** Large enough that a timer per row or per cell dwarfs any ceiling, small enough to stay cheap. */
@@ -80,6 +80,21 @@ export function trackTimers() {
             }
         },
     };
+}
+
+/**
+ * Waits in ticks of `tickMs` until one schedules no timer, so a chain of deferred callbacks lands in its own phase.
+ * A chain whose links are real delays needs a tick as long as its longest link.
+ */
+export async function settleTimers(tracker: { read(): TimerCounts }, tickMs = 0, maxTicks = 5): Promise<void> {
+    for (let tick = 0; tick < maxTicks; ++tick) {
+        const before = tracker.read();
+        await asyncSetTimeout(tickMs);
+        const after = tracker.read();
+        if (after.timeout === before.timeout && after.interval === before.interval && after.raf === before.raf) {
+            return;
+        }
+    }
 }
 
 /**
