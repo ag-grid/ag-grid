@@ -1095,7 +1095,7 @@ export class AgGridAngular<TData = any, TColDef extends ColDef<TData> = ColDef<a
      * @agModule `ValueCacheModule`
      */
     @Input({ transform: booleanAttribute }) public valueCacheNeverExpires: boolean | undefined = undefined;
-    /** Set to `true` to allow cell expressions.
+    /** Set to `true` to allow cell expressions. Any cell value starting with `=` then runs as JavaScript, so only enable this when every value comes from a trusted source.
      * @default false
      * @initial
      */
