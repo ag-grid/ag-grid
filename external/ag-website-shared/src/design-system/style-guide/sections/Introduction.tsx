@@ -9,7 +9,7 @@ const LAYERS = [
         name: 'Abstract',
         example: '--color-gray-500, --color-brand-500',
         role: 'The raw palette. Fixed values with no meaning attached, identical in both themes.',
-        use: 'Almost never referenced directly. Exists so semantic tokens have something to point at.',
+        use: 'Almost never referenced directly - Stylelint warns when a component module does. Exists so semantic tokens have something to point at.',
     },
     {
         name: 'Semantic',
@@ -25,7 +25,7 @@ const LAYERS = [
     },
     {
         name: 'Local',
-        example: '--card-color, --icon-color',
+        example: '--icon-color, --tooltip-background',
         role: 'Declared by a component on itself, for its own subtree to consume or override.',
         use: 'Use to let a parent re-tint a component without new global tokens.',
     },
@@ -101,6 +101,25 @@ export const Introduction: FunctionComponent = () => (
 $spacing-size-*   spacing scale        (Sass only - no CSS custom property)
 $breakpoint-*     viewport thresholds  (Sass only - cannot be used in a media query otherwise)
 $selector-*       selector fragments for theme and third-party escaping`}
+            />
+        </Block>
+
+        <Block
+            title="Enforced by Stylelint"
+            note={
+                <p>
+                    The shared config in <code>ag-website-shared/stylelint</code> checks the conventions above, so a
+                    mistake fails lint instead of waiting for review. Run it with each site&rsquo;s{' '}
+                    <code>lint:styles</code> target.
+                </p>
+            }
+        >
+            <Specimen
+                label="Rules"
+                code={`ag-website/no-undeclared-token   error    a var(--*) that no design system or site stylesheet declares
+color-no-hex, color-named        error    a literal colour in a .module.scss file
+function-disallowed-list         error    rgb(), rgba(), hsl() or hsla() in a .module.scss file
+ag-website/no-palette-token      warning  an abstract --color-<scale>-<step> in a .module.scss file`}
             />
         </Block>
     </Section>

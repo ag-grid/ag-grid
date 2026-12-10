@@ -14,7 +14,7 @@ import headerTokens from '../sassTokens.module.scss';
 const CONTAINERS = [
     {
         className: 'layout-grid',
-        use: 'Flex row capped at --layout-max-width, with --layout-gap between children. The container for column classes.',
+        use: 'Flex row capped at --layout-max-width, with --layout-gap between children. The container for --layout-width-* columns.',
     },
     {
         className: 'layout-page-max-width',
@@ -33,11 +33,11 @@ const COLUMN_GRIDS = [
 ];
 
 /**
- * Page layout: the width caps, the gutter, and the fractional column classes.
+ * Page layout: the width caps, the gutter, and the fractional column widths.
  *
  * The columns are widths on flex children rather than a real CSS grid, which is why the width
  * formula subtracts the gaps before dividing - worth showing, because it explains why a column
- * class only works inside a container that applies `--layout-gap`.
+ * width only works inside a container that applies `--layout-gap`.
  */
 export const LayoutSection: FunctionComponent = () => {
     const layout = useTokens('--layout-', ['--layout-width-']);
@@ -86,8 +86,9 @@ export const LayoutSection: FunctionComponent = () => {
                 title="Columns"
                 note={
                     <p>
-                        <code>.column-&lt;span&gt;-&lt;total&gt;</code> in 4, 6 and 12 column grids. These are widths on
-                        flex children, not a real grid, so they only add up inside a container that sets{' '}
+                        <code>--layout-width-&lt;span&gt;-&lt;total&gt;</code> in 4, 6 and 12 column grids, set as a{' '}
+                        <code>width</code> in a component module - there are no global column classes. These are widths
+                        on flex children, not a real grid, so they only add up inside a container that sets{' '}
                         <code>--layout-gap</code> - the formula subtracts the gutters before dividing.
                     </p>
                 }
@@ -96,11 +97,15 @@ export const LayoutSection: FunctionComponent = () => {
                     <Specimen
                         key={total}
                         label={`${total}-column grid`}
-                        code={spans.map((span) => `<div class="column-${span}-${total}">`).join('\n')}
+                        code={spans.map((span) => `width: var(--layout-width-${span}-${total});`).join('\n')}
                     >
                         <div className={styles.columnDemo}>
                             {spans.map((span, index) => (
-                                <div key={index} className={`column-${span}-${total} ${styles.columnDemoCell}`}>
+                                <div
+                                    key={index}
+                                    className={styles.columnDemoCell}
+                                    style={{ width: `var(--layout-width-${span}-${total})` }}
+                                >
                                     {span}/{total}
                                 </div>
                             ))}
@@ -118,7 +123,7 @@ export const LayoutSection: FunctionComponent = () => {
                             1240px measure keeps line lengths readable.
                         </>,
                         <>
-                            Use <code>var(--layout-gap)</code> for gutters, so a column class and its container agree on
+                            Use <code>var(--layout-gap)</code> for gutters, so a column width and its container agree on
                             the gap they are subtracting.
                         </>,
                         <>
@@ -128,7 +133,7 @@ export const LayoutSection: FunctionComponent = () => {
                     ]}
                     donts={[
                         <>
-                            Don&rsquo;t use a column class outside a container that sets <code>--layout-gap</code>; the
+                            Don&rsquo;t use a column width outside a container that sets <code>--layout-gap</code>; the
                             widths will not add up.
                         </>,
                         <>

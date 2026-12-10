@@ -37,7 +37,7 @@ const Header: FunctionComponent = () => (
     </thead>
 );
 
-/** Tables: the default treatment, the compact header, and the stacking behaviour for narrow widths. */
+/** Tables: the default treatment, column alignment, and the stacking mixin for narrow widths. */
 export const Tables: FunctionComponent = () => (
     <Section
         id="tables"
@@ -46,7 +46,7 @@ export const Tables: FunctionComponent = () => (
         lede={
             <p>
                 Full width, left aligned, horizontal rules between rows and no zebra striping. There is no built-in
-                horizontal scrolling, so a wide table needs a scroll container or the stacking treatment below.
+                horizontal scrolling, so a wide table needs a scroll container or the stacking mixin below.
             </p>
         }
     >
@@ -62,14 +62,36 @@ export const Tables: FunctionComponent = () => (
         </Block>
 
         <Block
-            title="Compact header"
-            note={<p>Regular weight and tighter padding, for when the header is a label rather than a heading.</p>}
+            title="Column alignment"
+            note={
+                <p>
+                    Cells are left aligned. An <code>align</code> attribute of <code>center</code> or <code>right</code>{' '}
+                    aligns the cell and pads it horizontally. Markdoc writes that attribute from a markdown
+                    table&rsquo;s <code>:--:</code> and <code>--:</code> separators.
+                </p>
+            }
         >
-            <Specimen code={`<table class="small-header">`}>
-                <table className="small-header">
-                    <Header />
+            <Specimen
+                code={`| Feature      | Since |
+| ------------ | ----: |
+| Row grouping |   v18 |`}
+            >
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Feature</th>
+                            <th scope="col" align="right">
+                                Since
+                            </th>
+                        </tr>
+                    </thead>
                     <tbody>
-                        <Cells />
+                        {ROWS.map((row) => (
+                            <tr key={row.feature}>
+                                <th scope="row">{row.feature}</th>
+                                <td align="right">{row.since}</td>
+                            </tr>
+                        ))}
                     </tbody>
                 </table>
             </Specimen>
@@ -80,14 +102,14 @@ export const Tables: FunctionComponent = () => (
             note={
                 <p>
                     Collapses each row into a block and relabels every cell from its <code>data-column</code> attribute
-                    - so cells must carry it, or they lose their meaning. Available as the <code>stack-table()</code>{' '}
-                    mixin too, for stacking at a component&rsquo;s own breakpoint rather than always.
+                    - so cells must carry it, or they lose their meaning. It is the <code>stack-table()</code> mixin
+                    rather than a global class, so a component stacks at its own breakpoint.
                 </p>
             }
         >
             <Specimen
-                label="Always stacked"
-                code={`<table class="stack">
+                label="Stacked"
+                code={`<table class={styles.featureTable}>
     <tbody>
         <tr>
             <th scope="row" data-column="Feature">Row grouping</th>
@@ -97,7 +119,7 @@ export const Tables: FunctionComponent = () => (
 </table>`}
             >
                 <div className={styles.narrowDemo}>
-                    <table className="stack">
+                    <table className={styles.stackedTable}>
                         <Header />
                         <tbody>
                             <Cells />
@@ -107,11 +129,13 @@ export const Tables: FunctionComponent = () => (
             </Specimen>
 
             <Specimen
-                label="Stacked below a breakpoint"
+                label="In the component's module"
                 code={`@use 'design-system' as *;
 
-.myTable {
-    @media (max-width: $breakpoint-table-small) {
+$stack-below: 620px;
+
+.featureTable {
+    @media (max-width: $stack-below) {
         @include stack-table();
     }
 }`}

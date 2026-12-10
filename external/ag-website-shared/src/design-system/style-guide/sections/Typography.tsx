@@ -16,16 +16,24 @@ const SPECIMEN_TEXT = 'The quick brown fox jumps over the lazy dog';
  * `heading` records which tag `_typography.scss` maps to each step. That mapping is the thing most
  * worth writing down: it means picking `h3` for document structure also picks 20px, so structure
  * and size are coupled unless you override with a `.text-*` class.
+ *
+ * `track` is the line-height track that tag and class use. It is not the same at every step:
+ * `_typography.scss` keeps the leading each class has always shipped, so h1 and h6 sit on `body`.
  */
 const SCALE = [
-    { key: '2xs', heading: undefined, use: 'Dense metadata: table sub-labels, badge text.' },
-    { key: 'xs', heading: 'h6', use: 'Captions, footnotes, code annotations.' },
-    { key: 'sm', heading: 'h5', use: 'Secondary body text, form labels, table cells.' },
-    { key: 'base', heading: 'h4', use: 'Default body text. Set on html, so this is what you get by default.' },
-    { key: 'lg', heading: 'h3', use: 'Sub-section headings and lead paragraphs.' },
-    { key: 'xl', heading: 'h2', use: 'Section headings.' },
-    { key: '2xl', heading: 'h1', use: 'Page titles.' },
-    { key: '3xl', heading: undefined, use: 'Hero and landing-page display text.' },
+    { key: '2xs', heading: undefined, track: 'display', use: 'Dense metadata: table sub-labels, badge text.' },
+    { key: 'xs', heading: 'h6', track: 'body', use: 'Captions, footnotes, code annotations.' },
+    { key: 'sm', heading: 'h5', track: 'body', use: 'Secondary body text, form labels, table cells.' },
+    {
+        key: 'base',
+        heading: 'h4',
+        track: 'body',
+        use: 'Default body text. Set on html, so this is what you get by default.',
+    },
+    { key: 'lg', heading: 'h3', track: 'display', use: 'Sub-section headings and lead paragraphs.' },
+    { key: 'xl', heading: 'h2', track: 'display', use: 'Section headings.' },
+    { key: '2xl', heading: 'h1', track: 'body', use: 'Page titles.' },
+    { key: '3xl', heading: undefined, track: 'display', use: 'Hero and landing-page display text.' },
 ] as const;
 
 const WEIGHTS = [
@@ -77,7 +85,8 @@ export const Typography: FunctionComponent = () => {
                     <p>
                         The <code>Tag</code> column is the heading mapped to that step globally - so the tag you pick
                         for document structure also picks the size. The <code>Class</code> column changes size without
-                        changing the tag.
+                        changing the tag. <code>Line height</code> is the token the tag and class pair with that size;
+                        see Line heights for the two tracks.
                     </p>
                 }
             >
@@ -95,9 +104,10 @@ export const Typography: FunctionComponent = () => {
                             </tr>
                         </thead>
                         <tbody>
-                            {SCALE.map(({ key, heading, use }) => {
+                            {SCALE.map(({ key, heading, track, use }) => {
+                                const lineHeightToken = `--text-lh-${track}-${key}`;
                                 const size = tokensByName.get(`--text-fs-${key}`);
-                                const lineHeight = tokensByName.get(`--text-lh-${key}`);
+                                const lineHeight = tokensByName.get(lineHeightToken);
                                 const computedSize = size?.substituted.light;
                                 const computedLh = lineHeight?.substituted.light;
 
@@ -110,7 +120,7 @@ export const Typography: FunctionComponent = () => {
                                             <CopyButton value={`var(--text-fs-${key})`} label={computedSize} inline />
                                         </td>
                                         <td data-column="Line height">
-                                            <CopyButton value={`var(--text-lh-${key})`} label={computedLh} inline />
+                                            <CopyButton value={`var(${lineHeightToken})`} label={computedLh} inline />
                                         </td>
                                         <td data-column="Tag">
                                             {heading ? (
@@ -127,7 +137,7 @@ export const Typography: FunctionComponent = () => {
                                                 className={styles.scaleSample}
                                                 style={{
                                                     fontSize: `var(--text-fs-${key})`,
-                                                    lineHeight: `var(--text-lh-${key})`,
+                                                    lineHeight: `var(${lineHeightToken})`,
                                                 }}
                                             >
                                                 {SPECIMEN_TEXT}
@@ -168,10 +178,20 @@ export const Typography: FunctionComponent = () => {
             <Block
                 title="Line heights"
                 note={
-                    <p>
-                        <code>--text-lh-tight</code> and <code>--text-lh-ultra-tight</code> are standalone, for
-                        single-line contexts such as table cells and tab labels.
-                    </p>
+                    <>
+                        <p>
+                            Each size has two paired line heights, valid only next to the <code>--text-fs-*</code> of
+                            the same step. <code>--text-lh-display-*</code> is for headings, eyebrows and short labels,
+                            and tightens as the size grows. <code>--text-lh-body-*</code> is for running multi-line
+                            copy, and loosens as the size shrinks. Pick the track by what the text is, not by its size.
+                        </p>
+                        <p>
+                            The <code>--text-lh-ratio-*</code> tokens are unitless ratios for where the font size is
+                            inherited, fluid or unknown: <code>base</code> (set on html), <code>tight</code> and{' '}
+                            <code>ultra-tight</code> for single-line contexts, and <code>relaxed</code> for pull-quotes
+                            and editorial copy.
+                        </p>
+                    </>
                 }
             >
                 <TokenTable tokens={lineHeights} withoutSwatch />

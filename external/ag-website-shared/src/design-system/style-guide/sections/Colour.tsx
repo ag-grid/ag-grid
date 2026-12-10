@@ -186,9 +186,13 @@ export const Colour: FunctionComponent = () => {
                     donts={[
                         <>
                             Don&rsquo;t use <code>--color-gray-*</code> or another abstract scale directly - the
-                            semantic token already picks the right step for each theme.
+                            semantic token already picks the right step for each theme. Stylelint warns on it in a
+                            component module.
                         </>,
-                        <>Don&rsquo;t write a literal hex value. It follows neither the theme nor a palette change.</>,
+                        <>
+                            Don&rsquo;t write a literal hex, named or <code>rgb()</code> colour. It follows neither the
+                            theme nor a palette change, and Stylelint rejects it in a component module.
+                        </>,
                         <>Don&rsquo;t re-colour a logo for dark mode.</>,
                     ]}
                 />

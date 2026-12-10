@@ -48,7 +48,7 @@
 .sidebarGroupTitle {
     margin-bottom: $spacing-size-2;
     font-size: var(--text-fs-2xs);
-    line-height: var(--text-lh-tight);
+    line-height: var(--text-lh-display-2xs);
     font-weight: var(--text-bold);
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -60,7 +60,7 @@
     padding: $spacing-size-1 $spacing-size-2;
     border-radius: var(--radius-xs);
     font-size: var(--text-fs-sm);
-    line-height: var(--text-lh-tight);
+    line-height: var(--text-lh-display-sm);
     font-weight: var(--text-regular);
     color: var(--color-fg-secondary);
     transition:
@@ -94,7 +94,7 @@
 .pageLede {
     max-width: 68ch;
     font-size: var(--text-fs-lg);
-    line-height: var(--text-lh-base);
+    line-height: var(--text-lh-body-lg);
     color: var(--color-fg-tertiary);
 }
 
@@ -200,7 +200,7 @@
 .blockTitle {
     margin-bottom: $spacing-size-2;
     font-size: var(--text-fs-lg);
-    line-height: var(--text-lh-lg);
+    line-height: var(--text-lh-display-lg);
     font-weight: var(--text-semibold);
 }
 
@@ -227,7 +227,7 @@
     h4 {
         margin-bottom: $spacing-size-3;
         font-size: var(--text-fs-sm);
-        line-height: var(--text-lh-tight);
+        line-height: var(--text-lh-display-sm);
         font-weight: var(--text-bold);
         letter-spacing: 0.06em;
         text-transform: uppercase;
@@ -433,7 +433,7 @@
 
 .variantName {
     font-size: var(--text-fs-2xs);
-    line-height: var(--text-lh-tight);
+    line-height: var(--text-lh-display-2xs);
     font-weight: var(--text-bold);
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -530,7 +530,7 @@
     padding: 2px $spacing-size-2;
     border-radius: var(--radius-xs);
     font-size: var(--text-fs-2xs);
-    line-height: var(--text-lh-ultra-tight);
+    line-height: var(--text-lh-ratio-ultra-tight);
     white-space: nowrap;
 }
 
@@ -911,6 +911,10 @@
 .narrowDemo {
     // Constrains the stacked-table example so the stacking is visible at any page width.
     max-width: 280px;
+}
+
+.stackedTable {
+    @include stack-table();
 }
 
 .iconGrid {

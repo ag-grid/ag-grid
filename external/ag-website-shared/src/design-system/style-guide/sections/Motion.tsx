@@ -18,7 +18,6 @@ const DURATIONS = [
         use: 'Button :active only. The press-down is faster than the release so the control feels responsive.',
     },
     { name: '0.3s ease-in-out', use: 'Tab underline opacity.' },
-    { name: '0.35s ease', use: '.collapsing height animation for expanding sections.' },
 ];
 
 const ESCAPE_HATCHES = [

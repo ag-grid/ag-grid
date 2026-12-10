@@ -154,8 +154,10 @@ export const Buttons: FunctionComponent = () => (
             title="With icons"
             note={
                 <p>
-                    Each variant sets <code>--icon-color</code> to its own foreground, so an <code>Icon</code> inside a
-                    button follows the variant and its hover state with no extra styling.
+                    Each variant, <code>.button-as-link</code> included, sets <code>--icon-color</code> to its own
+                    foreground, so an <code>Icon</code> inside a button follows the variant and its hover state with no
+                    extra styling. Buttons also set <code>--icon-size</code> to <code>1.25em</code>, so the icon scales
+                    with the label.
                 </p>
             }
         >
@@ -237,7 +239,8 @@ export const Buttons: FunctionComponent = () => (
             note={
                 <p>
                     The icon-only control that opens an example elsewhere: a new tab, Plunker, StackBlitz or
-                    CodeSandbox. Its label comes from <code>type</code>.
+                    CodeSandbox. Its label comes from <code>type</code>, shown on hover in the shared tooltip from{' '}
+                    <code>components/tooltip/Tooltip.module.scss</code>.
                 </p>
             }
         >

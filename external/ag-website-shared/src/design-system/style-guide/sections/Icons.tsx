@@ -190,7 +190,10 @@ Row grouping {% enterpriseIcon /%} requires an Enterprise licence.`}
                     copied!&rdquo;. It is hidden at <code>opacity: 0</code> until the heading is hovered, which is why
                     it has to be inside the heading element rather than beside it - and it is what puts the copy links
                     on the section headings in this guide. Passing <code>exampleLink</code> switches it to the{' '}
-                    <code>OpenInCTA</code> styling instead, for the row of controls above a code example.
+                    <code>OpenInCTA</code> styling instead, for the row of controls above a code example. Both draw
+                    their tooltip from <code>components/tooltip/Tooltip.module.scss</code>: put <code>.trigger</code> on
+                    the hover target and <code>.bubble</code> plus a size on the label, rather than styling a new
+                    tooltip.
                 </p>
             </Block>
 

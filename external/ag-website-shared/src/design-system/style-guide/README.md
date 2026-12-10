@@ -121,20 +121,20 @@ a failure at 4.5:1.
 The design system lives in `external/ag-website-shared/src/design-system` and each site's layout
 loads it as one stylesheet.
 
-| File                       | Holds                                                                             |
-| -------------------------- | --------------------------------------------------------------------------------- |
-| `core/_variables.scss`     | Spacing scale, transition timing, selector fragments for theme and grid escaping  |
-| `core/_breakpoints.scss`   | Every breakpoint, forwarded with a `$breakpoint-` prefix                          |
-| `core/_mixins.scss`        | Mixins a component module can use without pulling in global CSS (`stack-table()`) |
-| `_root.scss`               | All custom properties: light in `:root`, dark under `html[data-dark-mode]`        |
-| `_base.scss`               | Resets, `html` defaults, scrollbar styling                                        |
-| `_layout.scss`             | Layout containers and the fractional column classes                               |
-| `_typography.scss`         | Heading-to-scale mapping, `.text-*` utilities, prose rhythm                       |
-| `_color.scss`              | `.text-secondary` and `.text-tertiary`                                            |
-| `_interactions.scss`       | Collapse and transition-suppression utilities, view transition suppression        |
-| `elements/`                | Global styling by tag: block, inline, button, form elements, table                |
-| `components/`              | Global styling for the card, tabs and code-block patterns                         |
-| `_site-header-tokens.scss` | The four header breakpoints each repo can override                                |
+| File                       | Holds                                                                               |
+| -------------------------- | ----------------------------------------------------------------------------------- |
+| `core/_variables.scss`     | Spacing scale, transition timing, selector fragments for theme and grid escaping    |
+| `core/_breakpoints.scss`   | Every breakpoint, forwarded with a `$breakpoint-` prefix                            |
+| `core/_mixins.scss`        | Mixins a component module can use without pulling in global CSS (`stack-table()`)   |
+| `_root.scss`               | All custom properties: light in `:root`, dark under `html[data-dark-mode]`          |
+| `_base.scss`               | Resets, `html` defaults, scrollbar styling                                          |
+| `_layout.scss`             | Layout containers (the column widths are `--layout-width-*` tokens in `_root.scss`) |
+| `_typography.scss`         | Heading-to-scale mapping, `.text-*` utilities, prose rhythm                         |
+| `_color.scss`              | `.text-secondary` and `.text-tertiary`                                              |
+| `_interactions.scss`       | Transition-suppression and scroll-anchoring utilities, view transition suppression  |
+| `elements/`                | Global styling by tag: block, inline, button, form elements, table                  |
+| `components/`              | Global styling for the tabs and code-block patterns                                 |
+| `_site-header-tokens.scss` | The four header breakpoints each repo can override                                  |
 
 ### Syncing to the other repos
 

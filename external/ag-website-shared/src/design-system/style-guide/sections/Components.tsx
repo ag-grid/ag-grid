@@ -3,7 +3,9 @@ import Card from '@ag-website-shared/components/card/Card';
 import { Icon } from '@ag-website-shared/components/icon/Icon';
 import Pill from '@ag-website-shared/components/pill/Pill';
 import { Tabs } from '@ag-website-shared/components/tabs/Tabs';
-import type { CSSProperties, FunctionComponent, ReactNode } from 'react';
+import { useTabList } from '@ag-website-shared/components/tabs/useTabList';
+import type { FunctionComponent, ReactNode } from 'react';
+import { useId, useState } from 'react';
 
 import styles from '../StyleGuide.module.scss';
 import { CopyButton } from '../chrome/CopyButton';
@@ -17,6 +19,43 @@ import { Specimen, Variant } from '../chrome/Specimen';
  * `div`, so the demo needs a component that declares it.
  */
 const TabPanel: FunctionComponent<{ 'tab-label': string; children: ReactNode }> = ({ children }) => <>{children}</>;
+
+const TAB_STRIP_FRAMEWORKS = ['JavaScript', 'React', 'Angular', 'Vue'];
+
+/** The global tab classes wired to `useTabList`, as a hand-built tab strip should be. */
+const TabStripDemo: FunctionComponent = () => {
+    const [selectedIndex, setSelectedIndex] = useState(0);
+    const id = useId();
+    const { tablistProps, getTabProps, getPanelProps } = useTabList({
+        count: TAB_STRIP_FRAMEWORKS.length,
+        selectedIndex,
+        onSelect: setSelectedIndex,
+        getTabId: (index) => `${id}-tab-${index}`,
+        getPanelId: () => `${id}-panel`,
+    });
+
+    return (
+        <div className="tabs-outer">
+            <header>
+                <ul className="tabs-nav-list" {...tablistProps}>
+                    {TAB_STRIP_FRAMEWORKS.map((framework, index) => (
+                        <li key={framework} className="tabs-nav-item" role="presentation">
+                            <button
+                                className={`button-style-none tabs-nav-link ${index === selectedIndex ? 'active' : ''}`}
+                                {...getTabProps(index)}
+                            >
+                                {framework}
+                            </button>
+                        </li>
+                    ))}
+                </ul>
+            </header>
+            <div className="tabs-content" {...getPanelProps(selectedIndex)}>
+                <p>Panel content for {TAB_STRIP_FRAMEWORKS[selectedIndex]}.</p>
+            </div>
+        </div>
+    );
+};
 
 const ALERT_TYPES = [
     { type: 'info', title: 'Note', use: 'Supporting detail the reader can act on but does not have to.' },
@@ -130,106 +169,49 @@ Supporting detail the reader can act on but does not have to.
     </Section>
 );
 
-/** Containers: the global card and tabs patterns from `components/_containers.scss`. */
+/** Containers: the global tabs pattern from `components/_containers.scss`, and the components built on it. */
 export const Containers: FunctionComponent = () => (
     <Section
         id="containers"
         title="Cards and tabs"
-        source={['components/_containers.scss', 'components/card/Card.tsx']}
+        source={['components/_containers.scss', 'components/tabs/Tabs.tsx', 'components/card/Card.tsx']}
         lede={
             <p>
-                <code>.card</code> is a tinted panel with an optional header; <code>.tabs-outer</code> is a bordered
-                panel with a tab strip. Both are global classes.
+                <code>.tabs-outer</code> is a bordered panel with a tab strip; <code>Tabs</code> renders it with
+                keyboard and screen reader behaviour. <code>Card</code> is a bordered panel that can link somewhere as a
+                whole.
             </p>
         }
     >
         <Block
-            title="Card"
+            title="Tab classes"
             note={
                 <p>
-                    Set <code>--card-color</code> to re-tint the whole card - the border and both surface tints derive
-                    from it.
+                    The tab strip and panel styling. Use the <code>Tabs</code> component below unless you need something
+                    it does not do; if you build your own strip, spread <code>useTabList</code> onto it so it keeps the
+                    same ARIA roles and keyboard behaviour.
                 </p>
             }
         >
             <Specimen
-                row
-                code={`<div class="card">
-    <header>Community</header>
-    <div class="content">Free and open source.</div>
-</div>
+                code={`const { tablistProps, getTabProps, getPanelProps } = useTabList({
+    count, selectedIndex, onSelect, getTabId, getPanelId,
+});
 
-<!-- Re-tinted -->
-<div class="card" style="--card-color: var(--color-brand-300)">`}
-            >
-                <Variant name="Default">
-                    <div className={`card ${styles.cardDemo}`}>
-                        <header>Community</header>
-                        <div className="content">
-                            <p>Free and open source, MIT licensed.</p>
-                        </div>
-                    </div>
-                </Variant>
-                <Variant name="Brand tinted">
-                    <div
-                        className={`card ${styles.cardDemo}`}
-                        style={{ '--card-color': 'var(--color-brand-300)' } as CSSProperties}
-                    >
-                        <header>Enterprise</header>
-                        <div className="content">
-                            <p>Commercial licence with support.</p>
-                        </div>
-                    </div>
-                </Variant>
-                <Variant name="Warning tinted">
-                    <div
-                        className={`card ${styles.cardDemo}`}
-                        style={{ '--card-color': 'var(--color-warning-300)' } as CSSProperties}
-                    >
-                        <header>Deprecated</header>
-                        <div className="content">
-                            <p>Removed in the next major version.</p>
-                        </div>
-                    </div>
-                </Variant>
-            </Specimen>
-        </Block>
-
-        <Block
-            title="Tabs"
-            note={
-                <p>
-                    The tab strip and panel styling. Use the <code>Tabs</code> component below rather than these classes
-                    unless you need something it does not do.
-                </p>
-            }
-        >
-            <Specimen
-                code={`<div class="tabs-outer">
+<div class="tabs-outer">
     <header>
-        <ul class="tabs-nav-list">
-            <li class="tabs-nav-item">
-                <span class="tabs-nav-link active">JavaScript</span>
+        <ul class="tabs-nav-list" {...tablistProps}>
+            <li class="tabs-nav-item" role="presentation">
+                <button class="button-style-none tabs-nav-link active" {...getTabProps(0)}>
+                    JavaScript
+                </button>
             </li>
         </ul>
     </header>
-    <div class="tabs-content">…</div>
+    <div class="tabs-content" {...getPanelProps(0)}>…</div>
 </div>`}
             >
-                <div className="tabs-outer">
-                    <header>
-                        <ul className="tabs-nav-list">
-                            {['JavaScript', 'React', 'Angular', 'Vue'].map((framework, index) => (
-                                <li key={framework} className="tabs-nav-item">
-                                    <span className={`tabs-nav-link ${index === 0 ? 'active' : ''}`}>{framework}</span>
-                                </li>
-                            ))}
-                        </ul>
-                    </header>
-                    <div className="tabs-content">
-                        <p>Panel content for the active tab.</p>
-                    </div>
-                </div>
+                <TabStripDemo />
             </Specimen>
         </Block>
 
@@ -237,8 +219,8 @@ export const Containers: FunctionComponent = () => (
             title="Card component"
             note={
                 <p>
-                    A bordered panel that can link somewhere as a whole. It is a different design from the{' '}
-                    <code>.card</code> class above, and the two are not interchangeable.
+                    A bordered panel that can link somewhere as a whole, rendered as an <code>article</code> or, with{' '}
+                    <code>link</code>, an <code>a</code>.
                 </p>
             }
         >
@@ -269,7 +251,9 @@ export const Containers: FunctionComponent = () => (
             note={
                 <p>
                     Renders the <code>.tabs-outer</code> markup above with selection behaviour. Each child is a panel,
-                    labelled by its <code>tab-label</code>.
+                    labelled by its <code>tab-label</code>. The strip is an ARIA tablist with a roving tabindex: only
+                    the selected tab is in the Tab order, and Arrow Left / Right, Home and End move between tabs and
+                    select them.
                 </p>
             }
         >
@@ -302,8 +286,7 @@ export const Containers: FunctionComponent = () => (
             <Guidance
                 dos={[
                     <>
-                        Use the <code>.card</code> class to group related content, and <code>Card</code> for a panel
-                        that links somewhere as a whole.
+                        Use <code>Card</code> for a panel that links somewhere as a whole.
                     </>,
                     <>
                         Pass <code>link</code> to make a <code>Card</code> clickable, and add <code>hoverLift</code>{' '}
@@ -312,12 +295,16 @@ export const Containers: FunctionComponent = () => (
                     <>Use tabs for alternative versions of the same content, such as one example per framework.</>,
                 ]}
                 donts={[
-                    <>Don&rsquo;t nest cards - the tints compound and the inner card loses its edge.</>,
+                    <>Don&rsquo;t nest cards - the borders double up and the inner card loses its edge.</>,
                     <>
                         Don&rsquo;t make a card clickable with <code>onClick</code> alone. It is not reachable by
                         keyboard.
                     </>,
                     <>Don&rsquo;t use tabs for content the reader needs to compare side by side.</>,
+                    <>
+                        Don&rsquo;t hand-build a tab strip from <code>span</code>s or links. Use <code>Tabs</code>, or{' '}
+                        <code>useTabList</code>, so it stays keyboard operable.
+                    </>,
                 ]}
             />
         </Block>
@@ -325,9 +312,9 @@ export const Containers: FunctionComponent = () => (
 );
 
 /**
- * The four variants, with what each is for.
+ * The three variants, with what each is for.
  *
- * Recording the meaning matters more than the swatch here: four interchangeable colours invite
+ * Recording the meaning matters more than the swatch here: interchangeable colours invite
  * picking one that looks right, and then the same colour means different things on two pages.
  */
 const PILL_COLOURS = [
@@ -337,7 +324,6 @@ const PILL_COLOURS = [
     },
     { color: 'green', means: 'Done, available, shipped.' },
     { color: 'yellow', means: 'Planned, pending, or needs attention but not broken.' },
-    { color: 'red', means: 'Failed, removed, or blocked.' },
 ] as const;
 
 /** Pills. */
