@@ -89,7 +89,14 @@ export abstract class BaseEnvironment<
             if (instanceId != null) {
                 return instanceId === this.instanceId;
             }
-            pointer = pointer.parentElement ?? (pointer.getRootNode() as ShadowRoot).host ?? null;
+            const parent: Element | null = pointer.parentElement;
+            if (parent) {
+                pointer = parent;
+            } else {
+                const root = pointer.getRootNode();
+                // detached elements can also have a `host` property, such as an anchor's URL host.
+                pointer = root.nodeType === Node.DOCUMENT_FRAGMENT_NODE ? ((root as ShadowRoot).host ?? null) : null;
+            }
         }
         return false;
     }
