@@ -651,4 +651,484 @@ ignore:
             Local workspace package - its dependencies are scanned and triaged in its own project
         expires: '2027-03-02T00:00:00.000Z'
         created: 2026-11-24T11:05:12.729Z
+  SNYK-JS-CROSSSPAWN-23184491:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.530Z
+    - jest@30.5.2 > @jest/core@30.5.2 > @jest/reporters@30.5.2 > @jest/transform@30.5.2 > babel-plugin-istanbul@8.0.0 > test-exclude@7.0.2 > glob@10.5.0 > foreground-child@3.3.1 > cross-spawn@7.0.6:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.531Z
+    - jest@30.5.2 > @jest/core@30.5.2 > jest-changed-files@30.5.1 > execa@5.1.1 > cross-spawn@7.0.6:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.532Z
+  SNYK-JS-CROSSSPAWN-23184493:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.533Z
+    - jest@30.5.2 > @jest/core@30.5.2 > @jest/reporters@30.5.2 > @jest/transform@30.5.2 > babel-plugin-istanbul@8.0.0 > test-exclude@7.0.2 > glob@10.5.0 > foreground-child@3.3.1 > cross-spawn@7.0.6:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.534Z
+    - jest@30.5.2 > @jest/core@30.5.2 > jest-changed-files@30.5.1 > execa@5.1.1 > cross-spawn@7.0.6:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.535Z
+  SNYK-JS-CROSSSPAWN-23184495:
+    - jest@30.5.2 > @jest/core@30.5.2 > jest-changed-files@30.5.1 > execa@5.1.1 > cross-spawn@7.0.6:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.536Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.537Z
+    - jest@30.5.2 > @jest/core@30.5.2 > @jest/reporters@30.5.2 > @jest/transform@30.5.2 > babel-plugin-istanbul@8.0.0 > test-exclude@7.0.2 > glob@10.5.0 > foreground-child@3.3.1 > cross-spawn@7.0.6:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.538Z
+  SNYK-JS-DOMUTILS-23745867:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.539Z
+  SNYK-JS-DOMUTILS-23745872:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.540Z
+  SNYK-JS-ENGINEIO-23188826:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.541Z
+  SNYK-JS-ENGINEIO-23746541:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.542Z
+  SNYK-JS-TAR-23314539:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.543Z
+    - jest@30.5.2 > @jest/core@30.5.2 > @jest/reporters@30.5.2 > @jest/transform@30.5.2 > jest-haste-map@30.5.1 > @parcel/watcher@2.6.0 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.544Z
+  SNYK-JS-TAR-23314540:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.545Z
+    - jest@30.5.2 > @jest/core@30.5.2 > @jest/reporters@30.5.2 > @jest/transform@30.5.2 > jest-haste-map@30.5.1 > @parcel/watcher@2.6.0 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.546Z
+  SNYK-JS-TAR-23314541:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.547Z
+    - jest@30.5.2 > @jest/core@30.5.2 > @jest/reporters@30.5.2 > @jest/transform@30.5.2 > jest-haste-map@30.5.1 > @parcel/watcher@2.6.0 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.548Z
+  SNYK-JS-TAR-23314544:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.549Z
+    - jest@30.5.2 > @jest/core@30.5.2 > @jest/reporters@30.5.2 > @jest/transform@30.5.2 > jest-haste-map@30.5.1 > @parcel/watcher@2.6.0 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.550Z
+  SNYK-JS-TAR-23314548:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.551Z
+    - jest@30.5.2 > @jest/core@30.5.2 > @jest/reporters@30.5.2 > @jest/transform@30.5.2 > jest-haste-map@30.5.1 > @parcel/watcher@2.6.0 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.552Z
+  SNYK-JS-TAR-23314552:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.553Z
+    - jest@30.5.2 > @jest/core@30.5.2 > @jest/reporters@30.5.2 > @jest/transform@30.5.2 > jest-haste-map@30.5.1 > @parcel/watcher@2.6.0 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.554Z
+  SNYK-JS-TAR-23314556:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.555Z
+    - jest@30.5.2 > @jest/core@30.5.2 > @jest/reporters@30.5.2 > @jest/transform@30.5.2 > jest-haste-map@30.5.1 > @parcel/watcher@2.6.0 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.556Z
+  SNYK-JS-TAR-23314559:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.557Z
+    - jest@30.5.2 > @jest/core@30.5.2 > @jest/reporters@30.5.2 > @jest/transform@30.5.2 > jest-haste-map@30.5.1 > @parcel/watcher@2.6.0 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.558Z
+  SNYK-JS-TAR-23314562:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.559Z
+    - jest@30.5.2 > @jest/core@30.5.2 > @jest/reporters@30.5.2 > @jest/transform@30.5.2 > jest-haste-map@30.5.1 > @parcel/watcher@2.6.0 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.560Z
+  SNYK-JS-TAR-23314568:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.561Z
+    - jest@30.5.2 > @jest/core@30.5.2 > @jest/reporters@30.5.2 > @jest/transform@30.5.2 > jest-haste-map@30.5.1 > @parcel/watcher@2.6.0 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.562Z
+  SNYK-JS-TAR-23314571:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.563Z
+    - jest@30.5.2 > @jest/core@30.5.2 > @jest/reporters@30.5.2 > @jest/transform@30.5.2 > jest-haste-map@30.5.1 > @parcel/watcher@2.6.0 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.564Z
+  SNYK-JS-TAR-23314575:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.565Z
+    - jest@30.5.2 > @jest/core@30.5.2 > @jest/reporters@30.5.2 > @jest/transform@30.5.2 > jest-haste-map@30.5.1 > @parcel/watcher@2.6.0 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.566Z
+  SNYK-JS-TAR-23314577:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.567Z
+    - jest@30.5.2 > @jest/core@30.5.2 > @jest/reporters@30.5.2 > @jest/transform@30.5.2 > jest-haste-map@30.5.1 > @parcel/watcher@2.6.0 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.568Z
+  SNYK-JS-TAR-23314581:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.569Z
+    - jest@30.5.2 > @jest/core@30.5.2 > @jest/reporters@30.5.2 > @jest/transform@30.5.2 > jest-haste-map@30.5.1 > @parcel/watcher@2.6.0 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.570Z
+  SNYK-JS-TAR-23314582:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.571Z
+    - jest@30.5.2 > @jest/core@30.5.2 > @jest/reporters@30.5.2 > @jest/transform@30.5.2 > jest-haste-map@30.5.1 > @parcel/watcher@2.6.0 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.572Z
+  SNYK-JS-TAR-23314585:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.573Z
+    - jest@30.5.2 > @jest/core@30.5.2 > @jest/reporters@30.5.2 > @jest/transform@30.5.2 > jest-haste-map@30.5.1 > @parcel/watcher@2.6.0 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.574Z
+  SNYK-JS-TAR-23314589:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.575Z
+    - jest@30.5.2 > @jest/core@30.5.2 > @jest/reporters@30.5.2 > @jest/transform@30.5.2 > jest-haste-map@30.5.1 > @parcel/watcher@2.6.0 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.576Z
+  SNYK-JS-TAR-23314592:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.577Z
+    - jest@30.5.2 > @jest/core@30.5.2 > @jest/reporters@30.5.2 > @jest/transform@30.5.2 > jest-haste-map@30.5.1 > @parcel/watcher@2.6.0 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.578Z
+  SNYK-JS-TAR-23314595:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.579Z
+    - jest@30.5.2 > @jest/core@30.5.2 > @jest/reporters@30.5.2 > @jest/transform@30.5.2 > jest-haste-map@30.5.1 > @parcel/watcher@2.6.0 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.580Z
+  SNYK-JS-TAR-23314599:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.581Z
+    - jest@30.5.2 > @jest/core@30.5.2 > @jest/reporters@30.5.2 > @jest/transform@30.5.2 > jest-haste-map@30.5.1 > @parcel/watcher@2.6.0 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.582Z
+  SNYK-JS-TAR-23314602:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.583Z
+    - jest@30.5.2 > @jest/core@30.5.2 > @jest/reporters@30.5.2 > @jest/transform@30.5.2 > jest-haste-map@30.5.1 > @parcel/watcher@2.6.0 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.584Z
+  SNYK-JS-TAR-23314605:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.585Z
+    - jest@30.5.2 > @jest/core@30.5.2 > @jest/reporters@30.5.2 > @jest/transform@30.5.2 > jest-haste-map@30.5.1 > @parcel/watcher@2.6.0 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.586Z
+  SNYK-JS-TAR-23314608:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.587Z
+    - jest@30.5.2 > @jest/core@30.5.2 > @jest/reporters@30.5.2 > @jest/transform@30.5.2 > jest-haste-map@30.5.1 > @parcel/watcher@2.6.0 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.588Z
+  SNYK-JS-TAR-23314611:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.589Z
+    - jest@30.5.2 > @jest/core@30.5.2 > @jest/reporters@30.5.2 > @jest/transform@30.5.2 > jest-haste-map@30.5.1 > @parcel/watcher@2.6.0 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.590Z
+  SNYK-JS-TAR-23314614:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.591Z
+    - jest@30.5.2 > @jest/core@30.5.2 > @jest/reporters@30.5.2 > @jest/transform@30.5.2 > jest-haste-map@30.5.1 > @parcel/watcher@2.6.0 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.592Z
+  SNYK-JS-TAR-23314617:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.593Z
+    - jest@30.5.2 > @jest/core@30.5.2 > @jest/reporters@30.5.2 > @jest/transform@30.5.2 > jest-haste-map@30.5.1 > @parcel/watcher@2.6.0 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.594Z
+  SNYK-JS-UNDICI-23775807:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.595Z
+    - jest@30.5.2 > @jest/core@30.5.2 > @jest/reporters@30.5.2 > @jest/transform@30.5.2 > jest-haste-map@30.5.1 > @parcel/watcher@2.6.0 > node-addon-api@7.1.1 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.596Z
+  SNYK-JS-UNDICI-23775814:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.597Z
+    - jest@30.5.2 > @jest/core@30.5.2 > @jest/reporters@30.5.2 > @jest/transform@30.5.2 > jest-haste-map@30.5.1 > @parcel/watcher@2.6.0 > node-addon-api@7.1.1 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.598Z
+  SNYK-JS-UNDICI-23775819:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.599Z
+    - jest@30.5.2 > @jest/core@30.5.2 > @jest/reporters@30.5.2 > @jest/transform@30.5.2 > jest-haste-map@30.5.1 > @parcel/watcher@2.6.0 > node-addon-api@7.1.1 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.600Z
+  SNYK-JS-UNDICI-23775821:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.601Z
+    - jest@30.5.2 > @jest/core@30.5.2 > @jest/reporters@30.5.2 > @jest/transform@30.5.2 > jest-haste-map@30.5.1 > @parcel/watcher@2.6.0 > node-addon-api@7.1.1 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.602Z
+  SNYK-JS-UNDICI-23775828:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.603Z
+    - jest@30.5.2 > @jest/core@30.5.2 > @jest/reporters@30.5.2 > @jest/transform@30.5.2 > jest-haste-map@30.5.1 > @parcel/watcher@2.6.0 > node-addon-api@7.1.1 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.604Z
+  SNYK-JS-UNDICI-23775829:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.605Z
+  SNYK-JS-UNDICI-23775833:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.606Z
+    - jest@30.5.2 > @jest/core@30.5.2 > @jest/reporters@30.5.2 > @jest/transform@30.5.2 > jest-haste-map@30.5.1 > @parcel/watcher@2.6.0 > node-addon-api@7.1.1 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.607Z
+  SNYK-JS-UNDICI-23775839:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.608Z
+    - jest@30.5.2 > @jest/core@30.5.2 > @jest/reporters@30.5.2 > @jest/transform@30.5.2 > jest-haste-map@30.5.1 > @parcel/watcher@2.6.0 > node-addon-api@7.1.1 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.609Z
+  SNYK-JS-UNDICI-23775844:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.610Z
+    - jest@30.5.2 > @jest/core@30.5.2 > @jest/reporters@30.5.2 > @jest/transform@30.5.2 > jest-haste-map@30.5.1 > @parcel/watcher@2.6.0 > node-addon-api@7.1.1 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.611Z
+  SNYK-JS-UNDICI-23775847:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.612Z
+    - jest@30.5.2 > @jest/core@30.5.2 > @jest/reporters@30.5.2 > @jest/transform@30.5.2 > jest-haste-map@30.5.1 > @parcel/watcher@2.6.0 > node-addon-api@7.1.1 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.613Z
+  SNYK-JS-VITE-23188818:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.614Z
+  SNYK-JS-WS-23188836:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.615Z
+    - jest-environment-jsdom@30.5.2 > jsdom@26.1.0 > ws@8.18.3:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.616Z
 patch: {}

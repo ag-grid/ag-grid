@@ -267,4 +267,118 @@ ignore:
             Used in build & dev - not included in final production build
         expires: '2027-03-02T00:00:00.000Z'
         created: 2026-11-24T10:29:28.361Z
+  SNYK-JS-CROSSSPAWN-23184491:
+    - ag-shared@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.429Z
+  SNYK-JS-CROSSSPAWN-23184493:
+    - ag-shared@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.430Z
+  SNYK-JS-CROSSSPAWN-23184495:
+    - ag-shared@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.431Z
+  SNYK-JS-DOMUTILS-23745867:
+    - cheerio@1.2.0 > cheerio-select@2.1.0 > css-select@5.2.2 > domutils@3.2.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.432Z
+    - cheerio@1.2.0 > domutils@3.2.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.433Z
+    - cheerio@1.2.0 > cheerio-select@2.1.0 > domutils@3.2.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.434Z
+    - cheerio@1.2.0 > htmlparser2@10.1.0 > domutils@3.2.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.435Z
+  SNYK-JS-DOMUTILS-23745872:
+    - cheerio@1.2.0 > cheerio-select@2.1.0 > css-select@5.2.2 > domutils@3.2.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.436Z
+    - cheerio@1.2.0 > domutils@3.2.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.437Z
+    - cheerio@1.2.0 > cheerio-select@2.1.0 > domutils@3.2.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.438Z
+    - cheerio@1.2.0 > htmlparser2@10.1.0 > domutils@3.2.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.439Z
+  SNYK-JS-UNDICI-23775807:
+    - cheerio@1.2.0 > undici@7.29.0:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.440Z
+  SNYK-JS-UNDICI-23775814:
+    - cheerio@1.2.0 > undici@7.29.0:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.441Z
+  SNYK-JS-UNDICI-23775819:
+    - cheerio@1.2.0 > undici@7.29.0:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.442Z
+  SNYK-JS-UNDICI-23775821:
+    - cheerio@1.2.0 > undici@7.29.0:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.443Z
+  SNYK-JS-UNDICI-23775828:
+    - cheerio@1.2.0 > undici@7.29.0:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.444Z
+  SNYK-JS-UNDICI-23775829:
+    - cheerio@1.2.0 > undici@7.29.0:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.445Z
+  SNYK-JS-UNDICI-23775833:
+    - cheerio@1.2.0 > undici@7.29.0:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.446Z
+  SNYK-JS-UNDICI-23775839:
+    - cheerio@1.2.0 > undici@7.29.0:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.447Z
+  SNYK-JS-UNDICI-23775844:
+    - cheerio@1.2.0 > undici@7.29.0:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.448Z
 patch: {}
