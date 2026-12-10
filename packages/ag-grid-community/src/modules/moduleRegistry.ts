@@ -13,7 +13,7 @@ type ModuleStore = {
 
 const allRegisteredModules = new Set<Module>();
 const globalModulesMap: ModuleStore = {};
-const gridModulesMap: { [gridId: string]: ModuleStore } = {};
+const gridModulesMap = new Map<string, ModuleStore>();
 let currentModuleVersion = '';
 let areGridScopedModules = false;
 let isUmd = false;
@@ -27,9 +27,7 @@ export function _resetModuleRegistry(): void {
     for (const key of Object.keys(globalModulesMap) as (keyof ModuleStore)[]) {
         delete globalModulesMap[key];
     }
-    for (const gridId of Object.keys(gridModulesMap)) {
-        delete gridModulesMap[gridId];
-    }
+    gridModulesMap.clear();
     currentModuleVersion = '';
     areGridScopedModules = false;
     isUmd = false;
@@ -80,8 +78,8 @@ export function _registerModule(module: Module, gridId: string | undefined): voi
     let moduleStore: ModuleStore;
     if (gridId !== undefined) {
         areGridScopedModules = true;
-        gridModulesMap[gridId] ??= {};
-        moduleStore = gridModulesMap[gridId];
+        moduleStore = gridModulesMap.get(gridId) ?? {};
+        gridModulesMap.set(gridId, moduleStore);
     } else {
         moduleStore = globalModulesMap;
     }
@@ -100,12 +98,12 @@ export function _registerModule(module: Module, gridId: string | undefined): voi
 }
 
 export function _unRegisterGridModules(gridId: string): void {
-    delete gridModulesMap[gridId];
+    gridModulesMap.delete(gridId);
 }
 
 export function _isModuleRegistered(moduleName: ModuleName, gridId: string, rowModel: RowModelType): boolean {
     const isRegisteredForRowModel = (model: RowModelType | 'all') =>
-        !!globalModulesMap[model]?.[moduleName] || !!gridModulesMap[gridId]?.[model]?.[moduleName];
+        !!globalModulesMap[model]?.[moduleName] || !!gridModulesMap.get(gridId)?.[model]?.[moduleName];
     return isRegisteredForRowModel(rowModel) || isRegisteredForRowModel('all');
 }
 
@@ -114,7 +112,7 @@ export function _areModulesGridScoped(): boolean {
 }
 
 export function _getRegisteredModules(gridId: string, rowModel: RowModelType): Module[] {
-    const gridModules = gridModulesMap[gridId] ?? {};
+    const gridModules = gridModulesMap.get(gridId) ?? {};
     return [
         ...Object.values(globalModulesMap['all'] ?? {}),
         ...Object.values(gridModules['all'] ?? {}),
@@ -129,7 +127,7 @@ export function _getAllRegisteredModules(): Set<Module> {
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export function _getGridRegisteredModules(gridId: string, rowModel: RowModelType): Module[] {
-    const gridModules = gridModulesMap[gridId] ?? {};
+    const gridModules = gridModulesMap.get(gridId) ?? {};
     return [...Object.values(gridModules['all'] ?? {}), ...Object.values(gridModules[rowModel] ?? {})];
 }
 

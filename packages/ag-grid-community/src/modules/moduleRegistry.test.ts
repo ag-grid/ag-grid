@@ -106,3 +106,29 @@ describe('module validation failures', () => {
         expect(received.map(({ id, severity }) => ({ id, severity }))).toEqual([{ id: 257, severity: 'error' }]);
     });
 });
+
+describe('grid ids that name Object properties', () => {
+    const paginationModule = { moduleName: 'Pagination' as const, version: '1.0.0' };
+    const sharedKeys = () =>
+        [Object.prototype, Object, Object.prototype.toString].map((target) => Reflect.ownKeys(target).map(String));
+
+    test.each(['__proto__', 'constructor', 'toString'])(
+        'modules registered for grid %s stay with that grid',
+        async (gridId) => {
+            vi.resetModules();
+            const { _registerModule, _isModuleRegistered, _getGridRegisteredModules, _unRegisterGridModules } =
+                await import('./moduleRegistry');
+            const keysBefore = sharedKeys();
+
+            _registerModule(paginationModule, gridId);
+
+            expect(_getGridRegisteredModules(gridId, 'clientSide')).toEqual([paginationModule]);
+            expect(_isModuleRegistered('Pagination', 'other', 'clientSide')).toBe(false);
+
+            _unRegisterGridModules(gridId);
+
+            expect(_isModuleRegistered('Pagination', gridId, 'clientSide')).toBe(false);
+            expect(sharedKeys()).toEqual(keysBefore);
+        }
+    );
+});
