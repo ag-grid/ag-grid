@@ -13,7 +13,11 @@ type ThemeErrorMap = {
     }: {
         part: any;
     }) => `the argument to theme.withPart must be a Theming API part object, received: ${any}`;
-    362: ({ mode }: { mode: string }) => `Theme mode ${string} is a reserved name, so the params set for it are ignored.`;
+    362: ({
+        mode,
+    }: {
+        mode: string;
+    }) => `Theme mode ${string} is a reserved name, so the params set for it are ignored.`;
 };
 type ThemeErrorId = keyof ThemeErrorMap;
 type ThemeErrorValue<TId extends ThemeErrorId | null> = TId extends ThemeErrorId ? ThemeErrorMap[TId] : never;
