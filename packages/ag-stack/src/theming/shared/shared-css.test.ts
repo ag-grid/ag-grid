@@ -6,7 +6,7 @@ import type { ThemeLogger } from '../themeLogger';
 import { accentMix, backgroundColor } from '../themeUtils';
 
 describe('shared theme defaults', () => {
-    it('define the params used by the agStack and agWidgets styles without the grid theme', () => {
+    it('define the panel, list and wrapper params that the shared widget styles use', () => {
         const noop = () => {};
         const themeLogger: ThemeLogger = { error: noop, warn: noop, preInitErr: noop };
         const params = _asThemeImpl(createSharedTheme(themeLogger))._getModeParams()[defaultModeName];
