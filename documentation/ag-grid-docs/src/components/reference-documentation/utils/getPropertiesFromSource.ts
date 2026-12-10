@@ -103,6 +103,9 @@ function validateDocumentedProperties(propsFile: any, codeConfig: any, source: s
                 return false;
             }
             const entry = codeConfig[k];
+            if (config.interface && !entry?.interfaces?.includes(config.interface)) {
+                return false;
+            }
             if (entry?.meta?.tags?.some((t: any) => t.name === 'deprecated')) {
                 return false;
             }

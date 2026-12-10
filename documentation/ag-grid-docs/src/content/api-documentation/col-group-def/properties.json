@@ -2,7 +2,10 @@
     "_config_": {
         "codeSrc": "column-options.AUTO.json",
         "validate": true,
-        "validateWith": ["col-def/properties.json"]
+        "interface": "ColGroupDef",
+        "undocumentedProperties": {
+            "pivotKeys": "Internal use only, doc comment says 'Never set this'"
+        }
     },
     "groups": {
         "meta": {
