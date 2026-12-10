@@ -6,15 +6,41 @@ import type { ColDef, GridApi } from 'ag-grid-community';
 import { ClientSideRowModelModule, ModuleRegistry, RenderApiModule } from 'ag-grid-community';
 import { AgGridReact } from 'ag-grid-react';
 
-/** Counts updates queued on CellComp's hooks. Reads React fiber internals, so a React major may need it adjusted. */
-function countCellCompPendingUpdates(container: HTMLElement): number {
-    const rootKey = Object.keys(container).find((k) => k.startsWith('__reactContainer$'))!;
-    const stack: any[] = [(container as any)[rootKey].stateNode.current];
-    let count = 0;
+/** The parts of React's internal fiber tree this test reads. Not public API, so a React major may need it adjusted. */
+interface Fiber {
+    /** A component function, a memo wrapper holding one in `type`, or a host tag string. */
+    type: ComponentType | null;
+    memoizedState: Hook | null;
+    child: Fiber | null;
+    sibling: Fiber | null;
+}
+interface ComponentType {
+    name?: string;
+    type?: ComponentType;
+}
+interface Hook {
+    queue?: { pending?: Update | null; interleaved?: Update | null } | null;
+    next: Hook | null;
+}
+interface Update {
+    next: Update;
+}
+
+/** Counts the CellComp fibers found and the updates queued on their hooks. */
+function inspectCellComps(container: HTMLElement): { cellComps: number; pendingUpdates: number } {
+    const rootKey = Object.keys(container).find((k) => k.startsWith('__reactContainer$'));
+    if (!rootKey) {
+        throw new Error('No React root found on the container');
+    }
+    const root = (container as unknown as Record<string, { stateNode: { current: Fiber } }>)[rootKey];
+    const stack: Fiber[] = [root.stateNode.current];
+    let cellComps = 0;
+    let pendingUpdates = 0;
     while (stack.length) {
-        const fiber = stack.pop();
+        const fiber = stack.pop()!;
         const type = fiber.type?.type ?? fiber.type;
         if (type?.name === 'CellComp') {
+            cellComps++;
             for (let hook = fiber.memoizedState; hook; hook = hook.next) {
                 // React 18 parks bailed-out updates on `interleaved` until the next render moves them to `pending`.
                 for (const last of [hook.queue?.pending, hook.queue?.interleaved]) {
@@ -23,7 +49,7 @@ function countCellCompPendingUpdates(container: HTMLElement): number {
                     }
                     let update = last;
                     do {
-                        count++;
+                        pendingUpdates++;
                         update = update.next;
                     } while (update !== last);
                 }
@@ -36,7 +62,7 @@ function countCellCompPendingUpdates(container: HTMLElement): number {
             stack.push(fiber.sibling);
         }
     }
-    return count;
+    return { cellComps, pendingUpdates };
 }
 
 // React only drains a hook's update queue when the component renders, and an unchanged cell never does,
@@ -72,6 +98,7 @@ describe('refreshCells({ force: true }) on unchanged cells (React)', () => {
             });
         }
 
-        expect(countCellCompPendingUpdates(container)).toBe(0);
+        // Finding every cell guards against a rename making the count vacuously zero.
+        expect(inspectCellComps(container)).toEqual({ cellComps: 15, pendingUpdates: 0 });
     });
 });
