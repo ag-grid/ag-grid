@@ -7,7 +7,9 @@ import {
     ColumnApiModule,
     ColumnAutoSizeModule,
     RowApiModule,
+    TextFilterModule,
     ValidationModule,
+    ValueCacheModule,
 } from 'ag-grid-community';
 import { ColumnsToolPanelModule } from 'ag-grid-enterprise';
 
@@ -25,7 +27,9 @@ describe('Columns with Object.prototype-name colIds / groupIds', () => {
             RowApiModule,
             ColumnAutoSizeModule,
             ColumnsToolPanelModule,
+            TextFilterModule,
             ValidationModule,
+            ValueCacheModule,
         ],
     });
 
@@ -133,5 +137,39 @@ describe('Columns with Object.prototype-name colIds / groupIds', () => {
         for (const id of PROTO_IDS) {
             expect(api.getColumn(id)!.getActualWidth(), `width of ${id}`).toBe(321);
         }
+    });
+
+    test('valueGetter values are cached per prototype-name colId (valueCache colId map)', () => {
+        const columnDefs: ColDef[] = [
+            { colId: 'first', valueGetter: () => 'first' },
+            ...PROTO_IDS.map((id) => ({ colId: id, valueGetter: () => `value of ${id}` })),
+        ];
+        const api = gridsManager.createGrid('g', { columnDefs, rowData: [{}], valueCache: true });
+
+        const node = api.getDisplayedRowAtIndex(0)!;
+        api.getCellValue({ rowNode: node, colKey: 'first' });
+        for (const id of PROTO_IDS) {
+            expect(api.getCellValue({ rowNode: node, colKey: id }), `value of ${id}`).toBe(`value of ${id}`);
+        }
+    });
+
+    test('setFilterModel leaves prototype-name colIds the model omits unfiltered (filter model colId map)', async () => {
+        const columnDefs: ColDef[] = [
+            { colId: 'other', field: 'other', filter: true },
+            ...PROTO_IDS.map((id, i) => ({ colId: id, field: `f${i}`, filter: true })),
+        ];
+        const api = gridsManager.createGrid('g', {
+            columnDefs,
+            rowData: [{ other: 'keep' }, { other: 'drop' }],
+        });
+        for (const id of PROTO_IDS) {
+            await api.getColumnFilterInstance(id);
+        }
+
+        const otherModel = { filterType: 'text', type: 'contains', filter: 'keep' };
+        api.setFilterModel({ other: otherModel });
+
+        expect(api.getFilterModel()).toEqual({ other: otherModel });
+        expect(api.getDisplayedRowCount()).toBe(1);
     });
 });

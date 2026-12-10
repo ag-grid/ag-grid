@@ -1,5 +1,5 @@
 import type { AgEvent } from 'ag-stack';
-import { AgPromise, _exists, _isPromise, _jsonEquals, _removeAllFromArray } from 'ag-stack';
+import { AgPromise, _exists, _getOwn, _isPromise, _jsonEquals, _removeAllFromArray } from 'ag-stack';
 
 import { _unwrapUserComp } from '../components/framework/unwrapUserComp';
 import {
@@ -346,7 +346,7 @@ export class ColumnFilterService
                 const modelKeys = new Set(Object.keys(model));
 
                 this.allColumnFilters.forEach((filterWrapper, colId) => {
-                    const newModel = model[colId];
+                    const newModel = _getOwn(model, colId);
 
                     allPromises.push(this.setModelOnFilterWrapper(filterWrapper, newModel));
                     modelKeys.delete(colId);
@@ -371,7 +371,7 @@ export class ColumnFilterService
                         this.warn(64, { colId });
                         return;
                     }
-                    allPromises.push(this.setModelOnFilterWrapper(filterWrapper, model[colId], true));
+                    allPromises.push(this.setModelOnFilterWrapper(filterWrapper, _getOwn(model, colId), true));
                 });
             } else {
                 this.model = {};
@@ -1922,7 +1922,7 @@ export class ColumnFilterService
             if (filterWrapper.isHandler) {
                 const column = filterWrapper.column;
                 const colId = column.getColId();
-                const existingModel = this.model[colId];
+                const existingModel = _getOwn(this.model, colId);
                 this.updateStoredModel(colId, newModel);
                 if (justCreated && newModel === existingModel) {
                     // don't need to refresh as already has the new model

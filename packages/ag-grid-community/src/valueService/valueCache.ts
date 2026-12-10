@@ -1,3 +1,5 @@
+import { _getOwn } from 'ag-stack';
+
 import type { NamedBean } from '../context/bean';
 import { BeanStub } from '../context/beanStub';
 import type { RowNode } from '../entities/rowNode';
@@ -36,6 +38,6 @@ export class ValueCache extends BeanStub implements NamedBean {
         if (rowNode.__cacheVersion !== this.cacheVersion) {
             return undefined;
         }
-        return rowNode.__cacheData[colId];
+        return _getOwn(rowNode.__cacheData, colId);
     }
 }

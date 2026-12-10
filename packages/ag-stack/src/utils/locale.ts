@@ -1,4 +1,5 @@
 import type { ILocaleService, LocaleTextFunc } from '../interfaces/iLocaleService';
+import { _getOwn } from './generic';
 
 function defaultLocaleTextFunc(_key: string, defaultValue: string): string {
     return defaultValue;
@@ -102,7 +103,7 @@ export function _getLocaleTextFromFunc(
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export function _getLocaleTextFromMap(localeText?: { [key: string]: string }): LocaleTextFunc {
     return (key: string, defaultValue: string, variableValues?: string[]) => {
-        let localisedText = localeText?.[key];
+        let localisedText = _getOwn(localeText, key);
 
         if (localisedText && variableValues?.length) {
             let found = 0;
