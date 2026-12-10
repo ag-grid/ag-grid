@@ -111,7 +111,22 @@
         "staging-report-only": { "args": "--env staging --mode report-only" }
       }
     },
-    "lint": {},
+    "lint": {
+      "dependsOn": ["lint:links"]
+    },
+    "lint:links": {
+      "command": "tsx ../../external/ag-website-shared/scripts/checkLinkShapes.ts src ../../external/ag-website-shared/src --ignore src/content/campaigns/bryntum-products",
+      "cache": true,
+      "inputs": [
+        "{projectRoot}/src/**/*",
+        "{workspaceRoot}/external/ag-website-shared/src/**/*",
+        "{workspaceRoot}/external/ag-website-shared/scripts/checkLinkShapes.ts"
+      ],
+      "outputs": [],
+      "options": {
+        "cwd": "{projectRoot}"
+      }
+    },
     "lint:styles": {
       "command": "stylelint --config stylelint.config.mjs 'src/**/*.module.scss' '../../external/ag-website-shared/src/**/*.module.scss'",
       "cache": true,
