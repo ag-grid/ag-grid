@@ -247,10 +247,6 @@ describe('Date Filter - Equals', () => {
     });
 });
 
-/**
- * The relative date options whose range moves by whole months, applied on the days where a shorter month
- * used to roll the range into the following month.
- */
 interface TestRow {
     day: string;
 }
@@ -263,6 +259,7 @@ for (let date = new Date(2025, 11, 1); date < new Date(2028, 3, 1); date.setDate
     ROW_DATA.push({ day: `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}` });
 }
 
+// The month-based relative options on the 29th-31st, where a shorter month is easy to roll past.
 // [today, option, first day shown, last day shown]
 const CASES: [string, ISimpleFilterModelPresetType, string, string][] = [
     ['2026-05-31', 'thisQuarter', '2026-04-01', '2026-06-30'],
