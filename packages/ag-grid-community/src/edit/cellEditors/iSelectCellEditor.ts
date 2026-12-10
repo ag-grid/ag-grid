@@ -1,4 +1,6 @@
-export interface ISelectCellEditorParams<TValue = any> {
+import type { IErrorValidationParams } from '../../interfaces/iCellEditor';
+
+export interface ISelectCellEditorParams<TValue = any, TData = any, TContext = any> {
     /** List of values to display */
     values: TValue[];
     /**
@@ -14,4 +16,10 @@ export interface ISelectCellEditorParams<TValue = any> {
      * treated as pixels, otherwise it should be a valid CSS size string. Default: Width of the cell being edited.
      */
     valueListMaxWidth?: number | string;
+    /**
+     * Optional validation callback that will override the `getValidationErrors()` of Provided Editors.
+     * Use this to return your own custom errors.
+     * @returns An array of non-empty, user-facing error messages, or `null` if the editor is valid.
+     */
+    getValidationErrors?: (params: IErrorValidationParams<TData, TValue, TContext>) => string[] | null;
 }

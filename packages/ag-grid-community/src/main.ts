@@ -417,13 +417,17 @@ export { AgAbstractCellEditor } from './edit/cellEditors/agAbstractCellEditor';
 export type { CheckboxCellEditor } from './edit/cellEditors/checkboxCellEditor';
 export type { DateCellEditor } from './edit/cellEditors/dateCellEditor';
 export type { DateStringCellEditor } from './edit/cellEditors/dateStringCellEditor';
-export type { IDateCellEditorParams } from './edit/cellEditors/iDateCellEditor';
-export type { IDateStringCellEditorParams } from './edit/cellEditors/iDateStringCellEditor';
-export type { IFormulaCellEditorParams } from './edit/cellEditors/iFormulaCellEditor';
-export type { ILargeTextEditorParams } from './edit/cellEditors/iLargeTextCellEditor';
-export type { INumberCellEditorParams } from './edit/cellEditors/iNumberCellEditor';
+export type { CheckboxCellEditorUserParams } from './edit/cellEditors/iCheckboxCellEditor';
+export type { DateCellEditorUserParams, IDateCellEditorParams } from './edit/cellEditors/iDateCellEditor';
+export type {
+    DateStringCellEditorUserParams,
+    IDateStringCellEditorParams,
+} from './edit/cellEditors/iDateStringCellEditor';
+export type { FormulaCellEditorUserParams, IFormulaCellEditorParams } from './edit/cellEditors/iFormulaCellEditor';
+export type { ILargeTextEditorParams, LargeTextEditorUserParams } from './edit/cellEditors/iLargeTextCellEditor';
+export type { INumberCellEditorParams, NumberCellEditorUserParams } from './edit/cellEditors/iNumberCellEditor';
 export type { ISelectCellEditorParams } from './edit/cellEditors/iSelectCellEditor';
-export type { ITextCellEditorParams } from './edit/cellEditors/iTextCellEditor';
+export type { ITextCellEditorParams, TextCellEditorUserParams } from './edit/cellEditors/iTextCellEditor';
 export type { LargeTextCellEditor } from './edit/cellEditors/largeTextCellEditor';
 export type { NumberCellEditor } from './edit/cellEditors/numberCellEditor';
 export type { PopupEditorWrapper } from './edit/cellEditors/popupEditorWrapper';
