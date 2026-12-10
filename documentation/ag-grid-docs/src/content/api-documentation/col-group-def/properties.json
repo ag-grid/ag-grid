@@ -31,8 +31,19 @@
             }
         },
         "headerName": {},
+        "headerNameEditable": {
+            "more": {
+                "name": "Editable Header Name",
+                "url": "./column-headers/#editable-header-name"
+            }
+        },
+        "headerValueGetter": {
+            "description": "Function or [expression](./cell-expressions/#column-definition-expressions). Gets the value for display in the header."
+        },
         "headerClass": {},
+        "headerStyle": {},
         "headerTooltip": {},
+        "wrapHeaderText": {},
         "autoHeaderHeight": {
             "more": {
                 "name": "Auto Header Height",
@@ -47,8 +58,31 @@
             }
         },
         "headerGroupComponentParams": {},
-        "suppressSpanHeaderHeight": {},
-        "suppressStickyLabel": {}
+        "suppressStickyLabel": {},
+        "suppressHeaderKeyboardEvent": {
+            "more": {
+                "name": "Suppress Keyboard Events",
+                "url": "./keyboard-navigation/#suppressheaderkeyboardevent"
+            }
+        },
+        "suppressHeaderContextMenu": {
+            "more": {
+                "name": "Customising the Column Menu",
+                "url": "./column-menu/#customising-the-column-menu"
+            }
+        },
+        "mainMenuItems": {
+            "more": {
+                "name": "Customising the Menu Items",
+                "url": "./column-menu/#customising-the-menu-items"
+            }
+        },
+        "columnMenuItems": {
+            "more": {
+                "name": "Customising the Menu Items",
+                "url": "./column-menu/#customising-the-menu-items"
+            }
+        }
     },
     "tooltips": {
         "meta": {
@@ -70,5 +104,11 @@
         "toolPanelClass": {},
         "suppressColumnsToolPanel": {},
         "suppressFiltersToolPanel": {}
+    },
+    "accessibility": {
+        "meta": {
+            "displayName": "Accessibility"
+        },
+        "cellAriaRole": {}
     }
 }
