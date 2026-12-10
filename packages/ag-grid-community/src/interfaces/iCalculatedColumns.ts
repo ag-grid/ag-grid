@@ -5,8 +5,10 @@ import type { CalculatedColumnExpressionValidation, ColumnEventType } from '../e
 import type { ReactionSlot } from '../reactions';
 import type { Column } from './iColumn';
 import type { ColumnIndicatorIcon } from './iColumnIndicatorIcon';
+import type { IDeferredColumnStaging } from './iColumnStateUpdateStrategy';
 import type { AgGridCommon } from './iCommon';
 import type { HeaderPosition } from './iHeaderPosition';
+import type { MenuItemDef } from './menuItem';
 
 export type CalculatedColumnExpressionPicker = 'columns' | 'functions' | 'operators';
 
@@ -199,9 +201,46 @@ export interface ICalculatedColumnsService extends Bean {
 
     refreshCalculatedColumns(params?: RefreshCalculatedColumnsParams): void;
     removeCalculatedColumn(column: AgColumn | null | undefined): void;
+    /** Removes `column` as Remove Column staged it: a lock it gained once staged does not keep it. */
+    applyStagedRemoval(column: AgColumn): void;
     /** Adds a calculated column with `column`'s expression right of it, starting with both states; the new column, once
      *  built. */
-    duplicateCalculatedColumn(column: AgColumn, initialState: ColDef, initialColumnState: ColDef): AgColumn | undefined;
+    duplicateCalculatedColumn(
+        column: AgColumn,
+        initialState: ColDef,
+        initialColumnState: ColDef,
+        colId: string | undefined
+    ): AgColumn | undefined;
+    /** Applies `colDef` to the calculated column `colId`, as the Edit Calculated Column dialog does. */
+    updateCalculatedColumn(
+        colId: string,
+        colDef: CalculatedColumnUpdate,
+        expressionError: CalculatedExpressionError | undefined
+    ): void;
+    /** Whether {@link updateCalculatedColumn} with `colDef` changes the live calculated `column`. */
+    isUpdateChanging(
+        column: AgColumn,
+        colDef: CalculatedColumnUpdate,
+        expressionError: CalculatedExpressionError | undefined
+    ): boolean;
+    /** The colDef the build gives `column`, live or a staged copy, once Apply makes `update` and the column it is
+     *  built from holds the colDef `getStagedColDef` gives it; `undefined` when neither changes it. */
+    buildStagedColDef(
+        column: AgColumn,
+        update: CalculatedColumnUpdate | undefined,
+        expressionError: CalculatedExpressionError | undefined,
+        getStagedColDef: (column: AgColumn) => ColDef | undefined
+    ): ColDef | undefined;
+    /** Stages the edits each dialog opened with staging holds for `applyDebounce`, before Apply applies them. */
+    flushStagedDialogEdits(): void;
+    /** Closes each dialog opened with staging, as what they staged is discarded. */
+    closeStagedDialogs(): void;
+    /** Closes the dialog open on the column `colId`, as its removal does. */
+    closeCalculatedColumnDialog(colId: string): void;
+    /** Closes the dialog open on the column `colId` as the user does: its latest edit is kept. */
+    closeCalculatedColumnDialogKeepingEdits(colId: string): void;
+    /** The calculated counterpart of {@link IDuplicateColumnsService.createStagedCopy}. */
+    createStagedCopy(column: AgColumn): AgColumn;
     openCalculatedColumnDialog(
         column: AgColumn | null | undefined,
         mode: 'add' | 'edit',
@@ -209,8 +248,16 @@ export interface ICalculatedColumnsService extends Bean {
         restoreFocusParams?: {
             getEventSource?: () => HTMLElement;
             headerPosition: HeaderPosition | null;
-        }
+        },
+        staging?: IDeferredColumnStaging
     ): void;
+    /** The Edit (or View) Calculated Column item for `column`, its dialog giving focus back to `getEventSource`;
+     *  `null` when `column` is not calculated or calculated columns are off. */
+    getEditMenuItem(
+        column: AgColumn | null,
+        getEventSource: () => HTMLElement,
+        staging?: IDeferredColumnStaging
+    ): MenuItemDef | null;
     /** Raises the calculated column events a build's new columns owe, after `newColumnsLoaded`; not called while a
      *  build staged behind it waits, as that one replaces its columns. */
     onColumnsLoaded(source: ColumnEventType): void;

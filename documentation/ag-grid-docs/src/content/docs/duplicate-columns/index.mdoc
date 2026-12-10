@@ -46,7 +46,7 @@ Copies stay when `columnDefs` is updated. A new definition declaring the `colId`
 
 ## Removing a Copy
 
-**Remove Column**, in a copy's header menu and Columns Tool Panel context menu, deletes the copy at once, with no confirmation or undo. It is shown only on copies and [calculated columns](./calculated-columns/), where it deletes the calculated column. Columns from your column definitions can only be hidden.
+**Remove Column**, in a copy's header menu and Columns Tool Panel context menu, deletes the copy at once, with no confirmation or undo. It is shown only on copies and [calculated columns](./calculated-columns/), where it deletes the calculated column. Columns from your column definitions can only be hidden. In a Columns Tool Panel with [Deferred Updates](./tool-panel-columns-deferred-updates/), Duplicate Column and Remove Column wait for **Apply**.
 
 Removing is not hiding. A hidden copy stays in the Columns Tool Panel and in grid state, so users can show it again. A removed copy is gone from both, and its ID is not reused while the grid exists: after `duplicate_1` is removed, the next copy is `duplicate_2`.
 

@@ -149,14 +149,7 @@ export class ToolPanelColumnGroupComp extends Component {
 
         if (isColumnSelectionLabelRendererEnabled(params)) {
             this.labelRendererFeature = this.createManagedBean(
-                new ColumnSelectionLabelRendererFeature(
-                    eLabel,
-                    params,
-                    source,
-                    null,
-                    this.gridColumnGroup,
-                    () => this.displayName
-                )
+                new ColumnSelectionLabelRendererFeature(eLabel, params, source, null, this.gridColumnGroup, modelItem)
             );
         } else {
             eLabel.textContent = this.displayName ?? '';
@@ -384,6 +377,10 @@ export class ToolPanelColumnGroupComp extends Component {
         if (!_isHeaderNameChangeForGroup(event, this.columnGroup.groupId)) {
             return;
         }
+        this.refreshName();
+    }
+
+    public refreshName(): void {
         if (this.labelRendererFeature) {
             this.labelRendererFeature.refresh();
         } else {

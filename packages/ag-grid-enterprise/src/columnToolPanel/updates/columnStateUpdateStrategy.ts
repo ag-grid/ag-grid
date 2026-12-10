@@ -4,6 +4,7 @@ import type {
     ColumnEventType,
     ColumnState,
     IColumnStateUpdateStrategy,
+    IDeferredColumnStaging,
     ShowValuesAs,
     SortDef,
     SortDirection,
@@ -26,6 +27,10 @@ export class ColumnStateUpdateStrategy extends BeanStub implements IColumnStateU
 
     public applyKeepingPendingChanges(change: () => void): void {
         this.delegate('applyKeepingPendingChanges', change);
+    }
+
+    public getDeferredStaging(): IDeferredColumnStaging {
+        return this.delegate('getDeferredStaging');
     }
 
     public isApplyingChanges(): boolean {

@@ -12,6 +12,7 @@ import type {
     ColumnState,
     ColumnTreeBuild,
     ColumnTreePadder,
+    IColumnStateUpdateStrategy,
     IUserColumnsService,
     NamedBean,
     UserColumnState,
@@ -99,7 +100,7 @@ export interface UserColumnKind {
     readState(state: UserColumnState, colId: string): UserColumnEntry | null;
     /** The `userColumns` entry saving `entry`, of the kinds `readState` gives. */
     writeState(entry: UserColumnRecord | DeclaredColumnEntry, colId: string): UserColumnState;
-    /** The definitions this build gives the kind's records; called once per build holding one of them. */
+    /** The definitions this build gives the kind's records; called per build and per staged column or update. */
     createColDefProcessor(build: ColumnTreeBuild): UserColDefProcessor;
     /** Reads only: the definition `record` takes from its source in the build; `null`: none, beside it all the same. */
     resolveRecord?(
@@ -135,6 +136,8 @@ export class UserColumnsService extends BeanStub implements NamedBean, IUserColu
     public readonly records = new Map<string, UserColumnRecord>();
     /** Records `resetColumnState` parked for `applyColumnState`, in `records` order; in neither map above. */
     private readonly parked = new Map<string, UserColumnRecord>();
+    /** Records of the copies a deferred Columns Tool Panel shows until Apply, by colId: no build holds them. */
+    public readonly staged = new Map<string, UserColumnRecord>();
     /** Highest index handed out per colId prefix, so {@link createUniqueColId} reuses none while the grid lives. */
     private readonly lastIndexByPrefix = new Map<string, number>();
     private readonly kinds: UserColumnKind[] = [];
@@ -171,7 +174,7 @@ export class UserColumnsService extends BeanStub implements NamedBean, IUserColu
     }
 
     public resolveColDef(colDef: ColDef, colId: string): ColDef {
-        const record = this.records.get(colId);
+        const record = this.getRecord(colId);
         if (record === undefined) {
             return colDef;
         }
@@ -203,7 +206,12 @@ export class UserColumnsService extends BeanStub implements NamedBean, IUserColu
     }
 
     public getSourceColId(colId: string): string | null {
-        return this.records.get(colId)?.sourceColId ?? null;
+        return this.getRecord(colId)?.sourceColId ?? null;
+    }
+
+    /** The record of the created column `colId`, else of the copy a deferred Columns Tool Panel stages as `colId`. */
+    public getRecord(colId: string): UserColumnRecord | undefined {
+        return this.records.get(colId) ?? this.staged.get(colId);
     }
 
     public getUserColumnsState(): UserColumnState[] | undefined {
@@ -239,6 +247,39 @@ export class UserColumnsService extends BeanStub implements NamedBean, IUserColu
         return record;
     }
 
+    /** A staged copy: the record {@link add} would own, held apart, and its column, made as a build makes it. */
+    public stage(
+        kind: UserColumnKind,
+        colId: string,
+        colDef: ColDef,
+        anchorColumn: AgColumn,
+        sourceColId: string | undefined,
+        expressionError: CalculatedExpressionError | undefined
+    ): AgColumn {
+        const beans = this.beans;
+        const record = createRecord(kind, colDef, sourceColId, getParentGroupId(anchorColumn));
+        record.anchorColId = anchorColumn.colId;
+        record.expressionError = expressionError;
+        this.staged.set(colId, record);
+        const processed = kind.createColDefProcessor(beans.colModel.colDefBuild!)(record, colId, colDef);
+        const column = _createUserColumn(beans, processed, colId, true, 0, kind.makesCopies);
+        column.originalParent = anchorColumn.originalParent;
+        column.addDestroyFunc(() => this.staged.delete(colId));
+        record.instance = column;
+        return column;
+    }
+
+    /** Runs `change`, a user's change to the created columns, keeping what a deferred Columns Tool Panel staged. */
+    public applyKeepingStagedChanges(change: () => void): void {
+        // registered only with the modules whose panels stage changes
+        const updateStrategy: IColumnStateUpdateStrategy | undefined = this.beans.columnStateUpdateStrategy;
+        if (updateStrategy) {
+            updateStrategy.applyKeepingPendingChanges(change);
+        } else {
+            change();
+        }
+    }
+
     /** Stops owning `colId` and re-seats the columns added from it; returns whether it was owned. */
     public remove(colId: string): boolean {
         const records = this.records;
@@ -262,6 +303,28 @@ export class UserColumnsService extends BeanStub implements NamedBean, IUserColu
         };
         this.entries.forEach(unanchor); // every record, and the copies whose colId the definitions declare
         this.parked.forEach(unanchor);
+        this.staged.forEach(unanchor);
+    }
+
+    public applyStagedAnchors(source: ColumnEventType): void {
+        const records = this.records;
+        let changed = false;
+        for (const [colId, staged] of this.staged) {
+            const record = records.get(colId);
+            if (record === undefined || record.anchorColId === staged.anchorColId) {
+                continue;
+            }
+            record.anchorColId = staged.anchorColId;
+            changed = true;
+        }
+        if (changed) {
+            this.beans.colModel.rebuildCols(source);
+        }
+    }
+
+    public dropStaged(colId: string): void {
+        this.beans.context.destroyBean(this.staged.get(colId)?.instance ?? undefined);
+        this.clearAnchorsOn(colId);
     }
 
     /** The records' previous instances, standing in for them in a build that has not made them yet. */

@@ -97,8 +97,8 @@ export class ColumnModel extends BeanStub implements NamedBean {
 
     public colDefGroupsById: Map<string, AgProvidedColumnGroup> = new Map();
     public ready = false;
-    /** The last build of the colDefs, set before `ready`: the next build's reuse input and its sweep's. */
-    private colDefBuild: ColumnTreeBuild | null = null;
+    /** The last colDefs build: the next build's input, and what `processColDef` sees for a staged change. */
+    public colDefBuild: ColumnTreeBuild | null = null;
 
     /** The row group columns the last {@link refreshCols} made the auto columns from: a new array once they change. */
     private assembledRowGroupCols: readonly AgColumn[] | undefined = undefined;

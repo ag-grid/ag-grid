@@ -22,6 +22,7 @@ import type {
     ColumnSelectionPanelSource,
     ColumnToolPanelState,
     ComponentSelector,
+    IDeferredColumnStaging,
 } from 'ag-grid-community';
 import { Component, DragSourceType, _toColumnId, isProvidedColumnGroup } from 'ag-grid-community';
 
@@ -43,7 +44,7 @@ import type { ToolPanelColumnCompParams } from './columnToolPanel';
 import { getCurrentColumnsBeingMoved, selectAllChildren } from './modelItemUtils';
 import { ToolPanelColumnComp } from './toolPanelColumnComp';
 import { ToolPanelColumnGroupComp } from './toolPanelColumnGroupComp';
-import { isDeferredMode, refreshDeferredToolPanelUi } from './toolPanelDeferredUiUtils';
+import { getDeferredStaging, isDeferredMode, refreshDeferredToolPanelUi } from './toolPanelDeferredUiUtils';
 
 class UIColumnModel implements VirtualListModel {
     constructor(private readonly items: ColumnModelItem[]) {}
@@ -83,7 +84,7 @@ export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
 
     private groupsExist: boolean;
 
-    private virtualList: VirtualList;
+    private virtualList: VirtualList<ToolPanelColumnGroupComp | ToolPanelColumnComp, ColumnModelItem>;
     private noMatchesComp: NoMatchesComp;
 
     private allColsTree: ColumnModelItem[];
@@ -371,14 +372,21 @@ export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
         const deferApply = isDeferredMode(params);
         const hasDeferredColumnOrder =
             deferApply && this.beans.columnStateUpdateStrategy.hasDeferredColumnOrder(deferApply);
+        // a custom layout owns the panel, staged order included, as it does without Apply
         const shouldSyncColumnLayoutWithGrid =
-            ((!params.suppressSyncLayoutWithGrid || deferApply) && !pivotModeActive) || hasDeferredColumnOrder;
+            (!params.suppressSyncLayoutWithGrid && !pivotModeActive) ||
+            (hasDeferredColumnOrder && !this.customColumnLayout);
 
         if (shouldSyncColumnLayoutWithGrid) {
             this.buildTreeFromWhatGridIsDisplaying();
         } else if (this.customColumnLayout && !pivotModeActive) {
             // A custom layout set via setColumnLayout owns the panel: grid column changes leave it untouched
             // until the app calls setColumnLayout again to pick up added/removed columns.
+            if (deferApply) {
+                // deferred rows show the staged state and names only on this refresh; immediate rows follow grid events
+                this.syncVisibleSelectionState();
+                this.refreshNames();
+            }
             this.fireSelectionChangedEvent();
             return;
         } else {
@@ -498,8 +506,8 @@ export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
     }
 
     private applyColumnLayout(colDefs: AbstractColDef[]): void {
-        const columnTree = toolPanelCreateColumnTree(this.beans, colDefs);
-        this.buildListModel(columnTree);
+        const staging = getDeferredStaging(this.beans, this.params);
+        this.buildListModel(toolPanelCreateColumnTree(this.beans, colDefs, staging), staging);
 
         // using col defs to check if groups exist as it could be a custom layout
         this.groupsExist = colDefs.some((colDef) => {
@@ -510,11 +518,16 @@ export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
     private buildTreeFromProvidedColumnDefs(): void {
         const colModel = this.colModel;
         // add column / group comps to tool panel
-        this.buildListModel(colModel.colDefTree);
+        this.buildListModel(colModel.colDefTree, getDeferredStaging(this.beans, this.params));
         this.groupsExist = !!colModel.colDefTreeDepth;
     }
 
-    private buildListModel(columnTree: (AgColumn | AgProvidedColumnGroup)[]): void {
+    /** What a deferred panel shows staged, resolved once for the layout and read by each item. */
+
+    private buildListModel(
+        columnTree: (AgColumn | AgProvidedColumnGroup)[],
+        staging: IDeferredColumnStaging | undefined
+    ): void {
         const columnExpandedListener = this.onColumnExpanded.bind(this);
         const addListeners = (item: ColumnModelItem) => {
             item.addEventListener('expandedChanged', columnExpandedListener);
@@ -558,7 +571,8 @@ export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
                 columnGroup,
                 depth,
                 true,
-                this.expandGroupsByDefault
+                this.expandGroupsByDefault,
+                staging
             );
 
             parentList.push(item);
@@ -575,11 +589,15 @@ export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
                 return;
             }
 
-            parentList.push(new ColumnModelItem(beans, column, depth));
+            parentList.push(new ColumnModelItem(beans, column, depth, false, undefined, staging));
         };
 
         this.destroyColumnTree();
         recursivelyBuild(columnTree, 0, this.allColsTree);
+    }
+
+    public refreshNames(): void {
+        this.virtualList.forEachRenderedRow((comp) => comp.refreshName());
     }
 
     private onHeaderNameChanged(): void {
