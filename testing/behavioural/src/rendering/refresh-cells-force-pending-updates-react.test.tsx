@@ -16,15 +16,17 @@ function countCellCompPendingUpdates(container: HTMLElement): number {
         const type = fiber.type?.type ?? fiber.type;
         if (type?.name === 'CellComp') {
             for (let hook = fiber.memoizedState; hook; hook = hook.next) {
-                const last = hook.queue?.pending;
-                if (!last) {
-                    continue;
+                // React 18 parks bailed-out updates on `interleaved` until the next render moves them to `pending`.
+                for (const last of [hook.queue?.pending, hook.queue?.interleaved]) {
+                    if (!last) {
+                        continue;
+                    }
+                    let update = last;
+                    do {
+                        count++;
+                        update = update.next;
+                    } while (update !== last);
                 }
-                let update = last;
-                do {
-                    count++;
-                    update = update.next;
-                } while (update !== last);
             }
         }
         if (fiber.child) {
