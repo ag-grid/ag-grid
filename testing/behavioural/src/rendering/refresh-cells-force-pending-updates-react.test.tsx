@@ -51,7 +51,7 @@ describe('refreshCells({ force: true }) on unchanged cells (React)', () => {
         });
     });
 
-    test('does not leave queued state updates on cells', async () => {
+    test('does not accumulate pending state updates (no cellStyle)', async () => {
         const columnDefs: ColDef[] = [{ field: 'a' }, { field: 'b' }, { field: 'c' }];
         const rowData = Array.from({ length: 5 }, (_, i) => ({ a: `a${i}`, b: `b${i}`, c: `c${i}` }));
         let api: GridApi | undefined;
