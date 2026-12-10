@@ -85,6 +85,28 @@ describe('SSRM Sync Transactions (characterization)', () => {
             `);
         });
 
+        test('ADD of several rows keeps the order of the add array, whatever the row ids', async () => {
+            const rowData = Array.from({ length: 2 }, (_, i) => ({ id: i, value: `Row ${i}` }));
+            const api = gridsManager.createGrid(null, createFlatGridOptions(rowData));
+            await waitForEvent('firstDataRendered', api);
+
+            api.applyServerSideTransaction({
+                add: [
+                    { id: 300, value: 'First' },
+                    { id: 40, value: 'Second' },
+                ],
+            });
+            await waitForNoLoadingRows(api);
+
+            await new GridRows(api, `flat add order`).check(`
+                ROOT id:ROOT_NODE_ID
+                ├── LEAF id:0 id:0 value:"Row 0"
+                ├── LEAF id:1 id:1 value:"Row 1"
+                ├── LEAF id:300 id:300 value:"First"
+                └── LEAF id:40 id:40 value:"Second"
+            `);
+        });
+
         test('a transaction applied before the store has started returns StoreNotStarted and is never applied', async () => {
             const rowData = Array.from({ length: 5 }, (_, i) => ({ id: i, value: `Row ${i}` }));
             // without column definitions the rows wait for the columns, so the store has not started
