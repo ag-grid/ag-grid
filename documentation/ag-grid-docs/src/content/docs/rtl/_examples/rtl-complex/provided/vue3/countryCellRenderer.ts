@@ -10,10 +10,11 @@ export default defineComponent({
             required: true,
         },
     },
-    template: `<div v-html="value"></div>`,
+    template: `<div><img v-if="flagUrl" class="flag" border="0" width="15" height="10" :src="flagUrl" /> {{ text }}</div>`,
     data() {
         return {
-            value: '',
+            flagUrl: '',
+            text: '',
         };
     },
     beforeMount() {
@@ -21,7 +22,7 @@ export default defineComponent({
 
         // No country to show (blank cell, or the set filter's "select all" row): render the raw value with no flag.
         if (value == null || value === '' || value === '(Select All)') {
-            this.value = value;
+            this.text = value;
             return;
         }
 
@@ -30,10 +31,8 @@ export default defineComponent({
         // image - this guards against `undefined.png` 404s.
         const code = this.params.context.COUNTRY_CODES[value];
         if (code) {
-            const flag = `<img class="flag" border="0" width="15" height="10" src="https://flags.fmcdn.net/data/flags/mini/${code}.png">`;
-            this.value = `${flag} ${value}`;
-        } else {
-            this.value = value;
+            this.flagUrl = `https://flags.fmcdn.net/data/flags/mini/${code}.png`;
         }
+        this.text = value;
     },
 });

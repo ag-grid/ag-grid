@@ -14,6 +14,10 @@ import type {
 import { ClientSideRowModelModule, ModuleRegistry, createGrid, enableDevValidations } from 'ag-grid-community';
 import { ContextMenuModule, NotesModule } from 'ag-grid-enterprise';
 
+function escapeHtml(value: unknown): string {
+    return String(value).replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+}
+
 if (process.env.NODE_ENV !== 'production') {
     // Enable extended validations only for development
     enableDevValidations();
@@ -82,11 +86,11 @@ class FullWidthCellRenderer implements ICellRendererComp {
         eGui.className = `notes-full-width-row notes-full-width-row--${section}`;
         eGui.innerHTML = `
             <div class="notes-full-width-row__badge">${section}</div>
-            <div class="notes-full-width-row__title">${data.athlete}</div>
+            <div class="notes-full-width-row__title">${escapeHtml(data.athlete)}</div>
             <div class="notes-full-width-row__details">
-                <span>${data.country}</span>
-                <span>${data.year}</span>
-                <span>${data.sport}</span>
+                <span>${escapeHtml(data.country)}</span>
+                <span>${escapeHtml(data.year)}</span>
+                <span>${escapeHtml(data.sport)}</span>
             </div>
         `;
         this.eGui = eGui;

@@ -8,6 +8,10 @@ import { callChatGPT } from './chatgptApi';
 import { type IOlympicData, gridOptions } from './gridOptions';
 import './styles.css';
 
+function escapeHtml(value: unknown): string {
+    return String(value).replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+}
+
 if (process.env.NODE_ENV !== 'production') {
     // Enable extended validations only for development
     enableDevValidations();
@@ -55,15 +59,15 @@ const App = defineComponent({
                 processingStatus.value = '<code class="success">Request processed successfully! <b>✓</b></code>';
                 aiResponse.value = `
                     <i class="prompt">Prompt</i>
-                    <p class="msg prompt">${userRequest}</p>
+                    <p class="msg prompt">${escapeHtml(userRequest)}</p>
                     <i class="response">Response</i>
-                    <p class="msg response">${response.explanation}</p>
+                    <p class="msg response">${escapeHtml(response.explanation)}</p>
                 `;
 
                 naturalLanguageInput.value = '';
             } catch (error) {
                 processingStatus.value = '<code class="error">Error processing request <b>✗</b></code>';
-                aiResponse.value = `<p>Error: ${error instanceof Error ? error.message : String(error)}</p>`;
+                aiResponse.value = `<p>Error: ${escapeHtml(error instanceof Error ? error.message : String(error))}</p>`;
             } finally {
                 isProcessing.value = false;
             }

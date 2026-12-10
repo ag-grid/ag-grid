@@ -5,6 +5,10 @@ import { AllEnterpriseModule } from 'ag-grid-enterprise';
 import { callChatGPT } from './chatgptApi';
 import { gridOptions } from './gridOptions';
 
+function escapeHtml(value: unknown): string {
+    return String(value).replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+}
+
 if (process.env.NODE_ENV !== 'production') {
     // Enable extended validations only for development
     enableDevValidations();
@@ -48,9 +52,9 @@ function processRequest(event?: Event) {
             statusElement.innerHTML = '<code class="success">Request processed successfully! <b>✓</b></code>';
             outputElement.innerHTML = `
                 <i class="prompt">Prompt</i>
-                <p class="msg prompt">${userRequest}</p>
+                <p class="msg prompt">${escapeHtml(userRequest)}</p>
                 <i class="response">Response</i>
-                <p class="msg response">${response.explanation}</p>
+                <p class="msg response">${escapeHtml(response.explanation)}</p>
             `;
             outputElement.style.display = 'block';
 
@@ -60,7 +64,7 @@ function processRequest(event?: Event) {
         })
         .catch(function (error) {
             statusElement.innerHTML = '<code class="error">Error processing request <b>✗</b></code>';
-            outputElement.innerHTML = `<p>Error: ${error instanceof Error ? error.message : String(error)}</p>`;
+            outputElement.innerHTML = `<p>Error: ${escapeHtml(error instanceof Error ? error.message : String(error))}</p>`;
             outputElement.style.display = 'block';
 
             // Re-enable form on error
