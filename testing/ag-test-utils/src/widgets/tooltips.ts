@@ -1,4 +1,6 @@
 import { waitFor } from '@testing-library/dom';
+import { _getTooltipSources } from 'ag-stack';
+import type { TooltipSourceEntry } from 'ag-stack';
 
 const TOOLTIP_SELECTOR = '.ag-tooltip, .ag-tooltip-custom';
 
@@ -23,3 +25,19 @@ export const waitForTooltips = async (count: number): Promise<void> =>
  */
 export const waitForTooltipsDestroyed = async (): Promise<void> =>
     await waitFor(() => expect(getAttachedTooltips()).toEqual([]), { timeout: 4000 });
+
+/** The tooltip sources each element holds for any grid, latest first: a released source is gone from this list. */
+export const getRegisteredTooltipSources = (elements: Iterable<Element>): TooltipSourceEntry[] => {
+    const sources: TooltipSourceEntry[] = [];
+    for (const element of elements) {
+        for (const key of Object.getOwnPropertySymbols(element)) {
+            if (key.description !== 'agTooltipSource') {
+                continue;
+            }
+            for (let source = _getTooltipSources(key, element); source; source = source.nextTooltipSource) {
+                sources.push(source);
+            }
+        }
+    }
+    return sources;
+};

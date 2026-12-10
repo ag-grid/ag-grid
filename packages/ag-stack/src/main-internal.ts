@@ -142,6 +142,8 @@ export type { HighlightTooltipEvent, HighlightTooltipEventType } from './tooltip
 export { AgTooltipComponent } from './tooltip/agTooltipComponent';
 export { AgTooltipFeature } from './tooltip/agTooltipFeature';
 export { BaseTooltipStateManager } from './tooltip/baseTooltipStateManager';
+export type { TooltipSourceEntry } from './tooltip/tooltipSources';
+export { _getTooltipSources } from './tooltip/tooltipSources';
 export type { BaseTooltipParams } from './tooltip/baseTooltipStateManager';
 export {
     _getAriaCheckboxStateName,
