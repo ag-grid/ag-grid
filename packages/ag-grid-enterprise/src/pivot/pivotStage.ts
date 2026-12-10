@@ -30,7 +30,7 @@ const PIVOT_STAGE_OPTION_REACTIONS = {
 const EXCEEDED_MAX_UNIQUE_VALUES = 'Exceeded maximum allowed pivot column count.';
 
 const mapToObject = (map: Map<string, any>): Record<string, any> => {
-    const obj: Record<string, any> = {};
+    const obj: Record<string, any> = Object.create(null);
     map.forEach((value, key) => (obj[key] = value instanceof Map ? mapToObject(value) : value));
     return obj;
 };
