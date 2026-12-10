@@ -16,7 +16,7 @@ const CEILINGS: TimerCeilings = {
     'AllCommunityModule|tooltips|hover 20 cells': { timeout: 30, interval: 4, raf: 4 },
     'AllCommunityModule|tooltips|setup': { timeout: 24, interval: 5, raf: 20 },
     'AllCommunityModule|tooltips|show one tooltip': { timeout: 7, interval: 4, raf: 5 },
-    'AllEnterpriseModule|column filter popup|hide popup': { timeout: 4, interval: 4, raf: 4 },
+    'AllEnterpriseModule|column filter popup|hide popup': { timeout: 4, interval: 4, raf: 5 },
     'AllEnterpriseModule|column filter popup|setup': { timeout: 26, interval: 5, raf: 20 },
     'AllEnterpriseModule|column filter popup|show column filter': { timeout: 9, interval: 5, raf: 8 },
     'AllEnterpriseModule|column menu|hide popup': { timeout: 5, interval: 4, raf: 5 },
@@ -132,7 +132,7 @@ describe.each([
                 const measure: Measure = async (phase, action) => {
                     tracker.reset();
                     await action();
-                    await settleTimers(tracker, scenario.settleMs);
+                    await settleTimers(tracker, scenario.settleMs, phase);
                     measured.set(`${label}|${scenario.name}|${phase}`, tracker.read());
                 };
 

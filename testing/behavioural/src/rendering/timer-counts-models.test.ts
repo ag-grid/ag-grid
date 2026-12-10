@@ -16,9 +16,9 @@ const CEILINGS: TimerCeilings = {
     'AllCommunityModule|infinite row model|refreshInfiniteCache': { timeout: 7, interval: 4, raf: 6 },
     'AllCommunityModule|infinite row model|setup': { timeout: 33, interval: 5, raf: 21 },
     'AllCommunityModule|infinite row model|sort': { timeout: 12, interval: 4, raf: 9 },
-    'AllEnterpriseModule|filtering|clear filter': { timeout: 4, interval: 4, raf: 4 },
-    'AllEnterpriseModule|filtering|column filter': { timeout: 5, interval: 4, raf: 5 },
-    'AllEnterpriseModule|filtering|quick filter': { timeout: 8, interval: 4, raf: 6 },
+    'AllEnterpriseModule|filtering|clear filter': { timeout: 9, interval: 4, raf: 6 },
+    'AllEnterpriseModule|filtering|column filter': { timeout: 9, interval: 4, raf: 6 },
+    'AllEnterpriseModule|filtering|quick filter': { timeout: 6, interval: 4, raf: 5 },
     'AllEnterpriseModule|filtering|setup': { timeout: 26, interval: 5, raf: 20 },
     'AllEnterpriseModule|infinite row model|refreshInfiniteCache': { timeout: 9, interval: 4, raf: 5 },
     'AllEnterpriseModule|infinite row model|setup': { timeout: 38, interval: 5, raf: 21 },
@@ -70,7 +70,7 @@ const scenarios: Scenario[] = [
         name: 'filtering',
         options: () => ({
             columnDefs: plainColumns,
-            defaultColDef: { filter: true, floatingFilter: true },
+            defaultColDef: { filter: 'agNumberColumnFilter', floatingFilter: true },
             rowData: allRows,
             getRowId: (p) => String(p.data.id),
         }),
@@ -78,7 +78,9 @@ const scenarios: Scenario[] = [
             await measure('column filter', () =>
                 api.setFilterModel({ c0: { type: 'greaterThan', filter: 100, filterType: 'number' } })
             );
+            expect(api.getDisplayedRowCount()).toBe(89);
             await measure('clear filter', () => api.setFilterModel(null));
+            expect(api.getDisplayedRowCount()).toBe(100);
             await measure('quick filter', () => api.setGridOption('quickFilterText', '5'));
         },
     },
@@ -176,7 +178,7 @@ describe.each([
                 const measure: Measure = async (phase, action) => {
                     tracker.reset();
                     await action();
-                    await settleTimers(tracker, scenario.settleMs);
+                    await settleTimers(tracker, scenario.settleMs, phase);
                     measured.set(`${label}|${scenario.name}|${phase}`, tracker.read());
                 };
 

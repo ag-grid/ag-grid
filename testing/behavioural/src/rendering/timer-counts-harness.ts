@@ -1,4 +1,4 @@
-import { asyncSetTimeout, printTestReport } from 'ag-test-utils';
+import { asyncSetTimeout, nextAnimationFrame, printTestReport } from 'ag-test-utils';
 import { mockGridLayout } from 'ag-test-utils/polyfills/mockGridLayout';
 
 /** Large enough that a timer per row or per cell dwarfs any ceiling, small enough to stay cheap. */
@@ -74,6 +74,10 @@ export function trackTimers() {
         reset: () => {
             counts.timeout = counts.interval = counts.raf = 0;
         },
+        /** Takes out frames the test itself waited on, which the wrapper counted. */
+        discountFrames: (frames: number) => {
+            counts.raf -= frames;
+        },
         stop: () => {
             for (const [target, name, original] of originals) {
                 target[name] = original;
@@ -82,19 +86,40 @@ export function trackTimers() {
     };
 }
 
+const MAX_SETTLE_TICKS = 10;
+
 /**
- * Waits in ticks of `tickMs` until one schedules no timer, so a chain of deferred callbacks lands in its own phase.
- * A chain whose links are real delays needs a tick as long as its longest link.
+ * Waits in ticks of `tickMs`, each also draining a frame, until one schedules no timer, so a chain of deferred
+ * callbacks lands in its own phase. A chain whose links are real delays needs a tick as long as its longest link.
+ * Throws if timers are still being scheduled after `MAX_SETTLE_TICKS`.
  */
-export async function settleTimers(tracker: { read(): TimerCounts }, tickMs = 0, maxTicks = 5): Promise<void> {
-    for (let tick = 0; tick < maxTicks; ++tick) {
+export async function settleTimers(
+    tracker: { read(): TimerCounts; discountFrames(frames: number): void },
+    tickMs = 0,
+    phase = '',
+    /** Runs one tick: React's `act` per tick lets it render between ticks, which polling portals wait for. */
+    runTick: (tick: () => Promise<void>) => Promise<void> = (tick) => tick()
+): Promise<void> {
+    let last = '';
+    for (let tick = 1; tick <= MAX_SETTLE_TICKS; ++tick) {
         const before = tracker.read();
-        await asyncSetTimeout(tickMs);
+        await runTick(async () => {
+            await nextAnimationFrame();
+            await asyncSetTimeout(tickMs);
+        });
         const after = tracker.read();
-        if (after.timeout === before.timeout && after.interval === before.interval && after.raf === before.raf) {
+        // The tick's own frame is the one raf call it expects.
+        const quiet =
+            after.timeout === before.timeout && after.interval === before.interval && after.raf === before.raf + 1;
+        tracker.discountFrames(1);
+        if (quiet) {
             return;
         }
+        last = `+${after.timeout - before.timeout} timeouts, +${after.interval - before.interval} intervals, +${after.raf - before.raf - 1} frames`;
     }
+    throw new Error(
+        `${phase}: timers still being scheduled after ${MAX_SETTLE_TICKS} settle ticks (last tick ${last})`
+    );
 }
 
 /**

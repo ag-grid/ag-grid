@@ -26,10 +26,10 @@ import {
  * per row is over every entry; React draws only the viewport's rows, so per-cell counts are smaller than vanilla's.
  */
 const CEILINGS: TimerCeilings = {
-    'AllCommunityModule|auto height|setup': { timeout: 98, interval: 5, raf: 14 },
-    'AllCommunityModule|auto height|transaction update all rows': { timeout: 6, interval: 4, raf: 4 },
-    'AllCommunityModule|auto size columns|autoSizeAllColumns': { timeout: 9, interval: 4, raf: 11 },
-    'AllCommunityModule|auto size columns|setup': { timeout: 14, interval: 5, raf: 14 },
+    'AllCommunityModule|auto height|setup': { timeout: 111, interval: 5, raf: 20 },
+    'AllCommunityModule|auto height|transaction update all rows': { timeout: 7, interval: 4, raf: 5 },
+    'AllCommunityModule|auto size columns|autoSizeAllColumns': { timeout: 10, interval: 4, raf: 10 },
+    'AllCommunityModule|auto size columns|setup': { timeout: 27, interval: 5, raf: 21 },
     'AllCommunityModule|auto size columns|transaction update then autoSizeAllColumns': {
         timeout: 10,
         interval: 4,
@@ -39,29 +39,29 @@ const CEILINGS: TimerCeilings = {
     'AllCommunityModule|base|refreshCells force': { timeout: 4, interval: 4, raf: 4 },
     'AllCommunityModule|base|replace rowData': { timeout: 7, interval: 4, raf: 5 },
     'AllCommunityModule|base|resize columns': { timeout: 8, interval: 4, raf: 6 },
-    'AllCommunityModule|base|setup': { timeout: 14, interval: 5, raf: 14 },
+    'AllCommunityModule|base|setup': { timeout: 24, interval: 5, raf: 21 },
     'AllCommunityModule|base|sort': { timeout: 9, interval: 4, raf: 6 },
-    'AllCommunityModule|base|transaction update all rows': { timeout: 7, interval: 4, raf: 4 },
+    'AllCommunityModule|base|transaction update all rows': { timeout: 7, interval: 4, raf: 5 },
     'AllCommunityModule|custom cell renderer on every column|refreshCells force': { timeout: 4, interval: 4, raf: 4 },
     'AllCommunityModule|custom cell renderer on every column|replace rowData': { timeout: 7, interval: 4, raf: 5 },
-    'AllCommunityModule|custom cell renderer on every column|setup': { timeout: 14, interval: 5, raf: 14 },
+    'AllCommunityModule|custom cell renderer on every column|setup': { timeout: 26, interval: 5, raf: 20 },
     'AllCommunityModule|custom cell renderer on every column|transaction update all rows': {
         timeout: 7,
         interval: 4,
         raf: 5,
     },
     'AllCommunityModule|custom filter|clear filter model': { timeout: 10, interval: 4, raf: 6 },
-    'AllCommunityModule|custom filter|hide popup': { timeout: 4, interval: 4, raf: 4 },
-    'AllCommunityModule|custom filter|set filter model': { timeout: 9, interval: 4, raf: 7 },
-    'AllCommunityModule|custom filter|setup': { timeout: 14, interval: 5, raf: 14 },
-    'AllCommunityModule|custom filter|show column filter': { timeout: 17, interval: 5, raf: 7 },
+    'AllCommunityModule|custom filter|hide popup': { timeout: 5, interval: 4, raf: 5 },
+    'AllCommunityModule|custom filter|set filter model': { timeout: 10, interval: 4, raf: 7 },
+    'AllCommunityModule|custom filter|setup': { timeout: 27, interval: 5, raf: 21 },
+    'AllCommunityModule|custom filter|show column filter': { timeout: 14, interval: 5, raf: 7 },
     'AllCommunityModule|row selection|deselect all': { timeout: 8, interval: 4, raf: 5 },
-    'AllCommunityModule|row selection|select all': { timeout: 7, interval: 4, raf: 5 },
-    'AllCommunityModule|row selection|setup': { timeout: 14, interval: 5, raf: 14 },
-    'AllEnterpriseModule|auto height|setup': { timeout: 99, interval: 5, raf: 14 },
-    'AllEnterpriseModule|auto height|transaction update all rows': { timeout: 8, interval: 4, raf: 4 },
-    'AllEnterpriseModule|auto size columns|autoSizeAllColumns': { timeout: 9, interval: 4, raf: 11 },
-    'AllEnterpriseModule|auto size columns|setup': { timeout: 15, interval: 5, raf: 14 },
+    'AllCommunityModule|row selection|select all': { timeout: 8, interval: 4, raf: 5 },
+    'AllCommunityModule|row selection|setup': { timeout: 27, interval: 5, raf: 21 },
+    'AllEnterpriseModule|auto height|setup': { timeout: 114, interval: 5, raf: 20 },
+    'AllEnterpriseModule|auto height|transaction update all rows': { timeout: 9, interval: 4, raf: 5 },
+    'AllEnterpriseModule|auto size columns|autoSizeAllColumns': { timeout: 10, interval: 4, raf: 10 },
+    'AllEnterpriseModule|auto size columns|setup': { timeout: 29, interval: 5, raf: 21 },
     'AllEnterpriseModule|auto size columns|transaction update then autoSizeAllColumns': {
         timeout: 12,
         interval: 4,
@@ -71,32 +71,32 @@ const CEILINGS: TimerCeilings = {
     'AllEnterpriseModule|base|refreshCells force': { timeout: 4, interval: 4, raf: 116 },
     'AllEnterpriseModule|base|replace rowData': { timeout: 9, interval: 4, raf: 117 },
     'AllEnterpriseModule|base|resize columns': { timeout: 8, interval: 4, raf: 6 },
-    'AllEnterpriseModule|base|setup': { timeout: 15, interval: 5, raf: 15 },
+    'AllEnterpriseModule|base|setup': { timeout: 29, interval: 5, raf: 23 },
     'AllEnterpriseModule|base|sort': { timeout: 10, interval: 4, raf: 6 },
-    'AllEnterpriseModule|base|transaction update all rows': { timeout: 8, interval: 4, raf: 117 },
+    'AllEnterpriseModule|base|transaction update all rows': { timeout: 9, interval: 4, raf: 117 },
     'AllEnterpriseModule|custom cell renderer on every column|refreshCells force': { timeout: 4, interval: 4, raf: 4 },
     'AllEnterpriseModule|custom cell renderer on every column|replace rowData': { timeout: 9, interval: 4, raf: 5 },
-    'AllEnterpriseModule|custom cell renderer on every column|setup': { timeout: 15, interval: 5, raf: 15 },
+    'AllEnterpriseModule|custom cell renderer on every column|setup': { timeout: 29, interval: 5, raf: 21 },
     'AllEnterpriseModule|custom cell renderer on every column|transaction update all rows': {
-        timeout: 8,
+        timeout: 9,
         interval: 4,
         raf: 5,
     },
     'AllEnterpriseModule|custom filter|clear filter model': { timeout: 11, interval: 4, raf: 6 },
     'AllEnterpriseModule|custom filter|hide popup': { timeout: 4, interval: 4, raf: 4 },
     'AllEnterpriseModule|custom filter|set filter model': { timeout: 11, interval: 4, raf: 7 },
-    'AllEnterpriseModule|custom filter|setup': { timeout: 15, interval: 5, raf: 14 },
-    'AllEnterpriseModule|custom filter|show column filter': { timeout: 17, interval: 5, raf: 7 },
-    'AllEnterpriseModule|master detail|collapse detail rows': { timeout: 38, interval: 4, raf: 17 },
-    'AllEnterpriseModule|master detail|expand 5 detail rows': { timeout: 41, interval: 4, raf: 29 },
-    'AllEnterpriseModule|master detail|setup': { timeout: 15, interval: 5, raf: 15 },
+    'AllEnterpriseModule|custom filter|setup': { timeout: 29, interval: 5, raf: 21 },
+    'AllEnterpriseModule|custom filter|show column filter': { timeout: 14, interval: 5, raf: 7 },
+    'AllEnterpriseModule|master detail|collapse detail rows': { timeout: 14, interval: 4, raf: 8 },
+    'AllEnterpriseModule|master detail|expand 5 detail rows': { timeout: 62, interval: 4, raf: 39 },
+    'AllEnterpriseModule|master detail|setup': { timeout: 29, interval: 5, raf: 23 },
     'AllEnterpriseModule|row grouping|collapse all': { timeout: 10, interval: 4, raf: 6 },
-    'AllEnterpriseModule|row grouping|expand all': { timeout: 10, interval: 4, raf: 7 },
-    'AllEnterpriseModule|row grouping|setup': { timeout: 15, interval: 5, raf: 14 },
-    'AllEnterpriseModule|row grouping|transaction update all rows': { timeout: 9, interval: 4, raf: 4 },
+    'AllEnterpriseModule|row grouping|expand all': { timeout: 10, interval: 4, raf: 6 },
+    'AllEnterpriseModule|row grouping|setup': { timeout: 29, interval: 5, raf: 21 },
+    'AllEnterpriseModule|row grouping|transaction update all rows': { timeout: 9, interval: 4, raf: 5 },
     'AllEnterpriseModule|row selection|deselect all': { timeout: 8, interval: 4, raf: 5 },
-    'AllEnterpriseModule|row selection|select all': { timeout: 7, interval: 4, raf: 5 },
-    'AllEnterpriseModule|row selection|setup': { timeout: 15, interval: 5, raf: 15 },
+    'AllEnterpriseModule|row selection|select all': { timeout: 8, interval: 4, raf: 5 },
+    'AllEnterpriseModule|row selection|setup': { timeout: 29, interval: 5, raf: 21 },
 };
 
 type Measure = (phase: string, action: () => unknown) => Promise<void>;
@@ -249,8 +249,8 @@ describe.each([
                     tracker.reset();
                     await act(async () => {
                         await action();
-                        await settleTimers(tracker);
                     });
+                    await settleTimers(tracker, 0, phase, (tick) => act(tick));
                     measured.set(`${label}|${scenario.name}|${phase}`, tracker.read());
                 };
 

@@ -20,9 +20,10 @@ import {
  * Ceilings per `module|scenario|phase`, 1.5× the count at the 37.0.0 baseline. Per-cell timers that exist by design
  * (animate renderers, auto height) and the per-cell frame callbacks with `cellSelection` are in the hundreds.
  */
+// The flash scenario's raf ceilings are loose: its animations are timed in wall-clock ms, so the frame count varies with load.
 const CEILINGS: TimerCeilings = {
     'AllCommunityModule|auto height|setup': { timeout: 627, interval: 5, raf: 23 },
-    'AllCommunityModule|auto height|sort': { timeout: 21, interval: 4, raf: 5 },
+    'AllCommunityModule|auto height|sort': { timeout: 21, interval: 4, raf: 6 },
     'AllCommunityModule|auto height|transaction update all rows': { timeout: 5, interval: 4, raf: 5 },
     'AllCommunityModule|auto size columns|autoSizeAllColumns': { timeout: 10, interval: 4, raf: 10 },
     'AllCommunityModule|auto size columns|setup': { timeout: 24, interval: 5, raf: 20 },
@@ -31,19 +32,19 @@ const CEILINGS: TimerCeilings = {
         interval: 4,
         raf: 5,
     },
-    'AllCommunityModule|base|move column': { timeout: 10, interval: 4, raf: 6 },
+    'AllCommunityModule|base|move column': { timeout: 10, interval: 4, raf: 5 },
     'AllCommunityModule|base|refreshCells force': { timeout: 4, interval: 4, raf: 5 },
     'AllCommunityModule|base|replace rowData': { timeout: 5, interval: 4, raf: 5 },
-    'AllCommunityModule|base|resize columns': { timeout: 8, interval: 4, raf: 6 },
+    'AllCommunityModule|base|resize columns': { timeout: 8, interval: 4, raf: 7 },
     'AllCommunityModule|base|setup': { timeout: 24, interval: 5, raf: 20 },
     'AllCommunityModule|base|sort': { timeout: 7, interval: 4, raf: 5 },
     'AllCommunityModule|base|transaction update all rows': { timeout: 5, interval: 4, raf: 5 },
-    'AllCommunityModule|cell flash and animate renderers|replace rowData': { timeout: 456, interval: 4, raf: 15 },
+    'AllCommunityModule|cell flash and animate renderers|replace rowData': { timeout: 455, interval: 4, raf: 60 },
     'AllCommunityModule|cell flash and animate renderers|setup': { timeout: 24, interval: 5, raf: 21 },
     'AllCommunityModule|cell flash and animate renderers|transaction update all rows': {
         timeout: 456,
         interval: 4,
-        raf: 10,
+        raf: 60,
     },
     'AllCommunityModule|row selection|deselect all': { timeout: 8, interval: 4, raf: 5 },
     'AllCommunityModule|row selection|select 20 rows one by one': { timeout: 35, interval: 4, raf: 5 },
@@ -66,15 +67,15 @@ const CEILINGS: TimerCeilings = {
     'AllEnterpriseModule|base|setup': { timeout: 26, interval: 5, raf: 20 },
     'AllEnterpriseModule|base|sort': { timeout: 8, interval: 4, raf: 5 },
     'AllEnterpriseModule|base|transaction update all rows': { timeout: 7, interval: 4, raf: 1502 },
-    'AllEnterpriseModule|cell flash and animate renderers|replace rowData': { timeout: 459, interval: 4, raf: 18 },
+    'AllEnterpriseModule|cell flash and animate renderers|replace rowData': { timeout: 458, interval: 4, raf: 60 },
     'AllEnterpriseModule|cell flash and animate renderers|setup': { timeout: 26, interval: 5, raf: 21 },
     'AllEnterpriseModule|cell flash and animate renderers|transaction update all rows': {
         timeout: 459,
         interval: 4,
-        raf: 17,
+        raf: 60,
     },
-    'AllEnterpriseModule|row grouping|collapse all': { timeout: 9, interval: 4, raf: 8 },
-    'AllEnterpriseModule|row grouping|expand all': { timeout: 9, interval: 4, raf: 7 },
+    'AllEnterpriseModule|row grouping|collapse all': { timeout: 9, interval: 4, raf: 7 },
+    'AllEnterpriseModule|row grouping|expand all': { timeout: 9, interval: 4, raf: 8 },
     'AllEnterpriseModule|row grouping|setup': { timeout: 26, interval: 5, raf: 21 },
     'AllEnterpriseModule|row grouping|transaction update all rows': { timeout: 7, interval: 4, raf: 5 },
     'AllEnterpriseModule|row selection|deselect all': { timeout: 8, interval: 4, raf: 5 },
@@ -202,7 +203,7 @@ describe.each([
                 const measure: Measure = async (phase, action) => {
                     tracker.reset();
                     await action();
-                    await settleTimers(tracker, scenario.settleMs);
+                    await settleTimers(tracker, scenario.settleMs, phase);
                     measured.set(`${label}|${scenario.name}|${phase}`, tracker.read());
                 };
 
