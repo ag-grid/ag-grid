@@ -62,6 +62,24 @@ It assumes:
 3. You are using [Theming API](./theming/) instead of [legacy themes](./theming-v32/), and are not using loadThemeGoogleFonts
 4. The random string passed to `gridOptions.styleNonce` on this page load is "123xyz"
 
+## Cross-Site Scripting (XSS)
+
+Unless you supply your own components, the grid inserts cell values, formatted values and header names into the page as text, so a value containing HTML is displayed as written.
+
+The following options take HTML from your application and insert it into the page as HTML. If you build one of these strings from row data, or from any other value a user can control, escape those values first, or return DOM elements instead of a string:
+
+- A [Cell Component](./component-cell-renderer/) supplied as a function that returns a string, including `innerRenderer`, `fullWidthCellRenderer` and `loadingCellRenderer`.
+- The master-detail [Detail Template](./master-detail-grids/#changing-the-template).
+- The [Overlay](./overlays/#customisation) templates `overlayLoadingTemplate` and `overlayNoRowsTemplate`, and a [Header Component](./column-headers-components/#custom-template) `template`.
+- [Icons](./custom-icons/) and menu item icons supplied as strings.
+- A [Sparkline Tooltip](./sparklines-tooltips/#custom-tooltip) `renderer` that returns a string.
+
+The same applies inside your own components: display values with `textContent` rather than `innerHTML`, and do not pass values from your data to `dangerouslySetInnerHTML` in React or `v-html` in Vue.
+
+### Expressions
+
+[Cell Expressions](./cell-expressions/#cell-expressions) run as JavaScript. With `enableCellExpressions` set, any cell value starting with `=` runs with the full access of your application, so only enable it when every value in the grid comes from a trusted source. String expressions in column definitions, such as a `valueGetter` string, also run as JavaScript, so build them only from trusted strings.
+
 ## Security Vulnerability Testing
 
 Applications may be required to pass an Application Security Test prior to being put into production. If your application is using AG Grid, you will want to make sure that AG Grid has also been tested for security vulnerabilities.

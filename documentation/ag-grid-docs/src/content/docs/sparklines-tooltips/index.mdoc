@@ -64,7 +64,7 @@ sparklineOptions: {
 
 - The `renderer` is a callback function which receives data values associated with the highlighted data point.
 - It returns an object with the `content` and `title` properties containing plain text that is used for the **Content** and **Title** sections of the tooltip.
-- Alternatively, the `renderer` function could return a string representing HTML content, which can be used to provide completely [Custom Tooltips](./sparklines-tooltips/#custom-tooltip).
+- Alternatively, the `renderer` function could return a string representing HTML content, which can be used to provide completely [Custom Tooltips](./sparklines-tooltips/#custom-tooltip). The string is inserted as HTML, so escape any values taken from the data.
 
 Here's an example renderer function.
 
