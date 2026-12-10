@@ -5,7 +5,14 @@
 import { GridColumns, GridRows, TestGridsManager } from 'ag-test-utils';
 import { vitest } from 'vitest';
 
-import type { ColDef, IHeaderComp, IHeaderGroupComp, IHeaderGroupParams, IHeaderParams } from 'ag-grid-community';
+import type {
+    ColDef,
+    ICellRendererParams,
+    IHeaderComp,
+    IHeaderGroupComp,
+    IHeaderGroupParams,
+    IHeaderParams,
+} from 'ag-grid-community';
 import { ClientSideRowModelModule, TooltipModule, getGridElement } from 'ag-grid-community';
 import { RowGroupingModule } from 'ag-grid-enterprise';
 
@@ -425,6 +432,36 @@ describe('Column Custom Renderers', () => {
     });
 
     describe('custom cell renderer', () => {
+        test('a link can update its cell value and detach itself while its click bubbles', async () => {
+            const api = await gridsManager.createGridAndWait('link-renderer', {
+                columnDefs: [
+                    {
+                        field: 'opened',
+                        cellRenderer: (params: ICellRendererParams<{ id: number; opened: number }, number>) => {
+                            const link = document.createElement('a');
+                            link.href = `https://www.example.com/items/${params.data!.id}`;
+                            link.textContent = `Opened ${params.value}`;
+                            link.addEventListener('click', (event) => {
+                                event.preventDefault();
+                                params.node.setDataValue('opened', params.value! + 1);
+                            });
+                            return link;
+                        },
+                    },
+                ],
+                rowData: [{ id: 1, opened: 0 }],
+            });
+            const gridDiv = getGridElement(api)!;
+
+            for (let opened = 1; opened <= 2; opened++) {
+                const link = gridDiv.querySelector('a')!;
+                expect(() => link.click()).not.toThrow();
+                expect(link.isConnected).toBe(false);
+                expect(api.getDisplayedRowAtIndex(0)!.data.opened).toBe(opened);
+                expect(gridDiv.querySelector('a')!.textContent).toBe(`Opened ${opened}`);
+            }
+        });
+
         test('a registered string cellRenderer may reshape the cell text', async () => {
             const api = await gridsManager.createGridAndWait('string-renderer', {
                 components: { units: (p: { value: unknown }) => `${p.value} kg` },
