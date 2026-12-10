@@ -18,4 +18,14 @@ describe('built-in themes', () => {
             .filter((feature) => (_themePartFeatures as readonly unknown[]).includes(feature));
         expect(swappableFeatures.at(-1)).toBe('colorScheme');
     });
+
+    it.each(themes)('%s falls back to grid params for the shared panel and list variables', (_name, theme) => {
+        const css = theme._getParamsCss();
+        expect(css).toContain(
+            '--ag-panel-title-bar-horizontal-padding: var(--ag-inherited-panel-title-bar-horizontal-padding, var(--ag-cell-horizontal-padding));'
+        );
+        expect(css).toContain(
+            '--ag-list-item-selected-background-color: var(--ag-inherited-list-item-selected-background-color, var(--ag-selected-row-background-color));'
+        );
+    });
 });

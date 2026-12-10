@@ -7,7 +7,7 @@
     text-overflow: ellipsis;
 
     &:where(.ag-selected-item) {
-        background-color: var(--ag-selected-row-background-color, var(--ag-row-hover-color));
+        background-color: var(--ag-list-item-selected-background-color);
 
         @media (forced-colors: active) {
             background-color: SelectedItem;

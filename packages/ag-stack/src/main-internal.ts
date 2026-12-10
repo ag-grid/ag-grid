@@ -1,5 +1,10 @@
 export { Direction } from './constants/direction';
-export type { HorizontalDirection, VerticalDirection } from './constants/direction';
+export type {
+    HorizontalDirection,
+    VerticalDirection,
+    VerticalSection,
+    VerticalSectionMap,
+} from './constants/direction';
 export { _normaliseQwertyAzerty } from './constants/keyCode';
 export { AgAbstractBean } from './core/agAbstractBean';
 export { createBeanGraph } from './core/agBeanGraph';
@@ -318,6 +323,7 @@ export {
     _translateTokens,
 } from './utils/locale';
 export type { LocaleTokenValues } from './utils/locale';
+export { _clamp } from './utils/number';
 export { _isPromise } from './utils/promise';
 export {
     _camelCaseToHumanText,

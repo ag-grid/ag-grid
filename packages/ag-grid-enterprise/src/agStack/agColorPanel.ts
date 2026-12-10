@@ -1,6 +1,7 @@
 import type { AgBeanCollection, AgComponentSelector, BaseEvents, BaseProperties, IPropertiesService } from 'ag-stack';
 import {
     AgAbstractComponent,
+    KeyCode,
     RefPlaceholder,
     _exists,
     _getDocument,
@@ -9,8 +10,6 @@ import {
     _setDisplayed,
     _translateTokens,
 } from 'ag-stack';
-
-import { KeyCode } from 'ag-grid-community';
 
 import { AgColor } from './agColor';
 import type { AgColorInput } from './agColorInput';

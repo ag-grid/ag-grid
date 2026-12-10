@@ -1,5 +1,7 @@
+import { _clamp } from 'ag-stack';
+
 import type { AgColumn, ColumnEventType, IRowGroupColsService, NamedBean } from 'ag-grid-community';
-import { _clamp, _shouldUpdateColVisibilityAfterGroup, dispatchColumnVisibleEvent } from 'ag-grid-community';
+import { _shouldUpdateColVisibilityAfterGroup, dispatchColumnVisibleEvent } from 'ag-grid-community';
 
 import { OrderedColsService } from '../columns/orderedColsService';
 

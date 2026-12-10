@@ -13,6 +13,7 @@ import {
     AgPositionableFeature,
     RefPlaceholder,
     _addManagedElementListeners,
+    _clamp,
     _getActiveDomElement,
     _getInnerHeight,
     _getInnerWidth,
@@ -20,8 +21,6 @@ import {
     _setAriaLabel,
     _setDisplayed,
 } from 'ag-stack';
-
-import { _clamp } from 'ag-grid-community';
 
 import agPanelCSS from './agPanel.css';
 

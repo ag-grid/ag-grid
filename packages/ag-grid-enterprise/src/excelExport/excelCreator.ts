@@ -1,4 +1,4 @@
-import { _downloadFile } from 'ag-stack';
+import { _clamp, _downloadFile } from 'ag-stack';
 
 import type {
     AgColumn,
@@ -16,7 +16,6 @@ import type {
 import {
     BaseCreator,
     _addGridCommonParams,
-    _clamp,
     _getHeaderClassesFromColDef,
     _warnForGrid,
     _warnWithoutAttribution,

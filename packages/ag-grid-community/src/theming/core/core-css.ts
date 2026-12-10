@@ -461,11 +461,6 @@ export interface CoreParams extends SharedThemeParams {
     iconButtonActiveIndicatorColor: ColorValue;
 
     /**
-     * Color of the tick shown on the selected item in lists, such as the current value in the rich select editor's list
-     */
-    listItemSelectedIconColor: ColorValue;
-
-    /**
      * Background color of the overlay shown over the grid e.g. a data loading indicator.
      */
     modalOverlayBackgroundColor: ColorValue;
@@ -619,11 +614,6 @@ export interface CoreParams extends SharedThemeParams {
      * Width of the indicator line used to show where a row will be inserted when dragging to reorder columns
      */
     columnDragIndicatorWidth: LengthValue;
-
-    /**
-     * Width of the indicator line used to show where an item will be inserted when dragging to reorder items in a list, e.g. columns in the Columns Tool Panel
-     */
-    listDragIndicatorWidth: LengthValue;
 
     /**
      * Padding above and below the items in menus, e.g. the column menu and context menu
@@ -883,11 +873,6 @@ export interface CoreParams extends SharedThemeParams {
     valueChangeValueHighlightBackgroundColor: ColorValue;
 
     /**
-     * Background color of the outermost container around the grid.
-     */
-    wrapperBackgroundColor: ColorValue;
-
-    /**
      * Borders around the outside of the grid
      */
     wrapperBorder: BorderValue;
@@ -1069,7 +1054,12 @@ export interface CoreParams extends SharedThemeParams {
 }
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
-export const coreDefaults: Readonly<Omit<CoreParams, keyof SharedThemeParams>> = {
+export const coreDefaults: Readonly<
+    Omit<CoreParams, keyof SharedThemeParams> &
+        Pick<SharedThemeParams, 'panelTitleBarHorizontalPadding' | 'listItemSelectedBackgroundColor'>
+> = {
+    panelTitleBarHorizontalPadding: { ref: 'cellHorizontalPadding' },
+    listItemSelectedBackgroundColor: { ref: 'selectedRowBackgroundColor' },
     wrapperBorder: true,
     bodyScrollbarBorder: false,
     rowBorder: true,
@@ -1153,14 +1143,12 @@ export const coreDefaults: Readonly<Omit<CoreParams, keyof SharedThemeParams>> =
     selectedRowDragIndicatorColor: { ref: 'rowDragIndicatorColor' },
     selectedRowDragHandleColor: { ref: 'dragHandleColor' },
     selectedRowNoteIndicatorColor: { ref: 'noteIndicatorColor' },
-    listItemSelectedIconColor: 'inherit',
     modalOverlayBackgroundColor: {
         ref: 'backgroundColor',
         mix: 0.66,
     },
     dataBackgroundColor: backgroundColor,
     oddRowBackgroundColor: { ref: 'dataBackgroundColor' },
-    wrapperBackgroundColor: backgroundColor,
     wrapperBorderRadius: 8,
     cellHorizontalPadding: {
         calc: 'spacing * 2 * cellHorizontalPaddingScale',
@@ -1326,7 +1314,6 @@ export const coreDefaults: Readonly<Omit<CoreParams, keyof SharedThemeParams>> =
     rowDragIndicatorWidth: 2,
     columnDragIndicatorColor: { ref: 'accentColor' },
     columnDragIndicatorWidth: 2,
-    listDragIndicatorWidth: 1,
     menuItemVerticalPadding: { calc: 'spacing + 2px' },
     formulaToken1Color: '#3269c6',
     formulaToken1BackgroundColor: { ref: 'formulaToken1Color', mix: 0.08 },

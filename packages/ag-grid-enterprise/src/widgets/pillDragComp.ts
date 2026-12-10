@@ -1,4 +1,4 @@
-import { RefPlaceholder, _addManagedElementListeners, _setAriaLabel, _setDisplayed } from 'ag-stack';
+import { RefPlaceholder, TouchListener, _addManagedElementListeners, _setAriaLabel, _setDisplayed } from 'ag-stack';
 
 import type {
     AgEvent,
@@ -15,7 +15,7 @@ import type {
     TooltipLocation,
     TooltipSourceParams,
 } from 'ag-grid-community';
-import { Component, KeyCode, TouchListener, _addGridCommonParams, _createIconNoSpan } from 'ag-grid-community';
+import { Component, KeyCode, _addGridCommonParams, _createIconNoSpan } from 'ag-grid-community';
 
 type PillDragCompEvent = 'columnRemove';
 

@@ -7,9 +7,16 @@ import type {
     IPropertiesService,
     WithoutCommon,
 } from 'ag-stack';
-import { AgTabGuardComp, _createAgElement, _focusInto, _getActiveDomElement, _isNothingFocused, _last } from 'ag-stack';
-
-import { AgPromise, KeyCode } from 'ag-grid-community';
+import {
+    AgPromise,
+    AgTabGuardComp,
+    KeyCode,
+    _createAgElement,
+    _focusInto,
+    _getActiveDomElement,
+    _isNothingFocused,
+    _last,
+} from 'ag-stack';
 
 import type {
     AgCloseMenuEvent,

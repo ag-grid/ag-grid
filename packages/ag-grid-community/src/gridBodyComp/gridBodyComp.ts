@@ -6,11 +6,11 @@ import {
     _setAriaRowCount,
     _setDisplayed,
 } from 'ag-stack';
+import type { VerticalSection, VerticalSectionMap } from 'ag-stack';
 
 import { _isCellSelectionEnabled, _isMultiRowSelection } from '../gridOptionsUtils';
 import { GridHeaderComp } from '../headerRendering/gridHeaderComp';
 import type { FocusableContainer } from '../interfaces/iFocusableContainer';
-import type { VerticalSection, VerticalSectionMap } from '../interfaces/iGridSection';
 import { LayoutCssClasses } from '../styling/layoutFeature';
 import type { ElementParams } from '../utils/element';
 import type { ComponentSelector } from '../widgets/component';

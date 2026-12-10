@@ -1,13 +1,15 @@
-import type { AgEvent, IEventEmitter, IEventListener, TempEventHandler } from 'ag-stack';
+import { FAST_TEST_TIMINGS } from '../fastTestTimings';
+import type { AgEvent } from '../interfaces/agEvent';
+import type { IEventEmitter, IEventListener } from '../interfaces/iEventEmitter';
+import type { TempEventHandler } from '../utils/event';
 import {
-    FAST_TEST_TIMINGS,
-    LocalEventService,
     _areEventsNear,
     _getFirstActiveTouch,
     addTempEventHandlers,
     clearTempEventHandlers,
     preventEventDefault,
-} from 'ag-stack';
+} from '../utils/event';
+import { LocalEventService } from './localEventService';
 
 export interface TapEvent extends AgEvent<'tap'> {
     touchStart: Touch;

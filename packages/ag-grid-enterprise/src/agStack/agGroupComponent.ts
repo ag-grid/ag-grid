@@ -3,12 +3,14 @@ import type {
     AgBeanCollection,
     AgComponentSelector,
     AgElementParams,
+    AgEvent,
     BaseEvents,
     BaseProperties,
     IPropertiesService,
 } from 'ag-stack';
 import {
     AgAbstractComponent,
+    KeyCode,
     RefPlaceholder,
     _addManagedElementListeners,
     _addSpaceKeyAction,
@@ -22,8 +24,8 @@ import {
     _setDisplayed,
 } from 'ag-stack';
 
-import type { AgCheckbox, AgEvent, _AgWidgetSelectorType } from 'ag-grid-community';
-import { AgCheckboxSelector, AgToggleButton, KeyCode } from 'ag-grid-community';
+import type { AgCheckbox, _AgWidgetSelectorType } from 'ag-grid-community';
+import { AgCheckboxSelector, AgToggleButton } from 'ag-grid-community';
 
 import agGroupComponentCSS from './agGroupComponent.css';
 

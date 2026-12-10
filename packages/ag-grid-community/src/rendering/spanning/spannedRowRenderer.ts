@@ -1,8 +1,9 @@
+import type { VerticalSection } from 'ag-stack';
+
 import type { NamedBean } from '../../context/bean';
 import { BeanStub } from '../../context/beanStub';
 import type { RowNode } from '../../entities/rowNode';
 import type { CellPosition } from '../../interfaces/iCellPosition';
-import type { VerticalSection } from '../../interfaces/iGridSection';
 import type { RowPinnedType } from '../../interfaces/iRowNode';
 import type { CellCtrl } from '../cell/cellCtrl';
 import type { RowCtrl } from '../row/rowCtrl';

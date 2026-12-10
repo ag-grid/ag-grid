@@ -355,12 +355,7 @@ export type { IUserColumnsService } from './interfaces/iUserColumns';
 export type { IMenuFactory, ShowMenuAfterButtonClickOptions } from './interfaces/iMenuFactory';
 export type { IMultiFilterService } from './interfaces/iMultiFilterService';
 export type { ISetFilterService } from './interfaces/iSetFilterService';
-export type {
-    HorizontalSection,
-    HorizontalSectionMap,
-    VerticalSection,
-    VerticalSectionMap,
-} from './interfaces/iGridSection';
+export type { HorizontalSection, HorizontalSectionMap } from './interfaces/iGridSection';
 export type { IPinnedSectionCompHost } from './interfaces/iPinnedSectionCompHost';
 export type { IPinnedRowModel } from './interfaces/iPinnedRowModel';
 export type { IPivotColDefService } from './interfaces/iPivotColDefService';
@@ -490,7 +485,7 @@ export { _createIcon, _createIconNoSpan } from './utils/icon';
 export { _setAgPackageInfo } from './logVersion';
 export { _consoleError, _warnOnce } from './utils/log';
 export { _isProtoPollutionKey, _mergeDeep, _mergedEqual } from './utils/mergeDeep';
-export { _clamp, _formatNumberCommas, _isFiniteNumber, _toFiniteNumber } from './utils/number';
+export { _formatNumberCommas, _isFiniteNumber, _toFiniteNumber } from './utils/number';
 export { _selectAllCells } from './utils/selection';
 export { _getValueUsingDotPath } from './utils/value';
 export type { LogService } from './validation/logService';

@@ -261,6 +261,31 @@ export interface SharedThemeParams {
     panelTitleBarBorder: BorderValue;
 
     /**
+     * Horizontal padding of the title bar of panels and dialogs such as the integrated charts panel and the advanced filter builder.
+     */
+    panelTitleBarHorizontalPadding: LengthValue;
+
+    /**
+     * Color of the tick shown on the selected item in lists, such as the current value in the rich select editor's list
+     */
+    listItemSelectedIconColor: ColorValue;
+
+    /**
+     * Background color of the selected item in lists, such as the current value in the rich select editor's list.
+     */
+    listItemSelectedBackgroundColor: ColorValue;
+
+    /**
+     * Width of the indicator line used to show where an item will be inserted when dragging to reorder items in a list, e.g. columns in the Columns Tool Panel
+     */
+    listDragIndicatorWidth: LengthValue;
+
+    /**
+     * Background color of the outermost container around the grid.
+     */
+    wrapperBackgroundColor: ColorValue;
+
+    /**
      * Minimum height of picker fields such as select dropdowns and color pickers. Picker fields may be taller than this if they contain larger content.
      */
     pickerFieldHeight: LengthValue;
@@ -526,6 +551,11 @@ export const sharedDefaults: Readonly<SharedThemeParams> = {
         ref: 'headerFontWeight',
     },
     panelTitleBarBorder: true,
+    panelTitleBarHorizontalPadding: { calc: 'spacing * 2' },
+    listItemSelectedIconColor: 'inherit',
+    listItemSelectedBackgroundColor: accentMix(0.12),
+    listDragIndicatorWidth: 1,
+    wrapperBackgroundColor: backgroundColor,
     // Unlike other picker field params, pickerFieldHeight must be a shared param
     // because the pagination panel height depends on it
     pickerFieldHeight: {

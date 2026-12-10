@@ -237,6 +237,7 @@
         "focusShadow": {},
         "listItemFocusShadow": {},
         "listItemSelectedIconColor": {},
+        "listItemSelectedBackgroundColor": {},
         "focusErrorShadow": {},
         "inputDisabledBackgroundColor": {},
         "inputDisabledTextColor": {},
@@ -325,6 +326,7 @@
         "panelTitleBarFontWeight": {},
         "panelTitleBarHeight": {},
         "panelTitleBarBorder": {},
+        "panelTitleBarHorizontalPadding": {},
         "panelTitleBarIconColor": {},
         "columnSelectIndentSize": {}
     },

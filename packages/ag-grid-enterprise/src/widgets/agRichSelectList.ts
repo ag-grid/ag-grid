@@ -2,6 +2,7 @@ import type { HighlightTooltipEventType, VerticalDirection } from 'ag-stack';
 import {
     _addManagedElementListeners,
     _addOrRemoveAttribute,
+    _clamp,
     _requestAnimationFrame,
     _setAriaActiveDescendant,
     _setAriaLabelledBy,
@@ -9,7 +10,7 @@ import {
 } from 'ag-stack';
 
 import type { Component, RichSelectParams } from 'ag-grid-community';
-import { KeyCode, _clamp, _createElement, _createIconNoSpan } from 'ag-grid-community';
+import { KeyCode, _createElement, _createIconNoSpan } from 'ag-grid-community';
 
 import { resolveRichSelectValueFormatter } from './agRichSelect';
 import { RichSelectRow } from './agRichSelectRow';
