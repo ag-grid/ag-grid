@@ -19,13 +19,9 @@ describe('built-in themes', () => {
         expect(swappableFeatures.at(-1)).toBe('colorScheme');
     });
 
-    it.each(themes)('%s falls back to grid params for the shared panel and list variables', (_name, theme) => {
-        const css = theme._getParamsCss();
-        expect(css).toContain(
+    it.each(themes)('%s uses the cell horizontal padding for the panel title bar', (_name, theme) => {
+        expect(theme._getParamsCss()).toContain(
             '--ag-panel-title-bar-horizontal-padding: var(--ag-inherited-panel-title-bar-horizontal-padding, var(--ag-cell-horizontal-padding));'
-        );
-        expect(css).toContain(
-            '--ag-list-item-selected-background-color: var(--ag-inherited-list-item-selected-background-color, var(--ag-selected-row-background-color));'
         );
     });
 });

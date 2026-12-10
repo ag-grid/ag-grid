@@ -12,7 +12,7 @@ describe('shared theme defaults', () => {
         const params = _asThemeImpl(createSharedTheme(themeLogger))._getModeParams()[defaultModeName];
 
         expect(params.panelTitleBarHorizontalPadding).toEqual({ calc: 'spacing * 2' });
-        expect(params.listItemSelectedBackgroundColor).toEqual(accentMix(0.12));
+        expect(params.selectedRowBackgroundColor).toEqual(accentMix(0.12));
         expect(params.listItemSelectedIconColor).toBe('inherit');
         expect(params.listDragIndicatorWidth).toBe(1);
         expect(params.wrapperBackgroundColor).toEqual(backgroundColor);

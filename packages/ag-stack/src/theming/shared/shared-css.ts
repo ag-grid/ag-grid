@@ -271,9 +271,9 @@ export interface SharedThemeParams {
     listItemSelectedIconColor: ColorValue;
 
     /**
-     * Background color of the selected item in lists, such as the current value in the rich select editor's list.
+     * Background color of selected rows in the grid and in dropdown menus.
      */
-    listItemSelectedBackgroundColor: ColorValue;
+    selectedRowBackgroundColor: ColorValue;
 
     /**
      * Width of the indicator line used to show where an item will be inserted when dragging to reorder items in a list, e.g. columns in the Columns Tool Panel
@@ -553,7 +553,7 @@ export const sharedDefaults: Readonly<SharedThemeParams> = {
     panelTitleBarBorder: true,
     panelTitleBarHorizontalPadding: { calc: 'spacing * 2' },
     listItemSelectedIconColor: 'inherit',
-    listItemSelectedBackgroundColor: accentMix(0.12),
+    selectedRowBackgroundColor: accentMix(0.12),
     listDragIndicatorWidth: 1,
     wrapperBackgroundColor: backgroundColor,
     // Unlike other picker field params, pickerFieldHeight must be a shared param

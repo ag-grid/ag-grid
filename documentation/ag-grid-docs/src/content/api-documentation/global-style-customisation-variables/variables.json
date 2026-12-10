@@ -453,6 +453,10 @@
             "description": "Horizontal spacing between widgets inside cells (e.g. row group expand buttons and row selection checkboxes)",
             "type": "CSS length (e.g. `0` or `4px`)"
         },
+        "--ag-panel-title-bar-horizontal-padding": {
+            "description": "Horizontal padding of the title bar of panels, including the advanced filter builder and integrated charts. Defaults to `--ag-cell-horizontal-padding`",
+            "type": "CSS length (e.g. `0` or `4px`)"
+        },
         "--ag-row-height": {
             "description": "Height of grid rows",
             "type": "CSS length (e.g. `0` or `4px`)"

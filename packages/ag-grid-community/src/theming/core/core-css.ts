@@ -681,11 +681,6 @@ export interface CoreParams extends SharedThemeParams {
     selectCellBorder: BorderValue;
 
     /**
-     * Background color of selected rows in the grid and in dropdown menus.
-     */
-    selectedRowBackgroundColor: ColorValue;
-
-    /**
      * Text color of selected rows in the grid. Icons in selected rows also use this color unless `iconColor` is set. When not set, selected rows keep their normal text color.
      */
     selectedRowTextColor: ColorValue;
@@ -1055,11 +1050,9 @@ export interface CoreParams extends SharedThemeParams {
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export const coreDefaults: Readonly<
-    Omit<CoreParams, keyof SharedThemeParams> &
-        Pick<SharedThemeParams, 'panelTitleBarHorizontalPadding' | 'listItemSelectedBackgroundColor'>
+    Omit<CoreParams, keyof SharedThemeParams> & Pick<SharedThemeParams, 'panelTitleBarHorizontalPadding'>
 > = {
     panelTitleBarHorizontalPadding: { ref: 'cellHorizontalPadding' },
-    listItemSelectedBackgroundColor: { ref: 'selectedRowBackgroundColor' },
     wrapperBorder: true,
     bodyScrollbarBorder: false,
     rowBorder: true,
@@ -1136,7 +1129,6 @@ export const coreDefaults: Readonly<
     rowHeaderHoverColor: { ref: 'rowHoverColor' },
     columnHoverColor: accentMix(0.05),
     columnHeaderHoverColor: { ref: 'columnHoverColor' },
-    selectedRowBackgroundColor: accentMix(0.12),
     selectedRowTextColor: 'initial',
     selectedRowBorder: false,
     selectedRowRangeSelectionBorderColor: { ref: 'rangeSelectionBorderColor' },
