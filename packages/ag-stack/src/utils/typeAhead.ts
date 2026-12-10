@@ -23,21 +23,24 @@ export class AgTypeAhead {
 
     /**
      * A repeated character cycles through the options starting with it; other text matches the first option starting with it.
+     * @param typedAt When the key was pressed, for a key applied later than that, such as one held until options load.
      * @returns The index of the matching option, `-1` when none matches, or `null` when the key types no text.
      */
     public type(
         char: string,
         optionCount: number,
         getOptionText: (index: number) => unknown,
-        highlightedIndex: number
+        highlightedIndex: number,
+        typedAt: number = Date.now()
     ): number | null {
         const typedChar = normaliseForTypeAhead(char);
         if (typedChar === '') {
             return null;
         }
-        const typedText = (this.isActive() ? this.typedText : '') + typedChar;
+        const isContinuing = this.typedText !== '' && typedAt - this.lastTypedTime <= this.timeoutMs;
+        const typedText = (isContinuing ? this.typedText : '') + typedChar;
         this.typedText = typedText;
-        this.lastTypedTime = Date.now();
+        this.lastTypedTime = typedAt;
 
         const firstChar = typedText[0];
         const isCycling = typedText === firstChar.repeat(typedText.length);
