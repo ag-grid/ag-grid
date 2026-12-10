@@ -2,7 +2,12 @@
 
 ```js
 // define Cell renderer to be reused
-const myCellRenderer = params => `<span style="color: ${params.color}">${params.value}</span>`;
+const myCellRenderer = params => {
+    const eGui = document.createElement('span');
+    eGui.style.color = params.color;
+    eGui.textContent = params.value;
+    return eGui;
+};
 
 // use with a colour
 colDef.cellRenderer = myCellRenderer;

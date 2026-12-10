@@ -9,6 +9,10 @@ import {
     enableDevValidations,
 } from 'ag-grid-community';
 
+function escapeHtml(value: unknown): string {
+    return String(value).replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+}
+
 if (process.env.NODE_ENV !== 'production') {
     // Enable extended validations only for development
     enableDevValidations();
@@ -75,13 +79,13 @@ function createTile(data: any) {
     el.classList.add(data.color.toLowerCase());
     el.innerHTML =
         '<div class="id">' +
-        data.id +
+        escapeHtml(data.id) +
         '</div>' +
         '<div class="value">' +
-        data.value1 +
+        escapeHtml(data.value1) +
         '</div>' +
         '<div class="value">' +
-        data.value2 +
+        escapeHtml(data.value2) +
         '</div>';
 
     return el;

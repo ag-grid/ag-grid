@@ -1,3 +1,3 @@
 export default {
-    template: `<div v-html="this.params.value.replace('\\n', '<br/>')"></div>`,
+    template: `<div style="white-space: pre-line">{{ this.params.value }}</div>`,
 };

@@ -1,5 +1,9 @@
 import type { ICellRendererComp, ICellRendererParams } from 'ag-grid-community';
 
+function escapeHtml(value: unknown): string {
+    return String(value).replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+}
+
 export class DetailCellRenderer implements ICellRendererComp {
     eGui!: HTMLElement;
 
@@ -21,7 +25,7 @@ export class DetailCellRenderer implements ICellRendererComp {
             '    <label>' +
             '      Calls:<br>' +
             '    <input type="text" value="' +
-            params.data.calls +
+            escapeHtml(params.data.calls) +
             '">' +
             '    </label>' +
             '  </p>' +

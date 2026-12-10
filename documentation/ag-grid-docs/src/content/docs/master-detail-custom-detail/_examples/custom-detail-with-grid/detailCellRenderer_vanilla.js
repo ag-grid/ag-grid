@@ -1,3 +1,7 @@
+function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+}
+
 class DetailCellRenderer {
     eGui;
     params;
@@ -51,10 +55,10 @@ class DetailCellRenderer {
             '<div role="gridcell" class="full-width-panel">' +
             '  <div class="full-width-details">' +
             '    <div class="full-width-detail"><b>Name: </b>' +
-            data.name +
+            escapeHtml(data.name) +
             '</div>' +
             '    <div class="full-width-detail"><b>Account: </b>' +
-            data.account +
+            escapeHtml(data.account) +
             '</div>' +
             '  </div>' +
             `  <div class="full-width-grid"></div>` +

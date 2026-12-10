@@ -1,6 +1,10 @@
 import type { DetailGridInfo, GridApi, GridOptions, ICellRendererComp, ICellRendererParams } from 'ag-grid-community';
 import { createGrid } from 'ag-grid-community';
 
+function escapeHtml(value: unknown): string {
+    return String(value).replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+}
+
 export class DetailCellRenderer implements ICellRendererComp {
     eGui!: HTMLElement;
     params!: ICellRendererParams;
@@ -54,10 +58,10 @@ export class DetailCellRenderer implements ICellRendererComp {
             '<div role="gridcell" class="full-width-panel">' +
             '  <div class="full-width-details">' +
             '    <div class="full-width-detail"><b>Name: </b>' +
-            data.name +
+            escapeHtml(data.name) +
             '</div>' +
             '    <div class="full-width-detail"><b>Account: </b>' +
-            data.account +
+            escapeHtml(data.account) +
             '</div>' +
             '  </div>' +
             `  <div class="full-width-grid"></div>` +
