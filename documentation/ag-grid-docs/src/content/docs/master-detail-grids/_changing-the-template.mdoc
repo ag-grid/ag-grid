@@ -50,7 +50,7 @@ To change the Detail Template, set the `template` inside the Detail Cell Rendere
 
 {% if isFramework("javascript", "angular", "vue") %}
 
-- **Function Template** - Called each time a detail row is shown to dynamically provide a template based on the data. Useful for displaying information specific to the Detail Grid dataset
+- **Function Template** - Called each time a detail row is shown to dynamically provide a template based on the data. Useful for displaying information specific to the Detail Grid dataset. The template is inserted as HTML, so escape any values taken from the data.
 
 {% /if %}
 
