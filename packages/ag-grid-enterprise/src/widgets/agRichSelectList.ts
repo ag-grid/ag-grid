@@ -4,7 +4,6 @@ import {
     _addOrRemoveAttribute,
     _requestAnimationFrame,
     _setAriaActiveDescendant,
-    _setAriaLabel,
     _setAriaLabelledBy,
     _setDisplayed,
 } from 'ag-stack';
@@ -103,9 +102,7 @@ export class AgRichSelectList<TValue, TEventType extends string = AgRichSelectLi
 
         const listId = `${LIST_COMPONENT_NAME}-${this.getCompId()}`;
         eListAriaEl.setAttribute('id', listId);
-        const ariaLabel = translate(pickerAriaLabelKey, pickerAriaLabelValue);
-
-        _setAriaLabel(eListAriaEl, ariaLabel);
+        this.setListName(translate(pickerAriaLabelKey, pickerAriaLabelValue));
         // Keep the list's `aria-labelledby` back-reference to the always-present wrapper; the wrapper's
         // `aria-controls` is gated on the expand state by AgRichSelect (the list is popup-mounted).
         _setAriaLabelledBy(eListAriaEl, this.richSelectWrapper.id);
@@ -320,6 +317,12 @@ export class AgRichSelectList<TValue, TEventType extends string = AgRichSelectLi
             getRow: (index: number) => list[index],
             areRowsEqual: (oldRow, newRow) => oldRow === newRow,
         });
+
+        // a highlight past the end of the new list points at nothing, so Enter would commit
+        // nothing and arrow keys would start from it
+        if (this.highlightedIndex >= list.length) {
+            this.highlightIndex(-1);
+        }
     }
 
     public offsetHighlightedIndexOnPrependedRows(prependedRowCount: number): void {

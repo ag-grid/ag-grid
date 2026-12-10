@@ -876,7 +876,7 @@ export interface GridOptions<TData = any> {
      * Note that grid-provided filters (except for the Multi Filter) always use filter handlers.
      * The Multi Filter will also use a filter handler if this is enabled.
      *
-     * The default becomes `true` in v38. Setting `false` (legacy filter mode) is deprecated in v37, and legacy filter mode and this option will be removed in a major version after v38. See [Migrating to Filter Handlers](https://www.ag-grid.com/javascript-data-grid/enable-filter-handlers-migration/).
+     * The default will become `true` in a future version. Setting `false` (legacy filter mode) is deprecated in v37, and legacy filter mode and this option will be removed in a future major version. See [Migrating to Filter Handlers](https://www.ag-grid.com/javascript-data-grid/enable-filter-handlers-migration/).
      * @initial
      */
     enableFilterHandlers?: boolean;
@@ -2652,6 +2652,7 @@ export interface GridOptions<TData = any> {
      * The grid ignores the sort, row grouping, pivot, Values order, selection checkboxes, drag and
      * `calculatedExpression` it returns, and applies its `aggFunc` and `showValuesAs` only when the copy is made.
      * Copies of calculated columns are calculated columns, customised by `calculatedColumns.processColDef` instead.
+     * Not supported with the Server-Side Row Model.
      * @agModule `DuplicateColumnsModule`
      */
     processDuplicateColDef?: ProcessDuplicateColDef<TData>;

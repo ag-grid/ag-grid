@@ -380,6 +380,7 @@ export interface ColDef<TData = any, TValue = any> extends AbstractColDef<TData,
     /**
      * Set to `true` to let users duplicate this column from the grid UI.
      * The copy is independent of this column and saved in Grid State.
+     * Not supported with the Server-Side Row Model.
      * @default false
      * @agModule `DuplicateColumnsModule`
      */
@@ -1116,6 +1117,7 @@ export interface ColDef<TData = any, TValue = any> extends AbstractColDef<TData,
      * Set it on `defaultColDef` to apply it to all columns. Combined with `accentedSort`, the locale's rules are used and accents are still taken into account.
      * Only applies when both values are strings. Also orders the values in the Set Filter list.
      * Not used when a `comparator` is provided.
+     * @default false
      */
     caseInsensitiveSort?: boolean;
     /**

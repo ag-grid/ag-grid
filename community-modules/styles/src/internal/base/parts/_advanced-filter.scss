@@ -5,8 +5,6 @@
         position: relative;
         display: flex;
         align-items: center;
-        padding-left: var(--ag-cell-horizontal-padding);
-        padding-right: var(--ag-cell-horizontal-padding);
         // keep advanced-filter row above sticky data rows in the shared pinned-top container.
         z-index: 1;
     }
@@ -15,6 +13,13 @@
         display: flex;
         align-items: center;
         width: 100%;
+    }
+
+    // Padded inside the viewport-wide anchor: padding the row, which spans all columns, pushes the anchor off-screen.
+    .ag-advanced-filter-header-cell {
+        height: 100%;
+        padding-left: var(--ag-cell-horizontal-padding);
+        padding-right: var(--ag-cell-horizontal-padding);
     }
 
     .ag-advanced-filter-buttons {

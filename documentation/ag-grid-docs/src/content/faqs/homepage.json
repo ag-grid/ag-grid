@@ -9,7 +9,7 @@
     },
     {
         "question": "Is AG Grid compatible with AG Charts?",
-        "answer": "Yes, AG Grid is designed to be compatible with AG Charts, allowing seamless integration between your JavaScript Data Grids and [JavaScript Charts](https://www.ag-grid.com/charts/react/quick-start/)."
+        "answer": "Yes, AG Grid is designed to be compatible with AG Charts, allowing seamless integration between your JavaScript Data Grids and [JavaScript Charts](https://www.ag-grid.com/charts/)."
     },
     {
         "question": "How can I build dashboards with AG Grid?",

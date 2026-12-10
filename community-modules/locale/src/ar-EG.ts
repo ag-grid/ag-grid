@@ -783,7 +783,7 @@ export const AG_GRID_LOCALE_AR_EG = {
     ariaColumnSelectCollapseAll: 'طي كل مجموعات الأعمدة',
     ariaDateFilterInput: 'إدخال فلتر التاريخ',
     ariaDefaultListName: 'قائمة',
-    ariaFilterColumnsInput: 'إدخال فلترة الأعمدة',
+    ariaFilterColumnsInput: 'بحث في الأعمدة',
     ariaFilterFromValue: 'الفلترة من القيمة',
     ariaFilterFromValueForColumn: 'الفلترة من القيمة لعمود ${variable}',
     ariaFilterInput: 'إدخال الفلترة',

@@ -7,16 +7,22 @@ Control how selected rows and cells appear.
 
 ## Row Selections
 
-When [row selection](./row-selection/) is enabled, you can set the colour of selected rows using the `selectedRowBackgroundColor` parameter. If your grid uses alternating row colours we recommend setting this to a semi-transparent colour so that the alternating row colours are visible below it.
+When [row selection](./row-selection/) is enabled, you can customise the appearance of selected rows:
+
+- `selectedRowBackgroundColor` sets the colour of selected rows. If your grid uses alternating row colours we recommend setting this to a semi-transparent colour so that the alternating row colours are visible below it.
+- `selectedRowBorder` sets the border above and below the selected row. This is drawn over the existing row borders, so we recommend that the width of this border is the same as the `rowBorder` width.
 
 ```js
 const myTheme = themeQuartz.withParams({
-    // bright green, 10% opacity
-    selectedRowBackgroundColor: 'rgba(0, 255, 0, 0.1)',
+  // bright green, 10% opacity
+  selectedRowBackgroundColor: 'rgba(0, 255, 0, 0.1)',
 
-    // alternating row colours will be visible through the semi-transparent
-    // selection background colour
-    oddRowBackgroundColor: '#8881',
+  // alternating row colors will be visible through the semi-transparent
+  // selection background color
+  oddRowBackgroundColor: '#8881',
+
+  // dark green, 30% opacity
+  selectedRowBorder: { color: 'rgba(0, 128, 0, 0.3)' },
 });
 ```
 

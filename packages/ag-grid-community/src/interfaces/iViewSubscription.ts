@@ -1,6 +1,6 @@
 import type { AgGridCommon } from './iCommon';
 
-interface ViewportRowRefBase {
+interface ViewRowRefBase {
     /**
      * The row ID, the same as the row node's `id`: the value returned by `getRowId`,
      * or an ID the grid generates for the group rows and tree data filler rows it creates.
@@ -16,14 +16,14 @@ interface ViewportRowRefBase {
  * A group row, loaded as a group by the Server-Side Row Model with row grouping or pivoting,
  * or the grand total row, which has the ID `GRAND_TOTAL_ROW_ID` and an empty `route`.
  */
-export interface ViewGroupRowRef extends ViewportRowRefBase {
+export interface ViewGroupRowRef extends ViewRowRefBase {
     type: 'group';
     /** The keys from the top level down to and including this row. Empty for the grand total row. */
     route: string[];
 }
 
 /** A row in tree data. */
-export interface ViewTreeRowRef extends ViewportRowRefBase {
+export interface ViewTreeRowRef extends ViewRowRefBase {
     type: 'tree';
     /**
      * The keys from the top level down to and including this row.
@@ -33,7 +33,7 @@ export interface ViewTreeRowRef extends ViewportRowRefBase {
 }
 
 /** A row that is neither a group nor part of tree data: a row in flat data, or a leaf row under groups. */
-export interface ViewLeafRowRef extends ViewportRowRefBase {
+export interface ViewLeafRowRef extends ViewRowRefBase {
     type: 'leaf';
 }
 

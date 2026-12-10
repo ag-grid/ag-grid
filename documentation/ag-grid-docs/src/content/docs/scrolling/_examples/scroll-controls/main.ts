@@ -30,6 +30,10 @@ const rowData = Array.from({ length: 200 }, (_, row) =>
 
 const gridOptions: GridOptions = {
     columnDefs,
+    defaultColDef: {
+        // Sorting is disabled so the row index always matches the "Row N" labels in this example
+        sortable: false,
+    },
     rowData,
 };
 

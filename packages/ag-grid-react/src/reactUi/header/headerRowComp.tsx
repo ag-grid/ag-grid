@@ -1,5 +1,11 @@
-import { _addOrRemoveAttribute, _setAriaRowIndex } from 'ag-stack';
-import React, { memo, useCallback, useContext, useRef, useState } from 'react';
+import {
+    _addOrRemoveAttribute,
+    _getActiveDomElement,
+    _getDeepActiveElement,
+    _isNothingFocused,
+    _setAriaRowIndex,
+} from 'ag-stack';
+import React, { memo, useCallback, useContext, useLayoutEffect, useRef, useState } from 'react';
 
 import type {
     HeaderCellCtrl,
@@ -62,6 +68,15 @@ const HeaderRowComp = ({
     // the cell ctrls rendered in each lane: left, centre, right
     const lanesRef = useRef<HeaderRowCell[][]>([[], [], []]);
     const [lanes, setLanes] = useState(lanesRef.current);
+    const focusedHeader = useRef<HTMLElement | null>(null);
+    useLayoutEffect(() => {
+        const target = focusedHeader.current;
+        focusedHeader.current = null;
+        // React's focus restoration does not reach inside shadow roots.
+        if (target?.isConnected && ctrl.isAlive() && !context.isDestroyed() && _isNothingFocused(beans)) {
+            target.focus({ preventScroll: true });
+        }
+    }, [lanes, beans, ctrl, context]);
     const [tabIndex, setTabIndex] = useState<number | undefined>(() =>
         _isHeaderFocusSuppressed(beans) ? undefined : gos.get('tabIndex')
     );
@@ -113,6 +128,11 @@ const HeaderRowComp = ({
                     const centre = nextLane(prevCentre, ctrls, centreStart, rightStart, forceOrder);
                     const right = nextLane(prevRight, ctrls, rightStart, ctrls.length, forceOrder);
                     if (left !== prevLeft || centre !== prevCentre || right !== prevRight) {
+                        if (ctrl.type === 'group') {
+                            focusedHeader.current = eGui.current?.contains(_getActiveDomElement(beans))
+                                ? (_getDeepActiveElement(beans) as HTMLElement | null)
+                                : null;
+                        }
                         const next = [left, centre, right];
                         lanesRef.current = next;
                         agFlushSync(afterScroll, () => setLanes(next));

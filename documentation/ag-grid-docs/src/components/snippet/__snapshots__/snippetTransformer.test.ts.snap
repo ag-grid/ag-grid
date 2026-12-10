@@ -2626,6 +2626,176 @@ const myValueFormatter = params => {
 };"
 `;
 
+exports[`Snippet Component > given import statements > it should create 'angular' snippets 1`] = `
+"import { themeOpal } from 'ag-grid-community';
+
+<ag-grid-angular
+    [theme]="theme"
+    [loadThemeGoogleFonts]="loadThemeGoogleFonts"
+    /* other grid options ... */ />
+
+this.theme = themeOpal;
+this.loadThemeGoogleFonts = true;"
+`;
+
+exports[`Snippet Component > given import statements > it should create 'angular' snippets with space between properties 1`] = `
+"import { themeOpal } from 'ag-grid-community';
+
+<ag-grid-angular
+    [theme]="theme"
+    [loadThemeGoogleFonts]="loadThemeGoogleFonts"
+    /* other grid options ... */ />
+
+this.theme = themeOpal;
+
+this.loadThemeGoogleFonts = true;"
+`;
+
+exports[`Snippet Component > given import statements > it should create 'angular' snippets without framework context 1`] = `
+"import { themeOpal } from 'ag-grid-community';
+
+this.theme = themeOpal;
+this.loadThemeGoogleFonts = true;"
+`;
+
+exports[`Snippet Component > given import statements > it should create 'angular' snippets without framework context and space between properties 1`] = `
+"import { themeOpal } from 'ag-grid-community';
+
+this.theme = themeOpal;
+
+this.loadThemeGoogleFonts = true;"
+`;
+
+exports[`Snippet Component > given import statements > it should create 'javascript' snippets 1`] = `
+"import { themeOpal } from 'ag-grid-community';
+
+const gridOptions = {
+    theme: themeOpal,
+    loadThemeGoogleFonts: true,
+
+    // other grid options ...
+}"
+`;
+
+exports[`Snippet Component > given import statements > it should create 'javascript' snippets with space between properties 1`] = `
+"import { themeOpal } from 'ag-grid-community';
+
+const gridOptions = {
+    theme: themeOpal,
+
+    loadThemeGoogleFonts: true,
+
+    // other grid options ...
+}"
+`;
+
+exports[`Snippet Component > given import statements > it should create 'javascript' snippets without framework context 1`] = `
+"import { themeOpal } from 'ag-grid-community';
+
+theme: themeOpal,
+loadThemeGoogleFonts: true,"
+`;
+
+exports[`Snippet Component > given import statements > it should create 'javascript' snippets without framework context and space between properties 1`] = `
+"import { themeOpal } from 'ag-grid-community';
+
+theme: themeOpal,
+
+loadThemeGoogleFonts: true,"
+`;
+
+exports[`Snippet Component > given import statements > it should create 'react' snippets 1`] = `
+"import { themeOpal } from 'ag-grid-community';
+
+const theme = themeOpal;
+const loadThemeGoogleFonts = true;
+
+<AgGridReact
+    theme={theme}
+    loadThemeGoogleFonts={loadThemeGoogleFonts}
+/>"
+`;
+
+exports[`Snippet Component > given import statements > it should create 'react' snippets with space between properties 1`] = `
+"import { themeOpal } from 'ag-grid-community';
+
+const theme = themeOpal;
+
+const loadThemeGoogleFonts = true;
+
+<AgGridReact
+    theme={theme}
+    loadThemeGoogleFonts={loadThemeGoogleFonts}
+/>"
+`;
+
+exports[`Snippet Component > given import statements > it should create 'react' snippets without framework context 1`] = `
+"import { themeOpal } from 'ag-grid-community';
+
+const theme = themeOpal;
+const loadThemeGoogleFonts = true;
+
+<AgGridReact
+    theme={theme}
+    loadThemeGoogleFonts={loadThemeGoogleFonts}
+/>"
+`;
+
+exports[`Snippet Component > given import statements > it should create 'react' snippets without framework context and space between properties 1`] = `
+"import { themeOpal } from 'ag-grid-community';
+
+const theme = themeOpal;
+
+const loadThemeGoogleFonts = true;
+
+<AgGridReact
+    theme={theme}
+    loadThemeGoogleFonts={loadThemeGoogleFonts}
+/>"
+`;
+
+exports[`Snippet Component > given import statements > it should create 'vue' snippets 1`] = `
+"import { themeOpal } from 'ag-grid-community';
+
+<ag-grid-vue
+    :theme="theme"
+    :loadThemeGoogleFonts="loadThemeGoogleFonts"
+    /* other grid options ... */>
+</ag-grid-vue>
+
+this.theme = themeOpal;
+this.loadThemeGoogleFonts = true;"
+`;
+
+exports[`Snippet Component > given import statements > it should create 'vue' snippets with space between properties 1`] = `
+"import { themeOpal } from 'ag-grid-community';
+
+<ag-grid-vue
+    :theme="theme"
+    :loadThemeGoogleFonts="loadThemeGoogleFonts"
+    /* other grid options ... */>
+</ag-grid-vue>
+
+this.theme = themeOpal;
+
+this.loadThemeGoogleFonts = true;"
+`;
+
+exports[`Snippet Component > given import statements > it should create 'vue' snippets without framework context 1`] = `
+"import { themeOpal } from 'ag-grid-community';
+
+this.theme = themeOpal;
+this.loadThemeGoogleFonts = true;"
+`;
+
+exports[`Snippet Component > given import statements > it should create 'vue' snippets without framework context and space between properties 1`] = `
+"import { themeOpal } from 'ag-grid-community';
+
+this.theme = themeOpal;
+
+this.loadThemeGoogleFonts = true;"
+`;
+
 exports[`Snippet Component > given simple column definitions > it should create 'angular' snippets 1`] = `
 "<ag-grid-angular
     [columnDefs]="columnDefs"

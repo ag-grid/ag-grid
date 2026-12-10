@@ -120,4 +120,61 @@ describe('React header rows in the browser table model', () => {
         act(() => apiRef.current!.setGridOption('columnDefs', columnDefs('Renamed')));
         await waitFor(() => expect(groupNames()).toEqual(['Renamed', 'Renamed']));
     });
+
+    it.each([false, true])('a moved group remains associated with its columns (expanded: %s)', async (expanded) => {
+        const apiRef: { current?: GridApi } = {};
+        render(
+            <React.StrictMode>
+                <AgGridReact
+                    rowData={[{ athlete: 'A', country: 'C', total: 6, gold: 1, silver: 2, bronze: 3 }]}
+                    columnDefs={[
+                        {
+                            groupId: 'nc',
+                            headerName: 'Name & Country',
+                            children: [{ field: 'athlete' }, { field: 'country' }],
+                        },
+                        {
+                            groupId: 'sr',
+                            headerName: 'Sports Results',
+                            children: [
+                                { field: 'total', columnGroupShow: 'closed' },
+                                { field: 'gold', columnGroupShow: 'open' },
+                                { field: 'silver', columnGroupShow: 'open' },
+                                { field: 'bronze', columnGroupShow: 'open' },
+                            ],
+                        },
+                    ]}
+                    modules={[AllCommunityModule]}
+                    onGridReady={(e: GridReadyEvent) => {
+                        apiRef.current = e.api;
+                    }}
+                />
+            </React.StrictMode>
+        );
+        const colIds = (row: Element) => accessibleRowCells(row).map((cell) => cell.getAttribute('col-id'));
+        const rows = () => ({
+            groups: accessibleRowCells(document.querySelector('.ag-header-row-group')!).map((cell) =>
+                cell.textContent!.trim()
+            ),
+            columns: colIds(document.querySelector('.ag-header-row-column')!),
+            body: colIds(document.querySelector('.ag-row')!),
+        });
+        await waitFor(() => expect(rows().columns).toEqual(['athlete', 'country', 'total']));
+        act(() => apiRef.current!.moveColumns(['total', 'gold', 'silver', 'bronze'], 0));
+        if (expanded) {
+            act(() => apiRef.current!.setColumnGroupOpened('sr', true));
+        }
+        const expectedColumns = expanded
+            ? ['gold', 'silver', 'bronze', 'athlete', 'country']
+            : ['athlete', 'country', 'total'];
+        await waitFor(() =>
+            expect(rows()).toEqual({
+                groups: expectedColumns.map((col) =>
+                    ['athlete', 'country'].includes(col) ? 'Name & Country' : 'Sports Results'
+                ),
+                columns: expectedColumns,
+                body: expectedColumns,
+            })
+        );
+    });
 });

@@ -19,7 +19,7 @@ type FlexItem = {
 export class ColumnFlexService extends BeanStub implements NamedBean {
     beanName = 'colFlex' as const;
 
-    /** The last centre width handed to the flex pass, recorded even when the pass then flexes nothing. */
+    /** The whole pixels of the last centre width handed to the flex pass, recorded even when it flexes nothing. */
     public flexViewportWidth = 0;
     public columnsHidden = false;
 
@@ -35,7 +35,7 @@ export class ColumnFlexService extends BeanStub implements NamedBean {
         const source = params.source ?? 'flex';
 
         if (params.viewportWidth != null) {
-            this.flexViewportWidth = params.viewportWidth;
+            this.flexViewportWidth = Math.floor(params.viewportWidth);
         }
 
         const totalSpace = this.flexViewportWidth;

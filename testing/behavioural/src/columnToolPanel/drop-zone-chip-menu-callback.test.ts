@@ -1,4 +1,4 @@
-import { fireEvent, getByRole, queryByRole } from '@testing-library/dom';
+import { getByRole, queryByRole } from '@testing-library/dom';
 import userEvent from '@testing-library/user-event';
 import { TestGridsManager } from 'ag-test-utils';
 
@@ -15,6 +15,7 @@ import {
 
 import type { Zone } from './dropZoneMoveMenuHarness';
 import {
+    disabledEntries,
     menuEntries,
     open,
     openSubMenu,
@@ -186,16 +187,19 @@ describe('drop zone chip menu callback, modules and refresh', () => {
         expect(pill(api, 'rowGroup').getAttribute('aria-haspopup')).toBe('menu');
 
         api.setGridOption('functionsReadOnly', true);
-        const chip = pill(api, 'rowGroup');
-        expect(chip.getAttribute('aria-haspopup')).toBe('menu');
-        fireEvent.contextMenu(chip);
-        expect(queryMenu(api)).toBeNull();
+        expect(pill(api, 'rowGroup').getAttribute('aria-haspopup')).toBe('menu');
+        const readOnlyMenu = await open(api, 'rowGroup');
+        expect(menuEntries(readOnlyMenu)).toEqual(['Move to Values']);
+        expect(disabledEntries(readOnlyMenu)).toEqual(['Move to Values']);
+        await userEvent.keyboard('{Escape}');
 
         api.setGridOption('getColumnDropZoneMenuItems', undefined);
         expect(pill(api, 'rowGroup').getAttribute('aria-haspopup')).toBe('menu');
         expect(menuEntries(await open(api, 'rowGroup'))).toEqual([
             'Sort Ascending',
             'Sort Descending',
+            'separator',
+            'Move to Values',
             'separator',
             'Move Up',
             'Move Down',

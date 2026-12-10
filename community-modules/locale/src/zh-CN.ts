@@ -783,7 +783,7 @@ export const AG_GRID_LOCALE_ZH_CN = {
     ariaColumnSelectCollapseAll: '折叠所有列组',
     ariaDateFilterInput: '日期过滤器输入',
     ariaDefaultListName: '列表',
-    ariaFilterColumnsInput: '过滤列输入',
+    ariaFilterColumnsInput: '搜索列',
     ariaFilterFromValue: '过滤从值',
     ariaFilterFromValueForColumn: '${variable}的过滤起始值',
     ariaFilterInput: '过滤器输入',

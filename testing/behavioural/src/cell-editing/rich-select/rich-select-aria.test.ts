@@ -126,4 +126,17 @@ describe('Rich Select combobox accessible name (WCAG 4.1.2)', () => {
 
         expect(combobox.getAttribute('aria-label')).toBe('Rich Select Field');
     });
+
+    test('the open list is named with the column header', async () => {
+        const combobox = await editAndGetFocusedCombobox({ headerName: 'Rich Select Editor' }, {});
+
+        // The active option is set once the list has refreshed with its values.
+        const listbox = await waitFor(() => {
+            expect(combobox.getAttribute('aria-activedescendant')).toBeTruthy();
+            return document.getElementById(combobox.getAttribute('aria-controls')!)!;
+        });
+
+        expect(listbox.getAttribute('role')).toBe('listbox');
+        expect(listbox.getAttribute('aria-label')).toBe('Rich Select Editor');
+    });
 });

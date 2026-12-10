@@ -67,6 +67,7 @@ describe('chartModelMigration', () => {
             detectedVersion: '26.2.0',
         },
         '28.0.0': {},
+        '36.2.0': {},
     };
     const SNAPSHOT_NAMES = Object.keys(SNAPSHOT_CASES);
 
@@ -289,6 +290,58 @@ describe('chartModelMigration', () => {
         it('leaves labels without auto-rotate options alone', () => {
             const axes = { category: { label: { rotation: [0, 90] } }, number: { title: { enabled: true } } };
             expect(upgradeAxes(axes)).toEqual(axes);
+        });
+    });
+
+    describe('axis line width', () => {
+        /** Axis overrides as saved before AG Charts replaced the axis line `width` with `strokeWidth`. */
+        function upgradeAxes(axes: Record<string, any>) {
+            const chartModel = {
+                version: '36.2.0',
+                modelType: 'range',
+                chartId: 'id-1',
+                chartType: 'groupedColumn',
+                cellRange: { rowStartIndex: null, rowEndIndex: null, columns: [] },
+                chartOptions: { bar: { axes } },
+            } as ChartModel;
+
+            return (upgradeChartModel(chartModel).chartOptions.bar as any)?.axes;
+        }
+
+        it('moves the width to strokeWidth on the axis and its position overrides', () => {
+            expect(
+                upgradeAxes({
+                    category: {
+                        line: { width: 2 },
+                        bottom: { line: { enabled: true, width: 8, stroke: 'red' } },
+                        top: { line: { enabled: true, width: 8 } },
+                    },
+                    number: { left: { line: { width: 0 } }, right: { line: { width: 0 } } },
+                })
+            ).toEqual({
+                category: {
+                    line: { strokeWidth: 2 },
+                    bottom: { line: { enabled: true, strokeWidth: 8, stroke: 'red' } },
+                    top: { line: { enabled: true, strokeWidth: 8 } },
+                },
+                number: { left: { line: { strokeWidth: 0 } }, right: { line: { strokeWidth: 0 } } },
+            });
+        });
+
+        it('keeps the strokeWidth and drops the width when both are set', () => {
+            expect(
+                upgradeAxes({
+                    category: {
+                        line: { width: 2, strokeWidth: 3 },
+                        bottom: { line: { width: 8, strokeWidth: 5 } },
+                    },
+                })
+            ).toEqual({
+                category: {
+                    line: { strokeWidth: 3 },
+                    bottom: { line: { strokeWidth: 5 } },
+                },
+            });
         });
     });
 

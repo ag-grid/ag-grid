@@ -11,7 +11,14 @@ import {
 import { afterEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 
 import type { ColDef, ColGroupDef, GridApi } from 'ag-grid-community';
-import { ClientSideRowModelModule, ColumnApiModule, ColumnAutoSizeModule, GridStateModule } from 'ag-grid-community';
+import {
+    ClientSideRowModelModule,
+    ColumnApiModule,
+    ColumnAutoSizeModule,
+    GridStateModule,
+    KeyCode,
+    getGridElement,
+} from 'ag-grid-community';
 
 describe('Column Flex', () => {
     const gridsManager = new TestGridsManager({ modules: [ClientSideRowModelModule, ColumnApiModule] });
@@ -1040,6 +1047,63 @@ describe('Column Flex', () => {
         `);
     });
 
+    test('flex columns fill a fractional viewport width without overflowing it, on creation, a viewport resize and a column resize', async () => {
+        const originalGridWidth = mockGridLayout.gridWidth;
+        try {
+            mockGridLayout.gridWidth = 1000.5;
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [
+                    { colId: 'a', flex: 1 },
+                    { colId: 'b', flex: 1 },
+                    { colId: 'c', flex: 1 },
+                ],
+            });
+            const widths = () => ['a', 'b', 'c'].map((id) => api.getColumn(id)!.getActualWidth());
+            expect(widths()).toEqual([333, 334, 333]);
+
+            mockGridLayout.gridWidth = 1100.5;
+            triggerResizeObservers();
+            await waitFor(() => expect(widths()).toEqual([367, 366, 367]));
+
+            api.setColumnWidths([{ key: 'a', newWidth: 300 }]);
+            expect(widths()).toEqual([300, 400, 400]);
+        } finally {
+            mockGridLayout.gridWidth = originalGridWidth;
+        }
+    });
+
+    test('tabbing across flex columns in a fractional viewport width does not scroll horizontally', async () => {
+        const originalGridWidth = mockGridLayout.gridWidth;
+        try {
+            mockGridLayout.gridWidth = 1000.5;
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [
+                    { colId: 'a', flex: 1 },
+                    { colId: 'b', flex: 1 },
+                    { colId: 'c', flex: 1 },
+                ],
+                rowData: [{}, {}],
+            });
+            const viewport = getGridElement(api)!.querySelector<HTMLElement>('.ag-grid-viewport')!;
+            const tab = () =>
+                document.activeElement!.dispatchEvent(
+                    new KeyboardEvent('keydown', { key: KeyCode.TAB, bubbles: true, cancelable: true })
+                );
+            const focusAndScroll = () => {
+                const cell = api.getFocusedCell();
+                return { row: cell?.rowIndex, col: cell?.column.getColId(), scrollLeft: viewport.scrollLeft };
+            };
+
+            api.setFocusedCell(0, 'b');
+            tab();
+            expect(focusAndScroll()).toEqual({ row: 0, col: 'c', scrollLeft: 0 });
+            tab();
+            expect(focusAndScroll()).toEqual({ row: 1, col: 'a', scrollLeft: 0 });
+        } finally {
+            mockGridLayout.gridWidth = originalGridWidth;
+        }
+    });
+
     test('fractional flex values (0.5 + 0.5) split equally', async () => {
         const api = gridsManager.createGrid('myGrid', {
             columnDefs: [
@@ -1373,6 +1437,15 @@ describe('Column Flex with animateColumnResizing', () => {
             triggerResizeObservers();
             await nextAnimationFrame();
             expect(isAnimating(api)).toBe(true);
+
+            // as does one within the same whole pixel, which flex fills the same
+            mockGridLayout.gridWidth = 1000.7;
+            triggerResizeObservers();
+            await nextAnimationFrame();
+            expect({ a: api.getColumn('a')!.getActualWidth(), animating: isAnimating(api) }).toEqual({
+                a: 1000,
+                animating: true,
+            });
 
             mockGridLayout.gridWidth = 1200;
             triggerResizeObservers();

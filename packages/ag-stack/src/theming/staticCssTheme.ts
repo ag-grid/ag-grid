@@ -127,6 +127,10 @@ class StaticCssThemeImpl implements _StaticCssThemeHooks {
                     applyClass += ' ' + _themePartOverrideClass(partName);
                 }
             }
+            const { rootClass } = options;
+            if (rootClass) {
+                applyClass += ' ' + rootClass;
+            }
             this.cssClasses = [_STATIC_CSS_INHERIT_CLASS, applyClass];
         }
         return this.cssClasses;

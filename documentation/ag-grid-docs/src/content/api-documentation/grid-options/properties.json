@@ -1386,7 +1386,7 @@
         "ensureDomOrder": {
             "more": {
                 "name": "Accessibility - Row and Column Order",
-                "url": "./accessibility/#ensure-dom-element-order"
+                "url": "./accessibility/#configure-the-grid-for-accessibility"
             }
         },
         "getBusinessKeyForNode": {},

@@ -11,3 +11,12 @@
     border-left: none;
     border-right: none;
 }
+
+/* underline inline editors like a focused input */
+.ag-cell-inline-editing::before {
+    border-bottom: var(--ag-input-focus-border);
+}
+
+.ag-cell-inline-editing:where(.ag-cell-editing-error, .ag-cell-editor-input-invalid)::before {
+    border-bottom: var(--ag-input-invalid-border);
+}

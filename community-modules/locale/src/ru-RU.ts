@@ -802,7 +802,7 @@ export const AG_GRID_LOCALE_RU_RU = {
     ariaColumnSelectCollapseAll: 'Свернуть все группы столбцов',
     ariaDateFilterInput: 'Поле ввода фильтра по дате',
     ariaDefaultListName: 'Список',
-    ariaFilterColumnsInput: 'Поле ввода для фильтрации столбцов',
+    ariaFilterColumnsInput: 'Поиск столбцов',
     ariaFilterFromValue: 'Фильтровать от значения',
     ariaFilterFromValueForColumn: 'Фильтровать столбец ${variable} от значения',
     ariaFilterInput: 'Поле ввода фильтра',

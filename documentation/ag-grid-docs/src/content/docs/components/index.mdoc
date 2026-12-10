@@ -2,29 +2,50 @@
 title: "Custom Components"
 ---
 
-You can create your own Custom Components to customise the behaviour of the grid. For example you can customise how cells are rendered, how values are edited and also create your own filters.
+Custom Components change how the grid renders and behaves, for example how cells are displayed, how values are edited and how columns are filtered. This page lists the component types, then covers registering custom components, providing them with parameters and overriding the components the grid provides.
 
-The full list of component types you can provide in the grid are as follows:
+## Component Types
 
-- [Cell Component](./component-cell-renderer/): To customise the contents of a cell.
-- [Header Component](./column-headers-components/#custom-component): To customise the header of a column.
-- [Inner Header Component](./column-headers-components/#inner-header-component): To customise the inner header of a column.
-- [Header Group Component](./column-groups/#custom-group-component): To customise the header of a column group.
-- [Inner HeaderGroup Component](./column-groups/#inner-header-group-component): To customise the inner header component of a column group.
-- [Edit Component](./cell-editors/): To customise the editing of a cell.
-- [Filter Component](./component-filter/): For custom column filter that appears inside the column menu.
-- [Floating Filter](./component-floating-filter/): For custom column floating filter that appears inside the column menu.
-- [Date Component](./filter-date/#custom-selection-component): To customise the date selection component in the date filter.
-- [Menu Item Component](./component-menu-item/): To customise the items within grid menus.
-- [Loading Cell Component](./component-loading-cell-renderer/): To customise loading cells in the Client-Side and Server-Side Row Models, including full-width loading rows in the Server-Side Row Model.
-- [Overlay Component](./overlays-overview/): To customise loading, no rows, no matching rows and exporting overlay components or provide a custom overlay.
-- [Status Bar Component](./status-bar/): For custom status bar components.
-- [Tool Panel Component](./component-tool-panel/): For custom tool panel components.
-- [Column Selection Label Component](./tool-panel-columns-customising/#custom-label-renderers): To customise column and column group labels in the Columns Tool Panel and Column Chooser.
-- [Toolbar Item Component](./toolbar/#custom-components): For custom items rendered in the Quick Access Toolbar.
-- [Tooltip Component](./component-tooltip/): For custom cell tooltip components.
+The following sections show where each component type is configured and the attributes it uses.
 
-The remainder of this page gives information that is common across all the component types.
+### Column Definition
+
+| Description                                                                                                                                                                | Component                                                                     | Attribute                                                            |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| To customise the contents of a cell.                                                                                                                                       | [Cell Component](./component-cell-renderer/)                                  | cellRenderer{% br /%}cellRendererParams{% br /%}cellRendererSelector |
+| To customise the editing of a cell.                                                                                                                                        | [Editor Component](./cell-editors/)                                           | cellEditor{% br /%}cellEditorParams{% br /%}cellEditorSelector       |
+| For a custom column filter that appears inside the column menu.                                                                                                            | [Filter](./component-filter/)                                                 | filter{% br /%}filterParams                                          |
+| For a custom column floating filter.                                                                                                                                       | [Floating Filter](./component-floating-filter/)                               | floatingFilter{% br /%}floatingFilterParams                          |
+| To customise the date selection component in the date filter.                                                                                                              | [Date Component](./filter-date/#custom-selection-component)                   | dateComponent{% br /%}dateComponentParams                            |
+| To customise the header of a column.                                                                                                                                       | [Header Component](./column-headers-components/#custom-component)             | headerComponent{% br /%}headerComponentParams                        |
+| To customise the inner header of a column.                                                                                                                                 | [Inner Header Component](./column-headers-components/#inner-header-component) | innerHeaderComponent{% br /%}innerHeaderComponentParams              |
+| To customise the header of a column group.                                                                                                                                 | [Header Group Component](./column-groups/#custom-group-component)             | headerGroupComponent{% br /%}headerGroupComponentParams              |
+| To customise the inner header component of a column group.                                                                                                                 | [Inner Header Group Component](./column-groups/#inner-header-group-component) | innerHeaderGroupComponent{% br /%}innerHeaderGroupComponentParams    |
+| For custom cell tooltip components.                                                                                                                                        | [Tooltip Component](./component-tooltip/)                                     | tooltipComponent{% br /%}tooltipComponentParams                      |
+| To customise loading cells in the Client-Side and Server-Side Row Models, including full-width loading rows in the Server-Side Row Model. Also available as a grid option. | [Loading Cell Component](./component-loading-cell-renderer/)                  | loadingCellRenderer{% br /%}loadingCellRendererParams                |
+
+### Grid Option
+
+| Description                                                                                                   | Component                                                                       | Attribute                                                                        |
+| ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| For custom tooltips on built-in grid controls.                                                                | [Built-in Tooltip Component](./tooltips-built-in/#custom-component)             | builtInTooltipComponent{% br /%}builtInTooltipComponentParams                    |
+| To customise the cell of a group row.                                                                         | [Group Row Cell Component](./grouping-group-rows/#custom-cell-renderer)         | groupRowRenderer{% br /%}groupRowRendererParams                                  |
+| To customise the detail row in master / detail.                                                               | [Detail Cell Component](./master-detail-custom-detail/)                         | detailCellRenderer{% br /%}detailCellRendererParams                              |
+| To customise full width rows.                                                                                 | [Full Width Cell Component](./full-width-rows/#understanding-full-width)        | fullWidthCellRenderer{% br /%}fullWidthCellRendererParams                        |
+| To customise loading, no rows, no matching rows and exporting overlay components or provide a custom overlay. | [Overlay Component](./overlays-provided/#customisation)                         | overlayComponent{% br /%}overlayComponentParams{% br /%}overlayComponentSelector |
+| To display an overlay on demand, regardless of grid state.                                                    | [Active Overlay](./overlays-active/)                                            | activeOverlay{% br /%}activeOverlayParams                                        |
+| To customise the image shown while dragging.                                                                  | [Drag and Drop Image](./row-dragging-customisation/#custom-drag-and-drop-image) | dragAndDropImageComponent{% br /%}dragAndDropImageComponentParams                |
+
+### Nested Options
+
+| Description                                                                               | Component                                                                          | Where                                                    | Attribute                                             |
+| ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------- | ----------------------------------------------------- |
+| To customise the content inside a group row cell.                                         | [Group Row Inner Cell Component](./grouping-group-rows/#custom-inner-renderer)     | cellRendererParams{%br /%}groupRowRendererParams{%br /%} | innerRenderer{% br /%}innerRendererParams             |
+| For custom status bar components.                                                         | [Status Bar Component](./status-bar/#custom-panels)                                | Grid Option -> Status Bar                                | statusPanel{% br /%}statusPanelParams                 |
+| For custom tool panel components.                                                         | [Tool Panel](./component-tool-panel/)                                              | Grid Option -> Side Bar                                  | toolPanel{% br /%}toolPanelParams                     |
+| To customise column and column group labels in the Columns Tool Panel and Column Chooser. | [Column Selection Label](./tool-panel-columns-customising/#custom-label-renderers) | Columns Tool Panel / Column Chooser                      | columnLabelRenderer{% br /%}columnLabelRendererParams |
+| For custom items rendered in the Quick Access Toolbar.                                    | [Toolbar Item Component](./toolbar/#custom-components)                             | Grid Option -> Toolbar                                   | toolbarItem{% br /%}toolbarItemParams                 |
+| To customise the items within grid menus.                                                 | [Menu Item](./component-menu-item/)                                                | Grid Option -> Menu                                      | menuItem{% br /%}menuItemParams                       |
 
 ## Registering Custom Components
 
@@ -251,36 +272,6 @@ be anything - the main point is that you can use the `context` mechanism to shar
 information between the components.
 {% /if %}
 
-## Component Usage
-
-The below table gives a summary of the components, where they are configured and using what attribute.
-
-| Component                                                                          | Where                                                    | Attribute                                                                        |
-| ---------------------------------------------------------------------------------- | -------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| [Cell Component](./component-cell-renderer/)                                       | Column Definition                                        | cellRenderer{% br /%}cellRendererParams{% br /%}cellRendererSelector             |
-| [Editor Component](./cell-editors/)                                                | Column Definition                                        | cellEditor{% br /%}cellEditorParams{% br /%}cellEditorSelector                   |
-| [Filter](./component-filter/)                                                      | Column Definition                                        | filter{% br /%}filterParams                                                      |
-| [Floating Filter](./component-floating-filter/)                                    | Column Definition                                        | floatingFilter{% br /%}floatingFilterParams                                      |
-| [Date Component](./filter-date/#custom-selection-component)                        | Column Definition                                        | dateComponent{% br /%}dateComponentParams                                        |
-| [Header Component](./column-headers-components/#custom-component)                  | Column Definition                                        | headerComponent{% br /%}headerComponentParams                                    |
-| [Inner Header Component](./column-headers-components/#inner-header-component)      | Column Definition                                        | innerHeaderComponent{% br /%}innerHeaderComponentParams                          |
-| [Header Group Component](./column-groups/#custom-group-component)                  | Column Definition                                        | headerGroupComponent{% br /%}headerGroupComponentParams                          |
-| [Inner Header Group Component](./column-groups/#inner-header-group-component)      | Column Definition                                        | innerHeaderGroupComponent{% br /%}innerHeaderGroupComponentParams                |
-| [Tooltip Component](./component-tooltip/)                                          | Column Definition                                        | tooltipComponent{% br /%}tooltipComponentParams                                  |
-| [Group Row Cell Component](./grouping-group-rows/#custom-cell-renderer)            | Grid Option                                              | groupRowRenderer{% br /%}groupRowRendererParams                                  |
-| [Group Row Inner Cell Component](./grouping-group-rows/#custom-inner-renderer)     | cellRendererParams{%br /%}groupRowRendererParams{%br /%} | innerRenderer{% br /%}innerRendererParams                                        |
-| [Detail Cell Component](./master-detail-custom-detail/)                            | Grid Option                                              | detailCellRenderer{% br /%}detailCellRendererParams                              |
-| [Full Width Cell Component](./full-width-rows/#understanding-full-width)           | Grid Option                                              | fullWidthCellRenderer{% br /%}fullWidthCellRendererParams                        |
-| [Loading Cell Component](./component-loading-cell-renderer/)                       | Grid Option{%br /%}Column Definition                     | loadingCellRenderer{% br /%}loadingCellRendererParams                            |
-| [Overlay Component](./overlays-provided/#customisation)                            | Grid Option                                              | overlayComponent{% br /%}overlayComponentParams{% br /%}overlayComponentSelector |
-| [Active Overlay](./overlays-active/)                                               | Grid Option                                              | activeOverlay{% br /%}activeOverlayParams                                        |
-| [Drag and Drop Image](./row-dragging-customisation/#custom-drag-and-drop-image)    | Grid Option                                              | dragAndDropImageComponent{% br /%}dragAndDropImageComponentParams                |
-| [Status Bar Component](./status-bar/#custom-panels)                                | Grid Option -> Status Bar                                | statusPanel{% br /%}statusPanelParams                                            |
-| [Tool Panel](./component-tool-panel/)                                              | Grid Option -> Side Bar                                  | toolPanel{% br /%}toolPanelParams                                                |
-| [Column Selection Label](./tool-panel-columns-customising/#custom-label-renderers) | Columns Tool Panel / Column Chooser                      | columnLabelRenderer{% br /%}columnLabelRendererParams                            |
-| [Toolbar Item Component](./toolbar/#custom-components)                             | Grid Option -> Toolbar                                   | toolbarItem{% br /%}toolbarItemParams                                            |
-| [Menu Item](./component-menu-item/)                                                | Grid Option -> Menu                                      | menuItem{% br /%}menuItemParams                                                  |
-
 ## Grid Provided Components
 
 The grid comes with pre-registered components that can be used. Each component provided by the grid starts with the namespaces 'ag' to minimise naming conflicts with user provided components. The full list of grid provided components are in the table below.
@@ -296,13 +287,14 @@ The grid comes with pre-registered components that can be used. Each component p
 | Column Headers      |                             |
 | ------------------- | --------------------------- |
 | agColumnHeader      | Default column header       |
-| agColumnHeaderGroup | Default column group header |
+| agColumnGroupHeader | Default column group header |
 
 | Column Filters                            |                                                           |
 | ----------------------------------------- | --------------------------------------------------------- |
 | agSetColumnFilter {% enterpriseIcon /%}   | Set filter (default when using AG Grid Enterprise)        |
 | agTextColumnFilter                        | Simple text filter (default when using AG Grid Community) |
 | agNumberColumnFilter                      | Number filter                                             |
+| agBigIntColumnFilter                      | BigInt filter                                             |
 | agDateColumnFilter                        | Date filter                                               |
 | agMultiColumnFilter {% enterpriseIcon /%} | Multi filter                                              |
 | agGroupColumnFilter {% enterpriseIcon /%} | Group column filter                                       |
@@ -312,18 +304,20 @@ The grid comes with pre-registered components that can be used. Each component p
 | agSetColumnFloatingFilter {% enterpriseIcon /%}   | Floating set filter          |
 | agTextColumnFloatingFilter                        | Floating text filter         |
 | agNumberColumnFloatingFilter                      | Floating number filter       |
+| agBigIntColumnFloatingFilter                      | Floating BigInt filter       |
 | agDateColumnFloatingFilter                        | Floating date filter         |
 | agMultiColumnFloatingFilter {% enterpriseIcon /%} | Floating multi filter        |
 | agGroupColumnFloatingFilter {% enterpriseIcon /%} | Floating group column filter |
 
-| Cell Components                             |                                                                |
-| ------------------------------------------- | -------------------------------------------------------------- |
-| agAnimateShowChangeCellRenderer             | Cell Component that animates value changes                     |
-| agAnimateSlideCellRenderer                  | Cell Component that animates value changes                     |
-| agGroupCellRenderer                         | Cell Component for displaying group information                |
-| agLoadingCellRenderer {% enterpriseIcon /%} | Cell Component for loading row when using Enterprise row model |
-| agSkeletonCellRenderer                      | Cell Component for displaying skeleton cells                   |
-| agCheckboxCellRenderer                      | Cell Component that displays a checkbox for boolean values     |
+| Cell Components                               |                                                                |
+| --------------------------------------------- | -------------------------------------------------------------- |
+| agAnimateShowChangeCellRenderer               | Cell Component that animates value changes                     |
+| agAnimateSlideCellRenderer                    | Cell Component that animates value changes                     |
+| agGroupCellRenderer                           | Cell Component for displaying group information                |
+| agLoadingCellRenderer {% enterpriseIcon /%}   | Cell Component for loading row when using Enterprise row model |
+| agSkeletonCellRenderer                        | Cell Component for displaying skeleton cells                   |
+| agCheckboxCellRenderer                        | Cell Component that displays a checkbox for boolean values     |
+| agSparklineCellRenderer {% enterpriseIcon /%} | Cell Component that displays a sparkline chart                 |
 
 | Overlays                |                          |
 | ----------------------- | ------------------------ |
@@ -331,9 +325,11 @@ The grid comes with pre-registered components that can be used. Each component p
 | agNoRowsOverlay         | No rows overlay          |
 | agNoMatchingRowsOverlay | No matching rows overlay |
 | agExportingOverlay      | Exporting overlay        |
+| agFileInputOverlay      | File input overlay       |
 
 | Cell Editors                                 |                                        |
 | -------------------------------------------- | -------------------------------------- |
+| agCellEditor                                 | Default cell editor                    |
 | agTextCellEditor                             | Text cell editor                       |
 | agSelectCellEditor                           | Select cell editor                     |
 | agRichSelectCellEditor {% enterpriseIcon /%} | Rich select editor                     |
@@ -342,6 +338,33 @@ The grid comes with pre-registered components that can be used. Each component p
 | agDateCellEditor                             | Date cell editor                       |
 | agDateStringCellEditor                       | Date represented as string cell editor |
 | agCheckboxCellEditor                         | Checkbox cell editor                   |
+
+| Tooltips                  |                                                   |
+| ------------------------- | ------------------------------------------------- |
+| agTooltipComponent        | Default tooltip, excluding built-in control hints |
+| agBuiltInTooltipComponent | Default tooltip for built-in control hints        |
+
+| Tool Panels                                 |                        |
+| ------------------------------------------- | ---------------------- |
+| agColumnsToolPanel {% enterpriseIcon /%}    | Columns tool panel     |
+| agFiltersToolPanel {% enterpriseIcon /%}    | Filters tool panel     |
+| agNewFiltersToolPanel {% enterpriseIcon /%} | New filters tool panel |
+
+| Status Bar Panels                                         |                                    |
+| --------------------------------------------------------- | ---------------------------------- |
+| agTotalRowCountComponent {% enterpriseIcon /%}            | Total row count                    |
+| agFilteredRowCountComponent {% enterpriseIcon /%}         | Filtered row count                 |
+| agTotalAndFilteredRowCountComponent {% enterpriseIcon /%} | Total and filtered row count       |
+| agSelectedRowCountComponent {% enterpriseIcon /%}         | Selected row count                 |
+| agAggregationComponent {% enterpriseIcon /%}              | Aggregations on the selected range |
+
+| Toolbar Items                                    |                                   |
+| ------------------------------------------------ | --------------------------------- |
+| agQuickFilterToolbarItem {% enterpriseIcon /%}   | Quick Filter text input           |
+| agFindToolbarItem {% enterpriseIcon /%}          | Find text input                   |
+| agRowGroupPanelToolbarItem {% enterpriseIcon /%} | Row Group Panel                   |
+| agPivotPanelToolbarItem {% enterpriseIcon /%}    | Pivot Panel                       |
+| agMenuToolbarItem {% enterpriseIcon /%}          | Button that opens a dropdown menu |
 
 | Master Detail                              |                                       |
 | ------------------------------------------ | ------------------------------------- |
@@ -353,24 +376,7 @@ The grid comes with pre-registered components that can be used. Each component p
 
 ## Overriding Grid Components
 
-It is also possible to override components. Where the grid uses a default value, this means the override component will be used instead. The default components, where overriding makes sense, are as follows:
-
-- **agDragAndDropImage**: To change the default drag and drop image when dragging grid parts.
-- **agDateInput**: To change the default date selection across all filters.
-- **agColumnHeader**: To change the default column header across all columns.
-- **agColumnGroupHeader**: To change the default column group header across all columns.
-- **agLoadingCellRenderer**: To change the default loading cell renderer for Enterprise Row Model.
-- **agSkeletonCellRenderer**: To change the default skeleton loading cell renderer for Enterprise Row Model.
-- **agLoadingOverlay**: To change the default 'loading' overlay.
-- **agNoRowsOverlay**: To change the default 'no rows' overlay.
-- **agNoMatchingRowsOverlay**: To change the default 'no matching rows' overlay.
-- **agExportingOverlay**: To change the default 'exporting' overlay.
-- **agCellEditor**: To change the default cell editor.
-- **agDetailCellRenderer**: To change the default detail panel for master / detail grids.
-- **agMenuItem**: To change the default menu item for column and context menus.
-- **agTooltipComponent**: To change the default component for ordinary tooltips, excluding [built-in control hints](./tooltips-built-in/#custom-component).
-
-To override the default component, register the custom component in the GridOptions `components` property under the above name.
+Every component in the tables above can be overridden. Register your component in the `components` grid option under the provided name and the grid uses it wherever it would use the provided component.
 
 {% if isFramework("javascript") %}
 

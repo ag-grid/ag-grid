@@ -217,32 +217,40 @@ describe('drop zone move menu options, deferred panels and layout', () => {
     );
 
     describe.each([false, true])('row-group locking, horizontal=%s', (horizontal) => {
-        test.each([1, -1])('disables moves and Remove Field only for locked row groups, lock=%s', async (lock) => {
-            const api = await create('rowGroup', { groupLockGroupColumns: lock });
-            const [previousLabel, nextLabel] = moveLabels(horizontal);
-            for (const name of lock === -1 ? ['A', 'B', 'C'] : ['A']) {
-                expect(pill(api, 'rowGroup', horizontal, name).getAttribute('aria-haspopup')).toBe('menu');
-                const menu = await open(api, 'rowGroup', horizontal, name);
-                expect(menuEntries(menu)).toEqual(defaultMenuEntries('rowGroup', horizontal, false));
-                expect(disabledEntries(menu)).toEqual([previousLabel, nextLabel, 'Remove Field']);
-                await userEvent.keyboard('{Escape}');
-            }
-            if (lock === 1) {
-                const menu = await open(api, 'rowGroup', horizontal);
-                expect(menuEntries(menu)).toEqual(defaultMenuEntries('rowGroup', horizontal));
-                expect(disabledEntries(menu)).toEqual([previousLabel]);
-                await userEvent.click(getByRole(menu, 'menuitem', { name: nextLabel }));
-                expect(order(api, 'rowGroup')).toEqual(['a', 'c', 'b']);
+        test.each([1, -1])(
+            'disables Move to, moves and Remove Field only for locked row groups, lock=%s',
+            async (lock) => {
+                const api = await create('rowGroup', { groupLockGroupColumns: lock });
+                const [previousLabel, nextLabel] = moveLabels(horizontal);
+                for (const name of lock === -1 ? ['A', 'B', 'C'] : ['A']) {
+                    expect(pill(api, 'rowGroup', horizontal, name).getAttribute('aria-haspopup')).toBe('menu');
+                    const menu = await open(api, 'rowGroup', horizontal, name);
+                    expect(menuEntries(menu)).toEqual(defaultMenuEntries('rowGroup', horizontal));
+                    expect(disabledEntries(menu)).toEqual(['Move to Values', previousLabel, nextLabel, 'Remove Field']);
+                    await userEvent.keyboard('{Escape}');
+                }
+                if (lock === 1) {
+                    const menu = await open(api, 'rowGroup', horizontal);
+                    expect(menuEntries(menu)).toEqual(defaultMenuEntries('rowGroup', horizontal));
+                    expect(disabledEntries(menu)).toEqual([previousLabel]);
+                    await userEvent.click(getByRole(menu, 'menuitem', { name: nextLabel }));
+                    expect(order(api, 'rowGroup')).toEqual(['a', 'c', 'b']);
 
-                api.setRowGroupColumns(['b', 'a', 'c']);
-                const lockedMenu = await open(api, 'rowGroup', horizontal, 'B');
-                expect(disabledEntries(lockedMenu)).toEqual([previousLabel, nextLabel, 'Remove Field']);
-                await userEvent.keyboard('{Escape}');
-                const updatedMenu = await open(api, 'rowGroup', horizontal, 'A');
-                expect(menuEntries(updatedMenu)).toEqual(defaultMenuEntries('rowGroup', horizontal));
-                expect(disabledEntries(updatedMenu)).toEqual([previousLabel]);
+                    api.setRowGroupColumns(['b', 'a', 'c']);
+                    const lockedMenu = await open(api, 'rowGroup', horizontal, 'B');
+                    expect(disabledEntries(lockedMenu)).toEqual([
+                        'Move to Values',
+                        previousLabel,
+                        nextLabel,
+                        'Remove Field',
+                    ]);
+                    await userEvent.keyboard('{Escape}');
+                    const updatedMenu = await open(api, 'rowGroup', horizontal, 'A');
+                    expect(menuEntries(updatedMenu)).toEqual(defaultMenuEntries('rowGroup', horizontal));
+                    expect(disabledEntries(updatedMenu)).toEqual([previousLabel]);
+                }
             }
-        });
+        );
     });
 
     describe.each<Zone>(['rowGroup', 'pivot', 'aggregation'])('%s layout synchronisation', (zone) => {

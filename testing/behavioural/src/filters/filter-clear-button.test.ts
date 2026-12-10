@@ -1,4 +1,5 @@
 import { fireEvent, waitFor } from '@testing-library/dom';
+import { userEvent } from '@testing-library/user-event';
 import {
     ALL_SEVERITIES,
     ColumnFilterHarness,
@@ -64,6 +65,27 @@ describe('Filter input clear button', () => {
         expect(api.getColumnFilterModel('country')).toEqual(appliedModel);
 
         await harness.apply();
+        expect(api.getColumnFilterModel('country')).toBeNull();
+    });
+
+    test('with an apply button, Enter on the clear button clears without applying the pending value', async () => {
+        const api: GridApi = await gridsManager.createGridAndWait('grid1', {
+            columnDefs: [{ field: 'country', filter: 'agTextColumnFilter', filterParams: { buttons: ['apply'] } }],
+            rowData: ROW_DATA,
+        });
+
+        const harness = await ColumnFilterHarness.open(api, 'country');
+        await harness.setText('Italy');
+        const input = harness.input('text');
+        const clearButton = input.parentElement!.querySelector<HTMLButtonElement>('.ag-input-field-clear-button')!;
+
+        const user = userEvent.setup();
+        clearButton.focus();
+        await user.keyboard('{Enter}');
+        await asyncSetTimeout(0);
+
+        expect(input.value).toBe('');
+        expect(document.activeElement).toBe(input);
         expect(api.getColumnFilterModel('country')).toBeNull();
     });
 
@@ -177,6 +199,27 @@ describe('Filter input clear button', () => {
         // the clear bypasses the debounce, so all values are selected again straight away
         expect(api.getColumnFilterModel('country')).toBeNull();
         expect(miniFilterInput.value).toBe('');
+    });
+
+    test('Enter on the mini filter clear button clears the search and focuses it', async () => {
+        const api: GridApi = await gridsManager.createGridAndWait('grid1', {
+            columnDefs: [{ field: 'country', filter: 'agSetColumnFilter' }],
+            rowData: ROW_DATA,
+        });
+
+        const harness = await ColumnFilterHarness.open(api, 'country');
+        await harness.miniFilterSearch('Ital');
+        const miniFilterInput = document.querySelector<HTMLInputElement>('.ag-mini-filter input[type="text"]')!;
+        const clearButton = document.querySelector<HTMLButtonElement>('.ag-mini-filter .ag-input-field-clear-button')!;
+
+        const user = userEvent.setup();
+        clearButton.focus();
+        await user.keyboard('{Enter}');
+        await asyncSetTimeout(0);
+
+        expect(miniFilterInput.value).toBe('');
+        expect(document.activeElement).toBe(miniFilterInput);
+        expect(api.getColumnFilterModel('country')).toBeNull();
     });
 
     test('excel-mode mini filter clear never applies pending selections, even mid values-refresh', async () => {

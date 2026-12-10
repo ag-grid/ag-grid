@@ -2663,10 +2663,6 @@ RequestHeader edit* If-None-Match '-gzip"' '"'
     Redirect 301 /angular-data-grid/filter-provided-simple/ /angular-data-grid/filtering/
     Redirect 301 /react-data-grid/filter-provided-simple/ /react-data-grid/filtering/
     Redirect 301 /vue-data-grid/filter-provided-simple/ /vue-data-grid/filtering/
-    Redirect 301 /javascript-data-grid/filter-custom/ /javascript-data-grid/component-filter/
-    Redirect 301 /angular-data-grid/filter-custom/ /angular-data-grid/component-filter/
-    Redirect 301 /react-data-grid/filter-custom/ /react-data-grid/component-filter/
-    Redirect 301 /vue-data-grid/filter-custom/ /vue-data-grid/component-filter/
     Redirect 301 /javascript-data-grid/grid-features/ https://www.ag-grid.com/
     Redirect 301 /angular-data-grid/grid-features/ https://www.ag-grid.com/
     Redirect 301 /react-data-grid/grid-features/ https://www.ag-grid.com/

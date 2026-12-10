@@ -785,7 +785,7 @@ export const AG_GRID_LOCALE_NL_NL = {
     ariaColumnSelectCollapseAll: 'Alle kolomgroepen samenvouwen',
     ariaDateFilterInput: 'Datum Filter Invoer',
     ariaDefaultListName: 'Lijst',
-    ariaFilterColumnsInput: 'Filter Kolommen Invoer',
+    ariaFilterColumnsInput: 'Zoeken in kolommen',
     ariaFilterFromValue: 'Filter vanuit waarde',
     ariaFilterFromValueForColumn: 'Filter ${variable} vanuit waarde',
     ariaFilterInput: 'Filter Invoer',

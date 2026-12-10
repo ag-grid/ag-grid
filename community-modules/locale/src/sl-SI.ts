@@ -800,7 +800,7 @@ export const AG_GRID_LOCALE_SL_SI = {
     ariaColumnSelectCollapseAll: 'Strni vse skupine stolpcev',
     ariaDateFilterInput: 'Vnos filtra datuma',
     ariaDefaultListName: 'Seznam',
-    ariaFilterColumnsInput: 'Vnos filtra stolpcev',
+    ariaFilterColumnsInput: 'Iskanje stolpcev',
     ariaFilterFromValue: 'Filter od vrednosti',
     ariaFilterFromValueForColumn: 'Filter stolpca ${variable} od vrednosti',
     ariaFilterInput: 'Vnos filtra',

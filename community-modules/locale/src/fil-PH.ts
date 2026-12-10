@@ -804,7 +804,7 @@ export const AG_GRID_LOCALE_FIL_PH = {
     ariaColumnSelectCollapseAll: 'I-collapse ang Lahat ng Grupo ng Column',
     ariaDateFilterInput: 'Input ng Date Filter',
     ariaDefaultListName: 'Listahan',
-    ariaFilterColumnsInput: 'Input ng Filter Columns',
+    ariaFilterColumnsInput: 'Maghanap ng mga column',
     ariaFilterFromValue: 'I-filter mula sa halaga',
     ariaFilterFromValueForColumn: 'I-filter ang ${variable} mula sa halaga',
     ariaFilterInput: 'Input ng Filter',

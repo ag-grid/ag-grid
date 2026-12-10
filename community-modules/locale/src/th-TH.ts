@@ -799,7 +799,7 @@ export const AG_GRID_LOCALE_TH_TH = {
     ariaColumnSelectCollapseAll: 'ยุบกลุ่มคอลัมน์ทั้งหมด',
     ariaDateFilterInput: 'ช่องป้อนตัวกรองวันที่',
     ariaDefaultListName: 'รายการ',
-    ariaFilterColumnsInput: 'ช่องป้อนกรองคอลัมน์',
+    ariaFilterColumnsInput: 'ค้นหาคอลัมน์',
     ariaFilterFromValue: 'กรองจากค่า',
     ariaFilterFromValueForColumn: 'กรอง ${variable} จากค่า',
     ariaFilterInput: 'ช่องป้อนตัวกรอง',

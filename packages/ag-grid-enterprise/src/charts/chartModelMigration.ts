@@ -392,18 +392,15 @@ function migrateV37(model: ChartModel): ChartModel {
     }
 
     // AG Charts replaced the shadow `color` with `fill`, which wins when both are set.
-    model = jsonMutateProperty('chartOptions.*.series.shadow.color', true, model, (parent, targetProp) => {
-        parent.fill ??= parent[targetProp];
-        delete parent[targetProp];
-    });
+    model = jsonRenameIfMissing('chartOptions.*.series.shadow.color', 'fill', model);
 
     // AG Charts renamed the treemap tile and sunburst `padding` to `itemPadding`, which wins when both are set.
-    const moveToItemPadding = (parent: any, targetProp: string) => {
-        parent.itemPadding ??= parent[targetProp];
-        delete parent[targetProp];
-    };
-    model = jsonMutateProperty('chartOptions.treemap.series.tile.padding', true, model, moveToItemPadding);
-    model = jsonMutateProperty('chartOptions.sunburst.series.padding', true, model, moveToItemPadding);
+    model = jsonRenameIfMissing('chartOptions.treemap.series.tile.padding', 'itemPadding', model);
+    model = jsonRenameIfMissing('chartOptions.sunburst.series.padding', 'itemPadding', model);
+
+    // AG Charts replaced the axis line `width` with `strokeWidth`, which wins when both are set.
+    model = jsonRenameIfMissing('chartOptions.*.axes.*.line.width', 'strokeWidth', model);
+    model = jsonRenameIfMissing('chartOptions.*.axes.*.{top,bottom,left,right}.line.width', 'strokeWidth', model);
 
     // AG Charts replaced `autoRotate` and `autoRotateAngle` with `rotation`, where a list of angles auto-rotates.
     model = jsonMutate('chartOptions.*.axes', model, migrateAxesAutoRotate);
@@ -641,6 +638,13 @@ function jsonMoveIfMissing(from: string, to: string, json: any): any {
 function jsonRename(path: string | string[], renameTo: string, json: any): any {
     return jsonMutateProperty(path, true, json, (parent, prop) => {
         parent[renameTo] = parent[prop];
+        delete parent[prop];
+    });
+}
+
+function jsonRenameIfMissing(path: string | string[], renameTo: string, json: any): any {
+    return jsonMutateProperty(path, true, json, (parent, prop) => {
+        parent[renameTo] ??= parent[prop];
         delete parent[prop];
     });
 }

@@ -92,7 +92,7 @@ export type InputStyleParams = {
     inputInvalidTextColor: ColorValue;
 
     /**
-     * Padding at the start of text in text inputs
+     * Padding at the start of text in most text inputs - inline text and number cell editors use `cellHorizontalPadding`.
      */
     inputPaddingStart: LengthValue;
 

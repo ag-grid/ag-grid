@@ -833,6 +833,298 @@ describe('duplicate columns - Duplicate Column menu item', () => {
         ]);
     });
 
+    test('the pivot row total of a copy goes right of the total of its source, with Duplicate Column on a pivot result column or a row total, after and before, kept by a pivot mode toggle and a state restore', async () => {
+        const pivotColumns = (api: GridApi) =>
+            api
+                .getAllDisplayedColumns()
+                .map(
+                    (col) =>
+                        `${col.getColDef().pivotValueColumn?.getColId()} ${col.getColDef().pivotKeys?.[0] ?? 'total'}`
+                );
+        const columnDefs: ColDef[] = [
+            { field: 'country', pivot: true },
+            { field: 'gold', aggFunc: 'sum', enableDuplicate: true },
+            { field: 'silver', aggFunc: 'sum', enableDuplicate: true },
+        ];
+        const keyed = ['IT', 'UK'].flatMap((key) => [`gold ${key}`, `duplicate_1 ${key}`, `silver ${key}`]);
+        const totals = ['gold total', 'duplicate_1 total', 'silver total'];
+
+        const after = createGrid('dup-menu-pivot-row-totals-after', {
+            pivotMode: true,
+            pivotRowTotals: 'after',
+            columnDefs,
+        });
+        await waitFor(() =>
+            expect(pivotColumns(after)).toEqual([
+                'gold IT',
+                'silver IT',
+                'gold UK',
+                'silver UK',
+                'gold total',
+                'silver total',
+            ])
+        );
+        after.showColumnMenu(after.getPivotResultColumns()![0].getColId());
+        await clickMenuOption('Duplicate Column');
+        await waitFor(() => expect(pivotColumns(after)).toEqual([...keyed, ...totals]));
+
+        after.setGridOption('pivotMode', false);
+        await waitFor(() =>
+            expect(after.getAllDisplayedColumns().map((col) => col.getColId())).toEqual([
+                'country',
+                'gold',
+                'duplicate_1',
+                'silver',
+            ])
+        );
+        after.setGridOption('pivotMode', true);
+        await waitFor(() => expect(pivotColumns(after)).toEqual([...keyed, ...totals]));
+
+        const restored = createGrid('dup-menu-pivot-row-totals-restored', {
+            pivotMode: true,
+            pivotRowTotals: 'after',
+            columnDefs,
+            initialState: after.getState(),
+        });
+        await waitFor(() => expect(pivotColumns(restored)).toEqual([...keyed, ...totals]));
+
+        const fromTotal = createGrid('dup-menu-pivot-row-totals-from-total', {
+            pivotMode: true,
+            pivotRowTotals: 'before',
+            columnDefs,
+        });
+        await waitFor(() =>
+            expect(pivotColumns(fromTotal)).toEqual([
+                'gold total',
+                'silver total',
+                'gold IT',
+                'silver IT',
+                'gold UK',
+                'silver UK',
+            ])
+        );
+        fromTotal.showColumnMenu(fromTotal.getAllDisplayedColumns()[0].getColId());
+        await clickMenuOption('Duplicate Column');
+        await waitFor(() => expect(pivotColumns(fromTotal)).toEqual([...totals, ...keyed]));
+    });
+
+    test('a pivotColumnGroupTotals total, which sums every value column under its group, offers no Duplicate or Remove Column and shows no mark, even with a copy as its template', async () => {
+        const api = createGrid('dup-menu-pivot-group-total', {
+            pivotMode: true,
+            pivotColumnGroupTotals: 'after',
+            pivotRowTotals: 'after',
+            columnDefs: [
+                { field: 'country', pivot: true },
+                { field: 'id', pivot: true },
+                { field: 'gold', aggFunc: 'sum', enableDuplicate: true },
+                { field: 'silver', aggFunc: 'sum', enableDuplicate: true },
+            ],
+        });
+        const resultCol = (keys: string, valueColId: string | null) =>
+            api.getPivotResultColumns()?.find((col) => {
+                const colDef = col.getColDef();
+                return (
+                    colDef.pivotKeys?.join() === keys &&
+                    (valueColId === null
+                        ? colDef.pivotTotalColumnIds != null
+                        : colDef.pivotValueColumn?.getColId() === valueColId)
+                );
+            });
+        const shownMark = (colId: string) => {
+            const cell = getGridElement(api)!.querySelector(`.ag-header-cell[col-id="${colId}"]`);
+            const icon = cell?.querySelector('.ag-duplicate-column-icon');
+            return cell ? !!icon && !icon.classList.contains('ag-hidden') : null;
+        };
+        await waitFor(() => expect(resultCol('IT', null)?.getColDef().pivotKeys).toEqual(['IT']));
+        expect(await columnMenuEntries(api, resultCol('IT', null)!.getColId(), 'Pin Column')).not.toContain(
+            'Duplicate Column'
+        );
+
+        api.showColumnMenu(resultCol('', 'gold')!.getColId());
+        await clickMenuOption('Duplicate Column');
+        await waitFor(() => expect(resultCol('', 'duplicate_1')?.getColDef().pivotKeys).toEqual([]));
+        api.setValueColumns(['duplicate_1', 'gold', 'silver']);
+        await waitFor(() =>
+            expect(resultCol('IT', null)!.getColDef().pivotValueColumn?.getColId()).toBe('duplicate_1')
+        );
+        const groupTotal = resultCol('IT', null)!.getColId();
+        const copyRowTotal = resultCol('', 'duplicate_1')!.getColId();
+        await waitFor(() => expect(shownMark(copyRowTotal)).toBe(true));
+        expect(shownMark(groupTotal)).toBe(false);
+        expect(await columnMenuEntries(api, copyRowTotal, 'Remove Column')).toContain('Remove Column');
+        const totalEntries = await columnMenuEntries(api, groupTotal, 'Pin Column');
+        expect(totalEntries).not.toContain('Duplicate Column');
+        expect(totalEntries).not.toContain('Remove Column');
+
+        api.setColumnGroupState((api.getColumnGroupState() ?? []).map((group) => ({ ...group, open: true })));
+        const goldLeaf = api
+            .getPivotResultColumns()!
+            .find(
+                (col) =>
+                    col.getColDef().pivotKeys?.length === 2 && col.getColDef().pivotValueColumn?.getColId() === 'gold'
+            )!
+            .getColId();
+        await waitFor(() => expect(api.getAllDisplayedColumns().map((col) => col.getColId())).toContain(goldLeaf));
+        expect(await columnMenuEntries(api, goldLeaf, 'Duplicate Column')).toContain('Duplicate Column');
+    });
+
+    test('a pivotColumnGroupTotals total with a calculated template shows no calculated mark or aria description, while its leaf shows both', async () => {
+        const api = createGrid('dup-menu-pivot-group-total-calculated', {
+            pivotMode: true,
+            calculatedColumns: true,
+            pivotColumnGroupTotals: 'after',
+            columnDefs: [
+                { field: 'country', pivot: true },
+                { field: 'gold' },
+                { colId: 'twice', calculatedExpression: '[gold] * 2', aggFunc: 'sum' },
+                { field: 'silver', aggFunc: 'sum' },
+            ],
+        });
+        const resultCol = (total: boolean) =>
+            api.getPivotResultColumns()?.find((col) => {
+                const colDef = col.getColDef();
+                return (
+                    colDef.pivotKeys?.join() === 'IT' &&
+                    (colDef.pivotTotalColumnIds != null) === total &&
+                    colDef.pivotValueColumn?.getColId() === 'twice'
+                );
+            });
+        const shownCalculatedMark = (colId: string) => {
+            const cell = getGridElement(api)!.querySelector(`.ag-header-cell[col-id="${colId}"]`);
+            const icon = cell?.querySelector('.ag-calculated-column-icon');
+            return cell ? !!icon && !icon.classList.contains('ag-hidden') : null;
+        };
+        const announcement = () =>
+            (getGridElement(api)!.querySelector('.ag-aria-description-container')?.textContent ?? '')
+                .replaceAll('\u{200B}', '')
+                .trim();
+        await waitFor(() => expect(resultCol(true)?.getColDef().pivotKeys).toEqual(['IT']));
+        const leaf = resultCol(false)!.getColId();
+        const total = resultCol(true)!.getColId();
+        await waitFor(() => expect(shownCalculatedMark(total)).toBe(false));
+        api.setFocusedHeader(total);
+        await waitFor(() => expect(announcement()).not.toBe(''));
+        expect(announcement()).not.toContain('Calculated column');
+
+        api.setColumnGroupState((api.getColumnGroupState() ?? []).map((group) => ({ ...group, open: true })));
+        await waitFor(() => expect(shownCalculatedMark(leaf)).toBe(true));
+        api.setFocusedHeader(leaf);
+        await waitFor(() => expect(announcement()).toContain('Calculated column'));
+    });
+
+    test('an expandable pivot group subtotal of one value column offers Duplicate Column, and the copy subtotal sits right of it with its mark and Remove Column', async () => {
+        const api = createGrid('dup-menu-pivot-expandable-total', {
+            pivotMode: true,
+            columnDefs: [
+                { field: 'country', pivot: true },
+                { field: 'id', pivot: true },
+                { field: 'gold', aggFunc: 'sum', enableDuplicate: true },
+                { field: 'silver', aggFunc: 'sum', enableDuplicate: true },
+            ],
+        });
+        const subtotal = (valueColId: string) =>
+            api.getPivotResultColumns()?.find((col) => {
+                const colDef = col.getColDef();
+                return (
+                    colDef.pivotKeys?.join() === 'IT' &&
+                    colDef.pivotTotalColumnIds != null &&
+                    colDef.pivotValueColumn?.getColId() === valueColId
+                );
+            });
+        await waitFor(() => expect(subtotal('silver')?.getColDef().pivotKeys).toEqual(['IT']));
+        const silverSubtotal = subtotal('silver')!.getColId();
+        const displayed = () => api.getAllDisplayedColumns().map((col) => col.getColId());
+        expect(displayed()).toContain(silverSubtotal);
+        expect(await columnMenuEntries(api, silverSubtotal, 'Duplicate Column')).toContain('Duplicate Column');
+
+        api.showColumnMenu(silverSubtotal);
+        await clickMenuOption('Duplicate Column');
+        await waitFor(() => expect(subtotal('duplicate_1')?.getColDef().pivotKeys).toEqual(['IT']));
+        const copySubtotal = subtotal('duplicate_1')!.getColId();
+        expect(api.getColumn('duplicate_1')!.getColDef().field).toBe('silver');
+        expect(displayed().indexOf(copySubtotal)).toBe(displayed().indexOf(silverSubtotal) + 1);
+        await waitFor(() => {
+            const icon = getGridElement(api)!.querySelector(
+                `.ag-header-cell[col-id="${copySubtotal}"] .ag-duplicate-column-icon`
+            );
+            expect(!!icon && !icon.classList.contains('ag-hidden')).toBe(true);
+        });
+        expect(await columnMenuEntries(api, copySubtotal, 'Remove Column')).toContain('Remove Column');
+    });
+
+    test('a pivot key arriving while a copy exists shows the copy after its source under that key', async () => {
+        const api = createGrid('dup-menu-pivot-new-key', {
+            pivotMode: true,
+            columnDefs: [
+                { field: 'country', pivot: true },
+                { field: 'gold', aggFunc: 'sum', enableDuplicate: true },
+                { field: 'silver', aggFunc: 'sum' },
+            ],
+        });
+        const shown = () =>
+            api
+                .getAllDisplayedColumns()
+                .map((col) => `${col.getColDef().pivotValueColumn?.getColId()} ${col.getColDef().pivotKeys?.[0]}`);
+        await waitFor(() => expect(shown()).toEqual(['gold IT', 'silver IT', 'gold UK', 'silver UK']));
+        api.showColumnMenu(api.getPivotResultColumns()![0].getColId());
+        await clickMenuOption('Duplicate Column');
+        await waitFor(() => expect(shown()).toContain('duplicate_1 UK'));
+
+        api.setGridOption('rowData', [...rowData, { id: 'r4', country: 'US', gold: 7, silver: 8 }]);
+        await waitFor(() =>
+            expect(shown()).toEqual([
+                'gold IT',
+                'duplicate_1 IT',
+                'silver IT',
+                'gold UK',
+                'duplicate_1 UK',
+                'silver UK',
+                'gold US',
+                'duplicate_1 US',
+                'silver US',
+            ])
+        );
+    });
+
+    test('Duplicate Column on a pivot result column or a row total scrolls the column of the copy under the same key into view', async () => {
+        const api = createGrid('dup-menu-pivot-scroll', {
+            pivotMode: true,
+            pivotRowTotals: 'after',
+            suppressColumnVirtualisation: false,
+            defaultColDef: { width: 400 },
+            columnDefs: [
+                { field: 'country', pivot: true },
+                { field: 'gold', aggFunc: 'sum', enableDuplicate: true },
+                { field: 'silver', aggFunc: 'sum', enableDuplicate: true },
+            ],
+        });
+        const pivotResult = (valueColId: string, key: string | undefined) =>
+            api
+                .getAllDisplayedColumns()
+                .find(
+                    (col) =>
+                        col.getColDef().pivotValueColumn?.getColId() === valueColId &&
+                        col.getColDef().pivotKeys?.[0] === key
+                );
+        const inView = (col: Column | undefined) => {
+            const { left, right } = api.getHorizontalPixelRange();
+            return col !== undefined && col.getLeft()! >= left && col.getLeft()! + col.getActualWidth() <= right;
+        };
+        await waitFor(() => expect(api.getAllDisplayedColumns().length).toBe(6));
+        expect(api.getHorizontalPixelRange().left).toBe(0);
+        expect(inView(pivotResult('silver', 'UK'))).toBe(false);
+        api.showColumnMenu(pivotResult('silver', 'UK')!.getColId());
+        await clickMenuOption('Duplicate Column');
+        await waitFor(() => expect(inView(pivotResult('duplicate_1', 'UK'))).toBe(true));
+
+        api.ensureColumnVisible(pivotResult('gold', 'IT')!, 'start');
+        await waitFor(() => expect(api.getHorizontalPixelRange().left).toBe(0));
+        expect(inView(pivotResult('gold', undefined))).toBe(false);
+        api.showColumnMenu(pivotResult('gold', undefined)!.getColId());
+        await clickMenuOption('Duplicate Column');
+        await waitFor(() => expect(inView(pivotResult('duplicate_2', undefined))).toBe(true));
+    });
+
     test('copies joining Values together show their pivot result columns in Values order under every key', async () => {
         const api = createGrid('dup-menu-pivot-result-batch', {
             pivotMode: true,
@@ -2276,5 +2568,109 @@ describe('duplicate columns - user column type', () => {
             afterColumnDefs: { country: none, gold: none, total: none, silver: none, ...copies },
             warnings: ['AG Grid: warning #319'],
         });
+    });
+});
+
+describe('duplicate columns - row models', () => {
+    let warnSpy: ReturnType<typeof vi.spyOn>;
+
+    beforeEach(() => {
+        gridsManager.reset();
+        enableDevValidations({ throwOn: [] });
+        warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    });
+
+    afterEach(() => {
+        warnSpy.mockRestore();
+        gridsManager.reset();
+    });
+
+    const ssrmOptions = (): Partial<GridOptions> => ({
+        rowModelType: 'serverSide',
+        serverSideDatasource: { getRows: (params) => params.success({ rowData, rowCount: rowData.length }) },
+    });
+
+    const rowModelWarnings = (): string[] =>
+        warnSpy.mock.calls
+            .filter((args: unknown[]) => String(args[0]).includes('warning #309'))
+            .map((args: unknown[]) => String(args[1]));
+
+    test('enableDuplicate warns and changes no menu', async () => {
+        const api = gridsManager.createGrid('dup-ssrm-menus', {
+            ...ssrmOptions(),
+            sideBar,
+            columnDefs: [
+                { field: 'gold', enableDuplicate: true },
+                { field: 'silver' },
+                { field: 'country', enableDuplicate: true, mainMenuItems: ['duplicateColumn', 'pinSubMenu'] },
+            ],
+        });
+
+        expect(rowModelWarnings()).toEqual([
+            expect.stringContaining('`enableDuplicate` is not supported with the `serverSide` row model'),
+        ]);
+        expect(await columnMenuEntries(api, 'gold', 'Pin Column')).toEqual(
+            await columnMenuEntries(api, 'silver', 'Pin Column')
+        );
+        expect(await columnMenuEntries(api, 'country', 'Pin Column')).toEqual(['Pin Column']);
+
+        await openToolPanelMenu(api, 'Gold');
+        await waitFor(() =>
+            expect(openMenuEntries()).toEqual(['Scroll Gold into View', 'separator', 'Move Up', 'Move Down'])
+        );
+    });
+
+    test.each<[string, Partial<GridOptions>]>([
+        [
+            'Infinite',
+            {
+                rowModelType: 'infinite',
+                datasource: { getRows: (params) => params.successCallback(rowData, rowData.length) },
+            },
+        ],
+        [
+            'Viewport',
+            {
+                rowModelType: 'viewport',
+                viewportDatasource: { init: (params) => params.setRowCount(0), setViewportRange: () => {} },
+            },
+        ],
+    ])('the %s Row Model offers Duplicate Column with no warning', async (_name, options) => {
+        const api = gridsManager.createGrid('dup-other-row-model', {
+            ...options,
+            processDuplicateColDef: (params) => params.colDef,
+            columnDefs: [{ field: 'gold', enableDuplicate: true }, { field: 'silver' }],
+        });
+        await columnMenuEntries(api, 'gold', 'Duplicate Column');
+        expect(rowModelWarnings()).toEqual([]);
+    });
+
+    test('processDuplicateColDef warns', () => {
+        gridsManager.createGrid('dup-ssrm-process', {
+            ...ssrmOptions(),
+            processDuplicateColDef: (params) => params.colDef,
+            columnDefs: [{ field: 'gold' }],
+        });
+        expect(rowModelWarnings()).toEqual([
+            expect.stringContaining('`processDuplicateColDef` is not supported with the `serverSide` row model'),
+        ]);
+    });
+
+    test('a copy in the restored state builds no column', async () => {
+        const api = gridsManager.createGrid('dup-ssrm-state', {
+            ...ssrmOptions(),
+            columnDefs: [{ field: 'gold' }, { field: 'silver' }],
+            initialState: {
+                userColumns: [{ colId: 'goldCopy', type: 'duplicate', created: true, sourceColId: 'gold' }],
+            },
+        });
+        await asyncSetTimeout(0);
+        expect(order(api)).toEqual(['gold', 'silver']);
+
+        api.setState({
+            userColumns: [{ colId: 'silverCopy', type: 'duplicate', created: true, sourceColId: 'silver' }],
+        });
+        await asyncSetTimeout(0);
+        expect(order(api)).toEqual(['gold', 'silver']);
     });
 });

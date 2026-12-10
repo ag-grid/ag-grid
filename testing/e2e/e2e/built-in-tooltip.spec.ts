@@ -148,7 +148,7 @@ test('sidebar hints respect restored position, focus persistence and placement c
     await columns.focus();
     const tooltip = page.getByRole('tooltip');
     await expect(tooltip).toHaveText('Configure columns');
-    const search = grid.getByRole('textbox', { name: 'Filter Columns Input' });
+    const search = grid.getByRole('textbox', { name: 'Search columns' });
     const searchBounds = (await search.boundingBox())!;
     await search.hover({ position: { x: searchBounds.width - 4, y: searchBounds.height / 2 } });
     await expect(columns).toBeFocused();

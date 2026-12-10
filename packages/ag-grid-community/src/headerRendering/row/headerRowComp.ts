@@ -1,4 +1,4 @@
-import { _addOrRemoveAttribute, _setAriaColIndex, _setAriaRowIndex } from 'ag-stack';
+import { _addOrRemoveAttribute, _getActiveDomElement, _setAriaColIndex, _setAriaRowIndex } from 'ag-stack';
 
 import { _createElement } from '../../utils/element';
 import { Component } from '../../widgets/component';
@@ -153,17 +153,26 @@ export class HeaderRowComp extends Component {
 
         this.updatePinnedCellGroupWidths();
 
-        if (forceOrder) {
-            // each lane's cells in the order of its run of `cells`
-            for (let lane = 0; lane < 3; ++lane) {
-                const eLane = eLanes[lane];
-                const start = laneStarts[lane];
-                for (let i = start, end = laneStarts[lane + 1]; i < end; ++i) {
-                    const gui = guis[i];
-                    const actual = eLane.children[i - start];
-                    if (actual !== gui) {
-                        actual.before(gui); // the lane holds its run's cells, so one is at each index
+        if (!forceOrder) {
+            return;
+        }
+
+        const active = _getActiveDomElement(this.beans);
+        // each lane's cells in the order of its run of `cells`
+        for (let lane = 0; lane < 3; ++lane) {
+            const eLane = eLanes[lane];
+            const start = laneStarts[lane];
+            for (let i = start, end = laneStarts[lane + 1]; i < end; ++i) {
+                const gui = guis[i];
+                const actual = eLane.children[i - start];
+                if (actual !== gui && gui.contains(active)) {
+                    // Move its neighbours instead of detaching the focused header.
+                    const after = gui.nextSibling;
+                    while (eLane.children[i - start] !== gui) {
+                        eLane.insertBefore(eLane.children[i - start], after);
                     }
+                } else if (actual !== gui) {
+                    actual.before(gui); // the lane holds its run's cells, so one is at each index
                 }
             }
         }

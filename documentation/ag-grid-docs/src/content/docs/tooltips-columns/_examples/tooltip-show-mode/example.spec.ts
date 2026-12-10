@@ -36,28 +36,15 @@ test.agExample(import.meta, () => {
         await expectTruncated(countryHeader, true);
         await expectTooltip(page, countryHeader, 'Country of Athlete');
 
-        const countryCell = agIdFor.cell('4', 'country');
-        await expect(countryCell).toContainText('Russia');
-        await expectTruncated(countryCell, false);
-        await expectTooltip(page, countryCell);
+        const australiaCell = page.locator('.ag-cell[col-id="country"]', { hasText: 'Australia' }).first();
+        await expectTruncated(australiaCell, false);
+        await expectTooltip(page, australiaCell);
+
+        const athleteCell = agIdFor.cell('3', 'athlete');
+        await expect(athleteCell).toContainText('Natalie Coughlin');
+        await expectTruncated(athleteCell, true);
+        await expectTooltip(page, athleteCell, 'Natalie Coughlin');
     });
-
-    test.eachFramework(
-        'auto requires truncation for configured tooltips matching the default value',
-        async ({ agIdFor, page }) => {
-            await ensureGridReady(page);
-            await waitForGridContent(page);
-
-            const athleteHeader = agIdFor.headerCell('athlete').locator('.ag-header-cell-text');
-            await expectTruncated(athleteHeader, false);
-            await expectTooltip(page, athleteHeader);
-
-            const athleteCell = agIdFor.cell('3', 'athlete');
-            await expect(athleteCell).toContainText('Natalie Coughlin');
-            await expectTruncated(athleteCell, true);
-            await expectTooltip(page, athleteCell, 'Natalie Coughlin');
-        }
-    );
 
     test.eachFramework(
         'auto shows different configured tooltips even when the text fits',
@@ -75,4 +62,26 @@ test.agExample(import.meta, () => {
             await expectTooltip(page, sportHeader, 'Sport played by the athlete');
         }
     );
+
+    test.eachFramework('auto previews truncated tool panel labels and Row Groups pills', async ({ agIdFor, page }) => {
+        await ensureGridReady(page);
+        await waitForGridContent(page);
+
+        const yearLabel = page.locator('.ag-column-select-column-label', { hasText: 'Year of the' });
+        await expectTruncated(yearLabel, true);
+        await expectTooltip(page, yearLabel, 'Year of the Summer Olympic Games');
+
+        const yearPill = agIdFor.columnDropArea('toolbar', 'Row Groups').locator('.ag-column-drop-cell-text');
+        await expectTruncated(yearPill, true);
+        await expectTooltip(page, yearPill, 'Year of the Summer Olympic Games');
+    });
+
+    test.eachFramework('auto previews a truncated floating filter value in full', async ({ agIdFor, page }) => {
+        await ensureGridReady(page);
+        await waitForGridContent(page);
+
+        const floatingFilter = agIdFor.floatingFilter('sport').locator('input');
+        await expectTruncated(floatingFilter, true);
+        await expectTooltip(page, floatingFilter, 'Swimming');
+    });
 });

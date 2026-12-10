@@ -127,6 +127,7 @@ export function createChipMenuItemDefs(
             return {
                 name: translate(item, moveToItem.label),
                 icon: icon(moveToItem.icon),
+                disabled: !isEditable,
                 action: () => actions.moveTo(moveToItem.target),
             };
         }
@@ -214,11 +215,8 @@ function isSortSuppressed({ beans, zone, deferMode }: ChipMenuParams): boolean {
     }
 }
 
-function isMoveToApplicable(
-    { beans, column, zone, deferMode, isEditable }: ChipMenuParams,
-    target: TDropZone
-): boolean {
-    if (target === zone || !isEditable || !column.primary || !isZoneDisplayed(beans, target)) {
+function isMoveToApplicable({ beans, column, zone, deferMode }: ChipMenuParams, target: TDropZone): boolean {
+    if (target === zone || !column.primary || !isZoneDisplayed(beans, target)) {
         return false;
     }
     const strategy = beans.columnStateUpdateStrategy;

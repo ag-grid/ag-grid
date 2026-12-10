@@ -6,7 +6,7 @@ Tooltips prefer a position above the cell or header they describe, and can flip 
 
 ## Position, Anchor and Offset
 
-By default, tooltips are anchored to their target element (`tooltipAnchor: 'target'`) at `top-start`. [Built-in control tooltips](./tooltips-built-in/#hover-focus-and-placement) use placement suited to their source, usually centred `top`. Column-group and header select-all hints appear beside their targets, and Side Bar hints appear towards the grid. Date, Number and BigInt Filter validation tooltips appear beside the input, wrapping to at most 300px. If that side is too narrow, they use the other side, then go above or below the filter inputs, so they do not cover the other input of a range. Built-in control tooltips always use the target, even with pointer anchoring or mouse tracking enabled.
+By default, tooltips are anchored to their target element (`tooltipAnchor: 'target'`) at `top-start`. Move them to another side or alignment with `tooltipPosition`, or anchor them to the pointer with `tooltipAnchor: 'pointer'`. Built-in control tooltips have their own placement; see [Control Tooltips](#control-tooltips).
 
 - `tooltipPosition` accepts `top`, `bottom`, `left` or `right`, each optionally suffixed with `-start` or `-end`. Start/end alignment follows text direction for top/bottom placements and means top/bottom for left/right placements.
 - `tooltipAnchor: 'pointer'` anchors ordinary hover tooltips to the pointer. Focus and built-in control tooltips always use the target element.
@@ -19,15 +19,25 @@ const gridOptions = {
 };
 ```
 
-Change the controls below, then hover a cell or header, or focus it and navigate with the arrow keys. Press <kbd>Esc</kbd> to dismiss the tooltip without moving focus.
+Change the controls below, then hover a cell or header, or focus it and navigate with the arrow keys. Press {% kbd "Esc" /%} to dismiss the tooltip without moving focus.
 
 {% gridExampleRunner title="Tooltip Positioning and Focus" name="tooltip-keyboard-focus" /%}
 
 {% apiDocumentation source="grid-options/properties.json" section="tooltips" names=["tooltipPosition", "tooltipAnchor", "tooltipOffset"] /%}
 
+### Limited Space
+
 If the preferred side has insufficient space, the grid tries the opposite side, then uses whichever has more room, shifting the tooltip to stay within the viewport and `popupParent`. If neither side fits, clamping can overlap the target; use a larger `popupParent`, such as `document.body`, if more space is needed.
 
 By default, the popup boundary is the grid itself. Header control hints with a preferred `top` position therefore usually appear below the header, where there is more room. Setting `popupParent: document.body` allows them to appear outside the grid, while still staying within the viewport.
+
+### Control Tooltips
+
+[Built-in control tooltips](./tooltips-built-in/#hover-focus-and-placement) use placement suited to their source, usually centred `top`. Column-group and header select-all hints appear beside their targets, and Side Bar hints appear towards the grid.
+
+Date, Number and BigInt Filter validation tooltips appear beside the input, wrapping to at most 300px. If that side is too narrow, they use the other side, then go above or below the filter inputs, so they do not cover the other input of a range.
+
+Control tooltips always use the target, even with pointer anchoring or mouse tracking enabled.
 
 ## Per-Source Placement
 

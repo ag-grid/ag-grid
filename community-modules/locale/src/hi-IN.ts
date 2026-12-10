@@ -801,7 +801,7 @@ export const AG_GRID_LOCALE_HI_IN = {
     ariaColumnSelectCollapseAll: 'सभी कॉलम समूहों को संक्षिप्त करें',
     ariaDateFilterInput: 'दिनांक फ़िल्टर इनपुट',
     ariaDefaultListName: 'सूची',
-    ariaFilterColumnsInput: 'फ़िल्टर कॉलम इनपुट',
+    ariaFilterColumnsInput: 'कॉलम खोजें',
     ariaFilterFromValue: 'से मान फ़िल्टर करें',
     ariaFilterFromValueForColumn: '${variable} को मान से फ़िल्टर करें',
     ariaFilterInput: 'फ़िल्टर इनपुट',

@@ -85,7 +85,7 @@ export class AgPrimaryColsHeader extends Component<AgPrimaryColsHeaderEvent> {
         const translate = this.getLocaleTextFunc();
 
         this.eSelect.setInputAriaLabel(translate('ariaColumnSelectAll', 'Toggle All Columns Visibility'));
-        this.eFilterTextField.setInputAriaLabel(translate('ariaFilterColumnsInput', 'Filter Columns Input'));
+        this.eFilterTextField.setInputAriaLabel(translate('ariaFilterColumnsInput', 'Search columns'));
 
         this.activateTabIndex([this.eExpand]);
     }

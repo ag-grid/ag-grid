@@ -74,7 +74,7 @@
 
     &:where(.ag-input-frameless) {
         border: none;
-        background-color: transparent;
+        background-color: var(--ag-internal-frameless-input-background-color, transparent);
 
         @media (forced-colors: active) {
             /* stylelint-disable-next-line declaration-property-value-disallowed-list -- the wrapper containing a frameless input draws the focus outline, so unconditionally disabling the outline is correct */
@@ -139,4 +139,13 @@
 
 .ag-input-field-input-with-clear-button {
     padding-inline-end: calc(var(--ag-icon-size) + var(--ag-spacing) * 2);
+}
+
+/* inline editor inputs are frameless, but keep their focused background */
+.ag-cell-inline-editing {
+    --ag-internal-frameless-input-background-color: var(--ag-input-focus-background-color);
+}
+
+.ag-cell-inline-editing:where(.ag-cell-editing-error, .ag-cell-editor-input-invalid) {
+    --ag-internal-frameless-input-background-color: var(--ag-input-invalid-background-color);
 }

@@ -108,7 +108,13 @@ describe('Values chip menu', () => {
     test('disables Value Aggregation under functionsReadOnly but keeps Show Values As', async () => {
         const api = await create('aggregation', { ...withShowValuesAs, functionsReadOnly: true });
         const menu = await open(api, 'aggregation');
-        expect(disabledEntries(menu)).toEqual(['Value Aggregation', 'Move Up', 'Move Down', 'Remove Field']);
+        expect(disabledEntries(menu)).toEqual([
+            'Value Aggregation',
+            'Move to Row Groups',
+            'Move Up',
+            'Move Down',
+            'Remove Field',
+        ]);
         await userEvent.click(
             getByRole(await openSubMenu(menu, 'Show Values As'), 'menuitemradio', { name: '% of Grand Total' })
         );

@@ -14,7 +14,13 @@ import type {
     _GridOptionReactions,
     _ReactionSlot,
 } from 'ag-grid-community';
-import { BeanStub, _addGridCommonParams, _applyColumnState, _getKindColumn, _toColumnId } from 'ag-grid-community';
+import {
+    BeanStub,
+    _addGridCommonParams,
+    _applyColumnState,
+    _isServerSideRowModel,
+    _toColumnId,
+} from 'ag-grid-community';
 
 import type {
     UserColDefProcessor,
@@ -90,12 +96,14 @@ export class DuplicateColumnsService extends BeanStub implements NamedBean, IDup
             bean.addManagedListeners(column, { colDefChanged: refresh });
             bean.addManagedEventListeners({ newColumnsLoaded: refresh, columnHeaderNameChanged: refresh });
         },
-        refresh: (column) => _getKindColumn(column)?.isDuplicate() === true,
+        refresh: (column) => column.primaryColumn?.isDuplicate() === true,
         getTooltip: (column) => this.getSourceTooltip(column),
     };
 
     // Guaranteed present: registered by SharedUserColumnsModule, which DuplicateColumnsModule depends on.
     private userColsSvc!: UserColumnsService;
+    // `rowModelType` is initial-only.
+    private enabled = false;
 
     public wireBeans(beans: BeanCollection): void {
         this.optionReactions = beans.syncSvc.reactions.add(DUPLICATE_COLS_OPTION_REACTIONS, ['columns']);
@@ -104,11 +112,12 @@ export class DuplicateColumnsService extends BeanStub implements NamedBean, IDup
     public postConstruct(): void {
         const userColsSvc = this.beans.userColsSvc as UserColumnsService;
         this.userColsSvc = userColsSvc;
+        this.enabled = !_isServerSideRowModel(this.gos);
         userColsSvc.registerKind(this);
     }
 
     public isEnabled(): boolean {
-        return true;
+        return this.enabled;
     }
 
     public ownsState(state: UserColumnState): boolean {
@@ -151,7 +160,7 @@ export class DuplicateColumnsService extends BeanStub implements NamedBean, IDup
     }
 
     private getSourceTooltip(column: AgColumn): string | null {
-        const copy = _getKindColumn(column);
+        const copy = column.primaryColumn;
         const sourceColId = copy && this.userColsSvc.getSourceColId(copy.colId);
         if (sourceColId == null) {
             return null;
@@ -165,11 +174,11 @@ export class DuplicateColumnsService extends BeanStub implements NamedBean, IDup
     }
 
     public getDuplicateSource(column: AgColumn): AgColumn | null {
-        const source = _getKindColumn(column);
-        if (source === null) {
+        const source = column.primaryColumn;
+        if (!source || !this.enabled) {
             return null;
         }
-        const colDef = source.getColDef();
+        const colDef = source.colDef;
         return colDef.enableDuplicate === true &&
             source.colKind === 'user' &&
             !colDef.showRowGroup &&
@@ -178,7 +187,11 @@ export class DuplicateColumnsService extends BeanStub implements NamedBean, IDup
             : null;
     }
 
-    public duplicateColumn(column: AgColumn, source: ColumnEventType): void {
+    public duplicateColumn(shownColumn: AgColumn, source: ColumnEventType): void {
+        const column = this.getDuplicateSource(shownColumn);
+        if (!column) {
+            return;
+        }
         const beans = this.beans;
         const initialState: ColDef = {
             aggFunc: column.aggregationActive ? column.aggFunc : null,
@@ -221,7 +234,10 @@ export class DuplicateColumnsService extends BeanStub implements NamedBean, IDup
         } finally {
             syncSvc.endUpdate();
         }
-        beans.ctrlsSvc.getScrollFeature().ensureColumnVisible(copy);
+        const shownCopy = shownColumn.primary
+            ? copy
+            : beans.pivotResultCols?.lookupPivotResultCol(shownColumn.colDef.pivotKeys ?? [], copy);
+        beans.ctrlsSvc.getScrollFeature().ensureColumnVisible(shownCopy);
     }
 
     /** Whether the options changed need the copies built again: only when there are copies. */

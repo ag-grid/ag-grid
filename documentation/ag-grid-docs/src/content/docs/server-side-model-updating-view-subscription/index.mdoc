@@ -126,7 +126,7 @@ const gridOptions = {
 If the server loses the subscriptions, for example after a reconnect, set `viewSubscriptionActive` to `false` and back to `true`. The grid then calls `unsubscribeRows` with every subscribed row, and `subscribeRows` with the rows in view.
 
 {% note %}
-The grid leaves error handling to you: it does not catch errors thrown by the handlers or retry failed calls. If `subscribeRows` throws, its rows still count as subscribed and are passed to `unsubscribeRows` later, so have `unsubscribeRows` skip any rows the server was never subscribed to. If `unsubscribeRows` throws, its rows count as unsubscribed and are not passed again, so retry the call to stop the server sending their updates.
+The grid leaves error handling to you and does not retry failed calls. When rows move in or out of view, the grid catches errors thrown by either handler and re-throws them once the remaining rows are handled. If `subscribeRows` throws, its rows still count as subscribed and are passed to `unsubscribeRows` later, so have `unsubscribeRows` skip any rows the server was never subscribed to. If `unsubscribeRows` throws, its rows count as unsubscribed and are not passed again, so retry the call to stop the server sending their updates.
 {% /note %}
 
 ## Grand Total Row
@@ -180,7 +180,7 @@ The example below shows a portfolio of regions, sectors and stocks as Tree Data,
 - **Purge** reloads all rows. The old rows are unsubscribed, and the new rows subscribed as they load.
 - With **Subscription active** cleared, rows still load over the socket, but no updates stream.
 
-{% gridExampleRunner title="View Subscription with Server-Side Tree Data" name="server-side-view-subscription" exampleHeight=615 /%}
+{% gridExampleRunner title="View Subscription with Server-Side Tree Data" name="ssrm-tree-data-view-subscription" exampleHeight=615 /%}
 
 ## Pivoting
 

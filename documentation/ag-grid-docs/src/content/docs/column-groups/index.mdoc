@@ -208,7 +208,7 @@ Tooltips can be added to the Column Group Headers by using the `headerTooltip` p
 
 ## Inner Header Group Component
 
-When using the Header Group Component, the `agColumnHeaderGroup` component will display the header group name,
+When using the Header Group Component, the `agColumnGroupHeader` component will display the header group name,
 adjacent to the expand / collapse button.
 
 This text value can be overridden with a [Custom Component](./components/) by setting the `innerHeaderGroupComponent` and `innerHeaderGroupComponentParams` properties
@@ -333,7 +333,7 @@ As with Column Headers, the grid will always handle resize and column moving. Th
 {% partial file="./_open-close-react.mdoc" /%}
 {% partial file="./_open-close-vue.mdoc" /%}
 
-### Tooltips
+### Custom Group Component Tooltips
 
 When using Custom Header Group Components, call the `setTooltip` method instead of using the `headerTooltip` config to control when a tooltip shows. See [Tooltips for Custom Components](./tooltips-columns/#tooltips-for-custom-components) for how this interacts with column tooltip options.
 {% if isFramework("javascript", "angular", "vue") %}

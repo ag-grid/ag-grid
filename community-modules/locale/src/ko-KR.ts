@@ -784,7 +784,7 @@ export const AG_GRID_LOCALE_KO_KR = {
     ariaColumnSelectCollapseAll: '모든 열 그룹 접기',
     ariaDateFilterInput: '날짜 필터 입력',
     ariaDefaultListName: '목록',
-    ariaFilterColumnsInput: '열 필터 입력',
+    ariaFilterColumnsInput: '열 검색',
     ariaFilterFromValue: '값에서 필터',
     ariaFilterFromValueForColumn: '${variable}의 값에서 필터',
     ariaFilterInput: '필터 입력',

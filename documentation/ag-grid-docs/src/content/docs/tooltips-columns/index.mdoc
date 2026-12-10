@@ -2,11 +2,68 @@
 title: "Column Tooltips"
 ---
 
-Configure cell and column-header tooltips through column definitions. To preview truncated grid-rendered text without configuring each column, set `tooltipShowMode: 'auto'`.
+Tooltips for cells and headers can be shown in two ways. Set `tooltipShowMode: 'auto'` to preview truncated grid-rendered text without configuring each column, or configure tooltip content through column definitions.
+
+## Tooltip Show Mode
+
+`tooltipShowMode` controls when text tooltips appear. Auto Mode shows truncated text without per-column configuration. The other modes, [Standard](#standard), [When Truncated](#when-truncated) and [When Different](#when-different), show only the tooltips you configure with `tooltip` ([Cell Tooltips](#cell-tooltips)) and `headerTooltip` ([Header Tooltips](#header-tooltips)), and differ in when they appear.
+
+### Auto
+
+Set `tooltipShowMode: 'auto'` to show the full value of truncated text without configuring each column. This covers grid-rendered cells, headers, Set Filter items, tool panel labels and drop-zone pills. Floating-filter values also show their full value when truncated in this mode; they show no tooltip in other modes. Custom renderers receive no automatic text tooltip but can be configured to do so via [Tooltips for Custom Components](#tooltips-for-custom-components).
+
+Configured tooltips also appear in this mode when the text is truncated or the tooltip differs from the [default value](#when-different).
+
+```{% frameworkTransform=true %}
+const gridOptions = {
+    tooltipShowMode: 'auto',
+    columnDefs: [
+        { field: 'athlete' },
+        { field: 'country' },
+        { field: 'sport', tooltip: ({ value }) => `Sport: ${value}` },
+    ],
+};
+```
+
+The example opts into `'auto'`. Hover truncated text in the cells, headers, Columns and Filters tool panels, Row Groups drop zone and Sport floating filter to see its full value. **Sport** has configured content that differs from its displayed value, so its tooltip appears even when the text fits.
+
+{% gridExampleRunner title="Tooltip Show Modes" name="tooltip-show-mode" /%}
+
+### Standard
+
+The default mode shows configured tooltips without requiring truncation. Configured content comes from `tooltip`, `headerTooltip`, Set Filter `showTooltips: true`, a custom component's `setTooltip`, or a legacy tooltip field or getter.
+
+### When Truncated
+
+`tooltipShowMode: 'whenTruncated'` shows configured tooltips only when the text is truncated.
+
+For compatibility, `'whenTruncated'` continues to show configured tooltips when a custom renderer prevents the grid from measuring truncation and no callback is supplied.
+
+### When Different
+
+`tooltipShowMode: 'whenDifferent'` shows configured tooltips only when their content differs from the default value, regardless of truncation.
+
+For cells, the default value is `valueFormatted` when available, otherwise `value`. For example, a cell with raw value `10` and formatted value `£10.00` treats a configured tooltip of `10` as different. Headers, column groups, tool panel labels and drop-zone pills compare against the column or group display name. Set Filter items compare against their displayed label. Structured content for a custom tooltip component is treated as different.
+
+### Suppressing Tooltips
+
+Suppress tooltips for individual columns by setting `tooltip: false` for its cells, `headerTooltip: false` for its header, or returning no content from a callback. Set `filterParams.showTooltips: false` to suppress tooltips for Set Filter items.
+
+```{% frameworkTransform=true %}
+const gridOptions = {
+    tooltipShowMode: 'auto',
+    columnDefs: [
+        { field: 'athlete' },
+        { field: 'country', tooltip: false, headerTooltip: false },
+    ],
+};
+```
 
 ## Cell Tooltips
 
-Set `tooltip: true` to have a tooltip match the value displayed in the cell whatever its source: a [Value Getter](./value-getters/), [Aggregation](./aggregation/) or a [Calculated Column](./calculated-columns/). A string value shows fixed text, and a callback enables generating the content dynamically from the cell value, `valueFormatted` or row data.
+Use `tooltip` to configure the content of a cell tooltip explicitly. Set `tooltip: true` to match the value displayed in the cell whatever its source: a [Value Getter](./value-getters/), [Aggregation](./aggregation/) or a [Calculated Column](./calculated-columns/). A string value shows fixed text, and a callback generates the content dynamically from the cell value, `valueFormatted` or row data.
+
+`tooltip: false` does not remove tooltips registered at runtime with [`setTooltip`](#tooltips-for-custom-components), or grid-owned validation and formula error tooltips.
 
 ```{% frameworkTransform=true %}
 const gridOptions = {
@@ -25,8 +82,6 @@ const gridOptions = {
 {% expandingSection headerText="TooltipCallbackParams" %}
 {% interfaceDocumentation interfaceName="TooltipCallbackParams" /%}
 {% /expandingSection %}
-
-`tooltip: false` does not remove tooltips registered at runtime with [`setTooltip`](#tooltips-for-custom-components), or grid-owned validation and formula error tooltips.
 
 ## Header Tooltips
 
@@ -56,45 +111,11 @@ Tooltips are not shown for the missing values `undefined`, `null` and `''` (empt
 
 {% gridExampleRunner title="Blank Values" name="blank-values" /%}
 
-## Tooltips for Truncated Text
-
-`tooltipShowMode` controls when text tooltips appear, including [Browser Tooltips](./tooltips/#browser-tooltip):
-
-| Mode                   | Behaviour                                                                                                                                                                 |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `'auto'`               | Automatically previews truncated text without tooltip configuration. Configured tooltips appear when the text is truncated or the tooltip differs from the default value. |
-| `'standard'` (default) | Shows configured tooltips without requiring truncation.                                                                                                                   |
-| `'whenTruncated'`      | Shows configured tooltips only when the text is truncated.                                                                                                                |
-| `'whenDifferent'`      | Shows configured tooltips only when their content differs from the default value, regardless of truncation.                                                               |
-
-For cells, the default value is `valueFormatted` when available, otherwise `value`. For example, a cell with raw value `10` and formatted value `£10.00` treats a configured tooltip of `10` as different. Headers, column groups, tool panel labels and drop-zone pills compare against the column or group display name. Set Filter items compare against their displayed label. Structured content for a custom tooltip component is treated as different.
-
-Only `'auto'` supplies tooltips without explicit configuration. This applies to grid-rendered cells, headers, Set Filter items, tool panel labels and drop-zone pills. Floating-filter values also show their full value when truncated in this mode; they show no tooltip in other modes. Other modes require configured content, such as `tooltip`, `headerTooltip`, Set Filter `showTooltips: true`, or a custom component's `setTooltip`. Legacy tooltip fields and getters also count as explicit configuration.
-
-```{% frameworkTransform=true %}
-const gridOptions = {
-    tooltipShowMode: 'auto',
-    columnDefs: [
-        { field: 'athlete', tooltip: true },
-        { field: 'country' },
-        { field: 'sport', tooltip: ({ value }) => `Sport: ${value}` },
-    ],
-};
-```
-
-The example opts into `'auto'`. **Athlete** has a configured tooltip matching its displayed value, **Country** uses automatic previews, and **Sport** has different configured content that appears even when its text fits.
-
-{% gridExampleRunner title="Tooltip Show Modes" name="tooltip-show-mode" /%}
-
-Use `tooltip: false`, `headerTooltip: false` or Set Filter `filterParams.showTooltips: false` to disable individual sources. Configured callbacks returning no content suppress the tooltip in every mode.
-
-Automatic and configured tooltips use the same component selection: the column/group's custom component where supported, otherwise the default tooltip. `builtInTooltipComponent` and `enableControlTooltips` only apply to control hints. Automatic text previews, including floating-filter values, do not require control tooltips to be enabled.
-
 ## Tooltips for Custom Components
 
-Custom cell renderers and header components can register tooltip content at runtime with the `setTooltip` method on their params. `tooltip: false` and `headerTooltip: false` do not disable these. See [Cell Components](./component-cell-renderer/#tooltips), [Header Components](./column-headers-components/#tooltips) and [Column Groups](./column-groups/#tooltips).
+Custom cell renderers and header components can register tooltip content at runtime with the `setTooltip` method on their params. `tooltip: false` and `headerTooltip: false` do not disable these. See [Cell Components](./component-cell-renderer/#tooltips), [Header Components](./column-headers-components/#tooltips) and [Column Groups](./column-groups/#custom-group-component-tooltips).
 
-Custom renderers receive no automatic text tooltip, except the grid's group cell renderer, which previews its truncated group value in `'auto'` mode. In `'auto'` mode, configured content matching the default value needs a truncation check; supply `setTooltip(value, shouldDisplay)` with a callback that measures the relevant text element. The callback overrides the mode's display check. For compatibility, `'whenTruncated'` continues to show configured tooltips when a custom renderer prevents the grid from measuring truncation and no callback is supplied.
+Custom renderers receive no automatic text tooltip in `'auto'` mode, except the grid's group cell renderer, which previews its truncated group value. To show a configured tooltip that matches the default value only when the text is truncated, supply `setTooltip(value, shouldDisplay)` with a callback that measures the relevant text element. The callback overrides the mode's display check.
 
 ## Row Groups
 

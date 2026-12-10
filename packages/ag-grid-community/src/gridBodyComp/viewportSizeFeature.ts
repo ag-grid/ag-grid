@@ -104,7 +104,7 @@ export class ViewportSizeFeature extends BeanStub {
             // The width reported above, so the flex pass and the containers are sized from the same one.
             const newWidth = gridBodyCtrl.getReportedCenterWidth();
 
-            const reflexes = !!colFlex && newWidth !== colFlex.flexViewportWidth;
+            const reflexes = !!colFlex && Math.floor(newWidth) !== colFlex.flexViewportWidth;
             if (unpinned || (reflexes && visibleCols.lastFlexIndex !== -1)) {
                 colAnimation?.cancelWidthAnimation(); // what the viewport itself moves follows it at once
             }

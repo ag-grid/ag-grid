@@ -787,7 +787,7 @@ export const AG_GRID_LOCALE_BG_BG = {
     ariaColumnSelectCollapseAll: 'Свиване на всички групи колони',
     ariaDateFilterInput: 'Вход за филтър по дата',
     ariaDefaultListName: 'Списък',
-    ariaFilterColumnsInput: 'Вход за филтриране на колони',
+    ariaFilterColumnsInput: 'Търсене в колони',
     ariaFilterFromValue: 'Филтър от стойност',
     ariaFilterFromValueForColumn: 'Филтър на колона ${variable} от стойност',
     ariaFilterInput: 'Вход за филтър',

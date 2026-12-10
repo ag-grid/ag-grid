@@ -129,6 +129,9 @@ const defaultColDef = {
     flex: 1,
     minWidth: 100,
     filter: true,
+    enableRowGroup: true,
+    enablePivot: true,
+    enableValue: true,
 };
 
 const root = createRoot(document.getElementById('root')!);

@@ -6,6 +6,10 @@ enterprise: true
 
 Duplicate Columns lets users add a copy of a column from the grid's menus, then set the copy's width, aggregation or header name apart from the original.
 
+{% note %}
+Duplicate Columns is not supported with the [Server-Side Row Model](./server-side-model/).
+{% /note %}
+
 ## Enabling Duplicate Columns
 
 Set `enableDuplicate` on the columns users can copy, and register `DuplicateColumnsModule` with the [Column Menu](./column-menu/):
@@ -20,7 +24,7 @@ const gridOptions = {
 
 In the example below:
 
-- The second Revenue column is a copy restored from initial state identified by the duplicate icon.
+- The second Revenue column is a copy restored from initial state, marked by the duplicate icon.
 - Rows are grouped by Region. Revenue is aggregated by `sum` and its copy by `avg`.
 - Choose **Duplicate Column** from a column's header menu to add a copy, and **Remove Column** to remove a copy.
 - Click **Save State**, add or remove copies, then click **Restore State** to return to the saved state.
@@ -42,9 +46,13 @@ Copies stay when `columnDefs` is updated. A new definition declaring the `colId`
 
 ## Removing a Copy
 
-**Remove Column**, in a copy's header menu and Columns Tool Panel context menu, removes the copy at once. It is also shown on calculated columns, where it removes the calculated column.
+**Remove Column**, in a copy's header menu and Columns Tool Panel context menu, deletes the copy at once, with no confirmation or undo. It is shown only on copies and [calculated columns](./calculated-columns/), where it deletes the calculated column. Columns from your column definitions can only be hidden.
 
-**Reset Columns** in the column menu, and `api.resetColumnState()`, remove every copy. Until `columnDefs` or the grid state is next set, `api.applyColumnState()` naming a copy brings it back, as its source column declares.
+Removing is not hiding. A hidden copy stays in the Columns Tool Panel and in grid state, so users can show it again. A removed copy is gone from both, and its ID is not reused while the grid exists: after `duplicate_1` is removed, the next copy is `duplicate_2`.
+
+**Reset Columns** in the column menu, and `api.resetColumnState()`, remove every copy.
+
+In `getMainMenuItems` and the Columns Tool Panel menu, the item key is `removeColumn`. It covers copies and calculated columns, while `removeCalculatedColumn` covers calculated columns only. See [Built-In Menu Items](./column-menu/#built-in-menu-items). The `removeColumn` [locale](./localisation/) key sets the item's text and the `columnRemove` [icon](./custom-icons/) key its icon.
 
 ## Saving and Restoring
 
@@ -54,9 +62,32 @@ Copies stay when `columnDefs` is updated. A new definition declaring the `colId`
 { colId: 'revenueCopy', type: 'duplicate', created: true, sourceColId: 'revenue' }
 ```
 
-To add or remove copies from code, pass `api.setState()` the state from `api.getState()` with a changed `userColumns` list, so the other sections are kept.
+A removed copy leaves `userColumns`, so restoring state saved after the removal does not bring it back.
 
-A restore builds each copy it adds from the current definition of its source column; a copy already in the grid keeps its definition. A copy whose source is not in the grid shows `#REF!` and is titled with the source `colId`; it becomes a copy of the source once the grid builds its columns with that column present. Set `parentGroupId` to the `groupId` of the group to show such a copy in.
+To add or remove copies from code, call `api.setState()` with the result of `api.getState()` and a changed `userColumns` list. This keeps the other sections:
+
+```js
+const state = api.getState();
+
+// add a copy of Cost
+api.setState({
+    ...state,
+    userColumns: [
+        ...(state.userColumns ?? []),
+        { colId: 'costCopy', type: 'duplicate', created: true, sourceColId: 'cost' },
+    ],
+});
+
+// remove it
+api.setState({
+    ...state,
+    userColumns: (state.userColumns ?? []).filter((userColumn) => userColumn.colId !== 'costCopy'),
+});
+```
+
+Restoring state adds each missing copy using the current definition of its source column. A copy already in the grid keeps its definition.
+
+If a copy's source column is not in the grid, the copy shows `#REF!` and takes the source `colId` as its title. It becomes a normal copy when the grid next builds its columns with the source present. Set `parentGroupId` to the `groupId` of the group to show it in.
 
 ## Customising Copies
 
@@ -68,14 +99,14 @@ const gridOptions = {
 };
 ```
 
-`params.colDef` is made from the definition of the source column. For a copy made from the menu, it holds the aggregation and Show Values As the copy starts with, so a callback returning `{ ...params.colDef }` keeps them. The width and visibility users give a copy are kept when the callback runs again.
+`params.colDef` starts as the definition of the source column. For a copy made from the menu it also holds the aggregation and Show Values As the copy starts with, so returning `{ ...params.colDef }` keeps them. Width and visibility set by users are kept when the callback runs again.
 
 The grid ignores these properties in the returned definition:
 
 - Sort, row grouping, pivot, Values order, selection checkboxes and row drag.
 - `calculatedExpression`, so a copy stays a copy.
 
-`aggFunc` and `showValuesAs` apply when the copy is made, and replace the aggregation it takes from its source column. Returning different values later does not change an existing copy.
+`aggFunc` and `showValuesAs` apply only when the copy is made, replacing the aggregation it takes from its source column. Returning different values later does not change existing copies.
 
 Copies of calculated columns are calculated columns, which [calculatedColumns.processColDef](./calculated-columns-dialog/#processcoldef) customises instead.
 

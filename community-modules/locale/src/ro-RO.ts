@@ -787,7 +787,7 @@ export const AG_GRID_LOCALE_RO_RO = {
     ariaColumnSelectCollapseAll: 'Restrânge toate grupurile de coloane',
     ariaDateFilterInput: 'Intrare Filtru de Dată',
     ariaDefaultListName: 'Listă',
-    ariaFilterColumnsInput: 'Intrare Filtrare Coloane',
+    ariaFilterColumnsInput: 'Căutare coloane',
     ariaFilterFromValue: 'Filtrează de la valoare',
     ariaFilterFromValueForColumn: 'Filtrează ${variable} de la valoare',
     ariaFilterInput: 'Intrare Filtru',

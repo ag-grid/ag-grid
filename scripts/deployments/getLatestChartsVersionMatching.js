@@ -11,7 +11,7 @@ For example given:
 
 node scripts/deployments/getLatestChartsVersionMatching.js 10.0.2
 
-would return 10.0.2-beta.20240714
+would return 10.0.2-beta.20240714, or 10.0.2 once that has been published
 
  */
 
@@ -32,6 +32,12 @@ const information = JSON.parse(
 );
 
 const matchingVersions = information.versions.filter((version) => version.startsWith(`${chartsVersion}`));
+
+// Once the release itself is published, use it: it sorts before its own betas, so the sort below never picks it
+if (matchingVersions.includes(chartsVersion)) {
+    console.log(chartsVersion);
+    process.exit(0);
+}
 
 const sortAlphaNumeric = (a, b) => a.localeCompare(b, 'en', { numeric: true });
 
