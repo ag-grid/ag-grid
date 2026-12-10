@@ -6,8 +6,8 @@ Columns are configured using Column Definitions, manipulated with Column State a
 
 ## Defining Columns
 
-Each column in the grid is defined using a [Column Definition](./column-definitions/), which is a JavaScript key-value object consisting of [Column Options](./col-def/).
-An array of these objects can be passed to the `columnDefs` [Grid Option](./grid-options/#reference-columns-columnDefs) and the grid will create matching columns.
+Each column in the grid is defined using a [Column Definition](./column-definitions/), which is a JavaScript key-value object consisting of [ColDef](./col-def/) properties.
+An array of these objects can be passed to the `columnDefs` property of [GridOptions](./grid-options/#reference-columns-columnDefs) and the grid will create matching columns.
 
 ```{% frameworkTransform=true %}
 const gridOptions = {
