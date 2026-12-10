@@ -69,7 +69,7 @@ jobs:
                 } = require('./scripts/ci/_utils.mjs');
                 
                 const gh_user_jira_mapping = JSON.parse(process.env.GH_USER_JIRA_MAPPING || '{}');
-                const regex = /(fix(es)?)? \[?#?((AG|RTI)-\d{3,})/gi;
+                const regex = /(fix(es)?|revert(s)?)? \[?#?((AG|RTI)-\d{3,})/gi;
                 const paragraph = content => ({"type": "paragraph",
                     "content": Array.isArray(content) ? content : [content]});
                 const txt = (text) => ({text, type: 'text'});
@@ -108,6 +108,8 @@ jobs:
                 const runUrl = process.env.JOB_URL || '#';
                 const issue_keys = {}; 
                 const knownQaColumns = new Set(['QA', 'REVIEWED']);
+                const revertTarget = (key) => key.startsWith('RTI-') ? 'Post Release' : 'To Do';
+                const actionRank = {mention: 0, move: 1, revert: 2};
                 const readOnlyTransitions = new Set(['DONE', 'PENDING RC', 'POST RELEASE', 'READY TO VERIFY', 'ARCHIVE', 'TESTS PASSED', ...knownQaColumns]);
                 if (!pull_number && !process.env.DEBUG_JIRA_TICKET) {
                     throw new Error('Must provide a PR ID or a JIRA ticket.');
@@ -129,9 +131,9 @@ jobs:
                 if (matches) {
                     matches.forEach(m => {
                         const ticket = m.match(/(AG|RTI)-\d{3,}/i)[0].toUpperCase();
-                        const isFix = !!m.match(/fix(es)?/i);
-                        if (isFix || !issue_keys[ticket]) {
-                            issue_keys[ticket] = isFix ? 'move' : 'mention';
+                        const action = m.match(/revert(s)?/i) ? 'revert' : m.match(/fix(es)?/i) ? 'move' : 'mention';
+                        if (!issue_keys[ticket] || actionRank[action] > actionRank[issue_keys[ticket]]) {
+                            issue_keys[ticket] = action;
                         }
                     });
                 }
@@ -139,7 +141,7 @@ jobs:
                     throw new Error('No JIRA ticket found in PR body.');
                 }
                 let ghCommentBody = '';
-                await Promise.all(Object.entries(issue_keys).map(async ([issue_key, moveOrMention]) => {
+                await Promise.all(Object.entries(issue_keys).map(async ([issue_key, action]) => {
                     const issue = await getJiraIssue(issue_key);
                     if (!issue) {
                         console.warn(`JIRA ticket ${issue_key} not found.`);
@@ -150,7 +152,11 @@ jobs:
                     if (isChartsOnly) {
                         console.log(`::warning:: JIRA ticket ${issue_key} only has the 'Charts' component, skipping transition.`);
                     }
-                    const isTransitioning = moveOrMention === 'move' && !isChartsOnly && !readOnlyTransitions.has(issue.fields.status.name.toUpperCase());
+                    const isRevert = action === 'revert';
+                    const currentStatus = issue.fields.status.name.toUpperCase();
+                    const isTransitioning = !isChartsOnly && (isRevert
+                        ? currentStatus !== revertTarget(issue_key).toUpperCase()
+                        : action === 'move' && !readOnlyTransitions.has(currentStatus));
                     
                     // blocks section
                     const content = [];
@@ -175,17 +181,28 @@ jobs:
                             content.push(paragraph(blocks));
                         }
                     }
+                    let nextTransition;
                     if (isTransitioning) {
-                        // Move the JIRA ticket to 'the next column' if the PR is merged
-                        const availableTransitions = await getJiraTransitions(issue_key);
-                        if (!availableTransitions || availableTransitions.length === 0) {
-                            console.warn(`No available transitions found for JIRA ticket ${issue_key}.`);
-                            return;
+                        // Move the JIRA ticket to 'the next column' (or back, for a revert) if the PR is merged
+                        const availableTransitions = (await getJiraTransitions(issue_key)) || [];
+                        const trName = tr => (tr.to?.name ?? tr.name ?? '').toUpperCase();
+                        nextTransition = isRevert
+                            ? availableTransitions.find(tr => trName(tr) === revertTarget(issue_key).toUpperCase())
+                            : availableTransitions.find(tr => knownQaColumns.has((tr.name ?? '').toUpperCase()));
+                        if (!nextTransition) {
+                            console.warn(`::warning:: No matching transition found for JIRA ticket ${issue_key} from '${issue.fields.status.name}'.`);
                         }
-                        const nextTransition = availableTransitions.find(tr => knownQaColumns.has(tr.name.toUpperCase()));
+                    }
+                    if (nextTransition) {
                         const from = issue.fields.status.name;
-                        const to = nextTransition.name;
-                        content.push(paragraph([
+                        const to = nextTransition.to?.name ?? nextTransition.name;
+                        content.push(paragraph(isRevert ? [
+                            txt(`[This issue was `),
+                            link(`reverted in PR #${pull_number}`, `https://github.com/${owner}/${repo}/pull/${pull_number}`),
+                            txt(` and transitioned from '${from}' to '${to}' column by `),
+                            link('CI workflow', runUrl),
+                            txt('.]')
+                        ] : [
                             txt(`[This issue was `),
                             link('transitioned', `https://github.com/${owner}/${repo}/pull/${pull_number}`),
                             txt(` from '${from}' to '${to}' column by `),
@@ -194,7 +211,7 @@ jobs:
                         ]));
                         await transitionJiraIssue(issue, nextTransition.id);
                         ghCommentBody ||= `Transitioned JIRA ticket(s):\n`;
-                        ghCommentBody += `- [${issue_key}](https://ag-grid.atlassian.net/browse/${issue_key}) to ${to}\n`
+                        ghCommentBody += `- [${issue_key}](https://ag-grid.atlassian.net/browse/${issue_key}) ${isRevert ? 'reverted to' : 'to'} ${to}\n`
                     } else {
                         content.push(paragraph([
                             txt(`[This issue was `),
