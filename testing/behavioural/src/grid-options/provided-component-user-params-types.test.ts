@@ -22,8 +22,37 @@ const accept = <T>(value: T): T => value;
 
 type RequiredKeys<T> = { [K in keyof T]-?: {} extends Pick<T, K> ? never : K }[keyof T];
 type OwnKeys<T, TBase> = Exclude<keyof T, keyof TBase>;
+type ValidationParams<T extends { getValidationErrors?: (params: any) => unknown }> = Parameters<
+    NonNullable<T['getValidationErrors']>
+>[0];
 
 const validate = () => null;
+
+type RichKeys =
+    | 'values'
+    | 'valuesPage'
+    | 'valuesPageInitialStartRow'
+    | 'valuesPageSize'
+    | 'valuesPageLoadThreshold'
+    | 'cellHeight'
+    | 'cellRenderer'
+    | 'cellRendererParams'
+    | 'allowTyping'
+    | 'filterList'
+    | 'filterListAsync'
+    | 'searchType'
+    | 'highlightMatch'
+    | 'multiSelect'
+    | 'suppressDeselectAll'
+    | 'suppressMultiSelectPillRenderer'
+    | 'searchDebounceDelay'
+    | 'valuePlaceholder'
+    | 'valueListGap'
+    | 'valueListMaxHeight'
+    | 'valueListMaxWidth'
+    | 'formatValue'
+    | 'parseValue';
+type SelectKeys = 'values' | 'valueListGap' | 'valueListMaxHeight' | 'valueListMaxWidth';
 
 describe('provided cell editor user params types', () => {
     it('accept every user option and an empty object', () => {
@@ -113,13 +142,54 @@ describe('provided cell editor user params types', () => {
         });
     });
 
+    it('hold the same options as the existing editor interfaces', () => {
+        expectTypeOf<keyof TextCellEditorUserParams>().toEqualTypeOf<
+            OwnKeys<ITextCellEditorParams, ICellEditorParams> | 'getValidationErrors'
+        >();
+        expectTypeOf<ITextCellEditorParams>().toExtend<TextCellEditorUserParams>();
+        expectTypeOf<keyof LargeTextEditorUserParams>().toEqualTypeOf<
+            OwnKeys<ILargeTextEditorParams, ICellEditorParams> | 'getValidationErrors'
+        >();
+        expectTypeOf<ILargeTextEditorParams>().toExtend<LargeTextEditorUserParams>();
+        expectTypeOf<keyof NumberCellEditorUserParams>().toEqualTypeOf<
+            OwnKeys<INumberCellEditorParams, ICellEditorParams> | 'getValidationErrors'
+        >();
+        expectTypeOf<INumberCellEditorParams>().toExtend<NumberCellEditorUserParams>();
+        expectTypeOf<keyof DateCellEditorUserParams>().toEqualTypeOf<
+            OwnKeys<IDateCellEditorParams, ICellEditorParams> | 'getValidationErrors'
+        >();
+        expectTypeOf<IDateCellEditorParams>().toExtend<DateCellEditorUserParams>();
+        expectTypeOf<keyof DateStringCellEditorUserParams>().toEqualTypeOf<
+            OwnKeys<IDateStringCellEditorParams, ICellEditorParams> | 'getValidationErrors'
+        >();
+        expectTypeOf<IDateStringCellEditorParams>().toExtend<DateStringCellEditorUserParams>();
+        expectTypeOf<keyof FormulaCellEditorUserParams>().toEqualTypeOf<
+            OwnKeys<IFormulaCellEditorParams, ICellEditorParams> | 'getValidationErrors'
+        >();
+        expectTypeOf<IFormulaCellEditorParams>().toExtend<FormulaCellEditorUserParams>();
+    });
+
     it('add getValidationErrors to the rich select and select params', () => {
+        type Row = { id: string };
+        type Ctx = { locale: string };
         accept<IRichCellEditorParams<any, string, string>>({ values: ['a'], getValidationErrors: validate });
         accept<ISelectCellEditorParams<string>>({ values: ['a'], getValidationErrors: validate });
 
-        expectTypeOf<RichCellEditorParams<any, string, any>['getValidationErrors']>().toEqualTypeOf<
-            ICellEditorParams<any, string, any>['getValidationErrors']
+        expectTypeOf<keyof IRichCellEditorParams>().toEqualTypeOf<RichKeys | 'getValidationErrors'>();
+        expectTypeOf<keyof ISelectCellEditorParams>().toEqualTypeOf<SelectKeys | 'getValidationErrors'>();
+
+        expectTypeOf<
+            ValidationParams<RichCellEditorParams<Row, string, Ctx>>['cellEditorParams']['context']
+        >().toEqualTypeOf<Ctx>();
+        expectTypeOf<ValidationParams<RichCellEditorParams<Row, string, Ctx>>['value']>().toEqualTypeOf<
+            string | null | undefined
         >();
+        expectTypeOf<
+            ValidationParams<ISelectCellEditorParams<string, Row, Ctx>>['cellEditorParams']['context']
+        >().toEqualTypeOf<Ctx>();
+        expectTypeOf<
+            ValidationParams<ISelectCellEditorParams<string, Row, Ctx>>['cellEditorParams']['data']
+        >().toEqualTypeOf<Row>();
     });
 
     it('leave the existing editor interfaces unchanged', () => {
@@ -157,39 +227,11 @@ describe('provided cell editor user params types', () => {
         expectTypeOf<RequiredKeys<IFormulaCellEditorParams>>().toEqualTypeOf<RequiredKeys<ICellEditorParams>>();
         expectTypeOf<IFormulaCellEditorParams>().toExtend<ICellEditorParams>();
 
-        type RichKeys =
-            | 'values'
-            | 'valuesPage'
-            | 'valuesPageInitialStartRow'
-            | 'valuesPageSize'
-            | 'valuesPageLoadThreshold'
-            | 'cellHeight'
-            | 'cellRenderer'
-            | 'cellRendererParams'
-            | 'allowTyping'
-            | 'filterList'
-            | 'filterListAsync'
-            | 'searchType'
-            | 'highlightMatch'
-            | 'multiSelect'
-            | 'suppressDeselectAll'
-            | 'suppressMultiSelectPillRenderer'
-            | 'searchDebounceDelay'
-            | 'valuePlaceholder'
-            | 'valueListGap'
-            | 'valueListMaxHeight'
-            | 'valueListMaxWidth'
-            | 'formatValue'
-            | 'parseValue';
-        expectTypeOf<keyof IRichCellEditorParams>().toEqualTypeOf<RichKeys | 'getValidationErrors'>();
         expectTypeOf<RequiredKeys<IRichCellEditorParams>>().toEqualTypeOf<never>();
         expectTypeOf<keyof RichCellEditorParams>().toEqualTypeOf<
             RichKeys | Exclude<keyof ICellEditorParams, 'parseValue' | 'formatValue'>
         >();
 
-        expectTypeOf<keyof ISelectCellEditorParams>().toEqualTypeOf<
-            'values' | 'valueListGap' | 'valueListMaxHeight' | 'valueListMaxWidth' | 'getValidationErrors'
-        >();
         expectTypeOf<RequiredKeys<ISelectCellEditorParams>>().toEqualTypeOf<'values'>();
     });
 });
