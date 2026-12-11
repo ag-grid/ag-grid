@@ -52,11 +52,11 @@ Use `position.offsetX` and `position.offsetY` to offset the image within its cel
 
 Set `ExcelImage.positioning` to control how an image responds to changes to rows and columns in Excel:
 
-| Value               | Behaviour                                                                         |
-| ------------------- | --------------------------------------------------------------------------------- |
-| `'fixed'` (default) | Does not move or resize with cells. Preserves the existing positioning behaviour. |
-| `'move'`            | Moves with cells, but keeps its size.                                             |
-| `'moveAndResize'`   | Moves and resizes with its anchor cells.                                          |
+| Value               | Behaviour                                |
+| ------------------- | ---------------------------------------- |
+| `'fixed'` (default) | Does not move or resize with cells.      |
+| `'move'`            | Moves with cells, but keeps its size.    |
+| `'moveAndResize'`   | Moves and resizes with its anchor cells. |
 
 Use `'moveAndResize'` for images that should hide when their containing rows are hidden by collapsing a row group in Excel. The image must fit wholly within those rows; an image spanning visible rows can remain visible.
 
@@ -95,7 +95,7 @@ Note the following:
 - The custom content added using `prependContent` spans across two columns.
 
 {% note %}
-Merging custom-content cells does not resize the image. Set the image's `width` and `height` to the required pixel dimensions; its anchor cells are calculated from the exported column widths and row heights. `position.colSpan` and `position.rowSpan` are still accepted but are not needed to determine the image's extent. `fitCell` fits one target cell, not the merged range.
+Merging custom-content cells does not resize the image. Set the image's `width` and `height` to the required pixel dimensions; its anchor cells are calculated from the exported column widths and row heights. `position.colSpan` and `position.rowSpan` are deprecated and do not affect the image's extent. `fitCell` fits one target cell, not the merged range.
 {% /note %}
 
 {% gridExampleRunner title="Excel Export - Prepend Images" name="excel-export-prepend-images" /%}

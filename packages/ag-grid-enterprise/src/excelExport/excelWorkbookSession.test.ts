@@ -104,7 +104,7 @@ describe('legacy Excel workbook session', () => {
 
         recoverExcelWorkbookSession(previous);
 
-        expect(previous.getSheetNames()).toEqual(['Previous']);
+        expect(previous.getSheets().map((sheet) => sheet.name)).toEqual(['Previous']);
         expect(getExcelWorkbookSession()).toBe(replacement);
         expect(getExcelWorkbookFactoryMode()).toBe('MULTI_SHEET');
         previous.fail();

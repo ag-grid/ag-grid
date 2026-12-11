@@ -37,6 +37,11 @@ import { WorkbookError } from './workbookError';
 import type { WorkbookOptions } from './workbookTypes';
 import { ZipEncodingError } from './zipContainer/zipContainerHelper';
 
+function getWorkbookOptions(params: ExcelExportParams): WorkbookOptions {
+    const { fontSize, author, mimeType, customMetadata, suppressPrependAuthorToNotes } = params;
+    return { fontSize, author, mimeType, customMetadata, suppressPrependAuthorToNotes };
+}
+
 function throwExcelExportError(error: unknown): never {
     if (error instanceof ZipEncodingError) {
         throw _errorToThrowWithoutAttribution(255, { point: error.point });
@@ -110,12 +115,16 @@ export const getMultipleSheetsAsExcel = (
     }
 };
 
+function resolveExcelFileName(fileName: ExcelExportMultipleSheetParams['fileName'] = 'export.xlsx'): string {
+    return typeof fileName === 'function' ? fileName() : fileName;
+}
+
 export const exportMultipleSheetsAsExcel = (params: ExcelExportMultipleSheetParams) => {
-    const { fileName = 'export.xlsx' } = params;
+    // Capture before compressing: reusing the params object must not rename a running export.
+    const { fileName } = params;
     void getMultipleSheetsAsExcelCompressed(params).then((contents) => {
         if (contents) {
-            const downloadFileName = typeof fileName === 'function' ? fileName() : fileName;
-            _downloadFile(downloadFileName, contents);
+            _downloadFile(resolveExcelFileName(fileName), contents);
         }
     });
 };
@@ -142,17 +151,7 @@ export class ExcelCreator
             const workbook = new Workbook();
             this.getDataForWorkbook(mergedParams, workbook);
 
-            const { fontSize, author, mimeType, customMetadata, suppressPrependAuthorToNotes } = mergedParams;
-
-            const exportParams: WorkbookOptions = {
-                fontSize,
-                author,
-                mimeType,
-                customMetadata,
-                suppressPrependAuthorToNotes,
-            };
-
-            return getWorkbookAsExcelCompressed(workbook, exportParams).then(
+            return getWorkbookAsExcelCompressed(workbook, getWorkbookOptions(mergedParams)).then(
                 (packageFile) => packageFile && this.download(mergedParams, packageFile),
                 throwExcelExportError
             );
@@ -168,18 +167,8 @@ export class ExcelCreator
         const workbook = new Workbook();
         this.getDataForWorkbook(mergedParams, workbook);
 
-        const { fontSize, author, mimeType, customMetadata, suppressPrependAuthorToNotes } = mergedParams;
-
-        const exportParams: WorkbookOptions = {
-            fontSize,
-            author,
-            mimeType,
-            customMetadata,
-            suppressPrependAuthorToNotes,
-        };
-
         try {
-            return getWorkbookAsExcel(workbook, exportParams);
+            return getWorkbookAsExcel(workbook, getWorkbookOptions(mergedParams));
         } catch (error) {
             throwExcelExportError(error);
         }
@@ -214,9 +203,7 @@ export class ExcelCreator
                     if (!contents) {
                         return undefined;
                     }
-                    const { fileName = 'export.xlsx' } = params;
-                    const downloadFileName = typeof fileName === 'function' ? fileName() : fileName;
-
+                    const downloadFileName = resolveExcelFileName(params.fileName);
                     _downloadFile(downloadFileName, contents);
                     return downloadFileName;
                 }

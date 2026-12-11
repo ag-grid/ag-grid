@@ -102,7 +102,7 @@ describe('excelXlsxFactory Workbook', () => {
             'Second',
             'First',
         ]);
-        expect(workbook.getSheetNames()).toEqual(['First', 'Second']);
+        expect(workbook.getSheets().map((sheet) => sheet.name)).toEqual(['First', 'Second']);
     });
 
     it('adds table relationships when exporting as Excel table', () => {

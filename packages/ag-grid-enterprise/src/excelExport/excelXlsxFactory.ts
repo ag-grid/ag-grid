@@ -99,10 +99,6 @@ export class Workbook {
         return this.sheets.slice();
     }
 
-    public getSheetNames(): string[] {
-        return this.sheets.map((sheet) => sheet.name);
-    }
-
     /** Preserves the legacy positional fallback for caller-edited worksheet XML. */
     public withSheetData(data: string[]): SerializedWorksheet[] {
         this.assertBuilding();

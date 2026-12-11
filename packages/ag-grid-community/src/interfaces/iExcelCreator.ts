@@ -342,13 +342,13 @@ export interface ExcelImagePosition {
     /** The row containing this image. This property is set automatically, don't change it unless you know what you are doing. */
     row?: number;
     /**
-     * Legacy row-span hint. Anchor rows are calculated from the image's height and exported row heights.
+     * @deprecated v37.1 Has no effect. Anchor rows are calculated from the image's height and the exported row heights.
      */
     rowSpan?: number;
     /** The column containing this image. This property is set automatically, don't change it unless you know what you are doing. */
     column?: number;
     /**
-     * Legacy column-span hint. Anchor columns are calculated from the image's width and exported column widths.
+     * @deprecated v37.1 Has no effect. Anchor columns are calculated from the image's width and the exported column widths.
      */
     colSpan?: number;
     /**

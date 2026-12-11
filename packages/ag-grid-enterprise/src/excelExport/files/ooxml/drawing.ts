@@ -74,9 +74,8 @@ const getNvPicPr = (image: ExcelImage, index: number) => ({
                     descr: _escapeString(image.altText),
                 },
             },
-            // Keep the legacy recolour accessibility marker. The AG-5857 LibreOffice investigation
-            // identified a ZIP defect, not grounds to remove Office accessibility metadata.
-            // Omit the former a16:creationId: it reused one fixed GUID for every picture.
+            // adec:decorative has no documented default, so omission and an explicit val="0" are
+            // not equivalent to accessibility consumers. Never emit a16:creationId with a shared GUID.
             children: getAccessibilityExtensions(image),
         },
         {

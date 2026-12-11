@@ -584,6 +584,54 @@ describe('Excel export lifecycle', () => {
         }
     );
 
+    test("warns and discards another grid's prepared sheet after direct worksheet preparation fails", async () => {
+        enableDevValidations({ suppress: [363] });
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const contributor = gridsManager.createGrid('orphaned-contributor', {
+            columnDefs: [{ field: 'value' }],
+            rowData: [{ value: 'Orphaned value' }],
+        });
+        const orphaned = contributor.getSheetDataForExcel({ ...sheetExtras, sheetName: 'Orphaned' })!;
+        const failed = getExcelWorkbookSession();
+        const failure = new Error('Worksheet value could not be read');
+
+        try {
+            expect(() =>
+                failed.addWorksheet([], {
+                    name: 'Failed',
+                    table: {
+                        columns: [{ width: 100 }],
+                        rows: [
+                            {
+                                cells: [
+                                    {
+                                        data: {
+                                            type: 's',
+                                            get value(): string {
+                                                throw failure;
+                                            },
+                                        },
+                                    },
+                                ],
+                            },
+                        ],
+                    },
+                })
+            ).toThrow(failure);
+
+            expect(contributor.getMultipleSheetsAsExcel({ data: [orphaned] })).toBeUndefined();
+            expect(warn).toHaveBeenCalledTimes(1);
+            expect(warn.mock.calls[0][0]).toBe('AG Grid: warning #363');
+            expect(objectUrls.all()).toHaveLength(0);
+            await expectWorkbook(contributor.getDataAsExcel({ sheetName: 'Recovered' }), [
+                { name: 'Recovered', rows: [['Value'], ['Orphaned value']] },
+            ]);
+        } finally {
+            // Also clear a broken session when this regression test fails.
+            endExcelWorkbookSession(failed);
+        }
+    });
+
     test.each([false, true])('recovers after a normal export callback throws (compressed: %s)', async (compressed) => {
         const api = gridsManager.createGrid('failing-normal-export', {
             columnDefs: [{ field: 'value' }],
