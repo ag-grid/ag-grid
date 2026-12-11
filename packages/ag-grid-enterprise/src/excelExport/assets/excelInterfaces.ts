@@ -46,9 +46,11 @@ export interface BorderSet {
     diagonal?: Border;
 }
 
-export interface ExcelThemeFont extends ExcelFont {
-    colorTheme?: string;
+export interface ExcelThemeFont extends Omit<ExcelFont, 'color' | 'underline' | 'verticalAlign'> {
+    color: { rgb: string } | { theme: string };
     scheme?: string;
+    underline?: Lowercase<NonNullable<ExcelFont['underline']>>;
+    verticalAlign?: Lowercase<NonNullable<ExcelFont['verticalAlign']>>;
 }
 
 export interface Fill {
