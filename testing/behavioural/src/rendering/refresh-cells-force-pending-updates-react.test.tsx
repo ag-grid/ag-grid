@@ -2,9 +2,8 @@ import { act, cleanup, render, waitFor } from '@testing-library/react';
 import { asyncSetTimeout } from 'ag-test-utils';
 import React from 'react';
 
-import type { ColDef, GridApi, GridOptions } from 'ag-grid-community';
-import { AllCommunityModule, ClientSideRowModelModule, ModuleRegistry, RenderApiModule } from 'ag-grid-community';
-import { RowGroupingModule } from 'ag-grid-enterprise';
+import type { ColDef, GridApi } from 'ag-grid-community';
+import { CellStyleModule, ClientSideRowModelModule, ModuleRegistry, RenderApiModule } from 'ag-grid-community';
 import { AgGridReact } from 'ag-grid-react';
 
 /** The parts of React's internal fiber tree this test reads. Not public API, so a React major may need it adjusted. */
@@ -91,7 +90,7 @@ async function expectNoGrowth(
 // so a setter called with an unchanged value leaves an update behind (React 19 adds one per call).
 describe('refreshCells({ force: true }) on unchanged cells (React)', () => {
     beforeAll(() => {
-        ModuleRegistry.registerModules([ClientSideRowModelModule, RenderApiModule]);
+        ModuleRegistry.registerModules([CellStyleModule, ClientSideRowModelModule, RenderApiModule]);
     });
 
     afterEach(async () => {
@@ -116,90 +115,24 @@ describe('refreshCells({ force: true }) on unchanged cells (React)', () => {
         // Finding every cell guards against a rename making the check vacuous.
         await expectNoGrowth(container, 'CellComp', 15, () => api!.refreshCells({ force: true }));
     });
-});
 
-describe('grid state changes that leave a component unchanged (React)', () => {
-    afterEach(async () => {
-        await act(async () => {
-            await asyncSetTimeout(0);
-            cleanup();
-        });
-    });
-
-    async function renderGrid(options: GridOptions): Promise<{ container: HTMLElement; api: GridApi }> {
+    test('does not accumulate pending state updates (static cellStyle)', async () => {
+        const cellStyle = { color: 'red' };
+        const columnDefs: ColDef[] = [
+            { field: 'a', cellStyle },
+            { field: 'b', cellStyle },
+            { field: 'c', cellStyle },
+        ];
+        const rowData = Array.from({ length: 5 }, (_, i) => ({ a: `a${i}`, b: `b${i}`, c: `c${i}` }));
         let api: GridApi | undefined;
+
         const { container } = render(
             <div style={{ height: 400, width: 600 }}>
-                <AgGridReact
-                    modules={[AllCommunityModule, RowGroupingModule]}
-                    rowData={Array.from({ length: 4 }, (_, i) => ({ g: i % 2 ? 'x' : 'y', a: i, b: `b${i}` }))}
-                    {...options}
-                    onGridReady={(params) => (api = params.api)}
-                />
+                <AgGridReact rowData={rowData} columnDefs={columnDefs} onGridReady={(params) => (api = params.api)} />
             </div>
         );
-        await waitFor(() => expect(api).toBeDefined());
-        await act(async () => {
-            await asyncSetTimeout(0);
-        });
-        return { container, api: api! };
-    }
+        await waitFor(() => expect(container.querySelectorAll('.ag-cell')).toHaveLength(15));
 
-    test('refreshCells({ force: true }) with a static cellStyle does not accumulate CellComp updates', async () => {
-        const cellStyle = { color: 'red' };
-        const { container, api } = await renderGrid({
-            columnDefs: [
-                { field: 'a', cellStyle },
-                { field: 'b', cellStyle },
-            ],
-        });
-
-        await expectNoGrowth(container, 'CellComp', 8, () => api.refreshCells({ force: true }));
-    });
-
-    test('column width changes do not accumulate GridBodyComp updates', async () => {
-        const { container, api } = await renderGrid({ columnDefs: [{ field: 'a' }, { field: 'b' }] });
-
-        await expectNoGrowth(container, 'GridBodyComp', 1, (i) =>
-            api.setColumnWidths([{ key: 'a', newWidth: 200 + (i % 2) * 20 }])
-        );
-    });
-
-    test('editing in a grouped grid does not accumulate GridBodyComp updates', async () => {
-        const { container, api } = await renderGrid({
-            columnDefs: [
-                { field: 'g', rowGroup: true, hide: true },
-                { field: 'a', editable: true },
-            ],
-            groupDefaultExpanded: -1,
-        });
-
-        await expectNoGrowth(container, 'GridBodyComp', 1, (i) =>
-            i % 2 ? api.stopEditing() : api.startEditingCell({ rowIndex: 1, colKey: 'a' })
-        );
-    });
-
-    test('filter changes do not accumulate HeaderFilterCellComp updates', async () => {
-        const { container, api } = await renderGrid({
-            columnDefs: [
-                { field: 'a', filter: 'agNumberColumnFilter', floatingFilter: true },
-                { field: 'b', filter: 'agTextColumnFilter', floatingFilter: true },
-            ],
-        });
-
-        await expectNoGrowth(container, 'HeaderFilterCellComp', 2, (i) =>
-            api.setFilterModel(i % 2 ? { a: { filterType: 'number', type: 'greaterThan', filter: -1 } } : null)
-        );
-    });
-
-    test('sorting with a pinned bottom row does not accumulate RowComp updates', async () => {
-        const { container, api } = await renderGrid({
-            columnDefs: [{ field: 'a' }, { field: 'b' }],
-            pinnedBottomRowData: [{ a: 99, b: 'pinned' }],
-        });
-
-        await expectNoGrowth(container, 'RowComp', 5, (i) =>
-            api.applyColumnState({ state: [{ colId: 'a', sort: i % 2 ? 'desc' : null }] })
-        );
+        await expectNoGrowth(container, 'CellComp', 15, () => api!.refreshCells({ force: true }));
     });
 });

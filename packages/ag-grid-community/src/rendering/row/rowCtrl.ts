@@ -142,8 +142,6 @@ export interface RowGui {
     compBean: BeanStub<any>;
     /** The bits of the edit classes this comp shows, kept by `_applyRowEditStyles`. */
     editStyles: number;
-    /** The row index this comp was last given. */
-    rowIndex: string | null;
 }
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
@@ -283,13 +281,7 @@ export class RowCtrl extends BeanStub<RowCtrlEvent> implements CompBeanOwner {
 
     public setComp(rowComp: IRowComp, element: HTMLElement, compBean: BeanStub<any> | undefined): void {
         const rowRenderer = this.beans.rowRenderer;
-        const rowGui: RowGui = {
-            rowComp,
-            element,
-            compBean: setupCompBean(this, compBean),
-            editStyles: 0,
-            rowIndex: null,
-        };
+        const rowGui: RowGui = { rowComp, element, compBean: setupCompBean(this, compBean), editStyles: 0 };
         this.rowGui = rowGui;
 
         this.initialiseRowComp();
@@ -1631,10 +1623,7 @@ export class RowCtrl extends BeanStub<RowCtrlEvent> implements CompBeanOwner {
         const ariaRowIndex = (this.ariaRowIndex = getAriaRowIndexForRow(beans, rowNode, rowIndex));
 
         if (rowGui) {
-            if (rowGui.rowIndex !== rowIndexStr) {
-                rowGui.rowIndex = rowIndexStr;
-                rowGui.rowComp.setRowIndex(rowIndexStr);
-            }
+            rowGui.rowComp.setRowIndex(rowIndexStr);
             rowGui.rowComp.toggleCss('ag-row-even', rowIsEven);
             rowGui.rowComp.toggleCss('ag-row-odd', !rowIsEven);
 

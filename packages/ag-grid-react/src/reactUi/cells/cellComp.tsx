@@ -54,6 +54,7 @@ const CellComp = ({
     const [renderKey, setRenderKey] = useState<number>(1);
 
     const [userStyles, setUserStyles] = useState<CellStyle>();
+    const latestUserStyles = useRef<CellStyle>();
 
     const [includeSelection, setIncludeSelection] = useState<boolean>(false);
     const [includeRowDrag, setIncludeRowDrag] = useState<boolean>(false);
@@ -296,7 +297,12 @@ const CellComp = ({
 
         const compProxy: ICellComp = {
             toggleCss: (name, on) => cssManager.current!.toggleCss(name, on),
-            setUserStyles: (styles: CellStyle) => setUserStyles(styles),
+            setUserStyles: (styles: CellStyle) => {
+                if (styles !== latestUserStyles.current) {
+                    latestUserStyles.current = styles;
+                    setUserStyles(styles);
+                }
+            },
             getFocusableElement: () => eGui.current!,
 
             setIncludeSelection: (include) => setIncludeSelection(include),

@@ -16,7 +16,7 @@ import type { FilterManager } from '../filter/filterManager';
 import { _isAnimateRows, _isDomLayout, _isServerSideRowModel } from '../gridOptionsUtils';
 import { getAriaHeaderRowCount } from '../headerRendering/headerUtils';
 import type { IRowGroupColsService } from '../interfaces/iColsService';
-import type { VerticalSection, VerticalSectionMap } from '../interfaces/iGridSection';
+import type { VerticalSection } from '../interfaces/iGridSection';
 import type { IPinnedRowModel } from '../interfaces/iPinnedRowModel';
 import type { LayoutView } from '../styling/layoutFeature';
 import { LayoutFeature } from '../styling/layoutFeature';
@@ -86,8 +86,6 @@ export class GridBodyCtrl extends BeanStub {
 
     private reportedViewportWidth: number | null = null;
     private scrollableAreaWidth: number | null = null;
-    private pinnedColumnsOverflowing: boolean | null = null;
-    private readonly pinnedSections: VerticalSectionMap<PinnedSectionState | null> = { top: null, bottom: null };
 
     public scrollFeature: GridBodyScrollFeature;
 
@@ -231,10 +229,7 @@ export class GridBodyCtrl extends BeanStub {
             this.scrollableAreaWidth = containerWidth;
             this.comp.setGridScrollableAreaWidth(`${containerWidth}px`);
         }
-        if (pinnedColumnsOverflowing !== this.pinnedColumnsOverflowing) {
-            this.pinnedColumnsOverflowing = pinnedColumnsOverflowing;
-            this.comp.setPinnedColumnsOverflowing(pinnedColumnsOverflowing);
-        }
+        this.comp.setPinnedColumnsOverflowing(pinnedColumnsOverflowing);
 
         const ctrlsSvc = this.ctrlsSvc;
         for (let i = 0, len = ROW_CONTAINER_NAMES.length; i < len; ++i) {
@@ -687,28 +682,20 @@ export class GridBodyCtrl extends BeanStub {
         const stickyTopTop = pinnedTopTop + this.topPinnedRowsHeight;
         this.ctrlsSvc.get('stickyTop')?.setContainerTop(stickyTopTop);
 
-        this.setPinnedSection(
-            'top',
-            this.topPinnedRowsHeight + advancedFilterHeaderHeight,
-            this.topPinnedRowsHeight <= 0
-        );
+        this.comp.setPinnedSection('top', {
+            height: this.topPinnedRowsHeight + advancedFilterHeaderHeight,
+            invisible: this.topPinnedRowsHeight <= 0,
+        });
     }
 
     private refreshBottomSection(): void {
         this.ctrlsSvc.get('stickyBottom')?.setContainerTop(0);
         this.ctrlsSvc.get('pinnedBottom')?.setContainerTop(this.stickyBottomHeight);
 
-        this.setPinnedSection('bottom', this.bottomPinnedRowsHeight, this.bottomPinnedRowsHeight <= 0);
-    }
-
-    private setPinnedSection(section: VerticalSection, height: number, invisible: boolean): void {
-        const current = this.pinnedSections[section];
-        if (current?.height === height && current.invisible === invisible) {
-            return;
-        }
-        const state = { height, invisible };
-        this.pinnedSections[section] = state;
-        this.comp.setPinnedSection(section, state);
+        this.comp.setPinnedSection('bottom', {
+            height: this.bottomPinnedRowsHeight,
+            invisible: this.bottomPinnedRowsHeight <= 0,
+        });
     }
 
     public setStickyTopHeight(height: number = 0): void {
