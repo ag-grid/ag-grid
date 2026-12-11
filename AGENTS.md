@@ -17,7 +17,7 @@ This file provides guidance to AI Agents when working with code in this reposito
 - **Benchmarks:** `./benches.sh` (behavioural benchmarks in headless Chromium).
 - **E2E:** `./docs-e2e.sh` (Playwright against the docs site; the Nx target is `test:e2e`, not `e2e`). Real-browser grid specs with their own configuration: `./grid-e2e.sh` (`--all-browsers` for all three).
 - **Build:** `yarn nx build <package>`; types only: `yarn nx build:types <package>`.
-- **Dev server:** `yarn nx dev` (launches on https://localhost:4610/, check if it is already running before trying to run it)
+- **Dev server:** `yarn nx dev` (check if it is already running before trying to run it). The port is **not always 4610**: a worktree or second server sets its own `PORT` in `documentation/ag-grid-docs/.env.dev.local`. Run `npx tsx documentation/ag-grid-docs/scripts/dev-url.ts` for this checkout's URL (stdout) and whether it is serving (stderr), and use that URL, never a hard-coded port, for every localhost link, browser check or `--url`. `./docs-e2e.sh` resolves the same port itself.
 - **NX daemon:** Always use `NX_DAEMON=false` for nx commands to avoid pipe hangs (set automatically via SessionStart hook)
 
 Each script takes `--help`. Full flag reference lives in the guides below rather than here: test and E2E flags in the Testing Guide, benchmark and profiling flags in the Benchmarks Guide.
