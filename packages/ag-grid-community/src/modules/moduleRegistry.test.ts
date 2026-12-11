@@ -109,8 +109,8 @@ describe('module validation failures', () => {
 
 describe('grid ids that name Object properties', () => {
     const paginationModule = { moduleName: 'Pagination' as const, version: '1.0.0' };
-    const sharedKeys = () =>
-        [Object.prototype, Object, Object.prototype.toString].map((target) => Reflect.ownKeys(target).map(String));
+    const ownKeys = (target: object) => Reflect.ownKeys(target).map(String);
+    const sharedKeys = () => [Object.prototype, Object, Object.prototype.toString].map(ownKeys);
 
     test.each(['__proto__', 'constructor', 'toString'])(
         'modules registered for grid %s stay with that grid',
