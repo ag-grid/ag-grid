@@ -57,8 +57,12 @@ export type ExecutorOptions = {
     frameworks?: InternalFramework[];
 };
 
-/** The generator each framework of an example was produced by. */
-export type GeneratorsUsed = Partial<Record<InternalFramework, GeneratorKind>>;
+/**
+ * How each framework of an example was produced: by the old or new generator, or not generated
+ * because `supportedFrameworks` excludes it or `provided/` supplies its files.
+ */
+export type VariantSource = GeneratorKind | 'excluded' | 'provided';
+export type GeneratorsUsed = Partial<Record<InternalFramework, VariantSource>>;
 
 export default async function (
     options: ExecutorOptions,
@@ -188,6 +192,7 @@ export async function generateFiles(
         if (exampleConfig.supportedFrameworks && !exampleConfig.supportedFrameworks.includes(internalFramework)) {
             const result = { excluded: true, ...exampleConfig } as any;
             writeContents(options, internalFramework, result);
+            generators[internalFramework] = 'excluded';
             continue;
         }
 
@@ -276,6 +281,7 @@ export async function generateFiles(
                 });
             }
         } else {
+            generators[internalFramework] = 'provided';
             scriptFiles = await processProvidedFiles(
                 internalFramework,
                 scriptFiles,

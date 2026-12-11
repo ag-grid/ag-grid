@@ -11,13 +11,13 @@ import { globSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } fro
 import path from 'path';
 import { parseArgs } from 'util';
 
+import { assertGeneratorsUsed } from '../dist/src/executors/compare/assertGeneratorsUsed';
 import type { ComparisonReport } from '../dist/src/executors/compare/compareGeneratedTrees';
 import {
     compareGeneratedTrees,
     readParityExceptions,
     renderComparisonMarkdown,
 } from '../dist/src/executors/compare/compareGeneratedTrees';
-import type { GenerateExamplesResult } from '../dist/src/executors/generate-all/executor';
 import { exampleOutputPath, generateExamples } from '../dist/src/executors/generate-all/executor';
 import type { GeneratorKind } from '../dist/src/executors/generate/generator/generatorSelection';
 import {
@@ -71,23 +71,6 @@ function assertDistIsFresh() {
     const newestBuild = newestMtime(path.join(PLUGIN_DIR, 'dist/src'), (file) => file.endsWith('.js'));
     if (newestBuild < newestSource) {
         throw new Error(`${PLUGIN_DIR}/dist is older than its sources: build the plugin first`);
-    }
-}
-
-function assertGeneratorsUsed(
-    result: GenerateExamplesResult,
-    frameworks: InternalFramework[],
-    expected: GeneratorKind
-) {
-    if (result.failures.length > 0) {
-        throw new Error(`${expected} generation failed:\n  ${result.failures.slice(0, 20).join('\n  ')}`);
-    }
-    for (const framework of frameworks) {
-        const kinds = Object.values(result.generators).map((used) => used[framework]);
-        const wrong = kinds.filter((kind) => kind !== undefined && kind !== expected);
-        if (wrong.length > 0 || !kinds.includes(expected)) {
-            throw new Error(`The ${expected} run did not use the ${expected} generator for ${framework}`);
-        }
     }
 }
 
