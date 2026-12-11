@@ -9,12 +9,14 @@ import { vanillaToReactFunctionalTs } from '../transformation-scripts/grid-vanil
 import { vanillaToTypescript } from '../transformation-scripts/grid-vanilla-to-typescript';
 import { vanillaToVue3 } from '../transformation-scripts/grid-vanilla-to-vue3';
 import {
+    AG_GRID_EXPORTED_FUNCS_USED_IN_EXAMPLES_COMPS,
     extractDevValidationsArgs,
     getEnableAGTestIdLogic,
     getIntegratedDarkModeCode,
     getStaticCssImports,
     getVanillaDevValidationsPreamble,
     readAsJsFile,
+    regExpEscape,
     removeModuleRegistration,
 } from '../transformation-scripts/parser-utils';
 import type { ExampleConfig, FileContents, InternalFramework, ParsedBindings } from '../types';
@@ -72,10 +74,10 @@ export type ConfigGenerator = ({
     model: ExampleModel;
 }) => Promise<FrameworkFiles>;
 
-// The example generator does not currently extract grid imports in the component files
-// This is a shortcut to be able to support adding support for agGrid.isCombinedFilterModel in a custom component file
-const AG_GRID_EXPORTED_FUNCS_USED_IN_EXAMPLES_COMPS = ['isCombinedFilterModel'];
-
+/**
+ * The old generators. The `vanilla` and `typescript` entries are kept only as the `compare-generators` baseline
+ * for `newFrameworkFilesGenerator`: change the emitters, not these.
+ */
 export const frameworkFilesGenerator: Partial<Record<InternalFramework, ConfigGenerator>> = {
     vanilla: async ({
         isDev,
@@ -331,8 +333,4 @@ export const newFrameworkFilesGenerator: Partial<Record<InternalFramework, Confi
 
 function getComponentName(otherScriptFiles: FileContents) {
     return Object.keys(otherScriptFiles).map((file) => basename(file));
-}
-
-function regExpEscape(input: string) {
-    return input.replace(/[-[\]{}()*+!<=:?./\\^$|#\s,]/g, '\\$&');
 }

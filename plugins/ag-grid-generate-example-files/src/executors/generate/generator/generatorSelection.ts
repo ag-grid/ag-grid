@@ -18,9 +18,10 @@ export const DEFAULT_GENERATOR_SELECTION: GeneratorSelection = {
     vue3: 'old',
 };
 
-function selectNew(frameworks: InternalFramework[]): GeneratorSelection {
+/** Selects `kind` for the given frameworks and the old generator for every other one. */
+export function selectGenerators(frameworks: InternalFramework[], kind: GeneratorKind): GeneratorSelection {
     return Object.fromEntries(
-        FRAMEWORKS.map((framework) => [framework, frameworks.includes(framework) ? 'new' : 'old'])
+        FRAMEWORKS.map((framework) => [framework, frameworks.includes(framework) ? kind : 'old'])
     ) as GeneratorSelection;
 }
 
@@ -36,10 +37,10 @@ export function resolveGeneratorSelection(
         return { ...DEFAULT_GENERATOR_SELECTION };
     }
     if (value === 'all') {
-        return selectNew(NEW_GENERATOR_FRAMEWORKS);
+        return selectGenerators(NEW_GENERATOR_FRAMEWORKS, 'new');
     }
     if (value === 'none') {
-        return selectNew([]);
+        return selectGenerators([], 'new');
     }
 
     const listed = value
@@ -58,5 +59,5 @@ export function resolveGeneratorSelection(
             );
         }
     }
-    return selectNew(listed as InternalFramework[]);
+    return selectGenerators(listed as InternalFramework[], 'new');
 }

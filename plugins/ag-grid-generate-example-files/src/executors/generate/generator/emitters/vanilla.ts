@@ -1,23 +1,17 @@
 import {
+    AG_GRID_EXPORTED_FUNCS_USED_IN_EXAMPLES_COMPS,
     extractDevValidationsArgs,
     getEnableAGTestIdLogic,
     getIntegratedDarkModeCode,
     getStaticCssImports,
     getVanillaDevValidationsPreamble,
     readAsJsFile,
+    regExpEscape,
     removeModuleRegistration,
 } from '../transformation-scripts/parser-utils';
 import { formatFile } from '../utils/fileFormatUtils';
 import { getEntryFileName } from '../utils/fileUtils';
 import type { ConfigGenerator } from '../utils/frameworkFilesGenerator';
-
-// The example generator does not currently extract grid imports in the component files
-// This is a shortcut to be able to support adding support for agGrid.isCombinedFilterModel in a custom component file
-const AG_GRID_EXPORTED_FUNCS_USED_IN_EXAMPLES_COMPS = ['isCombinedFilterModel'];
-
-function regExpEscape(input: string) {
-    return input.replace(/[-[\]{}()*+!<=:?./\\^$|#\s,]/g, '\\$&');
-}
 
 export const vanillaEmitter: ConfigGenerator = async ({
     isDev,

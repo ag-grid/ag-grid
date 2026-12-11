@@ -19,10 +19,12 @@ import {
 } from '../dist/src/executors/compare/compareGeneratedTrees';
 import type { GenerateExamplesResult } from '../dist/src/executors/generate-all/executor';
 import { exampleOutputPath, generateExamples } from '../dist/src/executors/generate-all/executor';
-import type { GeneratorKind, GeneratorSelection } from '../dist/src/executors/generate/generator/generatorSelection';
-import { NEW_GENERATOR_FRAMEWORKS } from '../dist/src/executors/generate/generator/generatorSelection';
+import type { GeneratorKind } from '../dist/src/executors/generate/generator/generatorSelection';
+import {
+    NEW_GENERATOR_FRAMEWORKS,
+    selectGenerators,
+} from '../dist/src/executors/generate/generator/generatorSelection';
 import type { InternalFramework } from '../dist/src/executors/generate/generator/types';
-import { FRAMEWORKS } from '../dist/src/executors/generate/generator/types';
 
 const PARENT_PROJECT = 'ag-grid-docs';
 const DEFAULT_EXAMPLES = `documentation/${PARENT_PROJECT}/src/content/docs/*/_examples/*`;
@@ -50,12 +52,6 @@ function parseOptions() {
         throw new Error(`--mode must be dev or prod, not '${values.mode}'`);
     }
     return { frameworks, examplesGlob: values.examples, mode: values.mode as 'dev' | 'prod' };
-}
-
-function selection(frameworks: InternalFramework[], kind: GeneratorKind): GeneratorSelection {
-    return Object.fromEntries(
-        FRAMEWORKS.map((framework) => [framework, frameworks.includes(framework) ? kind : 'old'])
-    ) as GeneratorSelection;
 }
 
 function newestMtime(dir: string, include: (file: string) => boolean): number {
@@ -108,7 +104,7 @@ async function generateTree(
         entryFiles,
         parentProject: PARENT_PROJECT,
         outputBasePath,
-        generatorSelection: selection(frameworks, side),
+        generatorSelection: selectGenerators(frameworks, side),
         frameworks,
     });
     assertGeneratorsUsed(result, frameworks, side);

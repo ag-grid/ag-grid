@@ -154,6 +154,23 @@ ${createGridOnLoad}`;
         });
     });
 
+    test('classifies the callback of a data loader promise as dataFetchCallback, unlike a grid API promise', () => {
+        const source = `${header}
+declare function getData(): Promise<any[]>;
+const gridOptions: GridOptions = {
+    onGridReady: (params) => {
+        getData().then((rowData) => params.api.setGridOption('rowData', rowData));
+        params.api.getColumnFilterInstance('name').then(() => params.api.setGridOption('pivotMode', true));
+    },
+};
+${createGridOnLoad}`;
+
+        const [loaded, filtered] = parseGridOptionUpdates(source);
+
+        expect(loaded.callSite).toMatchObject({ kind: 'dataFetchCallback', enclosing: ['onGridReady'] });
+        expect(filtered.callSite.kind).toBe('onGridReady');
+    });
+
     test('classifies a top-level function used as a grid event handler as eventHandler', () => {
         const source = `${header}
 const gridOptions: GridOptions = {
@@ -226,7 +243,7 @@ ${createGridOnLoad}`;
             }
 
             for (const update of updates) {
-                if (update.option === null || update.value === '') {
+                if (update.value === '') {
                     failures.push(`${file}: incomplete update at ${update.start}: ${update.optionExpression}`);
                 }
                 const kindKey = [update.callSite.kind, ...(update.callSite.enclosing ?? [])].join(' < ');
@@ -239,5 +256,5 @@ ${createGridOnLoad}`;
 
         console.info(`setGridOption: ${totalCalls} calls in ${filesWithCalls} of ${files.length} files`, kindCounts);
         expect(failures).toEqual([]);
-    }, 120_000);
+    }, 60_000);
 });

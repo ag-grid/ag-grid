@@ -1,10 +1,7 @@
 import {
-    addBindingImports,
-    findLocaleImport,
-    getEnableAGTestIdLogic,
     getIntegratedDarkModeCode,
-    getPropertyInterfaces,
-    getTypeImports,
+    getTearDownCode,
+    getTypescriptImports,
     wrapTearDownExample,
 } from '../transformation-scripts/parser-utils';
 import type { ParsedBindings } from '../types';
@@ -12,41 +9,6 @@ import { deepCloneObject } from '../utils/deepCloneObject';
 import { formatFile } from '../utils/fileFormatUtils';
 import { getEntryFileName, getMainFileName } from '../utils/fileUtils';
 import type { ConfigGenerator } from '../utils/frameworkFilesGenerator';
-
-function getImports(bindings: ParsedBindings, currFile: string): string[] {
-    const { imports: bindingImports, properties } = bindings;
-    const imports = [];
-
-    const localeImport = findLocaleImport(bindingImports);
-    if (localeImport) {
-        imports.push(`import { ${localeImport.imports.join(', ')} } from '@ag-grid-community/locale';`);
-    }
-
-    const bImports = [...(bindingImports || [])];
-    const propertyInterfaces = getPropertyInterfaces(properties, currFile);
-    if (propertyInterfaces.length > 0) {
-        bImports.push(...getTypeImports(propertyInterfaces));
-    }
-
-    if (bImports.length > 0) {
-        addBindingImports(bImports, imports, false);
-    }
-
-    imports.push(getEnableAGTestIdLogic());
-
-    return imports;
-}
-
-function getTearDownCode(exampleCode: string): string {
-    const apisPresent = ['gridApi', 'topApi', 'bottomApi', 'leftApi', 'rightApi'].filter((api) =>
-        exampleCode.includes(api)
-    );
-    if (apisPresent.length === 0) {
-        return '';
-    }
-
-    return `(<any>window).tearDownExample = () => [${apisPresent.join()}].forEach(api => api?.destroy());`;
-}
 
 function emitMainTs(bindings: ParsedBindings, mainFilePath: string, tsFile: string): string {
     const { externalEventHandlers } = bindings;
@@ -72,7 +34,7 @@ function emitMainTs(bindings: ParsedBindings, mainFilePath: string, tsFile: stri
         throw Error('DomContentLoaded replace failed for ' + mainFilePath);
     }
 
-    const importStrings = getImports(bindings, unWrapped);
+    const importStrings = getTypescriptImports(bindings, unWrapped);
     const formattedImports = `${importStrings.join('\n')}\n`;
 
     unWrapped = unWrapped.replace(/import ((.|\n)*?)from.*\n/g, '');

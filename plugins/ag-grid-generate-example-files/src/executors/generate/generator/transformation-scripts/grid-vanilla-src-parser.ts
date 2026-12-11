@@ -231,11 +231,12 @@ function getFunctionName(fn: FunctionLikeNode): string | undefined {
     return getNameText(fn.name) ?? getPropertyKey(fn) ?? variableName;
 }
 
-function isFetchCall(node: ts.Expression): boolean {
-    return ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'fetch';
+/** `fetch(...)`, or a call to a loader function such as `getData()`, as opposed to a method like `api.getX()`. */
+function isDataLoadCall(node: ts.Expression): boolean {
+    return ts.isCallExpression(node) && ts.isIdentifier(node.expression);
 }
 
-function isFetchCallback(fn: FunctionLikeNode): boolean {
+function isDataLoadCallback(fn: FunctionLikeNode): boolean {
     const call = fn.parent;
     if (
         !ts.isCallExpression(call) ||
@@ -246,7 +247,7 @@ function isFetchCallback(fn: FunctionLikeNode): boolean {
         return false;
     }
     let link: ts.Expression = call.expression.expression;
-    while (!isFetchCall(link)) {
+    while (!isDataLoadCall(link)) {
         if (ts.isCallExpression(link) || ts.isPropertyAccessExpression(link)) {
             link = link.expression;
         } else {
@@ -296,7 +297,7 @@ function classifyFunction(
     fn: FunctionLikeNode,
     eventHandlerReferences: Map<string, string>
 ): GridOptionUpdateCallSiteKind | undefined {
-    if (isFetchCallback(fn)) {
+    if (isDataLoadCallback(fn)) {
         return 'dataFetchCallback';
     }
     if (ts.isFunctionDeclaration(fn) && fn.name?.text === 'onGridReady') {

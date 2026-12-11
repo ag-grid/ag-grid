@@ -1,4 +1,5 @@
-import { DEFAULT_GENERATOR_SELECTION, resolveGeneratorSelection } from './generatorSelection';
+import { DEFAULT_GENERATOR_SELECTION, NEW_GENERATOR_FRAMEWORKS, resolveGeneratorSelection } from './generatorSelection';
+import { newFrameworkFilesGenerator } from './utils/frameworkFilesGenerator';
 
 const allOld = {
     vanilla: 'old',
@@ -34,6 +35,13 @@ describe('resolveGeneratorSelection', () => {
 
     it('rejects an unknown framework name', () => {
         expect(() => resolveGeneratorSelection('typescript,vue')).toThrow(/unknown framework 'vue'/);
+    });
+
+    it('lists exactly the frameworks with a new generator, and defaults only those to it', () => {
+        expect([...NEW_GENERATOR_FRAMEWORKS].sort()).toEqual(Object.keys(newFrameworkFilesGenerator).sort());
+        for (const [framework, kind] of Object.entries(DEFAULT_GENERATOR_SELECTION)) {
+            expect(kind === 'old' || (NEW_GENERATOR_FRAMEWORKS as string[]).includes(framework)).toBe(true);
+        }
     });
 
     it('rejects a framework that has no new generator', () => {
