@@ -307,7 +307,7 @@ describe('provided cell renderer user params types', () => {
         >();
         expectTypeOf<ISparklineCellRendererParams>().toExtend<SparklineCellRendererUserParams>();
         expectTypeOf<keyof DetailCellRendererUserParams>().toEqualTypeOf<
-            Exclude<OwnKeys<IDetailCellRendererParams, ICellRendererParams>, 'pinned'>
+            OwnKeys<IDetailCellRendererParams, ICellRendererParams>
         >();
         expectTypeOf<IDetailCellRendererParams<Athlete, Medal>>().toExtend<
             DetailCellRendererUserParams<Athlete, Medal>
@@ -329,7 +329,7 @@ describe('provided cell renderer user params types', () => {
         expectTypeOf<ISparklineCellRendererParams>().toExtend<ICellRendererParams>();
 
         expectTypeOf<OwnKeys<IDetailCellRendererParams, ICellRendererParams>>().toEqualTypeOf<
-            'detailGridOptions' | 'getDetailRowData' | 'refreshStrategy' | 'template' | 'pinned' | 'getFindMatches'
+            'detailGridOptions' | 'getDetailRowData' | 'refreshStrategy' | 'template' | 'getFindMatches'
         >();
         expectTypeOf<RequiredKeys<IDetailCellRendererParams>>().toEqualTypeOf<
             | RequiredKeys<ICellRendererParams>
@@ -340,6 +340,7 @@ describe('provided cell renderer user params types', () => {
             | 'pinned'
         >();
         expectTypeOf<IDetailCellRendererParams>().toExtend<ICellRendererParams>();
+        expectTypeOf<IDetailCellRendererParams['pinned']>().toEqualTypeOf<'left' | 'right' | null | undefined>();
         expectTypeOf<IDetailCellRendererParams['refreshStrategy']>().toEqualTypeOf<'rows' | 'everything' | 'nothing'>();
     });
 });
