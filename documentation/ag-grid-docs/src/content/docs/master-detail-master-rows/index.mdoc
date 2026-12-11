@@ -83,7 +83,7 @@ Master Rows can be expanded by default using either `masterDefaultExpanded` or `
 
 Set `masterDefaultExpanded` to the number of levels of Master Rows to expand by default, or `-1` to expand all Master Rows. If not set, it falls back to `groupDefaultExpanded`.
 
-```js
+```{% frameworkTransform=true %}
 const gridOptions = {
     // expand all master rows by default
     masterDefaultExpanded: -1,
@@ -92,7 +92,7 @@ const gridOptions = {
 
 For finer control, provide the `isMasterOpenByDefault` callback. It is called once for each Master Row; return `true` to expand that row by default.
 
-```js
+```{% frameworkTransform=true %}
 const gridOptions = {
     // expand specific master rows by default
     isMasterOpenByDefault: (params) => {

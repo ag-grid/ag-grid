@@ -6,26 +6,26 @@ Built-in themes provide a starting point for theming your application.
 
 Themes are objects imported from the `ag-grid-community` package and provided to grid instances using the `theme` grid option.
 
-```js
+```ts
 import { themeQuartz } from 'ag-grid-community';
 
 {% if isFramework("javascript") %}
 const gridOptions = {
     theme: themeQuartz,
-    ...
+    // ...
 }
 {% /if %}
 {% if isFramework("react") %}
 <AgGridReact
     theme={themeQuartz}
-    ...
+    /* ... */
 />
 {% /if %}
 {% if isFramework("vue") %}
 // in template
 <ag-grid-vue
     :theme="theme"
-    ...
+    /* ... */
 ></ag-grid-vue>
 
 // in component setup hook

@@ -255,6 +255,14 @@ const gridOptions = {
 };`);
     });
 
+    describe('given event handlers', () => {
+        runSnippetFrameworkTests(`const gridOptions = {
+    onGridReady: (params) => {},
+    onCalculatedColumnChanged: (event) => {},
+    rowData: myData,
+};`);
+    });
+
     describe('given import statements', () => {
         runSnippetFrameworkTests(`import { themeOpal } from 'ag-grid-community';
 

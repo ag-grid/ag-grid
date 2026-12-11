@@ -70,7 +70,7 @@ gridOptionsSecond = {
 
 Alternatively it is possible to align grids via template variables in your component template.
 
-```js
+```ts
 // Link using template variables
 <ag-grid-angular #firstGrid [alignedGrids]="[secondGrid]" ...>
 <ag-grid-angular #secondGrid [alignedGrids]="[firstGrid]" ...>
@@ -102,7 +102,7 @@ gridOptionsSecond = {
 
 Alternatively it is possible to align grids via refs in your component template.
 
-```js
+```ts
 // Link using template variables
 <ag-grid-vue
   ref="firstGrid" :alignedGrids="[this.$refs.secondGrid]" ...>

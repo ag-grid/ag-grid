@@ -21,6 +21,7 @@ import agSourcemapCors from '../../external/ag-website-shared/plugins/agSourcema
 import { SITEMAP_CACHE_DIR } from '../../external/ag-website-shared/src/constants';
 import agBlogTagSitemap from './plugins/agBlogTagSitemap';
 import buildTime from './plugins/agBuildTime';
+import agCodeHighlightChecker from './plugins/agCodeHighlightChecker';
 import agDemoTitleChecker from './plugins/agDemoTitleChecker';
 import agDevCsp from './plugins/agDevCsp';
 import agDevExampleAssetCors from './plugins/agDevExampleAssetCors';
@@ -425,6 +426,7 @@ export default defineConfig({
             resolveRedirect: resolveLinkRedirect,
             baselineFile: fileURLToPath(new URL('./testing/link-checker-baseline.json', import.meta.url)),
         }),
+        agCodeHighlightChecker({ include: CHECK_LINKS === 'true' }),
         agMkcertPreview({ enabled: httpsEnabled }),
     ],
 });

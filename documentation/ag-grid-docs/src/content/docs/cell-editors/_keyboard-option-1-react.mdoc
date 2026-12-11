@@ -32,11 +32,11 @@ const MyCellEditor = ({ value, onValueChange }) => {
     return (
         <input
             value={value || ''}
-            onChange={({ target: { value: newValue }) => onValueChange(newValue)}
+            onChange={({ target: { value: newValue } }) => onValueChange(newValue)}
             onKeyDownCapture={onKeyDown}
         />
     );
-});
+};
 ```
 
 {% /if %}

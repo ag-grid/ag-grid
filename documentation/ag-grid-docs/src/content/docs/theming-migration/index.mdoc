@@ -56,21 +56,21 @@ const gridOptions = {
 {% /if %}
 {% if isFramework("react") %}
 
-```js
+```jsx
 <AgGridReact
     theme={myTheme}
-    ...
+    /* ... */
 />
 ```
 
 {% /if %}
 {% if isFramework("vue") %}
 
-```js
+```ts
 // in template
 <ag-grid-vue
     :theme="theme"
-    ...
+    /* ... */
 ></ag-grid-vue>
 
 // in component setup hook
@@ -84,7 +84,7 @@ setup() {
 {% /if %}
 {% if isFramework("angular") %}
 
-```js
+```ts
 // in template
 <ag-grid-angular
     [theme]="theme"
@@ -295,7 +295,7 @@ import 'ag-grid-community/styles/ag-theme-quartz.css';
 <div className="ag-theme-quartz" style={{height: '100%'}}>
     <AgGridReact
         theme='legacy'
-        ... grid options ...
+        /* ... grid options ... */
     />
 </div>
 
@@ -303,7 +303,7 @@ import 'ag-grid-community/styles/ag-theme-quartz.css';
 <root.div style={{ height: '100%' }}>
     <AgGridReact
         theme={themeQuartz}
-        ... grid options ...
+        /* ... grid options ... */
     />
 </root.div>
 ```
