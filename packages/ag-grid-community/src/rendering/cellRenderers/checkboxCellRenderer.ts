@@ -18,11 +18,21 @@ import type { GridCheckbox } from '../../widgets/gridWidgetTypes';
 import checkboxCellRendererCSS from './checkboxCellRenderer.css';
 import type { ICellRenderer, ICellRendererParams } from './iCellRenderer';
 
+/** To type the options you set in `colDef.cellRendererParams`, use `CheckboxCellRendererUserParams`. */
 export interface ICheckboxCellRendererParams<TData = any, TContext = any> extends ICellRendererParams<
     TData,
     boolean,
     TContext
 > {
+    /** Set to `true` for the input to be disabled. */
+    disabled?: boolean;
+}
+
+/**
+ * Options for the provided checkbox cell renderer that you set in `colDef.cellRendererParams`.
+ * The renderer receives these, merged with the grid-supplied fields, as `ICheckboxCellRendererParams`.
+ */
+export interface CheckboxCellRendererUserParams {
     /** Set to `true` for the input to be disabled. */
     disabled?: boolean;
 }

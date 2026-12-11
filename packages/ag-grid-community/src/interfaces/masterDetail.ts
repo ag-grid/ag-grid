@@ -19,6 +19,7 @@ export interface IDetailCellRenderer<TData = any> {
     getGui(): HTMLElement;
 }
 
+/** To type the options you set in `gridOptions.detailCellRendererParams`, use `DetailCellRendererUserParams`. */
 export interface IDetailCellRendererParams<TData = any, TDetail = any>
     extends ICellRendererParams<TData>, FindDetailGridCellRendererParams<TData> {
     /**
@@ -32,6 +33,26 @@ export interface IDetailCellRendererParams<TData = any, TDetail = any>
     /** Allows changing the template used around the Detail Grid. */
     template: string | TemplateFunc<TData>;
     pinned: 'left' | 'right' | null | undefined;
+}
+
+/**
+ * Options for the provided detail cell renderer that you set in `gridOptions.detailCellRendererParams`.
+ * The renderer receives these, merged with the grid-supplied fields, as `IDetailCellRendererParams`.
+ */
+export interface DetailCellRendererUserParams<
+    TData = any,
+    TDetail = any,
+> extends FindDetailGridCellRendererParams<TData> {
+    /**
+     * Provide Grid Options to use for the Detail Grid.
+     */
+    detailGridOptions: GridOptions<TDetail>;
+    /** A function that provides what rows to display in the Detail Grid. */
+    getDetailRowData: GetDetailRowData<TData, TDetail>;
+    /** Defines how to refresh the Detail Grids as data is changing in the Master Grid. */
+    refreshStrategy?: 'rows' | 'everything' | 'nothing';
+    /** Allows changing the template used around the Detail Grid. */
+    template?: string | TemplateFunc<TData>;
 }
 
 export type GetDetailRowData<TData = any, TDetail = any> = (params: GetDetailRowDataParams<TData, TDetail>) => void;

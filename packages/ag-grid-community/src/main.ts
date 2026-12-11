@@ -593,7 +593,10 @@ export type {
     ILoadingCellRendererParams,
 } from './interfaces/iLoadingCellRenderer';
 export type { RedrawRowsParams } from './interfaces/iRedrawRowsParams';
-export type { ICheckboxCellRendererParams } from './rendering/cellRenderers/checkboxCellRenderer';
+export type {
+    CheckboxCellRendererUserParams,
+    ICheckboxCellRendererParams,
+} from './rendering/cellRenderers/checkboxCellRenderer';
 
 // Row Model
 export type { RowBounds, RowModelType } from './interfaces/iRowModel';
@@ -669,6 +672,7 @@ export type {
 
 // Master Detail
 export type {
+    DetailCellRendererUserParams,
     DetailGridInfo,
     GetDetailRowData,
     GetDetailRowDataParams,
