@@ -82,7 +82,7 @@ export interface ToolbarMenuItemParams<TData = any, TContext = any> {
 
 /**
  * Options for the provided menu toolbar item that you set in `toolbarItemParams`.
- * The component receives these, merged with the grid-supplied fields, as `ToolbarMenuItemParams`.
+ * The component receives `IToolbarItemParams`, which carries the grid-supplied fields (such as `api` and `context`), with these under its `toolbarItemParams` property as `ToolbarMenuItemParams`.
  */
 export interface MenuToolbarItemUserParams<TData = any, TContext = any> {
     /** Items shown in the dropdown. Accepts `MenuItemDef` objects or built-in string names (e.g. `'copy'`, `'export'`, `'separator'`). */
@@ -187,7 +187,7 @@ export interface IInputToolbarItemParams extends IAutoCompleteComponentParams {}
 
 /**
  * Options for the provided find and quick filter toolbar items that you set in `toolbarItemParams`.
- * The component receives these, merged with the grid-supplied fields, as `IInputToolbarItemParams`.
+ * The component receives `IToolbarItemParams`, which carries the grid-supplied fields (such as `api` and `context`), with these under its `toolbarItemParams` property as `IInputToolbarItemParams`.
  */
 export interface InputToolbarItemUserParams extends IAutoCompleteComponentParams {}
 

@@ -111,7 +111,7 @@ export interface IMultiFilterParams {
 
 /**
  * Options for the provided multi filter that you set in `colDef.filterParams`.
- * The component receives these, merged with the grid-supplied fields, as `MultiFilterParams`.
+ * The component receives these, merged with the grid-supplied fields, as `MultiFilterDisplayParams`.
  */
 export interface MultiFilterUserParams {
     /** An array of filter definition objects. Without one, or with an empty one, the defaults are shown. */

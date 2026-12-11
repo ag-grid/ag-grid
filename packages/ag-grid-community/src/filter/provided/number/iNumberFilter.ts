@@ -85,7 +85,7 @@ export interface INumberFilterParams<TData = any, TContext = any> extends IScala
 
 /**
  * Options for the provided number filter that you set in `colDef.filterParams`.
- * The component receives these, merged with the grid-supplied fields, as `NumberFilterParams`.
+ * The component receives these, merged with the grid-supplied fields, as `NumberFilterDisplayParams`.
  */
 export interface NumberFilterUserParams<TData = any, TContext = any> extends ScalarFilterUserParams {
     /** Array of filter options to present to the user, and the options the Advanced Filter offers for the column. */

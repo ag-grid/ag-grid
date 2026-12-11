@@ -249,7 +249,7 @@ export interface ISetFilterParams<TData = any, V = string> extends IProvidedFilt
 
 /**
  * Options for the provided set filter that you set in `colDef.filterParams`.
- * The component receives these, merged with the grid-supplied fields, as `SetFilterParams`.
+ * The component receives these, merged with the grid-supplied fields, as `SetFilterDisplayParams`.
  */
 export interface SetFilterUserParams<TData = any, V = string>
     extends ProvidedFilterUserParams, IAutoCompleteComponentParams {

@@ -74,7 +74,7 @@ export interface IBigIntFilterParams<TData = any, TContext = any> extends IScala
 
 /**
  * Options for the provided bigint filter that you set in `colDef.filterParams`.
- * The component receives these, merged with the grid-supplied fields, as `BigIntFilterParams`.
+ * The component receives these, merged with the grid-supplied fields, as `BigIntFilterDisplayParams`.
  */
 export interface BigIntFilterUserParams<TData = any, TContext = any> extends ScalarFilterUserParams {
     /** Array of filter options to present to the user, and the options the Advanced Filter offers for the column. */

@@ -33,7 +33,7 @@ export interface IColumnSelectionPanelParams {
 
 /**
  * Options shared by the columns tool panel (`toolPanelParams`) and the column chooser (`colDef.columnChooserParams`).
- * The panel receives these, merged with the grid-supplied fields, as `IColumnSelectionPanelParams`.
+ * The columns tool panel also receives these as part of `IToolPanelColumnCompParams`.
  */
 export interface ColumnSelectionPanelUserParams {
     /** To suppress updating the layout of columns as they are rearranged in the grid. */

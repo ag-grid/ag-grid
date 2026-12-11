@@ -54,7 +54,7 @@ export interface IProvidedFilterParams {
 
 /**
  * Options shared by the provided filters that you set in `colDef.filterParams`.
- * The filter receives these, merged with the grid-supplied fields, as `ProvidedFilterParams`.
+ * The filter receives these, merged with the grid-supplied fields, as `ProvidedFilterDisplayParams`.
  */
 export interface ProvidedFilterUserParams {
     /**

@@ -102,7 +102,7 @@ export interface ISimpleFilterParams extends IProvidedFilterParams, IAutoComplet
 
 /**
  * Options shared by the provided text, number, bigint and date filters that you set in `colDef.filterParams`.
- * The filter receives these, merged with the grid-supplied fields, as `SimpleFilterParams`.
+ * The filter receives these, merged with the grid-supplied fields, as `SimpleFilterDisplayParams`.
  */
 export interface SimpleFilterUserParams extends ProvidedFilterUserParams, IAutoCompleteComponentParams {
     /** Array of filter options to present to the user, and the options the Advanced Filter offers for the column. */

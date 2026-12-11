@@ -27,7 +27,7 @@ export interface ISelectCellEditorParams<TValue = any, TData = any, TContext = a
 
 /**
  * Options for the provided select cell editor that you set in `colDef.cellEditorParams`.
- * The editor receives these, merged with the grid-supplied fields, as `ICellEditorParams`.
+ * The editor receives these, merged with the grid-supplied `ICellEditorParams` fields, as `ISelectCellEditorParams`.
  */
 export interface SelectCellEditorUserParams<TData = any, TValue = any, TContext = any> {
     /** List of values to display */

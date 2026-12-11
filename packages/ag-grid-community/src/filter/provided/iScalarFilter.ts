@@ -22,7 +22,7 @@ export interface IScalarFilterParams extends ISimpleFilterParams {
 
 /**
  * Options shared by the provided number, bigint and date filters that you set in `colDef.filterParams`.
- * The filter receives these, merged with the grid-supplied fields, as `ScalarFilterParams`.
+ * The number, bigint and date filters receive these, merged with the grid-supplied fields, as `NumberFilterDisplayParams`, `BigIntFilterDisplayParams` and `DateFilterDisplayParams`.
  */
 export interface ScalarFilterUserParams extends SimpleFilterUserParams {
     /** If `true`, the `'inRange'` filter option will include values equal to the start and end of the range. */

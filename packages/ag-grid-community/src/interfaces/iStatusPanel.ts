@@ -28,7 +28,7 @@ export interface IProvidedStatusPanelParams {
 
 /**
  * Options shared by the provided status panels that you set in `statusPanelParams`.
- * The panel receives these, merged with the grid-supplied fields, as `IProvidedStatusPanelParams` and `IStatusPanelParams`.
+ * The panel receives these, merged with the grid-supplied `IStatusPanelParams` fields, as `IProvidedStatusPanelParams`.
  */
 export interface ProvidedStatusPanelUserParams {
     valueFormatter?: (params: IStatusPanelValueFormatterParams) => string;

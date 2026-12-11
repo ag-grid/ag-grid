@@ -68,7 +68,7 @@ export interface IToolPanelColumnCompParams extends IColumnSelectionPanelParams,
 
 /**
  * Options for the provided columns tool panel that you set in `toolPanelParams`.
- * The component receives these, merged with the grid-supplied fields, as `IToolPanelColumnCompParams`.
+ * The component receives these, merged with the grid-supplied `IToolPanelParams` fields, as `IToolPanelColumnCompParams`.
  */
 export interface ColumnsToolPanelUserParams extends ColumnSelectionPanelUserParams, IAutoCompleteComponentParams {
     /** Suppress Column Move */
@@ -105,7 +105,7 @@ export interface IToolPanelFiltersCompParams extends IAutoCompleteComponentParam
 
 /**
  * Options for the provided filters tool panel that you set in `toolPanelParams`.
- * The component receives these, merged with the grid-supplied fields, as `IToolPanelFiltersCompParams`.
+ * The component receives these, merged with the grid-supplied `IToolPanelParams` fields, as `IToolPanelFiltersCompParams`.
  */
 export interface FiltersToolPanelUserParams extends IAutoCompleteComponentParams {
     /** To suppress Expand / Collapse All */
@@ -124,7 +124,7 @@ export interface IToolPanelNewFiltersCompParams {
 
 /**
  * Options for the provided filters tool panel that you set in `toolPanelParams`.
- * The component receives these, merged with the grid-supplied fields, as `IToolPanelNewFiltersCompParams`.
+ * The component receives these, merged with the grid-supplied `IToolPanelParams` fields, as `IToolPanelNewFiltersCompParams`.
  */
 export interface NewFiltersToolPanelUserParams {
     /** Allows global buttons to be provided to the filter tool panel */

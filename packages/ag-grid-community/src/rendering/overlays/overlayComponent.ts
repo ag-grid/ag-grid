@@ -12,24 +12,41 @@ interface ProvidedOverlayUserParams {
     overlayText?: string;
 }
 
+/** Options for the provided loading overlay, set under `loading` in `overlayComponentParams`. */
 export interface LoadingOverlayUserParams extends ProvidedOverlayUserParams {}
+/** Options for the provided exporting overlay, set under `exporting` in `overlayComponentParams`. */
 export interface ExportingOverlayUserParams extends ProvidedOverlayUserParams {}
+/** Options for the provided no rows overlay, set under `noRows` in `overlayComponentParams`. */
 export interface NoRowsOverlayUserParams extends ProvidedOverlayUserParams {}
+/** Options for the provided no matching rows overlay, set under `noMatchingRows` in `overlayComponentParams`. */
 export interface NoMatchingRowsOverlayUserParams extends ProvidedOverlayUserParams {}
+/** Options for the provided file input overlay, set under `fileInput` in `overlayComponentParams`. */
 export interface FileInputOverlayUserParams extends ProvidedOverlayUserParams {}
 
+/**
+ * Parameters the grid supplies to the loading overlay.
+ * To type the options you set in `overlayComponentParams`, use `OverlayComponentUserParams`.
+ */
 export interface ILoadingOverlayParams<TData = any, TContext = any> extends AgGridCommon<TData, TContext> {
     /**
      * The default overlay the grid would show in the given state.
      */
     overlayType: 'loading';
 }
+/**
+ * Parameters the grid supplies to the exporting overlay.
+ * To type the options you set in `overlayComponentParams`, use `OverlayComponentUserParams`.
+ */
 export interface IExportingOverlayParams<TData = any, TContext = any> extends AgGridCommon<TData, TContext> {
     /**
      * The default overlay the grid would show in the given state.
      */
     overlayType: 'exporting';
 }
+/**
+ * Parameters the grid supplies to the noRows overlay.
+ * To type the options you set in `overlayComponentParams`, use `OverlayComponentUserParams`.
+ */
 export interface INoRowsOverlayParams<TData = any, TContext = any> extends AgGridCommon<TData, TContext> {
     /**
      * The default overlay the grid would show in the given state.
@@ -37,6 +54,10 @@ export interface INoRowsOverlayParams<TData = any, TContext = any> extends AgGri
     overlayType: 'noRows';
 }
 
+/**
+ * Parameters the grid supplies to the noMatchingRows overlay.
+ * To type the options you set in `overlayComponentParams`, use `OverlayComponentUserParams`.
+ */
 export interface INoMatchingRowsOverlayParams<TData = any, TContext = any> extends AgGridCommon<TData, TContext> {
     /**
      * The default overlay the grid would show in the given state.
@@ -44,6 +65,10 @@ export interface INoMatchingRowsOverlayParams<TData = any, TContext = any> exten
     overlayType: 'noMatchingRows';
 }
 
+/**
+ * Parameters the grid supplies to the fileInput overlay.
+ * To type the options you set in `overlayComponentParams`, use `OverlayComponentUserParams`.
+ */
 export interface IFileInputOverlayParams<TData = any, TContext = any> extends AgGridCommon<TData, TContext> {
     /**
      * The default overlay the grid would show in the given state.
@@ -52,7 +77,8 @@ export interface IFileInputOverlayParams<TData = any, TContext = any> extends Ag
 }
 
 /**
- * Parameters available to configure the provided overlays.
+ * Options for the provided overlays that you set in `gridOptions.overlayComponentParams`, keyed by overlay.
+ * Each provided overlay receives the whole object, merged with the grid-supplied fields of its `I…OverlayParams` type.
  */
 export interface OverlayComponentUserParams {
     /** Parameters to customise the provided loading overlay. */

@@ -118,7 +118,7 @@ export interface ITextFilterParams extends ISimpleFilterParams {
 
 /**
  * Options for the provided text filter that you set in `colDef.filterParams`.
- * The component receives these, merged with the grid-supplied fields, as `TextFilterParams`.
+ * The component receives these, merged with the grid-supplied fields, as `TextFilterDisplayParams`.
  */
 export interface TextFilterUserParams extends SimpleFilterUserParams {
     /** Array of filter options to present to the user, and the options the Advanced Filter offers for the column. */

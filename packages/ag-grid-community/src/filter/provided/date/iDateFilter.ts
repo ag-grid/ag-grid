@@ -140,7 +140,7 @@ export interface IDateFilterParams extends IScalarFilterParams {
 
 /**
  * Options for the provided date filter that you set in `colDef.filterParams`.
- * The component receives these, merged with the grid-supplied fields, as `DateFilterParams`.
+ * The component receives these, merged with the grid-supplied fields, as `DateFilterDisplayParams`.
  */
 export interface DateFilterUserParams extends ScalarFilterUserParams {
     /** Array of filter options to present to the user, and the options the Advanced Filter offers for the column. */
