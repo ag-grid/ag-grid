@@ -69,7 +69,6 @@ function emitMainTs(bindings: ParsedBindings, mainFilePath: string, tsFile: stri
         .replace('// setup the grid after the page has finished loading', '');
 
     if (unWrapped.includes('DOMContentLoaded')) {
-        console.error('DomContentLoaded replace failed for', mainFilePath);
         throw Error('DomContentLoaded replace failed for ' + mainFilePath);
     }
 
