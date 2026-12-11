@@ -62,12 +62,34 @@ wait_or_fail() {
 }
 
 # Another open PR from the same branch of this repo still uses the build; fork PRs cannot.
-open_prs="$(gh pr list --repo "$REPOSITORY" --head "$BRANCH" --state open --json headRepository \
-    --jq '[.[] | select(.headRepository.nameWithOwner == env.REPOSITORY)] | length')"
-if ((open_prs > 0)); then
-    echo "$BRANCH still has an open PR, so its branch build is kept"
-    exit 0
-fi
+keep_if_open_pr() {
+    local open_prs
+    open_prs="$(gh pr list --repo "$REPOSITORY" --head "$BRANCH" --state open --json headRepository \
+        --jq '[.[] | select(.headRepository.nameWithOwner == env.REPOSITORY)] | length')"
+    if ((open_prs > 0)); then
+        echo "$BRANCH has an open PR, so its branch build is kept"
+        exit 0
+    fi
+}
+
+# cancel <path>: stops a queued or running build. It may have started or finished since it was listed,
+# so TeamCity refusing is only an error when the token is refused; the caller lists the builds again.
+cancel() {
+    local status
+    status="$(curl -sS -g --max-time 30 -o /dev/null -w '%{http_code}' -X POST \
+        -H "Authorization: Bearer $TEAMCITY_TOKEN" -H 'Content-Type: application/json' \
+        -d "$cancel_request" "$TEAMCITY_URL/app/rest/$1")"
+    case "$status" in
+        2??) echo "Stopping $1" ;;
+        401 | 403)
+            echo "::error::TeamCity refused to stop $1 ($status)"
+            exit 1
+            ;;
+        *) echo "TeamCity answered $status to stopping $1, so it checks again" ;;
+    esac
+}
+
+keep_if_open_pr
 
 BUILD_TYPE_ID="$(build_type_id)"
 response="$(mktemp)"
@@ -106,23 +128,28 @@ if ! [[ "$deploy_path" =~ $DEPLOY_PATH_PATTERN ]] || [[ "$deploy_path" == *..* ]
 fi
 echo "Deleting $BUILD_TYPE_ID, deployed to testing.ag-grid.com/$deploy_path/"
 
-# Stop the branch's own builds first, so none deploys again after the delete.
-# Responses go into variables first: a failed call inside a for list would get past set -e.
+# Stop the branch's builds first, so none deploys after the delete. Builds can start, finish or be queued
+# meanwhile, so this repeats until there are none. Responses go into variables so set -e sees failures.
 cancel_request='{"comment":"Branch build clean-up: the PR was closed","readdIntoQueue":false}'
-queued="$(teamcity GET "buildQueue?locator=buildType:(id:$BUILD_TYPE_ID)&fields=build(id)")"
-for id in $(jq -r '.build[]?.id' <<<"$queued"); do
-    teamcity POST "buildQueue/id:$id" -d "$cancel_request" >/dev/null
-    echo "Removed queued build $id"
-done
-running="$(teamcity GET "builds?locator=buildType:(id:$BUILD_TYPE_ID),running:true&fields=build(id)")"
-for id in $(jq -r '.build[]?.id' <<<"$running"); do
-    teamcity POST "builds/id:$id" -d "$cancel_request" >/dev/null
-    echo "Stopping running build $id"
-done
-while [[ "$(jq '.build | length' <<<"$running")" != 0 ]]; do
-    wait_or_fail "the branch build to stop"
+while :; do
+    queued="$(teamcity GET "buildQueue?locator=buildType:(id:$BUILD_TYPE_ID)&fields=build(id)")"
     running="$(teamcity GET "builds?locator=buildType:(id:$BUILD_TYPE_ID),running:true&fields=build(id)")"
+    queued_ids="$(jq -r '.build[]?.id' <<<"$queued")"
+    running_ids="$(jq -r '.build[]?.id' <<<"$running")"
+    if [[ -z "$queued_ids$running_ids" ]]; then
+        break
+    fi
+    for id in $queued_ids; do
+        cancel "buildQueue/id:$id"
+    done
+    for id in $running_ids; do
+        cancel "builds/id:$id"
+    done
+    wait_or_fail "the branch build to stop"
 done
+
+# Stopping the builds can take most of the wait, and the PR may have been reopened meanwhile.
+keep_if_open_pr
 
 delete_request="$(jq -n --arg buildType "$DELETE_BUILD_TYPE_ID" --arg deployPath "$deploy_path" '{
     buildType: {id: $buildType},
