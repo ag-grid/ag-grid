@@ -16,6 +16,8 @@ import { paramValueToCss } from './themeTypeUtils';
 import type { WithParamTypes } from './themeTypes';
 import { paramToVariableName } from './themeUtils';
 
+const RESERVED_MODE_NAMES = new Set(['__proto__', 'constructor', 'prototype']);
+
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export const _asThemeImpl = <TParams>(theme: Theme<TParams>): ThemeImpl => {
     if (!(theme instanceof ThemeImpl)) {
@@ -130,7 +132,9 @@ export class ThemeImpl implements _ThemeHooks {
             for (const part of deduplicatePartsByFeature(this.parts)) {
                 for (const partMode of Object.keys(part.modeParams)) {
                     const partParams = part.modeParams[partMode];
-                    if (partParams) {
+                    if (RESERVED_MODE_NAMES.has(partMode)) {
+                        this.params.themeLogger.warn(362, { mode: partMode });
+                    } else if (partParams) {
                         const mergedParams = (mergedModeParams[partMode] ??= {});
                         const partParamNames = new Set<string>();
                         for (const partParamName of Object.keys(partParams)) {
