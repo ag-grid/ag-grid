@@ -74,7 +74,7 @@
         "default",
         "buildOutputExcludes",
         "^production",
-        "{workspaceRoot}/documentation/ag-grid-docs/src/content/docs/*/_examples/*/main.ts"
+        "{workspaceRoot}/documentation/ag-grid-docs/src/content/docs/*/_examples/*/*"
       ],
       "outputs": ["{workspaceRoot}/reports/ag-grid-generate-example-files.xml"],
       "options": {
