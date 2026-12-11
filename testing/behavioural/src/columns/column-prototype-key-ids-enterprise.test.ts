@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 
 import type { AdvancedFilterModel, ColDef } from 'ag-grid-community';
 import { ClientSideRowModelModule, ColumnApiModule, RowApiModule, TextFilterModule } from 'ag-grid-community';
-import { AdvancedFilterModule, RowGroupingModule } from 'ag-grid-enterprise';
+import { AdvancedFilterModule, PivotModule, RowGroupingModule } from 'ag-grid-enterprise';
 
 // Enterprise features that key internal lookup Records by user-supplied colId / groupId. With a
 // plain `{}` these collide with Object.prototype members; the grid uses `Object.create(null)`.
@@ -16,6 +16,7 @@ describe('Enterprise: prototype-name colIds / groupIds', () => {
             RowApiModule,
             TextFilterModule,
             AdvancedFilterModule,
+            PivotModule,
             RowGroupingModule,
         ],
     });
@@ -85,5 +86,47 @@ describe('Enterprise: prototype-name colIds / groupIds', () => {
         for (const id of ids) {
             expect(api.getCellValue({ rowNode: group, colKey: id }), `group value of ${id}`).toBeUndefined();
         }
+    });
+
+    test('pivot result headers take refData only from its own keys (refData pivot key lookup)', () => {
+        const api = gridsManager.createGrid('g', {
+            columnDefs: [
+                { field: 'g', rowGroup: true },
+                { field: 'p', pivot: true, refData: { a: 'Alpha' } },
+                { field: 'v', aggFunc: 'sum' },
+            ],
+            rowData: [
+                { g: 'x', p: 'a', v: 1 },
+                { g: 'x', p: 'constructor', v: 2 },
+                { g: 'x', p: 'toString', v: 3 },
+            ],
+            pivotMode: true,
+        });
+
+        const headerNames = api
+            .getPivotResultColumns()!
+            .map((col) => col.getOriginalParent()!.getColGroupDef()!.headerName)
+            .sort();
+        expect(headerNames).toEqual(['Alpha', 'constructor', 'toString']);
+    });
+
+    test('a pivot value named __proto__ added later gets its pivot result column (pivot unique value change detection)', () => {
+        const api = gridsManager.createGrid('g', {
+            columnDefs: [
+                { field: 'g', rowGroup: true },
+                { field: 'p', pivot: true },
+                { field: 'v', aggFunc: 'sum' },
+            ],
+            rowData: [{ g: 'x', p: 'a', v: 1 }],
+            pivotMode: true,
+        });
+
+        api.setGridOption('rowData', [
+            { g: 'x', p: 'a', v: 1 },
+            { g: 'x', p: '__proto__', v: 2 },
+        ]);
+
+        const pivotKeys = api.getPivotResultColumns()!.map((col) => col.getColDef().pivotKeys);
+        expect(pivotKeys).toEqual([['__proto__'], ['a']]);
     });
 });
