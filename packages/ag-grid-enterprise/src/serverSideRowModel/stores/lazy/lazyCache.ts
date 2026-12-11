@@ -1231,8 +1231,8 @@ export class LazyCache extends BeanStub {
             return { inserted: [], skipped: inserts.slice() };
         }
 
-        const uniqueInsertsMap = new Map<string, any>();
-        const keptIndexById = new Map<string, number>();
+        const uniqueInsertsMap: { [id: string]: any } = Object.create(null);
+        const keptIndexById: { [id: string]: number } = Object.create(null);
         const skippedIndexes = new Set<number>();
 
         inserts.forEach((data, index) => {
@@ -1245,19 +1245,19 @@ export class LazyCache extends BeanStub {
                 skippedIndexes.add(index);
                 return;
             } else {
-                uniqueInsertsMap.set(dataId, data);
+                uniqueInsertsMap[dataId] = data;
             }
 
             // a later row with the same ID replaces an earlier one
-            const replacedIndex = keptIndexById.get(dataId);
+            const replacedIndex = keptIndexById[dataId];
             if (replacedIndex !== undefined) {
                 skippedIndexes.add(replacedIndex);
             }
-            keptIndexById.set(dataId, index);
+            keptIndexById[dataId] = index;
         });
 
         const skipped = inserts.filter((_, index) => skippedIndexes.has(index));
-        const uniqueInserts = Array.from(uniqueInsertsMap.values());
+        const uniqueInserts = Object.values(uniqueInsertsMap);
 
         const numberOfInserts = uniqueInserts.length;
         if (numberOfInserts === 0) {
