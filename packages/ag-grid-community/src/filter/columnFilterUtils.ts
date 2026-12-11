@@ -1,4 +1,5 @@
 import type { AgPromise } from 'ag-stack';
+import { _getOwn } from 'ag-stack';
 
 import type { BeanCollection } from '../context/context';
 import type { AgColumn } from '../entities/agColumn';
@@ -252,5 +253,5 @@ export function _updateFilterModel(params: {
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export function _getFilterModel<TModel = any>(model: FilterModel, colId: string): TModel | null {
-    return model[colId] ?? null;
+    return _getOwn(model, colId) ?? null;
 }

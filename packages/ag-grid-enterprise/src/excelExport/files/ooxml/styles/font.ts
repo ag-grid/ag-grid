@@ -6,8 +6,7 @@ const fontFactory: ExcelOOXMLTemplate = {
     getTemplate(font: ExcelThemeFont) {
         const {
             size,
-            colorTheme,
-            color = 'FF000000',
+            color,
             fontName = 'Calibri',
             family,
             scheme,
@@ -20,25 +19,13 @@ const fontFactory: ExcelOOXMLTemplate = {
             verticalAlign,
         } = font;
 
-        const children: XmlElement[] = [
-            { name: 'sz', properties: { rawMap: { val: size } } },
-            { name: 'color', properties: { rawMap: { theme: colorTheme, rgb: color } } },
-            { name: 'name', properties: { rawMap: { val: fontName } } },
-        ];
+        const children: XmlElement[] = [];
 
-        if (family) {
-            children.push({ name: 'family', properties: { rawMap: { val: family } } });
-        }
-
-        if (scheme) {
-            children.push({ name: 'scheme', properties: { rawMap: { val: scheme } } });
-        }
-
-        if (italic) {
-            children.push({ name: 'i' });
-        }
         if (bold) {
             children.push({ name: 'b' });
+        }
+        if (italic) {
+            children.push({ name: 'i' });
         }
         if (strikeThrough) {
             children.push({ name: 'strike' });
@@ -54,6 +41,18 @@ const fontFactory: ExcelOOXMLTemplate = {
         }
         if (verticalAlign) {
             children.push({ name: 'vertAlign', properties: { rawMap: { val: verticalAlign } } });
+        }
+
+        children.push(
+            { name: 'sz', properties: { rawMap: { val: size } } },
+            { name: 'color', properties: { rawMap: color } },
+            { name: 'name', properties: { rawMap: { val: fontName } } }
+        );
+        if (family) {
+            children.push({ name: 'family', properties: { rawMap: { val: family } } });
+        }
+        if (scheme) {
+            children.push({ name: 'scheme', properties: { rawMap: { val: scheme } } });
         }
 
         return { name: 'font', children };

@@ -246,13 +246,13 @@ It is possible to stop the grid acting on particular events. To do this implemen
 
 ### suppressHeaderKeyboardEvent
 
-{% apiDocumentation source="column-properties/properties.json" section="header" names=["suppressHeaderKeyboardEvent"] /%}
+{% apiDocumentation source="col-def/properties.json" section="header" names=["suppressHeaderKeyboardEvent"] /%}
 
 ### suppressKeyboardEvent
 
-{% apiDocumentation source="column-properties/properties.json" section="columns" names=["suppressKeyboardEvent"] /%}
+{% apiDocumentation source="col-def/properties.json" section="columns" names=["suppressKeyboardEvent"] /%}
 
-The callback is available as a [column callback](./column-properties/#reference-columns-suppressKeyboardEvent) (set on the column definition). If you want it to apply to all columns then apply to the `defaultColDef` property.
+The callback is available as a [column callback](./col-def/#reference-columns-suppressKeyboardEvent) (set on the column definition). If you want it to apply to all columns then apply to the `defaultColDef` property.
 
 When {% kbd "Delete" /%} (or {% kbd "⌫ Backspace" /%} on macOS) [clears a cell range](./cell-selection/#delete-cell-range), the callback is called for each editable cell in the range, not only the focused cell. `params.event` is the key press on the focused cell. Return `true` to keep that cell's value.
 

@@ -1305,8 +1305,8 @@ export class ClientSideRowModel extends BeanStub implements IClientSideRowModel,
             id = String(id);
         }
         const found = this.nodeManager?.getRowNode(id);
-        if (typeof found === 'object') {
-            return found; // we check for typeof object to avoid returning things from Object.prototype
+        if (found) {
+            return found;
         }
         const nonLeaf = this.beans.groupStage?.getNonLeaf(id);
         if (nonLeaf) {
@@ -1331,7 +1331,7 @@ export class ClientSideRowModel extends BeanStub implements IClientSideRowModel,
         if (id.startsWith(DETAIL_ROW_ID_PREFIX)) {
             const masterId = id.slice(DETAIL_ROW_ID_PREFIX.length);
             const masterNode = this.nodeManager?.getRowNode(masterId);
-            if (typeof masterNode === 'object' && masterNode.detailNode?.id === id) {
+            if (masterNode?.detailNode?.id === id) {
                 return masterNode.detailNode;
             }
         }

@@ -73,6 +73,21 @@ describe('Enterprise: prototype-name colIds / groupIds', () => {
         expect(api.getRowGroupColumns().map((c) => c.getColId())).toEqual(['valueOf']);
     });
 
+    test('group rows read no value for prototype-name colIds that are not grouped (groupData colId lookup)', () => {
+        const ids = ['toString', 'constructor', 'valueOf', 'hasOwnProperty'];
+        const api = gridsManager.createGrid('g', {
+            columnDefs: [{ field: 'team', rowGroup: true }, ...ids.map((id) => ({ colId: id, field: id }))],
+            rowData: [{ team: 'A', toString: 1, constructor: 2, valueOf: 3, hasOwnProperty: 4 }],
+            groupDefaultExpanded: -1,
+        });
+
+        const group = api.getDisplayedRowAtIndex(0)!;
+        expect(group.group).toBe(true);
+        for (const id of ids) {
+            expect(api.getCellValue({ rowNode: group, colKey: id }), `group value of ${id}`).toBeUndefined();
+        }
+    });
+
     test('pivot result headers take refData only from its own keys (refData pivot key lookup)', () => {
         const api = gridsManager.createGrid('g', {
             columnDefs: [
