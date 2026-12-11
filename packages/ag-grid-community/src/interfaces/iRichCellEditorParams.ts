@@ -84,7 +84,7 @@ export type RichCellEditorSearchType = 'match' | 'matchAny' | 'fuzzy';
 /** The selection the rich select editor holds: the selected value, an array of them with `multiSelect`, or nothing. */
 export type RichCellEditorSelection<TValue = any> = TValue[] | TValue | null | undefined;
 
-/** To type the options you set in `colDef.cellEditorParams`, use `RichCellEditorUserParams`. */
+/** To type the options you set in `colDef.cellEditorParams`, use `RichSelectCellEditorUserParams`. */
 export interface IRichCellEditorParams<TData = any, TValue = any, GValue = any, TContext = any> {
     /** The list of values to be selected from. Required when `valuesPage` is not provided. */
     values?: TValue[] | RichCellEditorValuesCallback<TData, TValue>;
@@ -211,7 +211,7 @@ export interface IRichCellEditorParams<TData = any, TValue = any, GValue = any, 
  * Options for the provided rich select cell editor that you set in `colDef.cellEditorParams`.
  * The editor receives these, merged with the grid-supplied fields, as `RichCellEditorParams`.
  */
-export interface RichCellEditorUserParams<TData = any, TValue = any, TContext = any, GValue = any> {
+export interface RichSelectCellEditorUserParams<TData = any, TValue = any, TContext = any, GValue = any> {
     /** The list of values to be selected from. Required when `valuesPage` is not provided. */
     values?: TValue[] | RichCellEditorValuesCallback<TData, TValue>;
     /**

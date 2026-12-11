@@ -1,7 +1,7 @@
 import type { IAutoCompleteComponentParams } from '../../interfaces/iAutoComplete';
 import type { ICellEditorParams, IErrorValidationParams } from '../../interfaces/iCellEditor';
 
-/** To type the options you set in `colDef.cellEditorParams`, use `LargeTextEditorUserParams`. */
+/** To type the options you set in `colDef.cellEditorParams`, use `LargeTextCellEditorUserParams`. */
 export interface ILargeTextEditorParams extends ICellEditorParams, IAutoCompleteComponentParams {
     /**
      * Max number of characters to allow.
@@ -24,7 +24,7 @@ export interface ILargeTextEditorParams extends ICellEditorParams, IAutoComplete
  * Options for the provided large text cell editor that you set in `colDef.cellEditorParams`.
  * The editor receives these, merged with the grid-supplied fields, as `ILargeTextEditorParams`.
  */
-export interface LargeTextEditorUserParams<
+export interface LargeTextCellEditorUserParams<
     TData = any,
     TValue = any,
     TContext = any,

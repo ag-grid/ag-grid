@@ -73,7 +73,7 @@ export interface ToolbarButtonItemDef<TData = any, TContext = any> extends Toolb
 /**
  * Params accepted by the `agMenuToolbarItem` built-in toolbar item.
  *
- * To type the options you set in `toolbarItemParams`, use `ToolbarMenuItemUserParams`.
+ * To type the options you set in `toolbarItemParams`, use `MenuToolbarItemUserParams`.
  */
 export interface ToolbarMenuItemParams<TData = any, TContext = any> {
     /** Items shown in the dropdown. Accepts `MenuItemDef` objects or built-in string names (e.g. `'copy'`, `'export'`, `'separator'`). */
@@ -84,7 +84,7 @@ export interface ToolbarMenuItemParams<TData = any, TContext = any> {
  * Options for the provided menu toolbar item that you set in `toolbarItemParams`.
  * The component receives these, merged with the grid-supplied fields, as `ToolbarMenuItemParams`.
  */
-export interface ToolbarMenuItemUserParams<TData = any, TContext = any> {
+export interface MenuToolbarItemUserParams<TData = any, TContext = any> {
     /** Items shown in the dropdown. Accepts `MenuItemDef` objects or built-in string names (e.g. `'copy'`, `'export'`, `'separator'`). */
     menuItems?: (MenuItemDef<TData, TContext> | DefaultMenuItem)[];
 }

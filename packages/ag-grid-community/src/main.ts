@@ -436,7 +436,7 @@ export type {
     IDateStringCellEditorParams,
 } from './edit/cellEditors/iDateStringCellEditor';
 export type { FormulaCellEditorUserParams, IFormulaCellEditorParams } from './edit/cellEditors/iFormulaCellEditor';
-export type { ILargeTextEditorParams, LargeTextEditorUserParams } from './edit/cellEditors/iLargeTextCellEditor';
+export type { ILargeTextEditorParams, LargeTextCellEditorUserParams } from './edit/cellEditors/iLargeTextCellEditor';
 export type { INumberCellEditorParams, NumberCellEditorUserParams } from './edit/cellEditors/iNumberCellEditor';
 export type { ISelectCellEditorParams, SelectCellEditorUserParams } from './edit/cellEditors/iSelectCellEditor';
 export type { ITextCellEditorParams, TextCellEditorUserParams } from './edit/cellEditors/iTextCellEditor';
@@ -482,7 +482,7 @@ export type {
     RichSelectParams,
     RichCellEditorSearchType,
     RichCellEditorSelection,
-    RichCellEditorUserParams,
+    RichSelectCellEditorUserParams,
 } from './interfaces/iRichCellEditorParams';
 export type { CheckboxSelectionComponent } from './selection/checkboxSelectionComponent';
 
@@ -547,7 +547,7 @@ export type {
     ToolbarMenuBuiltInItemDef,
     ToolbarMenuItemParams,
     InputToolbarItemUserParams,
-    ToolbarMenuItemUserParams,
+    MenuToolbarItemUserParams,
 } from './interfaces/iToolbar';
 
 // Tool Panel
@@ -572,9 +572,9 @@ export type {
     IToolPanelFiltersCompParams,
     IToolPanelNewFiltersCompParams,
     IToolPanelParams,
-    ToolPanelColumnCompUserParams,
-    ToolPanelFiltersCompUserParams,
-    ToolPanelNewFiltersCompUserParams,
+    ColumnsToolPanelUserParams,
+    FiltersToolPanelUserParams,
+    NewFiltersToolPanelUserParams,
 } from './interfaces/iToolPanel';
 
 // File Processor

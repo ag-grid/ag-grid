@@ -387,8 +387,8 @@ const gridOptions: GridOptions = {
 | ------------------------------------------------------------------------------------ | -------------------------------- | -------------------------------------- |
 | [agTextCellEditor](./provided-cell-editors-text/)                                    | `TextCellEditorUserParams`       | Text cell editor                       |
 | [agSelectCellEditor](./provided-cell-editors-select/)                                | `SelectCellEditorUserParams`     | Select cell editor                     |
-| [agRichSelectCellEditor](./provided-cell-editors-rich-select/) {% enterpriseIcon /%} | `RichCellEditorUserParams`       | Rich select editor                     |
-| [agLargeTextCellEditor](./provided-cell-editors-large-text/)                         | `LargeTextEditorUserParams`      | Large text cell editor                 |
+| [agRichSelectCellEditor](./provided-cell-editors-rich-select/) {% enterpriseIcon /%} | `RichSelectCellEditorUserParams` | Rich select editor                     |
+| [agLargeTextCellEditor](./provided-cell-editors-large-text/)                         | `LargeTextCellEditorUserParams`  | Large text cell editor                 |
 | [agNumberCellEditor](./provided-cell-editors-number/)                                | `NumberCellEditorUserParams`     | Number cell editor                     |
 | [agDateCellEditor](./provided-cell-editors-date/)                                    | `DateCellEditorUserParams`       | Date cell editor                       |
 | [agDateStringCellEditor](./provided-cell-editors-date/)                              | `DateStringCellEditorUserParams` | Date represented as string cell editor |
@@ -404,11 +404,11 @@ const columnDefs: ColDef[] = [
 ];
 ```
 
-| Tool Panels                                                              | Params type                         |                        |
-| ------------------------------------------------------------------------ | ----------------------------------- | ---------------------- |
-| [agColumnsToolPanel](./tool-panel-columns/) {% enterpriseIcon /%}        | `ToolPanelColumnCompUserParams`     | Columns tool panel     |
-| [agFiltersToolPanel](./tool-panel-filters/) {% enterpriseIcon /%}        | `ToolPanelFiltersCompUserParams`    | Filters tool panel     |
-| [agNewFiltersToolPanel](./tool-panel-filters-new/) {% enterpriseIcon /%} | `ToolPanelNewFiltersCompUserParams` | New filters tool panel |
+| Tool Panels                                                              | Params type                     |                        |
+| ------------------------------------------------------------------------ | ------------------------------- | ---------------------- |
+| [agColumnsToolPanel](./tool-panel-columns/) {% enterpriseIcon /%}        | `ColumnsToolPanelUserParams`    | Columns tool panel     |
+| [agFiltersToolPanel](./tool-panel-filters/) {% enterpriseIcon /%}        | `FiltersToolPanelUserParams`    | Filters tool panel     |
+| [agNewFiltersToolPanel](./tool-panel-filters-new/) {% enterpriseIcon /%} | `NewFiltersToolPanelUserParams` | New filters tool panel |
 
 ```ts
 const gridOptions: GridOptions = {
@@ -418,7 +418,7 @@ const gridOptions: GridOptions = {
                 id: 'columns',
                 labelDefault: 'Columns',
                 toolPanel: 'agColumnsToolPanel',
-                toolPanelParams: { suppressRowGroups: true } as ToolPanelColumnCompUserParams,
+                toolPanelParams: { suppressRowGroups: true } as ColumnsToolPanelUserParams,
             },
         ],
     },
@@ -452,7 +452,7 @@ const gridOptions: GridOptions = {
 | [agFindToolbarItem](./toolbar/#built-in-items) {% enterpriseIcon /%}                      | `InputToolbarItemUserParams` | Find text input                   |
 | [agRowGroupPanelToolbarItem](./toolbar/#row-group-and-pivot-panels) {% enterpriseIcon /%} | –                            | Row Group Panel                   |
 | [agPivotPanelToolbarItem](./toolbar/#row-group-and-pivot-panels) {% enterpriseIcon /%}    | –                            | Pivot Panel                       |
-| [agMenuToolbarItem](./toolbar/#dropdown-menus) {% enterpriseIcon /%}                      | `ToolbarMenuItemUserParams`  | Button that opens a dropdown menu |
+| [agMenuToolbarItem](./toolbar/#dropdown-menus) {% enterpriseIcon /%}                      | `MenuToolbarItemUserParams`  | Button that opens a dropdown menu |
 
 ```ts
 const gridOptions: GridOptions = {

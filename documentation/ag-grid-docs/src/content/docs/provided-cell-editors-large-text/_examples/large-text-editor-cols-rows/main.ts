@@ -1,4 +1,4 @@
-import type { ColDef, GridApi, GridOptions, LargeTextEditorUserParams } from 'ag-grid-community';
+import type { ColDef, GridApi, GridOptions, LargeTextCellEditorUserParams } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     LargeTextEditorModule,
@@ -23,7 +23,7 @@ const columnDefs: ColDef[] = [
         cellEditorParams: {
             rows: 15,
             cols: 50,
-        } as LargeTextEditorUserParams,
+        } as LargeTextCellEditorUserParams,
     },
 ];
 

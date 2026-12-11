@@ -6,10 +6,12 @@ import type {
     CheckboxCellEditorUserParams,
     CheckboxCellRendererUserParams,
     ColumnSelectionPanelUserParams,
+    ColumnsToolPanelUserParams,
     DateCellEditorUserParams,
     DateFilterUserParams,
     DateStringCellEditorUserParams,
     DetailCellRendererUserParams,
+    FiltersToolPanelUserParams,
     FormulaCellEditorUserParams,
     GroupCellRendererUserParams,
     HeaderGroupUserParams,
@@ -51,8 +53,10 @@ import type {
     IToolPanelFiltersCompParams,
     IToolPanelNewFiltersCompParams,
     InputToolbarItemUserParams,
-    LargeTextEditorUserParams,
+    LargeTextCellEditorUserParams,
+    MenuToolbarItemUserParams,
     MultiFilterUserParams,
+    NewFiltersToolPanelUserParams,
     NumberCellEditorUserParams,
     NumberFilter,
     NumberFilterUserParams,
@@ -60,7 +64,7 @@ import type {
     ProvidedFilterUserParams,
     ProvidedStatusPanelUserParams,
     RichCellEditorParams,
-    RichCellEditorUserParams,
+    RichSelectCellEditorUserParams,
     ScalarFilterUserParams,
     SelectCellEditorUserParams,
     SetFilterUserParams,
@@ -71,11 +75,7 @@ import type {
     TextFilterUserParams,
     TextFloatingFilterUserParams,
     TextInputFloatingFilterUserParams,
-    ToolPanelColumnCompUserParams,
-    ToolPanelFiltersCompUserParams,
-    ToolPanelNewFiltersCompUserParams,
     ToolbarMenuItemParams,
-    ToolbarMenuItemUserParams,
 } from 'ag-grid-community';
 
 const accept = <T>(value: T): T => value;
@@ -122,7 +122,7 @@ describe('provided cell editor user params types', () => {
             browserAutoComplete: false,
             getValidationErrors: validate,
         });
-        accept<LargeTextEditorUserParams>({
+        accept<LargeTextCellEditorUserParams>({
             maxLength: 10,
             rows: 5,
             cols: 20,
@@ -159,7 +159,7 @@ describe('provided cell editor user params types', () => {
         accept<CheckboxCellEditorUserParams>({ getValidationErrors: ({ value }) => (value ? null : ['tick it']) });
 
         accept<TextCellEditorUserParams>({});
-        accept<LargeTextEditorUserParams>({});
+        accept<LargeTextCellEditorUserParams>({});
         accept<NumberCellEditorUserParams>({});
         accept<DateCellEditorUserParams>({});
         accept<DateStringCellEditorUserParams>({});
@@ -172,7 +172,7 @@ describe('provided cell editor user params types', () => {
             // @ts-expect-error -- grid-supplied field, not a user option
             value: 'a',
         });
-        accept<LargeTextEditorUserParams>({
+        accept<LargeTextCellEditorUserParams>({
             // @ts-expect-error -- grid-supplied field, not a user option
             rowIndex: 0,
         });
@@ -207,10 +207,10 @@ describe('provided cell editor user params types', () => {
             OwnKeys<ITextCellEditorParams, ICellEditorParams> | 'getValidationErrors'
         >();
         expectTypeOf<ITextCellEditorParams>().toExtend<TextCellEditorUserParams>();
-        expectTypeOf<keyof LargeTextEditorUserParams>().toEqualTypeOf<
+        expectTypeOf<keyof LargeTextCellEditorUserParams>().toEqualTypeOf<
             OwnKeys<ILargeTextEditorParams, ICellEditorParams> | 'getValidationErrors'
         >();
-        expectTypeOf<ILargeTextEditorParams>().toExtend<LargeTextEditorUserParams>();
+        expectTypeOf<ILargeTextEditorParams>().toExtend<LargeTextCellEditorUserParams>();
         expectTypeOf<keyof NumberCellEditorUserParams>().toEqualTypeOf<
             OwnKeys<INumberCellEditorParams, ICellEditorParams> | 'getValidationErrors'
         >();
@@ -561,8 +561,8 @@ describe('user params types for the existing user-only interfaces', () => {
             valueListMaxWidth: '10em',
             getValidationErrors: validate,
         });
-        accept<RichCellEditorUserParams>({ values: ['a'], multiSelect: true, getValidationErrors: validate });
-        accept<RichCellEditorUserParams>({});
+        accept<RichSelectCellEditorUserParams>({ values: ['a'], multiSelect: true, getValidationErrors: validate });
+        accept<RichSelectCellEditorUserParams>({});
         accept<TextFilterUserParams>({ textMatcher: () => true, trimInput: true, buttons: ['apply'], debounceMs: 10 });
         accept<NumberFilterUserParams>({ numberParser: () => 1, filterInputType: 'number', inRangeInclusive: true });
         accept<BigIntFilterUserParams>({ bigintParser: () => 1n, includeBlanksInEquals: true });
@@ -572,12 +572,12 @@ describe('user params types for the existing user-only interfaces', () => {
         accept<GroupCellRendererUserParams>({ suppressCount: true, checkbox: true, innerRenderer: 'x' });
         accept<AggregationStatusPanelUserParams>({});
         accept<AggregationStatusPanelUserParams>({ aggFuncs: ['sum'], valueFormatter: () => '' });
-        accept<ToolPanelColumnCompUserParams>({ suppressValues: true, columnLabelRenderer: 'x', buttons: ['apply'] });
-        accept<ToolPanelFiltersCompUserParams>({});
-        accept<ToolPanelNewFiltersCompUserParams>({ buttons: ['apply'] });
+        accept<ColumnsToolPanelUserParams>({ suppressValues: true, columnLabelRenderer: 'x', buttons: ['apply'] });
+        accept<FiltersToolPanelUserParams>({});
+        accept<NewFiltersToolPanelUserParams>({ buttons: ['apply'] });
         accept<ColumnSelectionPanelUserParams>({ suppressColumnFilter: true });
         accept<InputToolbarItemUserParams>({ browserAutoComplete: false });
-        accept<ToolbarMenuItemUserParams>({ menuItems: ['copy'] });
+        accept<MenuToolbarItemUserParams>({ menuItems: ['copy'] });
         accept<ProvidedFilterUserParams>({ closeOnApply: true });
         accept<SimpleFilterUserParams>({ defaultJoinOperator: 'OR' });
         accept<ScalarFilterUserParams>({ includeBlanksInRange: true });
@@ -595,7 +595,7 @@ describe('user params types for the existing user-only interfaces', () => {
 
     it('hold the same options as the existing interfaces', () => {
         expectTypeOf<keyof SelectCellEditorUserParams>().toEqualTypeOf<keyof ISelectCellEditorParams>();
-        expectTypeOf<keyof RichCellEditorUserParams>().toEqualTypeOf<keyof IRichCellEditorParams>();
+        expectTypeOf<keyof RichSelectCellEditorUserParams>().toEqualTypeOf<keyof IRichCellEditorParams>();
         expectTypeOf<keyof ProvidedFilterUserParams>().toEqualTypeOf<keyof IProvidedFilterParams>();
         expectTypeOf<keyof SimpleFilterUserParams>().toEqualTypeOf<keyof ISimpleFilterParams>();
         expectTypeOf<keyof ScalarFilterUserParams>().toEqualTypeOf<keyof IScalarFilterParams>();
@@ -609,14 +609,14 @@ describe('user params types for the existing user-only interfaces', () => {
         expectTypeOf<keyof ProvidedStatusPanelUserParams>().toEqualTypeOf<keyof IProvidedStatusPanelParams>();
         expectTypeOf<keyof AggregationStatusPanelUserParams>().toEqualTypeOf<keyof IAggregationStatusPanelParams>();
         expectTypeOf<keyof ColumnSelectionPanelUserParams>().toEqualTypeOf<keyof IColumnSelectionPanelParams>();
-        expectTypeOf<keyof ToolPanelColumnCompUserParams>().toEqualTypeOf<keyof IToolPanelColumnCompParams>();
-        expectTypeOf<keyof ToolPanelFiltersCompUserParams>().toEqualTypeOf<keyof IToolPanelFiltersCompParams>();
-        expectTypeOf<keyof ToolPanelNewFiltersCompUserParams>().toEqualTypeOf<keyof IToolPanelNewFiltersCompParams>();
+        expectTypeOf<keyof ColumnsToolPanelUserParams>().toEqualTypeOf<keyof IToolPanelColumnCompParams>();
+        expectTypeOf<keyof FiltersToolPanelUserParams>().toEqualTypeOf<keyof IToolPanelFiltersCompParams>();
+        expectTypeOf<keyof NewFiltersToolPanelUserParams>().toEqualTypeOf<keyof IToolPanelNewFiltersCompParams>();
         expectTypeOf<keyof InputToolbarItemUserParams>().toEqualTypeOf<keyof IInputToolbarItemParams>();
-        expectTypeOf<keyof ToolbarMenuItemUserParams>().toEqualTypeOf<keyof ToolbarMenuItemParams>();
+        expectTypeOf<keyof MenuToolbarItemUserParams>().toEqualTypeOf<keyof ToolbarMenuItemParams>();
 
         expectTypeOf<ISelectCellEditorParams>().toExtend<SelectCellEditorUserParams>();
-        expectTypeOf<IRichCellEditorParams>().toExtend<RichCellEditorUserParams>();
+        expectTypeOf<IRichCellEditorParams>().toExtend<RichSelectCellEditorUserParams>();
         expectTypeOf<ITextFilterParams>().toExtend<TextFilterUserParams>();
         expectTypeOf<INumberFilterParams>().toExtend<NumberFilterUserParams>();
         expectTypeOf<IBigIntFilterParams>().toExtend<BigIntFilterUserParams>();
@@ -632,13 +632,13 @@ describe('user params types for the existing user-only interfaces', () => {
         expectTypeOf<RequiredKeys<IToolPanelFiltersCompParams>>().toEqualTypeOf<
             'suppressExpandAll' | 'suppressFilterSearch' | 'suppressSyncLayoutWithGrid'
         >();
-        expectTypeOf<RequiredKeys<ToolPanelFiltersCompUserParams>>().toEqualTypeOf<never>();
+        expectTypeOf<RequiredKeys<FiltersToolPanelUserParams>>().toEqualTypeOf<never>();
 
-        expectTypeOf<ValidationParams<RichCellEditorUserParams<Row, string, Ctx, number>>['value']>().toEqualTypeOf<
-            number | null | undefined
-        >();
         expectTypeOf<
-            ValidationParams<RichCellEditorUserParams<Row, string, Ctx>>['cellEditorParams']['context']
+            ValidationParams<RichSelectCellEditorUserParams<Row, string, Ctx, number>>['value']
+        >().toEqualTypeOf<number | null | undefined>();
+        expectTypeOf<
+            ValidationParams<RichSelectCellEditorUserParams<Row, string, Ctx>>['cellEditorParams']['context']
         >().toEqualTypeOf<Ctx>();
         expectTypeOf<
             ValidationParams<SelectCellEditorUserParams<Row, string, Ctx>>['cellEditorParams']['data']

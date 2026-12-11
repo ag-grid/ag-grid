@@ -42,7 +42,7 @@ export interface IToolPanel<TData = any, TContext = any, TState = any> {
 export interface IToolPanelComp<TData = any, TContext = any, TState = any>
     extends IToolPanel<TData, TContext, TState>, IComponent<IToolPanelParams<TData, TContext, TState>> {}
 
-/** To type the options you set in `toolPanelParams`, use `ToolPanelColumnCompUserParams`. */
+/** To type the options you set in `toolPanelParams`, use `ColumnsToolPanelUserParams`. */
 export interface IToolPanelColumnCompParams extends IColumnSelectionPanelParams, IAutoCompleteComponentParams {
     /** Suppress Column Move */
     suppressColumnMove?: boolean;
@@ -70,7 +70,7 @@ export interface IToolPanelColumnCompParams extends IColumnSelectionPanelParams,
  * Options for the provided columns tool panel that you set in `toolPanelParams`.
  * The component receives these, merged with the grid-supplied fields, as `IToolPanelColumnCompParams`.
  */
-export interface ToolPanelColumnCompUserParams extends ColumnSelectionPanelUserParams, IAutoCompleteComponentParams {
+export interface ColumnsToolPanelUserParams extends ColumnSelectionPanelUserParams, IAutoCompleteComponentParams {
     /** Suppress Column Move */
     suppressColumnMove?: boolean;
     /** Suppress Row Groups section */
@@ -93,7 +93,7 @@ export interface ToolPanelColumnCompUserParams extends ColumnSelectionPanelUserP
     buttons?: ColumnToolPanelAction[];
 }
 
-/** To type the options you set in `toolPanelParams`, use `ToolPanelFiltersCompUserParams`. */
+/** To type the options you set in `toolPanelParams`, use `FiltersToolPanelUserParams`. */
 export interface IToolPanelFiltersCompParams extends IAutoCompleteComponentParams {
     /** To suppress Expand / Collapse All */
     suppressExpandAll: boolean;
@@ -107,7 +107,7 @@ export interface IToolPanelFiltersCompParams extends IAutoCompleteComponentParam
  * Options for the provided filters tool panel that you set in `toolPanelParams`.
  * The component receives these, merged with the grid-supplied fields, as `IToolPanelFiltersCompParams`.
  */
-export interface ToolPanelFiltersCompUserParams extends IAutoCompleteComponentParams {
+export interface FiltersToolPanelUserParams extends IAutoCompleteComponentParams {
     /** To suppress Expand / Collapse All */
     suppressExpandAll?: boolean;
     /** To suppress the Filter Search */
@@ -116,7 +116,7 @@ export interface ToolPanelFiltersCompUserParams extends IAutoCompleteComponentPa
     suppressSyncLayoutWithGrid?: boolean;
 }
 
-/** To type the options you set in `toolPanelParams`, use `ToolPanelNewFiltersCompUserParams`. */
+/** To type the options you set in `toolPanelParams`, use `NewFiltersToolPanelUserParams`. */
 export interface IToolPanelNewFiltersCompParams {
     /** Allows global buttons to be provided to the filter tool panel */
     buttons?: FilterAction[];
@@ -126,7 +126,7 @@ export interface IToolPanelNewFiltersCompParams {
  * Options for the provided filters tool panel that you set in `toolPanelParams`.
  * The component receives these, merged with the grid-supplied fields, as `IToolPanelNewFiltersCompParams`.
  */
-export interface ToolPanelNewFiltersCompUserParams {
+export interface NewFiltersToolPanelUserParams {
     /** Allows global buttons to be provided to the filter tool panel */
     buttons?: FilterAction[];
 }

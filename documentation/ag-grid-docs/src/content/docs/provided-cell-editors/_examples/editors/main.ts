@@ -2,8 +2,8 @@ import type {
     ColDef,
     GridApi,
     GridOptions,
-    LargeTextEditorUserParams,
-    RichCellEditorUserParams,
+    LargeTextCellEditorUserParams,
+    RichSelectCellEditorUserParams,
     SelectCellEditorUserParams,
     TextCellEditorUserParams,
 } from 'ag-grid-community';
@@ -65,7 +65,7 @@ const columnDefs: ColDef[] = [
             searchType: 'match',
             allowTyping: true,
             valueListMaxHeight: 220,
-        } as RichCellEditorUserParams,
+        } as RichSelectCellEditorUserParams,
     },
     {
         headerName: 'Large Text Editor',
@@ -76,7 +76,7 @@ const columnDefs: ColDef[] = [
             maxLength: 250,
             rows: 10,
             cols: 50,
-        } as LargeTextEditorUserParams,
+        } as LargeTextCellEditorUserParams,
         flex: 2,
     },
 ];

@@ -2,7 +2,7 @@ import type {
     ColDef,
     GridApi,
     GridOptions,
-    RichCellEditorUserParams,
+    RichSelectCellEditorUserParams,
     ValueFormatterParams,
     ValueParserParams,
 } from 'ag-grid-community';
@@ -79,7 +79,7 @@ function getColumnDefs(exampleConfig: MultiSelectExampleConfig): ColDef[] {
                 filterList: true,
                 highlightMatch: true,
                 valueListMaxHeight: 220,
-            } as RichCellEditorUserParams,
+            } as RichSelectCellEditorUserParams,
         },
     ];
 }
