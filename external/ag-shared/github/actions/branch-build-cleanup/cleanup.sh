@@ -61,8 +61,9 @@ wait_or_fail() {
     sleep "$POLL_SECONDS"
 }
 
-# Another open PR from the same branch still uses the build.
-open_prs="$(gh pr list --repo "$REPOSITORY" --head "$BRANCH" --state open --json number --jq 'length')"
+# Another open PR from the same branch of this repo still uses the build; fork PRs cannot.
+open_prs="$(gh pr list --repo "$REPOSITORY" --head "$BRANCH" --state open --json headRepository \
+    --jq '[.[] | select(.headRepository.nameWithOwner == env.REPOSITORY)] | length')"
 if ((open_prs > 0)); then
     echo "$BRANCH still has an open PR, so its branch build is kept"
     exit 0
