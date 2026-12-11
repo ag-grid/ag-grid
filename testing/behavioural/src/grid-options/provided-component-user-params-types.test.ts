@@ -1,20 +1,27 @@
 import type {
     CheckboxCellEditorUserParams,
+    CheckboxCellRendererUserParams,
     DateCellEditorUserParams,
     DateStringCellEditorUserParams,
+    DetailCellRendererUserParams,
     FormulaCellEditorUserParams,
     ICellEditorParams,
+    ICellRendererParams,
+    ICheckboxCellRendererParams,
     IDateCellEditorParams,
     IDateStringCellEditorParams,
+    IDetailCellRendererParams,
     IFormulaCellEditorParams,
     ILargeTextEditorParams,
     INumberCellEditorParams,
     IRichCellEditorParams,
     ISelectCellEditorParams,
+    ISparklineCellRendererParams,
     ITextCellEditorParams,
     LargeTextEditorUserParams,
     NumberCellEditorUserParams,
     RichCellEditorParams,
+    SparklineCellRendererUserParams,
     TextCellEditorUserParams,
 } from 'ag-grid-community';
 
@@ -233,5 +240,106 @@ describe('provided cell editor user params types', () => {
         >();
 
         expectTypeOf<RequiredKeys<ISelectCellEditorParams>>().toEqualTypeOf<'values'>();
+    });
+});
+
+describe('provided cell renderer user params types', () => {
+    type Athlete = { athlete: string };
+    type Medal = { year: number; gold: number };
+    const detailGridOptions = { columnDefs: [{ field: 'year' as const }] };
+    const getDetailRowData = () => {};
+
+    it('accept every user option, and an empty object where every option is optional', () => {
+        accept<CheckboxCellRendererUserParams>({ disabled: true });
+        accept<SparklineCellRendererUserParams>({ sparklineOptions: { type: 'bar' } });
+        accept<DetailCellRendererUserParams<Athlete, Medal>>({
+            detailGridOptions,
+            getDetailRowData: ({ data, successCallback }) => successCallback([{ year: data.athlete.length, gold: 1 }]),
+            refreshStrategy: 'everything',
+            template: ({ data }) => `<div>${data?.athlete}</div>`,
+            getFindMatches: () => 0,
+        });
+        accept<DetailCellRendererUserParams>({ detailGridOptions, getDetailRowData, template: '<div></div>' });
+
+        accept<CheckboxCellRendererUserParams>({});
+        accept<SparklineCellRendererUserParams>({});
+        accept<DetailCellRendererUserParams>({ detailGridOptions, getDetailRowData });
+    });
+
+    it('reject grid-supplied fields', () => {
+        accept<CheckboxCellRendererUserParams>({
+            // @ts-expect-error -- grid-supplied field, not a user option
+            value: true,
+        });
+        accept<CheckboxCellRendererUserParams>({
+            // @ts-expect-error -- grid-supplied field, not a user option
+            node: null!,
+        });
+        accept<SparklineCellRendererUserParams>({
+            // @ts-expect-error -- grid-supplied field, not a user option
+            createSparkline: null!,
+        });
+        accept<SparklineCellRendererUserParams>({
+            // @ts-expect-error -- grid-supplied field, not a user option
+            value: [1, 2],
+        });
+        accept<DetailCellRendererUserParams>({
+            detailGridOptions,
+            getDetailRowData,
+            // @ts-expect-error -- grid-supplied field, not a user option
+            pinned: 'left',
+        });
+        accept<DetailCellRendererUserParams>({
+            detailGridOptions,
+            getDetailRowData,
+            // @ts-expect-error -- grid-supplied field, not a user option
+            node: null!,
+        });
+    });
+
+    it('hold the same options as the existing renderer interfaces', () => {
+        expectTypeOf<keyof CheckboxCellRendererUserParams>().toEqualTypeOf<
+            OwnKeys<ICheckboxCellRendererParams, ICellRendererParams>
+        >();
+        expectTypeOf<ICheckboxCellRendererParams>().toExtend<CheckboxCellRendererUserParams>();
+        expectTypeOf<keyof SparklineCellRendererUserParams>().toEqualTypeOf<
+            Exclude<OwnKeys<ISparklineCellRendererParams, ICellRendererParams>, 'createSparkline'>
+        >();
+        expectTypeOf<ISparklineCellRendererParams>().toExtend<SparklineCellRendererUserParams>();
+        expectTypeOf<keyof DetailCellRendererUserParams>().toEqualTypeOf<
+            Exclude<OwnKeys<IDetailCellRendererParams, ICellRendererParams>, 'pinned'>
+        >();
+        expectTypeOf<IDetailCellRendererParams<Athlete, Medal>>().toExtend<
+            DetailCellRendererUserParams<Athlete, Medal>
+        >();
+        expectTypeOf<RequiredKeys<DetailCellRendererUserParams>>().toEqualTypeOf<
+            'detailGridOptions' | 'getDetailRowData'
+        >();
+    });
+
+    it('leave the existing renderer interfaces unchanged', () => {
+        expectTypeOf<OwnKeys<ICheckboxCellRendererParams, ICellRendererParams>>().toEqualTypeOf<'disabled'>();
+        expectTypeOf<RequiredKeys<ICheckboxCellRendererParams>>().toEqualTypeOf<RequiredKeys<ICellRendererParams>>();
+        expectTypeOf<ICheckboxCellRendererParams>().toExtend<ICellRendererParams<any, boolean>>();
+
+        expectTypeOf<OwnKeys<ISparklineCellRendererParams, ICellRendererParams>>().toEqualTypeOf<
+            'sparklineOptions' | 'createSparkline'
+        >();
+        expectTypeOf<RequiredKeys<ISparklineCellRendererParams>>().toEqualTypeOf<RequiredKeys<ICellRendererParams>>();
+        expectTypeOf<ISparklineCellRendererParams>().toExtend<ICellRendererParams>();
+
+        expectTypeOf<OwnKeys<IDetailCellRendererParams, ICellRendererParams>>().toEqualTypeOf<
+            'detailGridOptions' | 'getDetailRowData' | 'refreshStrategy' | 'template' | 'pinned' | 'getFindMatches'
+        >();
+        expectTypeOf<RequiredKeys<IDetailCellRendererParams>>().toEqualTypeOf<
+            | RequiredKeys<ICellRendererParams>
+            | 'detailGridOptions'
+            | 'getDetailRowData'
+            | 'refreshStrategy'
+            | 'template'
+            | 'pinned'
+        >();
+        expectTypeOf<IDetailCellRendererParams>().toExtend<ICellRendererParams>();
+        expectTypeOf<IDetailCellRendererParams['refreshStrategy']>().toEqualTypeOf<'rows' | 'everything' | 'nothing'>();
     });
 });
