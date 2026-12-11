@@ -58,12 +58,11 @@ const setStartOfMonth: RelativeDateFn = (date: Date) => {
     date.setDate(1);
     return setStartOfDay(date);
 };
+// Month changes always pass the day too: `setMonth(m)` keeps the day, so on the 29th-31st it rolls past a shorter month.
 const setStartOfNextMonth: RelativeDateFn = (date: Date) => {
-    date.setDate(1);
-    date.setMonth(date.getMonth() + 1);
+    date.setMonth(date.getMonth() + 1, 1);
     return setStartOfDay(date);
 };
-// Month changes always pass the day too: `setMonth(m)` keeps the day, so on the 29th-31st it rolls past a shorter month.
 const setStartOfQuarter: RelativeDateFn = (date: Date) => {
     const quarter = Math.floor(date.getMonth() / 3); // [0, 3]
     date.setMonth(quarter * 3, 1);
