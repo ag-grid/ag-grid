@@ -4,7 +4,7 @@ import type { SortDef, SortDirection } from '../interfaces/iSort';
 import type { Column } from './iColumn';
 import type { AgGridCommon } from './iCommon';
 
-/** To type the object you set in `colDef.headerComponentParams` for the provided header, use `HeaderUserParams`. */
+/** To type the options you set in `colDef.headerComponentParams` for the provided header, use `HeaderUserParams`. */
 export interface IHeaderParams<TData = any, TContext = any> extends AgGridCommon<TData, TContext> {
     /** The column the header is for. */
     column: Column;
@@ -87,8 +87,8 @@ export interface IHeaderParams<TData = any, TContext = any> extends AgGridCommon
 }
 
 /**
- * Options for the provided header component that you set as an object in `colDef.headerComponentParams`.
- * It does not describe the function form of `headerComponentParams`.
+ * Options for the provided header component that you set in `colDef.headerComponentParams`.
+ * The header component receives these, merged with the grid-supplied fields, as `IHeaderParams`.
  */
 export interface HeaderUserParams {
     /** Custom header template. See [Custom Template](https://www.ag-grid.com/javascript-data-grid/column-headers-components/#custom-template) */

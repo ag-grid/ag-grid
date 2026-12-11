@@ -14,7 +14,7 @@ import { _createIconNoSpan } from '../../../utils/icon';
 import { Component } from '../../../widgets/component';
 import { GroupStickyLabelFeature } from './groupStickyLabelFeature';
 
-/** To type the object you set in `colGroupDef.headerGroupComponentParams` for the provided header group, use `HeaderGroupUserParams`. */
+/** To type the options you set in `colGroupDef.headerGroupComponentParams` for the provided header group, use `HeaderGroupUserParams`. */
 export interface IHeaderGroupParams<TData = any, TContext = any> extends AgGridCommon<TData, TContext> {
     /** The column group the header is for. */
     columnGroup: ColumnGroup;
@@ -62,8 +62,8 @@ export interface IHeaderGroupParams<TData = any, TContext = any> extends AgGridC
 }
 
 /**
- * Options for the provided header group component that you set as an object in `colGroupDef.headerGroupComponentParams`.
- * It does not describe the function form of `headerGroupComponentParams`.
+ * Options for the provided header group component that you set in `colGroupDef.headerGroupComponentParams`.
+ * The header group component receives these, merged with the grid-supplied fields, as `IHeaderGroupParams`.
  */
 export interface HeaderGroupUserParams {
     /** The component to use for inside the header group (replaces the text value and leaves the remainder of the Grid's original component). */

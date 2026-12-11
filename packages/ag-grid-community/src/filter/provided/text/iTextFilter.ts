@@ -113,16 +113,15 @@ export interface ITextFilterParams extends ISimpleFilterParams {
     trimInput?: boolean;
 }
 
-/** To type the object you set in `colDef.floatingFilterComponentParams`, use `TextInputFloatingFilterUserParams`. */
+/** To type the options you set in `colDef.floatingFilterComponentParams`, use `TextInputFloatingFilterUserParams`. */
 export interface ITextInputFloatingFilterParams
     extends IFloatingFilterParams<TextFilter | NumberFilter>, IAutoCompleteComponentParams {}
 
-/** To type the object you set in `colDef.floatingFilterComponentParams`, use `TextFloatingFilterUserParams`. */
+/** To type the options you set in `colDef.floatingFilterComponentParams`, use `TextFloatingFilterUserParams`. */
 export interface ITextFloatingFilterParams extends ITextInputFloatingFilterParams {}
 
 /**
- * Options for the provided text input floating filters that you set as an object in `colDef.floatingFilterComponentParams`.
- * It does not describe the function form of `floatingFilterComponentParams`.
+ * Options shared by the provided text, number and bigint floating filters, set in `colDef.floatingFilterComponentParams`.
  */
 export interface TextInputFloatingFilterUserParams extends IAutoCompleteComponentParams {
     /**
@@ -132,7 +131,7 @@ export interface TextInputFloatingFilterUserParams extends IAutoCompleteComponen
 }
 
 /**
- * Options for the provided text floating filter that you set as an object in `colDef.floatingFilterComponentParams`.
- * It does not describe the function form of `floatingFilterComponentParams`.
+ * Options for the provided text floating filter that you set in `colDef.floatingFilterComponentParams`.
+ * The floating filter receives these, merged with the grid-supplied fields, as `ITextFloatingFilterParams`.
  */
 export interface TextFloatingFilterUserParams extends TextInputFloatingFilterUserParams {}
