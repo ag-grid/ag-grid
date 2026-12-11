@@ -10,18 +10,21 @@ import type {
     NumberFormat,
 } from '../../../assets/excelInterfaces';
 import { convertLegacyBorder, convertLegacyColor, convertLegacyPattern } from '../../../assets/excelLegacyConvert';
-import { getFontFamilyId } from '../../../assets/excelUtils';
 import bordersFactory from './borders';
 import type { ExcelCellStyle } from './cellStyle';
 import cellStylesXfsFactory from './cellStyleXfs';
 import cellStylesFactory from './cellStyles';
 import cellXfsFactory from './cellXfs';
 import fillsFactory from './fills';
+import { convertLegacyFont, defaultFont, getFontKey } from './fontUtils';
 import fontsFactory from './fonts';
 import numberFormatsFactory from './numberFormats';
 import type { Xf } from './xf';
+import { getXfKey } from './xf';
 
-let stylesMap: { [key: string]: number };
+let stylesBySheet: Map<number, Map<string, number>>;
+let fontIds: Map<string, number>;
+let cellXfIds: Map<string, number>;
 let registeredNumberFmts: NumberFormat[];
 let registeredFonts: ExcelThemeFont[];
 let registeredFills: Fill[];
@@ -29,23 +32,17 @@ let registeredBorders: BorderSet[];
 let registeredCellStyleXfs: Xf[];
 let registeredCellXfs: Xf[];
 let registeredCellStyles: ExcelCellStyle[];
-let currentSheet: number;
 
-const getStyleName = (name: string, currentSheet: number): string => {
-    if (name.includes('mixedStyle') && currentSheet > 1) {
-        name += `_${currentSheet}`;
-    }
-    return name;
-};
-
-const resetStylesheetValues = (): void => {
-    stylesMap = { base: 0 };
+export const resetStylesheetValues = (): void => {
+    stylesBySheet = new Map();
     registeredNumberFmts = [];
-    registeredFonts = [{ fontName: 'Calibri', colorTheme: '1', family: '2', scheme: 'minor' }];
+    registeredFonts = [defaultFont];
+    fontIds = new Map([[getFontKey(defaultFont), 0]]);
     registeredFills = [{ patternType: 'none' }, { patternType: 'gray125' }];
     registeredBorders = [{ left: undefined, right: undefined, top: undefined, bottom: undefined, diagonal: undefined }];
     registeredCellStyleXfs = [{ borderId: 0, fillId: 0, fontId: 0, numFmtId: 0 }];
     registeredCellXfs = [{ borderId: 0, fillId: 0, fontId: 0, numFmtId: 0, xfId: 0 }];
+    cellXfIds = new Map();
     registeredCellStyles = [{ builtinId: 0, name: 'Normal', xfId: 0 }];
 };
 
@@ -185,63 +182,21 @@ const registerBorders = (borders: ExcelBorders): number => {
 };
 
 const registerFont = (font: ExcelFont): number => {
-    const {
-        fontName: name = 'Calibri',
-        color,
-        size,
-        bold,
-        italic,
-        outline,
-        shadow,
-        strikeThrough,
-        underline,
-        family,
-        verticalAlign,
-    } = font;
-    const convertedColor = convertLegacyColor(color);
-    const familyId = getFontFamilyId(family);
-    const convertedUnderline = underline ? underline.toLocaleLowerCase() : undefined;
-    const convertedVerticalAlign = verticalAlign ? verticalAlign.toLocaleLowerCase() : undefined;
-
-    let pos = registeredFonts.findIndex((currentFont) => {
-        return !(
-            currentFont.fontName != name ||
-            currentFont.color != convertedColor ||
-            currentFont.size != size ||
-            currentFont.bold != bold ||
-            currentFont.italic != italic ||
-            currentFont.outline != outline ||
-            currentFont.shadow != shadow ||
-            currentFont.strikeThrough != strikeThrough ||
-            currentFont.underline != convertedUnderline ||
-            currentFont.verticalAlign != convertedVerticalAlign ||
-            currentFont.family != familyId
-        );
-    });
-
-    if (pos === -1) {
+    const convertedFont = convertLegacyFont(font);
+    const key = getFontKey(convertedFont);
+    let pos = fontIds.get(key);
+    if (pos === undefined) {
         pos = registeredFonts.length;
-        registeredFonts.push({
-            fontName: name,
-            color: convertedColor,
-            size,
-            bold,
-            italic,
-            outline,
-            shadow,
-            strikeThrough,
-            underline: convertedUnderline as any,
-            verticalAlign: convertedVerticalAlign as any,
-            family: familyId != null ? familyId.toString() : undefined,
-        });
+        registeredFonts.push(convertedFont);
+        fontIds.set(key, pos);
     }
 
     return pos;
 };
 
-const registerStyle = (config: ExcelStyle & { quotePrefix?: 1 }): void => {
+const registerStyle = (config: ExcelStyle & { quotePrefix?: 1 }, stylesMap: Map<string, number>): void => {
     const { alignment, borders, font, interior, numberFormat, protection, quotePrefix } = config;
-    let { id } = config;
+    const id = config.id;
     let currentFill = 0;
     let currentBorder = 0;
     let currentFont = 0;
@@ -251,9 +206,7 @@ const registerStyle = (config: ExcelStyle & { quotePrefix?: 1 }): void => {
         return;
     }
 
-    id = getStyleName(id, currentSheet);
-
-    if (stylesMap[id] != undefined) {
+    if (stylesMap.has(id)) {
         return;
     }
 
@@ -273,18 +226,24 @@ const registerStyle = (config: ExcelStyle & { quotePrefix?: 1 }): void => {
         currentNumberFmt = registerNumberFmt(numberFormat.format);
     }
 
-    stylesMap[id] = registeredCellXfs.length;
-
-    registeredCellXfs.push({
-        alignment,
+    const xf: Xf = {
+        alignment: alignment ? { ...alignment } : undefined,
         borderId: currentBorder || 0,
         fillId: currentFill || 0,
         fontId: currentFont || 0,
         numFmtId: currentNumberFmt || 0,
-        protection,
+        protection: protection ? { ...protection } : undefined,
         quotePrefix: quotePrefix,
         xfId: 0,
-    });
+    };
+    const key = getXfKey(xf);
+    let pos = cellXfIds.get(key);
+    if (pos === undefined) {
+        pos = registeredCellXfs.length;
+        registeredCellXfs.push(xf);
+        cellXfIds.set(key, pos);
+    }
+    stylesMap.set(id, pos);
 };
 
 const stylesheetFactory: ExcelOOXMLTemplate = {
@@ -298,8 +257,6 @@ const stylesheetFactory: ExcelOOXMLTemplate = {
         const cellStylesXfs = cellStylesXfsFactory.getTemplate(registeredCellStyleXfs);
         const cellXfs = cellXfsFactory.getTemplate(registeredCellXfs);
         const cellStyles = cellStylesFactory.getTemplate(registeredCellStyles);
-
-        resetStylesheetValues();
 
         return {
             name: 'styleSheet',
@@ -337,17 +294,19 @@ const stylesheetFactory: ExcelOOXMLTemplate = {
 };
 
 export const getStyleId = (name: string, currentSheet: number): number => {
-    return stylesMap[getStyleName(name, currentSheet)] || 0;
+    return stylesBySheet.get(currentSheet)?.get(name) ?? 0;
 };
 
-export const registerStyles = (styles: ExcelStyle[], _currentSheet: number): void => {
-    currentSheet = _currentSheet;
-
+export const registerStyles = (styles: ExcelStyle[], currentSheet: number): void => {
     if (currentSheet === 1) {
         resetStylesheetValues();
     }
 
-    styles.forEach(registerStyle);
+    const stylesMap = new Map<string, number>();
+    stylesBySheet.set(currentSheet, stylesMap);
+    for (let i = 0, len = styles.length; i < len; ++i) {
+        registerStyle(styles[i], stylesMap);
+    }
 };
 
 export default stylesheetFactory;

@@ -50,3 +50,27 @@ export interface Xf {
     xfId?: number;
     protection?: ExcelProtection;
 }
+
+export const getXfKey = (xf: Xf): string => {
+    const { alignment, protection } = xf;
+    return JSON.stringify([
+        xf.borderId,
+        xf.fillId,
+        xf.fontId,
+        xf.numFmtId,
+        xf.xfId,
+        xf.quotePrefix,
+        alignment
+            ? [
+                  alignment.horizontal,
+                  alignment.indent,
+                  alignment.readingOrder,
+                  alignment.rotate,
+                  alignment.shrinkToFit,
+                  alignment.vertical,
+                  alignment.wrapText,
+              ]
+            : null,
+        protection ? [protection.protected, protection.hideFormula] : null,
+    ]);
+};
