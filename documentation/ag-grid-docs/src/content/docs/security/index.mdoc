@@ -64,9 +64,9 @@ It assumes:
 
 ## Cross-Site Scripting (XSS)
 
-Unless you supply your own components, the grid inserts cell values, formatted values and header names into the page as text, so a value containing HTML is displayed as written.
+By default the grid displays cell values, formatted values and header names as plain text. If a value contains HTML, the browser does not interpret it: a value of `<b>Total</b>` appears in the cell as the characters `<b>Total</b>`, not as bold text. This no longer holds once you supply your own components, which decide for themselves how values reach the page.
 
-The following options take HTML from your application and insert it into the page as HTML. If you build one of these strings from row data, or from any other value a user can control, escape those values first, or return DOM elements instead of a string:
+The following options take a string of HTML from your application, and the browser interprets it as HTML: its tags are rendered, and its event handler attributes, such as `onerror`, run as script. If you build one of these strings from row data, or from any other value a user can control, escape those values first, or return DOM elements instead of a string:
 
 - A [Cell Component](./component-cell-renderer/) supplied as a function that returns a string, including `innerRenderer`, `fullWidthCellRenderer` and `loadingCellRenderer`.
 - The [Overlay](./overlays/#customisation) templates `overlayLoadingTemplate` and `overlayNoRowsTemplate`, {% if isFramework("javascript", "angular", "vue") %}the master-detail [Detail Template](./master-detail-grids/#changing-the-template), {% /if %}and a [Header Component](./column-headers-components/#custom-template) `template`.
