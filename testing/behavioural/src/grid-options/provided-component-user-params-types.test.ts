@@ -1,43 +1,81 @@
 import type {
     AgGridCommon,
+    AggregationStatusPanelUserParams,
+    BigIntFilterUserParams,
     BigIntFloatingFilterUserParams,
     CheckboxCellEditorUserParams,
     CheckboxCellRendererUserParams,
+    ColumnSelectionPanelUserParams,
     DateCellEditorUserParams,
+    DateFilterUserParams,
     DateStringCellEditorUserParams,
     DetailCellRendererUserParams,
     FormulaCellEditorUserParams,
+    GroupCellRendererUserParams,
     HeaderGroupUserParams,
     HeaderUserParams,
+    IAggregationStatusPanelParams,
+    IBigIntFilterParams,
     IBigIntFloatingFilterParams,
     ICellEditorParams,
     ICellRendererParams,
     ICheckboxCellRendererParams,
+    IColumnSelectionPanelParams,
     IDateCellEditorParams,
+    IDateFilterParams,
     IDateStringCellEditorParams,
     IDetailCellRendererParams,
     IFloatingFilterParams,
     IFormulaCellEditorParams,
+    IGroupCellRendererParams,
     IHeaderGroupParams,
     IHeaderParams,
+    IInputToolbarItemParams,
     ILargeTextEditorParams,
+    IMultiFilterParams,
     INumberCellEditorParams,
+    INumberFilterParams,
     INumberFloatingFilterParams,
+    IProvidedFilterParams,
+    IProvidedStatusPanelParams,
     IRichCellEditorParams,
+    IScalarFilterParams,
     ISelectCellEditorParams,
+    ISetFilterParams,
+    ISimpleFilterParams,
     ISparklineCellRendererParams,
     ITextCellEditorParams,
+    ITextFilterParams,
     ITextFloatingFilterParams,
+    IToolPanelColumnCompParams,
+    IToolPanelFiltersCompParams,
+    IToolPanelNewFiltersCompParams,
+    InputToolbarItemUserParams,
     LargeTextEditorUserParams,
+    MultiFilterUserParams,
     NumberCellEditorUserParams,
     NumberFilter,
+    NumberFilterUserParams,
     NumberFloatingFilterUserParams,
+    ProvidedFilterUserParams,
+    ProvidedStatusPanelUserParams,
     RichCellEditorParams,
+    RichCellEditorUserParams,
+    ScalarFilterUserParams,
+    SelectCellEditorUserParams,
+    SetFilterUserParams,
+    SimpleFilterUserParams,
     SparklineCellRendererUserParams,
     TextCellEditorUserParams,
     TextFilter,
+    TextFilterUserParams,
     TextFloatingFilterUserParams,
     TextInputFloatingFilterUserParams,
+    ToolPanelColumnCompUserParams,
+    ToolPanelFiltersCompUserParams,
+    ToolPanelNewFiltersCompUserParams,
+    ToolbarMenuItemParams,
+    ToolbarMenuItemUserParams,
 } from 'ag-grid-community';
 
 const accept = <T>(value: T): T => value;
@@ -508,5 +546,102 @@ describe('provided floating filter and header user params types', () => {
             | Exclude<OwnKeys<IHeaderGroupParams, AgGridCommon<any, any>>, HeaderGroupUserKeys>
         >();
         expectTypeOf<IHeaderGroupParams>().toExtend<AgGridCommon<any, any>>();
+    });
+});
+
+describe('user params types for the existing user-only interfaces', () => {
+    type Row = { id: string };
+    type Ctx = { locale: string };
+
+    it('accept every user option and an empty object', () => {
+        accept<SelectCellEditorUserParams>({
+            values: ['a'],
+            valueListGap: 4,
+            valueListMaxHeight: 100,
+            valueListMaxWidth: '10em',
+            getValidationErrors: validate,
+        });
+        accept<RichCellEditorUserParams>({ values: ['a'], multiSelect: true, getValidationErrors: validate });
+        accept<RichCellEditorUserParams>({});
+        accept<TextFilterUserParams>({ textMatcher: () => true, trimInput: true, buttons: ['apply'], debounceMs: 10 });
+        accept<NumberFilterUserParams>({ numberParser: () => 1, filterInputType: 'number', inRangeInclusive: true });
+        accept<BigIntFilterUserParams>({ bigintParser: () => 1n, includeBlanksInEquals: true });
+        accept<DateFilterUserParams>({ browserDatePicker: true, includeTime: true, maxNumConditions: 2 });
+        accept<SetFilterUserParams>({ values: ['a'], cellRenderer: 'x', cellRendererParams: { a: 1 }, treeList: true });
+        accept<MultiFilterUserParams>({ filters: [{ filter: 'agTextColumnFilter' }], readOnly: true });
+        accept<GroupCellRendererUserParams>({ suppressCount: true, checkbox: true, innerRenderer: 'x' });
+        accept<AggregationStatusPanelUserParams>({});
+        accept<AggregationStatusPanelUserParams>({ aggFuncs: ['sum'], valueFormatter: () => '' });
+        accept<ToolPanelColumnCompUserParams>({ suppressValues: true, columnLabelRenderer: 'x', buttons: ['apply'] });
+        accept<ToolPanelFiltersCompUserParams>({});
+        accept<ToolPanelNewFiltersCompUserParams>({ buttons: ['apply'] });
+        accept<ColumnSelectionPanelUserParams>({ suppressColumnFilter: true });
+        accept<InputToolbarItemUserParams>({ browserAutoComplete: false });
+        accept<ToolbarMenuItemUserParams>({ menuItems: ['copy'] });
+        accept<ProvidedFilterUserParams>({ closeOnApply: true });
+        accept<SimpleFilterUserParams>({ defaultJoinOperator: 'OR' });
+        accept<ScalarFilterUserParams>({ includeBlanksInRange: true });
+        accept<ProvidedStatusPanelUserParams>({ valueFormatter: () => '' });
+
+        accept<GroupCellRendererUserParams>({
+            // @ts-expect-error -- grid-supplied field, not a user option
+            fullWidth: true,
+        });
+        accept<TextFilterUserParams>({
+            // @ts-expect-error -- grid-supplied field, not a user option
+            column: null!,
+        });
+    });
+
+    it('hold the same options as the existing interfaces', () => {
+        expectTypeOf<keyof SelectCellEditorUserParams>().toEqualTypeOf<keyof ISelectCellEditorParams>();
+        expectTypeOf<keyof RichCellEditorUserParams>().toEqualTypeOf<keyof IRichCellEditorParams>();
+        expectTypeOf<keyof ProvidedFilterUserParams>().toEqualTypeOf<keyof IProvidedFilterParams>();
+        expectTypeOf<keyof SimpleFilterUserParams>().toEqualTypeOf<keyof ISimpleFilterParams>();
+        expectTypeOf<keyof ScalarFilterUserParams>().toEqualTypeOf<keyof IScalarFilterParams>();
+        expectTypeOf<keyof TextFilterUserParams>().toEqualTypeOf<keyof ITextFilterParams>();
+        expectTypeOf<keyof NumberFilterUserParams>().toEqualTypeOf<keyof INumberFilterParams>();
+        expectTypeOf<keyof BigIntFilterUserParams>().toEqualTypeOf<keyof IBigIntFilterParams>();
+        expectTypeOf<keyof DateFilterUserParams>().toEqualTypeOf<keyof IDateFilterParams>();
+        expectTypeOf<keyof SetFilterUserParams>().toEqualTypeOf<keyof ISetFilterParams | 'cellRendererParams'>();
+        expectTypeOf<keyof MultiFilterUserParams>().toEqualTypeOf<keyof IMultiFilterParams>();
+        expectTypeOf<keyof GroupCellRendererUserParams>().toEqualTypeOf<keyof IGroupCellRendererParams>();
+        expectTypeOf<keyof ProvidedStatusPanelUserParams>().toEqualTypeOf<keyof IProvidedStatusPanelParams>();
+        expectTypeOf<keyof AggregationStatusPanelUserParams>().toEqualTypeOf<keyof IAggregationStatusPanelParams>();
+        expectTypeOf<keyof ColumnSelectionPanelUserParams>().toEqualTypeOf<keyof IColumnSelectionPanelParams>();
+        expectTypeOf<keyof ToolPanelColumnCompUserParams>().toEqualTypeOf<keyof IToolPanelColumnCompParams>();
+        expectTypeOf<keyof ToolPanelFiltersCompUserParams>().toEqualTypeOf<keyof IToolPanelFiltersCompParams>();
+        expectTypeOf<keyof ToolPanelNewFiltersCompUserParams>().toEqualTypeOf<keyof IToolPanelNewFiltersCompParams>();
+        expectTypeOf<keyof InputToolbarItemUserParams>().toEqualTypeOf<keyof IInputToolbarItemParams>();
+        expectTypeOf<keyof ToolbarMenuItemUserParams>().toEqualTypeOf<keyof ToolbarMenuItemParams>();
+
+        expectTypeOf<ISelectCellEditorParams>().toExtend<SelectCellEditorUserParams>();
+        expectTypeOf<IRichCellEditorParams>().toExtend<RichCellEditorUserParams>();
+        expectTypeOf<ITextFilterParams>().toExtend<TextFilterUserParams>();
+        expectTypeOf<INumberFilterParams>().toExtend<NumberFilterUserParams>();
+        expectTypeOf<IBigIntFilterParams>().toExtend<BigIntFilterUserParams>();
+        expectTypeOf<IDateFilterParams>().toExtend<DateFilterUserParams>();
+        expectTypeOf<ISetFilterParams>().toExtend<SetFilterUserParams>();
+        expectTypeOf<IMultiFilterParams>().toExtend<MultiFilterUserParams>();
+        expectTypeOf<IGroupCellRendererParams>().toExtend<GroupCellRendererUserParams>();
+    });
+
+    it('correct what the existing interfaces get wrong', () => {
+        expectTypeOf<RequiredKeys<IAggregationStatusPanelParams>>().toEqualTypeOf<'aggFuncs'>();
+        expectTypeOf<RequiredKeys<AggregationStatusPanelUserParams>>().toEqualTypeOf<never>();
+        expectTypeOf<RequiredKeys<IToolPanelFiltersCompParams>>().toEqualTypeOf<
+            'suppressExpandAll' | 'suppressFilterSearch' | 'suppressSyncLayoutWithGrid'
+        >();
+        expectTypeOf<RequiredKeys<ToolPanelFiltersCompUserParams>>().toEqualTypeOf<never>();
+
+        expectTypeOf<ValidationParams<RichCellEditorUserParams<Row, string, Ctx, number>>['value']>().toEqualTypeOf<
+            number | null | undefined
+        >();
+        expectTypeOf<
+            ValidationParams<RichCellEditorUserParams<Row, string, Ctx>>['cellEditorParams']['context']
+        >().toEqualTypeOf<Ctx>();
+        expectTypeOf<
+            ValidationParams<SelectCellEditorUserParams<Row, string, Ctx>>['cellEditorParams']['data']
+        >().toEqualTypeOf<Row>();
     });
 });

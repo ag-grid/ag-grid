@@ -14,6 +14,7 @@ import type {
     IFilterOptionDef,
     ISimpleFilterModel,
     ISimpleFilterParams,
+    SimpleFilterUserParams,
     TextFilterOptionKey,
 } from '../iSimpleFilter';
 import type { NumberFilter } from '../number/numberFilter';
@@ -69,22 +70,57 @@ export type TextFormatter = (from?: string | null, params?: FilterInputCallbackP
 
 /**
  * Parameters provided by the grid to the `init` and `refresh` methods of a `TextFilter`.
- * For the properties you configure in `colDef.filterParams`, use `ITextFilterParams`.
+ * For the properties you configure in `colDef.filterParams`, use `TextFilterUserParams`.
  */
 export type TextFilterDisplayParams<TData = any> = ITextFilterParams &
     FilterDisplayParams<TData, any, TextFilterModel | ICombinedSimpleModel<TextFilterModel>>;
 
 /**
  * Parameters provided by the grid to the `init` method of a `TextFilter`.
- * For the properties you configure in `colDef.filterParams`, use `ITextFilterParams`.
+ * For the properties you configure in `colDef.filterParams`, use `TextFilterUserParams`.
  * @deprecated v37 Use `TextFilterDisplayParams` instead.
  */
 export type TextFilterParams<TData = any> = ITextFilterParams & IFilterParams<TData>;
 /**
  * Parameters used in `colDef.filterParams` to configure a  Text Filter (`agTextColumnFilter`).
+ *
+ * To type the options you set in `colDef.filterParams`, use `TextFilterUserParams`.
  */
 
 export interface ITextFilterParams extends ISimpleFilterParams {
+    /** Array of filter options to present to the user, and the options the Advanced Filter offers for the column. */
+    filterOptions?: (IFilterOptionDef | TextFilterOptionKey | AdvancedFilterOnlyOptionKey)[];
+    /** The default filter option to be selected. Must be one of the offered options. */
+    defaultOption?: TextFilterOptionKey | CustomFilterOptionKey;
+    /**
+     * Used to override how to filter based on the user input.
+     * Returns `true` if the value passes the filter, otherwise `false`.
+     */
+    textMatcher?: TextMatcher;
+    /**
+     * By default, text filtering is case-insensitive. Set this to `true` to make text filtering case-sensitive.
+     * @default false
+     */
+    caseSensitive?: boolean;
+    /**
+     * Formats the text before applying the filter compare logic.
+     * Useful if you want to substitute accented characters, for example.
+     */
+    textFormatter?: (from: string, params: FilterInputCallbackParams) => string | null;
+    /**
+     * If `true`, the input that the user enters will be trimmed when the filter is applied, so any leading or trailing whitespace will be removed.
+     * If only whitespace is entered, it will be left as-is.
+     * If you enable `trimInput`, it is best to also increase the `debounceMs` to give users more time to enter text.
+     * @default false
+     */
+    trimInput?: boolean;
+}
+
+/**
+ * Options for the provided text filter that you set in `colDef.filterParams`.
+ * The component receives these, merged with the grid-supplied fields, as `TextFilterParams`.
+ */
+export interface TextFilterUserParams extends SimpleFilterUserParams {
     /** Array of filter options to present to the user, and the options the Advanced Filter offers for the column. */
     filterOptions?: (IFilterOptionDef | TextFilterOptionKey | AdvancedFilterOnlyOptionKey)[];
     /** The default filter option to be selected. Must be one of the offered options. */
