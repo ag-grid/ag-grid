@@ -11,7 +11,7 @@ import type { ChangedRowNodes } from './changedRowNodes';
 
 export class ClientSideNodeManager<TData = any> extends BeanStub {
     private nextId = 0;
-    private allNodesMap: { [id: string]: RowNode<TData> } = {};
+    private allNodesMap: { [id: string]: RowNode<TData> } = Object.create(null);
 
     public constructor(public readonly rootNode: RowNode<TData>) {
         super();
