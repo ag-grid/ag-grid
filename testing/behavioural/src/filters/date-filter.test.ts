@@ -2,7 +2,7 @@ import { getByTestId, waitFor } from '@testing-library/dom';
 import { userEvent } from '@testing-library/user-event';
 import { GridColumns, GridRows, TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
 
-import type { DateFilterModel } from 'ag-grid-community';
+import type { DateFilterModel, GridApi, ISimpleFilterModelPresetType } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     DateFilterModule,
@@ -244,5 +244,80 @@ describe('Date Filter - Equals', () => {
         // snapshot of their dates would pass only on the day it was generated.
         const displayed = Array.from({ length: api.getDisplayedRowCount() }, (_, i) => api.getDisplayedRowAtIndex(i));
         expect(displayed.map((row) => row?.id)).toStrictEqual(['1', '2', '3']);
+    });
+});
+
+interface TestRow {
+    day: string;
+}
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/** One row for every day from 1 Dec 2025 to 31 Mar 2028. */
+const ROW_DATA: TestRow[] = [];
+for (let date = new Date(2025, 11, 1); date < new Date(2028, 3, 1); date.setDate(date.getDate() + 1)) {
+    ROW_DATA.push({ day: `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}` });
+}
+
+// The month-based relative options on the 29th-31st, where a shorter month is easy to roll past.
+// [today, option, first day shown, last day shown]
+const CASES: [string, ISimpleFilterModelPresetType, string, string][] = [
+    ['2026-05-31', 'thisQuarter', '2026-04-01', '2026-06-30'],
+    ['2026-05-31', 'lastQuarter', '2026-01-01', '2026-03-31'],
+    ['2026-05-31', 'nextQuarter', '2026-07-01', '2026-09-30'],
+    ['2026-05-31', 'nextMonth', '2026-06-01', '2026-06-30'],
+    ['2026-07-31', 'thisQuarter', '2026-07-01', '2026-09-30'],
+    ['2026-03-31', 'nextQuarter', '2026-04-01', '2026-06-30'],
+    ['2026-01-30', 'nextMonth', '2026-02-01', '2026-02-28'],
+    ['2026-10-31', 'nextMonth', '2026-11-01', '2026-11-30'],
+    ['2026-08-31', 'last6Months', '2026-02-28', '2026-08-31'],
+    ['2026-12-31', 'last6Months', '2026-06-30', '2026-12-31'],
+    ['2028-02-29', 'last12Months', '2027-02-28', '2028-02-29'],
+    ['2028-02-29', 'last24Months', '2026-02-28', '2028-02-29'],
+];
+
+describe('Date Filter relative options at the end of a month', () => {
+    const gridsManager = new TestGridsManager({
+        modules: [DateFilterModule, ClientSideRowModelModule],
+    });
+
+    afterEach(() => {
+        gridsManager.reset();
+        vi.useRealTimers();
+    });
+
+    function getDisplayedDays(api: GridApi<TestRow>): string[] {
+        const days: string[] = [];
+        api.forEachNodeAfterFilterAndSort((node) => days.push(node.data!.day));
+        return days;
+    }
+
+    test.each(CASES)('on %s, %s shows %s to %s', async (today, option, first, last) => {
+        const [year, month, day] = today.split('-').map(Number);
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date(year, month - 1, day, 12));
+
+        const api = await gridsManager.createGridAndWait<TestRow>('grid1', {
+            columnDefs: [
+                {
+                    field: 'day',
+                    cellDataType: 'dateString',
+                    filter: 'agDateColumnFilter',
+                    filterParams: { filterOptions: [option] },
+                },
+            ],
+            rowData: ROW_DATA,
+        });
+
+        await api.setColumnFilterModel('day', { filterType: 'date', type: option });
+        api.onFilterChanged();
+        await asyncSetTimeout(0);
+
+        const days = getDisplayedDays(api);
+        expect([days[0], days[days.length - 1]]).toEqual([first, last]);
+        // The range is contiguous, so its row count pins it as tightly as its ends do.
+        expect(days.length).toBe(
+            ROW_DATA.findIndex((row) => row.day === last) - ROW_DATA.findIndex((row) => row.day === first) + 1
+        );
     });
 });
