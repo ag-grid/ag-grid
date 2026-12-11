@@ -2895,7 +2895,14 @@ export function deepToRaw<T extends Record<string, any>>(sourceObj: T): T {
           const keys = Object.keys(input);
           const result: Record<string, any> = {};
           for (let i = 0; i < keys.length; i++) {
-               result[keys[i]] = objectIterator(input[keys[i]]);
+               const key = keys[i];
+               const value = objectIterator(input[key]);
+               if (key === '__proto__') {
+                    // Assignment would set the copy's prototype instead of copying the key.
+                    Object.defineProperty(result, key, { value, enumerable: true, writable: true, configurable: true });
+               } else {
+                    result[key] = value;
+               }
           }
           return result;
      };
