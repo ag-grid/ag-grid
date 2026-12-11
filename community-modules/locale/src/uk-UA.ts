@@ -786,7 +786,7 @@ export const AG_GRID_LOCALE_UK_UA = {
     ariaColumnSelectCollapseAll: 'Згорнути всі групи стовпців',
     ariaDateFilterInput: 'Ввід фільтру за датою',
     ariaDefaultListName: 'Список',
-    ariaFilterColumnsInput: 'Ввід колонок для фільтрування',
+    ariaFilterColumnsInput: 'Пошук стовпців',
     ariaFilterFromValue: 'Фільтрувати від значення',
     ariaFilterFromValueForColumn: 'Фільтрувати стовпець ${variable} від значення',
     ariaFilterInput: 'Ввід фільтру',

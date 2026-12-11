@@ -785,7 +785,7 @@ export const AG_GRID_LOCALE_NB_NO = {
     ariaColumnSelectCollapseAll: 'Skjul alle kolonnegrupper',
     ariaDateFilterInput: 'Inndata for datofilter',
     ariaDefaultListName: 'Liste',
-    ariaFilterColumnsInput: 'Filtrer kolonner inndata',
+    ariaFilterColumnsInput: 'Søk i kolonner',
     ariaFilterFromValue: 'Filtrer fra verdi',
     ariaFilterFromValueForColumn: 'Filtrer ${variable} fra verdi',
     ariaFilterInput: 'Filterinndata',

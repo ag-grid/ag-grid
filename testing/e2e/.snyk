@@ -126,4 +126,220 @@ ignore:
                   Used in build & dev - not included in final production build
               expires: '2027-03-02T00:00:00.000Z'
               created: 2026-10-12T09:28:50.951Z
+    SNYK-JS-TAR-23314539:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.653Z
+    SNYK-JS-TAR-23314540:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.654Z
+    SNYK-JS-TAR-23314541:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.655Z
+    SNYK-JS-TAR-23314544:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.656Z
+    SNYK-JS-TAR-23314548:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.657Z
+    SNYK-JS-TAR-23314552:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.658Z
+    SNYK-JS-TAR-23314556:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.659Z
+    SNYK-JS-TAR-23314559:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.660Z
+    SNYK-JS-TAR-23314562:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.661Z
+    SNYK-JS-TAR-23314568:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.662Z
+    SNYK-JS-TAR-23314571:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.663Z
+    SNYK-JS-TAR-23314575:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.664Z
+    SNYK-JS-TAR-23314577:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.665Z
+    SNYK-JS-TAR-23314581:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.666Z
+    SNYK-JS-TAR-23314582:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.667Z
+    SNYK-JS-TAR-23314585:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.668Z
+    SNYK-JS-TAR-23314589:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.669Z
+    SNYK-JS-TAR-23314592:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.670Z
+    SNYK-JS-TAR-23314595:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.671Z
+    SNYK-JS-TAR-23314599:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.672Z
+    SNYK-JS-TAR-23314602:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.673Z
+    SNYK-JS-TAR-23314605:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.674Z
+    SNYK-JS-TAR-23314608:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.675Z
+    SNYK-JS-TAR-23314611:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.676Z
+    SNYK-JS-TAR-23314614:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.677Z
+    SNYK-JS-TAR-23314617:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.678Z
+    SNYK-JS-TARFS-23776531:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.679Z
+    SNYK-JS-UNDICI-23775807:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.680Z
+    SNYK-JS-UNDICI-23775814:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.681Z
+    SNYK-JS-UNDICI-23775819:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.682Z
+    SNYK-JS-UNDICI-23775821:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.683Z
+    SNYK-JS-UNDICI-23775828:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.684Z
+    SNYK-JS-UNDICI-23775833:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.685Z
+    SNYK-JS-UNDICI-23775839:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.686Z
+    SNYK-JS-UNDICI-23775844:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.687Z
+    SNYK-JS-UNDICI-23775847:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.688Z
 patch: {}

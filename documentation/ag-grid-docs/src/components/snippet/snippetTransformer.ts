@@ -1,4 +1,4 @@
-import { parseScript } from 'esprima-next';
+import { parseModule } from 'esprima-next';
 
 export const transform = (snippet, framework, options) => {
     const transforms = {
@@ -28,7 +28,7 @@ class SnippetTransformer {
         let parsedSyntaxTreeResults;
         try {
             // create a syntax tree from the supplied snippet (also contains separated comments)
-            parsedSyntaxTreeResults = parseScript(this.snippet, { comment: true, loc: true, range: true });
+            parsedSyntaxTreeResults = parseModule(this.snippet, { comment: true, loc: true, range: true });
         } catch (error) {
             throw new Error(
                 `Snippet transformation failed (parse error).\n` +
@@ -37,6 +37,13 @@ class SnippetTransformer {
                 { cause: error }
             );
         }
+
+        // imports are the same in every framework, so they are copied to the top of the output unchanged
+        const imports = parsedSyntaxTreeResults.body
+            .filter(isImportDeclaration)
+            .map((node) => this.snippet.slice(node.range[0], node.range[1]));
+        parsedSyntaxTreeResults.body = parsedSyntaxTreeResults.body.filter((node) => !isImportDeclaration(node));
+        const importsSnippet = imports.length > 0 ? imports.join('\n') + '\n\n' : '';
 
         // associate comments with each node
         const tree = addCommentsToTree(parsedSyntaxTreeResults);
@@ -50,7 +57,7 @@ class SnippetTransformer {
         }
 
         // wrap snippet body with framework context
-        return this.addFrameworkContext(snippetBody);
+        return importsSnippet + this.addFrameworkContext(snippetBody);
     }
 
     // recursively walks AST and delegates actual parsing of each node type to subclasses
@@ -414,3 +421,4 @@ const isScalarExpr = (node) =>
     node.type === 'Literal' ||
     node.type === 'Identifier' ||
     (node.type === 'UnaryExpression' && isScalarExpr(node.argument));
+const isImportDeclaration = (node) => node.type === 'ImportDeclaration';

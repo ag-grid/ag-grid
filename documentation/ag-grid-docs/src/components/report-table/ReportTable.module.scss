@@ -1,0 +1,59 @@
+@use 'design-system' as *;
+
+// Wide tables scroll sideways on narrow screens instead of squashing their columns.
+.reportTable {
+    // Keeps absolutely positioned content, such as screen-reader-only text, inside the scroll area.
+    position: relative;
+    overflow-x: auto;
+
+    &:focus-visible {
+        outline: 2px solid var(--color-link);
+        outline-offset: 2px;
+    }
+}
+
+// Wrapping the table takes it out of the docs page's `article > table` rules, so their layout and type are repeated here.
+.reportTable :global(table) {
+    table-layout: fixed;
+    font-size: var(--text-fs-base);
+    line-height: 27px;
+}
+
+// The narrowest widths at which every badge and header still fits its column.
+@media screen {
+    .reportTable :global(table:has(th:nth-child(3))) {
+        min-width: 720px;
+    }
+
+    .reportTable :global(table:has(th:nth-child(6))) {
+        min-width: 900px;
+    }
+}
+
+// Right-aligned cells already get inline padding from the shared table styles.
+.reportTable :global(:is(th, td):not([align]):not(:last-child)) {
+    padding-inline-end: $spacing-size-4;
+}
+
+.reportTable :global(td[align='right']) {
+    font-variant-numeric: tabular-nums;
+}
+
+.reportTable :global(td code) {
+    overflow-wrap: break-word;
+}
+
+// Paper can't scroll, so printed tables fit the page width and size their columns to their content.
+@media print {
+    .reportTable {
+        overflow: visible;
+    }
+
+    .reportTable :global(table) {
+        table-layout: auto;
+    }
+
+    .reportTable :global(tr) {
+        break-inside: avoid;
+    }
+}

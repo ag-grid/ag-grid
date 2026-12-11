@@ -1,0 +1,89 @@
+---
+title: 'Opal Theme'
+description: 'Use Opal - our most accessible theme - in a $framework grid. It provides stronger contrast, larger text and controls, a highly legible font, and states that do not rely on colour alone to convey information.'
+---
+
+The Opal theme is designed for accessibility. Its theme parameters and icons are chosen to make the grid as easy to see, read and operate as possible.
+
+Opal provides:
+
+- Stronger contrast, with colours chosen for legibility in light and dark modes
+- A highly legible font for text with monospace numbers
+- Larger text and controls
+- 2px borders for inputs and selection outlines
+- States that do not rely on colour alone to convey important information to the user
+
+## Using the Opal Theme
+
+Set the `theme` grid option to `themeOpal`.
+
+```{% frameworkTransform=true %}
+import { themeOpal } from 'ag-grid-community';
+
+const gridOptions = {
+    theme: themeOpal,
+    loadThemeGoogleFonts: true,
+};
+```
+
+{% gridExampleRunner title="Opal Theme" name="opal-theme" exampleHeight=560 /%}
+
+{% note %}
+The Opal theme uses the Atkinson Hyperlegible Next and Atkinson Hyperlegible Mono fonts from Google Fonts. Pass the `loadThemeGoogleFonts` grid option to load them automatically; see [Loading Google Fonts](./theming-fonts/#loading-google-fonts) for other ways to load the fonts.
+{% /note %}
+
+## What the Theme Changes
+
+Compared with the Quartz theme, the Opal theme helps in these ways:
+
+- Secondary text, such as input placeholders and status bar labels, has higher contrast to meet minimum WCAG contrast requirements.
+- Text is larger, at 16px in place of 14px, and icons are 18px.
+- The accent colour has higher contrast against the background. It is used for [keyboard focus](./keyboard-navigation/) outlines, checked checkboxes and other highlighted controls.
+- Inputs, buttons, checkboxes and [Cell Selection](./cell-selection/) ranges have 2px borders, and the borders between rows, panels and menus are more visible.
+
+## Indicating States Without Colour
+
+Many grid features show state by changing the colour of a cell or row. The Opal theme adds a second cue that does not rely on colour.
+
+In this example:
+
+- [Batch Editing](./cell-editing-batch/) is on, and the Athlete and Country cells in the third row have already been edited so are marked with a dashed border.
+- [Find](./find/) is searching for "Swim". Each match is underlined, and the active match has a double underline.
+
+{% gridExampleRunner title="Seeing States Without Colour" name="opal-states" exampleHeight=560 /%}
+
+## Customising the Opal Theme
+
+Use the Opal theme as a base, then change its parameters with `withParams`.
+
+```js
+import { themeOpal } from 'ag-grid-community';
+
+const myTheme = themeOpal.withParams({
+    accentColor: '#0b6e4f',
+    fontSize: 18,
+});
+```
+
+## Using Opal Colours and Icons With Other Themes
+
+Opal's icon set and colour scheme are available as [theme parts](./theming-parts/), to add to any theme using `withPart`.
+
+- `iconSetOpal` - heavier and highly legible icons. These are designed to be displayed at 18px or larger; use the `iconSize` theme parameter.
+- `colorSchemeOpalLight` and `colorSchemeOpalDark` - high contrast colour schemes
+- `colorSchemeOpalVariable` - switches between light and dark modes using [theme modes](./theming-colors/#theme-modes)
+
+```js
+import {
+  themeQuartz,
+  colorSchemeOpalVariable,
+  iconSetOpal
+} from 'ag-grid-community';
+
+const myTheme = themeQuartz
+  .withPart(colorSchemeOpalVariable)
+  .withPart(iconSetOpal)
+  .withParams({ iconSize: 18 });
+```
+
+{% gridExampleRunner title="Opal Colours and Icons With Other Themes" name="opal-parts" exampleHeight=560 /%}

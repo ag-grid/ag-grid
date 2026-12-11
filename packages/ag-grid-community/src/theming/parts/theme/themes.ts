@@ -5,6 +5,7 @@ import {
     backgroundColor,
     createPart,
     defaultFontFamily,
+    defaultMonospaceFontFamily,
     foregroundBackgroundMix,
     foregroundColor,
     foregroundMix,
@@ -80,7 +81,7 @@ export const themeQuartz: Theme<ThemeDefaultParams> =
 
 const themeOpalParams = () => ({
     fontFamily: [{ googleFont: 'Atkinson Hyperlegible Next' }, ...defaultFontFamily()],
-    numericFontFamily: [{ googleFont: 'Atkinson Hyperlegible Mono' }, 'monospace'],
+    numericFontFamily: [{ googleFont: 'Atkinson Hyperlegible Mono' }, ...defaultMonospaceFontFamily()],
     rowNumbersFontFamily: { ref: 'numericFontFamily' },
     findMatchTextDecoration: { thickness: 2 },
     findActiveMatchTextDecoration: { style: 'double', thickness: 2 },

@@ -803,7 +803,7 @@ export const AG_GRID_LOCALE_MS_MY = {
     ariaColumnSelectCollapseAll: 'Kuncupkan Semua Kumpulan Lajur',
     ariaDateFilterInput: 'Input Penapis Tarikh',
     ariaDefaultListName: 'Senarai',
-    ariaFilterColumnsInput: 'Input Tapis Lajur',
+    ariaFilterColumnsInput: 'Cari lajur',
     ariaFilterFromValue: 'Tapis dari nilai',
     ariaFilterFromValueForColumn: 'Tapis ${variable} dari nilai',
     ariaFilterInput: 'Input Penapis',

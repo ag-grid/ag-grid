@@ -9,7 +9,7 @@ Each Column has a Column Header providing a Header Name and typically functions 
 
 When no header name is provided, the grid will derive the header name from the provided `field`. The grid expects the field value to use camelCase and will convert it to Title Case (e.g. `firstName` becomes `First Name`). Alternatively, you can provide your own header name using the `headerName` property of the `ColDef`.
 
-{% apiDocumentation source="column-properties/properties.json" section="header" names=["headerName"] /%}
+{% apiDocumentation source="col-def/properties.json" section="header" names=["headerName"] /%}
 
 ```{% frameworkTransform=true suppressFrameworkContext=true spaceBetweenProperties=true %}
 const gridOptions = {
@@ -28,7 +28,7 @@ const gridOptions = {
 
 Use `headerValueGetter` instead of `colDef.headerName` to provide column header names dynamically.
 
-{% apiDocumentation source="column-properties/properties.json" section="header" names=["headerValueGetter"] /%}
+{% apiDocumentation source="col-def/properties.json" section="header" names=["headerValueGetter"] /%}
 
 The parameters for `headerValueGetter` differ from a [Cell Value Getter](./value-getters) as follows:
 
@@ -41,7 +41,7 @@ See the [Column Tool Panel Example](./tool-panel-columns-customising/#naming-col
 
 Set `headerNameEditable: true` on a `ColDef` (or a `ColGroupDef`) to let users rename that column or column group header from the UI. This is an AG Grid Enterprise feature.
 
-{% apiDocumentation source="column-properties/properties.json" section="header" names=["headerNameEditable"] /%}
+{% apiDocumentation source="col-def/properties.json" section="header" names=["headerNameEditable"] /%}
 
 Editable columns can be renamed via:
 

@@ -101,17 +101,11 @@ export class ShowRowGroupColsService extends BeanStub implements NamedBean, ISho
                 _pushToMapArray(groupColsBySource, sources[j], groupCol);
             }
         }
-        const oldSourcesByGroupCol = this.sourcesByGroupCol;
         const taken = this.recordLinkChanges(sourcesByGroupCol, groupColsBySource);
         this.groupColsBySource = groupColsBySource;
         this.sourcesByGroupCol = sourcesByGroupCol;
         if (taken) {
             this.beans.sortSvc.keepSorts(taken);
-        }
-        for (const [groupCol, sources] of sourcesByGroupCol) {
-            if (oldSourcesByGroupCol.get(groupCol)?.some((col) => !sources.includes(col))) {
-                this.beans.sortSvc.refreshCoupledGroupSort(groupCol);
-            }
         }
 
         showRowGroupColsSetChanged ||= showRowGroupColsCount !== oldShowRowGroupColsLLen;
@@ -213,6 +207,23 @@ export class ShowRowGroupColsService extends BeanStub implements NamedBean, ISho
             }
         }
         return result;
+    }
+
+    public fillCoupledSortIndexMap(sortedCols: AgColumn[], map: Map<AgColumn, number>): number {
+        let idx = -1;
+        const groupIdx = new Map<AgColumn, number>();
+        for (let i = 0, len = sortedCols.length; i < len; ++i) {
+            const groupCol = this.getSortGroupCol(sortedCols[i]);
+            let colIdx = groupIdx.get(groupCol);
+            if (colIdx === undefined) {
+                colIdx = ++idx;
+                groupIdx.set(groupCol, colIdx);
+                // the group column shows the ordinal of the sorts it ranks, sorted itself or not
+                map.set(groupCol, colIdx);
+            }
+            map.set(sortedCols[i], colIdx);
+        }
+        return idx;
     }
 
     /** The group column a sorted column ranks with: the one whose sort it has, else the first showing it. */

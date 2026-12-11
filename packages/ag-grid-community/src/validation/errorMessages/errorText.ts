@@ -15,6 +15,10 @@ import { getErrorLink, getValidationDocLink, toStringWithNullUndefined } from '.
 import { resolveModuleNames } from '../resolvableModuleNames';
 import { USER_COMP_MODULES } from '../rules/userCompValidations';
 
+/** Placeholder for an error id retired in AG Grid 37. The id is kept so `suppress` lists naming it still type-check. */
+const retiredErrorMessage = () =>
+    `This error id was retired in AG Grid 37. See ${getValidationDocLink()}/upgrading-to-ag-grid-37/ for the upgrade guide.` as const;
+
 /** Formats a code snippet showing how to register modules — via AgGridProvider for React, or ModuleRegistry otherwise. */
 const moduleRegistrationSnippet = (
     imports: { name: string; source: string }[],
@@ -291,7 +295,7 @@ export const AG_GRID_ERRORS = {
     8: ({ key }: { key: string }) => `Unknown key for navigation \`${key}\`` as const,
     9: ({ variable }: { variable: { cssName: string; defaultValue: number } }) =>
         `No value for \`${variable?.cssName}\`. This usually means that the grid has been initialised before styles have been loaded. The default value of \`${variable?.defaultValue}\` will be used and updated when styles load.` as const,
-    // 10: retired (deprecated row node event warning)
+    10: retiredErrorMessage,
     11: () => 'No gridOptions provided to `createGrid`' as const,
     12: ({ colKey }: { colKey: string | Column }) => ['column ', colKey, ' not found'] as const,
     13: () =>
@@ -386,7 +390,7 @@ export const AG_GRID_ERRORS = {
     58: () => 'no values found for select cellEditor' as const,
     59: () => 'cannot select pinned rows' as const,
     60: () => 'cannot select node until it has finished loading' as const,
-    // 61: retired (deprecated rowNode.isFullWidthCell warning)
+    61: retiredErrorMessage,
     62: ({ colId }: { colId: string }) => `\`setFilterModel()\` - no column found for colId: ${colId}` as const,
     63: ({ colId }: { colId: string }) =>
         `\`setFilterModel()\` - unable to fully apply model, filtering disabled for colId: ${colId}` as const,
@@ -719,7 +723,7 @@ export const AG_GRID_ERRORS = {
     // 229: ({ index }: { index: number }) => ['invalid row index for ensureIndexVisible: ', index] as const,
     230: () =>
         '`detailCellRendererParams.template` is not supported by AG Grid React. To change the template, provide a Custom Detail Cell Renderer. See https://www.ag-grid.com/react-data-grid/master-detail-custom-detail/' as const,
-    // 231: retired (`reactiveCustomComponents` deprecation warning)
+    231: retiredErrorMessage,
     233: ({ methodName }: { methodName: string }) =>
         `Framework component is missing the method \`${methodName}()\`` as const,
     234: () =>
@@ -792,7 +796,7 @@ export const AG_GRID_ERRORS = {
         'As of v33, icon key `smallRight` is deprecated. Use `panelDelimiter` for Row Group Panel / Pivot Panel, `subMenuOpen` for sub-menus.' as const,
     265: ({ colId }: { colId: string }) =>
         `Unable to infer chart data type for column \`${colId}\` if first data entry is null. Please specify \`chartDataType\`, or a \`cellDataType\` in the column definition. For more information, see ${getValidationDocLink()}/integrated-charts-range-chart#coldefchartdatatype .` as const,
-    // 266: retired (Rich Select `keyCreator` warning)
+    266: retiredErrorMessage,
     267: () =>
         'Detail grids can not use a different theme to the master grid, the `theme` detail grid option will be ignored.' as const,
     268: () => "Transactions aren't supported with tree data when using `treeDataChildrenField`" as const,
@@ -804,7 +808,7 @@ export const AG_GRID_ERRORS = {
     // 272: () => NoModulesRegisteredError(),
     273: ({ providedId, usedId }: { providedId: string; usedId: string }) =>
         `Provided column id \`${providedId}\` was already in use, ensure all column and group ids are unique. Using \`${usedId}\` instead.` as const,
-    // 274: retired (deprecated `AgGridReact` props warning)
+    274: retiredErrorMessage,
     // 275: missingRowModelTypeError,
     276: () => 'Row Numbers Row Resizer cannot be used when Grid Columns have `autoHeight` enabled.' as const,
     277: ({ colId }: { colId: string }) =>
@@ -816,7 +820,10 @@ export const AG_GRID_ERRORS = {
     281: ({ colId }: { colId: string }) =>
         `Filter for column \`${colId}\` does not have \`filterParams.buttons\`, but the new Filters Tool Panel has buttons configured. Either configure buttons for the filter, or disable buttons on the Filters Tool Panel.` as const,
     282: () => 'New filter tool panel requires `enableFilterHandlers: true`.' as const,
-    // 283-286: retired (deprecated grid-provided filter instance method warnings)
+    283: retiredErrorMessage,
+    284: retiredErrorMessage,
+    285: retiredErrorMessage,
+    286: retiredErrorMessage,
     287: () => '`api.doFilterAction()` requires `enableFilterHandlers = true' as const,
     288: () => '`api.getColumnFilterModel(key, true)` requires `enableFilterHandlers = true' as const,
     289: ({ rowModelType }: { rowModelType: string }) =>
@@ -909,7 +916,7 @@ export const AG_GRID_ERRORS = {
         `One or more \`${objectName}\` properties are not recognised. For more info see: ${url}`,
     311: ({ functionName, rowModels }: { functionName: string; rowModels?: string[] }) =>
         `\`api.${functionName}\` can only be called when \`gridOptions.rowModelType\` is ${(rowModels ?? []).join(' or ')}.`,
-    // 312: retired (deprecated chart type warning)
+    312: retiredErrorMessage,
     313: ({ paramsType, property }: { paramsType?: string; property: string }) =>
         `Unexpected property supplied. \`${paramsType}\` does not contain: \`${property}\`.`,
     314: ({

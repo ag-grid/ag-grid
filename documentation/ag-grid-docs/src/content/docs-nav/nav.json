@@ -1327,8 +1327,20 @@
                         },
                         {
                             "type": "item",
-                            "title": "Accessibility (ARIA)",
-                            "path": "accessibility"
+                            "title": "Accessibility",
+                            "path": "accessibility",
+                            "children": [
+                                {
+                                    "type": "item",
+                                    "title": "Opal Theme",
+                                    "path": "opal-theme"
+                                },
+                                {
+                                    "type": "item",
+                                    "title": "Conformance Report (VPAT)",
+                                    "path": "accessibility-conformance-report-vpat"
+                                }
+                            ]
                         },
                         {
                             "type": "item",

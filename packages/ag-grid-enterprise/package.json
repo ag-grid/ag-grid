@@ -1,6 +1,6 @@
 {
   "name": "ag-grid-enterprise",
-  "version": "37.0.0-beta.20261208.1612",
+  "version": "37.0.0-beta.20261210.1229",
   "description": "Advanced Data Grid / Data Table supporting Javascript / Typescript / React / Angular / Vue",
   "main": "./dist/package/main.cjs.js",
   "types": "./dist/types/src/main.d.ts",
@@ -113,16 +113,16 @@
   ],
   "homepage": "https://www.ag-grid.com/",
   "dependencies": {
-    "ag-grid-community": "37.0.0-beta.20261208.1612",
-    "ag-stack": "37.0.0-beta.20261208.1612"
+    "ag-grid-community": "37.0.0-beta.20261210.1229",
+    "ag-stack": "37.0.0-beta.20261210.1229"
   },
   "optionalDependencies": {
-    "ag-charts-community": "15.0.0-beta.20261208.1442",
-    "ag-charts-enterprise": "15.0.0-beta.20261208.1442"
+    "ag-charts-community": "15.0.0",
+    "ag-charts-enterprise": "15.0.0"
   },
   "devDependencies": {
-    "ag-charts-community": "15.0.0-beta.20261208.1442",
-    "ag-charts-enterprise": "15.0.0-beta.20261208.1442",
+    "ag-charts-community": "15.0.0",
+    "ag-charts-enterprise": "15.0.0",
     "canvas": "^3.2.3"
   }
 }

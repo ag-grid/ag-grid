@@ -2,201 +2,107 @@
 title: "Accessibility"
 ---
 
-AG Grid provides amongst the best support for accessibility compared to other grids available on the market today. This page provides guidance on how to address accessibility concerns in your grid implementations.
+AG Grid is built to work with a keyboard, screen readers and other assistive technology, and to help your application pass accessibility audits. This page explains the standard we target, what the grid does by default, how we test it, and the options and theme that close the remaining gaps.
 
-## Web Conformance Guidelines
+## Conformance Target
 
-Even if you are not mandated to conform to any particular accessibility standard, it can be helpful to understand the guidelines outlined as they are generally good practices worth incorporating into your web based applications.
+AG Grid targets [WCAG 2.2](https://www.w3.org/TR/WCAG22/) Level AA. This is the level most regulations refer to:
 
-Currently the most commonly encountered conformance guidelines are:
+- [Section 508](https://www.section508.gov/) (US federal agencies) incorporates WCAG 2.0 Level AA.
+- [EN 301 549](https://www.etsi.org/deliver/etsi_en/301500_301599/301549/03.02.01_60/en_301549v030201p.pdf) V3.2.1 (European Union) incorporates WCAG 2.1 Level AA.
+- The [ADA Title II rule](https://www.ada.gov/resources/2024-03-08-web-rule/) (US state and local government) requires WCAG 2.1 Level AA.
 
-- [WCAG 2.2](https://www.w3.org/WAI/intro/wcag) - globally accepted standard
-- [ADA](https://www.ada.gov/) - US Department of Justice
-- [Section 508](https://www.section508.gov/) - US federal agencies
+WCAG 2.2 Level AA builds on WCAG 2.0 and 2.1, so meeting it covers the web content requirements of all three. WCAG 2.2 removed 4.1.1 Parsing, which the conformance report still covers for Section 508 and EN 301 549. Where it is practical we go further: the [Opal theme](#opal-theme) meets the Level AAA contrast requirement of 7:1 for text.
 
-WCAG 2.2 has 3 levels of conformance; A, AA and AAA (in order of conformance)
+Some criteria depend on how you configure the grid and on the content you put in it. [Configure the Grid for Accessibility](#configure-the-grid-for-accessibility) below lists the settings that matter.
 
-As meeting WCAG 2.2 level AA guidelines also meets the ADA and Section 508 standards, it is likely that most organisations will want to target this standard.
+## Accessibility Conformance Report
+
+We publish an Accessibility Conformance Report (ACR) for each release, based on the VPAT® 2.5 International Edition template. It rates the grid against every WCAG 2.2 success criterion at Levels A, AA and AAA, and against the Revised Section 508 standards and EN 301 549. Share it with your auditors and procurement teams.
+
+The report rates the grid configured for accessibility: the Opal theme with the options in [Configure the Grid for Accessibility](#configure-the-grid-for-accessibility) below. Its notes list the full configuration and what changes without it. For each criterion, the report gives:
+
+- how the grid meets the criterion,
+- the options the rating depends on, if any,
+- what your application must provide, such as a name for the grid or the page language,
+- any features that don't meet the criterion, grouped by feature, and how that affects users.
+
+The report covers the grid itself. Your pages, and the content and custom components you put in the grid, are yours to assess; see [Your Application's Part](#your-applications-part) below.
+
+[Open the ACR for AG Grid 37.0.0](./accessibility-conformance-report-vpat/).
+
+## What the Grid Does by Default
+
+- **Keyboard**: users can navigate cells and headers, sort, filter, edit, select rows and ranges, group, and move and resize columns without a mouse. See [Keyboard Navigation](./keyboard-navigation/), which also shows how to customise navigation.
+- **Screen readers**: the grid follows the WAI-ARIA [grid](https://www.w3.org/WAI/ARIA/apg/patterns/grid/) and [treegrid](https://www.w3.org/WAI/ARIA/apg/patterns/treegrid/) patterns. Rows, headers and cells expose their role, their position in the full row and column count, and states such as sort order, expansion and selection, so screen readers report the right position even though only the visible rows and columns are rendered. Menus, filters and tool panels use the menu, listbox, tree and tab patterns.
+- **Announcements**: changes that happen away from the focused element, such as validation errors and page changes, are announced through a live region.
+- **Forced colours**: in Windows High Contrast and other forced-colours modes, focus indicators, selection, checkboxes and icons use system colours and stay visible.
+- **Labels**: ARIA labels and announcements come from the grid's locale text, so you can translate or reword them. See [Localisation](./localisation/).
+
+## How We Test
+
+Each major release is audited against WCAG 2.2 with the keyboard, the browser's accessibility tree, screen readers, and measurements of contrast, target size, reflow and text spacing. The ACR's [Evaluation Methods](./accessibility-conformance-report-vpat/#methods) section lists the browsers and screen readers used for each release.
+
+Screen readers interpret ARIA differently, so the same grid can be announced differently by different readers. We implement the standard rather than tuning for one reader. Test your application with the screen readers your users have, and recommend the one that works best.
 
 ## Opal Theme
 
-For applications that target high levels of accessibility conformance, we recommend the [Opal theme](./themes/#built-in-themes). It goes beyond the minimum requirements of WCAG AA, with stronger contrast, more visible borders and focus indicators, and a highly legible font.
+Opal is a built-in theme that helps improve accessibility support. It meets high contrast requirements: text has at least 7:1 contrast (WCAG 1.4.6, Level AAA), borders, icons and checkboxes have at least 3:1 contrast (1.4.11), and focus indicators are at least 2 px thick with at least 3:1 contrast (2.4.7 and 2.4.13). It also has larger text and controls, a highly legible font, and light and dark colour schemes.
 
-## Use of Colour
-
-For users who are visually impaired due to colour deficiencies, care should be taken when using colours to provide information.
-
-Using our demo page as an example, the chrome plugin [Colorblindly](https://chrome.google.com/webstore/detail/colorblindly/floniaahmccleoclneebhhmnjgdfijgg/related?hl=en) shows how cells with colour indicators might appear to someone with total colour blindness (Monochromacy / Achromatopsia).
-
-{% imageCaption imagePath="resources/accessibility-colour-contrast.png" alt="Use of Colour" constrained=true maxWidth="50rem" /%}
-
-Our Opal theme ensures that colour alone is never used to indicate important state, always using additional cues such as border styles, so that colour-blind people can use the grid effectively.
-
-## Keyboard navigation
-
-Users who have motor disabilities, as well as visually impaired users, often rely on keyboards for navigation.
-
-For details on how to navigate the grid without using a mouse refer to the [Keyboard Navigation](./keyboard-navigation/) documentation. Note that it is possible to provide custom navigation which could come in useful for some accessibility requirements.
-
-## Screen Readers
-
-Users who are visually impaired will typically require the assistance of a screen reader to interpret and
-interact with grid based application.
-
-There are numerous screen readers available, however right now the most popular screen reader for Windows is [JAWS](https://www.freedomscientific.com/Downloads/JAWS) and for MAC users it is the embedded [VoiceOver](http://help.apple.com/voiceover/info/guide) software. Our testing has focused on these screen readers.
-
-In order to cover the widest range of use cases and screen readers, AG Grid has taken a standards-based approach to implementing accessibility support. Instead of optimising our implementation for specific screen readers, we have followed the W3C WCAG standard and added the relevant ARIA-tags to let screen readers announce any AG Grid element and its state.
-
-However, different screen readers interpret the WCAG standard in different ways. As a result, they may generate different announcements for the same AG Grid element, or no announcement at all.
-
-This is why we recommend testing how different screen readers announce the UI of the application you're using, selecting the best one and recommending that to your users. We believe this is the best way to guide your users how to get the best possible experience at this time until screen readers improve their support for the WCAG standard.
-
-## ARIA Attributes
-
-In order to give screen readers the contextual information they require to interpret and interact with the grid, [ARIA](https://www.w3.org/TR/wai-aria/) attributes are added to the grid DOM elements. These attributes are particularity useful when plain HTML elements such `div` and `span` are used to create complex DOM structures, which is the case with AG Grid.
-
-When inspecting the DOM you'll notice the following roles and properties have been added:
-
-- **role="treegrid"** / **role="grid"** - marks the enclosing element of the grid. The grid has `role="treegrid"` when using [Tree Data](./tree-data/), when [Row Grouping](./grouping/) is applied, or when [Master / Detail](./master-detail/) has expandable master rows. Otherwise, the grid has `role="grid"`.
-
-    **Note:** You can set any aria property in the panel (role="treegrid") by using the `setGridAriaProperty` method in the [Grid Api](./grid-api/).
-    - **aria-rowcount** - announces the number of rows.
-    - **aria-colcount** - announces the number of columns, hidden columns included.
-    - **aria-multiselectable="true"** - marks the grid as being able to select multiple rows.
-
-- **role="rowgroup"** - element that serve as container for the table header rows and grid rows.
-- **role="row"** - a row of column headers or grid cells.
-    - **aria-rowindex** - announces the visible index of the row.
-    - **aria-selected** - only present if the row is selectable, it announces the selection state.
-    - **aria-expanded** - present on expandable group and master rows, it announces the expansion state.
-    - **aria-level** - present on data rows inside a `treegrid`, it exposes the row's hierarchy depth, starting at 1. Hiding open parents preserves depth; removing groups and promoting their children reduces it.
-- **role="columnheader"** - element containing a column header.
-    - **aria-colindex** - announces the index of the column among all columns, hidden columns included.
-    - Each column group header row has a header cell for every column, so screen readers in every browser announce each column with its own column groups. The group's header cell sits above its first displayed column, and visually hidden cells repeat the group's name above its other columns, or are empty above a column with no group at that level. Group header cells carry no `aria-colspan`.
-    - **aria-expanded** - only present in grouped headers, it announces the expand state.
-    - **aria-sort** - only present in sortable columns, it announces the sort state.
-- **role="gridcell"** - element containing a grid cell.
-    - **aria-colindex** - announces the index of the cell's column among all columns, hidden columns included.
-    - **aria-colspan** - only present if the cell spans across multiple columns with [Column Spanning](./column-spanning/), hidden columns included.
-    - **aria-selected** - only present if the cell is selectable, it announces the selection state.
-    - **aria-expanded** - only present in a group cell, it announces the expand state.
-- **role="tablist"** - element that serve as a container for a single levels of tab items.
-- **role="tab"** - marks an element as a tablist item.
-- **role="tree"** - element that serve as a container for items that could have multiple levels.
-- **role="treeitem"** - marks an element as an item of a tree.
-    - **aria-level** - announces the current level of the tree.
-    - **aria-expanded** - only present if the item has subitems, it announces the current expand state.
-    - **aria-checked** - only present if the item has a checkbox, it announces the current check state.
-- **role="listbox"** - element that serve as a container for multiple elements that will be presented as a list.
-- **role="option"** - marks an element as an item of a listbox.
-    - **aria-setsize** - announces the total number of items in the listbox.
-    - **aria-posinset** - announces the position of the item within the set.
-    - **aria-selected** - only present if the item is selectable, it announces the current select state.
-    - **aria-checked** - only present if the item has a checkbox, it announces the current check state.
-- **role="presentation"** - indicates an element should be ignored.
-- **aria-hidden="true"** - indicates an element and child elements should be ignored.
-- **aria-label** - used to provide information about the current focused item.
-- **aria-labelledby** - used to provide the id of an element that has the label for the current focused element.
-- **aria-describedby** - used to provide additional information about the current selected item.
-
-These attributes will enable screen readers to interpret and navigate the columns and rows of the grid.
-
-{% note %}
-Some other grids claim to provide support for complex grid layouts and interactions but based on our own
-independent testing and the feedback we've received from our users this is clearly not the case.
-{% /note %}
-
-## Customising the Grid for Accessibility
-
-In order to support large datasets with a minimised memory footprint and a responsive user experience, the grid uses row and column virtualisation, loading new rows and columns as they're needed. However, screen readers assume all elements of the grid are loaded when the page is loaded and they appear in the DOM in order of their visual appearance. In order to meet these requirements, we recommend making the following changes.
-
-### Ensure DOM Element order
-
-By default, rows and columns can appear out of order in the DOM. This 'incorrect order' can result in inconsistent
-results when parsed by screen readers.
-
-To force row and column order, enable the following gridOptions property like so:
+Use it like any other [built-in theme](./themes/):
 
 ```{% frameworkTransform=true %}
+import { themeOpal } from 'ag-grid-community';
+
 const gridOptions = {
-    ensureDomOrder: true,
-}
+    theme: themeOpal,
+    loadThemeGoogleFonts: true,
+};
 ```
 
-### Disable Group Sticky Rows
+Changing its colours, sizes or font can take it below these levels, so recheck contrast after customising. See [Opal Theme](./opal-theme/) for its colour schemes, icon set and font, and how to customise it.
 
-By default, when grouping, the current parent of rows becomes "sticky" to the top of the grid while scrolling. This causes the rows to be in 'incorrect order' and result in inconsistent
-announcements for row indices when parsed by screen readers.
+## Configure the Grid for Accessibility
 
-To disable Group Sticky Rows, set `suppressGroupRowsSticky={true}` the gridOptions like so:
+These options are off by default because they cost performance or change behaviour. Turn on the ones that apply to your grid. The ACR rates the grid with all of them on.
 
-```{% frameworkTransform=true %}
-const gridOptions = {
-    suppressGroupRowsSticky: true,
-}
-```
+- **Name the grid**: call `api.setGridAriaProperty('label', 'Orders')` so screen readers say what the grid contains (1.3.1, 4.1.2).
+- **Keep the DOM in display order**: `ensureDomOrder: true` keeps rows and columns in the DOM in the order they appear, so screen readers read them in that order (1.3.2). Without it, a moved column keeps its old place in the DOM. It turns off row animation.
+- **Stop group rows sticking**: `suppressGroupRowsSticky: true` stops group rows from sticking to the top while scrolling, which otherwise puts them out of order (1.3.2).
+- **Show selection without colour**: keep the row selection checkboxes that [`rowSelection`](./row-selection-multi-row/) shows by default (1.4.1).
+- **Tell chart series apart without colour**: put `'ag-opal'` first in [`chartThemes`](./integrated-charts-customisation/#provided-themes), or `'ag-opal-dark'` with a dark colour scheme, so Integrated Charts give each series a pattern and an outline as well as a colour (1.4.1, 1.4.11).
+- **Make tooltips available from the keyboard**: [`tooltipTrigger: 'hoverOrFocus'`](./tooltips-show-hide/#tooltip-trigger) shows tooltips on hover and when a cell or header gets keyboard focus, and Escape closes them. [`enableControlTooltips: true`](./tooltips-built-in/) gives icon buttons, such as the pagination and column menu buttons, tooltips too. Tooltips already stay open while the pointer is over them (1.4.13, 2.1.1).
+- **Let text grow instead of clipping**: [`wrapText` with `autoHeight`](./row-height/#text-wrapping-and-displaying-multi-line-text), and [`wrapHeaderText` with `autoHeaderHeight`](./column-headers/), make rows and headers taller when users enlarge text or increase text spacing (1.4.4, 1.4.12).
+- **Let text follow the browser's font size**: set the theme's [`fontSize`](./theming-fonts/) in rem, for example `themeOpal.withParams({ fontSize: '1rem' })`, so grid text, including the headers, grows with the default font size users choose in their browser (Section 508 503.2, EN 301 549 11.7).
+- **Reduce motion**: when the user's system asks for reduced motion, turn off row and column animations (2.3.3):
 
-{% note %}
-Animations won't work properly when the DOM order is forced, so ensure they are not enabled.
-{% /note %}
+    ```{% frameworkTransform=true %}
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-### Ensure all grid elements are always rendered
+    const gridOptions = {
+        animateRows: !reduceMotion,
+        suppressColumnMoveAnimation: reduceMotion,
+    };
+    ```
 
-In order to ensure all grid elements are loaded, you need to disable column and row virtualization. The best way to do this is to use [pagination](./row-pagination/). This way you can reduce the initial loading time and memory footprint while ensuring all elements for these rows are loaded for screen readers.
+- **Offer buttons instead of dragging**: `advancedFilterBuilderParams: { showMoveButtons: true }` adds Move Up and Move Down buttons to the [Advanced Filter](./filter-advanced/) builder (2.5.7). Columns can already be moved from the column menu.
 
-If your requirement is to use scrolling instead of pagination, you can disable row virtualisation at the expense of increasing the memory footprint. Please test the performance of this and if it's not satisfactory, switch to using pagination instead.
+**Keep virtualisation on.** The grid only renders the rows and columns in view, but it tells screen readers the full row and column count and each cell's position, so users moving between cells hear where they are in a grid of any size. Turning it off with `suppressRowVirtualisation` or `suppressColumnVirtualisation` lets a screen reader's browse mode read every row, but slows large grids down, so only consider it for small datasets. See [DOM Virtualisation](./dom-virtualisation/).
 
-Column virtualisation can be disabled as follows:
+## Example: Accessible Grid
 
-```{% frameworkTransform=true %}
-const gridOptions = {
-    suppressColumnVirtualisation: true,
-}
-```
+The example below uses the Opal theme with the options above that apply to it, on all 8,618 rows of the Olympic winners data. It names the grid, keeps the rendered rows and columns in display order while you scroll, shows selection with checkboxes, wraps text, shows tooltips on hover and keyboard focus, and respects the reduced motion setting.
 
-This means if you have 100 columns, but only 10 visible due to scrolling, all 100 will always be rendered.
+Try it with the keyboard: move to the Total Medals header or one of its cells to see a tooltip, and press Escape to close it. A screen reader announces the grid as "Olympic medal winners" and reads each cell's row and column position, even though only the rows in view are rendered.
 
-Row virtualisation can be disabled as follows:
+{% gridExampleRunner title="Accessible Grid" name="accessibility" exampleHeight=560 /%}
 
-```{% frameworkTransform=true %}
-const gridOptions = {
-    suppressRowVirtualisation: true,
-}
-```
+## Your Application's Part
 
-However note that lots of rendered rows will mean a very large amount of rendering in the DOM which will slow things down.
+The grid can only be as accessible as the content you give it:
 
-### Tooltips
-
-For tooltip information to be available from the keyboard, use `tooltipTrigger: 'focus'` or, preferably, `'hoverOrFocus'`. Tooltip text is exposed through `aria-describedby` immediately on focus, independently of the visual delay. For structured custom content, provide `getTooltipAriaDescription`. See [Tooltip Trigger](./tooltips-show-hide/#tooltip-trigger).
-
-## Example of Grid Customised for Accessibility
-
-The example below presents a simple grid layout with the following properties enabled:
-
-- `ensureDomOrder` - ensures the rows and columns in the DOM always appear in the same order as displayed in the grid.
-- `suppressColumnVirtualisation` and `suppressRowVirtualisation` - ensure all column and rows appear in the DOM.
-
-{% gridExampleRunner title="Grid Customised for Accessibility" name="accessibility" /%}
-
-## Customising ARIA Labels
-
-The grid has default ARIA labels for areas like `rows`, `group cells`, `filters`, `search fields` and so on. If there is a need to
-customise these labels, this could be achieved by changing the [localisation variables](./localisation/) for ARIA.
-See the [localisation example](./localisation/#customising-a-provided-locale), inspect the items or use a screen reader to see the
-customisation in action.
-
-## Known Limitations
-
-Using advanced functionality in AG Grid makes the DOM structure incompatible with the assumptions screen readers make. This results in a few limitations in accessibility when specific functionality is used:
-
-- ### Limitations in announcing the correct column name in grouped columns
-
-    Even though all aria tags have been applied to the necessary elements, some screen readers have trouble navigating the tags when the structure of the grid gets more complex (eg. grouped columns). This is the reason why there are some limitations announcing the correct column names.
-
-- ### No announcements of state change of a gridcell or gridheader
-
-    Some screen readers will not recognise changes that happen to an element that is currently focused (including children of this element). So in order to detect changes (eg. sorted state, updated labels, etc...) you will need to move focus to another element and back.
-
-- ### Server-side row model
-    Announcing the row count in the grid when using server-side row model (SSRM) is not supported. This is because the row count cannot be known in all the scenarios where SSRM is in use.
+- Make custom cell renderers, headers, editors and filters accessible: use native controls or ARIA roles, label icon buttons, and keep them usable from the keyboard.
+- Don't use colour alone in cell styles or renderers to show meaning. Add text or an icon.
+- Check the contrast of any colours you set through [theme parameters](./theming-parameters/) or CSS. The [Theme Builder](./theming-theme-builder/) helps you try colours before you set them.
+- Set the page language with the `lang` attribute. The grid sets none of its own, so if the grid's content is in a different language from the page, set `lang` on the grid's container too.
+- Give keyboard users a way past large grids, such as a skip link or landmarks around the grid: Tab moves from cell to cell inside the grid.

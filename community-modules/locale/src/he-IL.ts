@@ -783,7 +783,7 @@ export const AG_GRID_LOCALE_HE_IL = {
     ariaColumnSelectCollapseAll: 'כווץ את כל קבוצות העמודות',
     ariaDateFilterInput: 'קלט סינון תאריך',
     ariaDefaultListName: 'רשימה',
-    ariaFilterColumnsInput: 'קלט סינון עמודות',
+    ariaFilterColumnsInput: 'חפש עמודות',
     ariaFilterFromValue: 'סנן מערך',
     ariaFilterFromValueForColumn: 'סנן את ${variable} מערך',
     ariaFilterInput: 'קלט סינון',

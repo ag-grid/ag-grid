@@ -787,7 +787,7 @@ export const AG_GRID_LOCALE_SV_SE = {
     ariaColumnSelectCollapseAll: 'Fäll ihop alla kolumngrupper',
     ariaDateFilterInput: 'Datumfilterinmatning',
     ariaDefaultListName: 'Lista',
-    ariaFilterColumnsInput: 'Filterkolumnsinmatning',
+    ariaFilterColumnsInput: 'Sök kolumner',
     ariaFilterFromValue: 'Filtrera från värde',
     ariaFilterFromValueForColumn: 'Filtrera ${variable} från värde',
     ariaFilterInput: 'Filterinmatning',
