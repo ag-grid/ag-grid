@@ -1,6 +1,6 @@
 import { FakeServer } from '@example-fake-servers/standard';
 
-import type { GridApi, GridOptions, IDetailCellRendererParams, IServerSideDatasource } from 'ag-grid-community';
+import type { DetailCellRendererUserParams, GridApi, GridOptions, IServerSideDatasource } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ModuleRegistry,
@@ -69,7 +69,7 @@ const gridOptions: GridOptions = {
             // supply details records to detail cell renderer (i.e. detail grid)
             params.successCallback(params.data.callRecords);
         },
-    } as IDetailCellRendererParams<IAccount, ICallRecord>,
+    } as DetailCellRendererUserParams<IAccount, ICallRecord>,
 
     onFirstDataRendered: (params) => {
         // expand some master row

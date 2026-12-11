@@ -5,12 +5,12 @@ import { createRoot } from 'react-dom/client';
 
 import type {
     ColDef,
+    DetailCellRendererUserParams,
     FindOptions,
     FirstDataRenderedEvent,
     GetDetailRowDataParams,
     GetFindMatchesParams,
     GetRowIdParams,
-    IDetailCellRendererParams,
 } from 'ag-grid-community';
 import { ClientSideRowModelModule, RowApiModule, enableDevValidations } from 'ag-grid-community';
 import { FindModule, MasterDetailModule, ToolbarModule } from 'ag-grid-enterprise';
@@ -56,7 +56,7 @@ const GridExample = () => {
         return numMatches;
     }, []);
 
-    const detailCellRendererParams = useMemo<Partial<IDetailCellRendererParams>>(
+    const detailCellRendererParams = useMemo<DetailCellRendererUserParams>(
         () => ({
             // level 2 grid options
             detailGridOptions: {
@@ -83,7 +83,7 @@ const GridExample = () => {
                         params.successCallback(params.data.children);
                     },
                     getFindMatches,
-                } as IDetailCellRendererParams,
+                } as DetailCellRendererUserParams,
             },
             getDetailRowData: (params: GetDetailRowDataParams) => {
                 params.successCallback(params.data.children);

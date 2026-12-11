@@ -4,6 +4,7 @@ import type {
     GridOptions,
     IDateFilterParams,
     INumberFilterParams,
+    NumberFloatingFilterUserParams,
     SetFilterHandler,
 } from 'ag-grid-community';
 import {
@@ -81,13 +82,13 @@ const columnDefs: ColDef[] = [
     {
         field: 'silver',
         filter: 'agNumberColumnFilter',
-        floatingFilterComponentParams: {},
+        floatingFilterComponentParams: {} as NumberFloatingFilterUserParams,
         suppressFloatingFilterButton: true,
     },
     {
         field: 'bronze',
         filter: 'agNumberColumnFilter',
-        floatingFilterComponentParams: {},
+        floatingFilterComponentParams: {} as NumberFloatingFilterUserParams,
         suppressFloatingFilterButton: true,
     },
     { field: 'total', filter: false },

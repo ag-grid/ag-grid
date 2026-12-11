@@ -1,4 +1,4 @@
-import type { ColDef, GridApi, GridOptions } from 'ag-grid-community';
+import type { ColDef, GridApi, GridOptions, HeaderUserParams } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ModuleRegistry,
@@ -52,7 +52,7 @@ const gridOptions: GridOptions<IOlympicData> = {
                         <span data-ref="eFilter" class="ag-header-icon ag-filter-icon"></span>
                     </div>
                 </div>`,
-        },
+        } as HeaderUserParams,
     },
 };
 

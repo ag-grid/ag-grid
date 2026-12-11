@@ -1,4 +1,10 @@
-import type { GridApi, GridOptions, IErrorValidationParams } from 'ag-grid-community';
+import type {
+    GridApi,
+    GridOptions,
+    IErrorValidationParams,
+    NumberCellEditorUserParams,
+    TextCellEditorUserParams,
+} from 'ag-grid-community';
 import {
     ClientSideRowModelApiModule,
     ClientSideRowModelModule,
@@ -36,7 +42,7 @@ const gridOptions: GridOptions<IOlympicData> = {
 
                     return null;
                 },
-            },
+            } as TextCellEditorUserParams,
         },
         {
             field: 'age',
@@ -50,7 +56,7 @@ const gridOptions: GridOptions<IOlympicData> = {
 
                     return null;
                 },
-            },
+            } as NumberCellEditorUserParams,
         },
     ],
     defaultColDef: {

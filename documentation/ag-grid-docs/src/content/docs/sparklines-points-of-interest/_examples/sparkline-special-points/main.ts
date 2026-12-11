@@ -1,7 +1,7 @@
 import type { AgSparklineOptions } from 'ag-charts-community';
 import { AgChartsCommunityModule } from 'ag-charts-community';
 
-import type { GridApi, GridOptions } from 'ag-grid-community';
+import type { GridApi, GridOptions, SparklineCellRendererUserParams } from 'ag-grid-community';
 import { ClientSideRowModelModule, ModuleRegistry, createGrid, enableDevValidations } from 'ag-grid-community';
 import { ClipboardModule, ContextMenuModule, SparklinesModule } from 'ag-grid-enterprise';
 
@@ -59,7 +59,7 @@ const gridOptions: GridOptions = {
                     },
                     itemStyler: barItemStyler,
                 } as AgSparklineOptions,
-            },
+            } as SparklineCellRendererUserParams,
         },
         {
             field: 'line',
@@ -79,7 +79,7 @@ const gridOptions: GridOptions = {
                         itemStyler: lineItemStyler,
                     },
                 } as AgSparklineOptions,
-            },
+            } as SparklineCellRendererUserParams,
         },
         {
             field: 'column',
@@ -103,7 +103,7 @@ const gridOptions: GridOptions = {
                     },
                     itemStyler: columnItemStyler,
                 } as AgSparklineOptions,
-            },
+            } as SparklineCellRendererUserParams,
         },
         {
             field: 'area',
@@ -124,7 +124,7 @@ const gridOptions: GridOptions = {
                         itemStyler: areaItemStyler,
                     },
                 } as AgSparklineOptions,
-            },
+            } as SparklineCellRendererUserParams,
         },
     ],
     defaultColDef: {

@@ -2,10 +2,10 @@ import type {
     ColDef,
     GridApi,
     GridOptions,
-    ILargeTextEditorParams,
     IRichCellEditorParams,
     ISelectCellEditorParams,
-    ITextCellEditorParams,
+    LargeTextEditorUserParams,
+    TextCellEditorUserParams,
 } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
@@ -42,7 +42,7 @@ const columnDefs: ColDef[] = [
         cellEditor: 'agTextCellEditor',
         cellEditorParams: {
             maxLength: 20,
-        } as ITextCellEditorParams,
+        } as TextCellEditorUserParams,
     },
     {
         headerName: 'Select Editor',
@@ -76,7 +76,7 @@ const columnDefs: ColDef[] = [
             maxLength: 250,
             rows: 10,
             cols: 50,
-        } as ILargeTextEditorParams,
+        } as LargeTextEditorUserParams,
         flex: 2,
     },
 ];

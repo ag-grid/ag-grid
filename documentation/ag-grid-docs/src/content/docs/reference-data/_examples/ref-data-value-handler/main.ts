@@ -3,6 +3,7 @@ import type {
     GridApi,
     GridOptions,
     ISetFilterParams,
+    TextCellEditorUserParams,
     ValueFormatterParams,
     ValueSetterParams,
 } from 'ag-grid-community';
@@ -111,7 +112,7 @@ const gridOptions: GridOptions = {
             cellEditor: 'agTextCellEditor',
             cellEditorParams: {
                 useFormatter: true,
-            },
+            } as TextCellEditorUserParams,
             filter: 'agSetColumnFilter',
             filterParams: {
                 values: colourCodes,

@@ -1,4 +1,12 @@
-import type { GridApi, GridOptions, ValueFormatterParams } from 'ag-grid-community';
+import type {
+    DateCellEditorUserParams,
+    DateStringCellEditorUserParams,
+    GridApi,
+    GridOptions,
+    NumberCellEditorUserParams,
+    TextCellEditorUserParams,
+    ValueFormatterParams,
+} from 'ag-grid-community';
 import {
     ClientSideRowModelApiModule,
     ClientSideRowModelModule,
@@ -52,7 +60,7 @@ const gridOptions: GridOptions<IModifiedOlympicData> = {
             cellEditor: 'agTextCellEditor',
             cellEditorParams: {
                 maxLength: 10,
-            },
+            } as TextCellEditorUserParams,
         },
         {
             field: 'age',
@@ -61,7 +69,7 @@ const gridOptions: GridOptions<IModifiedOlympicData> = {
             cellEditorParams: {
                 min: 0,
                 max: 100,
-            },
+            } as NumberCellEditorUserParams,
         },
         {
             field: 'dateObj',
@@ -77,7 +85,7 @@ const gridOptions: GridOptions<IModifiedOlympicData> = {
             },
             cellEditorParams: {
                 max: new Date('2008-12-31'),
-            },
+            } as DateCellEditorUserParams,
         },
         {
             field: 'date',
@@ -85,7 +93,7 @@ const gridOptions: GridOptions<IModifiedOlympicData> = {
             cellEditor: 'agDateStringCellEditor',
             cellEditorParams: {
                 min: '2008-12-31',
-            },
+            } as DateStringCellEditorUserParams,
         },
     ],
     defaultColDef: {

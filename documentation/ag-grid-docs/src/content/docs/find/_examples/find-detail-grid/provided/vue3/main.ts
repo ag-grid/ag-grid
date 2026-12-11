@@ -3,12 +3,12 @@ import { createApp, defineComponent, ref } from 'vue';
 import {
     ClientSideRowModelModule,
     ColDef,
+    DetailCellRendererUserParams,
     FindOptions,
     FirstDataRenderedEvent,
     GetDetailRowDataParams,
     GetFindMatchesParams,
     GetRowIdParams,
-    IDetailCellRendererParams,
     ModuleRegistry,
     RowApiModule,
     enableDevValidations,
@@ -83,7 +83,7 @@ const VueExample = defineComponent({
         const findOptions = ref<FindOptions>({
             searchDetail: true,
         });
-        const detailCellRendererParams = ref<Partial<IDetailCellRendererParams>>({
+        const detailCellRendererParams = ref<DetailCellRendererUserParams>({
             // level 2 grid options
             detailGridOptions: {
                 columnDefs: [{ field: 'a2', cellRenderer: 'agGroupCellRenderer' }, { field: 'b2' }],
@@ -109,7 +109,7 @@ const VueExample = defineComponent({
                         params.successCallback(params.data.children);
                     },
                     getFindMatches,
-                } as IDetailCellRendererParams,
+                } as DetailCellRendererUserParams,
             },
             getDetailRowData: (params: GetDetailRowDataParams) => {
                 params.successCallback(params.data.children);

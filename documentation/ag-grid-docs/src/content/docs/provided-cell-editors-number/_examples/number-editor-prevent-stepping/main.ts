@@ -1,4 +1,4 @@
-import type { ColDef, GridApi, GridOptions, INumberCellEditorParams } from 'ag-grid-community';
+import type { ColDef, GridApi, GridOptions, NumberCellEditorUserParams } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ModuleRegistry,
@@ -21,7 +21,7 @@ const columnDefs: ColDef[] = [
         cellEditor: 'agNumberCellEditor',
         cellEditorParams: {
             preventStepping: true,
-        } as INumberCellEditorParams,
+        } as NumberCellEditorUserParams,
     },
 ];
 

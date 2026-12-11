@@ -1,4 +1,4 @@
-import type { GridApi, GridOptions, IDetailCellRendererParams } from 'ag-grid-community';
+import type { DetailCellRendererUserParams, GridApi, GridOptions } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ModuleRegistry,
@@ -59,7 +59,7 @@ const gridOptions: GridOptions<VegetableNode> = {
         getDetailRowData: (params) => {
             params.successCallback(params.data.facts ?? []);
         },
-    } as IDetailCellRendererParams<VegetableNode, Fact>,
+    } as DetailCellRendererUserParams<VegetableNode, Fact>,
     isRowMaster: (dataItem: VegetableNode) => !!dataItem.facts?.length,
     groupDefaultExpanded: 1,
 };
