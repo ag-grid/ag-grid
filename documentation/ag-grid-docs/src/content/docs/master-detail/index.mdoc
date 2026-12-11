@@ -73,9 +73,9 @@ Top level Master Detail properties available on the Grid Options:
 ### Detail Cell Renderer Params
 
 {% if isFramework("javascript", "angular", "vue") %}
-{% interfaceDocumentation interfaceName="IDetailCellRendererParams" names=["detailGridOptions", "getDetailRowData", "template", "refreshStrategy"] /%}
+{% interfaceDocumentation interfaceName="DetailCellRendererUserParams" /%}
 {% /if %}
 
 {% if isFramework("react") %}
-{% interfaceDocumentation interfaceName="IDetailCellRendererParams" names=["detailGridOptions", "getDetailRowData", "refreshStrategy"] /%}
+{% interfaceDocumentation interfaceName="DetailCellRendererUserParams" exclude=["template"] /%}
 {% /if %}

@@ -12,7 +12,7 @@ Edit any of the cells in the grid below to see the Date Cell Editor.
 
 The Date Cell Editor is a simple date editor that uses the standard HTML date input and requires cell values to be of type [Date](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date).
 
-Enabled with `agDateCellEditor` and configured with `IDateCellEditorParams`.
+Enabled with `agDateCellEditor` and configured with `DateCellEditorUserParams`.
 
 ```js
 columnDefs: [
@@ -29,7 +29,7 @@ columnDefs: [
 
 ### API Reference
 
-{% interfaceDocumentation interfaceName="IDateCellEditorParams" names=["min","max","step","includeTime"] /%}
+{% interfaceDocumentation interfaceName="DateCellEditorUserParams" /%}
 
 ## Enabling Date as String Cell Editor
 
@@ -41,7 +41,7 @@ The Date as String Cell Editor is a simple date editor that uses the standard HT
 
 The date format is controlled via [Cell Data Types](./cell-data-types/) and the [Date as String Data Type Definition](./cell-data-types/#date-as-string). The default is `'YYYY-MM-DD'` (or `'YYYY-MM-DDTHH:mm:ss'` for `dateTimeString`).
 
-Enabled with `agDateStringCellEditor` and configured with `IDateStringCellEditorParams`.
+Enabled with `agDateStringCellEditor` and configured with `DateStringCellEditorUserParams`.
 
 ```js
 columnDefs: [
@@ -58,4 +58,4 @@ columnDefs: [
 
 ### API Reference
 
-{% interfaceDocumentation interfaceName="IDateStringCellEditorParams" names=["min","max","step","includeTime"] /%}
+{% interfaceDocumentation interfaceName="DateStringCellEditorUserParams" /%}

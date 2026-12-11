@@ -83,15 +83,15 @@ Browser autocomplete on grid inputs is controlled globally by `enableInputAutoCo
 
 For floating filters specifically, `browserAutoComplete` can be set in two places: `filterParams` (shared with the
 parent filter's inputs, and inherited by the floating filter input) or `floatingFilterComponentParams` (as defined in
-`ITextFloatingFilterParams` and `INumberFloatingFilterParams`), which applies to the floating filter input only and
+`TextFloatingFilterUserParams` and `NumberFloatingFilterUserParams`), which applies to the floating filter input only and
 takes precedence over the `filterParams` value.
 
 ### Placeholder Text on Floating Filters
 
 By default, no placeholder text is displayed in floating filter inputs. Placeholder text can be set using the `filterPlaceholder` property of `floatingFilterComponentParams` (as
-found in `ITextFloatingFilterParams` and `INumberFloatingFilterParams`):
+found in `TextFloatingFilterUserParams` and `NumberFloatingFilterUserParams`):
 
-{% interfaceDocumentation interfaceName="ITextFloatingFilterParams" names=["filterPlaceholder"] config={"description":""} /%}
+{% interfaceDocumentation interfaceName="TextFloatingFilterUserParams" config={"description":""} /%}
 
 ## Custom Floating Filters
 

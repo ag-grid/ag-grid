@@ -49,6 +49,10 @@ The example below demonstrates a custom template. Note that specifying your own 
 
 {% gridExampleRunner title="Header template" name="header-template" /%}
 
+The options you can set in `headerComponentParams` for the Provided Header Component are typed by `HeaderUserParams`:
+
+{% interfaceDocumentation interfaceName="HeaderUserParams" config={ "description": "" } /%}
+
 ### Default Template
 
 This is the default template used in AG Grid:
@@ -138,6 +142,8 @@ colDef = {
 {% if not(isFramework("react")) %}
 An inner header component is refreshed as [Refreshing Headers](#refreshing-headers) describes: if its `refresh` method returns `false`, or it has no `refresh` method, the grid destroys and recreates it.
 {% /if %}
+
+Both properties are part of `HeaderUserParams`, listed under [Custom Template](#custom-template).
 
 {% gridExampleRunner title="Custom Inner Header Component" name="inner-header-component" /%}
 
