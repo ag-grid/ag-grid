@@ -5,15 +5,17 @@ import type { GridOptions } from 'ag-grid-community';
 import { ClientSideRowModelModule, ValidationModule, enableDevValidations } from 'ag-grid-community';
 import { TreeDataModule } from 'ag-grid-enterprise';
 
-const RESERVED_IDS = ['__proto__', 'constructor', 'toString', 'hasOwnProperty'];
+const PROTO_IDS = ['__proto__', 'constructor', 'toString', 'hasOwnProperty'];
 
-describe('ag-grid parentId tree data with reserved parent ids', () => {
+const ownKeys = (target: object) => Reflect.ownKeys(target).map(String);
+
+describe('ag-grid parentId tree data with Object.prototype-name parent ids', () => {
     const gridsManager = new TestGridsManager({
         modules: [ClientSideRowModelModule, TreeDataModule, ValidationModule],
     });
 
     let consoleWarnSpy: MockInstance<typeof console.warn>;
-    let prototypeKeys: string[];
+    let objectPrototypeKeys: string[];
 
     const gridOptions: GridOptions = {
         columnDefs: [{ field: 'x' }],
@@ -33,22 +35,22 @@ describe('ag-grid parentId tree data with reserved parent ids', () => {
         enableDevValidations({ throwOn: [] });
         gridsManager.reset();
         consoleWarnSpy = vitest.spyOn(console, 'warn').mockImplementation(() => {});
-        prototypeKeys = Reflect.ownKeys(Object.prototype).map(String);
+        objectPrototypeKeys = ownKeys(Object.prototype);
     });
 
     afterEach(() => {
         gridsManager.reset();
         consoleWarnSpy.mockRestore();
-        expect(Reflect.ownKeys(Object.prototype).map(String)).toEqual(prototypeKeys);
+        expect(ownKeys(Object.prototype)).toEqual(objectPrototypeKeys);
     });
 
-    test.each(RESERVED_IDS)('getRowNode(%s) returns undefined before any row data is loaded', (id) => {
+    test.each(PROTO_IDS)('getRowNode(%s) returns undefined before any row data is loaded', (id) => {
         const api = gridsManager.createGrid('myGrid', { ...gridOptions });
 
         expect(api.getRowNode(id)).toBeUndefined();
     });
 
-    test.each(RESERVED_IDS)('parent id %s in initial row data is treated as missing', async (parentId) => {
+    test.each(PROTO_IDS)('parent id %s in initial row data is treated as missing', async (parentId) => {
         const api = gridsManager.createGrid('myGrid', {
             ...gridOptions,
             rowData: [
@@ -66,7 +68,7 @@ describe('ag-grid parentId tree data with reserved parent ids', () => {
         `);
     });
 
-    test.each(RESERVED_IDS)(
+    test.each(PROTO_IDS)(
         'parent id %s added by transaction before any row data is treated as missing',
         async (parentId) => {
             const api = gridsManager.createGrid('myGrid', { ...gridOptions });
@@ -88,7 +90,7 @@ describe('ag-grid parentId tree data with reserved parent ids', () => {
         }
     );
 
-    test.each(RESERVED_IDS)('a row with id %s added by transaction is a normal parent', async (id) => {
+    test.each(PROTO_IDS)('a row with id %s added by transaction is a normal parent', async (id) => {
         const api = gridsManager.createGrid('myGrid', { ...gridOptions });
 
         api.applyTransaction({
