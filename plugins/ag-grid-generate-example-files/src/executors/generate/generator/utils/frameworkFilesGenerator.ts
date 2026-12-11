@@ -1,6 +1,7 @@
 import { basename } from 'path';
 
 import { ANGULAR_GENERATED_MAIN_FILE_NAME, EXAMPLE_STYLE_FILE_NAME } from '../constants';
+import type { ExampleModel } from '../model/exampleModel';
 import { vanillaToAngular } from '../transformation-scripts/grid-vanilla-to-angular';
 import { vanillaToReactFunctionalTs } from '../transformation-scripts/grid-vanilla-to-react-functional-ts';
 import { vanillaToTypescript } from '../transformation-scripts/grid-vanilla-to-typescript';
@@ -19,7 +20,7 @@ import { deepCloneObject } from './deepCloneObject';
 import { formatFile } from './fileFormatUtils';
 import { convertTsxToJsx, getBoilerPlateFiles, getEntryFileName, getMainFileName } from './fileUtils';
 
-interface FrameworkFiles {
+export interface FrameworkFiles {
     files: FileContents;
     hasProvidedExamples?: boolean;
     scriptFiles?: string[];
@@ -39,7 +40,7 @@ export type TransformEntryFile = (params: { entryFile: string }) => string;
 const getImportedStylesheets = (styleFiles: FileContents) =>
     Object.keys(styleFiles).filter((fileName) => fileName !== EXAMPLE_STYLE_FILE_NAME);
 
-type ConfigGenerator = ({
+export type ConfigGenerator = ({
     entryFile,
     indexHtml,
     isEnterprise,
@@ -52,6 +53,7 @@ type ConfigGenerator = ({
     ignoreDarkMode,
     transformEntryFile,
     exampleConfig,
+    model,
 }: {
     entryFile: string;
     indexHtml: string;
@@ -65,6 +67,7 @@ type ConfigGenerator = ({
     ignoreDarkMode?: boolean;
     transformEntryFile?: TransformEntryFile;
     exampleConfig: ExampleConfig;
+    model: ExampleModel;
 }) => Promise<FrameworkFiles>;
 
 // The example generator does not currently extract grid imports in the component files

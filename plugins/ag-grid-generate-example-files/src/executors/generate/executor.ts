@@ -5,6 +5,11 @@ import path from 'path';
 
 import { readGridOptionsType } from '../../../gridOptionsTypes/gridOptionsTypesFile';
 import { EXAMPLE_STYLE_FILE_NAME, SOURCE_ENTRY_FILE_NAME } from './generator/constants';
+import { typescriptEmitter } from './generator/emitters/typescript';
+import { vanillaEmitter } from './generator/emitters/vanilla';
+import type { GeneratorKind, GeneratorSelection } from './generator/generatorSelection';
+import { resolveGeneratorSelection } from './generator/generatorSelection';
+import { buildExampleModel } from './generator/model/exampleModel';
 import gridVanillaSrcParser from './generator/transformation-scripts/grid-vanilla-src-parser';
 import {
     DARK_INTEGRATED_START,
@@ -32,7 +37,7 @@ import {
     getTransformTsFileExt,
 } from './generator/utils/fileUtils';
 import { frameworkFilesGenerator } from './generator/utils/frameworkFilesGenerator';
-import type { TransformEntryFile } from './generator/utils/frameworkFilesGenerator';
+import type { ConfigGenerator, TransformEntryFile } from './generator/utils/frameworkFilesGenerator';
 import { getConsoleLogSnippet } from './generator/utils/getConsoleLogSnippet';
 import { getHtmlFiles } from './generator/utils/getHtmlFiles';
 import { getOtherScriptFiles, getUseFetchJsonFile } from './generator/utils/getOtherScriptFiles';
@@ -48,6 +53,18 @@ export type ExecutorOptions = {
     inputs: string[];
     output: string;
     writeFiles: boolean;
+    /** Old or new generator per framework; resolved from `AG_EXAMPLE_GEN_NEW` when absent. */
+    generatorSelection?: GeneratorSelection;
+    /** Only generate these frameworks; all of them when absent. */
+    frameworks?: InternalFramework[];
+};
+
+/** The generator each framework of an example was produced by. */
+export type GeneratorsUsed = Partial<Record<InternalFramework, GeneratorKind>>;
+
+const newFrameworkFilesGenerator: Partial<Record<InternalFramework, ConfigGenerator>> = {
+    vanilla: vanillaEmitter,
+    typescript: typescriptEmitter,
 };
 
 export default async function (
@@ -56,9 +73,9 @@ export default async function (
     gridOptionsTypes = readGridOptionsType()
 ) {
     try {
-        await generateFiles(options, gridOptionsTypes);
+        const generators = await generateFiles(options, gridOptionsTypes);
 
-        return { success: true, terminalOutput: `Generating example [${options.examplePath}]` };
+        return { success: true, terminalOutput: `Generating example [${options.examplePath}]`, generators };
     } catch (e) {
         console.error(e);
         return { success: false };
@@ -110,7 +127,13 @@ async function getProvidedFiles(folderPath: string) {
     return frameworkProvidedExamples;
 }
 
-export async function generateFiles(options: ExecutorOptions, gridOptionsTypes: Record<string, GridOptionsType>) {
+export async function generateFiles(
+    options: ExecutorOptions,
+    gridOptionsTypes: Record<string, GridOptionsType>
+): Promise<GeneratorsUsed> {
+    const generatorSelection = options.generatorSelection ?? resolveGeneratorSelection();
+    const frameworks = options.frameworks ?? FRAMEWORKS;
+    const generators: GeneratorsUsed = {};
     const isDev = options.mode === 'dev';
     const folderPath = options.examplePath;
     const { pageName, exampleName } = getExampleFolderParts({ exampleFolder: folderPath });
@@ -121,7 +144,7 @@ export async function generateFiles(options: ExecutorOptions, gridOptionsTypes: 
 
     const sourceFileList = await getSourceFileList(folderPath);
     if (sourceFileList === undefined) {
-        return { files: {} } as any;
+        return generators;
     }
 
     let exampleConfig: ExampleConfig = {};
@@ -158,6 +181,7 @@ export async function generateFiles(options: ExecutorOptions, gridOptionsTypes: 
         gridOptionsTypes
     );
 
+    const model = buildExampleModel(typedBindings, entryFile);
     const isIntegratedCharts = typedBindings.imports.some((m) => m.module.includes('ag-charts'));
 
     let interfaceContents = undefined;
@@ -167,14 +191,17 @@ export async function generateFiles(options: ExecutorOptions, gridOptionsTypes: 
         };
     }
 
-    for (const internalFramework of FRAMEWORKS) {
+    for (const internalFramework of frameworks) {
         if (exampleConfig.supportedFrameworks && !exampleConfig.supportedFrameworks.includes(internalFramework)) {
             const result = { excluded: true, ...exampleConfig } as any;
             writeContents(options, internalFramework, result);
             continue;
         }
 
-        const getFrameworkFiles = frameworkFilesGenerator[internalFramework];
+        const generator = generatorSelection[internalFramework];
+        const getFrameworkFiles = (generator === 'new' ? newFrameworkFilesGenerator : frameworkFilesGenerator)[
+            internalFramework
+        ];
         if (!getFrameworkFiles) {
             throw new Error(`No entry file config generator for '${internalFramework}'`);
         }
@@ -244,7 +271,9 @@ export async function generateFiles(options: ExecutorOptions, gridOptionsTypes: 
                     ignoreDarkMode: false,
                     transformEntryFile,
                     exampleConfig: frameworkExampleConfig,
+                    model,
                 });
+                generators[internalFramework] = generator;
                 files = result.files;
                 scriptFiles = result.scriptFiles;
                 packageStyleFiles = result.packageStyleFiles ?? [];
@@ -340,6 +369,8 @@ export async function generateFiles(options: ExecutorOptions, gridOptionsTypes: 
 
         await writeContents(options, internalFramework, result);
     }
+
+    return generators;
 }
 
 function getProvidedFrameworkFiles(
