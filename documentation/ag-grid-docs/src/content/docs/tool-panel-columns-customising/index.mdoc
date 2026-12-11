@@ -189,7 +189,7 @@ Use `getColumnDropZoneMenuItems` to filter `defaultItems`, add custom items or r
 
 The menu shows what the callback returns, including custom items defined with a [`MenuItemDef`](./context-menu/#configuring-the-context-menu). As the callback runs each time a menu opens, keep it free of side effects. For example, hide the Values menu and keep the others:
 
-```javascript
+```{% frameworkTransform=true %}
 const gridOptions = {
     getColumnDropZoneMenuItems: ({ source, defaultItems }) =>
         source === 'aggregation' ? [] : defaultItems,
