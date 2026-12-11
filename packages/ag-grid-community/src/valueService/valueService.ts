@@ -1,4 +1,4 @@
-import { _isExpressionString } from 'ag-stack';
+import { _hasOwn, _isExpressionString } from 'ag-stack';
 
 import type { GridApi } from '../api/gridApi';
 import type { ColumnModel } from '../columns/columnModel';
@@ -435,7 +435,7 @@ export class ValueService extends BeanStub implements NamedBean {
             }
 
             const groupData = rowNode.groupData;
-            if (groupData && colId in groupData) {
+            if (groupData && _hasOwn(groupData, colId)) {
                 return groupData[colId];
             }
             if (aggDataValue !== undefined) {
