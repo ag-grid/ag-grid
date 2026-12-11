@@ -1,6 +1,6 @@
 {
     "_config_": {},
-    "IMultiFilterParams": {
+    "MultiFilterUserParams": {
         "filters": {
             "interfaceHierarchyOverrides": {
                 "exclude": ["IFilterType", "IFloatingFilterType", "IFloatingFilterComp"],

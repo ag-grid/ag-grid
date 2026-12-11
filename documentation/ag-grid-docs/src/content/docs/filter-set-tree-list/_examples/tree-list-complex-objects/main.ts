@@ -1,4 +1,10 @@
-import type { GridApi, GridOptions, ISetFilterParams, KeyCreatorParams, ValueFormatterParams } from 'ag-grid-community';
+import type {
+    GridApi,
+    GridOptions,
+    KeyCreatorParams,
+    SetFilterUserParams,
+    ValueFormatterParams,
+} from 'ag-grid-community';
 import { ClientSideRowModelModule, ModuleRegistry, createGrid, enableDevValidations } from 'ag-grid-community';
 import {
     ColumnMenuModule,
@@ -54,7 +60,7 @@ const gridOptions: GridOptions = {
             keyCreator: (params: KeyCreatorParams) => params.value.join('.'),
             treeListFormatter: treeListFormatter,
             valueFormatter: valueFormatter,
-        } as ISetFilterParams<any, string[]>,
+        } as SetFilterUserParams<any, string[]>,
         minWidth: 280,
         valueFormatter: (params: ValueFormatterParams) => params.value.displayValue,
     },

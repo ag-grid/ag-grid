@@ -2,7 +2,7 @@ import type {
     FirstDataRenderedEvent,
     GridApi,
     GridOptions,
-    ISetFilterParams,
+    SetFilterUserParams,
     ValueFormatterParams,
 } from 'ag-grid-community';
 import { ClientSideRowModelModule, ModuleRegistry, createGrid, enableDevValidations } from 'ag-grid-community';
@@ -48,7 +48,7 @@ const gridOptions: GridOptions<IOlympicData> = {
             filter: 'agSetColumnFilter',
             filterParams: {
                 valueFormatter: countryValueFormatter,
-            } as ISetFilterParams,
+            } as SetFilterUserParams,
         },
     ],
     defaultColDef: {

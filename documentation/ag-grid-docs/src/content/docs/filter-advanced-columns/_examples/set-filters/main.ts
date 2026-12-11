@@ -1,4 +1,4 @@
-import type { GridApi, GridOptions, ISetFilterParams, ValueFormatterParams } from 'ag-grid-community';
+import type { GridApi, GridOptions, SetFilterUserParams, ValueFormatterParams } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ModuleRegistry,
@@ -40,7 +40,7 @@ const gridOptions: GridOptions<IOlympicDataTypes> = {
             filter: 'agSetColumnFilter',
             filterParams: {
                 cellRenderer: CountryCellRenderer,
-            } as ISetFilterParams,
+            } as SetFilterUserParams,
         },
         {
             field: 'athlete',

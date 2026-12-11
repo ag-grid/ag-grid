@@ -2,7 +2,7 @@ import type {
     CellValueChangedEvent,
     GridApi,
     GridOptions,
-    ISetFilterParams,
+    SetFilterUserParams,
     TextCellEditorUserParams,
     ValueFormatterParams,
     ValueSetterParams,
@@ -97,7 +97,7 @@ const gridOptions: GridOptions = {
                     return lookupValue(colourMappings, params.value);
                 },
                 cellRenderer: ColourCellRenderer,
-            } as ISetFilterParams,
+            } as SetFilterUserParams,
             valueFormatter: (params) => {
                 return lookupValue(colourMappings, params.value);
             },

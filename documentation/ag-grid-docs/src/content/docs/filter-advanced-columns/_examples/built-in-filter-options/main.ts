@@ -1,4 +1,4 @@
-import type { GridApi, GridOptions, IDateFilterParams } from 'ag-grid-community';
+import type { DateFilterUserParams, GridApi, GridOptions } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     DateFilterModule,
@@ -54,7 +54,7 @@ const rowData: IRow[] = [
     { athlete: 'Dara Torres', age: 33, sport: 'Swimming', date: daysAgo(1500) },
 ];
 
-const dateFilterParams: IDateFilterParams = {
+const dateFilterParams: DateFilterUserParams = {
     filterOptions: ['equals', 'inRange', 'last7Days', 'last30Days', 'thisYear', 'lastYear', 'last24Months'],
 };
 

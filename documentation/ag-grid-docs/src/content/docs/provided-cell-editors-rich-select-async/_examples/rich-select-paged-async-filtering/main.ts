@@ -2,7 +2,7 @@ import type {
     ColDef,
     GridApi,
     GridOptions,
-    IRichCellEditorParams,
+    RichCellEditorUserParams,
     RichCellEditorValuesPageParams,
     RichCellEditorValuesPageResult,
 } from 'ag-grid-community';
@@ -80,7 +80,7 @@ const columnDefs: ColDef[] = [
             valuesPageInitialStartRow: (value: string | null | undefined) => getInitialStartRowForValue(value),
             valuesPageSize: 80,
             valuesPageLoadThreshold: 8,
-        } as IRichCellEditorParams,
+        } as RichCellEditorUserParams,
     },
 ];
 

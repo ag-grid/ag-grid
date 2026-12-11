@@ -10,7 +10,7 @@ Edit any cell in the grid below to see the Select Cell Editor.
 
 {% gridExampleRunner title="Select Editor" name="select-editor" /%}
 
-Enabled with `agSelectCellEditor` and configured with `ISelectCellEditorParams`.
+Enabled with `agSelectCellEditor` and configured with `SelectCellEditorUserParams`.
 
 ```js
 columnDefs: [
@@ -75,7 +75,7 @@ columnDefs: [
 
 ## API Reference
 
-{% interfaceDocumentation interfaceName="ISelectCellEditorParams" names=["values", "valueListGap", "valueListMaxHeight", "valueListMaxWidth"] /%}
+{% interfaceDocumentation interfaceName="SelectCellEditorUserParams" names=["values", "valueListGap", "valueListMaxHeight", "valueListMaxWidth"] /%}
 
 {% note %}
 Double clicking a cell starts editing without opening the list. Click the editor or press {% kbd "↵ Enter" /%} to open it.

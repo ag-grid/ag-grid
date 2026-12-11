@@ -11,7 +11,7 @@ List values can be provided asynchronously to the editor as shown below:
 
 When `values` is provided as a callback function, the callback receives `params` with type `RichCellEditorValuesCallbackParams`.
 
-{% interfaceDocumentation interfaceName="IRichCellEditorParams" overrideSrc="provided-cell-editors-rich-select/rich-select.json" names=["values"] config={ "description": "" } /%}
+{% interfaceDocumentation interfaceName="RichCellEditorUserParams" overrideSrc="provided-cell-editors-rich-select/rich-select.json" names=["values"] config={ "description": "" } /%}
 
 {% gridExampleRunner title="Rich Select Async Values" name="rich-select-async-values" /%}
 
@@ -31,7 +31,7 @@ columnDefs: [
 
 For large datasets, `valuesPage` avoids loading all items at once and instead loads values on demand based on user scroll and interactions. `valuesPageInitialStartRow` can be used to set the initial position. The `valuesPage` callback receives `params` with type `RichCellEditorValuesPageParams` and should return a value that conforms to the `RichCellEditorValuesPageResult` interface.
 
-{% interfaceDocumentation interfaceName="IRichCellEditorParams" overrideSrc="provided-cell-editors-rich-select/rich-select.json" names=["valuesPage", "valuesPageInitialStartRow", "valuesPageSize", "valuesPageLoadThreshold"] config={ "description": "" } /%}
+{% interfaceDocumentation interfaceName="RichCellEditorUserParams" overrideSrc="provided-cell-editors-rich-select/rich-select.json" names=["valuesPage", "valuesPageInitialStartRow", "valuesPageSize", "valuesPageLoadThreshold"] config={ "description": "" } /%}
 
 {% gridExampleRunner title="Rich Select Paged Async Values" name="rich-select-paged-async-values" /%}
 
@@ -66,7 +66,7 @@ When `filterListAsync` is set to `true`, the cell editor behaves as follows:
 - A loading indicator appears while the network request is in progress.
 - Once the promise resolves, the dropdown is updated with the filtered results.
 
-{% interfaceDocumentation interfaceName="IRichCellEditorParams" overrideSrc="provided-cell-editors-rich-select/rich-select.json" names=["filterListAsync", "searchDebounceDelay", "values"]  config={ "description": "" } /%}
+{% interfaceDocumentation interfaceName="RichCellEditorUserParams" overrideSrc="provided-cell-editors-rich-select/rich-select.json" names=["filterListAsync", "searchDebounceDelay", "values"]  config={ "description": "" } /%}
 
 This is shown in the example below:
 
@@ -102,7 +102,7 @@ In this mode each request includes:
 - `startRow` and `endRow` for range-based pagination.
 - `cursor` (optional) for cursor-based forward pagination APIs (`undefined` on the first request, then replayed from the previous response).
 
-{% interfaceDocumentation interfaceName="IRichCellEditorParams" overrideSrc="provided-cell-editors-rich-select/rich-select.json" names=["filterListAsync", "valuesPage", "valuesPageInitialStartRow", "valuesPageSize", "valuesPageLoadThreshold"] config={ "description": "" } /%}
+{% interfaceDocumentation interfaceName="RichCellEditorUserParams" overrideSrc="provided-cell-editors-rich-select/rich-select.json" names=["filterListAsync", "valuesPage", "valuesPageInitialStartRow", "valuesPageSize", "valuesPageLoadThreshold"] config={ "description": "" } /%}
 
 {% gridExampleRunner title="Rich Select Paged Async Filtering" name="rich-select-paged-async-filtering" /%}
 
@@ -130,4 +130,4 @@ columnDefs: [
 
 ## API
 
-{% interfaceDocumentation interfaceName="IRichCellEditorParams" overrideSrc="provided-cell-editors-rich-select/rich-select.json" /%}
+{% interfaceDocumentation interfaceName="RichCellEditorUserParams" overrideSrc="provided-cell-editors-rich-select/rich-select.json" /%}

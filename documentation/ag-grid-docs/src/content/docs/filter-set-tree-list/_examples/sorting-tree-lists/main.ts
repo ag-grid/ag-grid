@@ -1,4 +1,4 @@
-import type { GridApi, GridOptions, ISetFilterParams, KeyCreatorParams } from 'ag-grid-community';
+import type { GridApi, GridOptions, KeyCreatorParams, SetFilterUserParams } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ModuleRegistry,
@@ -41,7 +41,7 @@ const gridOptions: GridOptions = {
             filterParams: {
                 treeList: true,
                 comparator: reverseOrderComparator,
-            } as ISetFilterParams<any, Date>,
+            } as SetFilterUserParams<any, Date>,
         },
     ],
     defaultColDef: {
@@ -62,7 +62,7 @@ const gridOptions: GridOptions = {
             treeList: true,
             keyCreator: (params: KeyCreatorParams) => (params.value ? params.value.join('#') : null),
             comparator: arrayComparator,
-        } as ISetFilterParams<any, string[]>,
+        } as SetFilterUserParams<any, string[]>,
         minWidth: 280,
     },
     treeData: true,

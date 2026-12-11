@@ -1,6 +1,6 @@
 {
     "_config_": {},
-    "IRichCellEditorParams": {
+    "RichCellEditorUserParams": {
         "values": {
             "isRequired": false,
             "interfaceHierarchyOverrides": {

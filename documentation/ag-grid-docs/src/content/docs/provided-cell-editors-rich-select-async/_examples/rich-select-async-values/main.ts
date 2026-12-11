@@ -2,7 +2,7 @@ import type {
     ColDef,
     GridApi,
     GridOptions,
-    IRichCellEditorParams,
+    RichCellEditorUserParams,
     RichCellEditorValuesCallbackParams,
 } from 'ag-grid-community';
 import {
@@ -41,7 +41,7 @@ const columnDefs: ColDef[] = [
         cellEditor: 'agRichSelectCellEditor',
         cellEditorParams: {
             values: getValueFromServer,
-        } as IRichCellEditorParams,
+        } as RichCellEditorUserParams,
     },
 ];
 

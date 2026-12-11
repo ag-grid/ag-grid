@@ -1,4 +1,4 @@
-import type { ColDef, GridApi, GridOptions, IRichCellEditorParams } from 'ag-grid-community';
+import type { ColDef, GridApi, GridOptions, RichCellEditorUserParams } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ModuleRegistry,
@@ -31,7 +31,7 @@ const columnDefs: ColDef[] = [
             filterList: true,
             highlightMatch: true,
             valueListMaxHeight: 220,
-        } as IRichCellEditorParams,
+        } as RichCellEditorUserParams,
     },
     {
         headerName: 'Allow Typing (MatchAny)',
@@ -45,7 +45,7 @@ const columnDefs: ColDef[] = [
             filterList: true,
             highlightMatch: true,
             valueListMaxHeight: 220,
-        } as IRichCellEditorParams,
+        } as RichCellEditorUserParams,
     },
 ];
 

@@ -3,10 +3,10 @@ import type {
     FilterWrapperParams,
     GridApi,
     GridOptions,
-    IMultiFilterParams,
-    ISetFilterParams,
-    ITextFilterParams,
+    MultiFilterUserParams,
     SetFilterHandler,
+    SetFilterUserParams,
+    TextFilterUserParams,
 } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
@@ -70,11 +70,11 @@ const columnDefs: ColDef[] = [
         filter: 'agMultiColumnFilter',
         filterParams: {
             filters: [
-                { filter: 'agTextColumnFilter', filterParams: { readOnly: true } as ITextFilterParams },
-                { filter: 'agSetColumnFilter', filterParams: { readOnly: true } as ISetFilterParams },
+                { filter: 'agTextColumnFilter', filterParams: { readOnly: true } as TextFilterUserParams },
+                { filter: 'agSetColumnFilter', filterParams: { readOnly: true } as SetFilterUserParams },
             ],
             readOnly: true,
-        } as IMultiFilterParams,
+        } as MultiFilterUserParams,
     },
     {
         field: 'gold',

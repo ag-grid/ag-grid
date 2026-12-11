@@ -1,4 +1,4 @@
-import type { ColDef, GridApi, GridOptions, IRichCellEditorParams } from 'ag-grid-community';
+import type { ColDef, GridApi, GridOptions, RichCellEditorUserParams } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ModuleRegistry,
@@ -24,7 +24,7 @@ const columnDefs: ColDef[] = [
         cellEditor: 'agRichSelectCellEditor',
         cellEditorParams: {
             values: colors,
-        } as IRichCellEditorParams,
+        } as RichCellEditorUserParams,
     },
     {
         headerName: 'Fuzzy Search',
@@ -33,7 +33,7 @@ const columnDefs: ColDef[] = [
         cellEditorParams: {
             values: colors,
             searchType: 'fuzzy',
-        } as IRichCellEditorParams,
+        } as RichCellEditorUserParams,
     },
     {
         headerName: 'Match Search',
@@ -42,7 +42,7 @@ const columnDefs: ColDef[] = [
         cellEditorParams: {
             values: colors,
             searchType: 'match',
-        } as IRichCellEditorParams,
+        } as RichCellEditorUserParams,
     },
     {
         headerName: 'Match Any Search',
@@ -51,7 +51,7 @@ const columnDefs: ColDef[] = [
         cellEditorParams: {
             values: colors,
             searchType: 'matchAny',
-        } as IRichCellEditorParams,
+        } as RichCellEditorUserParams,
     },
 ];
 

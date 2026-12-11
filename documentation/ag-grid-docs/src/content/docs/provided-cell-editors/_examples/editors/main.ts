@@ -2,9 +2,9 @@ import type {
     ColDef,
     GridApi,
     GridOptions,
-    IRichCellEditorParams,
-    ISelectCellEditorParams,
     LargeTextEditorUserParams,
+    RichCellEditorUserParams,
+    SelectCellEditorUserParams,
     TextCellEditorUserParams,
 } from 'ag-grid-community';
 import {
@@ -51,7 +51,7 @@ const columnDefs: ColDef[] = [
         cellEditor: 'agSelectCellEditor',
         cellEditorParams: {
             values: colors,
-        } as ISelectCellEditorParams,
+        } as SelectCellEditorUserParams,
     },
     {
         headerName: 'Rich Select Editor',
@@ -65,7 +65,7 @@ const columnDefs: ColDef[] = [
             searchType: 'match',
             allowTyping: true,
             valueListMaxHeight: 220,
-        } as IRichCellEditorParams,
+        } as RichCellEditorUserParams,
     },
     {
         headerName: 'Large Text Editor',

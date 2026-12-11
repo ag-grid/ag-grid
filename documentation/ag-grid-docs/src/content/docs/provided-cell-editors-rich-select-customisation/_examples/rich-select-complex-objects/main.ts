@@ -1,4 +1,4 @@
-import type { ColDef, GridApi, GridOptions, IRichCellEditorParams } from 'ag-grid-community';
+import type { ColDef, GridApi, GridOptions, RichCellEditorUserParams } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ModuleRegistry,
@@ -30,7 +30,7 @@ const columnDefs: ColDef[] = [
             allowTyping: true,
             filterList: true,
             valueListMaxHeight: 220,
-        } as IRichCellEditorParams,
+        } as RichCellEditorUserParams,
     },
     {
         headerName: 'Color (Column as Complex Object)',
@@ -46,7 +46,7 @@ const columnDefs: ColDef[] = [
             allowTyping: true,
             filterList: true,
             valueListMaxHeight: 220,
-        } as IRichCellEditorParams,
+        } as RichCellEditorUserParams,
     },
 ];
 
