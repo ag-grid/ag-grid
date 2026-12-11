@@ -8,7 +8,7 @@ import type {
     ISimpleFilterModel,
     ScalarFilterOptionKey,
 } from '../iSimpleFilter';
-import type { ITextInputFloatingFilterParams } from '../text/iTextFilter';
+import type { ITextInputFloatingFilterParams, TextInputFloatingFilterUserParams } from '../text/iTextFilter';
 
 export interface BigIntFilterModel extends ISimpleFilterModel {
     /** One of the BigInt Filter's options, or a Custom Filter Option's `displayKey`. */
@@ -70,4 +70,11 @@ export interface IBigIntFilterParams<TData = any, TContext = any> extends IScala
     bigintFormatter?: (value: bigint | null, params: FilterInputCallbackParams<TData, TContext>) => string | null;
 }
 
+/** To type the object you set in `colDef.floatingFilterComponentParams`, use `BigIntFloatingFilterUserParams`. */
 export interface IBigIntFloatingFilterParams extends ITextInputFloatingFilterParams {}
+
+/**
+ * Options for the provided bigint floating filter that you set as an object in `colDef.floatingFilterComponentParams`.
+ * It does not describe the function form of `floatingFilterComponentParams`.
+ */
+export interface BigIntFloatingFilterUserParams extends TextInputFloatingFilterUserParams {}

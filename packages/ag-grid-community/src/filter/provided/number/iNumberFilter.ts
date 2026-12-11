@@ -8,7 +8,7 @@ import type {
     ISimpleFilterModel,
     ScalarFilterOptionKey,
 } from '../iSimpleFilter';
-import type { ITextInputFloatingFilterParams } from '../text/iTextFilter';
+import type { ITextInputFloatingFilterParams, TextInputFloatingFilterUserParams } from '../text/iTextFilter';
 
 export interface NumberFilterModel extends ISimpleFilterModel {
     /** One of the Number Filter's options, or a Custom Filter Option's `displayKey`. */
@@ -81,4 +81,11 @@ export interface INumberFilterParams<TData = any, TContext = any> extends IScala
     numberFormatter?: (value: number | null, params: FilterInputCallbackParams<TData, TContext>) => string | null;
 }
 
+/** To type the object you set in `colDef.floatingFilterComponentParams`, use `NumberFloatingFilterUserParams`. */
 export interface INumberFloatingFilterParams extends ITextInputFloatingFilterParams {}
+
+/**
+ * Options for the provided number floating filter that you set as an object in `colDef.floatingFilterComponentParams`.
+ * It does not describe the function form of `floatingFilterComponentParams`.
+ */
+export interface NumberFloatingFilterUserParams extends TextInputFloatingFilterUserParams {}

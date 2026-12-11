@@ -113,7 +113,26 @@ export interface ITextFilterParams extends ISimpleFilterParams {
     trimInput?: boolean;
 }
 
+/** To type the object you set in `colDef.floatingFilterComponentParams`, use `TextInputFloatingFilterUserParams`. */
 export interface ITextInputFloatingFilterParams
     extends IFloatingFilterParams<TextFilter | NumberFilter>, IAutoCompleteComponentParams {}
 
+/** To type the object you set in `colDef.floatingFilterComponentParams`, use `TextFloatingFilterUserParams`. */
 export interface ITextFloatingFilterParams extends ITextInputFloatingFilterParams {}
+
+/**
+ * Options for the provided text input floating filters that you set as an object in `colDef.floatingFilterComponentParams`.
+ * It does not describe the function form of `floatingFilterComponentParams`.
+ */
+export interface TextInputFloatingFilterUserParams extends IAutoCompleteComponentParams {
+    /**
+     * Placeholder text for the filter textbox. When set to `true`, inherits the placeholder text of the parent filter.
+     */
+    filterPlaceholder?: string | boolean;
+}
+
+/**
+ * Options for the provided text floating filter that you set as an object in `colDef.floatingFilterComponentParams`.
+ * It does not describe the function form of `floatingFilterComponentParams`.
+ */
+export interface TextFloatingFilterUserParams extends TextInputFloatingFilterUserParams {}

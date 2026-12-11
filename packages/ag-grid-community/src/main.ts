@@ -220,6 +220,7 @@ export type {
     BigIntFilterDisplayParams,
     IBigIntFilterParams,
     IBigIntFloatingFilterParams,
+    BigIntFloatingFilterUserParams,
 } from './filter/provided/bigInt/iBigIntFilter';
 export type { DateFilter } from './filter/provided/date/dateFilter';
 export type {
@@ -265,6 +266,7 @@ export type {
     NumberFilterModel,
     NumberFilterParams,
     NumberFilterDisplayParams,
+    NumberFloatingFilterUserParams,
 } from './filter/provided/number/iNumberFilter';
 export type { NumberFilter } from './filter/provided/number/numberFilter';
 export { ProvidedFilter } from './filter/provided/providedFilter';
@@ -277,6 +279,8 @@ export type {
     TextFormatter,
     TextMatcher,
     TextMatcherParams,
+    TextFloatingFilterUserParams,
+    TextInputFloatingFilterUserParams,
 } from './filter/provided/text/iTextFilter';
 export type { TextFilter } from './filter/provided/text/textFilter';
 export type { TextFloatingFilter } from './filter/provided/text/textFloatingFilter';
@@ -1067,10 +1071,17 @@ export type { IRowNumbersRowResizeFeature, RowNumbersOptions } from './interface
 export type {
     IHeaderGroup,
     IHeaderGroupComp,
+    HeaderGroupUserParams,
     IHeaderGroupParams,
     IInnerHeaderGroupComponent,
 } from './headerRendering/cells/columnGroup/agColumnGroupHeader';
-export type { IHeader, IHeaderComp, IHeaderParams, IInnerHeaderComponent } from './interfaces/iHeader';
+export type {
+    HeaderUserParams,
+    IHeader,
+    IHeaderComp,
+    IHeaderParams,
+    IInnerHeaderComponent,
+} from './interfaces/iHeader';
 
 // Tooltips
 export type {

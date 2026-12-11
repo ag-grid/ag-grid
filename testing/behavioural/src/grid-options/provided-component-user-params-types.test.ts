@@ -1,28 +1,43 @@
 import type {
+    AgGridCommon,
+    BigIntFloatingFilterUserParams,
     CheckboxCellEditorUserParams,
     CheckboxCellRendererUserParams,
     DateCellEditorUserParams,
     DateStringCellEditorUserParams,
     DetailCellRendererUserParams,
     FormulaCellEditorUserParams,
+    HeaderGroupUserParams,
+    HeaderUserParams,
+    IBigIntFloatingFilterParams,
     ICellEditorParams,
     ICellRendererParams,
     ICheckboxCellRendererParams,
     IDateCellEditorParams,
     IDateStringCellEditorParams,
     IDetailCellRendererParams,
+    IFloatingFilterParams,
     IFormulaCellEditorParams,
+    IHeaderGroupParams,
+    IHeaderParams,
     ILargeTextEditorParams,
     INumberCellEditorParams,
+    INumberFloatingFilterParams,
     IRichCellEditorParams,
     ISelectCellEditorParams,
     ISparklineCellRendererParams,
     ITextCellEditorParams,
+    ITextFloatingFilterParams,
     LargeTextEditorUserParams,
     NumberCellEditorUserParams,
+    NumberFilter,
+    NumberFloatingFilterUserParams,
     RichCellEditorParams,
     SparklineCellRendererUserParams,
     TextCellEditorUserParams,
+    TextFilter,
+    TextFloatingFilterUserParams,
+    TextInputFloatingFilterUserParams,
 } from 'ag-grid-community';
 
 const accept = <T>(value: T): T => value;
@@ -342,5 +357,149 @@ describe('provided cell renderer user params types', () => {
         expectTypeOf<IDetailCellRendererParams>().toExtend<ICellRendererParams>();
         expectTypeOf<IDetailCellRendererParams['pinned']>().toEqualTypeOf<'left' | 'right' | null | undefined>();
         expectTypeOf<IDetailCellRendererParams['refreshStrategy']>().toEqualTypeOf<'rows' | 'everything' | 'nothing'>();
+    });
+});
+
+describe('provided floating filter and header user params types', () => {
+    type FloatingFilterUserKeys = 'filterPlaceholder' | 'browserAutoComplete';
+    type FloatingFilterOwnKeys =
+        | 'column'
+        | 'showParentFilter'
+        | 'filterParams'
+        | 'filterPlaceholder'
+        | 'currentParentModel'
+        | 'parentFilterInstance';
+    type HeaderUserKeys = 'template' | 'innerHeaderComponent' | 'innerHeaderComponentParams';
+    type HeaderGroupUserKeys = 'innerHeaderGroupComponent' | 'innerHeaderGroupComponentParams';
+    const InnerHeader = class {};
+
+    it('accept every user option and an empty object', () => {
+        accept<TextInputFloatingFilterUserParams>({ filterPlaceholder: 'Search...', browserAutoComplete: false });
+        accept<TextFloatingFilterUserParams>({ filterPlaceholder: true, browserAutoComplete: 'off' });
+        accept<NumberFloatingFilterUserParams>({ filterPlaceholder: 'Min', browserAutoComplete: true });
+        accept<BigIntFloatingFilterUserParams>({ filterPlaceholder: true, browserAutoComplete: 'off' });
+        accept<HeaderUserParams>({
+            template: '<div class="ag-cell-label-container"></div>',
+            innerHeaderComponent: InnerHeader,
+            innerHeaderComponentParams: { prefix: 'A' },
+        });
+        accept<HeaderGroupUserParams>({
+            innerHeaderGroupComponent: InnerHeader,
+            innerHeaderGroupComponentParams: { prefix: 'G' },
+        });
+
+        accept<TextInputFloatingFilterUserParams>({});
+        accept<TextFloatingFilterUserParams>({});
+        accept<NumberFloatingFilterUserParams>({});
+        accept<BigIntFloatingFilterUserParams>({});
+        accept<HeaderUserParams>({});
+        accept<HeaderGroupUserParams>({});
+    });
+
+    it('reject grid-supplied fields', () => {
+        accept<TextFloatingFilterUserParams>({
+            // @ts-expect-error -- grid-supplied field, not a user option
+            filterParams: null!,
+        });
+        accept<TextInputFloatingFilterUserParams>({
+            // @ts-expect-error -- grid-supplied field, not a user option
+            column: null!,
+        });
+        accept<NumberFloatingFilterUserParams>({
+            // @ts-expect-error -- grid-supplied field, not a user option
+            currentParentModel: () => null,
+        });
+        accept<BigIntFloatingFilterUserParams>({
+            // @ts-expect-error -- grid-supplied field, not a user option
+            parentFilterInstance: () => {},
+        });
+        accept<NumberFloatingFilterUserParams>({
+            // @ts-expect-error -- grid-supplied field, not a user option
+            api: null!,
+        });
+        accept<HeaderUserParams>({
+            // @ts-expect-error -- grid-supplied field, not a user option
+            column: null!,
+        });
+        accept<HeaderUserParams>({
+            // @ts-expect-error -- grid-supplied field, not a user option
+            displayName: 'Athlete',
+        });
+        accept<HeaderGroupUserParams>({
+            // @ts-expect-error -- grid-supplied field, not a user option
+            columnGroup: null!,
+        });
+        accept<HeaderGroupUserParams>({
+            // @ts-expect-error -- grid-supplied field, not a user option
+            displayName: 'Medals',
+        });
+    });
+
+    it('hold the same options as the existing floating filter and header interfaces', () => {
+        expectTypeOf<keyof TextInputFloatingFilterUserParams>().toEqualTypeOf<FloatingFilterUserKeys>();
+        expectTypeOf<keyof TextFloatingFilterUserParams>().toEqualTypeOf<FloatingFilterUserKeys>();
+        expectTypeOf<keyof NumberFloatingFilterUserParams>().toEqualTypeOf<FloatingFilterUserKeys>();
+        expectTypeOf<keyof BigIntFloatingFilterUserParams>().toEqualTypeOf<FloatingFilterUserKeys>();
+        expectTypeOf<ITextFloatingFilterParams>().toExtend<TextFloatingFilterUserParams>();
+        expectTypeOf<INumberFloatingFilterParams>().toExtend<NumberFloatingFilterUserParams>();
+        expectTypeOf<IBigIntFloatingFilterParams>().toExtend<BigIntFloatingFilterUserParams>();
+
+        expectTypeOf<keyof HeaderUserParams>().toEqualTypeOf<HeaderUserKeys>();
+        expectTypeOf<IHeaderParams>().toExtend<HeaderUserParams>();
+        expectTypeOf<keyof HeaderGroupUserParams>().toEqualTypeOf<HeaderGroupUserKeys>();
+        expectTypeOf<IHeaderGroupParams>().toExtend<HeaderGroupUserParams>();
+    });
+
+    it('leave the existing floating filter and header interfaces unchanged', () => {
+        expectTypeOf<OwnKeys<IFloatingFilterParams, AgGridCommon<any, any>>>().toEqualTypeOf<FloatingFilterOwnKeys>();
+        expectTypeOf<RequiredKeys<IFloatingFilterParams>>().toEqualTypeOf<
+            RequiredKeys<AgGridCommon<any, any>> | Exclude<FloatingFilterOwnKeys, 'filterPlaceholder'>
+        >();
+        expectTypeOf<OwnKeys<ITextFloatingFilterParams, IFloatingFilterParams>>().toEqualTypeOf<'browserAutoComplete'>();
+        expectTypeOf<OwnKeys<INumberFloatingFilterParams, IFloatingFilterParams>>().toEqualTypeOf<'browserAutoComplete'>();
+        expectTypeOf<OwnKeys<IBigIntFloatingFilterParams, IFloatingFilterParams>>().toEqualTypeOf<'browserAutoComplete'>();
+        expectTypeOf<RequiredKeys<ITextFloatingFilterParams>>().toEqualTypeOf<RequiredKeys<IFloatingFilterParams>>();
+        expectTypeOf<RequiredKeys<INumberFloatingFilterParams>>().toEqualTypeOf<RequiredKeys<IFloatingFilterParams>>();
+        expectTypeOf<RequiredKeys<IBigIntFloatingFilterParams>>().toEqualTypeOf<RequiredKeys<IFloatingFilterParams>>();
+        expectTypeOf<ITextFloatingFilterParams>().toExtend<IFloatingFilterParams<TextFilter | NumberFilter>>();
+        expectTypeOf<INumberFloatingFilterParams>().toExtend<IFloatingFilterParams<TextFilter | NumberFilter>>();
+        expectTypeOf<IBigIntFloatingFilterParams>().toExtend<IFloatingFilterParams<TextFilter | NumberFilter>>();
+
+        expectTypeOf<OwnKeys<IHeaderParams, AgGridCommon<any, any>>>().toEqualTypeOf<
+            | 'column'
+            | 'displayName'
+            | 'enableSorting'
+            | 'enableMenu'
+            | 'enableFilterButton'
+            | 'enableFilterIcon'
+            | 'showColumnMenu'
+            | 'showColumnMenuAfterMouseClick'
+            | 'showFilter'
+            | 'progressSort'
+            | 'setSort'
+            | 'eGridHeader'
+            | 'setTooltip'
+            | HeaderUserKeys
+        >();
+        expectTypeOf<RequiredKeys<IHeaderParams>>().toEqualTypeOf<
+            RequiredKeys<AgGridCommon<any, any>> | Exclude<OwnKeys<IHeaderParams, AgGridCommon<any, any>>, HeaderUserKeys>
+        >();
+        expectTypeOf<IHeaderParams>().toExtend<AgGridCommon<any, any>>();
+
+        expectTypeOf<OwnKeys<IHeaderGroupParams, AgGridCommon<any, any>>>().toEqualTypeOf<
+            | 'columnGroup'
+            | 'displayName'
+            | 'setExpanded'
+            | 'setTooltip'
+            | 'showColumnMenu'
+            | 'showColumnMenuAfterMouseClick'
+            | 'eGridHeader'
+            | HeaderGroupUserKeys
+        >();
+        expectTypeOf<RequiredKeys<IHeaderGroupParams>>().toEqualTypeOf<
+            | RequiredKeys<AgGridCommon<any, any>>
+            | Exclude<OwnKeys<IHeaderGroupParams, AgGridCommon<any, any>>, HeaderGroupUserKeys>
+        >();
+        expectTypeOf<IHeaderGroupParams>().toExtend<AgGridCommon<any, any>>();
     });
 });
