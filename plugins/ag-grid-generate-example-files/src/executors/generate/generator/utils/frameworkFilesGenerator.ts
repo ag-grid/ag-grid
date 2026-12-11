@@ -1,6 +1,8 @@
 import { basename } from 'path';
 
 import { ANGULAR_GENERATED_MAIN_FILE_NAME, EXAMPLE_STYLE_FILE_NAME } from '../constants';
+import { typescriptEmitter } from '../emitters/typescript';
+import { vanillaEmitter } from '../emitters/vanilla';
 import type { ExampleModel } from '../model/exampleModel';
 import { vanillaToAngular } from '../transformation-scripts/grid-vanilla-to-angular';
 import { vanillaToReactFunctionalTs } from '../transformation-scripts/grid-vanilla-to-react-functional-ts';
@@ -319,6 +321,12 @@ export const frameworkFilesGenerator: Partial<Record<InternalFramework, ConfigGe
             // NOTE: `scriptFiles` not required, as system js handles import
         };
     },
+};
+
+/** Model-driven generators, used for the frameworks the generator selection sets to `new`. */
+export const newFrameworkFilesGenerator: Partial<Record<InternalFramework, ConfigGenerator>> = {
+    vanilla: vanillaEmitter,
+    typescript: typescriptEmitter,
 };
 
 function getComponentName(otherScriptFiles: FileContents) {

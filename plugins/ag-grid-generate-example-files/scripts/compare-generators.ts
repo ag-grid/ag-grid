@@ -33,7 +33,7 @@ function parseOptions() {
     const { values } = parseArgs({
         options: {
             framework: { type: 'string' },
-            examples: { type: 'string', default: DEFAULT_EXAMPLES },
+            examples: { type: 'string' },
             mode: { type: 'string', default: 'dev' },
         },
     });
@@ -49,7 +49,7 @@ function parseOptions() {
     if (values.mode !== 'dev' && values.mode !== 'prod') {
         throw new Error(`--mode must be dev or prod, not '${values.mode}'`);
     }
-    return { frameworks, examplesGlob: values.examples!, mode: values.mode as 'dev' | 'prod' };
+    return { frameworks, examplesGlob: values.examples, mode: values.mode as 'dev' | 'prod' };
 }
 
 function selection(frameworks: InternalFramework[], kind: GeneratorKind): GeneratorSelection {
@@ -134,11 +134,11 @@ async function main() {
     // Formatting is otherwise skipped in dev mode, so both modes compare formatted output.
     process.env.AG_EXAMPLE_FORMAT = 'true';
 
-    const entryFiles = globSync(`${examplesGlob}/main.ts`)
+    const entryFiles = globSync(`${examplesGlob ?? DEFAULT_EXAMPLES}/main.ts`)
         .map((file) => file.split(path.sep).join('/'))
         .sort();
     if (entryFiles.length === 0) {
-        throw new Error(`No examples match '${examplesGlob}'`);
+        throw new Error(`No examples match '${examplesGlob ?? DEFAULT_EXAMPLES}'`);
     }
 
     const oldRoot = await generateTree('old', mode, entryFiles, frameworks);
@@ -149,7 +149,7 @@ async function main() {
         newRoot,
         frameworks,
         exceptions: readParityExceptions(path.join(PLUGIN_DIR, 'parity-exceptions'), frameworks),
-        examples: entryFiles.map(exampleId),
+        examples: examplesGlob ? entryFiles.map(exampleId) : undefined,
     });
 
     const reportDir = path.join(OUTPUT_DIR, mode);

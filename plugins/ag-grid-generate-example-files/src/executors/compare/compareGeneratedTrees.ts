@@ -148,7 +148,8 @@ function compareFramework(
     newRoot: string,
     framework: InternalFramework,
     exampleIds: string[],
-    exceptions: ParityException[]
+    exceptions: ParityException[],
+    subset: Set<string> | undefined
 ): FrameworkComparison {
     const patterns = compileExceptions(framework, exceptions);
     const examplesByKey = new Map<string, string[]>();
@@ -188,9 +189,11 @@ function compareFramework(
     });
 
     const exceptionMismatches = exceptions.flatMap((exception, index): ExceptionMismatch[] => {
-        const expected = sorted(exception.examples);
+        // A run over a subset of examples can only confirm the recorded examples inside that subset.
+        const expected = sorted(exception.examples.filter((exampleId) => !subset || subset.has(exampleId)));
         const actual = sorted(actualByException[index]);
-        const matches = actual.length > 0 && expected.join('\n') === actual.join('\n');
+        const sameSet = expected.join('\n') === actual.join('\n');
+        const matches = sameSet && (actual.length > 0 || expected.length < exception.examples.length);
         return matches ? [] : [{ index, pattern: exception.pattern, expected, actual }];
     });
 
@@ -203,12 +206,20 @@ export function compareGeneratedTrees(options: {
     newRoot: string;
     frameworks: InternalFramework[];
     exceptions: Partial<Record<InternalFramework, ParityException[]>>;
+    /** Restricts the comparison to these example ids; exceptions are then checked against this subset only. */
     examples?: string[];
 }): ComparisonReport {
     const { oldRoot, newRoot, exceptions } = options;
     const exampleIds = sorted(options.examples ?? [...listExampleIds(oldRoot), ...listExampleIds(newRoot)]);
     const frameworks = (sorted(options.frameworks) as InternalFramework[]).map((framework) =>
-        compareFramework(oldRoot, newRoot, framework, exampleIds, exceptions[framework] ?? [])
+        compareFramework(
+            oldRoot,
+            newRoot,
+            framework,
+            exampleIds,
+            exceptions[framework] ?? [],
+            options.examples && new Set(options.examples)
+        )
     );
     const ok = frameworks.every(
         ({ groups, exceptionMismatches }) =>

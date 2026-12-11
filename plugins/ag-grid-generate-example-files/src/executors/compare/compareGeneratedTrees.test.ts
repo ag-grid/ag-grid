@@ -209,6 +209,18 @@ describe('compareGeneratedTrees', () => {
         ]);
     });
 
+    it('checks exceptions only against the examples of a subset run', () => {
+        writeBoth('grid-api/basic', contents(), contents(changedMain('const b = 20;')));
+        writeBoth('filtering/simple', contents());
+        const exception = { pattern: '\\+const b = 20;', reason: 'test', examples: ['grid-api/basic'] };
+
+        expect(compare([exception], ['filtering/simple']).ok).toBe(true);
+        expect(compare([exception], ['grid-api/basic']).ok).toBe(true);
+        expect(
+            compare([{ ...exception, examples: ['grid-api/basic', 'filtering/simple'] }], ['filtering/simple']).ok
+        ).toBe(false);
+    });
+
     it('lets the first matching exception in file order claim a hunk', () => {
         writeBoth('grid-api/basic', contents(), contents(changedMain('const b = 20;')));
 

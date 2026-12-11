@@ -185,6 +185,14 @@ ${createGridOnLoad}`;
         expect(source.slice(update.start, update.end)).toBe(call);
     });
 
+    test('records a non-literal option name as null with its expression', () => {
+        const source = callSources.externalFunction('gridApi!.setGridOption(optionName, true)');
+
+        const [update] = parseGridOptionUpdates(source);
+
+        expect(update).toMatchObject({ option: null, optionExpression: 'optionName', value: 'true' });
+    });
+
     test('captures every setGridOption call in the docs examples', () => {
         const files = fs
             .globSync('*/_examples/*/main.ts', { cwd: docsRoot })

@@ -5,8 +5,6 @@ import path from 'path';
 
 import { readGridOptionsType } from '../../../gridOptionsTypes/gridOptionsTypesFile';
 import { EXAMPLE_STYLE_FILE_NAME, SOURCE_ENTRY_FILE_NAME } from './generator/constants';
-import { typescriptEmitter } from './generator/emitters/typescript';
-import { vanillaEmitter } from './generator/emitters/vanilla';
 import type { GeneratorKind, GeneratorSelection } from './generator/generatorSelection';
 import { resolveGeneratorSelection } from './generator/generatorSelection';
 import { buildExampleModel } from './generator/model/exampleModel';
@@ -36,8 +34,8 @@ import {
     getScriptNonce,
     getTransformTsFileExt,
 } from './generator/utils/fileUtils';
-import { frameworkFilesGenerator } from './generator/utils/frameworkFilesGenerator';
-import type { ConfigGenerator, TransformEntryFile } from './generator/utils/frameworkFilesGenerator';
+import { frameworkFilesGenerator, newFrameworkFilesGenerator } from './generator/utils/frameworkFilesGenerator';
+import type { TransformEntryFile } from './generator/utils/frameworkFilesGenerator';
 import { getConsoleLogSnippet } from './generator/utils/getConsoleLogSnippet';
 import { getHtmlFiles } from './generator/utils/getHtmlFiles';
 import { getOtherScriptFiles, getUseFetchJsonFile } from './generator/utils/getOtherScriptFiles';
@@ -61,11 +59,6 @@ export type ExecutorOptions = {
 
 /** The generator each framework of an example was produced by. */
 export type GeneratorsUsed = Partial<Record<InternalFramework, GeneratorKind>>;
-
-const newFrameworkFilesGenerator: Partial<Record<InternalFramework, ConfigGenerator>> = {
-    vanilla: vanillaEmitter,
-    typescript: typescriptEmitter,
-};
 
 export default async function (
     options: ExecutorOptions,
