@@ -105,6 +105,11 @@ const {
      */
     CHECK_LINKS = 'false',
 
+    /**
+     * Check no code block highlights as invalid (shown in red), such as a snippet with the wrong language label
+     */
+    CHECK_CODE_HIGHLIGHT = 'false',
+
     /*
      * Select pages to build
      *
@@ -202,6 +207,7 @@ console.log(
             SHOW_DEBUG_LOGS,
             HTACCESS,
             CHECK_LINKS,
+            CHECK_CODE_HIGHLIGHT,
             CHECK_REDIRECTS,
             QUICK_BUILD_PAGES,
             DISABLE_EXAMPLE_RUNNER,
@@ -426,7 +432,7 @@ export default defineConfig({
             resolveRedirect: resolveLinkRedirect,
             baselineFile: fileURLToPath(new URL('./testing/link-checker-baseline.json', import.meta.url)),
         }),
-        agCodeHighlightChecker({ include: CHECK_LINKS === 'true' }),
+        agCodeHighlightChecker({ include: CHECK_CODE_HIGHLIGHT === 'true' }),
         agMkcertPreview({ enabled: httpsEnabled }),
     ],
 });

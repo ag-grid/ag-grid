@@ -12,20 +12,20 @@ import { themeQuartz } from 'ag-grid-community';
 {% if isFramework("javascript") %}
 const gridOptions = {
     theme: themeQuartz,
-    // ...
+    // other grid options ...
 }
 {% /if %}
 {% if isFramework("react") %}
 <AgGridReact
     theme={themeQuartz}
-    /* ... */
+    /* other props ... */
 />
 {% /if %}
 {% if isFramework("vue") %}
 // in template
 <ag-grid-vue
     :theme="theme"
-    /* ... */
+    /* other grid options ... */
 ></ag-grid-vue>
 
 // in component setup hook
@@ -39,6 +39,7 @@ setup() {
 // in template
 <ag-grid-angular
     [theme]="theme"
+    /* other grid options ... */
 />
 
 // in component class
@@ -68,7 +69,7 @@ The grid does not load these fonts unless asked to. Set the `loadThemeGoogleFont
 const gridOptions = {
     theme: themeQuartz,
     loadThemeGoogleFonts: true,
-    ...
+    // other grid options ...
 }
 ```
 

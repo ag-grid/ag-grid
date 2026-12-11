@@ -32,13 +32,13 @@ To link two grids provide `alignedGrids` with callbacks that return the correspo
 
 ```js
 gridOptionsFirst = {
-    alignedGrids: () => [secondApi]
-    ...
+    alignedGrids: () => [secondApi],
+    // other grid options ...
 };
 
 gridOptionsSecond = {
-    alignedGrids: () => [firstApi]
-    ...
+    alignedGrids: () => [firstApi],
+    // other grid options ...
 }
 firstApi = createGrid(gridDiv1, gridOptionsFirst);
 secondApi = createGrid(gridDiv2, gridOptionsSecond);
