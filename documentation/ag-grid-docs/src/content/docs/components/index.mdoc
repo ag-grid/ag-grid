@@ -15,7 +15,7 @@ The following sections show where each component type is configured and the attr
 | To customise the contents of a cell.                                                                                                                                       | [Cell Component](./component-cell-renderer/)                                  | cellRenderer{% br /%}cellRendererParams{% br /%}cellRendererSelector |
 | To customise the editing of a cell.                                                                                                                                        | [Editor Component](./cell-editors/)                                           | cellEditor{% br /%}cellEditorParams{% br /%}cellEditorSelector       |
 | For a custom column filter that appears inside the column menu.                                                                                                            | [Filter](./component-filter/)                                                 | filter{% br /%}filterParams                                          |
-| For a custom column floating filter.                                                                                                                                       | [Floating Filter](./component-floating-filter/)                               | floatingFilter{% br /%}floatingFilterParams                          |
+| For a custom column floating filter.                                                                                                                                       | [Floating Filter](./component-floating-filter/)                               | floatingFilterComponent{% br /%}floatingFilterComponentParams        |
 | To customise the date selection component in the date filter.                                                                                                              | [Date Component](./filter-date/#custom-selection-component)                   | dateComponent{% br /%}dateComponentParams                            |
 | To customise the header of a column.                                                                                                                                       | [Header Component](./column-headers-components/#custom-component)             | headerComponent{% br /%}headerComponentParams                        |
 | To customise the inner header of a column.                                                                                                                                 | [Inner Header Component](./column-headers-components/#inner-header-component) | innerHeaderComponent{% br /%}innerHeaderComponentParams              |
@@ -98,6 +98,14 @@ const gridOptions = {
         },
     ],
 }
+```
+
+The `[prop-name]Params` properties accept any value. To type-check the options you set for a grid provided component, annotate them with its `UserParams` type. These types contain only the options you set, not the fields the grid supplies when it creates the component. [Grid Provided Components](#grid-provided-components) lists the property and type for each component.
+
+```ts
+import type { CheckboxCellRendererUserParams } from 'ag-grid-community';
+
+const checkboxParams: CheckboxCellRendererUserParams = { disabled: true };
 ```
 
 {% partial file="./_js-fw-angular.mdoc" /%}
@@ -274,105 +282,215 @@ information between the components.
 
 ## Grid Provided Components
 
-The grid comes with pre-registered components that can be used. Each component provided by the grid starts with the namespaces 'ag' to minimise naming conflicts with user provided components. The full list of grid provided components are in the table below.
+The grid comes with pre-registered components that can be used. Each component provided by the grid starts with the namespaces 'ag' to minimise naming conflicts with user provided components. The full list of grid provided components are in the tables below. The example under each table shows where to set the component and its params. The _Params type_ column names the type to annotate the params with, and a dash means the component has no options to set.
 
-| Drag And Drop      |                                                         |
-| ------------------ | ------------------------------------------------------- |
-| agDragAndDropImage | Default cover element when grid parts are being dragged |
+| Column Headers                                 | Params type             |                             |
+| ---------------------------------------------- | ----------------------- | --------------------------- |
+| [agColumnHeader](./column-headers-components/) | `HeaderUserParams`      | Default column header       |
+| [agColumnGroupHeader](./column-groups/)        | `HeaderGroupUserParams` | Default column group header |
 
-| Date Inputs |                                    |
-| ----------- | ---------------------------------- |
-| agDateInput | Default date input used by filters |
+For column groups, use `headerGroupComponent` and `headerGroupComponentParams` with `HeaderGroupUserParams`.
 
-| Column Headers      |                             |
-| ------------------- | --------------------------- |
-| agColumnHeader      | Default column header       |
-| agColumnGroupHeader | Default column group header |
+```ts
+const columnDefs: ColDef[] = [
+    {
+        field: 'athlete',
+        headerComponent: 'agColumnHeader',
+        headerComponentParams: { template: '<div class="my-header"></div>' } as HeaderUserParams,
+    },
+];
+```
 
-| Column Filters                            |                                                           |
-| ----------------------------------------- | --------------------------------------------------------- |
-| agSetColumnFilter {% enterpriseIcon /%}   | Set filter (default when using AG Grid Enterprise)        |
-| agTextColumnFilter                        | Simple text filter (default when using AG Grid Community) |
-| agNumberColumnFilter                      | Number filter                                             |
-| agBigIntColumnFilter                      | BigInt filter                                             |
-| agDateColumnFilter                        | Date filter                                               |
-| agMultiColumnFilter {% enterpriseIcon /%} | Multi filter                                              |
-| agGroupColumnFilter {% enterpriseIcon /%} | Group column filter                                       |
+| Column Filters                                                                                                   | Params type              |                                                           |
+| ---------------------------------------------------------------------------------------------------------------- | ------------------------ | --------------------------------------------------------- |
+| [agSetColumnFilter](./filter-set/) {% enterpriseIcon /%}                                                         | `SetFilterUserParams`    | Set filter (default when using AG Grid Enterprise)        |
+| [agTextColumnFilter](./filter-text/)                                                                             | `TextFilterUserParams`   | Simple text filter (default when using AG Grid Community) |
+| [agNumberColumnFilter](./filter-number/)                                                                         | `NumberFilterUserParams` | Number filter                                             |
+| [agBigIntColumnFilter](./filter-bigint/)                                                                         | `BigIntFilterUserParams` | BigInt filter                                             |
+| [agDateColumnFilter](./filter-date/)                                                                             | `DateFilterUserParams`   | Date filter                                               |
+| [agMultiColumnFilter](./filter-multi/) {% enterpriseIcon /%}                                                     | `MultiFilterUserParams`  | Multi filter                                              |
+| [agGroupColumnFilter](./grouping-single-group-column/#inherit-row-grouped-columns-filters) {% enterpriseIcon /%} | –                        | Group column filter                                       |
 
-| Floating Filters                                  |                              |
-| ------------------------------------------------- | ---------------------------- |
-| agSetColumnFloatingFilter {% enterpriseIcon /%}   | Floating set filter          |
-| agTextColumnFloatingFilter                        | Floating text filter         |
-| agNumberColumnFloatingFilter                      | Floating number filter       |
-| agBigIntColumnFloatingFilter                      | Floating BigInt filter       |
-| agDateColumnFloatingFilter                        | Floating date filter         |
-| agMultiColumnFloatingFilter {% enterpriseIcon /%} | Floating multi filter        |
-| agGroupColumnFloatingFilter {% enterpriseIcon /%} | Floating group column filter |
+```ts
+const columnDefs: ColDef[] = [
+    {
+        field: 'athlete',
+        filter: 'agTextColumnFilter',
+        filterParams: { debounceMs: 200 } as TextFilterUserParams,
+    },
+];
+```
 
-| Cell Components                               |                                                                |
-| --------------------------------------------- | -------------------------------------------------------------- |
-| agAnimateShowChangeCellRenderer               | Cell Component that animates value changes                     |
-| agAnimateSlideCellRenderer                    | Cell Component that animates value changes                     |
-| agGroupCellRenderer                           | Cell Component for displaying group information                |
-| agLoadingCellRenderer {% enterpriseIcon /%}   | Cell Component for loading row when using Enterprise row model |
-| agSkeletonCellRenderer                        | Cell Component for displaying skeleton cells                   |
-| agCheckboxCellRenderer                        | Cell Component that displays a checkbox for boolean values     |
-| agSparklineCellRenderer {% enterpriseIcon /%} | Cell Component that displays a sparkline chart                 |
+| Floating Filters                                                                                   | Params type                      |                              |
+| -------------------------------------------------------------------------------------------------- | -------------------------------- | ---------------------------- |
+| [agSetColumnFloatingFilter](./floating-filters/#provided-floating-filters) {% enterpriseIcon /%}   | –                                | Floating set filter          |
+| [agTextColumnFloatingFilter](./floating-filters/#provided-floating-filters)                        | `TextFloatingFilterUserParams`   | Floating text filter         |
+| [agNumberColumnFloatingFilter](./floating-filters/#provided-floating-filters)                      | `NumberFloatingFilterUserParams` | Floating number filter       |
+| [agBigIntColumnFloatingFilter](./floating-filters/#provided-floating-filters)                      | `BigIntFloatingFilterUserParams` | Floating BigInt filter       |
+| [agDateColumnFloatingFilter](./floating-filters/#provided-floating-filters)                        | –                                | Floating date filter         |
+| [agMultiColumnFloatingFilter](./floating-filters/#provided-floating-filters) {% enterpriseIcon /%} | –                                | Floating multi filter        |
+| [agGroupColumnFloatingFilter](./floating-filters/#provided-floating-filters) {% enterpriseIcon /%} | –                                | Floating group column filter |
 
-| Overlays                |                          |
-| ----------------------- | ------------------------ |
-| agLoadingOverlay        | Loading overlay          |
-| agNoRowsOverlay         | No rows overlay          |
-| agNoMatchingRowsOverlay | No matching rows overlay |
-| agExportingOverlay      | Exporting overlay        |
-| agFileInputOverlay      | File input overlay       |
+```ts
+const columnDefs: ColDef[] = [
+    {
+        field: 'athlete',
+        filter: 'agTextColumnFilter',
+        floatingFilter: true,
+        floatingFilterComponent: 'agTextColumnFloatingFilter',
+        floatingFilterComponentParams: { filterPlaceholder: 'Search...' } as TextFloatingFilterUserParams,
+    },
+];
+```
 
-| Cell Editors                                 |                                        |
-| -------------------------------------------- | -------------------------------------- |
-| agCellEditor                                 | Default cell editor                    |
-| agTextCellEditor                             | Text cell editor                       |
-| agSelectCellEditor                           | Select cell editor                     |
-| agRichSelectCellEditor {% enterpriseIcon /%} | Rich select editor                     |
-| agLargeTextCellEditor                        | Large text cell editor                 |
-| agNumberCellEditor                           | Number cell editor                     |
-| agDateCellEditor                             | Date cell editor                       |
-| agDateStringCellEditor                       | Date represented as string cell editor |
-| agCheckboxCellEditor                         | Checkbox cell editor                   |
+| Cell Components                                                                   | Params type                       |                                                                |
+| --------------------------------------------------------------------------------- | --------------------------------- | -------------------------------------------------------------- |
+| [agAnimateShowChangeCellRenderer](./change-cell-renderers/)                       | –                                 | Cell Component that animates value changes                     |
+| [agAnimateSlideCellRenderer](./change-cell-renderers/)                            | –                                 | Cell Component that animates value changes                     |
+| [agGroupCellRenderer](./grouping-group-rows/#cell-component)                      | `GroupCellRendererUserParams`     | Cell Component for displaying group information                |
+| [agLoadingCellRenderer](./component-loading-cell-renderer/) {% enterpriseIcon /%} | –                                 | Cell Component for loading row when using Enterprise row model |
+| [agSkeletonCellRenderer](./component-loading-cell-renderer/#skeleton-loading)     | –                                 | Cell Component for displaying skeleton cells                   |
+| [agCheckboxCellRenderer](./provided-cell-editors-checkbox/)                       | `CheckboxCellRendererUserParams`  | Cell Component that displays a checkbox for boolean values     |
+| [agSparklineCellRenderer](./sparklines-overview/) {% enterpriseIcon /%}           | `SparklineCellRendererUserParams` | Cell Component that displays a sparkline chart                 |
 
-| Tooltips                  |                                                   |
-| ------------------------- | ------------------------------------------------- |
-| agTooltipComponent        | Default tooltip, excluding built-in control hints |
-| agBuiltInTooltipComponent | Default tooltip for built-in control hints        |
+The group cell renderer can also be set with `groupRowRenderer` and `groupRowRendererParams`.
 
-| Tool Panels                                 |                        |
-| ------------------------------------------- | ---------------------- |
-| agColumnsToolPanel {% enterpriseIcon /%}    | Columns tool panel     |
-| agFiltersToolPanel {% enterpriseIcon /%}    | Filters tool panel     |
-| agNewFiltersToolPanel {% enterpriseIcon /%} | New filters tool panel |
+```ts
+const columnDefs: ColDef[] = [
+    {
+        field: 'active',
+        cellRenderer: 'agCheckboxCellRenderer',
+        cellRendererParams: { disabled: true } as CheckboxCellRendererUserParams,
+    },
+];
+```
 
-| Status Bar Panels                                         |                                    |
-| --------------------------------------------------------- | ---------------------------------- |
-| agTotalRowCountComponent {% enterpriseIcon /%}            | Total row count                    |
-| agFilteredRowCountComponent {% enterpriseIcon /%}         | Filtered row count                 |
-| agTotalAndFilteredRowCountComponent {% enterpriseIcon /%} | Total and filtered row count       |
-| agSelectedRowCountComponent {% enterpriseIcon /%}         | Selected row count                 |
-| agAggregationComponent {% enterpriseIcon /%}              | Aggregations on the selected range |
+| Overlays                                                         | Params type                       |                          |
+| ---------------------------------------------------------------- | --------------------------------- | ------------------------ |
+| [agLoadingOverlay](./overlays-provided/#loading)                 | `LoadingOverlayUserParams`        | Loading overlay          |
+| [agNoRowsOverlay](./overlays-provided/#no-rows)                  | `NoRowsOverlayUserParams`         | No rows overlay          |
+| [agNoMatchingRowsOverlay](./overlays-provided/#no-matching-rows) | `NoMatchingRowsOverlayUserParams` | No matching rows overlay |
+| [agExportingOverlay](./overlays-provided/#exporting)             | `ExportingOverlayUserParams`      | Exporting overlay        |
+| [agFileInputOverlay](./overlays-provided/#file-input)            | `FileInputOverlayUserParams`      | File input overlay       |
 
-| Toolbar Items                                    |                                   |
-| ------------------------------------------------ | --------------------------------- |
-| agQuickFilterToolbarItem {% enterpriseIcon /%}   | Quick Filter text input           |
-| agFindToolbarItem {% enterpriseIcon /%}          | Find text input                   |
-| agRowGroupPanelToolbarItem {% enterpriseIcon /%} | Row Group Panel                   |
-| agPivotPanelToolbarItem {% enterpriseIcon /%}    | Pivot Panel                       |
-| agMenuToolbarItem {% enterpriseIcon /%}          | Button that opens a dropdown menu |
+Each overlay's params go under its own key: `loading`, `noRows`, `noMatchingRows`, `exporting` or `fileInput`. Type the whole object with `OverlayComponentUserParams`. See [Overlays](./overlays-provided/#customisation).
 
-| Master Detail                              |                                       |
-| ------------------------------------------ | ------------------------------------- |
-| agDetailCellRenderer {% enterpriseIcon /%} | Detail panel for master / detail grid |
+```ts
+const gridOptions: GridOptions = {
+    overlayComponentParams: {
+        noRows: { overlayText: 'Nothing to show' },
+    } as OverlayComponentUserParams,
+};
+```
 
-| Column Menu / Context Menu       |                                         |
-| -------------------------------- | --------------------------------------- |
-| agMenuItem {% enterpriseIcon /%} | Menu item within column or context menu |
+| Cell Editors                                                                         | Params type                      |                                        |
+| ------------------------------------------------------------------------------------ | -------------------------------- | -------------------------------------- |
+| [agTextCellEditor](./provided-cell-editors-text/)                                    | `TextCellEditorUserParams`       | Text cell editor                       |
+| [agSelectCellEditor](./provided-cell-editors-select/)                                | `SelectCellEditorUserParams`     | Select cell editor                     |
+| [agRichSelectCellEditor](./provided-cell-editors-rich-select/) {% enterpriseIcon /%} | `RichCellEditorUserParams`       | Rich select editor                     |
+| [agLargeTextCellEditor](./provided-cell-editors-large-text/)                         | `LargeTextEditorUserParams`      | Large text cell editor                 |
+| [agNumberCellEditor](./provided-cell-editors-number/)                                | `NumberCellEditorUserParams`     | Number cell editor                     |
+| [agDateCellEditor](./provided-cell-editors-date/)                                    | `DateCellEditorUserParams`       | Date cell editor                       |
+| [agDateStringCellEditor](./provided-cell-editors-date/)                              | `DateStringCellEditorUserParams` | Date represented as string cell editor |
+| [agCheckboxCellEditor](./provided-cell-editors-checkbox/)                            | `CheckboxCellEditorUserParams`   | Checkbox cell editor                   |
+
+```ts
+const columnDefs: ColDef[] = [
+    {
+        field: 'age',
+        cellEditor: 'agNumberCellEditor',
+        cellEditorParams: { min: 0, max: 100 } as NumberCellEditorUserParams,
+    },
+];
+```
+
+| Tool Panels                                                              | Params type                         |                        |
+| ------------------------------------------------------------------------ | ----------------------------------- | ---------------------- |
+| [agColumnsToolPanel](./tool-panel-columns/) {% enterpriseIcon /%}        | `ToolPanelColumnCompUserParams`     | Columns tool panel     |
+| [agFiltersToolPanel](./tool-panel-filters/) {% enterpriseIcon /%}        | `ToolPanelFiltersCompUserParams`    | Filters tool panel     |
+| [agNewFiltersToolPanel](./tool-panel-filters-new/) {% enterpriseIcon /%} | `ToolPanelNewFiltersCompUserParams` | New filters tool panel |
+
+```ts
+const gridOptions: GridOptions = {
+    sideBar: {
+        toolPanels: [
+            {
+                id: 'columns',
+                labelDefault: 'Columns',
+                toolPanel: 'agColumnsToolPanel',
+                toolPanelParams: { suppressRowGroups: true } as ToolPanelColumnCompUserParams,
+            },
+        ],
+    },
+};
+```
+
+| Status Bar Panels                                                                          | Params type                        |                                    |
+| ------------------------------------------------------------------------------------------ | ---------------------------------- | ---------------------------------- |
+| [agTotalRowCountComponent](./status-bar/#provided-panels) {% enterpriseIcon /%}            | `ProvidedStatusPanelUserParams`    | Total row count                    |
+| [agFilteredRowCountComponent](./status-bar/#provided-panels) {% enterpriseIcon /%}         | `ProvidedStatusPanelUserParams`    | Filtered row count                 |
+| [agTotalAndFilteredRowCountComponent](./status-bar/#provided-panels) {% enterpriseIcon /%} | `ProvidedStatusPanelUserParams`    | Total and filtered row count       |
+| [agSelectedRowCountComponent](./status-bar/#provided-panels) {% enterpriseIcon /%}         | `ProvidedStatusPanelUserParams`    | Selected row count                 |
+| [agAggregationComponent](./status-bar/#provided-panels) {% enterpriseIcon /%}              | `AggregationStatusPanelUserParams` | Aggregations on the selected range |
+
+```ts
+const gridOptions: GridOptions = {
+    statusBar: {
+        statusPanels: [
+            {
+                statusPanel: 'agAggregationComponent',
+                statusPanelParams: { aggFuncs: ['sum', 'avg'] } as AggregationStatusPanelUserParams,
+            },
+        ],
+    },
+};
+```
+
+| Toolbar Items                                                                             | Params type                  |                                   |
+| ----------------------------------------------------------------------------------------- | ---------------------------- | --------------------------------- |
+| [agQuickFilterToolbarItem](./toolbar/#built-in-items) {% enterpriseIcon /%}               | `InputToolbarItemUserParams` | Quick Filter text input           |
+| [agFindToolbarItem](./toolbar/#built-in-items) {% enterpriseIcon /%}                      | `InputToolbarItemUserParams` | Find text input                   |
+| [agRowGroupPanelToolbarItem](./toolbar/#row-group-and-pivot-panels) {% enterpriseIcon /%} | –                            | Row Group Panel                   |
+| [agPivotPanelToolbarItem](./toolbar/#row-group-and-pivot-panels) {% enterpriseIcon /%}    | –                            | Pivot Panel                       |
+| [agMenuToolbarItem](./toolbar/#dropdown-menus) {% enterpriseIcon /%}                      | `ToolbarMenuItemUserParams`  | Button that opens a dropdown menu |
+
+```ts
+const gridOptions: GridOptions = {
+    toolbar: {
+        items: [
+            {
+                toolbarItem: 'agQuickFilterToolbarItem',
+                toolbarItemParams: { browserAutoComplete: false } as InputToolbarItemUserParams,
+            },
+        ],
+    },
+};
+```
+
+| Master Detail                                                  | Params type                    |                                       |
+| -------------------------------------------------------------- | ------------------------------ | ------------------------------------- |
+| [agDetailCellRenderer](./master-detail/) {% enterpriseIcon /%} | `DetailCellRendererUserParams` | Detail panel for master / detail grid |
+
+```ts
+const gridOptions: GridOptions = {
+    masterDetail: true,
+    detailCellRenderer: 'agDetailCellRenderer',
+    detailCellRendererParams: {
+        detailGridOptions: { columnDefs: [{ field: 'callId' }] },
+        getDetailRowData: (params) => params.successCallback(params.data.callRecords),
+    } as DetailCellRendererUserParams,
+};
+```
+
+The remaining provided components have no options to set, so there is no params property or type for them.
+
+| Component                                                                      |                                                         |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------- |
+| [agDragAndDropImage](./row-dragging-customisation/#custom-drag-and-drop-image) | Default cover element when grid parts are being dragged |
+| [agDateInput](./filter-date/#custom-selection-component)                       | Default date input used by filters                      |
+| [agTooltipComponent](./component-tooltip/)                                     | Default tooltip, excluding built-in control hints       |
+| [agBuiltInTooltipComponent](./tooltips-built-in/#custom-component)             | Default tooltip for built-in control hints              |
+| [agMenuItem](./component-menu-item/) {% enterpriseIcon /%}                     | Menu item within column or context menu                 |
 
 ## Overriding Grid Components
 
