@@ -127,6 +127,8 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
     // per-cell custom-style diffing state, owned by the cellStyles functions (styling/cellCustomStyleFeature)
     public customStyleStaticClasses?: string[];
     public customStyleClassRules?: CellClassRules;
+    /** The `cellStyle` result this comp was last given. */
+    public appliedUserStyles?: CellStyle;
 
     public lastIPadMouseClickEvent = 0;
 
@@ -279,6 +281,7 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
         compBean: BeanStub | undefined
     ): void {
         this.comp = comp;
+        this.appliedUserStyles = undefined;
         this.eGui = eCell;
         this.drawnAriaColIndex = -1;
         this.drawnAriaColSpan = 1;

@@ -21,23 +21,6 @@ import type { EditDetails, RenderDetails } from './interfaces';
 import useJsCellRenderer from './showJsRenderer';
 import { SkeletonCellRenderer } from './skeletonCellComp';
 
-/**
- * `useState` whose setter skips values equal to the last one set. React 19 queues every setter call,
- * even one that bails out, and only drains the queue when the component renders.
- */
-function useSkipUnchangedState<T>(initial: T): [T, (value: T) => void] {
-    const [state, setState] = useState<T>(initial);
-    const latest = useRef(initial);
-    const set = useCallback((value: T) => {
-        if (Object.is(latest.current, value)) {
-            return;
-        }
-        latest.current = value;
-        setState(value);
-    }, []);
-    return [state, set];
-}
-
 const CellComp = ({
     cellCtrl,
     printLayout,
@@ -70,11 +53,11 @@ const CellComp = ({
     const [editDetails, setEditDetails] = useState<EditDetails>();
     const [renderKey, setRenderKey] = useState<number>(1);
 
-    const [userStyles, setUserStyles] = useSkipUnchangedState<CellStyle | undefined>(undefined);
+    const [userStyles, setUserStyles] = useState<CellStyle>();
 
-    const [includeSelection, setIncludeSelection] = useSkipUnchangedState(false);
-    const [includeRowDrag, setIncludeRowDrag] = useSkipUnchangedState(false);
-    const [includeDndSource, setIncludeDndSource] = useSkipUnchangedState(false);
+    const [includeSelection, setIncludeSelection] = useState<boolean>(false);
+    const [includeRowDrag, setIncludeRowDrag] = useState<boolean>(false);
+    const [includeDndSource, setIncludeDndSource] = useState<boolean>(false);
 
     const rowResizerElement = useRef<HTMLElement | null>(null);
 

@@ -44,7 +44,8 @@ export function _applyCellUserStyles(beans: BeanCollection, cellCtrl: CellCtrl):
         styles = cellStyle;
     }
 
-    if (styles) {
+    if (styles && styles !== cellCtrl.appliedUserStyles) {
+        cellCtrl.appliedUserStyles = styles;
         cellCtrl.comp.setUserStyles(styles);
     }
 }
