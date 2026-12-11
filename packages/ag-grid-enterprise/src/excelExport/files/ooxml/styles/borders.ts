@@ -1,10 +1,10 @@
-import type { ExcelOOXMLTemplate } from 'ag-grid-community';
+import type { XmlElement } from 'ag-grid-community';
 
-import type { BorderSet } from '../../../assets/excelInterfaces';
 import borderFactory from './border';
+import type { OoxmlBorders } from './styleTypes';
 
-const bordersFactory: ExcelOOXMLTemplate = {
-    getTemplate(borders: BorderSet[]) {
+const bordersFactory = {
+    getTemplate(borders: OoxmlBorders[]): XmlElement {
         return {
             name: 'borders',
             properties: {

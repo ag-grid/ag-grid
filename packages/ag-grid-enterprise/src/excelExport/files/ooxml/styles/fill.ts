@@ -1,9 +1,9 @@
-import type { ExcelOOXMLTemplate, XmlElement } from 'ag-grid-community';
+import type { XmlElement } from 'ag-grid-community';
 
-import type { Fill } from '../../../assets/excelInterfaces';
+import type { OoxmlFill } from './styleTypes';
 
-const fillFactory: ExcelOOXMLTemplate = {
-    getTemplate(fill: Fill) {
+const fillFactory = {
+    getTemplate(fill: OoxmlFill): XmlElement {
         const { patternType, fgTheme, fgTint, fgRgb, bgRgb, bgIndexed } = fill;
         const pf: XmlElement = {
             name: 'patternFill',

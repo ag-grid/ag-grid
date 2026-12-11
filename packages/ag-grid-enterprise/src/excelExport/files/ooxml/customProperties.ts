@@ -1,6 +1,6 @@
 import { _escapeString } from 'ag-stack';
 
-import type { ExcelCustomMetadata, ExcelOOXMLTemplate, XmlElement } from 'ag-grid-community';
+import type { ExcelCustomMetadata, XmlElement } from 'ag-grid-community';
 
 import { replaceInvisibleCharacters } from '../../assets/excelUtils';
 
@@ -27,8 +27,8 @@ const buildPropertyElements = (metadata: ExcelCustomMetadata): XmlElement[] => {
     }));
 };
 
-const customPropertiesFactory: ExcelOOXMLTemplate = {
-    getTemplate(metadata: ExcelCustomMetadata) {
+const customPropertiesFactory = {
+    getTemplate(metadata: ExcelCustomMetadata): XmlElement {
         return {
             name: 'Properties',
             properties: {

@@ -1,10 +1,11 @@
-import type { ExcelAlignment, ExcelOOXMLTemplate, ExcelProtection, XmlElement } from 'ag-grid-community';
+import type { XmlElement } from 'ag-grid-community';
 
 import alignmentFactory from './alignment';
 import protectionFactory from './protection';
+import type { OoxmlCellFormat } from './styleTypes';
 
-const xfFactory: ExcelOOXMLTemplate = {
-    getTemplate(xf: Xf) {
+const xfFactory = {
+    getTemplate(xf: OoxmlCellFormat): XmlElement {
         const { alignment, borderId, fillId, fontId, numFmtId, protection, quotePrefix, xfId } = xf;
         const children: XmlElement[] = [];
         if (alignment) {
@@ -40,18 +41,7 @@ const xfFactory: ExcelOOXMLTemplate = {
 
 export default xfFactory;
 
-export interface Xf {
-    alignment?: ExcelAlignment;
-    borderId: number;
-    fillId: number;
-    fontId: number;
-    numFmtId: number;
-    quotePrefix?: number;
-    xfId?: number;
-    protection?: ExcelProtection;
-}
-
-export const getXfKey = (xf: Xf): string => {
+export const getXfKey = (xf: OoxmlCellFormat): string => {
     const { alignment, protection } = xf;
     return JSON.stringify([
         xf.borderId,

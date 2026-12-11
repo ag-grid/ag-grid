@@ -1,0 +1,60 @@
+import type { ExcelImage, ExcelTableConfig, ExcelWorksheet } from 'ag-grid-community';
+
+import type { ExcelGridSessionConfig } from './excelSerializingSession';
+import type { WorksheetOptions } from './workbookTypes';
+
+export function getExcelWorksheetOptions(
+    worksheet: ExcelWorksheet,
+    config: ExcelGridSessionConfig,
+    images: ExcelImage[]
+): WorksheetOptions {
+    const options: WorksheetOptions = {
+        margins: config.margins,
+        pageSetup: config.pageSetup,
+        headerFooterConfig: config.headerFooterConfig,
+        suppressColumnOutline: config.suppressColumnOutline,
+        rightToLeft: config.rightToLeft,
+        frozenRowCount: config.frozenRowCount,
+        frozenColumnCount: config.frozenColumnCount,
+        protectSheet: config.protectSheet,
+        images,
+    };
+
+    const { exportAsExcelTable, prependContent, appendContent, headerRowCount = 0 } = config;
+    if (!exportAsExcelTable) {
+        return options;
+    }
+    if (config.pivotModeActive) {
+        config.log.warn(163, { featureName: 'pivot mode' });
+        return options;
+    }
+
+    const tableConfig: Partial<ExcelTableConfig> = typeof exportAsExcelTable === 'boolean' ? {} : exportAsExcelTable;
+    const { name, showColumnStripes, showRowStripes, showFilterButton, highlightFirstColumn, highlightLastColumn } =
+        tableConfig;
+    const { rows, columns } = worksheet.table;
+    const tableName = (name || 'AG-GRID-TABLE')
+        .replace(/^[^a-zA-Z_]+/, '_')
+        .replace(/\s/g, '_')
+        .replace(/[^a-zA-Z0-9_]/g, '_');
+    if (!columns.length || !rows.length || !tableName) {
+        config.log.warn(165);
+        return options;
+    }
+
+    options.table = {
+        displayName: tableName,
+        columns: columns.map((column) => column.displayName || ''),
+        showFilterButtons: columns.map((column) =>
+            showFilterButton === 'match' || showFilterButton === undefined
+                ? (column.filterAllowed ?? false)
+                : showFilterButton
+        ),
+        rowRange: [headerRowCount + (prependContent?.length ?? 0), rows.length - (appendContent?.length ?? 0)],
+        showRowStripes: showRowStripes ?? true,
+        showColumnStripes: showColumnStripes ?? false,
+        highlightFirstColumn: highlightFirstColumn ?? false,
+        highlightLastColumn: highlightLastColumn ?? false,
+    };
+    return options;
+}

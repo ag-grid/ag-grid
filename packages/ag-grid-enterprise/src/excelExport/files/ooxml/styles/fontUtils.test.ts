@@ -1,5 +1,5 @@
-import type { ExcelThemeFont } from '../../../assets/excelInterfaces';
 import { convertLegacyFont, defaultFont, getFontKey } from './fontUtils';
+import type { OoxmlFont } from './styleTypes';
 
 describe('Excel font identity', () => {
     test('keeps fixed and theme fonts distinct even when they look the same', () => {
@@ -9,7 +9,7 @@ describe('Excel font identity', () => {
         expect(getFontKey({ ...defaultFont, scheme: 'major' })).not.toBe(getFontKey(defaultFont));
     });
 
-    test.each<[keyof ExcelThemeFont, unknown]>([
+    test.each<[keyof OoxmlFont, unknown]>([
         ['fontName', 'Arial'],
         ['size', 16],
         ['family', '1'],

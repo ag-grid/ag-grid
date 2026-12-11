@@ -1,17 +1,17 @@
 import type { ExcelFont } from 'ag-grid-community';
 
-import type { ExcelThemeFont } from '../../../assets/excelInterfaces';
 import { convertLegacyColor } from '../../../assets/excelLegacyConvert';
 import { getFontFamilyId } from '../../../assets/excelUtils';
+import type { OoxmlFont } from './styleTypes';
 
-export const defaultFont: ExcelThemeFont = {
+export const defaultFont: OoxmlFont = {
     fontName: 'Calibri',
     color: { theme: '1' },
     family: '2',
     scheme: 'minor',
 };
 
-export const convertLegacyFont = (font: ExcelFont): ExcelThemeFont => {
+export const convertLegacyFont = (font: ExcelFont): OoxmlFont => {
     const {
         fontName = 'Calibri',
         color,
@@ -54,12 +54,12 @@ export const convertLegacyFont = (font: ExcelFont): ExcelThemeFont => {
         outline,
         shadow,
         strikeThrough,
-        underline: underline?.toLocaleLowerCase() as ExcelThemeFont['underline'],
-        verticalAlign: verticalAlign?.toLocaleLowerCase() as ExcelThemeFont['verticalAlign'],
+        underline: underline?.toLocaleLowerCase() as OoxmlFont['underline'],
+        verticalAlign: verticalAlign?.toLocaleLowerCase() as OoxmlFont['verticalAlign'],
     };
 };
 
-export const getFontKey = (font: ExcelThemeFont): string =>
+export const getFontKey = (font: OoxmlFont): string =>
     JSON.stringify([
         font.fontName,
         font.color,

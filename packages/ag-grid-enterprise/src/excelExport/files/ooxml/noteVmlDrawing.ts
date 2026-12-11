@@ -1,7 +1,6 @@
-import type { ExcelOOXMLTemplate, XmlElement } from 'ag-grid-community';
+import type { XmlElement } from 'ag-grid-community';
 
-import type { ExcelComment } from '../../assets/excelInterfaces';
-import { XLSX_WORKSHEET_COMMENTS } from '../../excelXlsxFactory';
+import type { WorksheetComment } from '../../workbookTypes';
 
 const parseCellRef = (ref: string): { row: number; column: number } => {
     let column = 0;
@@ -103,13 +102,13 @@ const getShapeType = (): XmlElement => ({
     ],
 });
 
-const getAnchor = (comment: ExcelComment): string => {
+const getAnchor = (comment: WorksheetComment): string => {
     const { row, column } = parseCellRef(comment.ref);
 
     return `${column + 1},0,${row + 1},0,${column + 3},20,${row + 5},20`;
 };
 
-const getClientData = (comment: ExcelComment): XmlElement => {
+const getClientData = (comment: WorksheetComment): XmlElement => {
     const { row, column } = parseCellRef(comment.ref);
 
     return {
@@ -146,7 +145,7 @@ const getClientData = (comment: ExcelComment): XmlElement => {
     };
 };
 
-const getShape = (comment: ExcelComment, idx: number): XmlElement => ({
+const getShape = (comment: WorksheetComment, idx: number): XmlElement => ({
     name: 'v:shape',
     properties: {
         prefixedAttributes: [
@@ -218,10 +217,8 @@ const getShape = (comment: ExcelComment, idx: number): XmlElement => ({
     ],
 });
 
-const noteVmlDrawingFactory: ExcelOOXMLTemplate = {
-    getTemplate(params: { sheetIndex: number }) {
-        const comments = XLSX_WORKSHEET_COMMENTS.get(params.sheetIndex) ?? [];
-
+const noteVmlDrawingFactory = {
+    getTemplate(comments: WorksheetComment[]): XmlElement {
         return {
             name: 'xml',
             properties: {

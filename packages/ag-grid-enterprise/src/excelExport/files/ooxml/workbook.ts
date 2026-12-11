@@ -1,9 +1,9 @@
-import type { ExcelOOXMLTemplate } from 'ag-grid-community';
+import type { XmlElement } from 'ag-grid-community';
 
 import sheetsFactory from './sheets';
 
-const workbookFactory: ExcelOOXMLTemplate = {
-    getTemplate(names: string[], activeTab: number) {
+const workbookFactory = {
+    getTemplate(names: string[], activeTab: number): XmlElement {
         return {
             name: 'workbook',
             properties: {

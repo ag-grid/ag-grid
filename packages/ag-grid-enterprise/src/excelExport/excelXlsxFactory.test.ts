@@ -1,7 +1,8 @@
 import type { ExcelStyle } from 'ag-grid-community';
 
-import type { ExcelGridSerializingParams } from './excelSerializingSession';
+import type { ExcelGridSessionConfig } from './excelSerializingSession';
 import { ExcelSerializingSession } from './excelSerializingSession';
+import { getExcelWorksheetOptions } from './excelWorksheetAdapter';
 import {
     Workbook,
     createXlsxComments,
@@ -10,12 +11,13 @@ import {
     createXlsxNoteVmlDrawing,
     createXlsxRelationships,
     createXlsxRels,
+    createXlsxWorkbook,
 } from './excelXlsxFactory';
 
 const stubParams = (
-    overrides: Partial<ExcelGridSerializingParams> = {},
+    overrides: Partial<ExcelGridSessionConfig> = {},
     workbook: Workbook = new Workbook()
-): ExcelGridSerializingParams => ({
+): ExcelGridSessionConfig => ({
     baseExcelStyles: [],
     styleLinker: () => [],
     colModel: { isPivotActive: () => false, isPivotMode: () => false } as any,
@@ -88,34 +90,32 @@ const noteServiceStub = (note?: { text: string; author?: string }) =>
         getNote: () => note,
     }) as any;
 
-// File scope, not per describe: the factory keeps its sheets, shared strings and comments in module
-// globals, so a test from any describe here — or from another file sharing the worker — leaves state that
-// shifts the sheet index the notes assertions read back. Both hooks, so it neither inherits nor leaks.
-beforeEach(() => {
-    new Workbook().reset();
-});
-afterEach(() => {
-    new Workbook().reset();
-});
-
 describe('excelXlsxFactory Workbook', () => {
     it('orders multi-sheet exports according to supplied data array', () => {
         const workbook = new Workbook();
-        const sheetA = workbook.addWorksheet([], basicWorksheet('First', '1'), stubParams({}, workbook));
-        const sheetB = workbook.addWorksheet([], basicWorksheet('Second', '2'), stubParams({}, workbook));
+        const sheetA = workbook.addWorksheet([], basicWorksheet('First', '1'));
+        const sheetB = workbook.addWorksheet([], basicWorksheet('Second', '2'));
 
         // Export with reversed order
-        workbook.syncOrderWithSheetData([sheetB, sheetA]);
-        expect(workbook.getSheetNames().slice(0, 2)).toEqual(['Second', 'First']);
+        const workbookXml = createXlsxWorkbook([sheetB, sheetA], 0);
+        expect(Array.from(workbookXml.matchAll(/<sheet\b[^>]*\bname="([^"]+)"/g), (match) => match[1])).toEqual([
+            'Second',
+            'First',
+        ]);
+        expect(workbook.getSheetNames()).toEqual(['First', 'Second']);
     });
 
     it('adds table relationships when exporting as Excel table', () => {
         const workbook = new Workbook();
         const worksheet = basicWorksheet('TableSheet');
-        const worksheetXml = workbook.addWorksheet(
+        const { xml: worksheetXml } = workbook.addWorksheet(
             [],
             worksheet,
-            stubParams({ exportAsExcelTable: true, headerRowCount: 1 }, workbook)
+            getExcelWorksheetOptions(
+                worksheet,
+                stubParams({ exportAsExcelTable: true, headerRowCount: 1 }, workbook),
+                []
+            )
         );
         expect(worksheetXml).toContain('tableParts');
         expect(worksheetXml).toContain('tablePart');
@@ -123,11 +123,11 @@ describe('excelXlsxFactory Workbook', () => {
 
     it('writes frozen panes and RTL sheet view markers', () => {
         const workbook = new Workbook();
-        const worksheetXml = workbook.addWorksheet(
-            [],
-            basicWorksheet('Frozen'),
-            stubParams({ frozenRowCount: 1, frozenColumnCount: 1, rightToLeft: true }, workbook)
-        );
+        const { xml: worksheetXml } = workbook.addWorksheet([], basicWorksheet('Frozen'), {
+            frozenRowCount: 1,
+            frozenColumnCount: 1,
+            rightToLeft: true,
+        });
 
         expect(worksheetXml).toMatch(/rightToLeft="1"/);
         expect(worksheetXml).toMatch(/<pane\b(?=[^>]*xSplit="1")(?=[^>]*ySplit="1")(?=[^>]*topLeftCell="B2")/);
@@ -135,51 +135,33 @@ describe('excelXlsxFactory Workbook', () => {
 
     it('applies header/footer token replacements', () => {
         const workbook = new Workbook();
-        const worksheetXml = workbook.addWorksheet(
-            [],
-            basicWorksheet('HeaderFooter'),
-            stubParams(
-                {
-                    headerFooterConfig: {
-                        all: {
-                            header: [{ value: 'Page &[Page]' }],
-                        },
-                    },
+        const { xml: worksheetXml } = workbook.addWorksheet([], basicWorksheet('HeaderFooter'), {
+            headerFooterConfig: {
+                all: {
+                    header: [{ value: 'Page &[Page]' }],
                 },
-                workbook
-            )
-        );
+            },
+        });
 
         expect(worksheetXml).toMatch(/&(amp;)?P/);
     });
 
     it('writes sheet protection when enabled', () => {
         const workbook = new Workbook();
-        const worksheetXml = workbook.addWorksheet(
-            [],
-            basicWorksheet('Protected'),
-            stubParams({ protectSheet: true }, workbook)
-        );
+        const { xml: worksheetXml } = workbook.addWorksheet([], basicWorksheet('Protected'), { protectSheet: true });
 
         expect(worksheetXml).toMatch(/<sheetProtection\b[^>]*sheet="1"/);
     });
 
     it('writes sheet protection settings and password hash', () => {
         const workbook = new Workbook();
-        const worksheetXml = workbook.addWorksheet(
-            [],
-            basicWorksheet('Protected'),
-            stubParams(
-                {
-                    protectSheet: {
-                        password: 'password',
-                        formatCells: true,
-                        selectLockedCells: false,
-                    },
-                },
-                workbook
-            )
-        );
+        const { xml: worksheetXml } = workbook.addWorksheet([], basicWorksheet('Protected'), {
+            protectSheet: {
+                password: 'password',
+                formatCells: true,
+                selectLockedCells: false,
+            },
+        });
 
         expect(worksheetXml).toMatch(/<sheetProtection\b[^>]*password="83AF"/);
         expect(worksheetXml).toMatch(/formatCells="0"/);
@@ -188,24 +170,18 @@ describe('excelXlsxFactory Workbook', () => {
 
     it('adds drawing relationship when body images are present', () => {
         const workbook = new Workbook();
-        const col = { getId: () => 'c1' } as any;
-        const columnsToExport = [col];
-
-        workbook.addBodyImageToMap(
-            {
-                id: 'img-1',
-                base64: 'abc',
-                imageType: 'png',
-                width: 10,
-                height: 10,
-                position: { row: 1, column: 1 },
-            },
-            1,
-            col,
-            columnsToExport
-        );
-
-        const worksheetXml = workbook.addWorksheet([], basicWorksheet('Images'), stubParams({}, workbook));
+        const { xml: worksheetXml } = workbook.addWorksheet([], basicWorksheet('Images'), {
+            images: [
+                {
+                    id: 'img-1',
+                    base64: 'abc',
+                    imageType: 'png',
+                    width: 10,
+                    height: 10,
+                    position: { row: 1, column: 1 },
+                },
+            ],
+        });
 
         expect(worksheetXml).toContain('<drawing');
     });
@@ -440,7 +416,9 @@ describe('excelXlsxFactory Workbook', () => {
 
         expect(worksheetXml).toContain('<c r="A1"/>');
         expect(worksheetXml).toContain('legacyDrawing');
-        expect(createXlsxComments(0, 'Workbook Author')).toContain('Blank note');
+        expect(createXlsxComments(workbook.getSheets()[0].resources.comments, 'Workbook Author')).toContain(
+            'Blank note'
+        );
     });
 
     it('exports merged blank anchors as blank cells', () => {
@@ -489,10 +467,11 @@ describe('excelXlsxFactory Workbook', () => {
         session.onNewBodyRow({ data: { value: 1 } } as any).onColumn(colStub, 0, { data: { value: 1 } } as any);
 
         const worksheetXml = session.parse();
+        const comments = workbook.getSheets()[0].resources.comments;
 
         expect(worksheetXml).toContain('legacyDrawing');
-        expect(createXlsxComments(0, 'Workbook Author')).toContain('Grid note');
-        expect(createXlsxComments(0, 'Workbook Author')).toContain('<author>Chris</author>');
+        expect(createXlsxComments(comments, 'Workbook Author')).toContain('Grid note');
+        expect(createXlsxComments(comments, 'Workbook Author')).toContain('<author>Chris</author>');
     });
 
     it('allows processNoteCallback to override or suppress notes', () => {
@@ -532,7 +511,7 @@ describe('excelXlsxFactory Workbook', () => {
 
         session.parse();
 
-        const commentsXml = createXlsxComments(0, 'Workbook Author');
+        const commentsXml = createXlsxComments(workbook.getSheets()[0].resources.comments, 'Workbook Author');
         expect(commentsXml).toContain('Grid note (exported)');
         expect(commentsXml).not.toContain('author>Chris</author>');
         expect(commentsXml.match(/<comment /g)?.length).toBe(1);
@@ -569,35 +548,33 @@ describe('excelXlsxFactory Workbook', () => {
         const worksheetXml = session.parse();
 
         expect(worksheetXml).toContain('legacyDrawing');
-        expect(createXlsxComments(0, 'Workbook Author')).toContain('Injected during export');
+        expect(createXlsxComments(workbook.getSheets()[0].resources.comments, 'Workbook Author')).toContain(
+            'Injected during export'
+        );
     });
 
     it('falls back to the workbook author when a note author is not provided', () => {
         const workbook = new Workbook();
-        const worksheetXml = workbook.addWorksheet(
-            [],
-            {
-                name: 'AuthorFallback',
-                table: {
-                    columns: [{ width: 100, displayName: 'A', filterAllowed: true }],
-                    rows: [
-                        {
-                            cells: [
-                                {
-                                    data: { type: 's', value: 'One' },
-                                    note: { text: 'Needs review' },
-                                },
-                            ],
-                        },
-                    ],
-                },
+        const { xml: worksheetXml, resources } = workbook.addWorksheet([], {
+            name: 'AuthorFallback',
+            table: {
+                columns: [{ width: 100, displayName: 'A', filterAllowed: true }],
+                rows: [
+                    {
+                        cells: [
+                            {
+                                data: { type: 's', value: 'One' },
+                                note: { text: 'Needs review' },
+                            },
+                        ],
+                    },
+                ],
             },
-            stubParams({}, workbook)
-        );
+        });
 
         expect(worksheetXml).toContain('legacyDrawing');
-        expect(createXlsxComments(0, 'Workbook Author')).toContain('<author>Workbook Author</author>');
-        expect(createXlsxComments(0, '')).toContain('<author>AG Grid</author>');
+        expect(createXlsxComments(resources.comments, 'Workbook Author')).toContain('<author>Workbook Author</author>');
+        expect(createXlsxComments(resources.comments, '')).toContain('<author>AG Grid</author>');
     });
 
     it('exports notes for custom content cells', () => {
@@ -625,75 +602,66 @@ describe('excelXlsxFactory Workbook', () => {
 
         session.parse();
 
-        expect(createXlsxComments(0, 'Workbook Author')).toContain('Export-only cover note');
+        expect(createXlsxComments(workbook.getSheets()[0].resources.comments, 'Workbook Author')).toContain(
+            'Export-only cover note'
+        );
     });
 
     it('omits bold author prefix when suppressPrependAuthorToNotes is true', () => {
         const workbook = new Workbook();
-        workbook.addWorksheet(
-            [],
-            {
-                name: 'NoPrepend',
-                table: {
-                    columns: [{ width: 100, displayName: 'A', filterAllowed: true }],
-                    rows: [
-                        {
-                            cells: [
-                                {
-                                    data: { type: 's', value: 'One' },
-                                    note: { text: 'Review this cell', author: 'Reviewer' },
-                                },
-                            ],
-                        },
-                    ],
-                },
+        const sheet = workbook.addWorksheet([], {
+            name: 'NoPrepend',
+            table: {
+                columns: [{ width: 100, displayName: 'A', filterAllowed: true }],
+                rows: [
+                    {
+                        cells: [
+                            {
+                                data: { type: 's', value: 'One' },
+                                note: { text: 'Review this cell', author: 'Reviewer' },
+                            },
+                        ],
+                    },
+                ],
             },
-            stubParams({}, workbook)
-        );
+        });
 
-        const withAuthor = createXlsxComments(0, 'Workbook Author');
+        const withAuthor = createXlsxComments(sheet.resources.comments, 'Workbook Author');
         expect(withAuthor).toContain('<b/>');
         expect(withAuthor).toContain('Review this cell');
 
-        const withoutAuthor = createXlsxComments(0, 'Workbook Author', true);
+        const withoutAuthor = createXlsxComments(sheet.resources.comments, 'Workbook Author', true);
         expect(withoutAuthor).toContain('Review this cell');
         expect(withoutAuthor).not.toContain('<b/>');
     });
 
     it('keeps comment data aligned when sheet order is reordered', () => {
         const workbook = new Workbook();
-        const sheetA = workbook.addWorksheet(
-            [],
-            {
-                name: 'First',
-                table: {
-                    columns: [{ width: 100, displayName: 'A', filterAllowed: true }],
-                    rows: [{ cells: [{ data: { type: 's', value: 'A' }, note: { text: 'First note' } }] }],
-                },
+        const sheetA = workbook.addWorksheet([], {
+            name: 'First',
+            table: {
+                columns: [{ width: 100, displayName: 'A', filterAllowed: true }],
+                rows: [{ cells: [{ data: { type: 's', value: 'A' }, note: { text: 'First note' } }] }],
             },
-            stubParams({}, workbook)
-        );
-        const sheetB = workbook.addWorksheet(
-            [],
-            {
-                name: 'Second',
-                table: {
-                    columns: [{ width: 100, displayName: 'A', filterAllowed: true }],
-                    rows: [{ cells: [{ data: { type: 's', value: 'B' }, note: { text: 'Second note' } }] }],
-                },
+        });
+        const sheetB = workbook.addWorksheet([], {
+            name: 'Second',
+            table: {
+                columns: [{ width: 100, displayName: 'A', filterAllowed: true }],
+                rows: [{ cells: [{ data: { type: 's', value: 'B' }, note: { text: 'Second note' } }] }],
             },
-            stubParams({}, workbook)
-        );
+        });
 
-        workbook.syncOrderWithSheetData([sheetB, sheetA]);
+        const selected = [sheetB, sheetA];
 
-        expect(createXlsxComments(0, 'Workbook Author')).toContain('Second note');
-        expect(createXlsxComments(1, 'Workbook Author')).toContain('First note');
+        expect(createXlsxWorkbook(selected, 0)).toMatch(/name="Second"[\s\S]*name="First"/);
+        expect(createXlsxComments(selected[0].resources.comments, 'Workbook Author')).toContain('Second note');
+        expect(createXlsxComments(selected[1].resources.comments, 'Workbook Author')).toContain('First note');
     });
 
     it('adds note and header/footer relationships on the same worksheet', () => {
         const workbook = new Workbook();
-        const worksheetXml = workbook.addWorksheet(
+        const { xml: worksheetXml, resources } = workbook.addWorksheet(
             [],
             {
                 name: 'Combined',
@@ -702,27 +670,26 @@ describe('excelXlsxFactory Workbook', () => {
                     rows: [{ cells: [{ data: { type: 's', value: 'One' }, note: { text: 'Cell note' } }] }],
                 },
             },
-            stubParams(
-                {
-                    headerFooterConfig: {
-                        all: {
-                            header: [
-                                {
-                                    value: '&[Picture]',
-                                    image: {
-                                        id: 'logo',
-                                        base64: 'abc',
-                                        imageType: 'png',
-                                        width: 20,
-                                        height: 20,
-                                    } as any,
+            {
+                headerFooterConfig: {
+                    all: {
+                        header: [
+                            {
+                                value: '&[Picture]',
+                                image: {
+                                    id: 'logo',
+                                    base64: 'abc',
+                                    imageType: 'png',
+                                    width: 20,
+                                    height: 20,
+                                    brightness: 50,
+                                    contrast: 50,
                                 },
-                            ],
-                        },
+                            },
+                        ],
                     },
                 },
-                workbook
-            )
+            }
         );
 
         expect(worksheetXml).toContain('legacyDrawing');
@@ -730,7 +697,7 @@ describe('excelXlsxFactory Workbook', () => {
         expect(
             createXlsxRelationships({ noteVmlDrawingIndex: 0, headerFooterVmlDrawingIndex: 1, commentsIndex: 0 })
         ).toContain('relationships/comments');
-        expect(createXlsxNoteVmlDrawing(0)).toContain('ObjectType="Note"');
+        expect(createXlsxNoteVmlDrawing(resources.comments)).toContain('ObjectType="Note"');
     });
 });
 
@@ -757,8 +724,10 @@ describe('excelXlsxFactory custom metadata', () => {
     });
 
     it('adds custom properties parts to rels and content types', () => {
+        const workbook = new Workbook();
+        const sheet = workbook.addWorksheet([], basicWorksheet('Metadata'));
         const rels = createXlsxRels(true);
-        const contentTypes = createXlsxContentTypes(1, true);
+        const contentTypes = createXlsxContentTypes([sheet], workbook.imageIds, true);
 
         expect(rels).toContain('custom-properties');
         expect(contentTypes).toContain('custom-properties');
@@ -767,26 +736,6 @@ describe('excelXlsxFactory custom metadata', () => {
 });
 
 describe('excel styles', () => {
-    const workbookStub: Workbook = {
-        getStringPosition: (() => {
-            const map = new Map<string, number>();
-            return (str: string) => {
-                if (!map.has(str)) {
-                    map.set(str, map.size);
-                }
-                return map.get(str)!;
-            };
-        })(),
-        addBodyImageToMap: () => {},
-        addHeaderFooterImageToMap: () => {},
-        addWorksheet: () => '',
-        syncOrderWithSheetData: () => {},
-        reset: () => {},
-        setFactoryMode: () => {},
-        getFactoryMode: () => 'SINGLE_SHEET',
-        getSheetNames: () => [],
-    } as Workbook;
-
     const baseStyles = [
         { id: 'cell', alignment: { vertical: 'Center' as const } },
         { id: 'redFont', font: { color: '#ff0000' } },
@@ -800,13 +749,10 @@ describe('excel styles', () => {
 
     it('merges multiple excelStyles in order (later styles override earlier)', () => {
         const session = new ExcelSerializingSession(
-            stubParams(
-                {
-                    baseExcelStyles: baseStyles,
-                    styleLinker: () => ['cell', 'redFont', 'greenBackground'],
-                },
-                workbookStub
-            )
+            stubParams({
+                baseExcelStyles: baseStyles,
+                styleLinker: () => ['cell', 'redFont', 'greenBackground'],
+            })
         );
 
         const colStub = {
@@ -836,13 +782,10 @@ describe('excel styles', () => {
 
     it('retains base style when only one excelStyle is applied', () => {
         const session = new ExcelSerializingSession(
-            stubParams(
-                {
-                    baseExcelStyles: baseStyles,
-                    styleLinker: () => ['redFont'],
-                },
-                workbookStub
-            )
+            stubParams({
+                baseExcelStyles: baseStyles,
+                styleLinker: () => ['redFont'],
+            })
         );
 
         const colStub = {
@@ -875,21 +818,18 @@ describe('excel styles', () => {
         ];
 
         const session = new ExcelSerializingSession(
-            stubParams(
-                {
-                    baseExcelStyles: headerStyles,
-                    styleLinker: (p) => {
-                        if (p.rowType === 'HEADER_GROUPING') {
-                            return ['header', 'headerGroup'];
-                        }
-                        if (p.rowType === 'HEADER') {
-                            return ['header'];
-                        }
-                        return ['cell'];
-                    },
+            stubParams({
+                baseExcelStyles: headerStyles,
+                styleLinker: (p) => {
+                    if (p.rowType === 'HEADER_GROUPING') {
+                        return ['header', 'headerGroup'];
+                    }
+                    if (p.rowType === 'HEADER') {
+                        return ['header'];
+                    }
+                    return ['cell'];
                 },
-                workbookStub
-            )
+            })
         );
 
         const colStub = {
@@ -917,13 +857,10 @@ describe('excel styles', () => {
 
     it('adds quote prefix style when value starts with apostrophe', () => {
         const session = new ExcelSerializingSession(
-            stubParams(
-                {
-                    baseExcelStyles: baseStyles as any,
-                    styleLinker: () => ['cell', 'redFont'],
-                },
-                workbookStub
-            )
+            stubParams({
+                baseExcelStyles: baseStyles as any,
+                styleLinker: () => ['cell', 'redFont'],
+            })
         );
         const colStub = {
             getActualWidth: () => 100,
@@ -948,17 +885,22 @@ describe('excel styles', () => {
     it('skips Excel table when exportAsExcelTable is true but pivot mode is active', () => {
         const workbook = new Workbook();
         const warnSpy = vi.fn();
-        const worksheetXml = workbook.addWorksheet(
+        const worksheet = basicWorksheet('TableSkip');
+        const { xml: worksheetXml } = workbook.addWorksheet(
             [],
-            basicWorksheet('TableSkip'),
-            stubParams(
-                {
-                    exportAsExcelTable: true,
-                    headerRowCount: 1,
-                    pivotModeActive: true,
-                    log: { warn: warnSpy } as any,
-                },
-                workbook
+            worksheet,
+            getExcelWorksheetOptions(
+                worksheet,
+                stubParams(
+                    {
+                        exportAsExcelTable: true,
+                        headerRowCount: 1,
+                        pivotModeActive: true,
+                        log: { warn: warnSpy } as any,
+                    },
+                    workbook
+                ),
+                []
             )
         );
 

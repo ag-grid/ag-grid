@@ -1,4 +1,4 @@
-import type { ExcelAlignment, ExcelOOXMLTemplate } from 'ag-grid-community';
+import type { ExcelAlignment, XmlElement } from 'ag-grid-community';
 
 import { convertLegacyHorizontalAlignment, convertLegacyVerticalAlignment } from '../../../assets/excelLegacyConvert';
 
@@ -8,8 +8,8 @@ const getReadingOrderId = (readingOrder: string): number => {
     return Math.max(pos, 0);
 };
 
-const alignmentFactory: ExcelOOXMLTemplate = {
-    getTemplate(alignment: ExcelAlignment) {
+const alignmentFactory = {
+    getTemplate(alignment: ExcelAlignment): XmlElement {
         const { horizontal, indent, readingOrder, rotate, shrinkToFit, vertical, wrapText } = alignment;
 
         return {

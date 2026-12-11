@@ -1,7 +1,7 @@
-import type { ExcelContentType, ExcelOOXMLTemplate } from 'ag-grid-community';
+import type { ExcelContentType, XmlElement } from 'ag-grid-community';
 
-const contentTypeFactory: ExcelOOXMLTemplate = {
-    getTemplate(config: ExcelContentType) {
+const contentTypeFactory = {
+    getTemplate(config: ExcelContentType): XmlElement {
         const { name, ContentType, Extension, PartName } = config;
 
         return {

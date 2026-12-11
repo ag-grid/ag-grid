@@ -1,4 +1,4 @@
-import type { ExcelOOXMLTemplate, XmlElement } from 'ag-grid-community';
+import type { XmlElement } from 'ag-grid-community';
 
 const getFont = (props: [string, string, string?, string?]): XmlElement => {
     const [type, typeface, script, panose] = props;
@@ -14,8 +14,8 @@ const getFont = (props: [string, string, string?, string?]): XmlElement => {
     };
 };
 
-const fontScheme: ExcelOOXMLTemplate = {
-    getTemplate() {
+const fontScheme = {
+    getTemplate(): XmlElement {
         return {
             name: 'a:fontScheme',
             properties: {

@@ -1,9 +1,9 @@
 import { _escapeString } from 'ag-stack';
 
-import type { ExcelOOXMLTemplate, XmlElement } from 'ag-grid-community';
+import type { XmlElement } from 'ag-grid-community';
 
-import type { ExcelComment } from '../../assets/excelInterfaces';
 import { replaceInvisibleCharacters } from '../../assets/excelUtils';
+import type { WorksheetComment } from '../../workbookTypes';
 
 const defaultRunProperties: XmlElement = {
     name: 'rPr',
@@ -42,8 +42,8 @@ const buildNoteTextChildren = (text: string, author: string | undefined, prepend
     ];
 };
 
-const commentsFactory: ExcelOOXMLTemplate = {
-    getTemplate(params: { comments: ExcelComment[]; defaultAuthor: string; prependAuthor: boolean }) {
+const commentsFactory = {
+    getTemplate(params: { comments: WorksheetComment[]; defaultAuthor: string; prependAuthor: boolean }): XmlElement {
         const authorIds = new Map<string, number>();
         const authors: string[] = [];
         const comments = params.comments.map<XmlElement>((comment) => {

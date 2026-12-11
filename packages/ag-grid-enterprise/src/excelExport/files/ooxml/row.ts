@@ -1,7 +1,8 @@
-import type { ExcelCell, ExcelOOXMLTemplate, ExcelRow } from 'ag-grid-community';
+import type { ExcelCell, ExcelRow, XmlElement } from 'ag-grid-community';
 
 import { getExcelColumnName } from '../../assets/excelUtils';
 import cellFactory from './cell';
+import type { Stylesheet } from './styles/stylesheet';
 
 const addEmptyCells = (cells: ExcelCell[], rowIdx: number): void => {
     const mergeMap: { pos: number; excelPos: number }[] = [];
@@ -44,13 +45,13 @@ const shouldDisplayCell = (cell: ExcelCell) => {
     return !!cell.data && cell.data.type !== 'empty' && cell.data.value !== '';
 };
 
-const rowFactory: ExcelOOXMLTemplate = {
-    getTemplate(config: ExcelRow, idx: number, currentSheet: number) {
+const rowFactory = {
+    getTemplate(config: ExcelRow, idx: number, currentSheet: number, styles: Stylesheet): XmlElement {
         const { collapsed, hidden, height, outlineLevel, cells = [] } = config;
         addEmptyCells(cells, idx);
         const children = cells
             .filter(shouldDisplayCell)
-            .map((cell, idx) => cellFactory.getTemplate(cell, idx, currentSheet));
+            .map((cell, idx) => cellFactory.getTemplate(cell, idx, currentSheet, styles));
 
         return {
             name: 'row',

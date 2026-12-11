@@ -342,15 +342,13 @@ export interface ExcelImagePosition {
     /** The row containing this image. This property is set automatically, don't change it unless you know what you are doing. */
     row?: number;
     /**
-     * The amount of rows this image will cover.
-     * @default 1
-     *  */
+     * Legacy row-span hint. Anchor rows are calculated from the image's height and exported row heights.
+     */
     rowSpan?: number;
     /** The column containing this image. This property is set automatically, don't change it unless you know what you are doing. */
     column?: number;
     /**
-     * The amount of columns this image will cover.
-     * @default 1
+     * Legacy column-span hint. Anchor columns are calculated from the image's width and exported column widths.
      */
     colSpan?: number;
     /**
@@ -395,7 +393,15 @@ export interface ExcelHeaderFooterImage extends BaseImage {
 
 export interface ExcelImage extends BaseImage {
     /**
-     * If set to `true`, the image will cover the whole cell that is being imported to.
+     * Controls how the image responds to changes to rows and columns in Excel.
+     * `fixed` does not move or resize, `move` moves without resizing, and
+     * `moveAndResize` moves and resizes with its anchor cells.
+     * This does not apply to images in the Header/Footer.
+     * @default 'fixed'
+     */
+    positioning?: 'fixed' | 'move' | 'moveAndResize';
+    /**
+     * If set to `true`, the image fills the target cell's remaining area after its offsets.
      * This property does not apply to images in the Header/Footer
      * @default false
      */
@@ -712,8 +718,9 @@ export interface IExcelCreator {
     exportDataAsExcel(params?: ExcelExportParams, source?: ExportEventSource): Promise<void>;
     exportMultipleSheetsAsExcel(params: ExcelExportMultipleSheetParams): Promise<void>;
 
-    /** private methods */
+    /** Changes the shared export mode without discarding prepared worksheets. This is not a cancellation API. */
     setFactoryMode(factoryMode: ExcelFactoryMode): void;
+    /** Returns the shared export mode, independently of whether prepared worksheets are retained. */
     getFactoryMode(): ExcelFactoryMode;
 }
 

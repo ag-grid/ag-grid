@@ -1,7 +1,9 @@
-import type { ExcelOOXMLTemplate } from 'ag-grid-community';
+import type { XmlElement } from 'ag-grid-community';
 
-const borderFactory: ExcelOOXMLTemplate = {
-    getTemplate(cellStyle: ExcelCellStyle) {
+import type { OoxmlNamedStyle } from './styleTypes';
+
+const borderFactory = {
+    getTemplate(cellStyle: OoxmlNamedStyle): XmlElement {
         const { builtinId, name, xfId } = cellStyle;
 
         return {
@@ -18,9 +20,3 @@ const borderFactory: ExcelOOXMLTemplate = {
 };
 
 export default borderFactory;
-
-export interface ExcelCellStyle {
-    builtinId: number;
-    name: string;
-    xfId: number;
-}

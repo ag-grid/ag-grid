@@ -1,4 +1,4 @@
-import type { ExcelOOXMLTemplate, XmlElement } from 'ag-grid-community';
+import type { XmlElement } from 'ag-grid-community';
 
 const getColorChildren = (props: [string, string, string, string?]): XmlElement => {
     const [type, innerType, val, lastClr] = props;
@@ -19,8 +19,8 @@ const getColorChildren = (props: [string, string, string, string?]): XmlElement 
     };
 };
 
-const colorScheme: ExcelOOXMLTemplate = {
-    getTemplate() {
+const colorScheme = {
+    getTemplate(): XmlElement {
         return {
             name: 'a:clrScheme',
             properties: {

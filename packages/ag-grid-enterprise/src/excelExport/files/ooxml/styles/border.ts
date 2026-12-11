@@ -1,7 +1,7 @@
-import type { ExcelOOXMLTemplate, XmlElement } from 'ag-grid-community';
+import type { XmlElement } from 'ag-grid-community';
 
-import type { BorderSet } from '../../../assets/excelInterfaces';
 import { convertLegacyColor } from '../../../assets/excelLegacyConvert';
+import type { OoxmlBorders } from './styleTypes';
 
 const getBorderColor = (color?: string): XmlElement => {
     return {
@@ -14,8 +14,8 @@ const getBorderColor = (color?: string): XmlElement => {
     };
 };
 
-const borderFactory: ExcelOOXMLTemplate = {
-    getTemplate(border: BorderSet) {
+const borderFactory = {
+    getTemplate(border: OoxmlBorders): XmlElement {
         const { left, right, top, bottom, diagonal } = border;
         const leftChildren = left ? [getBorderColor(left.color)] : undefined;
         const rightChildren = right ? [getBorderColor(right.color)] : undefined;

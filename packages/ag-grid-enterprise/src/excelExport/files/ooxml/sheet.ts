@@ -1,7 +1,7 @@
-import type { ExcelOOXMLTemplate } from 'ag-grid-community';
+import type { XmlElement } from 'ag-grid-community';
 
-const sheetFactory: ExcelOOXMLTemplate = {
-    getTemplate(name: string, idx: number) {
+const sheetFactory = {
+    getTemplate(name: string, idx: number): XmlElement {
         const sheetId = (idx + 1).toString();
         return {
             name: 'sheet',

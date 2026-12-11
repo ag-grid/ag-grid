@@ -1,9 +1,9 @@
 import { _escapeString } from 'ag-stack';
 
-import type { ExcelCell, ExcelOOXMLTemplate } from 'ag-grid-community';
+import type { ExcelCell, XmlElement } from 'ag-grid-community';
 
 import { replaceInvisibleCharacters } from '../../assets/excelUtils';
-import { getStyleId } from './styles/stylesheet';
+import type { Stylesheet } from './styles/stylesheet';
 
 const convertLegacyType = (type: string): string => {
     const t = type.charAt(0).toLowerCase();
@@ -11,8 +11,8 @@ const convertLegacyType = (type: string): string => {
     return t === 's' ? 'inlineStr' : t;
 };
 
-const cellFactory: ExcelOOXMLTemplate = {
-    getTemplate(config: ExcelCell, idx: number, currentSheet: number) {
+const cellFactory = {
+    getTemplate(config: ExcelCell, idx: number, currentSheet: number, styles: Stylesheet): XmlElement {
         const { ref, data, styleId } = config;
         const { type, value } = data ?? { type: 'empty', value: null };
         let convertedType: string = type;
@@ -29,7 +29,7 @@ const cellFactory: ExcelOOXMLTemplate = {
                 rawMap: {
                     r: ref,
                     t: convertedType === 'empty' ? undefined : convertedType,
-                    s: styleId ? getStyleId(styleId as string, currentSheet) : undefined,
+                    s: styleId ? styles.getStyleId(styleId as string, currentSheet) : undefined,
                 },
             },
         };

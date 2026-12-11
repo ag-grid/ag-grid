@@ -1,16 +1,15 @@
-import type { ExcelColumn, ExcelOOXMLTemplate } from 'ag-grid-community';
+import type { ExcelColumn, XmlElement } from 'ag-grid-community';
 
-// https://docs.microsoft.com/en-us/office/troubleshoot/excel/determine-column-widths
-const getExcelCellWidth = (width: number): number => Math.ceil((width - 12) / 7 + 1);
+import { getExcelColumnWidth } from '../../assets/excelUtils';
 
-const colFactory: ExcelOOXMLTemplate = {
-    getTemplate(config: ExcelColumn) {
+const colFactory = {
+    getTemplate(config: ExcelColumn): XmlElement {
         const { min, max, outlineLevel, s, width, hidden, bestFit } = config;
         let excelWidth = 1;
         let customWidth = '0';
 
         if (width! > 1) {
-            excelWidth = getExcelCellWidth(width!);
+            excelWidth = getExcelColumnWidth(width);
             customWidth = '1';
         }
 

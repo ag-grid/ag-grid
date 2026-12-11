@@ -1,4 +1,4 @@
-import type { ExcelOOXMLTemplate, XmlElement } from 'ag-grid-community';
+import type { XmlElement } from 'ag-grid-community';
 
 type GsType = [string, string, string, string?, string?, string?];
 type LinType = [string, string];
@@ -180,8 +180,8 @@ const getBgFillStyleList = (): XmlElement => ({
     ],
 });
 
-const formatScheme: ExcelOOXMLTemplate = {
-    getTemplate() {
+const formatScheme = {
+    getTemplate(): XmlElement {
         return {
             name: 'a:fmtScheme',
             properties: {

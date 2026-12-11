@@ -1,10 +1,10 @@
-import type { ExcelOOXMLTemplate } from 'ag-grid-community';
+import type { XmlElement } from 'ag-grid-community';
 
-import type { ExcelThemeFont } from '../../../assets/excelInterfaces';
 import fontFactory from './font';
+import type { OoxmlFont } from './styleTypes';
 
-const fontsFactory: ExcelOOXMLTemplate = {
-    getTemplate(fonts: ExcelThemeFont[]) {
+const fontsFactory = {
+    getTemplate(fonts: OoxmlFont[]): XmlElement {
         return {
             name: 'fonts',
             properties: {

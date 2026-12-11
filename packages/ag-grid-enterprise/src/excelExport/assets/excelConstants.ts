@@ -1,4 +1,6 @@
 export const INCH_TO_EMU = 9525;
+export const DEFAULT_ROW_HEIGHT = 16;
+export const DEFAULT_BASE_COLUMN_WIDTH = 10;
 
 export const numberFormatMap: { [key: string]: number } = {
     '0': 1,

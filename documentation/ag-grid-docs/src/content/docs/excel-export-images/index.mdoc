@@ -22,7 +22,8 @@ const gridOptions = {
                         id: 'company_logo',
                         base64: myCompanyLogo,
                         imageType: 'png',
-                        fitCell: true
+                        fitCell: true,
+                        positioning: 'moveAndResize'
                     }
                 };
             }
@@ -34,12 +35,32 @@ const gridOptions = {
 It's important to note that images can only be exported as `base64` strings, and the image format must be either `PNG`, `GIF` or `JPG`. You can convert your images to a `base64` string, using third party tools, or using the code in our examples on this page.
 
 {% note %}
-Every image is required to have an `id`. This way, if you're exporting the same image multiple times as part of the same export operation, the `id` will be used to access the image data, so the image file is imported only once.
+Every image requires an `id`. Reuse an `id` for the same image data to embed the image file only once. Each occurrence retains its own position and dimensions. Export does not modify the supplied image objects.
 {% /note %}
 
 {% warning %}
 At the moment, it's only possible to export one image per cell.
 {% /warning %}
+
+## Image Size
+
+Set `width` and `height` in pixels to export an image at a specific size. With `fitCell: true`, or when either dimension is omitted, the image fills the target cell's remaining area after its offsets. Sizing uses the exported column widths and row heights, including overrides in the export parameters.
+
+Use `position.offsetX` and `position.offsetY` to offset the image within its cell, in pixels.
+
+## Image Positioning
+
+Set `ExcelImage.positioning` to control how an image responds to changes to rows and columns in Excel:
+
+| Value               | Behaviour                                                                         |
+| ------------------- | --------------------------------------------------------------------------------- |
+| `'fixed'` (default) | Does not move or resize with cells. Preserves the existing positioning behaviour. |
+| `'move'`            | Moves with cells, but keeps its size.                                             |
+| `'moveAndResize'`   | Moves and resizes with its anchor cells.                                          |
+
+Use `'moveAndResize'` for images that should hide when their containing rows are hidden by collapsing a row group in Excel. The image must fit wholly within those rows; an image spanning visible rows can remain visible.
+
+`fitCell` controls the initial size, independently of `positioning`. These options do not apply to header/footer images.
 
 ## Cells with Images
 
@@ -47,7 +68,8 @@ The example below includes a [Custom Cell Renderer](./component-cell-renderer/) 
 
 Note the following:
 
-- The image gets a margin within the cell because of the `offsetX` and `offsetY` properties in the `ExcelImage`.
+- Select **Image positioning** before exporting to compare the three modes in Excel.
+- The flags have an initial size of 20 by 11 pixels, with margins set by `position.offsetX` and `position.offsetY`.
 
 {% gridExampleRunner title="Excel Export - Cells with Images" name="excel-export-cells-with-images" /%}
 
@@ -73,7 +95,7 @@ Note the following:
 - The custom content added using `prependContent` spans across two columns.
 
 {% note %}
-Even if an ExcelCell object that merges multiple cells across is created, the `ExcelImage` still needs be informed of how many columns it will be spanning. This is done by passing `position: { colSpan: number }` to the `ExcelImage`.
+Merging custom-content cells does not resize the image. Set the image's `width` and `height` to the required pixel dimensions; its anchor cells are calculated from the exported column widths and row heights. `position.colSpan` and `position.rowSpan` are still accepted but are not needed to determine the image's extent. `fitCell` fits one target cell, not the merged range.
 {% /note %}
 
 {% gridExampleRunner title="Excel Export - Prepend Images" name="excel-export-prepend-images" /%}

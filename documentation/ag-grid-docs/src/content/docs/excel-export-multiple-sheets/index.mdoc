@@ -14,8 +14,14 @@ Exporting the grid into different sheets follows a specific process:
 1. Once all the needed sheets have been stored in the Array, call the `exportMultipleSheetsAsExcel` or `getMultipleSheetsAsExcel` methods to package them in a single Excel workbook.
 
 {% warning %}
-Calling `getSheetDataForExcel` starts a **Multiple Sheet** export process, that can only be ended by calling the `exportMultipleSheetsAsExcel` or `getMultipleSheetsAsExcel` methods. Until one of these two methods is called to complete the process, no data can be exported from the grid using `exportDataAsExcel` or `getDataAsExcel`.
+Calling `getSheetDataForExcel` starts a **Multiple Sheet** export process shared by the participating grids. Until `exportMultipleSheetsAsExcel` or `getMultipleSheetsAsExcel` completes the process, no data can be exported using `exportDataAsExcel` or `getDataAsExcel`.
+
+If a Grid callback fails before the worksheet is registered, previously prepared sheets remain available. You can retry the failed sheet or export only the successful sheets. Normal single-sheet exports also become available again without consuming those prepared sheets. If worksheet registration or workbook packaging fails, the process is discarded; generate all sheet data again. Strings from a completed or discarded process must not be reused.
+
+Generate each worksheet with a separate call to `getSheetDataForExcel`, including when exporting the same data more than once. Repeating one returned string does not create another worksheet. Caller-edited XML uses the preparation order when it cannot be matched to distinct prepared sheets, including when an edit makes two sheets' XML identical. This legacy fallback cannot distinguish edited XML from repeated or stale strings when enough prepared sheets exist. If the data cannot be associated with prepared sheets, the exporter reports warning #363, discards the process and produces no file (`getMultipleSheetsAsExcel` returns `undefined`). Development validation configured to throw on warnings can turn this diagnostic into an exception.
 {% /warning %}
+
+The returned strings belong to the current export process, rather than being self-contained worksheets. If two sheets produce identical XML strings, the string-based API cannot distinguish them when reordering sheets or selecting only one of them. Generate those sheets in their intended output order. For a subset of identical sheets, generate only the sheets you plan to export.
 
 ## Using Selected Rows
 

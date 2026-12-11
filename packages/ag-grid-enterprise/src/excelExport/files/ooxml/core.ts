@@ -1,7 +1,7 @@
-import type { ExcelOOXMLTemplate } from 'ag-grid-community';
+import type { XmlElement } from 'ag-grid-community';
 
-const coreFactory: ExcelOOXMLTemplate = {
-    getTemplate(author: string) {
+const coreFactory = {
+    getTemplate(author: string): XmlElement {
         const dt = new Date();
         const jsonDate = dt.toJSON();
 

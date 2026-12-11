@@ -1,4 +1,4 @@
-import type { ColDef, GridApi, GridOptions } from 'ag-grid-community';
+import type { ColDef, ExcelImage, GridApi, GridOptions } from 'ag-grid-community';
 import { ClientSideRowModelModule, ModuleRegistry, createGrid, enableDevValidations } from 'ag-grid-community';
 import { ColumnMenuModule, ContextMenuModule, ExcelExportModule } from 'ag-grid-enterprise';
 
@@ -61,6 +61,7 @@ const gridOptions: GridOptions<IOlympicData> = {
                     imageType: 'png',
                     width: 20,
                     height: 11,
+                    positioning: getImagePositioning(),
                     position: {
                         offsetX: 30,
                         offsetY: 5.5,
@@ -79,6 +80,10 @@ const gridOptions: GridOptions<IOlympicData> = {
             .then((data) => params.api.setGridOption('rowData', data));
     },
 };
+
+function getImagePositioning(): ExcelImage['positioning'] {
+    return document.querySelector<HTMLSelectElement>('#imagePositioning')!.value as ExcelImage['positioning'];
+}
 
 function onBtExport() {
     gridApi!.exportDataAsExcel();
