@@ -243,6 +243,18 @@ const gridOptions = {
         }`);
     });
 
+    describe('given scalar properties with comments, quoted strings and identifiers', () => {
+        runSnippetFrameworkTests(`const gridOptions = {
+    // set a fixed row height
+    rowHeight: 40,
+    overlayLoadingTemplate: '<span class="loading">Loading</span>',
+    groupDefaultExpanded: -1,
+    quickFilterText: '&lt;',
+    rowClass: 'first\\nsecond',
+    theme: myTheme,
+};`);
+    });
+
     describe('given import statements', () => {
         runSnippetFrameworkTests(`import { themeOpal } from 'ag-grid-community';
 
