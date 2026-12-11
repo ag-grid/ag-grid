@@ -455,9 +455,15 @@ describe('provided floating filter and header user params types', () => {
         expectTypeOf<RequiredKeys<IFloatingFilterParams>>().toEqualTypeOf<
             RequiredKeys<AgGridCommon<any, any>> | Exclude<FloatingFilterOwnKeys, 'filterPlaceholder'>
         >();
-        expectTypeOf<OwnKeys<ITextFloatingFilterParams, IFloatingFilterParams>>().toEqualTypeOf<'browserAutoComplete'>();
-        expectTypeOf<OwnKeys<INumberFloatingFilterParams, IFloatingFilterParams>>().toEqualTypeOf<'browserAutoComplete'>();
-        expectTypeOf<OwnKeys<IBigIntFloatingFilterParams, IFloatingFilterParams>>().toEqualTypeOf<'browserAutoComplete'>();
+        expectTypeOf<
+            OwnKeys<ITextFloatingFilterParams, IFloatingFilterParams>
+        >().toEqualTypeOf<'browserAutoComplete'>();
+        expectTypeOf<
+            OwnKeys<INumberFloatingFilterParams, IFloatingFilterParams>
+        >().toEqualTypeOf<'browserAutoComplete'>();
+        expectTypeOf<
+            OwnKeys<IBigIntFloatingFilterParams, IFloatingFilterParams>
+        >().toEqualTypeOf<'browserAutoComplete'>();
         expectTypeOf<RequiredKeys<ITextFloatingFilterParams>>().toEqualTypeOf<RequiredKeys<IFloatingFilterParams>>();
         expectTypeOf<RequiredKeys<INumberFloatingFilterParams>>().toEqualTypeOf<RequiredKeys<IFloatingFilterParams>>();
         expectTypeOf<RequiredKeys<IBigIntFloatingFilterParams>>().toEqualTypeOf<RequiredKeys<IFloatingFilterParams>>();
@@ -482,7 +488,8 @@ describe('provided floating filter and header user params types', () => {
             | HeaderUserKeys
         >();
         expectTypeOf<RequiredKeys<IHeaderParams>>().toEqualTypeOf<
-            RequiredKeys<AgGridCommon<any, any>> | Exclude<OwnKeys<IHeaderParams, AgGridCommon<any, any>>, HeaderUserKeys>
+            | RequiredKeys<AgGridCommon<any, any>>
+            | Exclude<OwnKeys<IHeaderParams, AgGridCommon<any, any>>, HeaderUserKeys>
         >();
         expectTypeOf<IHeaderParams>().toExtend<AgGridCommon<any, any>>();
 
