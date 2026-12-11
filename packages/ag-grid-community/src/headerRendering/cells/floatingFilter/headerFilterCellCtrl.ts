@@ -52,6 +52,7 @@ export class HeaderFilterCellCtrl extends AbstractHeaderCellCtrl<IHeaderFilterCe
     private suppressFilterButton: boolean;
     private highlightFilterButtonWhenActive: boolean;
     private active: boolean;
+    private buttonWrapperDisplayed: boolean | undefined;
 
     private userCompDetails?: UserCompDetails | null;
     private destroySyncListener: () => null;
@@ -72,6 +73,7 @@ export class HeaderFilterCellCtrl extends AbstractHeaderCellCtrl<IHeaderFilterCe
         compBeanInput: BeanStub | undefined
     ): void {
         this.comp = comp;
+        this.buttonWrapperDisplayed = undefined;
         const compBean = setupCompBean(this, compBeanInput);
         this.eButtonShowMainFilter = eButtonShowMainFilter;
         this.eFloatingFilterBody = eFloatingFilterBody;
@@ -145,7 +147,7 @@ export class HeaderFilterCellCtrl extends AbstractHeaderCellCtrl<IHeaderFilterCe
     }
 
     private setupUi(): void {
-        this.comp.setButtonWrapperDisplayed(!this.suppressFilterButton && this.active);
+        this.setButtonWrapperDisplayed(!this.suppressFilterButton && this.active);
 
         this.comp.addOrRemoveBodyCssClass('ag-floating-filter-full-body', this.suppressFilterButton);
         this.comp.addOrRemoveBodyCssClass('ag-floating-filter-body', !this.suppressFilterButton);
@@ -465,10 +467,18 @@ export class HeaderFilterCellCtrl extends AbstractHeaderCellCtrl<IHeaderFilterCe
         }
     }
 
+    private setButtonWrapperDisplayed(displayed: boolean): void {
+        if (displayed === this.buttonWrapperDisplayed) {
+            return;
+        }
+        this.buttonWrapperDisplayed = displayed;
+        this.comp.setButtonWrapperDisplayed(displayed);
+    }
+
     private updateFilterButton(): void {
         if (!this.suppressFilterButton && this.comp) {
             const isFilterAllowed = !!this.beans.filterManager?.isFilterAllowed(this.column);
-            this.comp.setButtonWrapperDisplayed(isFilterAllowed);
+            this.setButtonWrapperDisplayed(isFilterAllowed);
             if (this.highlightFilterButtonWhenActive && isFilterAllowed) {
                 this.eButtonShowMainFilter.classList.toggle('ag-filter-active', this.column.isFilterActive());
             }
