@@ -204,7 +204,7 @@ it('cell should be editable and editor component usable', async () => {
 
 It is also possible to use [Angular Testing Library](https://testing-library.com/docs/angular-testing-library/intro/) to test AG Grid. Here is one example showing how to test a row click handler that displays the last clicked row above the grid.
 
-```js
+```ts
 <div data-testid="rowClicked">Row Clicked: {{ rowClicked?.make }}</div>
 <ag-grid-angular [columnDefs]="columnDefs" [rowData]="rowData" (rowClicked)="onRowClicked($event)" />
 ```

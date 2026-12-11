@@ -42,7 +42,7 @@ Use `calculatedColumnChanged` to track changes to `headerName`, `cellDataType`, 
 
 `calculatedColumnValidationStateChanged` reports changes to built-in validation status after an edit is applied, not while it is pending. Callback rejections are reported through `calculatedColumnChanged.expressionValidation` instead.
 
-```js
+```{% frameworkTransform=true %}
 const gridOptions = {
     onCalculatedColumnChanged: event => {
         const { headerName, cellDataType, calculatedExpression } = event.changes;

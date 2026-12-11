@@ -10,7 +10,7 @@ The following snippet illustrates how to achieve nesting by configuring Detail G
 ```js
 // Level 3 (bottom level), Detail Grid only, no Master / Detail configuration
 const gridOptionsLevel3 = {
-    ...
+    // other grid options ...
 }
 
 // Level 2, configured to be a Master Grid and use Level 3 grid as Detail Grid,
@@ -21,8 +21,8 @@ const gridOptionsLevel2 = {
         getDetailRowData: function (params) {
             ...
         }
-    }
-    ...
+    },
+    // other grid options ...
 }
 
 // Level 1, configured to be a Master Grid and use Level 2 grid as Detail Grid,
@@ -33,8 +33,8 @@ const gridOptionsLevel1 = {
         getDetailRowData: function (params) {
             ...
         }
-    }
-    ...
+    },
+    // other grid options ...
 }
 ```
 
