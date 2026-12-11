@@ -6,8 +6,8 @@ Columns are configured using Column Definitions, manipulated with Column State a
 
 ## Defining Columns
 
-Each column in the grid is defined using a [Column Definition](./column-definitions/), which is a JavaScript key-value object consisting of [Column Options](./column-properties/).
-An array of these objects can be passed to the `columnDefs` [Grid Option](./grid-options/#reference-columns-columnDefs) and the grid will create matching columns.
+Each column in the grid is defined using a [Column Definition](./column-definitions/), which is a JavaScript key-value object consisting of [ColDef](./col-def/) properties.
+An array of these objects can be passed to the `columnDefs` property of [GridOptions](./grid-options/#reference-columns-columnDefs) and the grid will create matching columns.
 
 ```{% frameworkTransform=true %}
 const gridOptions = {
@@ -65,9 +65,9 @@ methods and events for interacting with the specific column e.g. `column.isVisib
 
 Columns can be accessed via Grid API methods, and provided as parameters from some [Grid Events](./grid-events/#reference-columns).
 
-The [Column Reference](./column-object/) displays a list of functions available on the Column Object.
+The [Column](./column/) displays a list of functions available on the Column Object.
 
-It is also possible to listen for [Column Events](./column-events/) by attaching an [Event Listener](./column-object/#reference-events-addEventListener).
+It is also possible to listen for [Column Events](./column-events/) by attaching an [Event Listener](./column/#reference-events-addEventListener).
 
 Clicking on the `Log All Columns` and `Log All Column IDs` buttons will log the data to the developer console.
 

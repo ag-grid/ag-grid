@@ -65,7 +65,7 @@ const docs = defineCollection({
          * location, so external links and bookmarks keep working (see `redirect-moved-anchors.js`).
          */
         movedAnchors: z
-            .record(z.string().regex(/^[a-z0-9-]+$/), z.string().regex(/^[a-z0-9-]+\/#[a-z0-9-]+$/))
+            .record(z.string().regex(/^[A-Za-z0-9-]+$/), z.string().regex(/^[a-z0-9-]+\/#[A-Za-z0-9-]+$/))
             .optional(),
     }),
 });

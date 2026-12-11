@@ -23,7 +23,7 @@ The following example shows the column menu:
 
 How the column menu is launched from the header can be configured via the following column definition properties.
 
-{% apiDocumentation source="column-properties/properties.json" section="header" names=["suppressHeaderMenuButton", "suppressHeaderFilterButton", "suppressHeaderContextMenu"] /%}
+{% apiDocumentation source="col-def/properties.json" section="header" names=["suppressHeaderMenuButton", "suppressHeaderFilterButton", "suppressHeaderContextMenu"] /%}
 
 The following example demonstrates different ways of customising the column menu:
 
@@ -52,7 +52,7 @@ The `source` param is one of `'columnMenu'`, `'columnsToolPanel'` or `'columnCho
 
 Each item is either a string or a `MenuItemDef`. Use a string to pick a built-in item and a `MenuItemDef` for your own. All built-in tokens share one type, `DefaultColumnMenuItem`, and each is shown only where it applies to the column and grid state. The column menu's [built-in items](#built-in-menu-items) are listed below.
 
-{% apiDocumentation source="column-properties/properties.json" section="header" names=["columnMenuItems"] /%}
+{% apiDocumentation source="col-def/properties.json" section="header" names=["columnMenuItems"] /%}
 
 {% apiDocumentation source="grid-options/properties.json" section="accessories" names=["getColumnMenuItems"] /%}
 
@@ -62,7 +62,7 @@ Each item is either a string or a `MenuItemDef`. Use a string to pick a built-in
 
 The full order of precedence is `colDef.columnMenuItems`, then `getColumnMenuItems()`, then `colDef.mainMenuItems`, then `getMainMenuItems()`. A grid-level `getColumnMenuItems()` therefore takes precedence over a per-column `mainMenuItems`.
 
-{% apiDocumentation source="column-properties/properties.json" section="header" names=["mainMenuItems"] /%}
+{% apiDocumentation source="col-def/properties.json" section="header" names=["mainMenuItems"] /%}
 
 {% apiDocumentation source="grid-options/properties.json" section="accessories" names=["getMainMenuItems"] /%}
 

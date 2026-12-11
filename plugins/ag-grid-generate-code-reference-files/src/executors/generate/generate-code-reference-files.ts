@@ -705,16 +705,30 @@ export function getColumnOptions(colDefFile: string, filterFile: string) {
     const srcFilterFile = parseFile(filterFile);
     const filterNode = findNode('IFilterDef', srcFilterFile);
 
-    let members = {};
-    const addToMembers = (node, src) => {
+    let members: Record<string, any> = {};
+    // Each member records the interfaces that declare it (inherited members included), so a docs page
+    // can be validated against its own interface rather than the merged set.
+    const interfacesByMember: Record<string, Set<string>> = {};
+    const addToMembers = (node, src, interfaces: string[]) => {
         ts.forEachChild(node, (n) => {
-            members = mergeMembersPreservingMeta(members, extractTypesFromNode(n, src, false));
+            const extracted = extractTypesFromNode(n, src, false);
+            for (const key of Object.keys(extracted)) {
+                const owners = (interfacesByMember[key] ??= new Set());
+                interfaces.forEach((i) => owners.add(i));
+            }
+            members = mergeMembersPreservingMeta(members, extracted);
         });
     };
-    addToMembers(abstractColDefNode, srcFile);
-    addToMembers(colGroupDefNode, srcFile);
-    addToMembers(colDefNode, srcFile);
-    addToMembers(filterNode, srcFilterFile);
+    addToMembers(abstractColDefNode, srcFile, ['ColDef', 'ColGroupDef']);
+    addToMembers(colGroupDefNode, srcFile, ['ColGroupDef']);
+    addToMembers(colDefNode, srcFile, ['ColDef']);
+    addToMembers(filterNode, srcFilterFile, ['ColDef']);
+
+    for (const [key, owners] of Object.entries(interfacesByMember)) {
+        if (members[key]) {
+            members[key].interfaces = [...owners].sort();
+        }
+    }
 
     return members;
 }

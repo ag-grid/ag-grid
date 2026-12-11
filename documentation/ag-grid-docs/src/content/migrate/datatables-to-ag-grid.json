@@ -331,7 +331,7 @@
             },
             {
                 "concept": "Column visibility",
-                "docsUrl": "./column-properties/",
+                "docsUrl": "./col-def/",
                 "competitor": {
                     "status": "yes",
                     "plan": "Free",

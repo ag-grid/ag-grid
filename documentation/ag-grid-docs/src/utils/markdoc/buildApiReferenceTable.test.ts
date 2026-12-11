@@ -149,7 +149,7 @@ describe('buildApiReferenceSection', () => {
         expect(chartThemeOverrides[1]).toBe(
             '[`AgChartThemeOverrides`](https://www.ag-grid.com/charts/themes-api/#reference-AgChartTheme-overrides)'
         );
-        expect(columnDefs[1]).toBe('[`ColDef`](https://www.ag-grid.com/javascript-data-grid/column-properties/)');
+        expect(columnDefs[1]).toBe('[`ColDef`](https://www.ag-grid.com/javascript-data-grid/col-def/)');
         // ChartType has no entry in the type link map, so the page does not link it either.
         expect(chartType[1]).toBe('`ChartType`');
     });
