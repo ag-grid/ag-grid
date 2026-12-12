@@ -42,7 +42,7 @@ The Cell Component for a Column is set via `colDef.cellRenderer` and can be any 
 
 1. `String`: The name of a registered Cell Component, see [Registering Custom Components](./components/#registering-custom-components)
 1. `Class`: Direct reference to a Cell Component.
-1. `Function`: A function that returns either an HTML string or DOM element for display.
+1. `Function`: A function that returns either an HTML string or DOM element for display. A returned string is inserted as HTML, so escape any values from your data, see [Security](./security/#cross-site-scripting-xss).
 
 {% /if %}
 
@@ -50,14 +50,14 @@ The Cell Component for a Column is set via `colDef.cellRenderer` and can be any 
 
 1. `String`: The name of a registered Cell Component, see [Registering Custom Components](./components/#registering-custom-components)
 1. `Class`: Direct reference to a Cell Component.
-1. `Function`: A function that returns either an HTML string or DOM element for display.
+1. `Function`: A function that returns either an HTML string or DOM element for display. A returned string is inserted as HTML, so escape any values from your data, see [Security](./security/#cross-site-scripting-xss).
 
 {% /if %}
 
 {% if isFramework("vue") %}
 
 1. `String`: The name of a registered Cell Component, see [Registering Custom Components](./components/#registering-custom-components)
-1. `Function`: A function that returns either an HTML string or DOM element for display.
+1. `Function`: A function that returns either an HTML string or DOM element for display. A returned string is inserted as HTML, so escape any values from your data, see [Security](./security/#cross-site-scripting-xss).
 
 {% /if %}
 
