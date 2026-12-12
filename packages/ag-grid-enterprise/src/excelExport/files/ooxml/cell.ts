@@ -1,6 +1,6 @@
 import { _escapeString } from 'ag-stack';
 
-import { replaceInvisibleCharacters } from '../../assets/excelUtils';
+import { buildCellText, replaceInvisibleCharacters } from '../../assets/excelUtils';
 import type { XmlTreeElement } from '../../assets/xmlFactory';
 import type { WorksheetCell } from '../../workbookTypes';
 
@@ -38,12 +38,7 @@ const cellFactory = {
             children = [
                 {
                     name: 'is',
-                    children: [
-                        {
-                            name: 't',
-                            textNode: _escapeString(replaceInvisibleCharacters(value)),
-                        },
-                    ],
+                    children: [buildCellText(value)],
                 },
             ];
         } else {

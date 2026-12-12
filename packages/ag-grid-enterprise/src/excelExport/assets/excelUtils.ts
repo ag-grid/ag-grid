@@ -68,28 +68,21 @@ export const replaceInvisibleCharacters = (str: string | null): string | null =>
     return newString;
 };
 
+export function buildCellText(value: string | null): XmlTreeElement {
+    const text = value?.toString() ?? null;
+    const preserveSpace = text != null && text.trim() !== text;
+    return {
+        name: 't',
+        properties: preserveSpace ? { rawMap: { 'xml:space': 'preserve' } } : undefined,
+        textNode: _escapeString(replaceInvisibleCharacters(text)),
+    };
+}
+
 export function* buildSharedString(strMap: Map<string, number>): Iterable<XmlTreeElement> {
     for (const key of strMap.keys()) {
-        const textNode = key.toString();
-
-        const child: XmlTreeElement = {
-            name: 't',
-            textNode: _escapeString(replaceInvisibleCharacters(textNode)),
-        };
-
-        // if we have leading or trailing spaces, instruct Excel not to trim them
-        const preserveSpaces = textNode.trim().length !== textNode.length;
-
-        if (preserveSpaces) {
-            child.properties = {
-                rawMap: {
-                    'xml:space': 'preserve',
-                },
-            };
-        }
         yield {
             name: 'si',
-            children: [child],
+            children: [buildCellText(key)],
         };
     }
 }

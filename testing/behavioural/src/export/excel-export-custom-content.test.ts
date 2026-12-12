@@ -197,7 +197,7 @@ describe('Excel custom content', () => {
                         cells: [
                             { data: { type: 'Number', value: '001' }, styleId: 'text' },
                             { data: { type: 'String', value: '=1+2' } },
-                            { data: { type: 'inlineStr', value: 'A&B' } },
+                            { data: { type: 'inlineStr', value: ' A&B ' } },
                             { data: { type: 'str', value: 'X<Y' } },
                             { data: { type: 'Boolean', value: 'true' } },
                             { data: { type: 'DateTime', value: '2026-01-01T00:00:00' } },
@@ -211,7 +211,9 @@ describe('Excel custom content', () => {
         const cells = Array.from(sheet.querySelectorAll('row[r="1"] c'));
         expect(cells.map((c) => c.getAttribute('t'))).toEqual(['s', 'str', 'inlineStr', 'str', 'b', 'd', 'e']);
         expect(cells[1].querySelector('f')?.textContent).toBe('1+2');
-        expect(cells[2].querySelector('is t')?.textContent).toBe('A&B');
+        const inlineText = cells[2].querySelector('is t');
+        expect(inlineText?.textContent).toBe(' A&B ');
+        expect(inlineText?.getAttribute('xml:space')).toBe('preserve');
         expect(cells[3].querySelector('v')?.textContent).toBe('X<Y');
         expect(cells[4].querySelector('v')?.textContent).toBe('1');
         expect(cells[5].querySelector('v')?.textContent).toBe('2026-01-01T00:00:00');
