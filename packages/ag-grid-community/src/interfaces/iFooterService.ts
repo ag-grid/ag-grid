@@ -1,6 +1,7 @@
+import type { VerticalSection } from 'ag-stack';
+
 import type { RowNode } from '../entities/rowNode';
 import type { Column } from './iColumn';
-import type { VerticalSection } from './iGridSection';
 import type { IRowNode } from './iRowNode';
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */

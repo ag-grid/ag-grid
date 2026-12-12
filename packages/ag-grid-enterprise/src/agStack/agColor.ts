@@ -1,7 +1,7 @@
 // A port of the AG Charts `Color` class, limited to what the colour picker widgets and the custom theme heatmap
 // mini chart use. Parsing must stay identical: the colour input validates free text with `validColorString`.
 // CSS colour names are resolved by the browser, in the grid's document, rather than a lookup table.
-import { _createElement } from 'ag-grid-community';
+import { _createAgElement } from 'ag-stack';
 
 const clamp = (min: number, value: number, max: number): number => Math.min(max, Math.max(min, value));
 
@@ -25,7 +25,7 @@ const NON_COLOR_KEYWORDS = new Set(['currentcolor', 'inherit', 'initial', 'unset
  * @returns The computed colour (`rgb()` / `rgba()` for any colour the browser knows), or `''` when invalid.
  */
 export function _resolveCssColor(value: string, container: HTMLElement): string {
-    const probe = _createElement({ tag: 'span' });
+    const probe = _createAgElement({ tag: 'span' });
     probe.style.color = value;
     if (!probe.style.color && !/\bvar\(/i.test(value)) {
         return '';

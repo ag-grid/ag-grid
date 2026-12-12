@@ -1,7 +1,8 @@
+import type { LongTapEvent } from 'ag-stack';
+import { TouchListener } from 'ag-stack';
+
 import type { NamedBean } from '../context/bean';
 import { BeanStub } from '../context/beanStub';
-import type { LongTapEvent } from '../widgets/touchListener';
-import { TouchListener } from '../widgets/touchListener';
 
 const COMPATIBILITY_MOUSE_EVENT_WINDOW_MS = 800;
 

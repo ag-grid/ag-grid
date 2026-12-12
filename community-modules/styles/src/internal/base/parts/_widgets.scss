@@ -1123,7 +1123,7 @@
     .ag-panel-title-bar {
         color: var(--ag-header-foreground-color);
         height: var(--ag-header-height);
-        padding: var(--ag-grid-size) var(--ag-cell-horizontal-padding);
+        padding: var(--ag-grid-size) var(--ag-panel-title-bar-horizontal-padding);
         border-bottom: var(--ag-borders) var(--ag-border-color);
     }
 

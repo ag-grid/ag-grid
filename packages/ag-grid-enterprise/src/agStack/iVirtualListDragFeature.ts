@@ -1,6 +1,12 @@
-import type { AgAbstractBean, AgBeanCollection, BaseEvents, BaseProperties, IPropertiesService } from 'ag-stack';
-
-import type { AgEvent, VerticalSection } from 'ag-grid-community';
+import type {
+    AgAbstractBean,
+    AgBeanCollection,
+    AgEvent,
+    BaseEvents,
+    BaseProperties,
+    IPropertiesService,
+    VerticalSection,
+} from 'ag-stack';
 
 export interface VirtualListDragItem<R> {
     rowIndex: number;

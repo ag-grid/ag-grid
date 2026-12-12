@@ -1,5 +1,5 @@
 import type { AgEvent, IAgEventEmitter, StringComparator } from 'ag-stack';
-import { LocalEventService, _escapeString } from 'ag-stack';
+import { LocalEventService, _clamp, _escapeString } from 'ag-stack';
 
 import { _addColumnDefaultAndTypes } from '../columns/colDefUtils';
 import { updateSomeColumnState } from '../columns/columnStateUtils';
@@ -26,7 +26,6 @@ import type { IRowNode } from '../interfaces/iRowNode';
 import type { SortDef, SortDirection, SortType } from '../interfaces/iSort';
 import type { ColEventOwner } from '../syncService';
 import { _mergedEqual } from '../utils/mergeDeep';
-import { _clamp } from '../utils/number';
 import { _isProtoField } from '../utils/value';
 import type { AgColumnGroup } from './agColumnGroup';
 import type { AgProvidedColumnGroup } from './agProvidedColumnGroup';

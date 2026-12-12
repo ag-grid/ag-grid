@@ -1,5 +1,6 @@
+import { _clamp } from 'ag-stack';
+
 import type { ExcelImage, XmlElement } from 'ag-grid-community';
-import { _clamp } from 'ag-grid-community';
 
 import type { ExcelCalculatedImage, ImageAnchor, ImageBoxSize, ImageColor } from '../../assets/excelInterfaces';
 import { pixelsToEMU } from '../../assets/excelUtils';

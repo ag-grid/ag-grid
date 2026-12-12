@@ -67,18 +67,26 @@ export type {
 } from './interfaces/iRowNode';
 
 // AG Stack (public)
-export { AgPromise, KeyCode } from 'ag-stack';
+export { AgPromise, KeyCode, TouchListener } from 'ag-stack';
 export type {
     AgComponentPopupPositionParams,
     AgEvent,
     AgMenuPopupPositionParams,
     AgMousePopupPositionParams,
     AgPopupPositionParams,
+    BaseMenuItem,
+    DoubleTapEvent,
     DragListenerParams,
     IComponent,
     IDragAndDropImage,
+    IMenuConfigParams,
+    IMenuItem,
+    LongTapEvent,
     PopupEventParams,
     ScrollDirection,
+    TapEvent,
+    TouchListenerEvent,
+    TouchListenerOptions,
 } from 'ag-stack';
 export type { IDragAndDropImageComponent, IDragAndDropImageParams } from './dragAndDrop/dragAndDropImageComponent';
 export type {
@@ -641,14 +649,6 @@ export type { IViewportDatasource, IViewportDatasourceParams } from './interface
 
 // widgets
 export type { PopupPositionParams } from './interfaces/iPopupPositionParams';
-export { TouchListener } from './widgets/touchListener';
-export type {
-    DoubleTapEvent,
-    LongTapEvent,
-    TapEvent,
-    TouchListenerEvent,
-    TouchListenerOptions,
-} from './widgets/touchListener';
 
 // SideBar
 export type { SideBarDef, ToolPanelDef } from './interfaces/iSideBar';
@@ -1093,14 +1093,11 @@ export type {
     TouchShowContextMenuParam,
 } from './interfaces/iContextMenu';
 export type {
-    BaseMenuItem,
     BaseMenuItemParams,
     DefaultColumnDropZoneMenuItem,
     DefaultColumnMenuItem,
     DefaultMenuItem,
     DefaultToolPanelItem,
-    IMenuConfigParams,
-    IMenuItem,
     IMenuItemComp,
     IMenuItemParams,
     MenuItemDef,

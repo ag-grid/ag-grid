@@ -1,6 +1,7 @@
 import {
     Direction,
     _addManagedElementListeners,
+    _clamp,
     _debounce,
     _getInnerHeight,
     _getInnerWidth,
@@ -18,7 +19,6 @@ import { _isDomLayout } from '../gridOptionsUtils';
 import type { WithoutGridCommon } from '../interfaces/iCommon';
 import type { IRowNode, VerticalScrollPosition } from '../interfaces/iRowNode';
 import type { AnimationFrameService } from '../misc/animationFrameService';
-import { _clamp } from '../utils/number';
 
 const VIEWPORT = 'Viewport';
 const FAKE_V_SCROLLBAR = 'fakeVScrollComp';

@@ -3,13 +3,12 @@ import type {
     AgComponent,
     AgDraggingEvent,
     AgDropTarget,
+    AgEvent,
     BaseEvents,
     BaseProperties,
     IPropertiesService,
 } from 'ag-stack';
 import { AgAbstractBean, AutoScrollService, _radioCssClass } from 'ag-stack';
-
-import type { AgEvent } from 'ag-grid-community';
 
 import type { AgVirtualList } from './agVirtualList';
 import agVirtualListDragFeatureCSS from './agVirtualListDragFeature.css';

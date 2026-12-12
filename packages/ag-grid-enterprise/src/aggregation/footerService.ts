@@ -1,6 +1,7 @@
 import { _translateTokens } from 'ag-stack';
+import type { VerticalSection } from 'ag-stack';
 
-import type { Column, IFooterService, IRowNode, NamedBean, RowNode, VerticalSection } from 'ag-grid-community';
+import type { Column, IFooterService, IRowNode, NamedBean, RowNode } from 'ag-grid-community';
 import { BeanStub, _addGridCommonParams, _getGrandTotalRow, _getGroupTotalRowCallback } from 'ag-grid-community';
 
 import { _createRowNodeFooter } from './footerUtils';

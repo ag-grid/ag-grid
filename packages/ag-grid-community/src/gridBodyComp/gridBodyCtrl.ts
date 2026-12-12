@@ -6,6 +6,7 @@ import {
     _isElementChildOfClass,
     _setScrollLeft,
 } from 'ag-stack';
+import type { VerticalSection } from 'ag-stack';
 
 import type { ColumnModel } from '../columns/columnModel';
 import { BeanStub } from '../context/beanStub';
@@ -16,7 +17,6 @@ import type { FilterManager } from '../filter/filterManager';
 import { _isAnimateRows, _isDomLayout, _isServerSideRowModel } from '../gridOptionsUtils';
 import { getAriaHeaderRowCount } from '../headerRendering/headerUtils';
 import type { IRowGroupColsService } from '../interfaces/iColsService';
-import type { VerticalSection } from '../interfaces/iGridSection';
 import type { IPinnedRowModel } from '../interfaces/iPinnedRowModel';
 import type { LayoutView } from '../styling/layoutFeature';
 import { LayoutFeature } from '../styling/layoutFeature';

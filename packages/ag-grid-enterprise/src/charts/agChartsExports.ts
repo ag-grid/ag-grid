@@ -3,7 +3,7 @@ import type { IntegratedModule } from 'ag-charts-types';
 import type { NamedBean } from 'ag-grid-community';
 import { BeanStub } from 'ag-grid-community';
 
-import type { IAgChartsExports } from '../agStack/iAgChartsExports';
+import type { IAgChartsExports } from './iAgChartsExports';
 
 /** Bean to expose the AG Charts apis from a single location and not require a code dependency on ag-charts-community */
 export class AgChartsExports extends BeanStub implements NamedBean, IAgChartsExports {
