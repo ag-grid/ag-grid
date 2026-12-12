@@ -16,17 +16,31 @@ gridApi.exportDataAsExcel({
         return value === undefined ? '' : `_${value}_`
     },
     processRowGroupCallback(params) {
-        return `row group: ${params.node.key}`
+        return `Country: ${params.node.key}`
     }
 })
 ```
 
 {% interfaceDocumentation interfaceName="ExcelExportParams" names=["processRowGroupCallback", "processCellCallback"] config={"description":"See below the functions on the `ExcelExportParams` interface to customise exported grid cell and row group values."} /%}
 
-The following example shows Excel customisations where the exported document has the following:
+## Skipping Rows and Adding Content
 
-- All row groups with the prefix `row group: `
-- All cell values surrounded by `_`, unless they are `undefined`, in which case they are empty
+Use `shouldRowBeSkipped` to omit a row from the export. Use `getCustomContentBelowRow` to add [custom rows](./excel-export-extra-content/) immediately after an exported row. The grid skips this second callback for omitted rows.
+
+```{% frameworkTransform=true %}
+gridApi.exportDataAsExcel({
+    shouldRowBeSkipped: ({ node }) => !!node.footer,
+    getCustomContentBelowRow: ({ node }) => {
+        if (node.group) {
+            return [{ cells: [{ data: { type: 'String', value: 'Athletes: ' + node.allChildrenCount } }] }];
+        }
+    }
+});
+```
+
+{% interfaceDocumentation interfaceName="ExcelExportParams" names=["shouldRowBeSkipped", "getCustomContentBelowRow"] /%}
+
+In the example below, the grid displays subtotals and a grand total. Export to Excel to see those footer rows omitted and an athlete count inserted below each country. The export also prefixes country names with `Country: ` and surrounds data values with underscores.
 
 {% note %}
 When using row grouping while [hiding open parents](./grouping-multiple-group-columns/#hiding-expanded-parent-rows) (`groupHideOpenParents=true`), export to Excel doesn't export the group rows as collapsible groups in Excel. Instead, all exported rows are on the same level and cannot be expanded/collapsed in Excel.
@@ -57,6 +71,12 @@ The following example shows Excel customisations where the exported document has
 - Headers with the prefix `header: `
 
 {% gridExampleRunner title="Excel Export - Customising Column Group Headers" name="excel-export-customising-column-group-headers" /%}
+
+## Adding Images to Cells
+
+Use `addImageToCell` to supply an image and an optional cell value during export. The [Cells with Images example](./excel-export-images/#cells-with-images) exports each country's flag and lets you choose how the image moves when cells change size.
+
+{% interfaceDocumentation interfaceName="ExcelExportParams" names=["addImageToCell"] /%}
 
 ## Custom Metadata
 

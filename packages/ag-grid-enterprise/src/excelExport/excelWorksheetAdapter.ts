@@ -1,6 +1,7 @@
 import type { AgColumn, ExcelImage, ExcelTableConfig } from 'ag-grid-community';
 
 import type { ExcelGridSessionConfig } from './excelSerializingSession';
+import { toArgb } from './files/ooxml/styles/styleMapping';
 import type { ResolvedWorksheet, WorksheetOptions } from './workbookTypes';
 
 export function getExcelWorksheetOptions(
@@ -20,6 +21,15 @@ export function getExcelWorksheetOptions(
         protectSheet: config.protectSheet,
         images,
     };
+    const tabColor = config.tabColor;
+    if (tabColor != null) {
+        if (typeof tabColor === 'string' && /^#?[0-9a-f]{6}$/i.test(tabColor)) {
+            options.tabColor = toArgb(tabColor);
+        } else {
+            config.log.warn(365);
+        }
+    }
+
     if (images.some((image) => !image.positioning && image.position?.colSpan)) {
         options.legacyColumnWidths = columnsToExport?.map((column) => column.getActualWidth());
     }

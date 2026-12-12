@@ -1,9 +1,10 @@
-import { _isExpressionString, _last } from 'ag-stack';
+import { _isExpressionString, _isValidDate, _last } from 'ag-stack';
 
 import type {
     AgColumn,
     Column,
     ColumnGroup,
+    ExcelData,
     ExcelExportParams,
     ExcelImage,
     ExcelNote,
@@ -32,7 +33,28 @@ import { getExcelWorksheetOptions } from './excelWorksheetAdapter';
 import type { Workbook } from './excelXlsxFactory';
 import type { ResolvedWorksheet, WorksheetCell, WorksheetColumn, WorksheetRow, WorksheetStyle } from './workbookTypes';
 
+const EXCEL_ERRORS = new Set(['#NULL!', '#DIV/0!', '#VALUE!', '#REF!', '#NAME?', '#NUM!', '#N/A', '#GETTING_DATA']);
 const SPANNING_HEADER_STYLE_ID = '_agSpanningHeader';
+
+function getNamedDataType(type?: string): ExcelOOXMLDataType | undefined {
+    if (typeof type !== 'string') {
+        return;
+    }
+    switch (type.toLowerCase()) {
+        case 'formula':
+            return 'f';
+        case 'string':
+            return 's';
+        case 'number':
+            return 'n';
+        case 'datetime':
+            return 'd';
+        case 'error':
+            return 'e';
+        case 'boolean':
+            return 'b';
+    }
+}
 
 function getHeightFromProperty(rowIndex: number, height: ExcelExportParams['rowHeight']): number | undefined {
     if (!height) {
@@ -139,19 +161,8 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
                     }
 
                     const excelStyleId = this.getStyleId(excelStyles);
-
-                    if (image) {
-                        return this.createCell(
-                            excelStyleId,
-                            this.getDataTypeForValue(image.value),
-                            image.value ?? '',
-                            undefined,
-                            cell.note
-                        );
-                    }
-
-                    const value = cell.data?.value ?? '';
-                    const type = this.getDataTypeForValue(value);
+                    const value = (image ? image.value : cell.data?.value) ?? '';
+                    const type = this.getCustomCellType(cell.data?.type, value, excelStyleId);
 
                     if (cell.mergeAcross) {
                         return this.createMergedCell(excelStyleId, type, value, cell.mergeAcross, cell.note);
@@ -596,28 +607,73 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
         return dataType;
     }
 
+    private getCustomCellType(
+        declaredType: ExcelData['type'] | undefined,
+        value: string,
+        styleId: string | null
+    ): ExcelOOXMLDataType {
+        if (value === '') {
+            return 'empty';
+        }
+
+        if (declaredType == null) {
+            return this.getDataTypeForValue(value);
+        }
+        const type = getNamedDataType(declaredType) ?? declaredType;
+        switch (type) {
+            case 's':
+            case 'str':
+            case 'inlineStr':
+            case 'f':
+                return type;
+            case 'n':
+                if (this.isNumerical(value)) {
+                    return type;
+                }
+                break;
+            case 'b':
+                if (/^(?:0|1|true|false)$/i.test(value)) {
+                    return type;
+                }
+                break;
+            case 'd':
+                if (
+                    typeof value === 'string' &&
+                    (value.length === 10 || value[10] === 'T') &&
+                    _isValidDate(value, value.length > 10)
+                ) {
+                    return type;
+                }
+                break;
+            case 'e':
+                if (EXCEL_ERRORS.has(value)) {
+                    return type;
+                }
+                break;
+            case 'empty':
+                break;
+            default:
+                return this.getDataTypeForValue(value);
+        }
+
+        // A style or automatic formula conversion can supersede an incompatible declaration.
+        if (!this.isFormula(value) && !getNamedDataType(this.getStyleById(styleId)?.dataType)) {
+            this.log.warn(364, { dataType: declaredType });
+        }
+        return 's';
+    }
+
     private getTypeFromStyle(style: ExcelStyle | null, value: string | null): ExcelOOXMLDataType | null {
         if (this.isFormula(value)) {
             return 'f';
         }
 
         if (style?.dataType) {
-            switch (style.dataType.toLocaleLowerCase()) {
-                case 'formula':
-                    return 'f';
-                case 'string':
-                    return 's';
-                case 'number':
-                    return 'n';
-                case 'datetime':
-                    return 'd';
-                case 'error':
-                    return 'e';
-                case 'boolean':
-                    return 'b';
-                default:
-                    this.log.warn(162, { id: style.id, dataType: style.dataType });
+            const type = getNamedDataType(style.dataType);
+            if (type) {
+                return type;
             }
+            this.log.warn(162, { id: style.id, dataType: style.dataType });
         }
 
         return null;
@@ -822,7 +878,15 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
                 }
             }
         } else if (type === 'f') {
-            value = this.addXlfnPrefix(value).slice(1);
+            const formula = String(value);
+            value = this.addXlfnPrefix(formula.startsWith('=') ? formula.slice(1) : formula);
+        } else if (type === 'b') {
+            const booleanValue = String(value).toLowerCase();
+            if (booleanValue === 'true') {
+                value = '1';
+            } else if (booleanValue === 'false') {
+                value = '0';
+            }
         } else if (type === 'n') {
             const numberValue = Number(value);
 

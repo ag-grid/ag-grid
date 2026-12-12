@@ -43,17 +43,13 @@ const getParams: () => ExcelExportParams = () => ({
         return value === undefined ? '' : `_${value}_`;
     },
     processRowGroupCallback(params: ProcessRowGroupForExportParams): string {
-        const { node } = params;
-
-        if (!node.footer) {
-            return `row group: ${node.key}`;
+        return 'Country: ' + params.node.key;
+    },
+    shouldRowBeSkipped: ({ node }) => !!node.footer,
+    getCustomContentBelowRow: ({ node }) => {
+        if (node.group) {
+            return [{ cells: [{ data: { type: 'String', value: 'Athletes: ' + node.allChildrenCount } }] }];
         }
-        const isRootLevel = node.level === -1;
-
-        if (isRootLevel) {
-            return 'Grand Total';
-        }
-        return `Sub Total (${node.key})`;
     },
 });
 
@@ -81,7 +77,7 @@ const gridOptions: GridOptions<IOlympicData> = {
 };
 
 function onBtExport() {
-    gridApi!.exportDataAsExcel(getParams());
+    gridApi!.exportDataAsExcel();
 }
 
 // setup the grid after the page has finished loading

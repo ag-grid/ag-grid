@@ -16,6 +16,8 @@ import type { DrawingImage, HeaderFooterImagePlacement } from './drawingTypes';
 
 /** Document settings after Grid policies and callbacks have been resolved by the adapter. */
 export interface WorksheetOptions {
+    /** Validated ARGB colour including the alpha channel. */
+    tabColor?: string;
     margins?: ExcelSheetMargin;
     pageSetup?: ExcelSheetPageSetup;
     headerFooterConfig?: ExcelHeaderFooterConfig;

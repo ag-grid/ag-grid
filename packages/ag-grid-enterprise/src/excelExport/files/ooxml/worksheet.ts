@@ -598,21 +598,14 @@ const addSheetViews = (rtl: boolean = false, xSplit?: number, ySplit?: number) =
     };
 };
 
-const addSheetPr = () => {
+const addSheetPr = (tabColor?: string) => {
     return (params: ComposedWorksheetParams) => {
-        params.children.push({
-            name: 'sheetPr',
-            children: [
-                {
-                    name: 'outlinePr',
-                    properties: {
-                        rawMap: {
-                            summaryBelow: 0,
-                        },
-                    },
-                },
-            ],
-        });
+        const children: XmlTreeElement[] = [];
+        if (tabColor) {
+            children.push({ name: 'tabColor', properties: { rawMap: { rgb: tabColor } } });
+        }
+        children.push({ name: 'outlinePr', properties: { rawMap: { summaryBelow: 0 } } });
+        params.children.push({ name: 'sheetPr', children });
         return params;
     };
 };
@@ -662,6 +655,7 @@ const worksheetFactory = {
     }): XmlFactoryElement {
         const { worksheet, config, resources, styleIds } = params;
         const {
+            tabColor,
             margins = {},
             pageSetup,
             headerFooterConfig,
@@ -682,7 +676,7 @@ const worksheetFactory = {
         const worksheetExcelTables = resources.table;
 
         const { children } = [
-            addSheetPr(),
+            addSheetPr(tabColor),
             addSheetViews(rightToLeft, frozenColumnCount, frozenRowCount),
             addSheetFormatPr(rows, columns ?? []),
             addColumns(columns),

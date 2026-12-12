@@ -1049,6 +1049,10 @@ export const AG_GRID_ERRORS = {
         `Theme mode \`${mode}\` is a reserved name, so the params set for it are ignored. Use a different mode name. See ${getValidationDocLink()}/theming-colors/#theme-modes` as const,
     363: () =>
         'Invalid Excel worksheet data. No file was produced. Generate each sheet separately with getSheetDataForExcel() in the current export process; do not repeat a sheet or reuse data from a completed or discarded process.' as const,
+    364: ({ dataType }: { dataType: string }) =>
+        `An Excel custom cell value is incompatible with its declared type '${dataType}'. The value was exported as text. Check the cell's data.type and data.value.` as const,
+    365: () =>
+        "Invalid Excel tabColor. Use a six-digit RGB hex colour such as '#127ABC'. The worksheet will use Excel's default tab colour." as const,
     // When adding a code above this line, raise `MAX_ERROR_ID` below to match.
 };
 
@@ -1064,7 +1068,7 @@ export type ErrorId = keyof ErrorMap;
  *
  * @knipIgnore Read by the docs site's error-page route
  */
-export const MAX_ERROR_ID = 363;
+export const MAX_ERROR_ID = 365;
 
 type ErrorValue<TId extends ErrorId | null> = TId extends ErrorId ? ErrorMap[TId] : never;
 export type GetErrorParams<TId extends ErrorId> =

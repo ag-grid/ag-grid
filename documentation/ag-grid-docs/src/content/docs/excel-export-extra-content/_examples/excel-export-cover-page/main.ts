@@ -61,79 +61,43 @@ const gridOptions: GridOptions<IOlympicData> = {
 };
 
 function onBtExport() {
-    const performExport = async () => {
-        const spreadsheets = [];
-
-        //set a filter condition ensuring no records are returned so only the header content is exported
-        await gridApi!.setColumnFilterModel('athlete', {
-            values: [],
-        });
-
-        gridApi!.onFilterChanged();
-
-        //export custom content for cover page
-        spreadsheets.push(
-            gridApi!.getSheetDataForExcel({
-                prependContent: [
+    const cover = gridApi!.getSheetDataForExcel({
+        sheetName: 'Cover',
+        tabColor: '#166534',
+        skipColumnHeaders: true,
+        shouldRowBeSkipped: () => true,
+        prependContent: [
+            {
+                height: 40,
+                cells: [
                     {
-                        cells: [
-                            {
-                                styleId: 'coverHeading',
-                                mergeAcross: 3,
-                                data: { value: 'AG Grid', type: 'String' },
-                            },
-                        ],
-                    },
-                    {
-                        cells: [
-                            {
-                                styleId: 'coverHeading',
-                                mergeAcross: 3,
-                                data: { value: '', type: 'String' },
-                            },
-                        ],
-                    },
-                    {
-                        cells: [
-                            {
-                                styleId: 'coverText',
-                                mergeAcross: 3,
-                                data: {
-                                    value: 'Data shown lists Olympic medal winners for years 2000-2012',
-                                    type: 'String',
-                                },
-                            },
-                        ],
-                    },
-                    {
-                        cells: [
-                            {
-                                styleId: 'coverText',
-                                data: {
-                                    value: 'This data includes a row for each participation record - athlete name, country, year, sport, count of gold, silver, bronze medals won during the sports event',
-                                    type: 'String',
-                                },
-                            },
-                        ],
+                        styleId: 'coverHeading',
+                        mergeAcross: 2,
+                        data: { type: 'String', value: 'Olympic medal winners' },
                     },
                 ],
-                processHeaderCallback: () => '',
-                sheetName: 'cover',
-            })!
-        );
+            },
+            {
+                height: 30,
+                cells: [
+                    {
+                        styleId: 'coverText',
+                        mergeAcross: 2,
+                        data: { type: 'String', value: 'Results from 2000 to 2012' },
+                    },
+                ],
+            },
+        ],
+    })!;
 
-        //remove filter condition set above so all the grid data can be exported on a separate sheet
-        await gridApi.setColumnFilterModel('athlete', null);
-        gridApi!.onFilterChanged();
+    const results = gridApi!.getSheetDataForExcel({
+        sheetName: 'Results',
+        tabColor: '#2563EB',
+        prependContent: [{ cells: [{ data: { type: 'String', value: 'Athletes by event' } }] }],
+        appendContent: [{ cells: [{ data: { type: 'String', value: 'End of results' } }] }],
+    })!;
 
-        spreadsheets.push(gridApi!.getSheetDataForExcel()!);
-
-        gridApi!.exportMultipleSheetsAsExcel({
-            data: spreadsheets,
-            fileName: 'ag-grid.xlsx',
-        });
-    };
-    performExport();
+    gridApi!.exportMultipleSheetsAsExcel({ data: [cover, results], fileName: 'ag-grid.xlsx' });
 }
 
 // setup the grid after the page has finished loading

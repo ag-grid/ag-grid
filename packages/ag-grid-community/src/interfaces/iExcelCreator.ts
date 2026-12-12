@@ -417,7 +417,10 @@ export type ExcelDataType = 'String' | 'Formula' | 'Number' | 'Boolean' | 'DateT
 export type ExcelOOXMLDataType = 'str' | 's' | 'f' | 'inlineStr' | 'n' | 'b' | 'd' | 'e' | 'empty';
 
 export interface ExcelData {
-    /** The type of data being in the cell. */
+    /**
+     * The data type of this custom cell. An Excel style's dataType or automatic formula conversion takes precedence.
+     * Incompatible number, boolean, date, error and empty declarations produce a warning and fall back to text.
+     */
     type: ExcelDataType | ExcelOOXMLDataType;
     /** The value of the cell. */
     value: string | null;
@@ -470,12 +473,17 @@ export interface ExcelWorksheetConfigParams {
      */
     rowHeight?: number | ((params: RowHeightCallbackParams) => number);
     /**
-     * The name of the sheet in Excel where the grid will be exported. Either a string or a function that returns a
-     * string can be used. If a function is used, it will be called once before the export starts.
-     * There is a max limit of 31 characters per sheet name.
+     * The name of the worksheet in the Excel workbook where the grid will be exported. Provide a string or a
+     * function that returns a string. The function is called once per worksheet.
+     * Worksheet names are limited to 31 characters.
      * @default 'ag-grid'
      */
     sheetName?: string | ExcelSheetNameGetter;
+    /**
+     * Colour of the worksheet tab as a six-digit RGB hex value with an optional '#' prefix, e.g. '#127ABC'.
+     * Invalid colours produce a warning and leave the default tab colour unchanged.
+     */
+    tabColor?: string;
     /**
      * If `true`, protects the worksheet to enforce `ExcelStyle.protection` settings.
      * Provide an `ExcelSheetProtection` config object to allow specific actions on the protected sheet.

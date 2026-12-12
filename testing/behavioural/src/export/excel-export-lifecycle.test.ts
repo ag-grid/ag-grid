@@ -436,6 +436,49 @@ describe('Excel export lifecycle', () => {
         }
     );
 
+    test('keeps tab colours and custom rows on the selected sheets in output order', async () => {
+        const api = gridsManager.createGrid('tab-colours', {
+            columnDefs: [{ field: 'a' }],
+            rowData: [{ a: 'Data' }],
+        });
+        const prepare = (sheetName: string, tabColor?: string) =>
+            api.getSheetDataForExcel({
+                sheetName,
+                tabColor,
+                prependContent: [{ cells: [{ data: { type: 'String', value: sheetName } }] }],
+                appendContent: [{ cells: [{ data: { type: 'String', value: 'End ' + sheetName } }] }],
+            })!;
+        const first = prepare('First', '#127ABC');
+        prepare('Omitted', '#AAAAAA');
+        const second = prepare('Second', 'CC5544');
+        const third = prepare('Third');
+        const { readXml } = await expectWorkbook(
+            api.getMultipleSheetsAsExcel({ data: [second, first, third] }),
+            ['Second', 'First', 'Third'].map((name) => ({ name, rows: [[name], ['A'], ['Data'], ['End ' + name]] }))
+        );
+        const colour = (index: number) =>
+            readXml('/xl/worksheets/sheet' + index + '.xml').querySelector('sheetPr > tabColor');
+        expect(colour(1)?.getAttribute('rgb')).toBe('FFCC5544');
+        expect(colour(2)?.getAttribute('rgb')).toBe('FF127ABC');
+        expect(colour(3)).toBeNull();
+    });
+
+    test('uses the default tab colour for single-sheet exports and ignores invalid overrides', async () => {
+        enableDevValidations({ suppress: [365] });
+        const api = gridsManager.createGrid('tab-colour', {
+            columnDefs: [{ field: 'a' }],
+            defaultExcelExportParams: { tabColor: '#127ABC' },
+        });
+        const defaults = await readExcelWorkbook(api.getDataAsExcel());
+        const tab = defaults.readXml('/xl/worksheets/sheet1.xml').querySelector('sheetPr > tabColor');
+        expect(tab?.getAttribute('rgb')).toBe('FF127ABC');
+
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const override = await readExcelWorkbook(api.getDataAsExcel({ tabColor: 'red" & blue' }));
+        expect(override.readXml('/xl/worksheets/sheet1.xml').querySelector('tabColor')).toBeNull();
+        expect(warn.mock.calls[0]?.[0]).toBe('AG Grid: warning #365');
+    });
+
     test('accepts separately prepared sheets with identical XML', async () => {
         const api = gridsManager.createGrid('identical-worksheets', {
             columnDefs: [{ field: 'value' }],

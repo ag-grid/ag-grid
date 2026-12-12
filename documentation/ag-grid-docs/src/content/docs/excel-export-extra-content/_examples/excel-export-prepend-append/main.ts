@@ -42,40 +42,24 @@ const gridOptions: GridOptions<IOlympicData> = {
         flex: 1,
     },
 
+    excelStyles: [{ id: 'wrapped', alignment: { wrapText: true } }],
     popupParent: document.body,
 };
 
 const getRows: () => ExcelRow[] = () => [
-    { cells: [] },
     {
+        height: 40,
         cells: [
             {
-                data: { value: 'Here is a comma, and a some "quotes".', type: 'String' },
+                styleId: 'wrapped',
+                data: { type: 'String', value: 'Olympic results\nMedals by athlete' },
             },
+            { data: { type: 'String', value: 'Commas, and "quotes"' } },
         ],
     },
     {
-        cells: [
-            {
-                data: {
-                    value: 'They are visible when the downloaded file is opened in Excel because custom content is properly escaped.',
-                    type: 'String',
-                },
-            },
-        ],
+        cells: [{ data: { type: 'String', value: 'Gold medals' } }, { data: { type: 'Formula', value: '=SUM(D:D)' } }],
     },
-    {
-        cells: [
-            { data: { value: 'this cell:', type: 'String' }, mergeAcross: 1 },
-            {
-                data: {
-                    value: 'is empty because the first cell has mergeAcross=1',
-                    type: 'String',
-                },
-            },
-        ],
-    },
-    { cells: [] },
 ];
 
 const getBoolean = (inputSelector: string) => !!(document.querySelector(inputSelector) as HTMLInputElement).checked;

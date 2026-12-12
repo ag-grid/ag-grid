@@ -50,7 +50,10 @@ const cellFactory = {
             children = [
                 {
                     name: 'v',
-                    textNode: value,
+                    textNode:
+                        type === 'n' || type === 's' || value == null
+                            ? value
+                            : _escapeString(replaceInvisibleCharacters(String(value))),
                 },
             ];
         }

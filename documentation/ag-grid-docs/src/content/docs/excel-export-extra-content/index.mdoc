@@ -5,21 +5,25 @@ enterprise: true
 
 ## Prepending and Appending Custom Content
 
-The recommended way to prepend and append content, is by passing an array of ExcelCell objects to `prependContent` or `appendContent`. This ensures that the extra content is correctly escaped.
+Pass an array of [ExcelRow](./excel-export-api/#excelrow) objects to `prependContent` to add rows above the column headers or `appendContent` to add rows after the grid data. Each row contains an array of `cells`.
 
-For compatibility with earlier versions of the Grid you can also pass a string, which will be inserted into the file without any processing. You are responsible for formatting the string correctly.
+Set `data.type` on each cell. For example, `{ type: 'String', value: '00123' }` preserves the leading zeroes. Use `'Formula'` for a formula that Excel should evaluate. A style with a `dataType` overrides the cell type, and `autoConvertFormulas: true` converts values beginning with `=` to formulas.
 
-Note the following:
+If [`addImageToCell`](./excel-export-images/#cells-with-images-and-text) returns an image and a `value`, the custom cell's `data.type` applies to that value. Return just the image to leave the cell value blank.
 
-- You can check and uncheck the checkboxes to add extra content before and after the grid via the `prependContent` and `appendContent` properties.
+Use `'Number'` with an unformatted value such as `'1234'` for calculations. Apply a [number format](./excel-export-data-types/) to display currency. If a non-empty value is incompatible with its declared number, boolean, date, error or empty type, the exporter warns and writes the value as text.
 
-- With `prependContent=ExcelRow[]` or `appendContent=ExcelRow[]`, custom content will be inserted containing commas and quotes. These commas and quotes will be visible when opened in Excel because they have been escaped properly.
+To display multiple lines in a custom cell, define an [Excel style](./excel-export-styles/) with `alignment.wrapText`, reference it using `styleId` and give the row enough height for the text.
+
+Select either or both checkboxes below and export to Excel. Each block includes a two-line heading, text containing commas and quotes, and a formula that totals the gold medals in column D.
 
 {% gridExampleRunner title="Excel Export - Prepend and Append Content" name="excel-export-prepend-append"  exampleHeight=815 /%}
 
 ## Export Cover Page
 
-In addition to exporting the Grid in the Excel file, you can also provide additional content on a separate sheet of the Excel file. This can be useful when you'd like to add a cover page to provide your users additional details on the data in this file.
+To create a cover page, call `getSheetDataForExcel` with `skipColumnHeaders: true` and `shouldRowBeSkipped: () => true`. This leaves only the rows supplied in `prependContent` and keeps the grid's filters unchanged.
+
+The example exports a green **Cover** tab and a blue **Results** tab. The results sheet has its own title above the headers and a closing row below the data. See [Multiple Sheets](./excel-export-multiple-sheets/#customising-each-worksheet) for the per-sheet options.
 
 {% gridExampleRunner title="Excel Export - Cover Page" name="excel-export-cover-page" /%}
 

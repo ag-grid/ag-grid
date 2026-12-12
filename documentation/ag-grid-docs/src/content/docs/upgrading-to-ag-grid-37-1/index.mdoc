@@ -1,0 +1,20 @@
+---
+title: "Upgrading to AG Grid 37.1"
+description: "Migrate your $framework Data Grid to AG Grid 37.1."
+migrationVersion: "37.1.0"
+---
+
+## Behaviour Changes
+
+### Excel Export
+
+- [Custom rows](./excel-export-extra-content/) supplied through `prependContent`, `appendContent` and `getCustomContentBelowRow` now honour `data.type`, including for values returned by `addImageToCell`. Previously, the exporter inferred the type from the value. Excel now treats `{ type: 'String', value: '123' }` as text and excludes it from `SUM` over a range. Use `type: 'Number'` for values used in calculations and keep `'String'` for identifiers such as `'00123'`.
+- Excel now evaluates the contents of cells declared as `'Formula'`, with or without a leading `=`. Check these cells, and use `'String'` with `autoConvertFormulas` disabled for literal text. An Excel style's `dataType` still takes precedence over `data.type`.
+- Custom cells containing images now honour `mergeAcross`. Merging the cells does not resize the image.
+
+## Deprecations
+
+### Excel Export APIs
+
+- `ExcelWorksheet`, `ExcelTable`, `ExcelColumn`, `ExcelRelationship`, `ExcelContentType` and `ExcelOOXMLTemplate` are deprecated. They remain available from `ag-grid-community` for type compatibility. The Excel export API does not use these interfaces.
+- `ExcelImagePosition.rowSpan` and `ExcelImagePosition.colSpan` are deprecated. Omit both properties. The exporter uses the image size, exported row heights and column widths to determine which cells the image spans. See [Image Positioning](./excel-export-images/#image-positioning).

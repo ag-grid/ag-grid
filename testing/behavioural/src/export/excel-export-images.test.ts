@@ -92,6 +92,41 @@ describe.each([false, true])('Excel export images (compressed: %s)', (compressed
         expect(anchors[0].getElementsByTagName('xdr:cNvPr')[0].getAttribute('descr')).toBe('Body description');
     });
 
+    test('uses the custom cell type for image callback values and keeps image-only cells blank', async () => {
+        const api = gridsManager.createGrid('custom-image-values', {
+            columnDefs: [{ field: 'a' }, { field: 'b' }],
+        });
+        const image = { ...png, id: 'logo' };
+        const { worksheet, readXml, anchors } = await exportImages(
+            api,
+            {
+                skipColumnHeaders: true,
+                prependContent: [
+                    { cells: [{ data: { type: 'String', value: 'identifier' } }] },
+                    { cells: [{ data: { type: 'Formula', value: 'total' }, mergeAcross: 1 }] },
+                    { cells: [{ data: { type: 'String', value: 'image only' } }] },
+                ],
+                addImageToCell: (_row, _column, value) => {
+                    if (value === 'identifier') {
+                        return { image, value: '00123' };
+                    }
+                    if (value === 'total') {
+                        return { image, value: 'SUM(1,2)' };
+                    }
+                    return { image };
+                },
+            },
+            compressed
+        );
+
+        expect(anchors).toHaveLength(3);
+        expect(worksheet.querySelector('c[r="A1"]')?.getAttribute('t')).toBe('s');
+        expect(readXml('/xl/sharedStrings.xml').querySelector('si t')?.textContent).toBe('00123');
+        expect(worksheet.querySelector('c[r="A2"] f')?.textContent).toBe('SUM(1,2)');
+        expect(worksheet.querySelector('mergeCell')?.getAttribute('ref')).toBe('A2:B2');
+        expect(worksheet.querySelector('c[r="A3"] v')).toBeNull();
+    });
+
     test('defaults zero coordinates to each exported occurrence of a repeated column', async () => {
         const api = gridsManager.createGrid('repeated-image-columns', {
             columnDefs: [{ field: 'value' }],
