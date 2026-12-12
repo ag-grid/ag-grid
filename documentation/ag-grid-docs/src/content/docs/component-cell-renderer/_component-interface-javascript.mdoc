@@ -33,7 +33,7 @@ class CustomButtonComponent {
     init(props) {
         // create the cell
         this.eGui = document.createElement('div');
-        this.eGui.innerHTML = props.value;
+        this.eGui.textContent = props.value;
     }
     // ...
 }
@@ -43,11 +43,14 @@ When providing a function-based component, it receives the same `props` as its a
 Below are some simple examples of Cell Components provided as simple functions:
 
 ```js
+// a returned string is inserted as HTML, so escape any values from your data
+const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+
 // uppercase the value
-colDef.cellRenderer = params => params.value?.toUpperCase() ?? '';
+colDef.cellRenderer = params => escapeHtml(params.value?.toUpperCase());
 
 // put a tooltip on the value
-colDef.cellRenderer = params => `<span title="the tooltip">${params.value}</span>`;
+colDef.cellRenderer = params => `<span title="the tooltip">${escapeHtml(params.value)}</span>`;
 
 // create a DOM object
 colDef.cellRenderer = params => {

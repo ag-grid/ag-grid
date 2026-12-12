@@ -31,7 +31,7 @@ export class CustomDragAndDropImage {
     }
 
     setLabel(label: string) {
-        this.eLabel.innerHTML = label;
+        this.eLabel.textContent = label;
     }
 
     setIcon(icon: string) {

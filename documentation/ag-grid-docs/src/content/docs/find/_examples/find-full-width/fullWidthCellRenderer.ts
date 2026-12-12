@@ -2,6 +2,10 @@ import type { FindPart, ICellRendererComp, ICellRendererParams } from 'ag-grid-c
 
 import { getLatinText } from './data';
 
+function escapeHtml(value: unknown): string {
+    return String(value).replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+}
+
 export class FullWidthCellRenderer implements ICellRendererComp {
     eGui!: HTMLElement;
 
@@ -18,12 +22,12 @@ export class FullWidthCellRenderer implements ICellRendererComp {
 
         const template = `<div class="full-width-panel">  
                 <div class="full-width-flag">    
-                    <img border="0" src="https://www.ag-grid.com/example-assets/large-flags/${data.code}.png">  
+                    <img border="0" src="https://www.ag-grid.com/example-assets/large-flags/${escapeHtml(data.code)}.png">  
                 </div>  
                 <div class="full-width-summary">    
-                    <span class="full-width-title">${data.name}</span><br/>
-                    <label><b>Population:</b> ${data.population}</label><br/>
-                    <label><b>Language:</b> ${data.language}</label><br/>  
+                    <span class="full-width-title">${escapeHtml(data.name)}</span><br/>
+                    <label><b>Population:</b> ${escapeHtml(data.population)}</label><br/>
+                    <label><b>Language:</b> ${escapeHtml(data.language)}</label><br/>  
                 </div>  
                 <div class="full-width-center">${this.latinText(params)} 
                 </div>
@@ -52,9 +56,9 @@ export class FullWidthCellRenderer implements ICellRendererComp {
                 parts
                     .map(({ value, match, activeMatch }) => {
                         if (match) {
-                            return `<mark class="ag-find-match${activeMatch ? ' ag-find-active-match' : ''}">${value}</mark>`;
+                            return `<mark class="ag-find-match${activeMatch ? ' ag-find-active-match' : ''}">${escapeHtml(value)}</mark>`;
                         }
-                        return value;
+                        return escapeHtml(value);
                     })
                     .join('')
             )

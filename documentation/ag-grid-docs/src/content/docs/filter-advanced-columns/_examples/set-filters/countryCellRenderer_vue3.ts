@@ -12,17 +12,14 @@ export default defineComponent({
             required: true,
         },
     },
-    template: `<div v-html="value"></div>`,
+    template: `<div><img v-if="flagUrl" class="flag" border="0" width="15" height="10" :src="flagUrl" /> {{ params.value }}</div>`,
     data() {
         return {
-            value: '',
+            flagUrl: '',
         };
     },
     beforeMount() {
         const code = this.params.value ? COUNTRY_CODES[this.params.value] : undefined;
-        const flag = code
-            ? `<img class="flag" border="0" width="15" height="10" src="https://flags.fmcdn.net/data/flags/mini/${code}.png"> `
-            : '';
-        this.value = `${flag}${this.params.value ?? ''}`;
+        this.flagUrl = code ? `https://flags.fmcdn.net/data/flags/mini/${code}.png` : '';
     },
 });

@@ -5,7 +5,8 @@ export class MultilineCellRenderer implements ICellRendererComp {
 
     init(params: ICellRendererParams) {
         this.eGui = document.createElement('div');
-        this.eGui.innerHTML = params.value.replace('\n', '<br/>');
+        this.eGui.style.whiteSpace = 'pre-line';
+        this.eGui.textContent = params.value;
     }
 
     getGui() {
