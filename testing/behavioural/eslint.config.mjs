@@ -24,7 +24,12 @@ export default [
     {
         // The timestamp file is Vite's, written beside the config for the length of a run and outside every
         // tsconfig, so linting it errors. A concurrent `./checks.sh` would otherwise fail on someone else's run.
-        ignores: ['src/benchmarks/bench-compare.mjs', 'eslint.config.mjs', 'vitest.config.*.timestamp*'],
+        ignores: [
+            'src/benchmarks/bench-compare.mjs',
+            'src/rendering/timer-counts-diff.mjs',
+            'eslint.config.mjs',
+            'vitest.config.*.timestamp*',
+        ],
     },
     {
         ignores: ['src/tmp/**'],
