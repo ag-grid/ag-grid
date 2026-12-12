@@ -4,6 +4,8 @@ import type {
     ExcelHeaderFooterConfig,
     ExcelImage,
     ExcelNote,
+    ExcelOOXMLDataType,
+    ExcelRow,
     ExcelSheetMargin,
     ExcelSheetPageSetup,
     ExcelSheetProtection,
@@ -56,7 +58,27 @@ export interface WorksheetSelection {
     xmlOverrides?: ReadonlyMap<SerializedWorksheet, string>;
 }
 
+export interface ResolvedWorksheet {
+    name: string;
+    table: { columns: WorksheetColumn[]; rows: WorksheetRow[] };
+}
+
+export interface WorksheetColumn {
+    min?: number;
+    max?: number;
+    outlineLevel?: number;
+    width?: number;
+    displayName?: string;
+    filterAllowed?: boolean;
+}
+
+export interface WorksheetRow extends ExcelRow {
+    cells: WorksheetCell[];
+}
+
 export interface WorksheetCell extends ExcelCell {
+    data?: { type: ExcelOOXMLDataType; value: string | null };
+    styleId?: string;
     /** Number of additional rows a header cell spans vertically. */
     mergeDown?: number;
 }

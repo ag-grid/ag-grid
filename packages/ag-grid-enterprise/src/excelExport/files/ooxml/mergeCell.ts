@@ -1,7 +1,7 @@
-import type { XmlElement } from 'ag-grid-community';
+import type { XmlTreeElement } from '../../assets/xmlFactory';
 
 const mergeCellFactory = {
-    getTemplate(ref: string): XmlElement {
+    getTemplate(ref: string): XmlTreeElement {
         return {
             name: 'mergeCell',
             properties: {

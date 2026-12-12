@@ -1,21 +1,20 @@
-import type { XmlElement } from 'ag-grid-community';
-
-import { convertLegacyColor } from '../../../assets/excelLegacyConvert';
+import type { XmlTreeElement } from '../../../assets/xmlFactory';
+import { ARGB_BLACK } from './styleMapping';
 import type { OoxmlBorders } from './styleTypes';
 
-const getBorderColor = (color?: string): XmlElement => {
+const getBorderColor = (color?: string): XmlTreeElement => {
     return {
         name: 'color',
         properties: {
             rawMap: {
-                rgb: convertLegacyColor(color || '#000000'),
+                rgb: color || ARGB_BLACK,
             },
         },
     };
 };
 
 const borderFactory = {
-    getTemplate(border: OoxmlBorders): XmlElement {
+    getTemplate(border: OoxmlBorders): XmlTreeElement {
         const { left, right, top, bottom, diagonal } = border;
         const leftChildren = left ? [getBorderColor(left.color)] : undefined;
         const rightChildren = right ? [getBorderColor(right.color)] : undefined;

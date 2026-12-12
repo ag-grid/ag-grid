@@ -2,19 +2,20 @@
 
 ## Public and Private
 
-Customer-facing types are declared in Community's `interfaces/iExcelCreator.ts` and explicitly exported by its `main.ts`. Preserve their names and shapes, including older implementation-oriented contracts such as `ExcelOOXMLTemplate`, `ExcelWorksheet` and `ExcelFactoryMode`.
+Community's `interfaces/iExcelCreator.ts` owns the types used by Grid options, callbacks and export APIs. The workbook implementation lives in Enterprise, so Community never needs to import the exporter.
 
-The XML helper types in Community's `interfaces/iXmlFactory.ts` are published internals, marked `AG_GRID_INTERNAL`. This is different from the package-private types below: exporting a declaration from a source file does not make it part of the package API.
+Community also preserves existing imports of the worksheet, table, column, relationship, content type and template interfaces in `interfaces/excelExportCompatibility.ts`. Its `interfaces/iXmlFactory.ts` contains the previously published internal XML types. Neither file defines the writer's model. Do not import them into the exporter.
 
 ## Internal Organisation
 
-| Location                           | Responsibility                                                                                                                                   |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `excelSerializingSession.ts`       | Grid projection, `ExcelGridSessionConfig` and `ExcelStyleLinkerParams`; Grid objects and callbacks stay here and in the adapter.                 |
-| `workbookTypes.ts`                 | Workbook options, worksheet resources and `SerializedWorksheet` identity; the private cell/style extensions and generated table/comment records. |
-| `drawingTypes.ts`                  | Image placements, anchors and resource IDs. Cell coordinates are zero-based; drawing geometry uses EMUs.                                         |
-| `files/ooxml/styles/styleTypes.ts` | `Ooxml*` font, fill, border, number-format and cell-format records after style conversion.                                                       |
-| `assets/xmlFactory.ts`             | The XML writer's iterable child-node contract.                                                                                                   |
+| Location                                           | Responsibility                                                                                                                                   |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `excelSerializingSession.ts`                       | Grid projection, `ExcelGridSessionConfig` and `ExcelStyleLinkerParams`; Grid objects and callbacks stay here and in the adapter.                 |
+| `workbookTypes.ts`                                 | Workbook options, worksheet resources and `SerializedWorksheet` identity; the private cell/style extensions and generated table/comment records. |
+| `drawingTypes.ts`                                  | Image placements, anchors and resource IDs. Cell coordinates are zero-based; drawing geometry uses EMUs.                                         |
+| `files/ooxml/styles/styleTypes.ts`                 | `Ooxml*` font, fill, border, number-format and cell-format records after style conversion.                                                       |
+| `files/ooxml/relationship.ts` and `contentType.ts` | Package relationships and content type declarations.                                                                                             |
+| `assets/xmlFactory.ts`                             | `XmlFactoryElement` accepts iterable children; `XmlTreeElement` uses arrays for templates that assemble a tree.                                  |
 
 `SerializedWorksheet` is an already-written sheet plus its resources, not customer worksheet input. `OoxmlTable` is a structured Excel table, not the public `ExcelTable` row/column container. `WorksheetStyle` adds exporter-generated fields without extending the public style API.
 
@@ -24,11 +25,11 @@ Reuse public leaf types where their meaning is unchanged. Introduce a private ty
 
 Internal template methods retain concrete argument types instead of the public `ExcelOOXMLTemplate` contract's `any` parameters. Public contracts remain unchanged.
 
-The existing cell model still accepts legacy and OOXML data-type spellings, and shared-string registration updates values in place. These types do not promise an immutable or fully normalised document model.
+Public custom content accepts both named and OOXML data types. The Grid serialising session resolves cells and style combinations before passing a `ResolvedWorksheet` to the writer. The writer accepts only OOXML cell types and a single style ID per cell. Shared-string registration and layout update the resolved worksheet in place.
 
 `excelTypeBoundaries.test.ts` guards declaration names and package exports. Documentation generation is also part of verification: its declaration lookup is name-based, so different private and public declarations must not share a name.
 
-The declaration scan is limited to `excelExport` and the two Community contract files above. The package-export check follows re-export paths from the entry points, including imported bindings that are re-exported, but skips ordinary implementation imports. Each candidate path is read at most once per export graph. Do not limit export traversal to the Excel directory: a barrel elsewhere can also leak an Excel implementation symbol.
+The declaration scan is limited to `excelExport` and the three Community contract files above. The package-export check follows re-export paths from the entry points, including imported bindings that are re-exported, but skips ordinary implementation imports. Each candidate path is read at most once per export graph. Do not limit export traversal to the Excel directory: a barrel elsewhere can also leak an Excel implementation symbol.
 
 ## Legacy Export Mode
 

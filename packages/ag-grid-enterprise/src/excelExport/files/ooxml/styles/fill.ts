@@ -1,11 +1,10 @@
-import type { XmlElement } from 'ag-grid-community';
-
+import type { XmlTreeElement } from '../../../assets/xmlFactory';
 import type { OoxmlFill } from './styleTypes';
 
 const fillFactory = {
-    getTemplate(fill: OoxmlFill): XmlElement {
+    getTemplate(fill: OoxmlFill): XmlTreeElement {
         const { patternType, fgTheme, fgTint, fgRgb, bgRgb, bgIndexed } = fill;
-        const pf: XmlElement = {
+        const pf: XmlTreeElement = {
             name: 'patternFill',
             properties: {
                 rawMap: {

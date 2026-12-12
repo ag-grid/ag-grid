@@ -1,9 +1,8 @@
-import type { XmlElement } from 'ag-grid-community';
-
+import type { XmlTreeElement } from '../../../assets/xmlFactory';
 import themeElements from './office/themeElements';
 
 const officeTheme = {
-    getTemplate(): XmlElement {
+    getTemplate(): XmlTreeElement {
         return {
             name: 'a:theme',
             properties: {

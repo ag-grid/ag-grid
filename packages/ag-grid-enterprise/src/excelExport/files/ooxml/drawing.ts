@@ -1,12 +1,12 @@
 import { _escapeString } from 'ag-stack';
 
-import type { ExcelImage, XmlElement } from 'ag-grid-community';
+import type { ExcelImage } from 'ag-grid-community';
 
-import type { XmlFactoryElement } from '../../assets/xmlFactory';
+import type { XmlFactoryElement, XmlTreeElement } from '../../assets/xmlFactory';
 import type { ImageAnchor, ImageAnchorBox, ImageColor } from '../../drawingTypes';
 import type { WorksheetResources } from '../../workbookTypes';
 
-const getAnchor = (name: string, imageAnchor: ImageAnchor): XmlElement => ({
+const getAnchor = (name: string, imageAnchor: ImageAnchor): XmlTreeElement => ({
     name: `xdr:${name}`,
     children: [
         {
@@ -28,7 +28,7 @@ const getAnchor = (name: string, imageAnchor: ImageAnchor): XmlElement => ({
     ],
 });
 
-const getAccessibilityExtensions = (image: ExcelImage): XmlElement[] | undefined => {
+const getAccessibilityExtensions = (image: ExcelImage): XmlTreeElement[] | undefined => {
     const recolor = image.recolor?.toLowerCase();
     if (recolor !== 'grayscale' && recolor !== 'sepia' && recolor !== 'washout') {
         return;
@@ -94,11 +94,11 @@ const getNvPicPr = (image: ExcelImage, index: number) => ({
     ],
 });
 
-const getColorDetails = (color: ImageColor): XmlElement[] | undefined => {
+const getColorDetails = (color: ImageColor): XmlTreeElement[] | undefined => {
     if (!color.saturation && !color.tint) {
         return;
     }
-    const ret: XmlElement[] = [];
+    const ret: XmlTreeElement[] = [];
 
     if (color.saturation) {
         ret.push({
@@ -125,7 +125,7 @@ const getColorDetails = (color: ImageColor): XmlElement[] | undefined => {
     return ret;
 };
 
-const getDuoTone = (primaryColor: ImageColor, secondaryColor: ImageColor): XmlElement => {
+const getDuoTone = (primaryColor: ImageColor, secondaryColor: ImageColor): XmlTreeElement => {
     return {
         name: 'a:duotone',
         children: [
@@ -152,7 +152,7 @@ const getDuoTone = (primaryColor: ImageColor, secondaryColor: ImageColor): XmlEl
 };
 
 const getBlipFill = (image: ExcelImage, index: number) => {
-    let blipChildren: XmlElement[] | undefined;
+    let blipChildren: XmlTreeElement[] | undefined;
 
     if (image.transparency) {
         const transparency = Math.max(0, Math.min(image.transparency, 100));
@@ -219,7 +219,7 @@ const getBlipFill = (image: ExcelImage, index: number) => {
 };
 
 const getSpPr = (image: ExcelImage, imageBoxSize: ImageAnchorBox) => {
-    const xfrm: XmlElement = {
+    const xfrm: XmlTreeElement = {
         name: 'a:xfrm',
         children: [
             {
@@ -252,7 +252,7 @@ const getSpPr = (image: ExcelImage, imageBoxSize: ImageAnchorBox) => {
         };
     }
 
-    const prstGeom: XmlElement = {
+    const prstGeom: XmlTreeElement = {
         name: 'a:prstGeom',
         properties: {
             rawMap: {
@@ -275,7 +275,7 @@ const getPicture = (
     currentIndex: number,
     worksheetImageIndex: number,
     imageBoxSize: ImageAnchorBox
-): XmlElement => {
+): XmlTreeElement => {
     return {
         name: 'xdr:pic',
         children: [
@@ -286,7 +286,7 @@ const getPicture = (
     };
 };
 
-function* getImageTemplates(resources: WorksheetResources): Iterable<XmlElement> {
+function* getImageTemplates(resources: WorksheetResources): Iterable<XmlTreeElement> {
     const sheetImages = resources.images;
     const sheetImageIds = resources.imageIds;
     for (let i = 0, len = sheetImages.length; i < len; ++i) {

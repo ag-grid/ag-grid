@@ -1,9 +1,8 @@
-import type { XmlElement } from 'ag-grid-community';
-
+import type { XmlTreeElement } from '../../../assets/xmlFactory';
 import type { OoxmlNamedStyle } from './styleTypes';
 
 const borderFactory = {
-    getTemplate(cellStyle: OoxmlNamedStyle): XmlElement {
+    getTemplate(cellStyle: OoxmlNamedStyle): XmlTreeElement {
         const { builtinId, name, xfId } = cellStyle;
 
         return {

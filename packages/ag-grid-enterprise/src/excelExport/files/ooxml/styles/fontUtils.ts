@@ -1,7 +1,7 @@
 import type { ExcelFont } from 'ag-grid-community';
 
-import { convertLegacyColor } from '../../../assets/excelLegacyConvert';
 import { getFontFamilyId } from '../../../assets/excelUtils';
+import { ARGB_BLACK, toArgb } from './styleMapping';
 import type { OoxmlFont } from './styleTypes';
 
 export const defaultFont: OoxmlFont = {
@@ -11,7 +11,7 @@ export const defaultFont: OoxmlFont = {
     scheme: 'minor',
 };
 
-export const convertLegacyFont = (font: ExcelFont): OoxmlFont => {
+export const toOoxmlFont = (font: ExcelFont): OoxmlFont => {
     const {
         fontName = 'Calibri',
         color,
@@ -26,8 +26,7 @@ export const convertLegacyFont = (font: ExcelFont): OoxmlFont => {
     } = font;
     const family = getFontFamilyId(font.family)?.toString();
 
-    // Historically this exact combination reused font 0. Keep its theme association,
-    // but do not extend theme inheritance to other partial font definitions.
+    // Only the unmodified Calibri/Swiss font inherits the workbook theme.
     if (
         fontName === 'Calibri' &&
         family === '2' &&
@@ -46,7 +45,7 @@ export const convertLegacyFont = (font: ExcelFont): OoxmlFont => {
 
     return {
         fontName,
-        color: { rgb: convertLegacyColor(color) ?? 'FF000000' },
+        color: { rgb: toArgb(color) ?? ARGB_BLACK },
         size,
         family,
         bold,

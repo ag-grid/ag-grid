@@ -1,9 +1,8 @@
-import type { XmlElement } from 'ag-grid-community';
-
+import type { XmlTreeElement } from '../../../assets/xmlFactory';
 import type { OoxmlFont } from './styleTypes';
 
 const fontFactory = {
-    getTemplate(font: OoxmlFont): XmlElement {
+    getTemplate(font: OoxmlFont): XmlTreeElement {
         const {
             size,
             color,
@@ -19,7 +18,7 @@ const fontFactory = {
             verticalAlign,
         } = font;
 
-        const children: XmlElement[] = [];
+        const children: XmlTreeElement[] = [];
 
         if (bold) {
             children.push({ name: 'b' });

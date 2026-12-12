@@ -1,9 +1,10 @@
-import type { ExcelImage, ExcelWorksheet } from 'ag-grid-community';
+import type { ExcelImage } from 'ag-grid-community';
 
+import type { ResolvedWorksheet } from '../workbookTypes';
 import { resolveExcelImages } from './excelImage';
 
 const image: ExcelImage = { id: 'logo', base64: '', imageType: 'png' };
-const worksheet: ExcelWorksheet = {
+const worksheet: ResolvedWorksheet = {
     name: 'Images',
     table: {
         columns: [{ width: 75 }, { width: 100 }],
@@ -85,7 +86,7 @@ describe('Excel image layout', () => {
     });
 
     test('keeps nominal geometry for hidden rows so images can follow outline collapse and expansion', () => {
-        const hidden: ExcelWorksheet = {
+        const hidden: ResolvedWorksheet = {
             ...worksheet,
             table: { ...worksheet.table, rows: worksheet.table.rows.map((row) => ({ ...row, hidden: true })) },
         };

@@ -1,4 +1,4 @@
-import type { ExcelStyle } from 'ag-grid-community';
+import type { ExcelBorder, ExcelStyle } from 'ag-grid-community';
 
 import { createXml } from '../../../assets/xmlFactory';
 import type { WorksheetStyle } from '../../../workbookTypes';
@@ -43,6 +43,78 @@ describe('Stylesheet', () => {
             expect(xml).toContain('defaultPivotStyle="PivotStyleLight16"');
             expect(xml).toContain('defaultTableStyle="TableStyleMedium2"');
         }
+    });
+
+    test('maps public fill, alignment and border values to XLSX styles', () => {
+        const stylesheet = new Stylesheet();
+        stylesheet.registerStyles([
+            {
+                id: 'report',
+                interior: { pattern: 'ThinDiagCross', color: '#112233' },
+                alignment: { horizontal: 'CenterAcrossSelection', vertical: 'JustifyDistributed' },
+                borders: {
+                    borderLeft: { lineStyle: 'Dot', weight: 2 },
+                    borderRight: { lineStyle: 'Dash', weight: 2, color: '#112233' },
+                    borderTop: { lineStyle: 'DashDotDot', weight: 2 },
+                    borderBottom: { lineStyle: 'Continuous', weight: 0 },
+                },
+            },
+        ]);
+
+        const xml = createXml(stylesheet.getTemplate(11));
+        expect(xml).toContain('<patternFill patternType="lightTrellis">');
+        expect(xml).toContain('<alignment horizontal="centerContinuous" vertical="justify"/>');
+        expect(xml).toContain('<left style="dotted">');
+        expect(xml).toMatch(/<right style="mediumDashed">\s*<color rgb="FF112233"\/>/);
+        expect(xml).toContain('<top style="mediumDashDotDot">');
+        expect(xml).toContain('<bottom style="hair">');
+    });
+
+    test('preserves native OOXML fill patterns supplied by JavaScript callers', () => {
+        const stylesheet = new Stylesheet();
+        stylesheet.registerStyles([
+            // @ts-expect-error JavaScript callers can pass the OOXML name instead of HorzStripe.
+            { id: 'native', interior: { pattern: 'darkHorizontal' } },
+        ]);
+
+        expect(createXml(stylesheet.getTemplate(11))).toContain('<patternFill patternType="darkHorizontal"/>');
+    });
+
+    test('falls back to General for unknown horizontal alignments from JavaScript callers', () => {
+        const stylesheet = new Stylesheet();
+        stylesheet.registerStyles([
+            // @ts-expect-error Exercise an alignment outside the public type.
+            { id: 'unknown', alignment: { horizontal: 'Unknown' } },
+        ]);
+
+        expect(createXml(stylesheet.getTemplate(11))).toContain('<alignment horizontal="general"/>');
+    });
+
+    test.each<[ExcelBorder['lineStyle'], ExcelBorder['weight'], string]>([
+        [undefined, undefined, 'thin'],
+        ['None', undefined, 'none'],
+        ['Double', undefined, 'double'],
+        ['SlantDashDot', undefined, 'slantDashDot'],
+        ['Dot', 2, 'dotted'],
+        ['Continuous', undefined, 'hair'],
+        ['Continuous', 0, 'hair'],
+        ['Continuous', 1, 'thin'],
+        ['Continuous', 2, 'medium'],
+        ['Continuous', 3, 'thick'],
+        ['Dash', 1, 'dashed'],
+        ['Dash', 2, 'mediumDashed'],
+        ['Dash', 3, 'dashed'],
+        ['DashDot', 1, 'dashDot'],
+        ['DashDot', 2, 'mediumDashDot'],
+        ['DashDot', 3, 'dashDot'],
+        ['DashDotDot', 1, 'dashDotDot'],
+        ['DashDotDot', 2, 'mediumDashDotDot'],
+        ['DashDotDot', 3, 'dashDotDot'],
+    ])('maps border style %s with weight %s to %s', (lineStyle, weight, expected) => {
+        const stylesheet = new Stylesheet();
+        stylesheet.registerStyles([{ id: 'border', borders: { borderLeft: { lineStyle, weight } } }]);
+
+        expect(createXml(stylesheet.getTemplate(11))).toContain(`<left style="${expected}">`);
     });
 
     test('keeps interleaved registries and their style components independent', () => {

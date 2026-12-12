@@ -1,7 +1,7 @@
-import type { XmlElement } from 'ag-grid-community';
+import type { XmlTreeElement } from '../../assets/xmlFactory';
 
 const sheetFactory = {
-    getTemplate(name: string, idx: number): XmlElement {
+    getTemplate(name: string, idx: number): XmlTreeElement {
         const sheetId = (idx + 1).toString();
         return {
             name: 'sheet',

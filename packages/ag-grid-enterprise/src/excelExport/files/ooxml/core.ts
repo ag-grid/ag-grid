@@ -1,7 +1,7 @@
-import type { XmlElement } from 'ag-grid-community';
+import type { XmlTreeElement } from '../../assets/xmlFactory';
 
 const coreFactory = {
-    getTemplate(author: string): XmlElement {
+    getTemplate(author: string): XmlTreeElement {
         const dt = new Date();
         const jsonDate = dt.toJSON();
 

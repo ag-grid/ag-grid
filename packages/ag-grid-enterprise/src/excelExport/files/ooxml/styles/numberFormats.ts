@@ -1,10 +1,9 @@
-import type { XmlElement } from 'ag-grid-community';
-
+import type { XmlTreeElement } from '../../../assets/xmlFactory';
 import numberFormatFactory from './numberFormat';
 import type { OoxmlNumberFormat } from './styleTypes';
 
 const numberFormatsFactory = {
-    getTemplate(numberFormats: OoxmlNumberFormat[]): XmlElement {
+    getTemplate(numberFormats: OoxmlNumberFormat[]): XmlTreeElement {
         return {
             name: 'numFmts',
             properties: {

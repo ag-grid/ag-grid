@@ -8,6 +8,7 @@ const EXCEL_EXPORT = __dirname.replaceAll('\\', '/');
 const COMMUNITY = path.join(EXCEL_EXPORT, '../../../ag-grid-community/src');
 const ENTERPRISE = path.join(EXCEL_EXPORT, '..');
 const PUBLIC_TYPES = path.join(COMMUNITY, 'interfaces/iExcelCreator.ts');
+const COMPATIBILITY_TYPES = path.join(COMMUNITY, 'interfaces/excelExportCompatibility.ts');
 const XML_TYPES = path.join(COMMUNITY, 'interfaces/iXmlFactory.ts');
 const PUBLIC_NAMES = [
     'ColumnWidthCallbackParams',
@@ -15,8 +16,6 @@ const PUBLIC_NAMES = [
     'ExcelBorder',
     'ExcelBorders',
     'ExcelCell',
-    'ExcelColumn',
-    'ExcelContentType',
     'ExcelCustomMetadata',
     'ExcelCustomMetadataValue',
     'ExcelData',
@@ -39,9 +38,7 @@ const PUBLIC_NAMES = [
     'ExcelNote',
     'ExcelNumberFormat',
     'ExcelOOXMLDataType',
-    'ExcelOOXMLTemplate',
     'ExcelProtection',
-    'ExcelRelationship',
     'ExcelRow',
     'ExcelSheetMargin',
     'ExcelSheetNameGetter',
@@ -49,13 +46,19 @@ const PUBLIC_NAMES = [
     'ExcelSheetPageSetup',
     'ExcelSheetProtection',
     'ExcelStyle',
-    'ExcelTable',
     'ExcelTableConfig',
-    'ExcelWorksheet',
     'ExcelWorksheetConfigParams',
     'IExcelCreator',
     'ProcessNoteForExportParams',
     'RowHeightCallbackParams',
+];
+const COMPATIBILITY_NAMES = [
+    'ExcelColumn',
+    'ExcelContentType',
+    'ExcelOOXMLTemplate',
+    'ExcelRelationship',
+    'ExcelTable',
+    'ExcelWorksheet',
 ];
 const XML_NAMES = ['HeaderElement', 'PrefixedXmlAttributes', 'XmlAttributes', 'XmlElement'];
 
@@ -244,10 +247,42 @@ function privateExports(exports: ExportOrigin[], directory: string, allowed: Exp
 }
 
 describe('Excel type boundaries', () => {
+    // Parse the exporter sources once for the declaration and import checks.
+    const exporterSources = productionFiles(EXCEL_EXPORT).map((file) =>
+        sourceFile(file, fs.readFileSync(file, 'utf8'))
+    );
+
     it('keeps public and private declaration names unique, including unexported declarations', () => {
-        // Keep recursive scanning inside Excel; other features are irrelevant to declaration-name collisions here.
-        const files = [...productionFiles(EXCEL_EXPORT), PUBLIC_TYPES, XML_TYPES];
-        expect(duplicateDeclarations(files.map((file) => sourceFile(file, fs.readFileSync(file, 'utf8'))))).toEqual([]);
+        const contracts = [PUBLIC_TYPES, COMPATIBILITY_TYPES, XML_TYPES].map((file) =>
+            sourceFile(file, fs.readFileSync(file, 'utf8'))
+        );
+        expect(duplicateDeclarations([...exporterSources, ...contracts])).toEqual([]);
+    });
+
+    it('does not directly import Community compatibility types by name', () => {
+        const compatibilityNames = new Set([...COMPATIBILITY_NAMES, ...XML_NAMES]);
+        const imports: string[] = [];
+        for (const source of exporterSources) {
+            for (const node of source.statements) {
+                if (
+                    !ts.isImportDeclaration(node) ||
+                    !ts.isStringLiteral(node.moduleSpecifier) ||
+                    node.moduleSpecifier.text !== 'ag-grid-community'
+                ) {
+                    continue;
+                }
+                const bindings = node.importClause?.namedBindings;
+                if (bindings && ts.isNamedImports(bindings)) {
+                    for (const binding of bindings.elements) {
+                        const name = (binding.propertyName ?? binding.name).text;
+                        if (compatibilityNames.has(name)) {
+                            imports.push(`${source.fileName}: ${name}`);
+                        }
+                    }
+                }
+            }
+        }
+        expect(imports).toEqual([]);
     });
 
     it('preserves public Excel and published internal XML exports without leaking implementation symbols', () => {
@@ -267,6 +302,7 @@ describe('Excel type boundaries', () => {
             const exports = exportsOf(root);
             for (const [file, names] of [
                 [PUBLIC_TYPES, PUBLIC_NAMES],
+                [COMPATIBILITY_TYPES, COMPATIBILITY_NAMES],
                 [XML_TYPES, XML_NAMES],
             ] as const) {
                 expect(

@@ -1,9 +1,9 @@
 import { _escapeString } from 'ag-stack';
 
-import type { ExcelCustomMetadata, ExcelImage, ExcelRelationship, ExcelWorksheet } from 'ag-grid-community';
+import type { ExcelCustomMetadata, ExcelImage } from 'ag-grid-community';
 
 import { resolveExcelImages } from './assets/excelImage';
-import { createXmlPart } from './assets/excelUtils';
+import { createXml, createXmlPart } from './assets/xmlFactory';
 import type { HeaderFooterImagePlacement, ImageIdMap } from './drawingTypes';
 import commentsFactory from './files/ooxml/comments';
 import contentTypesFactory, { _normaliseImageExtension } from './files/ooxml/contentTypes';
@@ -11,6 +11,7 @@ import coreFactory from './files/ooxml/core';
 import customPropertiesFactory from './files/ooxml/customProperties';
 import drawingFactory from './files/ooxml/drawing';
 import noteVmlDrawingFactory from './files/ooxml/noteVmlDrawing';
+import type { OoxmlRelationship } from './files/ooxml/relationship';
 import relationshipsFactory from './files/ooxml/relationships';
 import { SharedStringTable } from './files/ooxml/sharedStrings';
 import { Stylesheet } from './files/ooxml/styles/stylesheet';
@@ -22,6 +23,7 @@ import worksheetFactory from './files/ooxml/worksheet';
 import { WorkbookError } from './workbookError';
 import type {
     OoxmlTable,
+    ResolvedWorksheet,
     SerializedWorksheet,
     WorksheetComment,
     WorksheetOptions,
@@ -47,7 +49,7 @@ export class Workbook {
      */
     public addWorksheet(
         styles: WorksheetStyle[],
-        worksheet: ExcelWorksheet,
+        worksheet: ResolvedWorksheet,
         options: WorksheetOptions = {}
     ): SerializedWorksheet {
         this.assertBuilding();
@@ -161,7 +163,7 @@ export class Workbook {
         return candidate;
     }
 
-    private mapSharedStrings(worksheet: ExcelWorksheet): void {
+    private mapSharedStrings(worksheet: ResolvedWorksheet): void {
         const strings = this.sharedStrings;
         for (const row of worksheet.table.rows) {
             for (const cell of row.cells) {
@@ -209,7 +211,7 @@ export function createXlsxContentTypes(
 }
 
 export function createXlsxRels(hasCustomProperties?: boolean): string {
-    const relationships: ExcelRelationship[] = [
+    const relationships: OoxmlRelationship[] = [
         {
             Id: 'rId1',
             Type: 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument',
@@ -244,7 +246,7 @@ export function createXlsxTable(dataTable: OoxmlTable, index: number): string {
 }
 
 export function createXlsxWorkbookRels(sheetLen: number): string {
-    const worksheets = new Array(sheetLen).fill(undefined).map((v, i) => ({
+    const worksheets = new Array(sheetLen).fill(undefined).map<OoxmlRelationship>((v, i) => ({
         Id: `rId${i + 1}`,
         Type: 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet',
         Target: `worksheets/sheet${i + 1}.xml`,
@@ -288,7 +290,7 @@ export function createXlsxComments(
 }
 
 export function createXlsxDrawingRel(worksheetImageIds: ReadonlyMap<string, number>, workbookImageIds: ImageIdMap) {
-    const XMLArr: ExcelRelationship[] = [];
+    const XMLArr: OoxmlRelationship[] = [];
 
     for (const [key, index] of worksheetImageIds) {
         const image = workbookImageIds.get(key)!;
@@ -304,18 +306,18 @@ export function createXlsxDrawingRel(worksheetImageIds: ReadonlyMap<string, numb
 }
 
 export function createXlsxVmlDrawing(images: HeaderFooterImagePlacement[]) {
-    return createXmlPart(vmlDrawingFactory.getTemplate(images), true);
+    return createXml(vmlDrawingFactory.getTemplate(images));
 }
 
 export function createXlsxNoteVmlDrawing(comments: WorksheetComment[]) {
-    return createXmlPart(noteVmlDrawingFactory.getTemplate(comments), true);
+    return createXml(noteVmlDrawingFactory.getTemplate(comments));
 }
 
 export function createXlsxVmlDrawingRel(
     worksheetHeaderFooterImages: HeaderFooterImagePlacement[],
     workbookImageIds: ImageIdMap
 ) {
-    const XMLArr: ExcelRelationship[] = [];
+    const XMLArr: OoxmlRelationship[] = [];
 
     for (let i = 0; i < worksheetHeaderFooterImages.length; i++) {
         const headerFooterImage = worksheetHeaderFooterImages[i];
@@ -360,7 +362,7 @@ export function createXlsxRelationships({
         return '';
     }
 
-    const config = [];
+    const config: OoxmlRelationship[] = [];
     if (drawingIndex != null) {
         config.push({
             Id: `rId${config.length + 1}`,

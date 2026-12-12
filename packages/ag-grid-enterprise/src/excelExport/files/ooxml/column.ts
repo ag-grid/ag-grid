@@ -1,10 +1,10 @@
-import type { ExcelColumn, XmlElement } from 'ag-grid-community';
-
 import { getExcelColumnWidth } from '../../assets/excelUtils';
+import type { XmlTreeElement } from '../../assets/xmlFactory';
+import type { WorksheetColumn } from '../../workbookTypes';
 
 const colFactory = {
-    getTemplate(config: ExcelColumn): XmlElement {
-        const { min, max, outlineLevel, s, width, hidden, bestFit } = config;
+    getTemplate(config: WorksheetColumn): XmlTreeElement {
+        const { min, max, outlineLevel, width } = config;
         let excelWidth = 1;
         let customWidth = '0';
 
@@ -17,14 +17,13 @@ const colFactory = {
             name: 'col',
             properties: {
                 rawMap: {
-                    min: min,
-                    max: max,
-                    outlineLevel: outlineLevel ?? undefined,
+                    min,
+                    max,
+                    outlineLevel,
                     width: excelWidth,
-                    style: s,
-                    hidden: hidden ? '1' : '0',
-                    bestFit: bestFit ? '1' : '0',
-                    customWidth: customWidth,
+                    hidden: '0',
+                    bestFit: '0',
+                    customWidth,
                 },
             },
         };

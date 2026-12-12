@@ -1,10 +1,9 @@
-import type { XmlElement } from 'ag-grid-community';
-
+import type { XmlTreeElement } from '../../../assets/xmlFactory';
 import cellStyleFactory from './cellStyle';
 import type { OoxmlNamedStyle } from './styleTypes';
 
 const cellStylesFactory = {
-    getTemplate(cellStyles: OoxmlNamedStyle[]): XmlElement {
+    getTemplate(cellStyles: OoxmlNamedStyle[]): XmlTreeElement {
         return {
             name: 'cellStyles',
             properties: {

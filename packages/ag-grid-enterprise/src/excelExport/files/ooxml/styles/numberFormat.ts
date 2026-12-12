@@ -1,7 +1,6 @@
 import { _escapeString, _splitBracketed } from 'ag-stack';
 
-import type { XmlElement } from 'ag-grid-community';
-
+import type { XmlTreeElement } from '../../../assets/xmlFactory';
 import type { OoxmlNumberFormat } from './styleTypes';
 
 function prepareString(str: string): string {
@@ -25,7 +24,7 @@ function prepareString(str: string): string {
 }
 
 const numberFormatFactory = {
-    getTemplate(numberFormat: OoxmlNumberFormat): XmlElement {
+    getTemplate(numberFormat: OoxmlNumberFormat): XmlTreeElement {
         let { formatCode, numFmtId } = numberFormat;
 
         if (formatCode.length) {

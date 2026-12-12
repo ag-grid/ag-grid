@@ -1,10 +1,7 @@
 import { _escapeString } from 'ag-stack';
 
-import type { RowHeightCallbackParams, XmlElement } from 'ag-grid-community';
-
 import { INCH_TO_EMU } from './excelConstants';
-import type { XmlFactoryElement } from './xmlFactory';
-import { createXml, createXmlHeader } from './xmlFactory';
+import type { XmlTreeElement } from './xmlFactory';
 
 export const pixelsToEMU = (value: number): number => {
     return Math.ceil(value * INCH_TO_EMU);
@@ -21,41 +18,6 @@ export const getFontFamilyId = (name?: string): number | undefined => {
     const pos = families.indexOf(name || 'Automatic');
 
     return Math.max(pos, 0);
-};
-
-export const getHeightFromProperty = (
-    rowIndex: number,
-    height?: number | ((params: RowHeightCallbackParams) => number)
-): number | undefined => {
-    if (!height) {
-        return;
-    }
-
-    let finalHeight: number;
-
-    if (typeof height === 'number') {
-        finalHeight = height;
-    } else {
-        const heightFunc = height as (params: { rowIndex: number }) => number;
-        finalHeight = heightFunc({ rowIndex });
-    }
-
-    return finalHeight;
-};
-
-export const createXmlPart = (body: XmlFactoryElement, skipHeader?: boolean): string => {
-    const header = createXmlHeader({
-        encoding: 'UTF-8',
-        standalone: 'yes',
-    });
-
-    const xmlBody = createXml(body);
-
-    if (skipHeader) {
-        return xmlBody;
-    }
-
-    return `${header}${xmlBody}`;
 };
 
 export const getExcelColumnName = (colIdx: number): string => {
@@ -106,11 +68,11 @@ export const replaceInvisibleCharacters = (str: string | null): string | null =>
     return newString;
 };
 
-export function* buildSharedString(strMap: Map<string, number>): Iterable<XmlElement> {
+export function* buildSharedString(strMap: Map<string, number>): Iterable<XmlTreeElement> {
     for (const key of strMap.keys()) {
         const textNode = key.toString();
 
-        const child: XmlElement = {
+        const child: XmlTreeElement = {
             name: 't',
             textNode: _escapeString(replaceInvisibleCharacters(textNode)),
         };

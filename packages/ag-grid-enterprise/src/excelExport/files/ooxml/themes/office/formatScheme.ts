@@ -1,9 +1,9 @@
-import type { XmlElement } from 'ag-grid-community';
+import type { XmlTreeElement } from '../../../../assets/xmlFactory';
 
 type GsType = [string, string, string, string?, string?, string?];
 type LinType = [string, string];
 
-const getPropertyVal = (name: string, val: string, children?: XmlElement[]): XmlElement => ({
+const getPropertyVal = (name: string, val: string, children?: XmlTreeElement[]): XmlTreeElement => ({
     name: `a:${name}`,
     properties: {
         rawMap: {
@@ -13,9 +13,9 @@ const getPropertyVal = (name: string, val: string, children?: XmlElement[]): Xml
     children,
 });
 
-const getGs = (props: GsType): XmlElement => {
+const getGs = (props: GsType): XmlTreeElement => {
     const [pos, schemeColor, satMod, lumMod, tint, shade] = props;
-    const children: XmlElement[] = [];
+    const children: XmlTreeElement[] = [];
 
     children.push(getPropertyVal('satMod', satMod));
     if (lumMod) {
@@ -49,12 +49,12 @@ const getGs = (props: GsType): XmlElement => {
     };
 };
 
-const getSolidFill = (val: string, children?: XmlElement[]): XmlElement => ({
+const getSolidFill = (val: string, children?: XmlTreeElement[]): XmlTreeElement => ({
     name: 'a:solidFill',
     children: [getPropertyVal('schemeClr', val, children)],
 });
 
-const getGradFill = (props: [string, GsType, GsType, GsType, LinType]): XmlElement => {
+const getGradFill = (props: [string, GsType, GsType, GsType, LinType]): XmlTreeElement => {
     const [rotWithShape, gs1, gs2, gs3, lin] = props;
     const [ang, scaled] = lin;
     return {
@@ -82,7 +82,7 @@ const getGradFill = (props: [string, GsType, GsType, GsType, LinType]): XmlEleme
     };
 };
 
-const getLine = (props: [string, string, string, string]): XmlElement => {
+const getLine = (props: [string, string, string, string]): XmlTreeElement => {
     const [w, cap, cmpd, algn] = props;
 
     return {
@@ -105,8 +105,8 @@ const getLine = (props: [string, string, string, string]): XmlElement => {
     };
 };
 
-const getEffectStyle = (shadow?: [string, string, string, string, string]): XmlElement => {
-    const children: XmlElement[] = [];
+const getEffectStyle = (shadow?: [string, string, string, string, string]): XmlTreeElement => {
+    const children: XmlTreeElement[] = [];
 
     if (shadow) {
         const [blurRad, dist, dir, algn, rotWithShape] = shadow;
@@ -130,7 +130,7 @@ const getEffectStyle = (shadow?: [string, string, string, string, string]): XmlE
     };
 };
 
-const getFillStyleList = (): XmlElement => ({
+const getFillStyleList = (): XmlTreeElement => ({
     name: 'a:fillStyleLst',
     children: [
         getSolidFill('phClr'),
@@ -151,7 +151,7 @@ const getFillStyleList = (): XmlElement => ({
     ],
 });
 
-const getLineStyleList = (): XmlElement => ({
+const getLineStyleList = (): XmlTreeElement => ({
     name: 'a:lnStyleLst',
     children: [
         getLine(['6350', 'flat', 'sng', 'ctr']),
@@ -160,12 +160,12 @@ const getLineStyleList = (): XmlElement => ({
     ],
 });
 
-const getEffectStyleList = (): XmlElement => ({
+const getEffectStyleList = (): XmlTreeElement => ({
     name: 'a:effectStyleLst',
     children: [getEffectStyle(), getEffectStyle(), getEffectStyle(['57150', '19050', '5400000', 'ctr', '0'])],
 });
 
-const getBgFillStyleList = (): XmlElement => ({
+const getBgFillStyleList = (): XmlTreeElement => ({
     name: 'a:bgFillStyleLst',
     children: [
         getSolidFill('phClr'),
@@ -181,7 +181,7 @@ const getBgFillStyleList = (): XmlElement => ({
 });
 
 const formatScheme = {
-    getTemplate(): XmlElement {
+    getTemplate(): XmlTreeElement {
         return {
             name: 'a:fmtScheme',
             properties: {

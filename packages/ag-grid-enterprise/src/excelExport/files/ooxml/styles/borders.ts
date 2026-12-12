@@ -1,10 +1,9 @@
-import type { XmlElement } from 'ag-grid-community';
-
+import type { XmlTreeElement } from '../../../assets/xmlFactory';
 import borderFactory from './border';
 import type { OoxmlBorders } from './styleTypes';
 
 const bordersFactory = {
-    getTemplate(borders: OoxmlBorders[]): XmlElement {
+    getTemplate(borders: OoxmlBorders[]): XmlTreeElement {
         return {
             name: 'borders',
             properties: {

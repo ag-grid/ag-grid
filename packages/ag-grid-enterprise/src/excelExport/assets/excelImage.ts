@@ -1,6 +1,7 @@
-import type { ExcelImage, ExcelWorksheet } from 'ag-grid-community';
+import type { ExcelImage } from 'ag-grid-community';
 
 import type { DrawingImage } from '../drawingTypes';
+import type { ResolvedWorksheet } from '../workbookTypes';
 import { DEFAULT_BASE_COLUMN_WIDTH, DEFAULT_ROW_HEIGHT } from './excelConstants';
 import { getExcelColumnWidth, pixelsToEMU } from './excelUtils';
 
@@ -91,7 +92,7 @@ function resolveAxis(
 /** Resolve placements from document dimensions, without Grid columns or application callbacks. */
 export function resolveExcelImages(
     images: ExcelImage[] = [],
-    worksheet: ExcelWorksheet,
+    worksheet: ResolvedWorksheet,
     legacyColumnWidths?: number[]
 ): DrawingImage[] {
     if (!images.length) {

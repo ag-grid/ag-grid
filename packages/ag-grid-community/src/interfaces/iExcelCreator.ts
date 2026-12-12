@@ -3,7 +3,6 @@ import type { Column } from '../interfaces/iColumn';
 import type { ExportFileNameGetter, ExportParams, ProcessCellForExportParams } from './exportParams';
 import type { AgGridCommon } from './iCommon';
 import type { IRowNode } from './iRowNode';
-import type { XmlElement } from './iXmlFactory';
 import type { Note } from './notes';
 
 // Excel Styles
@@ -93,10 +92,7 @@ export interface ExcelBorder {
      * @default 'black'
      */
     color?: string;
-    /**
-     * The style of the border.
-     * @default 'None'
-     */
+    /** The style of the border. When omitted, a thin continuous border is used. */
     lineStyle?: 'None' | 'Continuous' | 'Dash' | 'Dot' | 'DashDot' | 'DashDotDot' | 'SlantDashDot' | 'Double';
     /**
      * The thickness of the border from 0 (thin) to 3 (thick).
@@ -272,29 +268,6 @@ export interface ExcelSheetProtection {
     password?: string;
 }
 
-// Excel Structure
-export interface ExcelWorksheet {
-    name: string;
-    table: ExcelTable;
-}
-
-export interface ExcelTable {
-    columns: ExcelColumn[];
-    rows: ExcelRow[];
-}
-
-export interface ExcelColumn {
-    min?: number;
-    max?: number;
-    outlineLevel?: number;
-    width?: number;
-    s?: number;
-    hidden?: boolean;
-    bestFit?: boolean;
-    displayName?: string;
-    filterAllowed?: boolean;
-}
-
 export interface ExcelRow {
     /** Collapsed state. */
     collapsed?: boolean;
@@ -448,24 +421,6 @@ export interface ExcelData {
     type: ExcelDataType | ExcelOOXMLDataType;
     /** The value of the cell. */
     value: string | null;
-}
-
-export interface ExcelRelationship {
-    Id: string;
-    Type: string;
-    Target: string;
-}
-
-export interface ExcelContentType {
-    name: 'Default' | 'Override';
-    ContentType: string;
-    Extension?: string;
-    PartName?: string;
-}
-
-export interface ExcelOOXMLTemplate {
-    getTemplate(config?: any, idx?: number, currentSheet?: number): XmlElement;
-    convertType?(type: string): string;
 }
 
 // Excel Export

@@ -1,9 +1,8 @@
-import type { XmlElement } from 'ag-grid-community';
-
+import type { XmlTreeElement } from '../../assets/xmlFactory';
 import sheetsFactory from './sheets';
 
 const workbookFactory = {
-    getTemplate(names: string[], activeTab: number): XmlElement {
+    getTemplate(names: string[], activeTab: number): XmlTreeElement {
         return {
             name: 'workbook',
             properties: {

@@ -1,13 +1,12 @@
-import type { XmlElement } from 'ag-grid-community';
-
+import type { XmlTreeElement } from '../../../assets/xmlFactory';
 import alignmentFactory from './alignment';
 import protectionFactory from './protection';
 import type { OoxmlCellFormat } from './styleTypes';
 
 const xfFactory = {
-    getTemplate(xf: OoxmlCellFormat): XmlElement {
+    getTemplate(xf: OoxmlCellFormat): XmlTreeElement {
         const { alignment, borderId, fillId, fontId, numFmtId, protection, quotePrefix, xfId } = xf;
-        const children: XmlElement[] = [];
+        const children: XmlTreeElement[] = [];
         if (alignment) {
             children.push(alignmentFactory.getTemplate(alignment));
         }

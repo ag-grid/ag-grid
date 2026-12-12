@@ -1,30 +1,33 @@
 import { _escapeString, _getOwn } from 'ag-stack';
 
 import type {
-    ExcelColumn,
     ExcelFont,
     ExcelHeaderFooterConfig,
     ExcelHeaderFooterContent,
-    ExcelRow,
     ExcelSheetMargin,
     ExcelSheetPageSetup,
     ExcelSheetProtection,
-    ExcelWorksheet,
-    XmlElement,
 } from 'ag-grid-community';
 
 import { DEFAULT_BASE_COLUMN_WIDTH, DEFAULT_ROW_HEIGHT } from '../../assets/excelConstants';
 import { getExcelColumnName } from '../../assets/excelUtils';
-import type { XmlFactoryElement } from '../../assets/xmlFactory';
+import type { XmlFactoryElement, XmlTreeElement } from '../../assets/xmlFactory';
 import type { HeaderFooterPosition } from '../../drawingTypes';
-import type { OoxmlTable, WorksheetCell, WorksheetOptions, WorksheetResources } from '../../workbookTypes';
+import type {
+    OoxmlTable,
+    ResolvedWorksheet,
+    WorksheetColumn,
+    WorksheetOptions,
+    WorksheetResources,
+    WorksheetRow,
+} from '../../workbookTypes';
 import colFactory from './column';
 import mergeCellFactory from './mergeCell';
 import rowFactory from './row';
 
 const getMergedCellsAndAddColumnGroups = (
-    rows: ExcelRow[],
-    cols: ExcelColumn[],
+    rows: WorksheetRow[],
+    cols: WorksheetColumn[],
     suppressColumnOutline: boolean
 ): string[] => {
     const mergedCells: string[] = [];
@@ -33,9 +36,9 @@ const getMergedCellsAndAddColumnGroups = (
     rows.forEach((currentRow, rowIdx) => {
         const cells = currentRow.cells;
         let merges = 0;
-        let lastCol: ExcelColumn;
+        let lastCol: WorksheetColumn;
 
-        cells.forEach((currentCell: WorksheetCell, cellIdx: number) => {
+        cells.forEach((currentCell, cellIdx) => {
             const min = cellIdx + merges + 1;
             const start = getExcelColumnName(min);
             const outputRow = rowIdx + 1;
@@ -49,7 +52,7 @@ const getMergedCellsAndAddColumnGroups = (
             }
 
             if (!cols[min - 1]) {
-                cols[min - 1] = {} as ExcelColumn;
+                cols[min - 1] = {};
             }
 
             const { collapsibleRanges } = currentCell;
@@ -76,7 +79,7 @@ const getMergedCellsAndAddColumnGroups = (
 
 // stamps `outlineLevel` on the per-column entries rather than emitting extra <col> records:
 // overlapping <col> definitions are invalid OOXML and consumers resolve them inconsistently.
-const applyColumnOutlineLevels = (cols: ExcelColumn[], collapsibleRanges: number[][]): void => {
+const applyColumnOutlineLevels = (cols: WorksheetColumn[], collapsibleRanges: number[][]): void => {
     const outlineLevelByColumn = new Map<number, number>();
 
     // each header row contributes one range per collapsible group, so a column covered by
@@ -238,9 +241,9 @@ const processHeaderFooterContent = (
 const buildHeaderFooter = (
     headerFooterConfig: ExcelHeaderFooterConfig,
     resources: WorksheetResources
-): XmlElement[] => {
+): XmlTreeElement[] => {
     const rules: ['all', 'first', 'even'] = ['all', 'first', 'even'];
-    const headersAndFooters = [] as XmlElement[];
+    const headersAndFooters = [] as XmlTreeElement[];
 
     rules.forEach((rule) => {
         const headerFooter = headerFooterConfig[rule];
@@ -272,7 +275,7 @@ const buildHeaderFooter = (
     return headersAndFooters;
 };
 
-const addColumns = (columns: ExcelColumn[]) => {
+const addColumns = (columns: WorksheetColumn[]) => {
     return (params: ComposedWorksheetParams) => {
         if (columns.length) {
             params.children.push({
@@ -284,7 +287,7 @@ const addColumns = (columns: ExcelColumn[]) => {
     };
 };
 
-const registerSheetComments = (resources: WorksheetResources, rows: ExcelRow[]) => {
+const registerSheetComments = (resources: WorksheetResources, rows: WorksheetRow[]) => {
     const comments = [];
 
     for (let rowIndex = 0; rowIndex < rows.length; rowIndex++) {
@@ -308,13 +311,13 @@ const registerSheetComments = (resources: WorksheetResources, rows: ExcelRow[]) 
     resources.comments = comments;
 };
 
-function* getRowTemplates(rows: ExcelRow[], styleIds: ReadonlyMap<string, number>): Iterable<XmlElement> {
+function* getRowTemplates(rows: WorksheetRow[], styleIds: ReadonlyMap<string, number>): Iterable<XmlTreeElement> {
     for (let i = 0, len = rows.length; i < len; ++i) {
         yield rowFactory.getTemplate(rows[i], i, styleIds);
     }
 }
 
-const addSheetData = (rows: ExcelRow[], styleIds: ReadonlyMap<string, number>) => {
+const addSheetData = (rows: WorksheetRow[], styleIds: ReadonlyMap<string, number>) => {
     return (params: ComposedWorksheetParams) => {
         if (rows.length) {
             params.children.push({
@@ -614,16 +617,16 @@ const addSheetPr = () => {
     };
 };
 
-const addSheetFormatPr = (rows: ExcelRow[], columns: ExcelColumn[]) => {
+const addSheetFormatPr = (rows: WorksheetRow[], columns: WorksheetColumn[]) => {
     return (params: ComposedWorksheetParams) => {
-        const maxRowOutline = rows.reduce((prev: number, row: ExcelRow) => {
+        const maxRowOutline = rows.reduce((prev, row) => {
             if (row.outlineLevel && row.outlineLevel > prev) {
                 return row.outlineLevel;
             }
             return prev;
         }, 0);
 
-        const maxColOutline = columns.reduce((prev: number, column: ExcelColumn) => {
+        const maxColOutline = columns.reduce((prev: number, column: WorksheetColumn) => {
             if (column.outlineLevel && column.outlineLevel > prev) {
                 return column.outlineLevel;
             }
@@ -652,7 +655,7 @@ interface ComposedWorksheetParams {
 
 const worksheetFactory = {
     getTemplate(params: {
-        worksheet: ExcelWorksheet;
+        worksheet: ResolvedWorksheet;
         config: WorksheetOptions;
         resources: WorksheetResources;
         styleIds: ReadonlyMap<string, number>;

@@ -1,10 +1,9 @@
-import type { XmlElement } from 'ag-grid-community';
-
+import type { XmlTreeElement } from '../../../assets/xmlFactory';
 import fontFactory from './font';
 import type { OoxmlFont } from './styleTypes';
 
 const fontsFactory = {
-    getTemplate(fonts: OoxmlFont[]): XmlElement {
+    getTemplate(fonts: OoxmlFont[]): XmlTreeElement {
         return {
             name: 'fonts',
             properties: {

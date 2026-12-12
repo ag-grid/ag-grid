@@ -1,10 +1,10 @@
-import type { AgColumn, ExcelImage, ExcelTableConfig, ExcelWorksheet } from 'ag-grid-community';
+import type { AgColumn, ExcelImage, ExcelTableConfig } from 'ag-grid-community';
 
 import type { ExcelGridSessionConfig } from './excelSerializingSession';
-import type { WorksheetOptions } from './workbookTypes';
+import type { ResolvedWorksheet, WorksheetOptions } from './workbookTypes';
 
 export function getExcelWorksheetOptions(
-    worksheet: ExcelWorksheet,
+    worksheet: ResolvedWorksheet,
     config: ExcelGridSessionConfig,
     images: ExcelImage[],
     columnsToExport?: AgColumn[]

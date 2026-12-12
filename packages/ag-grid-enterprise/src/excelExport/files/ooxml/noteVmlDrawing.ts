@@ -1,5 +1,4 @@
-import type { XmlElement } from 'ag-grid-community';
-
+import type { XmlTreeElement } from '../../assets/xmlFactory';
 import type { WorksheetComment } from '../../workbookTypes';
 
 const parseCellRef = (ref: string): { row: number; column: number } => {
@@ -25,7 +24,7 @@ const parseCellRef = (ref: string): { row: number; column: number } => {
     };
 };
 
-const getShapeLayout = (): XmlElement => ({
+const getShapeLayout = (): XmlTreeElement => ({
     name: 'o:shapelayout',
     properties: {
         prefixedAttributes: [
@@ -57,7 +56,7 @@ const getShapeLayout = (): XmlElement => ({
     ],
 });
 
-const getShapeType = (): XmlElement => ({
+const getShapeType = (): XmlTreeElement => ({
     name: 'v:shapetype',
     properties: {
         prefixedAttributes: [
@@ -108,7 +107,7 @@ const getAnchor = (comment: WorksheetComment): string => {
     return `${column + 1},0,${row + 1},0,${column + 3},20,${row + 5},20`;
 };
 
-const getClientData = (comment: WorksheetComment): XmlElement => {
+const getClientData = (comment: WorksheetComment): XmlTreeElement => {
     const { row, column } = parseCellRef(comment.ref);
 
     return {
@@ -145,7 +144,7 @@ const getClientData = (comment: WorksheetComment): XmlElement => {
     };
 };
 
-const getShape = (comment: WorksheetComment, idx: number): XmlElement => ({
+const getShape = (comment: WorksheetComment, idx: number): XmlTreeElement => ({
     name: 'v:shape',
     properties: {
         prefixedAttributes: [
@@ -218,7 +217,7 @@ const getShape = (comment: WorksheetComment, idx: number): XmlElement => ({
 });
 
 const noteVmlDrawingFactory = {
-    getTemplate(comments: WorksheetComment[]): XmlElement {
+    getTemplate(comments: WorksheetComment[]): XmlTreeElement {
         return {
             name: 'xml',
             properties: {

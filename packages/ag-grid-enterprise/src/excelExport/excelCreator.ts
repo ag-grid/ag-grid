@@ -143,7 +143,7 @@ export class ExcelCreator
         return this.export(params, source);
     }
 
-    public getDataAsExcel(params?: ExcelExportParams): Blob | string | undefined {
+    public getDataAsExcel(params?: ExcelExportParams): Blob {
         const mergedParams = this.getMergedParams(params);
         const workbook = new Workbook();
         this.getDataForWorkbook(mergedParams, workbook);

@@ -1,16 +1,17 @@
-import type { ExcelBorders, ExcelFont, ExcelInterior, XmlElement } from 'ag-grid-community';
+import type { ExcelBorders, ExcelFont, ExcelInterior } from 'ag-grid-community';
 
 import { numberFormatMap } from '../../../assets/excelConstants';
-import { convertLegacyBorder, convertLegacyColor, convertLegacyPattern } from '../../../assets/excelLegacyConvert';
+import type { XmlTreeElement } from '../../../assets/xmlFactory';
 import type { WorksheetStyle } from '../../../workbookTypes';
 import bordersFactory from './borders';
 import cellStylesXfsFactory from './cellStyleXfs';
 import cellStylesFactory from './cellStyles';
 import cellXfsFactory from './cellXfs';
 import fillsFactory from './fills';
-import { convertLegacyFont, defaultFont, getFontKey } from './fontUtils';
+import { defaultFont, getFontKey, toOoxmlFont } from './fontUtils';
 import fontsFactory from './fonts';
 import numberFormatsFactory from './numberFormats';
+import { getFillPattern, toArgb, toOoxmlBorder } from './styleMapping';
 import type {
     OoxmlBorder,
     OoxmlBorders,
@@ -21,6 +22,10 @@ import type {
     OoxmlNumberFormat,
 } from './styleTypes';
 import { getXfKey } from './xf';
+
+function sameBorder(a: OoxmlBorder | undefined, b: OoxmlBorder): boolean {
+    return a?.style === b.style && a?.color === b.color;
+}
 
 export class Stylesheet {
     private readonly fontIds: Map<string, number>;
@@ -67,7 +72,7 @@ export class Stylesheet {
         return stylesMap;
     }
 
-    public getTemplate(defaultFontSize: number): XmlElement {
+    public getTemplate(defaultFontSize: number): XmlTreeElement {
         const numberFormats = numberFormatsFactory.getTemplate(this.registeredNumberFmts);
         const fonts = fontsFactory.getTemplate(
             this.registeredFonts.map((font) => ({ ...font, size: font.size ?? defaultFontSize }))
@@ -114,9 +119,9 @@ export class Stylesheet {
 
     private registerFill(fill: ExcelInterior): number {
         const registeredFills = this.registeredFills;
-        const convertedPattern = convertLegacyPattern(fill.pattern);
-        const convertedFillColor = convertLegacyColor(fill.color);
-        const convertedPatternColor = convertLegacyColor(fill.patternColor);
+        const convertedPattern = getFillPattern(fill.pattern);
+        const convertedFillColor = toArgb(fill.color);
+        const convertedPatternColor = toArgb(fill.patternColor);
 
         let pos = registeredFills.findIndex((currentFill) => {
             const { patternType, fgRgb, bgRgb } = currentFill;
@@ -155,104 +160,26 @@ export class Stylesheet {
     }
 
     private registerBorders(borders: ExcelBorders): number {
-        const registeredBorders = this.registeredBorders;
-        const { borderBottom, borderTop, borderLeft, borderRight } = borders;
-        let bottomStyle: string | undefined;
-        let topStyle: string | undefined;
-        let leftStyle: string | undefined;
-        let rightStyle: string | undefined;
-        let bottomColor: string | undefined;
-        let topColor: string | undefined;
-        let leftColor: string | undefined;
-        let rightColor: string | undefined;
-
-        if (borderLeft) {
-            leftStyle = convertLegacyBorder(borderLeft.lineStyle, borderLeft.weight);
-            leftColor = convertLegacyColor(borderLeft.color);
+        const left = toOoxmlBorder(borders.borderLeft);
+        const right = toOoxmlBorder(borders.borderRight);
+        const top = toOoxmlBorder(borders.borderTop);
+        const bottom = toOoxmlBorder(borders.borderBottom);
+        const existing = this.registeredBorders.findIndex(
+            (entry) =>
+                sameBorder(entry.left, left) &&
+                sameBorder(entry.right, right) &&
+                sameBorder(entry.top, top) &&
+                sameBorder(entry.bottom, bottom)
+        );
+        if (existing !== -1) {
+            return existing;
         }
-
-        if (borderRight) {
-            rightStyle = convertLegacyBorder(borderRight.lineStyle, borderRight.weight);
-            rightColor = convertLegacyColor(borderRight.color);
-        }
-
-        if (borderBottom) {
-            bottomStyle = convertLegacyBorder(borderBottom.lineStyle, borderBottom.weight);
-            bottomColor = convertLegacyColor(borderBottom.color);
-        }
-        if (borderTop) {
-            topStyle = convertLegacyBorder(borderTop.lineStyle, borderTop.weight);
-            topColor = convertLegacyColor(borderTop.color);
-        }
-
-        let pos = registeredBorders.findIndex((currentBorder) => {
-            const { left, right, top, bottom } = currentBorder;
-            if (!left && (leftStyle || leftColor)) {
-                return false;
-            }
-            if (!right && (rightStyle || rightColor)) {
-                return false;
-            }
-            if (!top && (topStyle || topColor)) {
-                return false;
-            }
-            if (!bottom && (bottomStyle || bottomColor)) {
-                return false;
-            }
-
-            const { style: clS, color: clC } = left ?? ({} as OoxmlBorder);
-            const { style: crS, color: crC } = right ?? ({} as OoxmlBorder);
-            const { style: ctS, color: ctC } = top ?? ({} as OoxmlBorder);
-            const { style: cbS, color: cbC } = bottom ?? ({} as OoxmlBorder);
-
-            if (clS != leftStyle || clC != leftColor) {
-                return false;
-            }
-            if (crS != rightStyle || crC != rightColor) {
-                return false;
-            }
-            if (ctS != topStyle || ctC != topColor) {
-                return false;
-            }
-            if (cbS != bottomStyle || cbC != bottomColor) {
-                return false;
-            }
-
-            return true;
-        });
-
-        if (pos === -1) {
-            pos = registeredBorders.length;
-            registeredBorders.push({
-                left: {
-                    style: leftStyle,
-                    color: leftColor,
-                },
-                right: {
-                    style: rightStyle,
-                    color: rightColor,
-                },
-                top: {
-                    style: topStyle,
-                    color: topColor,
-                },
-                bottom: {
-                    style: bottomStyle,
-                    color: bottomColor,
-                },
-                diagonal: {
-                    style: undefined,
-                    color: undefined,
-                },
-            });
-        }
-
-        return pos;
+        return this.registeredBorders.push({ left, right, top, bottom, diagonal: {} }) - 1;
     }
 
     private registerFont(font: ExcelFont): number {
         const { fontIds, registeredFonts } = this;
-        const convertedFont = convertLegacyFont(font);
+        const convertedFont = toOoxmlFont(font);
         const key = getFontKey(convertedFont);
         let pos = fontIds.get(key);
         if (pos === undefined) {

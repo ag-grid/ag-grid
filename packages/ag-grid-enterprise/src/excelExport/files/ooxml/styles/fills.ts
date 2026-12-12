@@ -1,10 +1,9 @@
-import type { XmlElement } from 'ag-grid-community';
-
+import type { XmlTreeElement } from '../../../assets/xmlFactory';
 import fillFactory from './fill';
 import type { OoxmlFill } from './styleTypes';
 
 const fillsFactory = {
-    getTemplate(fills: OoxmlFill[]): XmlElement {
+    getTemplate(fills: OoxmlFill[]): XmlTreeElement {
         return {
             name: 'fills',
             properties: {

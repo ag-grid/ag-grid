@@ -1,12 +1,11 @@
 // @vitest-environment node
 import * as XLSX from 'xlsx';
 
-import type { ExcelWorksheet } from 'ag-grid-community';
-
 import { getWorkbookAsExcel, getWorkbookAsExcelCompressed } from './excelWorkbookWriter';
 import { Workbook } from './excelXlsxFactory';
+import type { ResolvedWorksheet } from './workbookTypes';
 
-const worksheet = (name: string, value: string): ExcelWorksheet => ({
+const worksheet = (name: string, value: string): ResolvedWorksheet => ({
     name,
     table: {
         columns: [{ width: 100 }],
@@ -69,6 +68,32 @@ describe('isolated Excel workbook writer', () => {
             ['Record', 42],
         ]);
         expect(() => workbook.addWorksheet([], worksheet('Later', 'value'))).toThrow('complete');
+    });
+
+    test('keeps inline text, shared strings and formulas distinct in worksheet XML', async () => {
+        const workbook = new Workbook();
+        const sheet = workbook.addWorksheet([], {
+            name: 'Values',
+            table: {
+                columns: [{}, {}, {}],
+                rows: [
+                    {
+                        cells: [
+                            { data: { type: 'inlineStr', value: 'A & B' } },
+                            { data: { type: 's', value: 'Shared' } },
+                            { data: { type: 'f', value: 'A1&B1' } },
+                        ],
+                    },
+                ],
+            },
+        });
+        expect(sheet.xml).toMatch(/<c r="A1" t="inlineStr">\s*<is>\s*<t>A &amp; B<\/t>/);
+        expect(sheet.xml).toMatch(/<c r="B1" t="s">\s*<v>0<\/v>/);
+        expect(sheet.xml).toMatch(/<c r="C1" t="str">\s*<f>A1&amp;B1<\/f>/);
+        const result = await readWorkbook(getWorkbookAsExcel(workbook));
+        expect(result.xml('/xl/worksheets/sheet1.xml')).toBe(sheet.xml);
+        expect(result.workbook.Sheets.Values.A1.v).toBe('A & B');
+        expect(result.workbook.Sheets.Values.B1.v).toBe('Shared');
     });
 
     test.each([false, true])('isolates interleaved strings, styles and images (compressed: %s)', async (compressed) => {
