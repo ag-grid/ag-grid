@@ -1106,7 +1106,7 @@ function* buildSharedString(strMap) {
 }
 
 // packages/ag-grid-enterprise/src/excelExport/excelWorksheetAdapter.ts
-function getExcelWorksheetOptions(worksheet, config, images) {
+function getExcelWorksheetOptions(worksheet, config, images, columnsToExport) {
   const options = {
     margins: config.margins,
     pageSetup: config.pageSetup,
@@ -1118,6 +1118,9 @@ function getExcelWorksheetOptions(worksheet, config, images) {
     protectSheet: config.protectSheet,
     images
   };
+  if (images.some((image) => !image.positioning && image.position?.colSpan)) {
+    options.legacyColumnWidths = columnsToExport?.map((column) => column.getActualWidth());
+  }
   const { exportAsExcelTable, prependContent, appendContent, headerRowCount = 0 } = config;
   if (!exportAsExcelTable) {
     return options;
@@ -1194,7 +1197,7 @@ var ExcelSerializingSession = class extends __agSuperclass_BaseGridSerializingSe
       const rowObj = {
         height: getHeightFromProperty(rowLen, row.height || this.config.rowHeight),
         cells: (row.cells || []).map((cell, idx) => {
-          const image = this.addImage(rowLen, this.columnsToExport[idx], cell.data?.value);
+          const image = this.addImage(rowLen, idx, cell.data?.value);
           let excelStyles = null;
           if (cell.styleId) {
             excelStyles = typeof cell.styleId === "string" ? [cell.styleId] : cell.styleId;
@@ -1482,7 +1485,7 @@ var ExcelSerializingSession = class extends __agSuperclass_BaseGridSerializingSe
       });
       const excelStyleId = this.getStyleId(styleIds);
       const colSpan = _getDrawnColSpan(this.columnsToExport, index, node);
-      const addedImage = this.addImage(rowIndex, column, valueForCellString);
+      const addedImage = this.addImage(rowIndex, index, valueForCellString);
       const note = this.resolveBodyCellNote({
         accumulatedRowIndex: rowIndex,
         column,
@@ -1549,7 +1552,7 @@ var ExcelSerializingSession = class extends __agSuperclass_BaseGridSerializingSe
     return this.workbook.addWorksheet(
       excelStyles,
       worksheet,
-      getExcelWorksheetOptions(worksheet, config, this.images)
+      getExcelWorksheetOptions(worksheet, config, this.images, this.columnsToExport)
     ).xml;
   }
   getDataTypeForValue(valueForCell) {
@@ -1592,22 +1595,47 @@ var ExcelSerializingSession = class extends __agSuperclass_BaseGridSerializingSe
     }
     return null;
   }
-  addImage(rowIndex, column, value) {
+  addImage(rowIndex, columnIndex, value) {
     if (!this.config.addImageToCell) {
       return;
     }
-    const addedImage = this.config.addImageToCell(rowIndex, column, value);
+    const addedImage = this.config.addImageToCell(rowIndex, this.columnsToExport[columnIndex], value);
     if (!addedImage) {
       return;
     }
-    const image = addedImage.image;
-    const position = image.position;
+    const {
+      id,
+      imageType,
+      base64,
+      altText,
+      width,
+      height,
+      fitCell,
+      positioning,
+      rotation,
+      transparency,
+      recolor,
+      position
+    } = addedImage.image;
     this.images.push({
-      ...image,
+      id,
+      imageType,
+      base64,
+      altText,
+      width,
+      height,
+      fitCell,
+      positioning,
+      rotation,
+      transparency,
+      recolor,
       position: {
-        ...position,
-        row: position?.row ?? rowIndex,
-        column: position?.column ?? this.columnsToExport.indexOf(column) + 1
+        row: position?.row || rowIndex,
+        column: position?.column || columnIndex + 1,
+        offsetX: position?.offsetX,
+        offsetY: position?.offsetY,
+        rowSpan: position?.rowSpan,
+        colSpan: position?.colSpan
       }
     });
     return addedImage;
@@ -1832,7 +1860,36 @@ function createAxis(sizes, defaultSize) {
   };
 }
 var finite = (value, fallback) => value != null && Number.isFinite(value) ? value : fallback;
-function resolveExcelImages(images = [], worksheet) {
+function resolveAxis(axis, index, offset, size, span, legacySize) {
+  const start = axis.position(index);
+  const end = axis.position(index + 1);
+  let origin = Math.max(0, start + pixelsToEMU(offset));
+  if (size === void 0 && origin >= end) {
+    origin = start;
+  }
+  const from = origin === start ? { index, offset: 0 } : axis.marker(origin);
+  const limit = size === void 0 ? end : origin + pixelsToEMU(size);
+  let to = limit === end ? { index: index + 1, offset: 0 } : axis.marker(limit);
+  if (size !== void 0 && span && span > 1 && from.index === index) {
+    let remaining = size;
+    for (let i = index; i < index + span; ++i) {
+      const cellSize = legacySize(i);
+      if (cellSize == null || cellSize <= 0) {
+        break;
+      }
+      if (remaining < cellSize) {
+        const residual = pixelsToEMU(remaining + offset);
+        if (residual >= 0 && residual < axis.position(i + 1) - axis.position(i)) {
+          to = { index: i, offset: residual };
+        }
+        break;
+      }
+      remaining -= cellSize;
+    }
+  }
+  return { origin, size: limit - origin, from, to };
+}
+function resolveExcelImages(images = [], worksheet, legacyColumnWidths) {
   if (!images.length) {
     return [];
   }
@@ -1846,34 +1903,39 @@ function resolveExcelImages(images = [], worksheet) {
     rows.map((row) => pointsToEMU(Math.max(0, finite(row.height, DEFAULT_ROW_HEIGHT)))),
     pointsToEMU(DEFAULT_ROW_HEIGHT)
   );
+  const legacyWidth = (i) => legacyColumnWidths?.[i];
+  const legacyHeight = (i) => Math.round((rows[i]?.height || 20) * 96 / 72);
   return images.map((image) => {
     const position = image.position ?? {};
     const column = Math.max(0, Math.floor(finite(position.column, 1)) - 1);
     const row = Math.max(0, Math.floor(finite(position.row, 1)) - 1);
-    const x = Math.max(0, horizontal.position(column) + pixelsToEMU(finite(position.offsetX, 0)));
-    const y = Math.max(0, vertical.position(row) + pixelsToEMU(finite(position.offsetY, 0)));
     const fitCell = image.fitCell || !(finite(image.width, 0) > 0 && finite(image.height, 0) > 0);
-    const right = fitCell ? Math.max(x, horizontal.position(column + 1)) : x + pixelsToEMU(image.width);
-    const bottom = fitCell ? Math.max(y, vertical.position(row + 1)) : y + pixelsToEMU(image.height);
-    const fromColumn = horizontal.marker(x);
-    const fromRow = vertical.marker(y);
-    const toColumn = horizontal.marker(right);
-    const toRow = vertical.marker(bottom);
+    const x = resolveAxis(
+      horizontal,
+      column,
+      finite(position.offsetX, 0),
+      fitCell ? void 0 : image.width,
+      image.positioning ? void 0 : position.colSpan,
+      legacyWidth
+    );
+    const y = resolveAxis(
+      vertical,
+      row,
+      finite(position.offsetY, 0),
+      fitCell ? void 0 : image.height,
+      image.positioning ? void 0 : position.rowSpan,
+      legacyHeight
+    );
     return {
       ...image,
       position: { ...position },
       box: {
-        from: {
-          col: fromColumn.index,
-          row: fromRow.index,
-          offsetX: fromColumn.offset,
-          offsetY: fromRow.offset
-        },
-        to: { col: toColumn.index, row: toRow.index, offsetX: toColumn.offset, offsetY: toRow.offset },
-        x,
-        y,
-        width: right - x,
-        height: bottom - y
+        from: { col: x.from.index, row: y.from.index, offsetX: x.from.offset, offsetY: y.from.offset },
+        to: { col: x.to.index, row: y.to.index, offsetX: x.to.offset, offsetY: y.to.offset },
+        x: x.origin,
+        y: y.origin,
+        width: x.size,
+        height: y.size
       }
     };
   });
@@ -2468,7 +2530,7 @@ function* getImageTemplates(resources) {
       children: [
         getAnchor("from", boxSize.from),
         getAnchor("to", boxSize.to),
-        getPicture(image, i, sheetImageIds.get(image.id).index, boxSize),
+        getPicture(image, i, sheetImageIds.get(image.id), boxSize),
         { name: "xdr:clientData" }
       ]
     };
@@ -2760,15 +2822,59 @@ var relationshipsFactory = {
 };
 var relationships_default = relationshipsFactory;
 
+// packages/ag-grid-enterprise/src/excelExport/workbookError.ts
+var WorkbookError = class extends Error {
+  constructor(reason, state) {
+    super(state ? `${reason}:${state}` : reason);
+    this.reason = reason;
+    this.state = state;
+  }
+};
+
 // packages/ag-grid-enterprise/src/excelExport/files/ooxml/sharedStrings.ts
-var sharedStrings = {
-  getTemplate(strings) {
+var SharedStringTable = class _SharedStringTable {
+  constructor() {
+    this.strings = /* @__PURE__ */ new Map();
+    this.count = 0;
+  }
+  register(value) {
+    ++this.count;
+    const strings = this.strings;
+    let index = strings.get(value);
+    if (index === void 0) {
+      index = strings.size;
+      strings.set(value, index);
+    }
+    return index;
+  }
+  clear() {
+    this.strings.clear();
+    this.count = 0;
+  }
+  // Only subset exports need to remap the final XML, including caller edits.
+  createSubset() {
+    const values = Array.from(this.strings.keys());
+    const table = new _SharedStringTable();
+    const remap = (xml) => xml.replace(
+      /(<c\s[^>]*?\bt\s*=\s*["']s["'][^>]*>\s*<v>\s*)(\d+)(?=\s*<\/v>)/g,
+      (_, prefix, id) => {
+        const value = values[Number(id)];
+        if (value === void 0) {
+          throw new WorkbookError("sheetData");
+        }
+        return prefix + table.register(value);
+      }
+    );
+    return { table, remap };
+  }
+  getTemplate() {
+    const { strings, count } = this;
     return {
       name: "sst",
       properties: {
         rawMap: {
           xmlns: "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
-          count: strings.size,
+          count,
           uniqueCount: strings.size
         }
       },
@@ -2776,7 +2882,6 @@ var sharedStrings = {
     };
   }
 };
-var sharedStrings_default = sharedStrings;
 
 // packages/ag-grid-enterprise/src/excelExport/assets/excelLegacyConvert.ts
 var getWeightName = (value) => {
@@ -3355,7 +3460,6 @@ var numberFormats_default = numberFormatsFactory;
 // packages/ag-grid-enterprise/src/excelExport/files/ooxml/styles/stylesheet.ts
 var Stylesheet = class {
   constructor() {
-    this.stylesBySheet = /* @__PURE__ */ new Map();
     this.registeredNumberFmts = [];
     this.registeredFonts = [defaultFont];
     this.fontIds = /* @__PURE__ */ new Map([[getFontKey(defaultFont), 0]]);
@@ -3369,7 +3473,6 @@ var Stylesheet = class {
     this.registeredCellStyles = [{ builtinId: 0, name: "Normal", xfId: 0 }];
   }
   clear() {
-    this.stylesBySheet.clear();
     this.fontIds.clear();
     this.cellXfIds.clear();
     this.registeredNumberFmts.length = 0;
@@ -3380,15 +3483,12 @@ var Stylesheet = class {
     this.registeredCellXfs.length = 0;
     this.registeredCellStyles.length = 0;
   }
-  registerStyles(styles, currentSheet) {
+  registerStyles(styles) {
     const stylesMap = /* @__PURE__ */ new Map();
-    this.stylesBySheet.set(currentSheet, stylesMap);
     for (let i = 0, len = styles.length; i < len; ++i) {
       this.registerStyle(styles[i], stylesMap);
     }
-  }
-  getStyleId(name, currentSheet) {
-    return this.stylesBySheet.get(currentSheet)?.get(name) ?? 0;
+    return stylesMap;
   }
   getTemplate(defaultFontSize) {
     const numberFormats = numberFormats_default.getTemplate(this.registeredNumberFmts);
@@ -4469,7 +4569,7 @@ var convertLegacyType = (type) => {
   return t === "s" ? "inlineStr" : t;
 };
 var cellFactory = {
-  getTemplate(config, idx, currentSheet, styles) {
+  getTemplate(config, styleIds) {
     const { ref, data, styleId } = config;
     const { type, value } = data ?? { type: "empty", value: null };
     let convertedType = type;
@@ -4484,7 +4584,7 @@ var cellFactory = {
         rawMap: {
           r: ref,
           t: convertedType === "empty" ? void 0 : convertedType,
-          s: styleId ? styles.getStyleId(styleId, currentSheet) : void 0
+          s: styleId ? styleIds.get(styleId) ?? 0 : void 0
         }
       }
     };
@@ -4563,10 +4663,10 @@ var shouldDisplayCell = (cell) => {
   return !!cell.data && cell.data.type !== "empty" && cell.data.value !== "";
 };
 var rowFactory = {
-  getTemplate(config, idx, currentSheet, styles) {
+  getTemplate(config, idx, styleIds) {
     const { collapsed, hidden, height, outlineLevel, cells = [] } = config;
     addEmptyCells(cells, idx);
-    const children = cells.filter(shouldDisplayCell).map((cell, idx2) => cell_default.getTemplate(cell, idx2, currentSheet, styles));
+    const children = cells.filter(shouldDisplayCell).map((cell) => cell_default.getTemplate(cell, styleIds));
     return {
       name: "row",
       properties: {
@@ -4736,7 +4836,19 @@ var processHeaderFooterContent = (content, location, rule, resources) => content
   if (curr.value === "&[Picture]" && image) {
     const imagePosition = `${pos}${location}${rule}`;
     if (!resources.headerFooterImages.some((entry) => entry.headerFooterPosition === imagePosition)) {
-      resources.headerFooterImages.push({ ...image, headerFooterPosition: imagePosition });
+      const { id, imageType, base64, altText, width, height, brightness, contrast, recolor } = image;
+      resources.headerFooterImages.push({
+        id,
+        imageType,
+        base64,
+        altText,
+        width,
+        height,
+        brightness,
+        contrast,
+        recolor,
+        headerFooterPosition: imagePosition
+      });
     }
   }
   return `${output}${_escapeString9(replaceHeaderFooterTokens(curr.value))}`;
@@ -4797,17 +4909,17 @@ var registerSheetComments = (resources, rows) => {
   }
   resources.comments = comments;
 };
-function* getRowTemplates(rows, sheetNumber, styles) {
+function* getRowTemplates(rows, styleIds) {
   for (let i = 0, len = rows.length; i < len; ++i) {
-    yield row_default.getTemplate(rows[i], i, sheetNumber, styles);
+    yield row_default.getTemplate(rows[i], i, styleIds);
   }
 }
-var addSheetData = (rows, sheetNumber, styles) => {
+var addSheetData = (rows, styleIds) => {
   return (params) => {
     if (rows.length) {
       params.children.push({
         name: "sheetData",
-        children: getRowTemplates(rows, sheetNumber, styles)
+        children: getRowTemplates(rows, styleIds)
       });
     }
     return params;
@@ -5097,7 +5209,7 @@ var addSheetFormatPr = (rows, columns) => {
 };
 var worksheetFactory = {
   getTemplate(params) {
-    const { worksheet, currentSheet, config, resources, styles } = params;
+    const { worksheet, config, resources, styleIds } = params;
     const {
       margins = {},
       pageSetup,
@@ -5118,7 +5230,7 @@ var worksheetFactory = {
       addSheetViews(rightToLeft, frozenColumnCount, frozenRowCount),
       addSheetFormatPr(rows, columns ?? []),
       addColumns(columns),
-      addSheetData(rows, currentSheet + 1, styles),
+      addSheetData(rows, styleIds),
       addSheetProtection(protectSheet),
       addMergeCells(mergedCells),
       addPageMargins(margins),
@@ -5150,23 +5262,13 @@ var worksheetFactory = {
 };
 var worksheet_default = worksheetFactory;
 
-// packages/ag-grid-enterprise/src/excelExport/workbookError.ts
-var WorkbookError = class extends Error {
-  constructor(reason, state) {
-    super(state ? `${reason}:${state}` : reason);
-    this.reason = reason;
-    this.state = state;
-  }
-};
-
 // packages/ag-grid-enterprise/src/excelExport/excelXlsxFactory.ts
 var Workbook = class {
   constructor(onClose) {
     this.onClose = onClose;
     this.styles = new Stylesheet();
-    this.sharedStrings = /* @__PURE__ */ new Map();
+    this.sharedStrings = new SharedStringTable();
     this.imageIds = /* @__PURE__ */ new Map();
-    this.images = /* @__PURE__ */ new Map();
     this.sheets = [];
     this.sheetNames = /* @__PURE__ */ new Set();
     this.tableCount = 0;
@@ -5181,8 +5283,7 @@ var Workbook = class {
     this.assertBuilding();
     try {
       const name = this.addSheetName(worksheet.name);
-      const sheetNumber = this.sheets.length + 1;
-      this.styles.registerStyles(styles, sheetNumber);
+      const styleIds = this.styles.registerStyles(styles);
       this.mapSharedStrings(worksheet);
       const resources = {
         images: [],
@@ -5193,20 +5294,19 @@ var Workbook = class {
       };
       for (const image of options.images ?? []) {
         if (!resources.imageIds.has(image.id)) {
-          resources.imageIds.set(image.id, { index: resources.imageIds.size, type: image.imageType });
+          resources.imageIds.set(image.id, resources.imageIds.size);
+          this.registerImage(image);
         }
-        this.registerImage(image);
       }
       const xml = createXmlPart(
         worksheet_default.getTemplate({
           worksheet,
-          currentSheet: sheetNumber - 1,
           config: options,
           resources,
-          styles: this.styles
+          styleIds
         })
       );
-      resources.images = resolveExcelImages(options.images, worksheet);
+      resources.images = resolveExcelImages(options.images, worksheet, options.legacyColumnWidths);
       for (const image of resources.headerFooterImages) {
         this.registerImage(image);
       }
@@ -5221,17 +5321,8 @@ var Workbook = class {
   getSheets() {
     return this.sheets.slice();
   }
-  /** Preserves the legacy positional fallback for caller-edited worksheet XML. */
-  withSheetData(data) {
-    this.assertBuilding();
-    if (data.length > this.sheets.length) {
-      throw new WorkbookError("sheetData");
-    }
-    return data.map((xml, index) => {
-      const sheet = { ...this.sheets[index], xml };
-      this.sheets[index] = sheet;
-      return sheet;
-    });
+  getSheetCount() {
+    return this.sheets.length;
   }
   beginWrite(sheets) {
     this.assertBuilding();
@@ -5268,13 +5359,12 @@ var Workbook = class {
     this.sheetNames.clear();
     this.sharedStrings.clear();
     this.imageIds.clear();
-    this.images.clear();
     this.styles.clear();
   }
   registerImage(image) {
-    if (!this.images.has(image.id)) {
-      this.images.set(image.id, image.base64);
-      this.imageIds.set(image.id, { index: this.imageIds.size, type: image.imageType });
+    const images = this.imageIds;
+    if (!images.has(image.id)) {
+      images.set(image.id, { index: images.size, type: image.imageType, base64: image.base64 });
     }
   }
   addSheetName(sheetName) {
@@ -5295,13 +5385,7 @@ var Workbook = class {
         if (data?.type !== "s" || data.value == null || data.value === "") {
           continue;
         }
-        const value = String(data.value);
-        let index = strings.get(value);
-        if (index === void 0) {
-          index = strings.size;
-          strings.set(value, index);
-        }
-        data.value = String(index);
+        data.value = String(strings.register(String(data.value)));
       }
     }
   }
@@ -5318,7 +5402,7 @@ function createXlsxStylesheet(styles, defaultFontSize) {
   return createXmlPart(styles.getTemplate(defaultFontSize));
 }
 function createXlsxSharedStrings(strings) {
-  return createXmlPart(sharedStrings_default.getTemplate(strings));
+  return createXmlPart(strings.getTemplate());
 }
 function createXlsxCore(author) {
   return createXmlPart(core_default.getTemplate(author));
@@ -5394,12 +5478,12 @@ function createXlsxComments(comments, author, suppressPrependAuthorToNotes) {
 }
 function createXlsxDrawingRel(worksheetImageIds, workbookImageIds) {
   const XMLArr = [];
-  for (const [key, value] of worksheetImageIds) {
-    const { index, type } = value;
+  for (const [key, index] of worksheetImageIds) {
+    const image = workbookImageIds.get(key);
     XMLArr.push({
       Id: `rId${index + 1}`,
       Type: "http://schemas.openxmlformats.org/officeDocument/2006/relationships/image",
-      Target: `../media/image${workbookImageIds.get(key).index + 1}.${_normaliseImageExtension(type)}`
+      Target: `../media/image${image.index + 1}.${_normaliseImageExtension(image.type)}`
     });
   }
   return createXmlPart(relationships_default.getTemplate(XMLArr));
@@ -5503,32 +5587,90 @@ function endExcelWorkbookSession(workbook) {
   }
 }
 function recoverExcelWorkbookSession(workbook) {
-  if (!workbook.getSheets().length) {
+  if (legacyWorkbook !== workbook) {
+    return;
+  }
+  if (!workbook.getSheetCount()) {
     workbook.fail();
-  } else if (legacyWorkbook === workbook) {
+  } else {
     legacyFactoryMode = "SINGLE_SHEET";
   }
 }
-function getLegacyExcelSheets(workbook, data) {
+function matchesWorksheetResources(xml, resources) {
+  const referenceTags = /<!--.*?-->|<!\[CDATA\[.*?\]\]>|<(?:[\w.-]+:)?(worksheet|drawing|legacyDrawingHF|legacyDrawing|tablePart)(?=[\s/>])/gs;
+  const references = /* @__PURE__ */ new Set();
+  for (const [, tag] of xml.matchAll(referenceTags)) {
+    if (tag) {
+      references.add(tag);
+    }
+  }
+  return references.has("worksheet") && references.has("tablePart") === !!resources.table && references.has("legacyDrawing") === !!resources.comments.length && references.has("drawing") === !!resources.images.length && references.has("legacyDrawingHF") === !!resources.headerFooterImages.length;
+}
+function unwrapWorksheet(entry) {
+  const xml = Array.isArray(entry) && entry.length === 1 ? entry[0] : entry;
+  if (typeof xml !== "string") {
+    throw new WorkbookError("sheetData");
+  }
+  return xml;
+}
+function getLegacyExcelSheets(workbook, input) {
+  if (input == null || Array.isArray(input) && !input.length) {
+    throw new WorkbookError("empty");
+  }
+  if (!Array.isArray(input) || input.length > workbook.getSheetCount()) {
+    throw new WorkbookError("sheetData");
+  }
   const sheets = workbook.getSheets();
+  if (input.length === sheets.length && sheets.every((sheet, i) => sheet.xml === input[i])) {
+    return { sheets };
+  }
+  const data = Array.from(input, unwrapWorksheet);
   const byXml = /* @__PURE__ */ new Map();
   for (const sheet of sheets) {
     const matches = byXml.get(sheet.xml);
     if (matches) {
-      matches.push(sheet);
+      matches.sheets.push(sheet);
     } else {
-      byXml.set(sheet.xml, [sheet]);
+      byXml.set(sheet.xml, { sheets: [sheet], next: 0 });
     }
   }
-  const selected = [];
-  for (const xml of data) {
-    const sheet = byXml.get(xml)?.shift();
-    if (!sheet) {
-      return workbook.withSheetData(data);
+  const selected = new Array(data.length);
+  for (let i = 0; i < data.length; ++i) {
+    const matches = byXml.get(data[i]);
+    if (matches?.sheets.length === 1 && matches.sheets[0] === sheets[i]) {
+      selected[i] = sheets[i];
+      matches.next = 1;
     }
-    selected.push(sheet);
   }
-  return selected;
+  const edits = [];
+  for (let i = 0; i < data.length; ++i) {
+    if (selected[i]) {
+      continue;
+    }
+    const matches = byXml.get(data[i]);
+    if (matches && matches.next < matches.sheets.length) {
+      selected[i] = matches.sheets[matches.next++];
+    } else {
+      edits.push(i);
+    }
+  }
+  if (!edits.length) {
+    return { sheets: selected };
+  }
+  const reserved = new Set(selected);
+  const remaining = sheets.filter((sheet) => !reserved.has(sheet));
+  const xmlOverrides = /* @__PURE__ */ new Map();
+  for (let i = 0; i < edits.length; ++i) {
+    const index = edits[i];
+    const sheet = remaining[i];
+    const xml = data[index];
+    if (!matchesWorksheetResources(xml, sheet.resources)) {
+      throw new WorkbookError("sheetData");
+    }
+    selected[index] = sheet;
+    xmlOverrides.set(sheet, xml);
+  }
+  return { sheets: selected, xmlOverrides };
 }
 
 // packages/ag-grid-enterprise/src/excelExport/zipContainer/compress.ts
@@ -6143,7 +6285,7 @@ var ZipContainer = class {
 
 // packages/ag-grid-enterprise/src/excelExport/excelWorkbookWriter.ts
 var XLSX_MIME_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-var packageWorkbook = (workbook, sheets, options) => {
+var packageWorkbook = (workbook, { sheets, xmlOverrides }, options) => {
   if (!sheets.length) {
     throw new WorkbookError("empty");
   }
@@ -6161,7 +6303,10 @@ var packageWorkbook = (workbook, sheets, options) => {
     hasDrawings || (hasDrawings = hasImages || comments.length > 0);
     hasSheetRels || (hasSheetRels = hasImages || comments.length > 0 || !!table);
     hasTables || (hasTables = !!table);
-    for (const image of [...images, ...headerFooterImages]) {
+    for (const id of sheet.resources.imageIds.keys()) {
+      imageIds.set(id, workbook.imageIds.get(id));
+    }
+    for (const image of headerFooterImages) {
       imageIds.set(image.id, workbook.imageIds.get(image.id));
     }
   }
@@ -6179,8 +6324,8 @@ var packageWorkbook = (workbook, sheets, options) => {
   }
   if (imageIds.size) {
     zip.addFolders(["xl/media/"]);
-    imageIds.forEach(({ index, type }, id) => {
-      zip.addFile(`xl/media/image${index + 1}.${_normaliseImageExtension(type)}`, workbook.images.get(id), true);
+    imageIds.forEach(({ index, type, base64 }) => {
+      zip.addFile(`xl/media/image${index + 1}.${_normaliseImageExtension(type)}`, base64, true);
     });
   }
   const {
@@ -6190,6 +6335,7 @@ var packageWorkbook = (workbook, sheets, options) => {
     customMetadata,
     suppressPrependAuthorToNotes
   } = options;
+  const subset = sheets.length < workbook.getSheetCount() ? workbook.sharedStrings.createSubset() : void 0;
   let drawingCount = 0;
   let commentCount = 0;
   let vmlCount = 0;
@@ -6197,7 +6343,8 @@ var packageWorkbook = (workbook, sheets, options) => {
   for (let i = 0, len = sheets.length; i < len; ++i) {
     const sheet = sheets[i];
     const resources = sheet.resources;
-    zip.addFile(`xl/worksheets/sheet${i + 1}.xml`, sheet.xml);
+    const xml = xmlOverrides?.get(sheet) ?? sheet.xml;
+    zip.addFile(`xl/worksheets/sheet${i + 1}.xml`, subset ? subset.remap(xml) : xml);
     let drawingIndex;
     let commentsIndex;
     let noteVmlDrawingIndex;
@@ -6252,7 +6399,7 @@ var packageWorkbook = (workbook, sheets, options) => {
   const activeTab = Math.max(0, Math.min(activeSheetIndex, sheets.length - 1));
   zip.addFile("xl/workbook.xml", createXlsxWorkbook(sheets, activeTab));
   zip.addFile("xl/styles.xml", createXlsxStylesheet(workbook.styles, fontSize));
-  zip.addFile("xl/sharedStrings.xml", createXlsxSharedStrings(workbook.sharedStrings));
+  zip.addFile("xl/sharedStrings.xml", createXlsxSharedStrings(subset?.table ?? workbook.sharedStrings));
   zip.addFile("xl/theme/theme1.xml", createXlsxTheme());
   zip.addFile("xl/_rels/workbook.xml.rels", createXlsxWorkbookRels(sheets.length));
   zip.addFile("docProps/core.xml", createXlsxCore(author));
@@ -6264,10 +6411,10 @@ var packageWorkbook = (workbook, sheets, options) => {
   workbook.releaseResources();
   return zip;
 };
-function getWorkbookAsExcel(workbook, options = {}, sheets = workbook.getSheets()) {
-  workbook.beginWrite(sheets);
+function getWorkbookAsExcel(workbook, options = {}, selection = { sheets: workbook.getSheets() }) {
+  workbook.beginWrite(selection.sheets);
   try {
-    const zip = packageWorkbook(workbook, sheets, options);
+    const zip = packageWorkbook(workbook, selection, options);
     const result = zip.getUncompressedZipFile(options.mimeType || XLSX_MIME_TYPE);
     workbook.complete();
     return result;
@@ -6276,10 +6423,10 @@ function getWorkbookAsExcel(workbook, options = {}, sheets = workbook.getSheets(
     throw error;
   }
 }
-function getWorkbookAsExcelCompressed(workbook, options = {}, sheets = workbook.getSheets()) {
-  workbook.beginWrite(sheets);
+function getWorkbookAsExcelCompressed(workbook, options = {}, selection = { sheets: workbook.getSheets() }) {
+  workbook.beginWrite(selection.sheets);
   try {
-    const zip = packageWorkbook(workbook, sheets, options);
+    const zip = packageWorkbook(workbook, selection, options);
     return zip.getZipFile(options.mimeType || XLSX_MIME_TYPE).then(
       (result) => {
         workbook.complete();
@@ -6307,33 +6454,19 @@ function throwExcelExportError(error) {
   }
   throw error;
 }
-function hasExcelSheetData(params, gridId) {
-  if (params.data?.length) {
-    return true;
-  }
-  if (gridId) {
-    _warnForGrid(gridId, 159);
-  } else {
-    _warnWithoutAttribution(159);
-  }
-  return false;
-}
 function warnInvalidWorkbook(error, gridId) {
   if (!(error instanceof WorkbookError)) {
     throwExcelExportError(error);
   }
+  const id = error.reason === "empty" ? 159 : 363;
   if (gridId) {
-    _warnForGrid(gridId, 363);
+    _warnForGrid(gridId, id);
   } else {
-    _warnWithoutAttribution(363);
+    _warnWithoutAttribution(id);
   }
 }
 function getMultipleSheetsAsExcelCompressed(params, workbook = getExcelWorkbookSession(), gridId) {
   try {
-    if (!hasExcelSheetData(params, gridId)) {
-      workbook.fail();
-      return Promise.resolve(void 0);
-    }
     return getWorkbookAsExcelCompressed(workbook, params, getLegacyExcelSheets(workbook, params.data)).catch(
       throwExcelExportError
     );
@@ -6347,10 +6480,6 @@ function getMultipleSheetsAsExcelCompressed(params, workbook = getExcelWorkbookS
 }
 var getMultipleSheetsAsExcel = (params, workbook = getExcelWorkbookSession(), gridId) => {
   try {
-    if (!hasExcelSheetData(params, gridId)) {
-      workbook.fail();
-      return;
-    }
     return getWorkbookAsExcel(workbook, params, getLegacyExcelSheets(workbook, params.data));
   } catch (error) {
     workbook.fail();
@@ -6541,12 +6670,7 @@ var ExcelCreator = class extends __agSuperclass_BaseCreator {
     return this.gos.get("suppressExcelExport");
   }
   getDataForWorkbook(params, workbook) {
-    try {
-      return this.beans.gridSerializer.serialize(this.createSerializingSession(params, workbook), params);
-    } catch (error) {
-      recoverExcelWorkbookSession(workbook);
-      throw error;
-    }
+    return this.beans.gridSerializer.serialize(this.createSerializingSession(params, workbook), params);
   }
 };
 
