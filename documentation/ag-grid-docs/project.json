@@ -277,6 +277,7 @@
         "{workspaceRoot}/documentation/ag-grid-docs/public/example-runner/**",
         { "env": "AG_EXAMPLE_FORMAT" },
         { "env": "DISABLE_EXAMPLE_GEN_COLLAPSE" },
+        { "env": "AG_EXAMPLE_GEN_NEW" },
         { "externalDependencies": ["npm:typescript"] }
       ],
       "outputs": ["{workspaceRoot}/dist/generated-examples/ag-grid-docs"],
