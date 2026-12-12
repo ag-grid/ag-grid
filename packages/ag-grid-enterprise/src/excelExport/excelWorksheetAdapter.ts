@@ -1,4 +1,4 @@
-import type { ExcelImage, ExcelTableConfig, ExcelWorksheet } from 'ag-grid-community';
+import type { AgColumn, ExcelImage, ExcelTableConfig, ExcelWorksheet } from 'ag-grid-community';
 
 import type { ExcelGridSessionConfig } from './excelSerializingSession';
 import type { WorksheetOptions } from './workbookTypes';
@@ -6,7 +6,8 @@ import type { WorksheetOptions } from './workbookTypes';
 export function getExcelWorksheetOptions(
     worksheet: ExcelWorksheet,
     config: ExcelGridSessionConfig,
-    images: ExcelImage[]
+    images: ExcelImage[],
+    columnsToExport?: AgColumn[]
 ): WorksheetOptions {
     const options: WorksheetOptions = {
         margins: config.margins,
@@ -19,6 +20,9 @@ export function getExcelWorksheetOptions(
         protectSheet: config.protectSheet,
         images,
     };
+    if (images.some((image) => !image.positioning && image.position?.colSpan)) {
+        options.legacyColumnWidths = columnsToExport?.map((column) => column.getActualWidth());
+    }
 
     const { exportAsExcelTable, prependContent, appendContent, headerRowCount = 0 } = config;
     if (!exportAsExcelTable) {

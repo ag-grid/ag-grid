@@ -21,7 +21,6 @@ import type { OoxmlTable, WorksheetCell, WorksheetOptions, WorksheetResources } 
 import colFactory from './column';
 import mergeCellFactory from './mergeCell';
 import rowFactory from './row';
-import type { Stylesheet } from './styles/stylesheet';
 
 const getMergedCellsAndAddColumnGroups = (
     rows: ExcelRow[],
@@ -217,7 +216,19 @@ const processHeaderFooterContent = (
         if (curr.value === '&[Picture]' && image) {
             const imagePosition: HeaderFooterPosition = `${pos}${location}${rule}`;
             if (!resources.headerFooterImages.some((entry) => entry.headerFooterPosition === imagePosition)) {
-                resources.headerFooterImages.push({ ...image, headerFooterPosition: imagePosition });
+                const { id, imageType, base64, altText, width, height, brightness, contrast, recolor } = image;
+                resources.headerFooterImages.push({
+                    id,
+                    imageType,
+                    base64,
+                    altText,
+                    width,
+                    height,
+                    brightness,
+                    contrast,
+                    recolor,
+                    headerFooterPosition: imagePosition,
+                });
             }
         }
 
@@ -297,18 +308,18 @@ const registerSheetComments = (resources: WorksheetResources, rows: ExcelRow[]) 
     resources.comments = comments;
 };
 
-function* getRowTemplates(rows: ExcelRow[], sheetNumber: number, styles: Stylesheet): Iterable<XmlElement> {
+function* getRowTemplates(rows: ExcelRow[], styleIds: ReadonlyMap<string, number>): Iterable<XmlElement> {
     for (let i = 0, len = rows.length; i < len; ++i) {
-        yield rowFactory.getTemplate(rows[i], i, sheetNumber, styles);
+        yield rowFactory.getTemplate(rows[i], i, styleIds);
     }
 }
 
-const addSheetData = (rows: ExcelRow[], sheetNumber: number, styles: Stylesheet) => {
+const addSheetData = (rows: ExcelRow[], styleIds: ReadonlyMap<string, number>) => {
     return (params: ComposedWorksheetParams) => {
         if (rows.length) {
             params.children.push({
                 name: 'sheetData',
-                children: getRowTemplates(rows, sheetNumber, styles),
+                children: getRowTemplates(rows, styleIds),
             });
         }
         return params;
@@ -642,12 +653,11 @@ interface ComposedWorksheetParams {
 const worksheetFactory = {
     getTemplate(params: {
         worksheet: ExcelWorksheet;
-        currentSheet: number;
         config: WorksheetOptions;
         resources: WorksheetResources;
-        styles: Stylesheet;
+        styleIds: ReadonlyMap<string, number>;
     }): XmlFactoryElement {
-        const { worksheet, currentSheet, config, resources, styles } = params;
+        const { worksheet, config, resources, styleIds } = params;
         const {
             margins = {},
             pageSetup,
@@ -673,7 +683,7 @@ const worksheetFactory = {
             addSheetViews(rightToLeft, frozenColumnCount, frozenRowCount),
             addSheetFormatPr(rows, columns ?? []),
             addColumns(columns),
-            addSheetData(rows, currentSheet + 1, styles),
+            addSheetData(rows, styleIds),
             addSheetProtection(protectSheet),
             addMergeCells(mergedCells),
             addPageMargins(margins),

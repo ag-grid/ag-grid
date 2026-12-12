@@ -46,9 +46,11 @@ At the moment, it's only possible to export one image per cell.
 
 Set `width` and `height` in pixels to export an image at a specific size. With `fitCell: true`, or when either dimension is omitted, the image fills the target cell's remaining area after its offsets. Sizing uses the exported column widths and row heights, including overrides in the export parameters.
 
-Use `position.offsetX` and `position.offsetY` to offset the image within its cell, in pixels.
+Use `position.offsetX` and `position.offsetY` to offset the image within its cell, in pixels. When fitting an image to a cell, an offset that leaves no room for the image is ignored on that axis.
 
 ## Image Positioning
+
+The image starts in the exported cell by default. Set `position.row` or `position.column` to override either coordinate independently, counting from 1. For example, `position: { row: 5 }` places the image in the fifth worksheet row and keeps the cell's column. A zero coordinate uses the same default as an omitted coordinate.
 
 Set `ExcelImage.positioning` to control how an image responds to changes to rows and columns in Excel:
 
@@ -95,7 +97,9 @@ Note the following:
 - The custom content added using `prependContent` spans across two columns.
 
 {% note %}
-Merging custom-content cells does not resize the image. Set the image's `width` and `height` to the required pixel dimensions; its anchor cells are calculated from the exported column widths and row heights. `position.colSpan` and `position.rowSpan` are deprecated and do not affect the image's extent. `fitCell` fits one target cell, not the merged range.
+Merging custom-content cells does not resize the image. Set the image's `width` and `height` in pixels. `fitCell` fits one target cell, not the merged range.
+
+The deprecated `position.colSpan` and `position.rowSpan` retain legacy anchor calculations for explicitly sized images when `positioning` is omitted. Omit the spans or set `positioning` to calculate anchors from the exported column widths and row heights instead.
 {% /note %}
 
 {% gridExampleRunner title="Excel Export - Prepend Images" name="excel-export-prepend-images" /%}

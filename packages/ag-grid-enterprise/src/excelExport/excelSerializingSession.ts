@@ -134,7 +134,7 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
             const rowObj: ExcelRow = {
                 height: getHeightFromProperty(rowLen, row.height || this.config.rowHeight),
                 cells: (row.cells || []).map((cell, idx) => {
-                    const image = this.addImage(rowLen, this.columnsToExport[idx], cell.data?.value as string);
+                    const image = this.addImage(rowLen, idx, cell.data?.value as string);
 
                     let excelStyles: string[] | null = null;
 
@@ -490,7 +490,7 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
             });
             const excelStyleId: string | null = this.getStyleId(styleIds);
             const colSpan = _getDrawnColSpan(this.columnsToExport, index, node);
-            const addedImage = this.addImage(rowIndex, column, valueForCellString);
+            const addedImage = this.addImage(rowIndex, index, valueForCellString);
             const note = this.resolveBodyCellNote({
                 accumulatedRowIndex: rowIndex,
                 column,
@@ -582,7 +582,7 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
         return this.workbook.addWorksheet(
             excelStyles,
             worksheet,
-            getExcelWorksheetOptions(worksheet, config, this.images)
+            getExcelWorksheetOptions(worksheet, config, this.images, this.columnsToExport)
         ).xml;
     }
 
@@ -634,27 +634,53 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
 
     private addImage(
         rowIndex: number,
-        column: AgColumn,
+        columnIndex: number,
         value: string
     ): { image: ExcelImage; value?: string } | undefined {
         if (!this.config.addImageToCell) {
             return;
         }
 
-        const addedImage = this.config.addImageToCell(rowIndex, column, value);
+        const addedImage = this.config.addImageToCell(rowIndex, this.columnsToExport[columnIndex], value);
 
         if (!addedImage) {
             return;
         }
 
-        const image = addedImage.image;
-        const position = image.position;
+        // Read properties explicitly: an image or its position can have prototype getters.
+        const {
+            id,
+            imageType,
+            base64,
+            altText,
+            width,
+            height,
+            fitCell,
+            positioning,
+            rotation,
+            transparency,
+            recolor,
+            position,
+        } = addedImage.image;
         this.images.push({
-            ...image,
+            id,
+            imageType,
+            base64,
+            altText,
+            width,
+            height,
+            fitCell,
+            positioning,
+            rotation,
+            transparency,
+            recolor,
             position: {
-                ...position,
-                row: position?.row ?? rowIndex,
-                column: position?.column ?? this.columnsToExport.indexOf(column) + 1,
+                row: position?.row || rowIndex,
+                column: position?.column || columnIndex + 1,
+                offsetX: position?.offsetX,
+                offsetY: position?.offsetY,
+                rowSpan: position?.rowSpan,
+                colSpan: position?.colSpan,
             },
         });
 

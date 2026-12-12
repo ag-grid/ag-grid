@@ -49,26 +49,15 @@ function throwExcelExportError(error: unknown): never {
     throw error;
 }
 
-function hasExcelSheetData(params: ExcelExportMultipleSheetParams, gridId?: string): boolean {
-    if (params.data?.length) {
-        return true;
-    }
-    if (gridId) {
-        _warnForGrid(gridId, 159);
-    } else {
-        _warnWithoutAttribution(159);
-    }
-    return false;
-}
-
 function warnInvalidWorkbook(error: unknown, gridId?: string): void {
     if (!(error instanceof WorkbookError)) {
         throwExcelExportError(error);
     }
+    const id = error.reason === 'empty' ? 159 : 363;
     if (gridId) {
-        _warnForGrid(gridId, 363);
+        _warnForGrid(gridId, id);
     } else {
-        _warnWithoutAttribution(363);
+        _warnWithoutAttribution(id);
     }
 }
 
@@ -78,10 +67,6 @@ function getMultipleSheetsAsExcelCompressed(
     gridId?: string
 ): Promise<Blob | undefined> {
     try {
-        if (!hasExcelSheetData(params, gridId)) {
-            workbook.fail();
-            return Promise.resolve(undefined);
-        }
         return getWorkbookAsExcelCompressed(workbook, params, getLegacyExcelSheets(workbook, params.data)).catch(
             throwExcelExportError
         );
@@ -101,10 +86,6 @@ export const getMultipleSheetsAsExcel = (
     gridId?: string
 ): Blob | undefined => {
     try {
-        if (!hasExcelSheetData(params, gridId)) {
-            workbook.fail();
-            return;
-        }
         return getWorkbookAsExcel(workbook, params, getLegacyExcelSheets(workbook, params.data));
     } catch (error) {
         workbook.fail();
@@ -328,11 +309,6 @@ export class ExcelCreator
     }
 
     private getDataForWorkbook(params: ExcelExportParams, workbook: Workbook): string {
-        try {
-            return this.beans.gridSerializer!.serialize(this.createSerializingSession(params, workbook), params);
-        } catch (error) {
-            recoverExcelWorkbookSession(workbook);
-            throw error;
-        }
+        return this.beans.gridSerializer!.serialize(this.createSerializingSession(params, workbook), params);
     }
 }

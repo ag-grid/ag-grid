@@ -10,6 +10,7 @@ import {
     endExcelWorkbookSession,
     getExcelWorkbookSession,
 } from '../../../../packages/ag-grid-enterprise/src/excelExport/excelWorkbookSession';
+import { readExcelWorkbook } from './excelWorkbookTestUtils';
 
 const sheetExtras: ExcelExportParams = {
     exportAsExcelTable: { name: 'DiscardedTable' },
@@ -30,20 +31,7 @@ const expectWorkbook = async (
     blob: Blob | string | undefined,
     expected: { name: string; rows: (string | number)[][] }[]
 ) => {
-    expect(blob).toBeInstanceOf(Blob);
-    if (!(blob instanceof Blob)) {
-        throw new Error('Expected an Excel workbook');
-    }
-    const data = new Uint8Array(await blob.arrayBuffer());
-    const zip = XLSX.CFB.read(data, { type: 'array' });
-    const readXml = (path: string) => {
-        const xml = new DOMParser().parseFromString(
-            new TextDecoder().decode(XLSX.CFB.find(zip, path).content),
-            'application/xml'
-        );
-        expect(xml.querySelector('parsererror')).toBeNull();
-        return xml;
-    };
+    const { data, zip, readXml } = await readExcelWorkbook(blob);
     const sheets = Array.from(readXml('/xl/workbook.xml').querySelectorAll('sheets > sheet'));
     const relationships = Array.from(readXml('/xl/_rels/workbook.xml.rels').querySelectorAll('Relationship')).filter(
         (relationship) => relationship.getAttribute('Type')?.endsWith('/worksheet')
@@ -196,58 +184,148 @@ describe('Excel export lifecycle', () => {
             return objectUrls.pullBlob();
         };
 
-        test.each(['duplicate', 'completed', 'failed', 'empty'] as const)(
-            'warns without producing a file for %s data and permits immediate recovery',
-            async (scenario) => {
-                enableDevValidations({ suppress: [159, 363] });
-                const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-                const api = gridsManager.createGrid('invalid-worksheets', {
-                    columnDefs: [{ field: 'value' }],
-                    rowData: [{ value: 'Value' }],
+        test.each(['flat', 'wrapped', 'mixed'])(
+            'AG-13596: keeps the cover tab with its content for %s data',
+            async (shape) => {
+                const api = gridsManager.createGrid('cover-page', {
+                    columnDefs: [{ field: 'athlete' }],
+                    rowData: [{ athlete: 'Ada' }],
                 });
-                const sheet = api.getSheetDataForExcel({ sheetName: 'Original' })!;
-                let data = [sheet];
-                if (scenario === 'duplicate') {
-                    data.push(sheet);
-                } else if (scenario === 'completed') {
-                    api.getMultipleSheetsAsExcel({ data });
-                } else if (scenario === 'failed') {
-                    const failure = new Error('Packaging failure');
-                    expect(() =>
-                        api.getMultipleSheetsAsExcel({
-                            data,
-                            customMetadata: {
-                                get status(): string {
-                                    throw failure;
-                                },
-                            },
-                        })
-                    ).toThrow(failure);
-                } else {
-                    data = [];
-                }
-
-                if (path === 'grid getter') {
-                    expect(api.getMultipleSheetsAsExcel({ data })).toBeUndefined();
-                } else if (path === 'grid download') {
-                    await expect(api.exportMultipleSheetsAsExcel({ data })).resolves.toBeUndefined();
-                } else if (path === 'package getter') {
-                    expect(getMultipleSheetsAsExcel({ data })).toBeUndefined();
-                } else {
-                    expect(exportMultipleSheetsAsExcel({ data })).toBeUndefined();
-                    await Promise.resolve();
-                }
-                expect(warn).toHaveBeenCalledTimes(1);
-                expect(warn.mock.calls[0][0]).toBe(`AG Grid: warning #${scenario === 'empty' ? 159 : 363}`);
-                expect(objectUrls.all()).toHaveLength(0);
-                api.setGridOption('rowData', [{ value: 'Recovered' }]);
-                await expectWorkbook(api.getDataAsExcel({ sheetName: 'Recovered' }), [
-                    { name: 'Recovered', rows: [['Value'], ['Recovered']] },
+                const grid = api.getSheetDataForExcel()!;
+                const cover = api.getSheetDataForExcel({
+                    sheetName: 'cover',
+                    prependContent: [{ cells: [{ data: { type: 'String', value: 'Heading 1' } }] }],
+                    skipColumnHeaders: true,
+                    shouldRowBeSkipped: () => true,
+                })!;
+                // Older JavaScript callers wrapped each returned string in a single-element array.
+                const data = [shape === 'flat' ? cover : [cover], shape === 'wrapped' ? [grid] : grid];
+                Object.freeze(data);
+                await expectWorkbook(await packageSheets(api, data as string[]), [
+                    { name: 'cover', rows: [['Heading 1']] },
+                    { name: 'ag-grid', rows: [['Athlete'], ['Ada']] },
                 ]);
             }
         );
 
-        test('preserves prepared sheets when edited XML matches another sheet', async () => {
+        const malformedInputs: Record<string, (sheet: string, api: GridApi) => unknown> = {
+            'multi-sheet wrapper': (sheet, api) => [[sheet, api.getSheetDataForExcel({ sheetName: 'Second' })!]],
+            'nested wrapper': (sheet) => [[[sheet]]],
+            'empty wrapper': () => [[]],
+            'non-string': () => [null],
+            'wrapped non-string': () => [[42]],
+            'non-array': (sheet) => ({ 0: sheet, length: 1 }),
+            'blank string': () => [' '],
+            'non-worksheet XML': () => ['<workbook/>'],
+        };
+
+        test.each([
+            'duplicate',
+            'incompatible duplicate',
+            'edited subset',
+            'reordered edits',
+            ...Object.keys(malformedInputs),
+            'completed',
+            'failed',
+            'empty',
+        ] as const)('warns without producing a file for %s data and permits immediate recovery', async (scenario) => {
+            enableDevValidations({ suppress: [159, 363] });
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            const api = gridsManager.createGrid('invalid-worksheets', {
+                columnDefs: [{ field: 'value' }],
+                rowData: [{ value: 'Value' }],
+            });
+            const sheet = api.getSheetDataForExcel({ sheetName: 'Original' })!;
+            let data = [sheet];
+            if (scenario === 'duplicate') {
+                data.push(sheet);
+            } else if (scenario === 'incompatible duplicate') {
+                api.getSheetDataForExcel({ sheetName: 'Table', exportAsExcelTable: true });
+                data.push(sheet);
+            } else if (scenario === 'edited subset') {
+                const table = api.getSheetDataForExcel({ sheetName: 'Table', exportAsExcelTable: true })!;
+                data = [table.replace('rightToLeft="0"', 'rightToLeft="1"')];
+            } else if (scenario === 'reordered edits') {
+                const drawing = api.getSheetDataForExcel({
+                    sheetName: 'Drawing',
+                    addImageToCell: sheetExtras.addImageToCell,
+                })!;
+                data = [drawing, sheet].map((xml) => xml.replace('rightToLeft="0"', 'rightToLeft="1"'));
+            } else if (scenario === 'completed') {
+                api.getMultipleSheetsAsExcel({ data });
+            } else if (scenario === 'failed') {
+                const failure = new Error('Packaging failure');
+                expect(() =>
+                    api.getMultipleSheetsAsExcel({
+                        data,
+                        customMetadata: {
+                            get status(): string {
+                                throw failure;
+                            },
+                        },
+                    })
+                ).toThrow(failure);
+            } else if (scenario === 'empty') {
+                data = [];
+            } else {
+                // Exercise malformed JavaScript input without widening the public string[] type.
+                data = malformedInputs[scenario](sheet, api) as string[];
+            }
+
+            if (path === 'grid getter') {
+                expect(api.getMultipleSheetsAsExcel({ data })).toBeUndefined();
+            } else if (path === 'grid download') {
+                await expect(api.exportMultipleSheetsAsExcel({ data })).resolves.toBeUndefined();
+            } else if (path === 'package getter') {
+                expect(getMultipleSheetsAsExcel({ data })).toBeUndefined();
+            } else {
+                expect(exportMultipleSheetsAsExcel({ data })).toBeUndefined();
+                await Promise.resolve();
+            }
+            expect(warn).toHaveBeenCalledTimes(1);
+            expect(warn.mock.calls[0][0]).toBe(`AG Grid: warning #${scenario === 'empty' ? 159 : 363}`);
+            expect(objectUrls.all()).toHaveLength(0);
+            api.setGridOption('rowData', [{ value: 'Recovered' }]);
+            await expectWorkbook(api.getDataAsExcel({ sheetName: 'Recovered' }), [
+                { name: 'Recovered', rows: [['Value'], ['Recovered']] },
+            ]);
+        });
+
+        test('keeps notes, drawings and tables with reordered sheets when one is edited', async () => {
+            const api = gridsManager.createGrid('edited-reorder', {
+                columnDefs: [{ field: 'value' }],
+                rowData: [{ value: 'A' }],
+            });
+            const a = api.getSheetDataForExcel({
+                sheetName: 'Notes',
+                processNoteCallback: () => ({ text: 'Note for A' }),
+                addImageToCell: sheetExtras.addImageToCell,
+            })!;
+            api.setGridOption('rowData', [{ value: 'B' }]);
+            const b = api.getSheetDataForExcel({ sheetName: 'Table', exportAsExcelTable: true })!;
+            const edited = b.replace('rightToLeft="0"', 'rightToLeft="1"');
+            expect(edited).not.toBe(b);
+
+            const { readXml } = await expectWorkbook(await packageSheets(api, [edited, a]), [
+                { name: 'Table', rows: [['Value'], ['B']] },
+                { name: 'Notes', rows: [['Value'], ['A']] },
+            ]);
+            const first = readXml('/xl/worksheets/sheet1.xml');
+            expect(first.querySelector('sheetView')?.getAttribute('rightToLeft')).toBe('1');
+            const tableId = first.querySelector('tablePart')!.getAttribute('r:id');
+            expect(
+                readXml('/xl/worksheets/_rels/sheet1.xml.rels')
+                    .querySelector(`Relationship[Id="${tableId}"]`)
+                    ?.getAttribute('Target')
+            ).toBe('../tables/table1.xml');
+            const secondRels = readXml('/xl/worksheets/_rels/sheet2.xml.rels');
+            expect(
+                Array.from(secondRels.querySelectorAll('Relationship'), (rel) => rel.getAttribute('Target'))
+            ).toEqual(['../drawings/drawing1.xml', '../drawings/vmlDrawing1.vml', '../comments1.xml']);
+            expect(readXml('/xl/comments1.xml').documentElement.textContent).toContain('Note for A');
+        });
+
+        test.each([1, 2])('preserves preparation order when an edit matches sheet %i', async (value) => {
             const api = gridsManager.createGrid('edited-collision', {
                 columnDefs: [{ field: 'value' }],
                 rowData: [{ value: 1 }],
@@ -256,15 +334,14 @@ describe('Excel export lifecycle', () => {
             api.setGridOption('rowData', [{ value: 2 }]);
             const second = api.getSheetDataForExcel({ ...sheetExtras, sheetName: 'Second' })!;
             // Equal worksheet resources keep the XML identical apart from the numeric cell.
-            const edited = second.replace('<v>2</v>', '<v>1</v>');
             expect(second).not.toBe(first);
-            expect(edited).toBe(first);
-            const data = [first, edited];
+            const data = [first.replace('<v>1</v>', `<v>${value}</v>`), second.replace('<v>2</v>', `<v>${value}</v>`)];
+            expect(data[0]).toBe(data[1]);
 
             const blob = await packageSheets(api, data);
             const result = await expectWorkbook(blob, [
-                { name: 'First', rows: [['Value'], [1]] },
-                { name: 'Second', rows: [['Value'], [1]] },
+                { name: 'First', rows: [['Value'], [value]] },
+                { name: 'Second', rows: [['Value'], [value]] },
             ]);
             expect(
                 result
@@ -421,6 +498,28 @@ describe('Excel export lifecycle', () => {
             { name: 'Included', rows: [['Value'], ['Included value'], ['Another included value']] },
         ]);
         expectNoSheetExtras(workbook);
+        expect(workbook.readXml('/xl/sharedStrings.xml').documentElement.textContent).not.toContain('Excluded value');
+    });
+
+    test('omits retained strings after a failed contribution without changing shared or numeric values', async () => {
+        const api = gridsManager.createGrid('abandoned-sheets', {
+            columnDefs: [{ field: 'value' }],
+            rowData: [{ value: 'Private' }, { value: 'Shared' }],
+        });
+        api.getSheetDataForExcel({ sheetName: 'Retained' });
+        expect(() =>
+            api.getSheetDataForExcel({
+                processCellCallback: () => {
+                    throw new Error('Stopped');
+                },
+            })
+        ).toThrow('Stopped');
+        api.setGridOption('rowData', [{ value: 'Shared' }, { value: 'Public' }, { value: 1 }]);
+        const next = api.getSheetDataForExcel({ sheetName: 'Public' })!;
+        const { readXml } = await expectWorkbook(api.getMultipleSheetsAsExcel({ data: [next] }), [
+            { name: 'Public', rows: [['Value'], ['Shared'], ['Public'], [1]] },
+        ]);
+        expect(readXml('/xl/sharedStrings.xml').documentElement.textContent).not.toContain('Private');
     });
 
     test('keeps the selected sheet resources when earlier media and table IDs are omitted', async () => {

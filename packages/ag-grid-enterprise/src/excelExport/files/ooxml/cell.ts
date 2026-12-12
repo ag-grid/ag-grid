@@ -3,7 +3,6 @@ import { _escapeString } from 'ag-stack';
 import type { ExcelCell, XmlElement } from 'ag-grid-community';
 
 import { replaceInvisibleCharacters } from '../../assets/excelUtils';
-import type { Stylesheet } from './styles/stylesheet';
 
 const convertLegacyType = (type: string): string => {
     const t = type.charAt(0).toLowerCase();
@@ -12,7 +11,7 @@ const convertLegacyType = (type: string): string => {
 };
 
 const cellFactory = {
-    getTemplate(config: ExcelCell, idx: number, currentSheet: number, styles: Stylesheet): XmlElement {
+    getTemplate(config: ExcelCell, styleIds: ReadonlyMap<string, number>): XmlElement {
         const { ref, data, styleId } = config;
         const { type, value } = data ?? { type: 'empty', value: null };
         let convertedType: string = type;
@@ -29,7 +28,7 @@ const cellFactory = {
                 rawMap: {
                     r: ref,
                     t: convertedType === 'empty' ? undefined : convertedType,
-                    s: styleId ? styles.getStyleId(styleId as string, currentSheet) : undefined,
+                    s: styleId ? (styleIds.get(styleId as string) ?? 0) : undefined,
                 },
             },
         };

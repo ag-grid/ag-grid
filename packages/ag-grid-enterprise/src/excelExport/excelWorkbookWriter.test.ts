@@ -28,7 +28,7 @@ describe('isolated Excel workbook writer', () => {
     test.each(['complete', 'fail'] as const)('notifies its owner once on %s after releasing resources', (action) => {
         const onClose = vi.fn((closed: Workbook) => {
             expect(closed.getSheets()).toEqual([]);
-            expect(closed.sharedStrings.size).toBe(0);
+            expect(closed.sharedStrings.getTemplate().properties?.rawMap).toMatchObject({ count: 0, uniqueCount: 0 });
         });
         const workbook = new Workbook(onClose);
         workbook.addWorksheet([], worksheet('Sheet', 'Value'));
@@ -109,8 +109,8 @@ describe('isolated Excel workbook writer', () => {
 
         const secondBlob = compressed ? getWorkbookAsExcelCompressed(second) : getWorkbookAsExcel(second);
         const firstBlob = compressed
-            ? getWorkbookAsExcelCompressed(first, {}, [laterSheet, firstSheet])
-            : getWorkbookAsExcel(first, {}, [laterSheet, firstSheet]);
+            ? getWorkbookAsExcelCompressed(first, {}, { sheets: [laterSheet, firstSheet] })
+            : getWorkbookAsExcel(first, {}, { sheets: [laterSheet, firstSheet] });
         const [firstResult, secondResult] = await Promise.all([firstBlob, secondBlob]);
         const a = await readWorkbook(firstResult);
         const b = await readWorkbook(secondResult);
@@ -142,7 +142,7 @@ describe('isolated Excel workbook writer', () => {
         expect(first.xml).toBe(second.xml);
         const selected = selection === 'reverse' ? [second, first] : [second];
 
-        const result = await readWorkbook(getWorkbookAsExcel(workbook, {}, selected));
+        const result = await readWorkbook(getWorkbookAsExcel(workbook, {}, { sheets: selected }));
         expect(result.workbook.SheetNames).toEqual(selected.map((sheet) => sheet.name));
         expect(result.xml('/xl/_rels/workbook.xml.rels').match(/relationships\/worksheet"/g)).toHaveLength(
             selected.length
@@ -150,6 +150,26 @@ describe('isolated Excel workbook writer', () => {
         expect(result.zip.FullPaths.filter((path: string) => /\/worksheets\/sheet\d+\.xml$/.test(path))).toHaveLength(
             selected.length
         );
+    });
+
+    test('compacts string references from the final XML without mutating selected handles', async () => {
+        const workbook = new Workbook();
+        workbook.addWorksheet([], worksheet('Omitted', 'Private'));
+        const a = workbook.addWorksheet([], worksheet('A', 'Before edit'));
+        const b = workbook.addWorksheet([], worksheet('B', 'Repeated'));
+        const edited = a.xml.replace('<v>1</v>', '<v>2</v>');
+        expect(edited).not.toBe(a.xml);
+        const selection = { sheets: [b, a], xmlOverrides: new Map([[a, edited]]) };
+        const result = await readWorkbook(getWorkbookAsExcel(workbook, {}, selection));
+
+        expect(result.workbook.Sheets.A.A1.v).toBe('Repeated');
+        expect(result.workbook.Sheets.B.A1.v).toBe('Repeated');
+        expect(a.xml).toContain('<v>1</v>');
+        const strings = result.xml('/xl/sharedStrings.xml');
+        expect(strings).not.toContain('Private');
+        expect(strings).not.toContain('Before edit');
+        expect(strings).toContain('uniqueCount="1"');
+        expect(strings).toContain('count="2"');
     });
 
     test('a packaging failure only terminates its own workbook', async () => {
@@ -181,7 +201,7 @@ describe('isolated Excel workbook writer', () => {
         const other = new Workbook();
         other.addWorksheet([], worksheet('Other', 'other value'));
 
-        expect(() => getWorkbookAsExcel(other, {}, [sheet])).toThrow('sheetSelection');
+        expect(() => getWorkbookAsExcel(other, {}, { sheets: [sheet] })).toThrow('sheetSelection');
         const result = await readWorkbook(getWorkbookAsExcel(owner));
         expect(result.workbook.SheetNames).toEqual(['Owned']);
         expect(result.workbook.Sheets.Owned.A1.v).toBe('owned value');
@@ -190,7 +210,7 @@ describe('isolated Excel workbook writer', () => {
     test('rejects duplicate sheet handles', () => {
         const workbook = new Workbook();
         const sheet = workbook.addWorksheet([], worksheet('Once', 'value'));
-        expect(() => getWorkbookAsExcel(workbook, {}, [sheet, sheet])).toThrow('sheetSelection');
+        expect(() => getWorkbookAsExcel(workbook, {}, { sheets: [sheet, sheet] })).toThrow('sheetSelection');
     });
 
     test('rejects changes and repeated writes while compression is in progress', async () => {

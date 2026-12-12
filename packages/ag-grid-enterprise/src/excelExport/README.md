@@ -36,7 +36,11 @@ The declaration scan is limited to `excelExport` and the two Community contract 
 
 Grid preparation collects rows and images locally until `Workbook.addWorksheet` registers them. A preparation error retains completed sheets and resets the export guard, or closes the session if it has no sheets. Registration and packaging errors still fail the workbook because its resources may be partially updated. Recovery only changes the guard for the owning session.
 
-Legacy worksheet strings use content matching with positional fallback for edited XML, bounded by the number of prepared sheets. An edited string can equal another worksheet's XML, so repeated strings cannot always be rejected. The document writer's sheet handles retain strict ownership and duplicate checks.
+The legacy API accepts a flat array of worksheet strings. For backwards compatibility, it also unwraps a single string per array entry before matching (AG-13596). It does not flatten arbitrary arrays.
+
+Legacy worksheet strings reserve exact matches first, then pair edits with the remaining sheets in preparation order. Each override must reference the same types of resources as its assigned sheet. This prevents mismatched relationships but cannot distinguish edits to sheets with identical resource types. A `WorksheetSelection` carries XML overrides separately so the writer validates the original handles.
+
+For a subset, the writer remaps shared-string references from the selected XML into a compact table. This excludes values from unselected sheets, including sheets retained after a preparation error. Full exports use the original table directly. Style names are local to worksheet serialisation; the workbook retains the deduplicated format records.
 
 ## Image Geometry
 

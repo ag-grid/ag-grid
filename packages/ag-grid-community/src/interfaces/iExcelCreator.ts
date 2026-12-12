@@ -339,16 +339,18 @@ export interface ExcelCell {
 }
 
 export interface ExcelImagePosition {
-    /** The row containing this image. This property is set automatically, don't change it unless you know what you are doing. */
+    /** One-based worksheet row. Omit or set to zero to use the exported cell's row, independently of `column`. */
     row?: number;
     /**
-     * @deprecated v37.1 Has no effect. Anchor rows are calculated from the image's height and the exported row heights.
+     * @deprecated v37.1 Legacy row span for explicitly sized images without `positioning`.
+     * Omit this to calculate anchor rows from the image's height and exported row heights.
      */
     rowSpan?: number;
-    /** The column containing this image. This property is set automatically, don't change it unless you know what you are doing. */
+    /** One-based worksheet column. Omit or set to zero to use the exported cell's column, independently of `row`. */
     column?: number;
     /**
-     * @deprecated v37.1 Has no effect. Anchor columns are calculated from the image's width and the exported column widths.
+     * @deprecated v37.1 Legacy column span for explicitly sized images without `positioning`.
+     * Omit this to calculate anchor columns from the image's width and exported column widths.
      */
     colSpan?: number;
     /**
@@ -662,8 +664,8 @@ interface ExcelFileParams {
 export interface ExcelExportParams extends ExcelFileParams, ExcelWorksheetConfigParams, ExportParams<ExcelRow[]> {}
 export interface ExcelExportMultipleSheetParams extends ExcelFileParams {
     /**
-     * Array of strings containing the raw data for Excel workbook sheets.
-     * This property is only used when exporting to multiple sheets using `api.exportMultipleSheetsAsExcel()` and the data for each sheet is obtained by calling `api.getSheetDataForExcel()`.
+     * Worksheet strings from separate calls to `getSheetDataForExcel()` in the current export process, in output order.
+     * Generate identical or customised sheets in their intended order, as their strings may not uniquely identify them.
      */
     data: string[];
     /**

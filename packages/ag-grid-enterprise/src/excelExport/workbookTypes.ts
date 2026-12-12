@@ -10,7 +10,7 @@ import type {
     ExcelStyle,
 } from 'ag-grid-community';
 
-import type { DrawingImage, HeaderFooterImagePlacement, ImageIdMap } from './drawingTypes';
+import type { DrawingImage, HeaderFooterImagePlacement } from './drawingTypes';
 
 /** Document settings after Grid policies and callbacks have been resolved by the adapter. */
 export interface WorksheetOptions {
@@ -23,6 +23,7 @@ export interface WorksheetOptions {
     frozenColumnCount?: number;
     protectSheet?: boolean | ExcelSheetProtection;
     images?: ExcelImage[];
+    legacyColumnWidths?: number[];
     table?: Omit<OoxmlTable, 'name'>;
 }
 
@@ -37,7 +38,7 @@ export interface WorkbookOptions {
 
 export interface WorksheetResources {
     images: DrawingImage[];
-    imageIds: ImageIdMap;
+    imageIds: Map<string, number>;
     headerFooterImages: HeaderFooterImagePlacement[];
     comments: WorksheetComment[];
     table?: OoxmlTable;
@@ -48,6 +49,11 @@ export interface SerializedWorksheet {
     readonly name: string;
     readonly xml: string;
     readonly resources: WorksheetResources;
+}
+
+export interface WorksheetSelection {
+    sheets: SerializedWorksheet[];
+    xmlOverrides?: ReadonlyMap<SerializedWorksheet, string>;
 }
 
 export interface WorksheetCell extends ExcelCell {

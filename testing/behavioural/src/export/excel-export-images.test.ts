@@ -1,10 +1,11 @@
 import { waitFor } from '@testing-library/dom';
 import { TestGridsManager, objectUrls } from 'ag-test-utils';
-import * as XLSX from 'xlsx';
 
 import type { ExcelExportParams, ExcelHeaderFooterImage, ExcelImage, GridApi } from 'ag-grid-community';
 import { ClientSideRowModelModule } from 'ag-grid-community';
 import { ExcelExportModule, RowGroupingModule } from 'ag-grid-enterprise';
+
+import { readExcelWorkbook } from './excelWorkbookTestUtils';
 
 const png: Pick<ExcelImage, 'base64' | 'imageType'> = {
     base64: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aVZsAAAAASUVORK5CYII=',
@@ -20,21 +21,10 @@ const exportImages = async (api: GridApi, params: ExcelExportParams, compressed:
     } else {
         blob = api.getDataAsExcel(params);
     }
-    expect(blob).toBeInstanceOf(Blob);
-    if (!(blob instanceof Blob)) {
-        throw new Error('Expected an Excel workbook');
-    }
-    const zip = XLSX.CFB.read(new Uint8Array(await blob.arrayBuffer()), { type: 'array' });
-    const readXml = (path: string) => {
-        const xml = new DOMParser().parseFromString(
-            new TextDecoder().decode(XLSX.CFB.find(zip, path).content),
-            'application/xml'
-        );
-        expect(xml.querySelector('parsererror')).toBeNull();
-        return xml;
-    };
+    const { zip, readFile, readXml } = await readExcelWorkbook(blob);
     return {
         readXml,
+        readFile,
         anchors: Array.from(readXml('/xl/drawings/drawing1.xml').getElementsByTagName('xdr:twoCellAnchor')),
         worksheet: readXml('/xl/worksheets/sheet1.xml'),
         media: zip.FullPaths.filter((path: string) => /\/xl\/media\/[^/]+$/.test(path)),
@@ -63,6 +53,65 @@ describe.each([false, true])('Excel export images (compressed: %s)', (compressed
 
     beforeEach(() => objectUrls.init());
     afterEach(() => gridsManager.reset());
+
+    test('snapshots inherited image properties for body and header pictures', async () => {
+        class Logo implements ExcelHeaderFooterImage {
+            public readonly imageType = 'png';
+            public readonly width = 20;
+            public readonly height = 12;
+            public readonly brightness = 50;
+            public readonly contrast = 50;
+
+            constructor(public readonly id: string) {}
+
+            public get base64() {
+                return png.base64;
+            }
+
+            public get altText() {
+                return this.id + ' description';
+            }
+        }
+        const api = gridsManager.createGrid('getter-images', {
+            columnDefs: [{ field: 'value' }],
+            rowData: [{ value: 'Body' }],
+        });
+        const { anchors, readFile } = await exportImages(
+            api,
+            {
+                addImageToCell: () => ({ image: new Logo('Body') }),
+                headerFooterConfig: { all: { header: [{ value: '&[Picture]', image: new Logo('Header') }] } },
+            },
+            compressed
+        );
+        for (const file of ['image1.png', 'image2.png']) {
+            expect(Array.from(readFile('/xl/media/' + file))).toEqual(
+                Array.from(atob(png.base64.split(',')[1]), (c) => c.charCodeAt(0))
+            );
+        }
+        expect(anchors[0].getElementsByTagName('xdr:cNvPr')[0].getAttribute('descr')).toBe('Body description');
+    });
+
+    test('defaults zero coordinates to each exported occurrence of a repeated column', async () => {
+        const api = gridsManager.createGrid('repeated-image-columns', {
+            columnDefs: [{ field: 'value' }],
+            rowData: [{ value: 'First' }, { value: 'Second' }],
+        });
+        const { anchors } = await exportImages(
+            api,
+            {
+                columnKeys: ['value', 'value'],
+                addImageToCell: () => ({ image: { ...png, id: 'image', position: { row: 0, column: 0 } } }),
+            },
+            compressed
+        );
+        expect(anchors.map((anchor) => marker(anchor, 'from'))).toEqual([
+            { row: 1, column: 0, offsetX: 0, offsetY: 0 },
+            { row: 1, column: 1, offsetX: 0, offsetY: 0 },
+            { row: 2, column: 0, offsetX: 0, offsetY: 0 },
+            { row: 2, column: 1, offsetX: 0, offsetY: 0 },
+        ]);
+    });
 
     test('writes each positioning mode and round-trips escaped image identifiers and alt text', async () => {
         const api = gridsManager.createGrid('image-positioning', {
@@ -179,7 +228,7 @@ describe.each([false, true])('Excel export images (compressed: %s)', (compressed
         }
     });
 
-    test('preserves an explicit row or column while independently defaulting the missing coordinate', async () => {
+    test('preserves an explicit row or column when the other coordinate is omitted or zero', async () => {
         const api = gridsManager.createGrid('partial-image-position', {
             columnDefs: [{ field: 'ignored' }, { field: 'row' }, { field: 'column' }, { field: 'target' }],
             rowData: [
@@ -191,18 +240,19 @@ describe.each([false, true])('Excel export images (compressed: %s)', (compressed
             api,
             {
                 columnKeys: ['target', 'column', 'row'],
-                addImageToCell: (_row, column) => {
+                addImageToCell: (row, column) => {
                     const id = column.getColId();
                     if (id === 'target') {
                         return;
                     }
+                    const position = id === 'row' ? { row: 5 } : { column: 1 };
                     return {
                         image: {
                             ...png,
                             id,
                             width: 20,
                             height: 12,
-                            position: id === 'row' ? { row: 1 } : { column: 1 },
+                            position: row === 2 ? position : { row: 0, column: 0, ...position },
                         },
                     };
                 },
@@ -212,9 +262,9 @@ describe.each([false, true])('Excel export images (compressed: %s)', (compressed
 
         expect(anchors.map((anchor) => marker(anchor, 'from'))).toEqual([
             { row: 1, column: 0, offsetX: 0, offsetY: 0 },
-            { row: 0, column: 2, offsetX: 0, offsetY: 0 },
+            { row: 4, column: 2, offsetX: 0, offsetY: 0 },
             { row: 2, column: 0, offsetX: 0, offsetY: 0 },
-            { row: 0, column: 2, offsetX: 0, offsetY: 0 },
+            { row: 4, column: 2, offsetX: 0, offsetY: 0 },
         ]);
     });
 
@@ -330,6 +380,51 @@ describe.each([false, true])('Excel export images (compressed: %s)', (compressed
         expect(anchors.map((anchor) => marker(anchor, 'to').offsetX)).toEqual([0, 0, 0, 0]);
         expect(anchors.map((anchor) => anchor.getAttribute('editAs'))).toEqual(Array(4).fill('twoCell'));
         expect(Number(anchors[2].getElementsByTagName('a:off')[0].getAttribute('x'))).toBe(total * emusPerPixel);
+    });
+
+    test('preserves legacy explicit spans without changing automatic positioning', async () => {
+        const api = gridsManager.createGrid('legacy-image-spans', {
+            columnDefs: [
+                { field: 'a', width: 100 },
+                { field: 'b', width: 100 },
+            ],
+            rowData: [
+                { a: 'Legacy', b: 'Automatic' },
+                { a: '', b: '' },
+            ],
+        });
+        const { anchors } = await exportImages(
+            api,
+            {
+                columnWidth: 150,
+                addImageToCell: (_row, _col, value) =>
+                    value
+                        ? {
+                              image: {
+                                  ...png,
+                                  id: value,
+                                  width: 140,
+                                  height: 40,
+                                  position: { colSpan: 2, rowSpan: 2 },
+                                  positioning: value === 'Legacy' ? undefined : 'move',
+                              },
+                          }
+                        : undefined,
+            },
+            compressed
+        );
+        expect(marker(anchors[0], 'to')).toEqual({
+            column: 1,
+            row: 2,
+            offsetX: 40 * emusPerPixel,
+            offsetY: 13 * emusPerPixel,
+        });
+        expect(marker(anchors[1], 'to')).toEqual({
+            column: 1,
+            row: 2,
+            offsetX: 140 * emusPerPixel,
+            offsetY: 40 * emusPerPixel - 16 * 12700,
+        });
     });
 
     test('normalises image spans and oversized offsets using exported widths and per-row heights', async () => {

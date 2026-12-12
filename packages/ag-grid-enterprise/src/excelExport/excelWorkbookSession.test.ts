@@ -3,6 +3,7 @@ import {
     endExcelWorkbookSession,
     getExcelWorkbookFactoryMode,
     getExcelWorkbookSession,
+    getLegacyExcelSheets,
     isExcelWorkbookSessionActive,
     recoverExcelWorkbookSession,
     setExcelWorkbookFactoryMode,
@@ -12,6 +13,31 @@ import { Workbook } from './excelXlsxFactory';
 
 describe('legacy Excel workbook session', () => {
     afterEach(() => endExcelWorkbookSession(getExcelWorkbookSession()));
+
+    test('distinguishes header images from notes in edited worksheet XML', () => {
+        const workbook = getExcelWorkbookSession();
+        const image = {
+            id: 'header',
+            imageType: 'png' as const,
+            base64: 'AA==',
+            width: 20,
+            height: 12,
+            brightness: 50,
+            contrast: 50,
+        };
+        const sheet = workbook.addWorksheet(
+            [],
+            { name: 'Header', table: { columns: [], rows: [] } },
+            {
+                headerFooterConfig: { all: { header: [{ value: '&[Picture]', image }] } },
+            }
+        );
+        const edited = sheet.xml.replace('</worksheet>', '<!--\n<legacyDrawing/>\n--></worksheet>');
+        expect(getLegacyExcelSheets(workbook, [edited]).xmlOverrides?.get(sheet)).toBe(edited);
+        expect(() => getLegacyExcelSheets(workbook, [edited.replace('legacyDrawingHF', 'legacyDrawing')])).toThrow(
+            'sheetData'
+        );
+    });
 
     test('switching modes does not cancel or replace a session', () => {
         expect(getExcelWorkbookFactoryMode()).toBe('SINGLE_SHEET');

@@ -2,7 +2,6 @@ import type { ExcelCell, ExcelRow, XmlElement } from 'ag-grid-community';
 
 import { getExcelColumnName } from '../../assets/excelUtils';
 import cellFactory from './cell';
-import type { Stylesheet } from './styles/stylesheet';
 
 const addEmptyCells = (cells: ExcelCell[], rowIdx: number): void => {
     const mergeMap: { pos: number; excelPos: number }[] = [];
@@ -46,12 +45,10 @@ const shouldDisplayCell = (cell: ExcelCell) => {
 };
 
 const rowFactory = {
-    getTemplate(config: ExcelRow, idx: number, currentSheet: number, styles: Stylesheet): XmlElement {
+    getTemplate(config: ExcelRow, idx: number, styleIds: ReadonlyMap<string, number>): XmlElement {
         const { collapsed, hidden, height, outlineLevel, cells = [] } = config;
         addEmptyCells(cells, idx);
-        const children = cells
-            .filter(shouldDisplayCell)
-            .map((cell, idx) => cellFactory.getTemplate(cell, idx, currentSheet, styles));
+        const children = cells.filter(shouldDisplayCell).map((cell) => cellFactory.getTemplate(cell, styleIds));
 
         return {
             name: 'row',

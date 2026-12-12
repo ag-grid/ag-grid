@@ -12,7 +12,7 @@ import customPropertiesFactory from './files/ooxml/customProperties';
 import drawingFactory from './files/ooxml/drawing';
 import noteVmlDrawingFactory from './files/ooxml/noteVmlDrawing';
 import relationshipsFactory from './files/ooxml/relationships';
-import sharedStringsFactory from './files/ooxml/sharedStrings';
+import { SharedStringTable } from './files/ooxml/sharedStrings';
 import { Stylesheet } from './files/ooxml/styles/stylesheet';
 import tableFactory from './files/ooxml/table';
 import officeThemeFactory from './files/ooxml/themes/office';
@@ -31,9 +31,8 @@ import type {
 
 export class Workbook {
     public readonly styles = new Stylesheet();
-    public readonly sharedStrings = new Map<string, number>();
+    public readonly sharedStrings = new SharedStringTable();
     public readonly imageIds: ImageIdMap = new Map();
-    public readonly images = new Map<string, string>();
     private readonly sheets: SerializedWorksheet[] = [];
     private readonly sheetNames = new Set<string>();
     private tableCount = 0;
@@ -54,8 +53,7 @@ export class Workbook {
         this.assertBuilding();
         try {
             const name = this.addSheetName(worksheet.name);
-            const sheetNumber = this.sheets.length + 1;
-            this.styles.registerStyles(styles, sheetNumber);
+            const styleIds = this.styles.registerStyles(styles);
             this.mapSharedStrings(worksheet);
 
             const resources: WorksheetResources = {
@@ -67,21 +65,20 @@ export class Workbook {
             };
             for (const image of options.images ?? []) {
                 if (!resources.imageIds.has(image.id)) {
-                    resources.imageIds.set(image.id, { index: resources.imageIds.size, type: image.imageType });
+                    resources.imageIds.set(image.id, resources.imageIds.size);
+                    this.registerImage(image);
                 }
-                this.registerImage(image);
             }
 
             const xml = createXmlPart(
                 worksheetFactory.getTemplate({
                     worksheet,
-                    currentSheet: sheetNumber - 1,
                     config: options,
                     resources,
-                    styles: this.styles,
+                    styleIds,
                 })
             );
-            resources.images = resolveExcelImages(options.images, worksheet);
+            resources.images = resolveExcelImages(options.images, worksheet, options.legacyColumnWidths);
             for (const image of resources.headerFooterImages) {
                 this.registerImage(image);
             }
@@ -99,17 +96,8 @@ export class Workbook {
         return this.sheets.slice();
     }
 
-    /** Preserves the legacy positional fallback for caller-edited worksheet XML. */
-    public withSheetData(data: string[]): SerializedWorksheet[] {
-        this.assertBuilding();
-        if (data.length > this.sheets.length) {
-            throw new WorkbookError('sheetData');
-        }
-        return data.map((xml, index) => {
-            const sheet = { ...this.sheets[index], xml };
-            this.sheets[index] = sheet;
-            return sheet;
-        });
+    public getSheetCount(): number {
+        return this.sheets.length;
     }
 
     public beginWrite(sheets: SerializedWorksheet[]): void {
@@ -152,14 +140,13 @@ export class Workbook {
         this.sheetNames.clear();
         this.sharedStrings.clear();
         this.imageIds.clear();
-        this.images.clear();
         this.styles.clear();
     }
 
     private registerImage(image: Pick<ExcelImage, 'id' | 'base64' | 'imageType'>): void {
-        if (!this.images.has(image.id)) {
-            this.images.set(image.id, image.base64);
-            this.imageIds.set(image.id, { index: this.imageIds.size, type: image.imageType });
+        const images = this.imageIds;
+        if (!images.has(image.id)) {
+            images.set(image.id, { index: images.size, type: image.imageType, base64: image.base64 });
         }
     }
 
@@ -182,13 +169,7 @@ export class Workbook {
                 if (data?.type !== 's' || data.value == null || data.value === '') {
                     continue;
                 }
-                const value = String(data.value);
-                let index = strings.get(value);
-                if (index === undefined) {
-                    index = strings.size;
-                    strings.set(value, index);
-                }
-                data.value = String(index);
+                data.value = String(strings.register(String(data.value)));
             }
         }
     }
@@ -207,8 +188,8 @@ export function createXlsxStylesheet(styles: Stylesheet, defaultFontSize: number
     return createXmlPart(styles.getTemplate(defaultFontSize));
 }
 
-export function createXlsxSharedStrings(strings: Map<string, number>): string {
-    return createXmlPart(sharedStringsFactory.getTemplate(strings));
+export function createXlsxSharedStrings(strings: SharedStringTable): string {
+    return createXmlPart(strings.getTemplate());
 }
 
 export function createXlsxCore(author: string): string {
@@ -306,16 +287,16 @@ export function createXlsxComments(
     return createXmlPart(commentsFactory.getTemplate({ comments, defaultAuthor, prependAuthor }));
 }
 
-export function createXlsxDrawingRel(worksheetImageIds: ImageIdMap, workbookImageIds: ImageIdMap) {
+export function createXlsxDrawingRel(worksheetImageIds: ReadonlyMap<string, number>, workbookImageIds: ImageIdMap) {
     const XMLArr: ExcelRelationship[] = [];
 
-    for (const [key, value] of worksheetImageIds) {
-        const { index, type } = value;
+    for (const [key, index] of worksheetImageIds) {
+        const image = workbookImageIds.get(key)!;
 
         XMLArr.push({
             Id: `rId${index + 1}`,
             Type: 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/image',
-            Target: `../media/image${workbookImageIds.get(key)!.index + 1}.${_normaliseImageExtension(type)}`,
+            Target: `../media/image${image.index + 1}.${_normaliseImageExtension(image.type)}`,
         });
     }
 

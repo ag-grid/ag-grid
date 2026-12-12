@@ -8,7 +8,7 @@ describe('Stylesheet', () => {
     test('initialises OOXML defaults and applies font-size fallback without changing registered fonts', () => {
         const stylesheet = new Stylesheet();
 
-        expect(stylesheet.getStyleId('missing', 1)).toBe(0);
+        expect(stylesheet.registerStyles([]).size).toBe(0);
         expect(
             stylesheet.getTemplate(11).children?.map(({ name, properties }) => [name, properties?.rawMap?.count])
         ).toEqual([
@@ -22,14 +22,11 @@ describe('Stylesheet', () => {
             ['tableStyles', 0],
         ]);
 
-        stylesheet.registerStyles(
-            [
-                { id: 'theme', font: { fontName: 'Calibri', family: 'Swiss' } },
-                { id: 'implicit', font: { fontName: 'Arial' } },
-                { id: 'explicit', font: { fontName: 'Arial', size: 22 } },
-            ],
-            1
-        );
+        stylesheet.registerStyles([
+            { id: 'theme', font: { fontName: 'Calibri', family: 'Swiss' } },
+            { id: 'implicit', font: { fontName: 'Arial' } },
+            { id: 'explicit', font: { fontName: 'Arial', size: 22 } },
+        ]);
 
         for (const size of [11, 14, 11]) {
             const template = stylesheet.getTemplate(size);
@@ -57,7 +54,7 @@ describe('Stylesheet', () => {
             borders: { borderBottom: { lineStyle: 'Continuous', weight: 1, color: '#112233' } },
             numberFormat: { format: '0.0000' },
         };
-        first.registerStyles([firstStyle, { ...firstStyle, id: 'first-only' }], 1);
+        const firstIds = first.registerStyles([firstStyle, { ...firstStyle, id: 'first-only' }]);
         const firstTemplate = first.getTemplate(11);
 
         const second = new Stylesheet();
@@ -68,21 +65,21 @@ describe('Stylesheet', () => {
             borders: { borderTop: { lineStyle: 'Double', color: '#445566' } },
             numberFormat: { format: '0.00000' },
         };
-        second.registerStyles([secondStyle, { ...secondStyle, id: 'second-only' }], 1);
+        const secondIds = second.registerStyles([secondStyle, { ...secondStyle, id: 'second-only' }]);
         const secondTemplate = second.getTemplate(16);
 
         expect(first.getTemplate(11)).toEqual(firstTemplate);
-        expect(first.getStyleId('shared', 1)).toBe(1);
-        expect(first.getStyleId('first-only', 1)).toBe(1);
-        expect(first.getStyleId('second-only', 1)).toBe(0);
-        expect(second.getStyleId('shared', 1)).toBe(1);
-        expect(second.getStyleId('second-only', 1)).toBe(1);
-        expect(second.getStyleId('first-only', 1)).toBe(0);
+        expect(firstIds.get('shared')).toBe(1);
+        expect(firstIds.get('first-only')).toBe(1);
+        expect(firstIds.has('second-only')).toBe(false);
+        expect(secondIds.get('shared')).toBe(1);
+        expect(secondIds.get('second-only')).toBe(1);
+        expect(secondIds.has('first-only')).toBe(false);
 
-        first.registerStyles([{ id: 'later', font: { italic: true } }], 2);
+        const laterIds = first.registerStyles([{ id: 'later', font: { italic: true } }]);
 
-        expect(first.getStyleId('later', 2)).toBe(2);
-        expect(second.getStyleId('later', 2)).toBe(0);
+        expect(laterIds.get('later')).toBe(2);
+        expect(secondIds.has('later')).toBe(false);
         expect(second.getTemplate(16)).toEqual(secondTemplate);
         expect(secondTemplate.children?.map(({ name, properties }) => [name, properties?.rawMap?.count])).toEqual([
             ['numFmts', 1],
@@ -108,30 +105,23 @@ describe('Stylesheet', () => {
             protection: { protected: false, hideFormula: false },
             quotePrefix: 1,
         };
-        stylesheet.registerStyles(
-            [
-                style,
-                { ...style, id: 'alias' },
-                { id: 'shared', font: { bold: true } },
-                { id: '', font: { bold: true } },
-            ],
-            1
-        );
-        stylesheet.registerStyles(
-            [
-                { id: 'shared', font: { italic: true } },
-                { ...style, id: 'alias', font: { fontName: 'Arial', color: 'FF112233' } },
-            ],
-            2
-        );
+        const firstIds = stylesheet.registerStyles([
+            style,
+            { ...style, id: 'alias' },
+            { id: 'shared', font: { bold: true } },
+            { id: '', font: { bold: true } },
+        ]);
+        const secondIds = stylesheet.registerStyles([
+            { id: 'shared', font: { italic: true } },
+            { ...style, id: 'alias', font: { fontName: 'Arial', color: 'FF112233' } },
+        ]);
 
-        expect(stylesheet.getStyleId('shared', 1)).toBe(1);
-        expect(stylesheet.getStyleId('shared', 2)).toBe(2);
-        expect(stylesheet.getStyleId('alias', 1)).toBe(1);
-        expect(stylesheet.getStyleId('alias', 2)).toBe(1);
-        expect(stylesheet.getStyleId('', 1)).toBe(0);
-        expect(stylesheet.getStyleId('missing', 1)).toBe(0);
-        expect(stylesheet.getStyleId('shared', 3)).toBe(0);
+        expect(firstIds.get('shared')).toBe(1);
+        expect(secondIds.get('shared')).toBe(2);
+        expect(firstIds.get('alias')).toBe(1);
+        expect(secondIds.get('alias')).toBe(1);
+        expect(firstIds.has('')).toBe(false);
+        expect(firstIds.has('missing')).toBe(false);
 
         const template = stylesheet.getTemplate(11);
         const cellXfs = template.children!.find((child) => child.name === 'cellXfs')!.children!;
@@ -166,17 +156,15 @@ describe('Stylesheet', () => {
             borders: { borderBottom: { lineStyle: 'Continuous', weight: 1 } },
             numberFormat: { format: '0.0000' },
         };
-        stylesheet.registerStyles([style], 1);
-        stylesheet.registerStyles([{ ...style, id: 'other-sheet' }], 2);
+        stylesheet.registerStyles([style]);
+        stylesheet.registerStyles([{ ...style, id: 'other-sheet' }]);
 
         const other = new Stylesheet();
-        other.registerStyles([style], 1);
+        const otherIds = other.registerStyles([style]);
         const otherTemplate = other.getTemplate(11);
 
         stylesheet.clear();
 
-        expect(stylesheet.getStyleId('discarded', 1)).toBe(0);
-        expect(stylesheet.getStyleId('other-sheet', 2)).toBe(0);
         const clearedTemplate = stylesheet.getTemplate(11);
         expect(clearedTemplate.children?.map(({ name, properties }) => [name, properties?.rawMap?.count])).toEqual([
             ['numFmts', 0],
@@ -188,23 +176,23 @@ describe('Stylesheet', () => {
             ['cellStyles', 0],
             ['tableStyles', 0],
         ]);
-        expect(other.getStyleId('discarded', 1)).toBe(1);
+        expect(otherIds.get('discarded')).toBe(1);
         expect(other.getTemplate(11)).toEqual(otherTemplate);
 
         stylesheet.clear();
         expect(stylesheet.getTemplate(11)).toEqual(clearedTemplate);
     });
 
-    test('registering sheet one replaces only its name map without resetting existing records or other sheets', () => {
+    test('returns independent name maps without resetting the workbook records', () => {
         const stylesheet = new Stylesheet();
-        stylesheet.registerStyles([{ id: 'original', font: { bold: true } }], 1);
-        stylesheet.registerStyles([{ id: 'other-sheet', font: { italic: true } }], 2);
+        const first = stylesheet.registerStyles([{ id: 'original', font: { bold: true } }]);
+        const second = stylesheet.registerStyles([{ id: 'other-sheet', font: { italic: true } }]);
+        const third = stylesheet.registerStyles([{ id: 'replacement', font: { underline: 'Single' } }]);
 
-        stylesheet.registerStyles([{ id: 'replacement', font: { underline: 'Single' } }], 1);
-
-        expect(stylesheet.getStyleId('original', 1)).toBe(0);
-        expect(stylesheet.getStyleId('replacement', 1)).toBe(3);
-        expect(stylesheet.getStyleId('other-sheet', 2)).toBe(2);
+        expect(first.get('original')).toBe(1);
+        expect(third.has('original')).toBe(false);
+        expect(third.get('replacement')).toBe(3);
+        expect(second.get('other-sheet')).toBe(2);
         expect(stylesheet.getTemplate(11).children!.find((child) => child.name === 'cellXfs')!.children).toHaveLength(
             4
         );

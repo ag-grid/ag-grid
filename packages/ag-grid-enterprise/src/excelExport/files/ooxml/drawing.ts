@@ -302,7 +302,7 @@ function* getImageTemplates(resources: WorksheetResources): Iterable<XmlElement>
             children: [
                 getAnchor('from', boxSize.from),
                 getAnchor('to', boxSize.to),
-                getPicture(image, i, sheetImageIds.get(image.id)!.index, boxSize),
+                getPicture(image, i, sheetImageIds.get(image.id)!, boxSize),
                 { name: 'xdr:clientData' },
             ],
         };

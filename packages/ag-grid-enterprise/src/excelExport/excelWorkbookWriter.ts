@@ -21,12 +21,16 @@ import {
 } from './excelXlsxFactory';
 import { _normaliseImageExtension } from './files/ooxml/contentTypes';
 import { WorkbookError } from './workbookError';
-import type { SerializedWorksheet, WorkbookOptions } from './workbookTypes';
+import type { WorkbookOptions, WorksheetSelection } from './workbookTypes';
 import { ZipContainer } from './zipContainer/zipContainer';
 
 const XLSX_MIME_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
-const packageWorkbook = (workbook: Workbook, sheets: SerializedWorksheet[], options: WorkbookOptions): ZipContainer => {
+const packageWorkbook = (
+    workbook: Workbook,
+    { sheets, xmlOverrides }: WorksheetSelection,
+    options: WorkbookOptions
+): ZipContainer => {
     if (!sheets.length) {
         throw new WorkbookError('empty');
     }
@@ -46,7 +50,10 @@ const packageWorkbook = (workbook: Workbook, sheets: SerializedWorksheet[], opti
         hasDrawings ||= hasImages || comments.length > 0;
         hasSheetRels ||= hasImages || comments.length > 0 || !!table;
         hasTables ||= !!table;
-        for (const image of [...images, ...headerFooterImages]) {
+        for (const id of sheet.resources.imageIds.keys()) {
+            imageIds.set(id, workbook.imageIds.get(id)!);
+        }
+        for (const image of headerFooterImages) {
             imageIds.set(image.id, workbook.imageIds.get(image.id)!);
         }
     }
@@ -64,8 +71,8 @@ const packageWorkbook = (workbook: Workbook, sheets: SerializedWorksheet[], opti
     }
     if (imageIds.size) {
         zip.addFolders(['xl/media/']);
-        imageIds.forEach(({ index, type }, id) => {
-            zip.addFile(`xl/media/image${index + 1}.${_normaliseImageExtension(type)}`, workbook.images.get(id)!, true);
+        imageIds.forEach(({ index, type, base64 }) => {
+            zip.addFile(`xl/media/image${index + 1}.${_normaliseImageExtension(type)}`, base64, true);
         });
     }
 
@@ -76,6 +83,7 @@ const packageWorkbook = (workbook: Workbook, sheets: SerializedWorksheet[], opti
         customMetadata,
         suppressPrependAuthorToNotes,
     } = options;
+    const subset = sheets.length < workbook.getSheetCount() ? workbook.sharedStrings.createSubset() : undefined;
     let drawingCount = 0;
     let commentCount = 0;
     let vmlCount = 0;
@@ -83,7 +91,8 @@ const packageWorkbook = (workbook: Workbook, sheets: SerializedWorksheet[], opti
     for (let i = 0, len = sheets.length; i < len; ++i) {
         const sheet = sheets[i];
         const resources = sheet.resources;
-        zip.addFile(`xl/worksheets/sheet${i + 1}.xml`, sheet.xml);
+        const xml = xmlOverrides?.get(sheet) ?? sheet.xml;
+        zip.addFile(`xl/worksheets/sheet${i + 1}.xml`, subset ? subset.remap(xml) : xml);
 
         let drawingIndex: number | undefined;
         let commentsIndex: number | undefined;
@@ -141,7 +150,7 @@ const packageWorkbook = (workbook: Workbook, sheets: SerializedWorksheet[], opti
     const activeTab = Math.max(0, Math.min(activeSheetIndex, sheets.length - 1));
     zip.addFile('xl/workbook.xml', createXlsxWorkbook(sheets, activeTab));
     zip.addFile('xl/styles.xml', createXlsxStylesheet(workbook.styles, fontSize));
-    zip.addFile('xl/sharedStrings.xml', createXlsxSharedStrings(workbook.sharedStrings));
+    zip.addFile('xl/sharedStrings.xml', createXlsxSharedStrings(subset?.table ?? workbook.sharedStrings));
     zip.addFile('xl/theme/theme1.xml', createXlsxTheme());
     zip.addFile('xl/_rels/workbook.xml.rels', createXlsxWorkbookRels(sheets.length));
     zip.addFile('docProps/core.xml', createXlsxCore(author));
@@ -157,11 +166,11 @@ const packageWorkbook = (workbook: Workbook, sheets: SerializedWorksheet[], opti
 export function getWorkbookAsExcel(
     workbook: Workbook,
     options: WorkbookOptions = {},
-    sheets: SerializedWorksheet[] = workbook.getSheets()
+    selection: WorksheetSelection = { sheets: workbook.getSheets() }
 ): Blob {
-    workbook.beginWrite(sheets);
+    workbook.beginWrite(selection.sheets);
     try {
-        const zip = packageWorkbook(workbook, sheets, options);
+        const zip = packageWorkbook(workbook, selection, options);
         const result = zip.getUncompressedZipFile(options.mimeType || XLSX_MIME_TYPE);
         workbook.complete();
         return result;
@@ -174,11 +183,11 @@ export function getWorkbookAsExcel(
 export function getWorkbookAsExcelCompressed(
     workbook: Workbook,
     options: WorkbookOptions = {},
-    sheets: SerializedWorksheet[] = workbook.getSheets()
+    selection: WorksheetSelection = { sheets: workbook.getSheets() }
 ): Promise<Blob> {
-    workbook.beginWrite(sheets);
+    workbook.beginWrite(selection.sheets);
     try {
-        const zip = packageWorkbook(workbook, sheets, options);
+        const zip = packageWorkbook(workbook, selection, options);
         return zip.getZipFile(options.mimeType || XLSX_MIME_TYPE).then(
             (result) => {
                 workbook.complete();

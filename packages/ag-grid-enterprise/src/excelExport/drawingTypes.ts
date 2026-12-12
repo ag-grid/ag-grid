@@ -1,6 +1,12 @@
 import type { ExcelHeaderFooterImage, ExcelImage } from 'ag-grid-community';
 
-export type ImageIdMap = Map</** imageId */ string, { type: 'jpg' | 'png' | 'gif'; index: number }>;
+export interface ImageResource {
+    type: ExcelImage['imageType'];
+    index: number;
+    base64: string;
+}
+
+export type ImageIdMap = Map<string, ImageResource>;
 
 export interface ImageColor {
     color: string;

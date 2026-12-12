@@ -52,6 +52,28 @@ describe('Excel image layout', () => {
         }
     );
 
+    test('ignores fit offsets that would leave no room on an axis', () => {
+        const [resolved] = resolveExcelImages(
+            [{ ...image, fitCell: true, width: 20, height: 12, position: { offsetX: 70, offsetY: 50 } }],
+            worksheet
+        );
+        expect(resolved.box.from).toEqual({ col: 0, row: 0, offsetX: 0, offsetY: 0 });
+        expect(resolved.box.to).toEqual({ col: 1, row: 1, offsetX: 0, offsetY: 0 });
+        expect(resolved.box.width).toBe(emu(70));
+        expect(resolved.box.height).toBe(emu(40));
+    });
+
+    test('preserves explicit boundaries on either side of zero-height rows', () => {
+        const rows = [{ cells: [], height: 30 }, { cells: [], height: 0 }, { cells: [] }];
+        const [before, at, after] = resolveExcelImages(
+            [image, { ...image, width: 20, height: 12, position: { row: 2 } }, { ...image, position: { row: 3 } }],
+            { ...worksheet, table: { ...worksheet.table, rows } }
+        );
+        expect(before.box.to.row).toBe(1);
+        expect(at.box.from.row).toBe(1);
+        expect(after.box.from.row).toBe(2);
+    });
+
     test('normalises exact cell boundaries and offsets extending beyond the starting cell', () => {
         const [resolved] = resolveExcelImages(
             [{ ...image, width: 98, height: 20, position: { offsetX: 70, offsetY: 40 } }],

@@ -47,8 +47,53 @@ function createAxis(sizes: number[], defaultSize: number) {
 const finite = (value: number | undefined, fallback: number): number =>
     value != null && Number.isFinite(value) ? value : fallback;
 
+function resolveAxis(
+    axis: ReturnType<typeof createAxis>,
+    index: number,
+    offset: number,
+    size: number | undefined,
+    span: number | undefined,
+    legacySize: (index: number) => number | undefined
+) {
+    const start = axis.position(index);
+    const end = axis.position(index + 1);
+    let origin = Math.max(0, start + pixelsToEMU(offset));
+    if (size === undefined && origin >= end) {
+        origin = start;
+    }
+    // Consecutive zero-height rows share a coordinate but not an anchor.
+    const from = origin === start ? { index, offset: 0 } : axis.marker(origin);
+    const limit = size === undefined ? end : origin + pixelsToEMU(size);
+    let to = limit === end ? { index: index + 1, offset: 0 } : axis.marker(limit);
+
+    // Legacy spans measured the residual offset against Grid widths and rounded row heights.
+    // Keep valid legacy anchors, but normalise offsets outside the exported cell.
+    if (size !== undefined && span && span > 1 && from.index === index) {
+        let remaining = size;
+        for (let i = index; i < index + span; ++i) {
+            const cellSize = legacySize(i);
+            if (cellSize == null || cellSize <= 0) {
+                break;
+            }
+            if (remaining < cellSize) {
+                const residual = pixelsToEMU(remaining + offset);
+                if (residual >= 0 && residual < axis.position(i + 1) - axis.position(i)) {
+                    to = { index: i, offset: residual };
+                }
+                break;
+            }
+            remaining -= cellSize;
+        }
+    }
+    return { origin, size: limit - origin, from, to };
+}
+
 /** Resolve placements from document dimensions, without Grid columns or application callbacks. */
-export function resolveExcelImages(images: ExcelImage[] = [], worksheet: ExcelWorksheet): DrawingImage[] {
+export function resolveExcelImages(
+    images: ExcelImage[] = [],
+    worksheet: ExcelWorksheet,
+    legacyColumnWidths?: number[]
+): DrawingImage[] {
     if (!images.length) {
         return [];
     }
@@ -65,35 +110,40 @@ export function resolveExcelImages(images: ExcelImage[] = [], worksheet: ExcelWo
         pointsToEMU(DEFAULT_ROW_HEIGHT)
     );
 
+    const legacyWidth = (i: number) => legacyColumnWidths?.[i];
+    const legacyHeight = (i: number) => Math.round(((rows[i]?.height || 20) * 96) / 72);
     return images.map((image) => {
         const position = image.position ?? {};
         const column = Math.max(0, Math.floor(finite(position.column, 1)) - 1);
         const row = Math.max(0, Math.floor(finite(position.row, 1)) - 1);
-        const x = Math.max(0, horizontal.position(column) + pixelsToEMU(finite(position.offsetX, 0)));
-        const y = Math.max(0, vertical.position(row) + pixelsToEMU(finite(position.offsetY, 0)));
         const fitCell = image.fitCell || !(finite(image.width, 0) > 0 && finite(image.height, 0) > 0);
-        const right = fitCell ? Math.max(x, horizontal.position(column + 1)) : x + pixelsToEMU(image.width!);
-        const bottom = fitCell ? Math.max(y, vertical.position(row + 1)) : y + pixelsToEMU(image.height!);
-        const fromColumn = horizontal.marker(x);
-        const fromRow = vertical.marker(y);
-        const toColumn = horizontal.marker(right);
-        const toRow = vertical.marker(bottom);
+        const x = resolveAxis(
+            horizontal,
+            column,
+            finite(position.offsetX, 0),
+            fitCell ? undefined : image.width,
+            image.positioning ? undefined : position.colSpan,
+            legacyWidth
+        );
+        const y = resolveAxis(
+            vertical,
+            row,
+            finite(position.offsetY, 0),
+            fitCell ? undefined : image.height,
+            image.positioning ? undefined : position.rowSpan,
+            legacyHeight
+        );
 
         return {
             ...image,
             position: { ...position },
             box: {
-                from: {
-                    col: fromColumn.index,
-                    row: fromRow.index,
-                    offsetX: fromColumn.offset,
-                    offsetY: fromRow.offset,
-                },
-                to: { col: toColumn.index, row: toRow.index, offsetX: toColumn.offset, offsetY: toRow.offset },
-                x,
-                y,
-                width: right - x,
-                height: bottom - y,
+                from: { col: x.from.index, row: y.from.index, offsetX: x.from.offset, offsetY: y.from.offset },
+                to: { col: x.to.index, row: y.to.index, offsetX: x.to.offset, offsetY: y.to.offset },
+                x: x.origin,
+                y: y.origin,
+                width: x.size,
+                height: y.size,
             },
         };
     });

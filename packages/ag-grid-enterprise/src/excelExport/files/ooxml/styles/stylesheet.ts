@@ -23,7 +23,6 @@ import type {
 import { getXfKey } from './xf';
 
 export class Stylesheet {
-    private readonly stylesBySheet: Map<number, Map<string, number>>;
     private readonly fontIds: Map<string, number>;
     private readonly cellXfIds: Map<string, number>;
     private readonly registeredNumberFmts: OoxmlNumberFormat[];
@@ -35,7 +34,6 @@ export class Stylesheet {
     private readonly registeredCellStyles: OoxmlNamedStyle[];
 
     public constructor() {
-        this.stylesBySheet = new Map();
         this.registeredNumberFmts = [];
         this.registeredFonts = [defaultFont];
         this.fontIds = new Map([[getFontKey(defaultFont), 0]]);
@@ -50,7 +48,6 @@ export class Stylesheet {
     }
 
     public clear(): void {
-        this.stylesBySheet.clear();
         this.fontIds.clear();
         this.cellXfIds.clear();
         this.registeredNumberFmts.length = 0;
@@ -62,16 +59,12 @@ export class Stylesheet {
         this.registeredCellStyles.length = 0;
     }
 
-    public registerStyles(styles: WorksheetStyle[], currentSheet: number): void {
+    public registerStyles(styles: WorksheetStyle[]): ReadonlyMap<string, number> {
         const stylesMap = new Map<string, number>();
-        this.stylesBySheet.set(currentSheet, stylesMap);
         for (let i = 0, len = styles.length; i < len; ++i) {
             this.registerStyle(styles[i], stylesMap);
         }
-    }
-
-    public getStyleId(name: string, currentSheet: number): number {
-        return this.stylesBySheet.get(currentSheet)?.get(name) ?? 0;
+        return stylesMap;
     }
 
     public getTemplate(defaultFontSize: number): XmlElement {

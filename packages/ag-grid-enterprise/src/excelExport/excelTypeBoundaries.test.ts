@@ -1,10 +1,12 @@
 // @vitest-environment node
 import * as fs from 'fs';
-import * as path from 'path';
+import { posix as path } from 'path';
 import * as ts from 'typescript';
 
-const COMMUNITY = path.resolve(__dirname, '../../../ag-grid-community/src');
-const ENTERPRISE = path.resolve(__dirname, '..');
+// TypeScript and the virtual module fixtures use forward slashes on every platform.
+const EXCEL_EXPORT = __dirname.replaceAll('\\', '/');
+const COMMUNITY = path.join(EXCEL_EXPORT, '../../../ag-grid-community/src');
+const ENTERPRISE = path.join(EXCEL_EXPORT, '..');
 const PUBLIC_TYPES = path.join(COMMUNITY, 'interfaces/iExcelCreator.ts');
 const XML_TYPES = path.join(COMMUNITY, 'interfaces/iXmlFactory.ts');
 const PUBLIC_NAMES = [
@@ -119,7 +121,7 @@ function exportGraph(
         return contents.get(file);
     };
     const candidates = (file: string, specifier: string): string[] => {
-        const base = specifier.startsWith('.') ? path.resolve(path.dirname(file), specifier) : aliases[specifier];
+        const base = specifier.startsWith('.') ? path.join(path.dirname(file), specifier) : aliases[specifier];
         return base ? [base, `${base}.ts`, path.join(base, 'index.ts')] : [];
     };
     const load = (file: string): void => {
@@ -244,7 +246,7 @@ function privateExports(exports: ExportOrigin[], directory: string, allowed: Exp
 describe('Excel type boundaries', () => {
     it('keeps public and private declaration names unique, including unexported declarations', () => {
         // Keep recursive scanning inside Excel; other features are irrelevant to declaration-name collisions here.
-        const files = [...productionFiles(__dirname), PUBLIC_TYPES, XML_TYPES];
+        const files = [...productionFiles(EXCEL_EXPORT), PUBLIC_TYPES, XML_TYPES];
         expect(duplicateDeclarations(files.map((file) => sourceFile(file, fs.readFileSync(file, 'utf8'))))).toEqual([]);
     });
 
@@ -258,7 +260,7 @@ describe('Excel type boundaries', () => {
             {
                 'ag-grid-community': communityRoot,
                 'ag-grid-enterprise': enterpriseRoot,
-                'ag-stack': path.resolve(COMMUNITY, '../../ag-stack/src/main.ts'),
+                'ag-stack': path.join(COMMUNITY, '../../ag-stack/src/main.ts'),
             }
         );
         for (const root of [communityRoot, enterpriseRoot]) {
@@ -280,21 +282,21 @@ describe('Excel type boundaries', () => {
                           {
                               exportedName: 'ExcelExportModule',
                               declaredName: 'ExcelExportModule',
-                              file: path.join(__dirname, 'excelExportModule.ts'),
+                              file: path.join(EXCEL_EXPORT, 'excelExportModule.ts'),
                           },
                           {
                               exportedName: 'getMultipleSheetsAsExcel',
                               declaredName: 'getMultipleSheetsAsExcel',
-                              file: path.join(__dirname, 'excelCreator.ts'),
+                              file: path.join(EXCEL_EXPORT, 'excelCreator.ts'),
                           },
                           {
                               exportedName: 'exportMultipleSheetsAsExcel',
                               declaredName: 'exportMultipleSheetsAsExcel',
-                              file: path.join(__dirname, 'excelCreator.ts'),
+                              file: path.join(EXCEL_EXPORT, 'excelCreator.ts'),
                           },
                       ]
                     : [];
-            expect(privateExports(exports, __dirname, allowed)).toEqual([]);
+            expect(privateExports(exports, EXCEL_EXPORT, allowed)).toEqual([]);
             allowed.forEach((entry) => expect(exports).toContainEqual(entry));
         }
         expect(
