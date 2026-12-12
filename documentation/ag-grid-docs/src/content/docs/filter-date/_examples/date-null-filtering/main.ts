@@ -1,4 +1,4 @@
-import type { ColDef, GridApi, GridOptions, IDateFilterParams, ValueGetterParams } from 'ag-grid-community';
+import type { ColDef, DateFilterUserParams, GridApi, GridOptions, ValueGetterParams } from 'ag-grid-community';
 import {
     CellApiModule,
     ClientSideRowModelModule,
@@ -28,7 +28,7 @@ const originalColumnDefs: ColDef[] = [
             includeBlanksInLessThan: false,
             includeBlanksInGreaterThan: false,
             includeBlanksInRange: false,
-        } as IDateFilterParams,
+        } as DateFilterUserParams,
     },
     {
         headerName: 'Description',

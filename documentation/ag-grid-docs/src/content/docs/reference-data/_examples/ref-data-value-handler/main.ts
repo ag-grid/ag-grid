@@ -2,7 +2,8 @@ import type {
     CellValueChangedEvent,
     GridApi,
     GridOptions,
-    ISetFilterParams,
+    SetFilterUserParams,
+    TextCellEditorUserParams,
     ValueFormatterParams,
     ValueSetterParams,
 } from 'ag-grid-community';
@@ -96,7 +97,7 @@ const gridOptions: GridOptions = {
                     return lookupValue(colourMappings, params.value);
                 },
                 cellRenderer: ColourCellRenderer,
-            } as ISetFilterParams,
+            } as SetFilterUserParams,
             valueFormatter: (params) => {
                 return lookupValue(colourMappings, params.value);
             },
@@ -111,7 +112,7 @@ const gridOptions: GridOptions = {
             cellEditor: 'agTextCellEditor',
             cellEditorParams: {
                 useFormatter: true,
-            },
+            } as TextCellEditorUserParams,
             filter: 'agSetColumnFilter',
             filterParams: {
                 values: colourCodes,

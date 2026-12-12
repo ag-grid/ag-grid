@@ -1,4 +1,4 @@
-import type { FirstDataRenderedEvent, GridApi, GridOptions, IDetailCellRendererParams } from 'ag-grid-community';
+import type { DetailCellRendererUserParams, FirstDataRenderedEvent, GridApi, GridOptions } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ModuleRegistry,
@@ -57,7 +57,7 @@ const gridOptions: GridOptions<IAccount> = {
             '  <div style="height: 10%; padding: 2px; font-weight: bold;">###### Call Details</div>' +
             '  <div data-ref="eDetailGrid" style="height: 90%;"></div>' +
             '</div>',
-    } as IDetailCellRendererParams<IAccount, ICallRecord>,
+    } as DetailCellRendererUserParams<IAccount, ICallRecord>,
     onFirstDataRendered: onFirstDataRendered,
 };
 

@@ -92,7 +92,7 @@ Tooltips, drag labels and accessibility announcements continue to use `displayNa
 
 Call `expandColumnGroups()` and `collapseColumnGroups()` on the [Columns Tool Panel instance](./tool-panel-columns-configuration/#columns-tool-panel-instance) to expand or collapse all of its column groups, or pass `groupId`s to target individual groups; see [Expand / Collapse API](#expand--collapse-api). To start with all column groups collapsed, set `contractColumnSelection` in `toolPanelParams` instead.
 
-{% interfaceDocumentation interfaceName="IColumnSelectionPanelParams" names=[ "contractColumnSelection"] config={"description":""} /%}
+{% interfaceDocumentation interfaceName="ColumnSelectionPanelUserParams" names=[ "contractColumnSelection"] config={"description":""} /%}
 
 In the example below, `onGridReady` collapses all column groups in the tool panel. Use the buttons to try each call from the [Expand / Collapse API](#expand--collapse-api).
 
@@ -208,7 +208,7 @@ The example below adds a **Show details** item to Values pills, which logs the c
 
 ### Custom Label Renderer Parameters
 
-{% interfaceDocumentation interfaceName="IColumnSelectionPanelParams" names=["columnLabelRenderer", "columnLabelRendererParams", "columnLabelRendererSelector"] config={"description":"", "overrideBottomMargin":"1rem"} /%}
+{% interfaceDocumentation interfaceName="ColumnSelectionPanelUserParams" names=["columnLabelRenderer", "columnLabelRendererParams", "columnLabelRendererSelector"] config={"description":"", "overrideBottomMargin":"1rem"} /%}
 
 The parameters passed to a custom label renderer:
 

@@ -1,4 +1,4 @@
-import type { GridApi, GridOptions, ISetFilterParams } from 'ag-grid-community';
+import type { GridApi, GridOptions, SetFilterUserParams } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ModuleRegistry,
@@ -37,7 +37,7 @@ function replaceAccents(value: string) {
         .replace(new RegExp('\\W', 'g'), '');
 }
 
-const filterParams: ISetFilterParams = {
+const filterParams: SetFilterUserParams = {
     textFormatter: replaceAccents,
 };
 

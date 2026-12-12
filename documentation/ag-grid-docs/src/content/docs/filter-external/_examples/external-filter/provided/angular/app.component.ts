@@ -1,7 +1,7 @@
 import { Component, type OnInit, computed, signal } from '@angular/core';
 
 import { AgGridAngular } from 'ag-grid-angular';
-import type { ColDef, IDateFilterParams, IRowNode } from 'ag-grid-community';
+import type { ColDef, DateFilterUserParams, IRowNode } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     DateFilterModule,
@@ -81,7 +81,7 @@ export class AppComponent implements OnInit {
     public ageType = signal('everyone');
     public rowData = signal<IOlympicData[] | null>(null);
 
-    public dateFilterParams: IDateFilterParams = {
+    public dateFilterParams: DateFilterUserParams = {
         comparator: (filterLocalDateAtMidnight: Date, cellValue: string) => {
             const cellDate = this.asDate(cellValue);
 

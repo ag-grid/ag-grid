@@ -1,4 +1,11 @@
-import type { ColDef, GetRowIdParams, GridApi, GridOptions, ValueFormatterParams } from 'ag-grid-community';
+import type {
+    ColDef,
+    FormulaCellEditorUserParams,
+    GetRowIdParams,
+    GridApi,
+    GridOptions,
+    ValueFormatterParams,
+} from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ModuleRegistry,
@@ -43,7 +50,7 @@ const columnDefs: ColDef[] = [
         valueFormatter: valueFormatter,
         cellEditorParams: {
             validateFormulas: true,
-        },
+        } as FormulaCellEditorUserParams,
     },
 ];
 

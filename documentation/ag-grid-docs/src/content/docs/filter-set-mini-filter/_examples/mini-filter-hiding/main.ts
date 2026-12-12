@@ -1,4 +1,4 @@
-import type { GridApi, GridOptions, ISetFilterParams } from 'ag-grid-community';
+import type { GridApi, GridOptions, SetFilterUserParams } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ModuleRegistry,
@@ -32,7 +32,7 @@ const gridOptions: GridOptions<IOlympicData> = {
             filter: 'agSetColumnFilter',
             filterParams: {
                 suppressMiniFilter: true,
-            } as ISetFilterParams,
+            } as SetFilterUserParams,
         },
 
         // number filters

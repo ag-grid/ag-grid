@@ -17,9 +17,9 @@ If a filter is set from anywhere outside of the tool panel, e.g. from the column
 
 The tool panel can be configured to have global [Apply, Clear, Reset and Cancel Buttons](./filter-applying/#apply-clear-reset-and-cancel-buttons). These behave the same as when used within an individual filter, but instead apply to all filters at once.
 
-To use global buttons, every filter must first be configured to use the buttons. The global buttons can then be passed to the tool panel configuration when using `agNewFiltersToolPanel`, by passing an `IToolPanelNewFiltersCompParams` object:
+To use global buttons, every filter must first be configured to use the buttons. The global buttons can then be passed to the tool panel configuration when using `agNewFiltersToolPanel`, by passing a `NewFiltersToolPanelUserParams` object:
 
-{% interfaceDocumentation interfaceName="IToolPanelNewFiltersCompParams" config={"description": ""} /%}
+{% interfaceDocumentation interfaceName="NewFiltersToolPanelUserParams" config={"description": ""} /%}
 
 The example below demonstrates using buttons with the tool panel:
 

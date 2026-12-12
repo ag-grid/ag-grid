@@ -80,22 +80,40 @@ export interface IMultiFilterDef extends IFilterDef {
 
 /**
  * Parameters provided by the grid to the `init` and `refresh` methods of a `MultiFilter` when `enableFilterHandlers = true`.
- * For the properties you configure in `colDef.filterParams`, use `IMultiFilterParams`.
+ * For the properties you configure in `colDef.filterParams`, use `MultiFilterUserParams`.
  */
 export type MultiFilterDisplayParams<TData = any> = IMultiFilterParams &
     FilterDisplayParams<TData, any, IMultiFilterModel>;
 
 /**
  * Parameters provided by the grid to the `init` method of a `MultiFilter` in legacy filter mode.
- * For the properties you configure in `colDef.filterParams`, use `IMultiFilterParams`.
+ * For the properties you configure in `colDef.filterParams`, use `MultiFilterUserParams`.
  * @deprecated v37 Use `enableFilterHandlers` and `MultiFilterDisplayParams` instead. See [Migrating to Filter Handlers](https://www.ag-grid.com/javascript-data-grid/enable-filter-handlers-migration/).
  */
 export type MultiFilterParams<TData = any> = IMultiFilterParams & IFilterParams<TData>;
 
 /**
  * Parameters used in `colDef.filterParams` to configure a Multi Filter (`agMultiColumnFilter`).
+ *
+ * To type the options you set in `colDef.filterParams`, use `MultiFilterUserParams`.
  */
 export interface IMultiFilterParams {
+    /** An array of filter definition objects. Without one, or with an empty one, the defaults are shown. */
+    filters?: IMultiFilterDef[];
+    /**
+     * If true, all UI inputs managed by this filter are for display only, and the filter can only
+     * be affected by API calls. Does NOT affect child filters, they need to be individually
+     * configured with `readOnly` where applicable.
+     * @default false
+     */
+    readOnly?: boolean;
+}
+
+/**
+ * Options for the provided multi filter that you set in `colDef.filterParams`.
+ * The component receives these, merged with the grid-supplied fields, as `MultiFilterDisplayParams`.
+ */
+export interface MultiFilterUserParams {
     /** An array of filter definition objects. Without one, or with an empty one, the defaults are shown. */
     filters?: IMultiFilterDef[];
     /**

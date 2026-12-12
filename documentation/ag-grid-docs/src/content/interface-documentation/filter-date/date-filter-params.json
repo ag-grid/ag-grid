@@ -1,6 +1,6 @@
 {
     "_config_": {},
-    "IDateFilterParams": {
+    "DateFilterUserParams": {
         "filterOptions": {
             "more": {
                 "url": "./filter-date/#filter-options",

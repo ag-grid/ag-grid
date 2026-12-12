@@ -1,9 +1,9 @@
 import type {
+    DetailCellRendererUserParams,
     FirstDataRenderedEvent,
     GetRowIdParams,
     GridApi,
     GridOptions,
-    IDetailCellRendererParams,
 } from 'ag-grid-community';
 import {
     ClientSideRowModelApiModule,
@@ -64,7 +64,7 @@ const gridOptions: GridOptions<IAccount> = {
         getDetailRowData: (params) => {
             params.successCallback(params.data.callRecords);
         },
-    } as IDetailCellRendererParams<IAccount, ICallRecord>,
+    } as DetailCellRendererUserParams<IAccount, ICallRecord>,
     onFirstDataRendered: onFirstDataRendered,
 };
 

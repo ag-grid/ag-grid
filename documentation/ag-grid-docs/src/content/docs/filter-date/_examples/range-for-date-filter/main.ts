@@ -1,4 +1,4 @@
-import type { ColDef, GridApi, GridOptions, IDateFilterParams } from 'ag-grid-community';
+import type { ColDef, DateFilterUserParams, GridApi, GridOptions } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     DateFilterModule,
@@ -24,14 +24,14 @@ const columnDefs: ColDef[] = [
         filterParams: {
             minValidDate: '2000-01-01',
             maxValidDate: tomorrow,
-        } as IDateFilterParams,
+        } as DateFilterUserParams,
     },
     {
         field: 'endDate',
         filterParams: {
             minValidYear: 2010,
             maxValidYear: 2030,
-        } as IDateFilterParams,
+        } as DateFilterUserParams,
     },
 ];
 

@@ -5,7 +5,37 @@ import type { AgGridCommon } from './iCommon';
 
 export type ColumnSelectionPanelSource = 'columnsToolPanel' | 'columnChooser';
 
+/** To type the options you set in `toolPanelParams` or `colDef.columnChooserParams`, use `ColumnSelectionPanelUserParams`. */
 export interface IColumnSelectionPanelParams {
+    /** To suppress updating the layout of columns as they are rearranged in the grid. */
+    suppressSyncLayoutWithGrid?: boolean;
+    /** To suppress the column search. */
+    suppressColumnFilter?: boolean;
+    /** To suppress the Select / Unselect All widget. */
+    suppressColumnSelectAll?: boolean;
+    /** To suppress the Expand / Collapse All widget. */
+    suppressColumnExpandAll?: boolean;
+    /** By default, column groups start expanded. Pass `true` to start with groups collapsed. */
+    contractColumnSelection?: boolean;
+    /**
+     * Component used to render column and column group labels. The checkbox, drag handle and expand controls
+     * remain grid managed.
+     */
+    columnLabelRenderer?: any;
+    /** Additional parameters passed to the `columnLabelRenderer`. */
+    columnLabelRendererParams?: any;
+    /**
+     * Callback to select which renderer to use for an individual column or column group label.
+     * The result can also provide renderer-specific `params`. Return `undefined` to use `columnLabelRenderer`.
+     */
+    columnLabelRendererSelector?: ColumnSelectionLabelRendererSelectorFunc;
+}
+
+/**
+ * Options shared by the columns tool panel (`toolPanelParams`) and the column chooser (`colDef.columnChooserParams`).
+ * The columns tool panel also receives these as part of `IToolPanelColumnCompParams`.
+ */
+export interface ColumnSelectionPanelUserParams {
     /** To suppress updating the layout of columns as they are rearranged in the grid. */
     suppressSyncLayoutWithGrid?: boolean;
     /** To suppress the column search. */

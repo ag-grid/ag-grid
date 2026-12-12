@@ -1,4 +1,4 @@
-import type { GridApi, GridOptions, ISetFilterParams, SetFilterValuesFuncParams } from 'ag-grid-community';
+import type { GridApi, GridOptions, SetFilterUserParams, SetFilterValuesFuncParams } from 'ag-grid-community';
 import { ClientSideRowModelModule, ModuleRegistry, createGrid, enableDevValidations } from 'ag-grid-community';
 import {
     ColumnMenuModule,
@@ -22,7 +22,7 @@ ModuleRegistry.registerModules([
     SetFilterModule,
 ]);
 
-const filterParams: ISetFilterParams = {
+const filterParams: SetFilterUserParams = {
     values: (params: SetFilterValuesFuncParams) => {
         setTimeout(() => {
             params.success(['value 1', 'value 2']);

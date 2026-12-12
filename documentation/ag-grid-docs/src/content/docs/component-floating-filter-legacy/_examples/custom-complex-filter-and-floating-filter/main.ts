@@ -1,10 +1,10 @@
 import type {
     ColDef,
+    DateFilterUserParams,
     GridApi,
     GridOptions,
-    IDateFilterParams,
-    INumberFilterParams,
-    ITextFilterParams,
+    NumberFilterUserParams,
+    TextFilterUserParams,
 } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
@@ -41,14 +41,14 @@ const columnDefs: ColDef[] = [
         filter: 'agTextColumnFilter',
         filterParams: {
             debounceMs: 2000,
-        } as ITextFilterParams,
+        } as TextFilterUserParams,
     },
     {
         field: 'age',
         filter: 'agNumberColumnFilter',
         filterParams: {
             debounceMs: 0,
-        } as INumberFilterParams,
+        } as NumberFilterUserParams,
     },
     { field: 'country' },
     { field: 'year' },
@@ -74,7 +74,7 @@ const columnDefs: ColDef[] = [
                     return 1;
                 }
             },
-        } as IDateFilterParams,
+        } as DateFilterUserParams,
         suppressFloatingFilterButton: true,
     },
     { field: 'sport' },

@@ -1,4 +1,4 @@
-import type { DoesFilterPassParams, GridApi, GridOptions, IMultiFilterParams } from 'ag-grid-community';
+import type { DoesFilterPassParams, GridApi, GridOptions, MultiFilterUserParams } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ModuleRegistry,
@@ -59,7 +59,7 @@ const gridOptions: GridOptions<IOlympicData> = {
                         filter: 'agNumberColumnFilter',
                     },
                 ],
-            } as IMultiFilterParams,
+            } as MultiFilterUserParams,
         },
     ],
     defaultColDef: {
