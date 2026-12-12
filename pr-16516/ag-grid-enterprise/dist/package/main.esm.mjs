@@ -871,240 +871,6 @@ import {
   _mergeDeep
 } from "ag-grid-community";
 
-// packages/ag-grid-enterprise/src/excelExport/assets/excelUtils.ts
-import { _escapeString } from "ag-stack";
-
-// packages/ag-grid-enterprise/src/excelExport/assets/excelConstants.ts
-var INCH_TO_EMU = 9525;
-var DEFAULT_ROW_HEIGHT = 16;
-var DEFAULT_BASE_COLUMN_WIDTH = 10;
-var numberFormatMap = {
-  "0": 1,
-  "0.00": 2,
-  "#,##0": 3,
-  "#,##0.00": 4,
-  "0%": 9,
-  "0.00%": 10,
-  "0.00E+00": 11,
-  "# ?/?": 12,
-  "# ??/??": 13,
-  "mm-dd-yy": 14,
-  "d-mmm-yy": 15,
-  "d-mmm": 16,
-  "mmm-yy": 17,
-  "h:mm AM/PM": 18,
-  "h:mm:ss AM/PM": 19,
-  "h:mm": 20,
-  "h:mm:ss": 21,
-  "m/d/yy h:mm": 22,
-  "#,##0 ;(#,##0)": 37,
-  "#,##0 ;[Red](#,##0)": 38,
-  "#,##0.00;(#,##0.00)": 39,
-  "#,##0.00;[Red](#,##0.00)": 40,
-  "mm:ss": 45,
-  "[h]:mm:ss": 46,
-  "mmss.0": 47,
-  "##0.0E+0": 48,
-  "@": 49
-};
-
-// packages/ag-grid-enterprise/src/excelExport/assets/xmlFactory.ts
-var LINE_SEPARATOR = "\r\n";
-var XML_CHUNK_SIZE = 65536;
-function returnAttributeIfPopulated(key, value, booleanTransformer) {
-  if (!value && value !== "" && value !== 0) {
-    return "";
-  }
-  let xmlValue = value;
-  if (typeof value === "boolean") {
-    if (booleanTransformer) {
-      xmlValue = booleanTransformer(value);
-    }
-  }
-  return ` ${key}="${xmlValue}"`;
-}
-function createXmlHeader(headerElement = {}) {
-  const headerStart = "<?";
-  const headerEnd = "?>";
-  const keys = ["version"];
-  if (!headerElement.version) {
-    headerElement.version = "1.0";
-  }
-  if (headerElement.encoding) {
-    keys.push("encoding");
-  }
-  if (headerElement.standalone) {
-    keys.push("standalone");
-  }
-  const att = keys.map((key) => `${key}="${headerElement[key]}"`).join(" ");
-  return `${headerStart}xml ${att} ${headerEnd}`;
-}
-function getAttributes(xmlElement, booleanTransformer) {
-  let props = "";
-  if (xmlElement.properties) {
-    if (xmlElement.properties.prefixedAttributes) {
-      for (const prefixedSet of xmlElement.properties.prefixedAttributes) {
-        for (const key of Object.keys(prefixedSet.map)) {
-          props += returnAttributeIfPopulated(
-            prefixedSet.prefix + key,
-            prefixedSet.map[key],
-            booleanTransformer
-          );
-        }
-      }
-    }
-    if (xmlElement.properties.rawMap) {
-      for (const key of Object.keys(xmlElement.properties.rawMap)) {
-        props += returnAttributeIfPopulated(key, xmlElement.properties.rawMap[key], booleanTransformer);
-      }
-    }
-  }
-  return props;
-}
-var XmlWriter = class {
-  constructor(booleanTransformer) {
-    this.booleanTransformer = booleanTransformer;
-    this.chunks = [];
-    this.currentChunk = [];
-    this.currentChunkSize = 0;
-  }
-  writeElement(element) {
-    const { name, children, textNode } = element;
-    const opening = "<" + name + getAttributes(element, this.booleanTransformer);
-    if (!children && textNode == null) {
-      this.write(opening + "/>" + LINE_SEPARATOR);
-    } else if (textNode != null) {
-      this.write(opening + ">" + textNode + "</" + name + ">" + LINE_SEPARATOR);
-    } else {
-      this.write(opening + ">" + LINE_SEPARATOR);
-      if (children) {
-        for (const child of children) {
-          this.writeElement(child);
-        }
-      }
-      this.write("</" + name + ">" + LINE_SEPARATOR);
-    }
-  }
-  toString() {
-    this.flush();
-    return this.chunks.join("");
-  }
-  write(value) {
-    this.currentChunk.push(value);
-    this.currentChunkSize += value.length;
-    if (this.currentChunkSize >= XML_CHUNK_SIZE) {
-      this.flush();
-    }
-  }
-  flush() {
-    this.chunks.push(this.currentChunk.join(""));
-    this.currentChunk.length = 0;
-    this.currentChunkSize = 0;
-  }
-};
-function createXml(xmlElement, booleanTransformer) {
-  const writer = new XmlWriter(booleanTransformer);
-  writer.writeElement(xmlElement);
-  return writer.toString();
-}
-
-// packages/ag-grid-enterprise/src/excelExport/assets/excelUtils.ts
-var pixelsToEMU = (value) => {
-  return Math.ceil(value * INCH_TO_EMU);
-};
-var getExcelColumnWidth = (width = 1) => width > 1 ? Math.ceil((width - 12) / 7 + 1) : 1;
-var getFontFamilyId = (name) => {
-  if (name === void 0) {
-    return;
-  }
-  const families = ["Automatic", "Roman", "Swiss", "Modern", "Script", "Decorative"];
-  const pos = families.indexOf(name || "Automatic");
-  return Math.max(pos, 0);
-};
-var getHeightFromProperty = (rowIndex, height) => {
-  if (!height) {
-    return;
-  }
-  let finalHeight;
-  if (typeof height === "number") {
-    finalHeight = height;
-  } else {
-    const heightFunc = height;
-    finalHeight = heightFunc({ rowIndex });
-  }
-  return finalHeight;
-};
-var createXmlPart = (body, skipHeader) => {
-  const header = createXmlHeader({
-    encoding: "UTF-8",
-    standalone: "yes"
-  });
-  const xmlBody = createXml(body);
-  if (skipHeader) {
-    return xmlBody;
-  }
-  return `${header}${xmlBody}`;
-};
-var getExcelColumnName = (colIdx) => {
-  const startCode = 65;
-  const tableWidth = 26;
-  const fromCharCode = String.fromCharCode;
-  const pos = Math.floor(colIdx / tableWidth);
-  const tableIdx = colIdx % tableWidth;
-  if (!pos || colIdx === tableWidth) {
-    return fromCharCode(startCode + colIdx - 1);
-  }
-  if (!tableIdx) {
-    return getExcelColumnName(pos - 1) + "Z";
-  }
-  if (pos < tableWidth) {
-    return fromCharCode(startCode + pos - 1) + fromCharCode(startCode + tableIdx - 1);
-  }
-  return getExcelColumnName(pos) + fromCharCode(startCode + tableIdx - 1);
-};
-var sanitizeTableName = (name) => {
-  return name.replaceAll("\n", "_x000a_");
-};
-var replaceInvisibleCharacters = (str) => {
-  if (str == null) {
-    return null;
-  }
-  let newString = "";
-  for (let i = 0; i < str.length; i++) {
-    const point = str.charCodeAt(i);
-    if (point >= 0 && point <= 31 && point !== 10) {
-      const convertedCode = point.toString(16).toUpperCase();
-      const paddedCode = convertedCode.padStart(4, "0");
-      const newValue = `_x${paddedCode}_`;
-      newString += newValue;
-    } else {
-      newString += str[i];
-    }
-  }
-  return newString;
-};
-function* buildSharedString(strMap) {
-  for (const key of strMap.keys()) {
-    const textNode = key.toString();
-    const child = {
-      name: "t",
-      textNode: _escapeString(replaceInvisibleCharacters(textNode))
-    };
-    const preserveSpaces = textNode.trim().length !== textNode.length;
-    if (preserveSpaces) {
-      child.properties = {
-        rawMap: {
-          "xml:space": "preserve"
-        }
-      };
-    }
-    yield {
-      name: "si",
-      children: [child]
-    };
-  }
-}
-
 // packages/ag-grid-enterprise/src/excelExport/excelWorksheetAdapter.ts
 function getExcelWorksheetOptions(worksheet, config, images, columnsToExport) {
   const options = {
@@ -1154,11 +920,17 @@ function getExcelWorksheetOptions(worksheet, config, images, columnsToExport) {
 
 // packages/ag-grid-enterprise/src/excelExport/excelSerializingSession.ts
 var SPANNING_HEADER_STYLE_ID = "_agSpanningHeader";
+function getHeightFromProperty(rowIndex, height) {
+  if (!height) {
+    return;
+  }
+  return typeof height === "number" ? height : height({ rowIndex });
+}
 var ExcelSerializingSession = class extends __agSuperclass_BaseGridSerializingSession {
   constructor(config) {
     super(config);
     this.useGridHeaderLayout = true;
-    this.mixedStyles = /* @__PURE__ */ new Map();
+    this.mixedStyleIds = /* @__PURE__ */ new Map();
     this.mixedStyleCounter = 0;
     this.rows = [];
     this.images = [];
@@ -1283,7 +1055,7 @@ var ExcelSerializingSession = class extends __agSuperclass_BaseGridSerializingSe
           const resolvedStyleIds = rowSpan > 1 ? [this.spanningHeaderStyleId, ...styleIds2] : styleIds2;
           const styleId = this.getStyleId(resolvedStyleIds) ?? void 0;
           currentCells.push({
-            ...this.createCell(styleId, this.getDataTypeForValue("string"), header2),
+            ...this.createCell(styleId, "s", header2),
             mergeDown: rowSpan > 1 ? rowSpan - 1 : void 0
           });
           if (rowSpan > 1) {
@@ -1303,12 +1075,7 @@ var ExcelSerializingSession = class extends __agSuperclass_BaseGridSerializingSe
           columnGroup
         });
         currentCells.push({
-          ...this.createMergedCell(
-            this.getStyleId(styleIds),
-            this.getDataTypeForValue("string"),
-            header,
-            columnSpan - 1
-          ),
+          ...this.createMergedCell(this.getStyleId(styleIds), "s", header, columnSpan - 1),
           collapsibleRanges: cell.collapsibleGroupRanges
         });
       }
@@ -1777,8 +1544,7 @@ var ExcelSerializingSession = class extends __agSuperclass_BaseGridSerializingSe
       return firstStyleId;
     }
     const key = JSON.stringify(filteredStyleIds);
-    const mixedStyle = this.mixedStyles.get(key) ?? this.addNewMixedStyle(filteredStyleIds, key);
-    return mixedStyle.excelID;
+    return this.mixedStyleIds.get(key) ?? this.addNewMixedStyle(filteredStyleIds, key);
   }
   addNewMixedStyle(styleIds, key) {
     let excelId;
@@ -1793,15 +1559,10 @@ var ExcelSerializingSession = class extends __agSuperclass_BaseGridSerializingSe
       }
     }
     resultantStyle.id = excelId;
-    const mixedStyle = {
-      excelID: excelId,
-      key,
-      result: resultantStyle
-    };
-    this.mixedStyles.set(key, mixedStyle);
+    this.mixedStyleIds.set(key, excelId);
     this.excelStyles.push(resultantStyle);
     this.stylesByIds[excelId] = resultantStyle;
-    return mixedStyle;
+    return excelId;
   }
   isFormula(value) {
     if (!this.config.autoConvertFormulas || value == null) {
@@ -1825,6 +1586,114 @@ var ExcelSerializingSession = class extends __agSuperclass_BaseGridSerializingSe
 
 // packages/ag-grid-enterprise/src/excelExport/excelXlsxFactory.ts
 import { _escapeString as _escapeString10 } from "ag-stack";
+
+// packages/ag-grid-enterprise/src/excelExport/assets/excelConstants.ts
+var INCH_TO_EMU = 9525;
+var DEFAULT_ROW_HEIGHT = 16;
+var DEFAULT_BASE_COLUMN_WIDTH = 10;
+var numberFormatMap = {
+  "0": 1,
+  "0.00": 2,
+  "#,##0": 3,
+  "#,##0.00": 4,
+  "0%": 9,
+  "0.00%": 10,
+  "0.00E+00": 11,
+  "# ?/?": 12,
+  "# ??/??": 13,
+  "mm-dd-yy": 14,
+  "d-mmm-yy": 15,
+  "d-mmm": 16,
+  "mmm-yy": 17,
+  "h:mm AM/PM": 18,
+  "h:mm:ss AM/PM": 19,
+  "h:mm": 20,
+  "h:mm:ss": 21,
+  "m/d/yy h:mm": 22,
+  "#,##0 ;(#,##0)": 37,
+  "#,##0 ;[Red](#,##0)": 38,
+  "#,##0.00;(#,##0.00)": 39,
+  "#,##0.00;[Red](#,##0.00)": 40,
+  "mm:ss": 45,
+  "[h]:mm:ss": 46,
+  "mmss.0": 47,
+  "##0.0E+0": 48,
+  "@": 49
+};
+
+// packages/ag-grid-enterprise/src/excelExport/assets/excelUtils.ts
+import { _escapeString } from "ag-stack";
+var pixelsToEMU = (value) => {
+  return Math.ceil(value * INCH_TO_EMU);
+};
+var getExcelColumnWidth = (width = 1) => width > 1 ? Math.ceil((width - 12) / 7 + 1) : 1;
+var getFontFamilyId = (name) => {
+  if (name === void 0) {
+    return;
+  }
+  const families = ["Automatic", "Roman", "Swiss", "Modern", "Script", "Decorative"];
+  const pos = families.indexOf(name || "Automatic");
+  return Math.max(pos, 0);
+};
+var getExcelColumnName = (colIdx) => {
+  const startCode = 65;
+  const tableWidth = 26;
+  const fromCharCode = String.fromCharCode;
+  const pos = Math.floor(colIdx / tableWidth);
+  const tableIdx = colIdx % tableWidth;
+  if (!pos || colIdx === tableWidth) {
+    return fromCharCode(startCode + colIdx - 1);
+  }
+  if (!tableIdx) {
+    return getExcelColumnName(pos - 1) + "Z";
+  }
+  if (pos < tableWidth) {
+    return fromCharCode(startCode + pos - 1) + fromCharCode(startCode + tableIdx - 1);
+  }
+  return getExcelColumnName(pos) + fromCharCode(startCode + tableIdx - 1);
+};
+var sanitizeTableName = (name) => {
+  return name.replaceAll("\n", "_x000a_");
+};
+var replaceInvisibleCharacters = (str) => {
+  if (str == null) {
+    return null;
+  }
+  let newString = "";
+  for (let i = 0; i < str.length; i++) {
+    const point = str.charCodeAt(i);
+    if (point >= 0 && point <= 31 && point !== 10) {
+      const convertedCode = point.toString(16).toUpperCase();
+      const paddedCode = convertedCode.padStart(4, "0");
+      const newValue = `_x${paddedCode}_`;
+      newString += newValue;
+    } else {
+      newString += str[i];
+    }
+  }
+  return newString;
+};
+function* buildSharedString(strMap) {
+  for (const key of strMap.keys()) {
+    const textNode = key.toString();
+    const child = {
+      name: "t",
+      textNode: _escapeString(replaceInvisibleCharacters(textNode))
+    };
+    const preserveSpaces = textNode.trim().length !== textNode.length;
+    if (preserveSpaces) {
+      child.properties = {
+        rawMap: {
+          "xml:space": "preserve"
+        }
+      };
+    }
+    yield {
+      name: "si",
+      children: [child]
+    };
+  }
+}
 
 // packages/ag-grid-enterprise/src/excelExport/assets/excelImage.ts
 var columnWidthToEMU = (width) => pixelsToEMU(getExcelColumnWidth(width) * 7);
@@ -1941,13 +1810,150 @@ function resolveExcelImages(images = [], worksheet, legacyColumnWidths) {
   });
 }
 
+// packages/ag-grid-enterprise/src/excelExport/assets/xmlFactory.ts
+var XML_DECLARATION = '<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>';
+var LINE_SEPARATOR = "\r\n";
+var XML_CHUNK_SIZE = 65536;
+function attribute(key, value) {
+  if (!value && value !== "" && value !== 0) {
+    return "";
+  }
+  return ` ${key}="${value}"`;
+}
+function getAttributes({ properties }) {
+  let props = "";
+  if (properties?.prefixedAttributes) {
+    for (const { prefix, map } of properties.prefixedAttributes) {
+      for (const key of Object.keys(map)) {
+        props += attribute(prefix + key, map[key]);
+      }
+    }
+  }
+  if (properties?.rawMap) {
+    for (const key of Object.keys(properties.rawMap)) {
+      props += attribute(key, properties.rawMap[key]);
+    }
+  }
+  return props;
+}
+var XmlWriter = class {
+  constructor() {
+    this.chunks = [];
+    this.currentChunk = [];
+    this.currentChunkSize = 0;
+  }
+  writeElement(element) {
+    const { name, children, textNode } = element;
+    const opening = "<" + name + getAttributes(element);
+    if (!children && textNode == null) {
+      this.write(opening + "/>" + LINE_SEPARATOR);
+    } else if (textNode != null) {
+      this.write(opening + ">" + textNode + "</" + name + ">" + LINE_SEPARATOR);
+    } else {
+      this.write(opening + ">" + LINE_SEPARATOR);
+      if (children) {
+        for (const child of children) {
+          this.writeElement(child);
+        }
+      }
+      this.write("</" + name + ">" + LINE_SEPARATOR);
+    }
+  }
+  toString() {
+    this.flush();
+    return this.chunks.join("");
+  }
+  write(value) {
+    this.currentChunk.push(value);
+    this.currentChunkSize += value.length;
+    if (this.currentChunkSize >= XML_CHUNK_SIZE) {
+      this.flush();
+    }
+  }
+  flush() {
+    this.chunks.push(this.currentChunk.join(""));
+    this.currentChunk.length = 0;
+    this.currentChunkSize = 0;
+  }
+};
+function createXml(xmlElement) {
+  const writer = new XmlWriter();
+  writer.writeElement(xmlElement);
+  return writer.toString();
+}
+function createXmlPart(element) {
+  return XML_DECLARATION + createXml(element);
+}
+
 // packages/ag-grid-enterprise/src/excelExport/files/ooxml/comments.ts
 import { _escapeString as _escapeString2 } from "ag-stack";
+
+// packages/ag-grid-enterprise/src/excelExport/files/ooxml/styles/styleMapping.ts
+var fillPatterns = {
+  None: "none",
+  Solid: "solid",
+  Gray50: "mediumGray",
+  Gray75: "darkGray",
+  Gray25: "lightGray",
+  HorzStripe: "darkHorizontal",
+  VertStripe: "darkVertical",
+  ReverseDiagStripe: "darkDown",
+  DiagStripe: "darkUp",
+  DiagCross: "darkGrid",
+  ThickDiagCross: "darkTrellis",
+  ThinHorzStripe: "lightHorizontal",
+  ThinVertStripe: "lightVertical",
+  ThinReverseDiagStripe: "lightDown",
+  ThinDiagStripe: "lightUp",
+  ThinHorzCross: "lightGrid",
+  ThinDiagCross: "lightTrellis",
+  Gray125: "gray125",
+  Gray0625: "gray0625"
+};
+function getFillPattern(pattern) {
+  return pattern ? fillPatterns[pattern] ?? pattern : "none";
+}
+var ARGB_BLACK = "FF000000";
+function toArgb(color) {
+  if (color == null) {
+    return color;
+  }
+  const hex = color.startsWith("#") ? color.slice(1) : color;
+  return hex.length === 6 ? "FF" + hex : hex;
+}
+var continuousWeights = ["hair", "thin", "medium", "thick"];
+function getBorderStyle({ lineStyle, weight }) {
+  switch (lineStyle) {
+    case "None":
+      return "none";
+    case "Continuous":
+      return continuousWeights[weight ?? 0] ?? "hair";
+    case "Dash":
+      return weight === 2 ? "mediumDashed" : "dashed";
+    case "Dot":
+      return "dotted";
+    case "DashDot":
+      return weight === 2 ? "mediumDashDot" : "dashDot";
+    case "DashDotDot":
+      return weight === 2 ? "mediumDashDotDot" : "dashDotDot";
+    case "SlantDashDot":
+      return "slantDashDot";
+    case "Double":
+      return "double";
+    default:
+      return "thin";
+  }
+}
+function toOoxmlBorder(border) {
+  return border ? { style: getBorderStyle(border), color: toArgb(border.color) } : {};
+}
+
+// packages/ag-grid-enterprise/src/excelExport/files/ooxml/comments.ts
 var defaultRunProperties = {
   name: "rPr",
   children: [
     { name: "sz", properties: { rawMap: { val: "10" } } },
-    { name: "color", properties: { rawMap: { rgb: "FF000000" } } },
+    { name: "color", properties: { rawMap: { rgb: ARGB_BLACK } } },
     { name: "rFont", properties: { rawMap: { val: "Tahoma" } } },
     { name: "family", properties: { rawMap: { val: "2" } } }
   ]
@@ -2883,114 +2889,13 @@ var SharedStringTable = class _SharedStringTable {
   }
 };
 
-// packages/ag-grid-enterprise/src/excelExport/assets/excelLegacyConvert.ts
-var getWeightName = (value) => {
-  switch (value) {
-    case 1:
-      return "thin";
-    case 2:
-      return "medium";
-    case 3:
-      return "thick";
-    default:
-      return "hair";
-  }
-};
-var mappedBorderNames = {
-  None: "None",
-  Dot: "Dotted",
-  Dash: "Dashed",
-  Double: "Double",
-  DashDot: "DashDot",
-  DashDotDot: "DashDotDot",
-  SlantDashDot: "SlantDashDot",
-  Continuous: "Continuous"
-};
-var mediumBorders = ["Dashed", "DashDot", "DashDotDot"];
-var colorMap = {
-  None: "none",
-  Solid: "solid",
-  Gray50: "mediumGray",
-  Gray75: "darkGray",
-  Gray25: "lightGray",
-  HorzStripe: "darkHorizontal",
-  VertStripe: "darkVertical",
-  ReverseDiagStripe: "darkDown",
-  DiagStripe: "darkUp",
-  DiagCross: "darkGrid",
-  ThickDiagCross: "darkTrellis",
-  ThinHorzStripe: "lightHorizontal",
-  ThinVertStripe: "lightVertical",
-  ThinReverseDiagStripe: "lightDown",
-  ThinDiagStripe: "lightUp",
-  ThinHorzCross: "lightGrid",
-  ThinDiagCross: "lightTrellis",
-  Gray125: "gray125",
-  Gray0625: "gray0625"
-};
-var horizontalAlignmentMap = {
-  Automatic: "general",
-  Left: "left",
-  Center: "center",
-  Right: "right",
-  Fill: "fill",
-  Justify: "justify",
-  CenterAcrossSelection: "centerContinuous",
-  Distributed: "distributed",
-  JustifyDistributed: "justify"
-};
-var verticalAlignmentMap = {
-  Automatic: void 0,
-  Top: "top",
-  Bottom: "bottom",
-  Center: "center",
-  Justify: "justify",
-  Distributed: "distributed",
-  JustifyDistributed: "justify"
-};
-var convertLegacyPattern = (name) => {
-  if (!name) {
-    return "none";
-  }
-  return colorMap[name] || name;
-};
-var convertLegacyColor = (color) => {
-  if (color == void 0) {
-    return color;
-  }
-  if (color.charAt(0) === "#") {
-    color = color.substring(1);
-  }
-  return color.length === 6 ? "FF" + color : color;
-};
-var convertLegacyBorder = (type, weight) => {
-  if (!type) {
-    return "thin";
-  }
-  const namedWeight = getWeightName(weight);
-  if (type === "Continuous") {
-    return namedWeight;
-  }
-  const mappedName = mappedBorderNames[type];
-  if (namedWeight === "medium" && mediumBorders.some((type2) => type2 === mappedName)) {
-    return `medium${mappedName}`;
-  }
-  return `${mappedName.charAt(0).toLowerCase()}${mappedName.substring(1)}`;
-};
-var convertLegacyHorizontalAlignment = (alignment) => {
-  return horizontalAlignmentMap[alignment] || "general";
-};
-var convertLegacyVerticalAlignment = (alignment) => {
-  return verticalAlignmentMap[alignment] || void 0;
-};
-
 // packages/ag-grid-enterprise/src/excelExport/files/ooxml/styles/border.ts
 var getBorderColor = (color) => {
   return {
     name: "color",
     properties: {
       rawMap: {
-        rgb: convertLegacyColor(color || "#000000")
+        rgb: color || ARGB_BLACK
       }
     }
   };
@@ -3054,6 +2959,26 @@ var bordersFactory = {
 var borders_default = bordersFactory;
 
 // packages/ag-grid-enterprise/src/excelExport/files/ooxml/styles/alignment.ts
+var horizontalAlignments = {
+  Automatic: "general",
+  Left: "left",
+  Center: "center",
+  Right: "right",
+  Fill: "fill",
+  Justify: "justify",
+  CenterAcrossSelection: "centerContinuous",
+  Distributed: "distributed",
+  JustifyDistributed: "justify"
+};
+var verticalAlignments = {
+  Automatic: void 0,
+  Top: "top",
+  Bottom: "bottom",
+  Center: "center",
+  Justify: "justify",
+  Distributed: "distributed",
+  JustifyDistributed: "justify"
+};
 var getReadingOrderId = (readingOrder) => {
   const order = ["Context", "LeftToRight", "RightToLeft"];
   const pos = order.indexOf(readingOrder);
@@ -3066,12 +2991,13 @@ var alignmentFactory = {
       name: "alignment",
       properties: {
         rawMap: {
-          horizontal: horizontal && convertLegacyHorizontalAlignment(horizontal),
+          // Unknown JavaScript values use General; an omitted alignment stays unset.
+          horizontal: horizontal && (horizontalAlignments[horizontal] ?? "general"),
           indent,
           readingOrder: readingOrder && getReadingOrderId(readingOrder),
           textRotation: rotate,
           shrinkToFit,
-          vertical: vertical && convertLegacyVerticalAlignment(vertical),
+          vertical: vertical && verticalAlignments[vertical],
           wrapText: wrapText2
         }
       }
@@ -3289,7 +3215,7 @@ var defaultFont = {
   family: "2",
   scheme: "minor"
 };
-var convertLegacyFont = (font) => {
+var toOoxmlFont = (font) => {
   const {
     fontName = "Calibri",
     color,
@@ -3308,7 +3234,7 @@ var convertLegacyFont = (font) => {
   }
   return {
     fontName,
-    color: { rgb: convertLegacyColor(color) ?? "FF000000" },
+    color: { rgb: toArgb(color) ?? ARGB_BLACK },
     size,
     family,
     bold,
@@ -3458,6 +3384,9 @@ var numberFormatsFactory = {
 var numberFormats_default = numberFormatsFactory;
 
 // packages/ag-grid-enterprise/src/excelExport/files/ooxml/styles/stylesheet.ts
+function sameBorder(a, b) {
+  return a?.style === b.style && a?.color === b.color;
+}
 var Stylesheet = class {
   constructor() {
     this.registeredNumberFmts = [];
@@ -3535,9 +3464,9 @@ var Stylesheet = class {
   }
   registerFill(fill) {
     const registeredFills = this.registeredFills;
-    const convertedPattern = convertLegacyPattern(fill.pattern);
-    const convertedFillColor = convertLegacyColor(fill.color);
-    const convertedPatternColor = convertLegacyColor(fill.patternColor);
+    const convertedPattern = getFillPattern(fill.pattern);
+    const convertedFillColor = toArgb(fill.color);
+    const convertedPatternColor = toArgb(fill.patternColor);
     let pos = registeredFills.findIndex((currentFill) => {
       const { patternType, fgRgb, bgRgb } = currentFill;
       return !(patternType != convertedPattern || fgRgb != convertedFillColor || bgRgb != convertedPatternColor);
@@ -3567,94 +3496,21 @@ var Stylesheet = class {
     return pos;
   }
   registerBorders(borders) {
-    const registeredBorders = this.registeredBorders;
-    const { borderBottom, borderTop, borderLeft, borderRight } = borders;
-    let bottomStyle;
-    let topStyle;
-    let leftStyle;
-    let rightStyle;
-    let bottomColor;
-    let topColor;
-    let leftColor;
-    let rightColor;
-    if (borderLeft) {
-      leftStyle = convertLegacyBorder(borderLeft.lineStyle, borderLeft.weight);
-      leftColor = convertLegacyColor(borderLeft.color);
+    const left = toOoxmlBorder(borders.borderLeft);
+    const right = toOoxmlBorder(borders.borderRight);
+    const top = toOoxmlBorder(borders.borderTop);
+    const bottom = toOoxmlBorder(borders.borderBottom);
+    const existing = this.registeredBorders.findIndex(
+      (entry) => sameBorder(entry.left, left) && sameBorder(entry.right, right) && sameBorder(entry.top, top) && sameBorder(entry.bottom, bottom)
+    );
+    if (existing !== -1) {
+      return existing;
     }
-    if (borderRight) {
-      rightStyle = convertLegacyBorder(borderRight.lineStyle, borderRight.weight);
-      rightColor = convertLegacyColor(borderRight.color);
-    }
-    if (borderBottom) {
-      bottomStyle = convertLegacyBorder(borderBottom.lineStyle, borderBottom.weight);
-      bottomColor = convertLegacyColor(borderBottom.color);
-    }
-    if (borderTop) {
-      topStyle = convertLegacyBorder(borderTop.lineStyle, borderTop.weight);
-      topColor = convertLegacyColor(borderTop.color);
-    }
-    let pos = registeredBorders.findIndex((currentBorder) => {
-      const { left, right, top, bottom } = currentBorder;
-      if (!left && (leftStyle || leftColor)) {
-        return false;
-      }
-      if (!right && (rightStyle || rightColor)) {
-        return false;
-      }
-      if (!top && (topStyle || topColor)) {
-        return false;
-      }
-      if (!bottom && (bottomStyle || bottomColor)) {
-        return false;
-      }
-      const { style: clS, color: clC } = left ?? {};
-      const { style: crS, color: crC } = right ?? {};
-      const { style: ctS, color: ctC } = top ?? {};
-      const { style: cbS, color: cbC } = bottom ?? {};
-      if (clS != leftStyle || clC != leftColor) {
-        return false;
-      }
-      if (crS != rightStyle || crC != rightColor) {
-        return false;
-      }
-      if (ctS != topStyle || ctC != topColor) {
-        return false;
-      }
-      if (cbS != bottomStyle || cbC != bottomColor) {
-        return false;
-      }
-      return true;
-    });
-    if (pos === -1) {
-      pos = registeredBorders.length;
-      registeredBorders.push({
-        left: {
-          style: leftStyle,
-          color: leftColor
-        },
-        right: {
-          style: rightStyle,
-          color: rightColor
-        },
-        top: {
-          style: topStyle,
-          color: topColor
-        },
-        bottom: {
-          style: bottomStyle,
-          color: bottomColor
-        },
-        diagonal: {
-          style: void 0,
-          color: void 0
-        }
-      });
-    }
-    return pos;
+    return this.registeredBorders.push({ left, right, top, bottom, diagonal: {} }) - 1;
   }
   registerFont(font) {
     const { fontIds, registeredFonts } = this;
-    const convertedFont = convertLegacyFont(font);
+    const convertedFont = toOoxmlFont(font);
     const key = getFontKey(convertedFont);
     let pos = fontIds.get(key);
     if (pos === void 0) {
@@ -4521,7 +4377,7 @@ import { _escapeString as _escapeString9, _getOwn } from "ag-stack";
 // packages/ag-grid-enterprise/src/excelExport/files/ooxml/column.ts
 var colFactory = {
   getTemplate(config) {
-    const { min, max, outlineLevel, s: s2, width, hidden, bestFit } = config;
+    const { min, max, outlineLevel, width } = config;
     let excelWidth = 1;
     let customWidth = "0";
     if (width > 1) {
@@ -4534,11 +4390,10 @@ var colFactory = {
         rawMap: {
           min,
           max,
-          outlineLevel: outlineLevel ?? void 0,
+          outlineLevel,
           width: excelWidth,
-          style: s2,
-          hidden: hidden ? "1" : "0",
-          bestFit: bestFit ? "1" : "0",
+          hidden: "0",
+          bestFit: "0",
           customWidth
         }
       }
@@ -4564,42 +4419,33 @@ var mergeCell_default = mergeCellFactory;
 
 // packages/ag-grid-enterprise/src/excelExport/files/ooxml/cell.ts
 import { _escapeString as _escapeString8 } from "ag-stack";
-var convertLegacyType = (type) => {
-  const t = type.charAt(0).toLowerCase();
-  return t === "s" ? "inlineStr" : t;
-};
 var cellFactory = {
   getTemplate(config, styleIds) {
     const { ref, data, styleId } = config;
     const { type, value } = data ?? { type: "empty", value: null };
-    let convertedType = type;
-    if (type === "f") {
-      convertedType = "str";
-    } else if (type.charAt(0) === type.charAt(0).toUpperCase()) {
-      convertedType = convertLegacyType(type);
-    }
+    const cellType = type === "f" ? "str" : type;
     const obj = {
       name: "c",
       properties: {
         rawMap: {
           r: ref,
-          t: convertedType === "empty" ? void 0 : convertedType,
+          t: cellType === "empty" ? void 0 : cellType,
           s: styleId ? styleIds.get(styleId) ?? 0 : void 0
         }
       }
     };
-    if (convertedType === "empty") {
+    if (type === "empty") {
       return obj;
     }
     let children;
-    if (convertedType === "str" && type === "f") {
+    if (type === "f") {
       children = [
         {
           name: "f",
           textNode: _escapeString8(replaceInvisibleCharacters(value))
         }
       ];
-    } else if (convertedType === "inlineStr") {
+    } else if (type === "inlineStr") {
       children = [
         {
           name: "is",
@@ -5489,10 +5335,10 @@ function createXlsxDrawingRel(worksheetImageIds, workbookImageIds) {
   return createXmlPart(relationships_default.getTemplate(XMLArr));
 }
 function createXlsxVmlDrawing(images) {
-  return createXmlPart(vmlDrawing_default.getTemplate(images), true);
+  return createXml(vmlDrawing_default.getTemplate(images));
 }
 function createXlsxNoteVmlDrawing(comments) {
-  return createXmlPart(noteVmlDrawing_default.getTemplate(comments), true);
+  return createXml(noteVmlDrawing_default.getTemplate(comments));
 }
 function createXlsxVmlDrawingRel(worksheetHeaderFooterImages, workbookImageIds) {
   const XMLArr = [];

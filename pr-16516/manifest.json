@@ -2,7 +2,7 @@
   "version": 1,
   "repo": "ag-grid/ag-grid",
   "pr": 16516,
-  "sha": "d912f9fc9752afa740951e22cbc5c56255cc79f3",
+  "sha": "957a7c283a3aa1d70574ac7b74b5af752f536caf",
   "base": "https://ag-grid.github.io/ag-grid/pr-16516/",
   "umd": {
     "ag-grid-community": "ag-grid-community.min.js",
