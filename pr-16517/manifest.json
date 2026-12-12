@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "repo": "ag-grid/ag-grid",
+  "pr": 16517,
+  "sha": "290b824852042fdaee437e8bf7decb6c9b0e7507",
+  "base": "https://ag-grid.github.io/ag-grid/pr-16517/",
+  "umd": {
+    "ag-grid-community": "ag-grid-community.min.js",
+    "ag-grid-enterprise": "ag-grid-enterprise.min.js"
+  },
+  "packages": {
+    "@ag-grid-community/locale": {
+      "version": "37.0.0-beta.20261210.1229",
+      "paths": {
+        "dist/package/main.esm.mjs": "@ag-grid-community/locale/dist/package/main.esm.mjs"
+      }
+    },
+    "ag-grid-angular": {
+      "version": "37.0.0-beta.20261210.1229",
+      "paths": {
+        "fesm2022/ag-grid-angular.mjs": "ag-grid-angular/fesm2022/ag-grid-angular.mjs"
+      }
+    },
+    "ag-grid-community": {
+      "version": "37.0.0-beta.20261210.1229",
+      "paths": {
+        "dist/package/main.esm.mjs": "ag-grid-community/dist/package/main.esm.mjs",
+        "css/": "ag-grid-community/css/",
+        "styles/": "ag-grid-community/styles/"
+      }
+    },
+    "ag-grid-enterprise": {
+      "version": "37.0.0-beta.20261210.1229",
+      "paths": {
+        "dist/package/main.esm.mjs": "ag-grid-enterprise/dist/package/main.esm.mjs",
+        "styles/": "ag-grid-community/styles/"
+      }
+    },
+    "ag-grid-react": {
+      "version": "37.0.0-beta.20261210.1229",
+      "paths": {
+        "dist/package/index.esm.mjs": "ag-grid-react/dist/package/index.esm.mjs"
+      }
+    },
+    "ag-grid-vue3": {
+      "version": "37.0.0-beta.20261210.1229",
+      "paths": {
+        "dist/main.mjs": "ag-grid-vue3/dist/main.mjs"
+      }
+    },
+    "ag-stack": {
+      "version": "37.0.0-beta.20261210.1229",
+      "paths": {
+        "dist/package/main.esm.mjs": "ag-stack/dist/package/main.esm.mjs"
+      }
+    }
+  }
+}
