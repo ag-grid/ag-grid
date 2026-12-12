@@ -1,11 +1,10 @@
-import type { ExcelOOXMLTemplate } from 'ag-grid-community';
-
+import type { XmlTreeElement } from '../../../../assets/xmlFactory';
 import colorScheme from './colorScheme';
 import fontScheme from './fontScheme';
 import formatScheme from './formatScheme';
 
-const themeElements: ExcelOOXMLTemplate = {
-    getTemplate() {
+const themeElements = {
+    getTemplate(): XmlTreeElement {
         return {
             name: 'a:themeElements',
             children: [colorScheme.getTemplate(), fontScheme.getTemplate(), formatScheme.getTemplate()],

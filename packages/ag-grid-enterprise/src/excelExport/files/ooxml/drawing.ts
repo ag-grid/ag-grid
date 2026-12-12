@@ -1,12 +1,12 @@
-import type { ExcelImage, XmlElement } from 'ag-grid-community';
-import { _clamp } from 'ag-grid-community';
+import { _escapeString } from 'ag-stack';
 
-import type { ExcelCalculatedImage, ImageAnchor, ImageBoxSize, ImageColor } from '../../assets/excelInterfaces';
-import { pixelsToEMU } from '../../assets/excelUtils';
-import type { XmlFactoryElement } from '../../assets/xmlFactory';
-import { XLSX_WORKSHEET_IMAGES, XLSX_WORKSHEET_IMAGE_IDS } from '../../excelXlsxFactory';
+import type { ExcelImage } from 'ag-grid-community';
 
-const getAnchor = (name: string, imageAnchor: ImageAnchor): XmlElement => ({
+import type { XmlFactoryElement, XmlTreeElement } from '../../assets/xmlFactory';
+import type { ImageAnchor, ImageAnchorBox, ImageColor } from '../../drawingTypes';
+import type { WorksheetResources } from '../../workbookTypes';
+
+const getAnchor = (name: string, imageAnchor: ImageAnchor): XmlTreeElement => ({
     name: `xdr:${name}`,
     children: [
         {
@@ -28,59 +28,38 @@ const getAnchor = (name: string, imageAnchor: ImageAnchor): XmlElement => ({
     ],
 });
 
-const getExt = (image: ExcelImage): XmlElement => {
-    const children: XmlElement[] = [
+const getAccessibilityExtensions = (image: ExcelImage): XmlTreeElement[] | undefined => {
+    const recolor = image.recolor?.toLowerCase();
+    if (recolor !== 'grayscale' && recolor !== 'sepia' && recolor !== 'washout') {
+        return;
+    }
+
+    return [
         {
-            name: 'a:ext',
-            properties: {
-                rawMap: {
-                    uri: '{FF2B5EF4-FFF2-40B4-BE49-F238E27FC236}',
-                },
-            },
+            name: 'a:extLst',
             children: [
                 {
-                    name: 'a16:creationId',
+                    name: 'a:ext',
                     properties: {
                         rawMap: {
-                            id: '{822E6D20-D7BC-2841-A643-D49A6EF008A2}',
-                            'xmlns:a16': 'http://schemas.microsoft.com/office/drawing/2014/main',
+                            uri: '{C183D7F6-B498-43B3-948B-1728B52AA6E4}',
                         },
                     },
+                    children: [
+                        {
+                            name: 'adec:decorative',
+                            properties: {
+                                rawMap: {
+                                    val: '0',
+                                    'xmlns:adec': 'http://schemas.microsoft.com/office/drawing/2017/decorative',
+                                },
+                            },
+                        },
+                    ],
                 },
             ],
         },
     ];
-    const recolor = image.recolor?.toLowerCase();
-
-    switch (recolor) {
-        case 'grayscale':
-        case 'sepia':
-        case 'washout':
-            children.push({
-                name: 'a:ext',
-                properties: {
-                    rawMap: {
-                        uri: '{C183D7F6-B498-43B3-948B-1728B52AA6E4}',
-                    },
-                },
-                children: [
-                    {
-                        name: 'adec:decorative',
-                        properties: {
-                            rawMap: {
-                                val: '0',
-                                'xmlns:adec': 'http://schemas.microsoft.com/office/drawing/2017/decorative',
-                            },
-                        },
-                    },
-                ],
-            });
-    }
-
-    return {
-        name: 'a:extLst',
-        children,
-    };
 };
 
 const getNvPicPr = (image: ExcelImage, index: number) => ({
@@ -91,11 +70,13 @@ const getNvPicPr = (image: ExcelImage, index: number) => ({
             properties: {
                 rawMap: {
                     id: index,
-                    name: image.id,
-                    descr: image.altText ?? undefined,
+                    name: _escapeString(image.id),
+                    descr: _escapeString(image.altText),
                 },
             },
-            children: [getExt(image)],
+            // adec:decorative has no documented default, so omission and an explicit val="0" are
+            // not equivalent to accessibility consumers. Never emit a16:creationId with a shared GUID.
+            children: getAccessibilityExtensions(image),
         },
         {
             name: 'xdr:cNvPicPr',
@@ -113,11 +94,11 @@ const getNvPicPr = (image: ExcelImage, index: number) => ({
     ],
 });
 
-const getColorDetails = (color: ImageColor): XmlElement[] | undefined => {
+const getColorDetails = (color: ImageColor): XmlTreeElement[] | undefined => {
     if (!color.saturation && !color.tint) {
         return;
     }
-    const ret: XmlElement[] = [];
+    const ret: XmlTreeElement[] = [];
 
     if (color.saturation) {
         ret.push({
@@ -144,7 +125,7 @@ const getColorDetails = (color: ImageColor): XmlElement[] | undefined => {
     return ret;
 };
 
-const getDuoTone = (primaryColor: ImageColor, secondaryColor: ImageColor): XmlElement => {
+const getDuoTone = (primaryColor: ImageColor, secondaryColor: ImageColor): XmlTreeElement => {
     return {
         name: 'a:duotone',
         children: [
@@ -171,10 +152,10 @@ const getDuoTone = (primaryColor: ImageColor, secondaryColor: ImageColor): XmlEl
 };
 
 const getBlipFill = (image: ExcelImage, index: number) => {
-    let blipChildren: XmlElement[] | undefined;
+    let blipChildren: XmlTreeElement[] | undefined;
 
     if (image.transparency) {
-        const transparency = _clamp(image.transparency, 0, 100);
+        const transparency = Math.max(0, Math.min(image.transparency, 100));
         blipChildren = [
             {
                 name: 'a:alphaModFix',
@@ -237,16 +218,16 @@ const getBlipFill = (image: ExcelImage, index: number) => {
     };
 };
 
-const getSpPr = (image: ExcelImage, imageBoxSize: ImageBoxSize) => {
-    const xfrm: XmlElement = {
+const getSpPr = (image: ExcelImage, imageBoxSize: ImageAnchorBox) => {
+    const xfrm: XmlTreeElement = {
         name: 'a:xfrm',
         children: [
             {
                 name: 'a:off',
                 properties: {
                     rawMap: {
-                        x: 0,
-                        y: 0,
+                        x: imageBoxSize.x,
+                        y: imageBoxSize.y,
                     },
                 },
             },
@@ -266,12 +247,12 @@ const getSpPr = (image: ExcelImage, imageBoxSize: ImageBoxSize) => {
         const rotation = image.rotation;
         xfrm.properties = {
             rawMap: {
-                rot: _clamp(rotation, 0, 360) * 60000,
+                rot: Math.max(0, Math.min(rotation, 360)) * 60000,
             },
         };
     }
 
-    const prstGeom: XmlElement = {
+    const prstGeom: XmlTreeElement = {
         name: 'a:prstGeom',
         properties: {
             rawMap: {
@@ -289,36 +270,12 @@ const getSpPr = (image: ExcelImage, imageBoxSize: ImageBoxSize) => {
     return ret;
 };
 
-const getImageBoxSize = (image: ExcelCalculatedImage): ImageBoxSize => {
-    image.fitCell = !!image.fitCell || !image.width || !image.height;
-
-    const { position = {}, fitCell, width = 0, height = 0, totalHeight, totalWidth } = image;
-    const { offsetX = 0, offsetY = 0, row = 1, rowSpan = 1, column = 1, colSpan = 1 } = position;
-
-    return {
-        from: {
-            row: row - 1,
-            col: column - 1,
-            offsetX: pixelsToEMU(offsetX),
-            offsetY: pixelsToEMU(offsetY),
-        },
-        to: {
-            row: row - 1 + (fitCell ? 1 : rowSpan - 1),
-            col: column - 1 + (fitCell ? 1 : colSpan - 1),
-            offsetX: pixelsToEMU(width + offsetX),
-            offsetY: pixelsToEMU(height + offsetY),
-        },
-        height: pixelsToEMU(totalHeight || height),
-        width: pixelsToEMU(totalWidth || width),
-    };
-};
-
 const getPicture = (
     image: ExcelImage,
     currentIndex: number,
     worksheetImageIndex: number,
-    imageBoxSize: ImageBoxSize
-): XmlElement => {
+    imageBoxSize: ImageAnchorBox
+): XmlTreeElement => {
     return {
         name: 'xdr:pic',
         children: [
@@ -329,31 +286,42 @@ const getPicture = (
     };
 };
 
-function* getImageTemplates(sheetIndex: number): Iterable<XmlElement> {
-    const sheetImages = XLSX_WORKSHEET_IMAGES.get(sheetIndex)!;
-    const sheetImageIds = XLSX_WORKSHEET_IMAGE_IDS.get(sheetIndex)!;
+function* getImageTemplates(resources: WorksheetResources): Iterable<XmlTreeElement> {
+    const sheetImages = resources.images;
+    const sheetImageIds = resources.imageIds;
     for (let i = 0, len = sheetImages.length; i < len; ++i) {
         const image = sheetImages[i];
-        const boxSize = getImageBoxSize(image);
+        const boxSize = image.box;
         yield {
             name: 'xdr:twoCellAnchor',
             properties: {
                 rawMap: {
-                    editAs: 'absolute',
+                    editAs: getEditAs(image.positioning),
                 },
             },
             children: [
                 getAnchor('from', boxSize.from),
                 getAnchor('to', boxSize.to),
-                getPicture(image, i, sheetImageIds.get(image.id)!.index, boxSize),
+                getPicture(image, i, sheetImageIds.get(image.id)!, boxSize),
                 { name: 'xdr:clientData' },
             ],
         };
     }
 }
 
+function getEditAs(positioning: ExcelImage['positioning']): 'absolute' | 'oneCell' | 'twoCell' {
+    switch (positioning) {
+        case 'move':
+            return 'oneCell';
+        case 'moveAndResize':
+            return 'twoCell';
+        default:
+            return 'absolute';
+    }
+}
+
 const drawingFactory = {
-    getTemplate(config: { sheetIndex: number }): XmlFactoryElement {
+    getTemplate(resources: WorksheetResources): XmlFactoryElement {
         return {
             name: 'xdr:wsDr',
             properties: {
@@ -362,7 +330,7 @@ const drawingFactory = {
                     'xmlns:xdr': 'http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing',
                 },
             },
-            children: getImageTemplates(config.sheetIndex),
+            children: getImageTemplates(resources),
         };
     },
 };

@@ -1,17 +1,17 @@
 import type { ExcelFont } from 'ag-grid-community';
 
-import type { ExcelThemeFont } from '../../../assets/excelInterfaces';
-import { convertLegacyColor } from '../../../assets/excelLegacyConvert';
 import { getFontFamilyId } from '../../../assets/excelUtils';
+import { ARGB_BLACK, toArgb } from './styleMapping';
+import type { OoxmlFont } from './styleTypes';
 
-export const defaultFont: ExcelThemeFont = {
+export const defaultFont: OoxmlFont = {
     fontName: 'Calibri',
     color: { theme: '1' },
     family: '2',
     scheme: 'minor',
 };
 
-export const convertLegacyFont = (font: ExcelFont): ExcelThemeFont => {
+export const toOoxmlFont = (font: ExcelFont): OoxmlFont => {
     const {
         fontName = 'Calibri',
         color,
@@ -26,8 +26,7 @@ export const convertLegacyFont = (font: ExcelFont): ExcelThemeFont => {
     } = font;
     const family = getFontFamilyId(font.family)?.toString();
 
-    // Historically this exact combination reused font 0. Keep its theme association,
-    // but do not extend theme inheritance to other partial font definitions.
+    // Only the unmodified Calibri/Swiss font inherits the workbook theme.
     if (
         fontName === 'Calibri' &&
         family === '2' &&
@@ -46,7 +45,7 @@ export const convertLegacyFont = (font: ExcelFont): ExcelThemeFont => {
 
     return {
         fontName,
-        color: { rgb: convertLegacyColor(color) ?? 'FF000000' },
+        color: { rgb: toArgb(color) ?? ARGB_BLACK },
         size,
         family,
         bold,
@@ -54,12 +53,12 @@ export const convertLegacyFont = (font: ExcelFont): ExcelThemeFont => {
         outline,
         shadow,
         strikeThrough,
-        underline: underline?.toLocaleLowerCase() as ExcelThemeFont['underline'],
-        verticalAlign: verticalAlign?.toLocaleLowerCase() as ExcelThemeFont['verticalAlign'],
+        underline: underline?.toLocaleLowerCase() as OoxmlFont['underline'],
+        verticalAlign: verticalAlign?.toLocaleLowerCase() as OoxmlFont['verticalAlign'],
     };
 };
 
-export const getFontKey = (font: ExcelThemeFont): string =>
+export const getFontKey = (font: OoxmlFont): string =>
     JSON.stringify([
         font.fontName,
         font.color,

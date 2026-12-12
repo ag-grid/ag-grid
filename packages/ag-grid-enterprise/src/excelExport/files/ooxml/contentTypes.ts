@@ -1,56 +1,63 @@
-import type { ExcelOOXMLTemplate, XmlElement } from 'ag-grid-community';
-
-import {
-    XLSX_WORKBOOK_IMAGE_IDS,
-    XLSX_WORKSHEET_COMMENTS,
-    XLSX_WORKSHEET_DATA_TABLES,
-    XLSX_WORKSHEET_HEADER_FOOTER_IMAGES,
-    XLSX_WORKSHEET_IMAGES,
-} from '../../excelXlsxFactory';
+import type { XmlTreeElement } from '../../assets/xmlFactory';
+import type { ImageIdMap } from '../../drawingTypes';
+import type { SerializedWorksheet } from '../../workbookTypes';
+import type { OoxmlContentType } from './contentType';
 import contentTypeFactory from './contentType';
 
 type ImageExtension = 'jpeg' | 'png' | 'gif';
 export const _normaliseImageExtension = (ext: 'jpg' | 'png' | 'gif'): ImageExtension => (ext === 'jpg' ? 'jpeg' : ext);
 
-const contentTypesFactory: ExcelOOXMLTemplate = {
-    getTemplate({ sheetLen, hasCustomProperties }: { sheetLen: number; hasCustomProperties?: boolean }) {
-        const worksheets = new Array(sheetLen).fill(undefined).map((_v, i) => ({
+const contentTypesFactory = {
+    getTemplate({
+        sheets,
+        imageIds,
+        hasCustomProperties,
+    }: {
+        sheets: SerializedWorksheet[];
+        imageIds: ImageIdMap;
+        hasCustomProperties?: boolean;
+    }): XmlTreeElement {
+        const worksheets = sheets.map<OoxmlContentType>((_v, i) => ({
             name: 'Override',
             ContentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml',
             PartName: `/xl/worksheets/sheet${i + 1}.xml`,
         }));
 
-        const sheetsWithImages = XLSX_WORKSHEET_IMAGES.size;
-        const headerFooterImages = XLSX_WORKSHEET_HEADER_FOOTER_IMAGES.size;
-        const sheetsWithComments = XLSX_WORKSHEET_COMMENTS.size;
+        const sheetsWithImages = sheets.filter((sheet) => sheet.resources.images.length).length;
+        const headerFooterImages = sheets.some((sheet) => sheet.resources.headerFooterImages.length);
+        const sheetsWithComments = sheets.filter((sheet) => sheet.resources.comments.length).length;
         const imageTypesObject: { [key in ImageExtension]?: boolean } = {};
 
-        XLSX_WORKBOOK_IMAGE_IDS.forEach((v) => {
+        imageIds.forEach((v) => {
             imageTypesObject[_normaliseImageExtension(v.type)] = true;
         });
 
-        const imageDocs = new Array(sheetsWithImages).fill(undefined).map((_v, i) => ({
+        const imageDocs = new Array(sheetsWithImages).fill(undefined).map<OoxmlContentType>((_v, i) => ({
             name: 'Override',
             ContentType: 'application/vnd.openxmlformats-officedocument.drawing+xml',
             PartName: `/xl/drawings/drawing${i + 1}.xml`,
         }));
 
-        const tableDocs: { name: string; ContentType: string; PartName: string }[] = [];
-        const commentDocs = new Array(sheetsWithComments).fill(undefined).map((_v, i) => ({
+        const tableDocs: OoxmlContentType[] = [];
+        const commentDocs = new Array(sheetsWithComments).fill(undefined).map<OoxmlContentType>((_v, i) => ({
             name: 'Override',
             ContentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.comments+xml',
             PartName: `/xl/comments${i + 1}.xml`,
         }));
 
-        XLSX_WORKSHEET_DATA_TABLES.forEach(({ name }) => {
+        for (const sheet of sheets) {
+            const table = sheet.resources.table;
+            if (!table) {
+                continue;
+            }
             tableDocs.push({
                 name: 'Override',
                 ContentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.table+xml',
-                PartName: `/xl/tables/${name}.xml`,
+                PartName: `/xl/tables/${table.name}.xml`,
             });
-        });
+        }
 
-        const customPropertiesDocs = hasCustomProperties
+        const customPropertiesDocs: OoxmlContentType[] = hasCustomProperties
             ? [
                   {
                       name: 'Override',
@@ -60,7 +67,7 @@ const contentTypesFactory: ExcelOOXMLTemplate = {
               ]
             : [];
 
-        const imageTypes = Object.keys(imageTypesObject).map((ext) => ({
+        const imageTypes = Object.keys(imageTypesObject).map<OoxmlContentType>((ext) => ({
             name: 'Default',
             ContentType: `image/${ext}`,
             Extension: ext,
@@ -74,7 +81,7 @@ const contentTypesFactory: ExcelOOXMLTemplate = {
             });
         }
 
-        const children: XmlElement[] = [
+        const contentTypes: OoxmlContentType[] = [
             ...imageTypes,
             {
                 name: 'Default',
@@ -116,7 +123,8 @@ const contentTypesFactory: ExcelOOXMLTemplate = {
                 PartName: '/docProps/core.xml',
             },
             ...customPropertiesDocs,
-        ].map((contentType) => contentTypeFactory.getTemplate(contentType));
+        ];
+        const children = contentTypes.map((contentType) => contentTypeFactory.getTemplate(contentType));
 
         return {
             name: 'Types',

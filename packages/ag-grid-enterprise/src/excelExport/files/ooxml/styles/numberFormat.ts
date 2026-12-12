@@ -1,8 +1,7 @@
 import { _escapeString, _splitBracketed } from 'ag-stack';
 
-import type { ExcelOOXMLTemplate } from 'ag-grid-community';
-
-import type { NumberFormat } from '../../../assets/excelInterfaces';
+import type { XmlTreeElement } from '../../../assets/xmlFactory';
+import type { OoxmlNumberFormat } from './styleTypes';
 
 function prepareString(str: string): string {
     const split = _splitBracketed(str);
@@ -24,8 +23,8 @@ function prepareString(str: string): string {
     return split.join('');
 }
 
-const numberFormatFactory: ExcelOOXMLTemplate = {
-    getTemplate(numberFormat: NumberFormat) {
+const numberFormatFactory = {
+    getTemplate(numberFormat: OoxmlNumberFormat): XmlTreeElement {
         let { formatCode, numFmtId } = numberFormat;
 
         if (formatCode.length) {

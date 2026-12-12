@@ -14,8 +14,20 @@ Exporting the grid into different sheets follows a specific process:
 1. Once all the needed sheets have been stored in the Array, call the `exportMultipleSheetsAsExcel` or `getMultipleSheetsAsExcel` methods to package them in a single Excel workbook.
 
 {% warning %}
-Calling `getSheetDataForExcel` starts a **Multiple Sheet** export process, that can only be ended by calling the `exportMultipleSheetsAsExcel` or `getMultipleSheetsAsExcel` methods. Until one of these two methods is called to complete the process, no data can be exported from the grid using `exportDataAsExcel` or `getDataAsExcel`.
+Calling `getSheetDataForExcel` starts a **Multiple Sheet** export process shared by the participating grids. Until `exportMultipleSheetsAsExcel` or `getMultipleSheetsAsExcel` completes the process, no data can be exported using `exportDataAsExcel` or `getDataAsExcel`.
+
+If a Grid callback fails before the worksheet is registered, previously prepared sheets remain available. You can retry the failed sheet or export only the successful sheets. Normal single-sheet exports also become available again without consuming those prepared sheets. If worksheet registration or workbook packaging fails, the process is discarded; generate all sheet data again. Strings from a completed or discarded process must not be reused.
+
+Call `getSheetDataForExcel` separately for each worksheet, even when exporting the same data twice. The exporter can treat a repeated string as an edit to another prepared sheet, so the same content can appear twice under different sheet names.
+
+If you supply more strings than prepared sheets, or if the images, notes or tables referenced in edited XML don't match the types of resources on the assigned sheet, the exporter reports warning #363, discards the process and produces no file (`getMultipleSheetsAsExcel` returns `undefined`).
 {% /warning %}
+
+Pass the returned strings in a flat array in the order you want the tabs to appear. For example, `data: [cover, grid]` puts the cover first even if you generated the grid sheet first.
+
+The returned strings belong to the current export process. You can reorder distinct, unmodified strings or select a subset. If two sheets produce identical XML, the exporter cannot distinguish them by name or by their associated images, notes or tables.
+
+If you customise worksheet XML, the exporter first matches unchanged strings, then assigns edited strings to the remaining sheets in preparation order. Sheets with the same types of resources can still be indistinguishable. When editing or exporting identical sheets, prepare only the sheets you need, in their intended output order.
 
 ## Using Selected Rows
 

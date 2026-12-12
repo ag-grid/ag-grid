@@ -1,9 +1,8 @@
-import type { ExcelOOXMLTemplate, XmlElement } from 'ag-grid-community';
+import type { XmlTreeElement } from '../../../assets/xmlFactory';
+import type { OoxmlFont } from './styleTypes';
 
-import type { ExcelThemeFont } from '../../../assets/excelInterfaces';
-
-const fontFactory: ExcelOOXMLTemplate = {
-    getTemplate(font: ExcelThemeFont) {
+const fontFactory = {
+    getTemplate(font: OoxmlFont): XmlTreeElement {
         const {
             size,
             color,
@@ -19,7 +18,7 @@ const fontFactory: ExcelOOXMLTemplate = {
             verticalAlign,
         } = font;
 
-        const children: XmlElement[] = [];
+        const children: XmlTreeElement[] = [];
 
         if (bold) {
             children.push({ name: 'b' });

@@ -585,7 +585,8 @@ export const AG_GRID_ERRORS = {
     157: ({ unrecognisedGroupIds }: { unrecognisedGroupIds: string[] }) =>
         ['unable to find group(s) for supplied groupIds:', unrecognisedGroupIds] as const,
     158: () => 'can not expand a column item that does not represent a column group header' as const,
-    159: () => 'Invalid params supplied to createExcelFileForExcel() - `ExcelExportParams.data` is empty.' as const,
+    159: () =>
+        'Invalid parameters for getMultipleSheetsAsExcel() or exportMultipleSheetsAsExcel(): `ExcelExportMultipleSheetParams.data` must contain at least one worksheet.' as const,
     160: () => `Export cancelled. Export is not allowed as per your configuration.` as const,
     161: () =>
         'The Excel Exporter is currently on Multi Sheet mode. End that operation by calling `api.getMultipleSheetAsExcel()` or `api.exportMultipleSheetsAsExcel()`' as const,
@@ -1046,6 +1047,8 @@ export const AG_GRID_ERRORS = {
         `\`ag-grid-community/css/${file}.css\` is from AG Grid ${cssVersion}, but the grid is ${gridVersion}. Load the CSS files from the same version as the grid. See ${getValidationDocLink()}/theming-static-css/` as const,
     362: ({ mode }: { mode: string }) =>
         `Theme mode \`${mode}\` is a reserved name, so the params set for it are ignored. Use a different mode name. See ${getValidationDocLink()}/theming-colors/#theme-modes` as const,
+    363: () =>
+        'Invalid Excel worksheet data. No file was produced. Generate each sheet separately with getSheetDataForExcel() in the current export process; do not repeat a sheet or reuse data from a completed or discarded process.' as const,
     // When adding a code above this line, raise `MAX_ERROR_ID` below to match.
 };
 
@@ -1061,7 +1064,7 @@ export type ErrorId = keyof ErrorMap;
  *
  * @knipIgnore Read by the docs site's error-page route
  */
-export const MAX_ERROR_ID = 362;
+export const MAX_ERROR_ID = 363;
 
 type ErrorValue<TId extends ErrorId | null> = TId extends ErrorId ? ErrorMap[TId] : never;
 export type GetErrorParams<TId extends ErrorId> =

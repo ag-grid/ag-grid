@@ -1,7 +1,9 @@
-import type { ExcelOOXMLTemplate, ExcelProtection } from 'ag-grid-community';
+import type { ExcelProtection } from 'ag-grid-community';
 
-const protectionFactory: ExcelOOXMLTemplate = {
-    getTemplate(protection: Partial<ExcelProtection>) {
+import type { XmlTreeElement } from '../../../assets/xmlFactory';
+
+const protectionFactory = {
+    getTemplate(protection: Partial<ExcelProtection>): XmlTreeElement {
         const locked = protection.protected === false ? 0 : 1;
         const hidden = protection.hideFormula === true ? 1 : 0;
         return {

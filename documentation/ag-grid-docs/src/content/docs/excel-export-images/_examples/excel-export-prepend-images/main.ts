@@ -70,9 +70,6 @@ const gridOptions: GridOptions<IOlympicData> = {
                     imageType: 'png',
                     width: 295,
                     height: 100,
-                    position: {
-                        colSpan: 2,
-                    },
                 },
             };
         },

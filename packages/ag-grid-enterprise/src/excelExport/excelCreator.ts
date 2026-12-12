@@ -3,7 +3,6 @@ import { _downloadFile } from 'ag-stack';
 import type {
     AgColumn,
     AgColumnGroup,
-    ExcelCustomMetadata,
     ExcelExportMultipleSheetParams,
     ExcelExportParams,
     ExcelFactoryMode,
@@ -16,356 +15,97 @@ import type {
 import {
     BaseCreator,
     _addGridCommonParams,
-    _clamp,
+    _errorToThrowWithoutAttribution,
     _getHeaderClassesFromColDef,
     _warnForGrid,
     _warnWithoutAttribution,
 } from 'ag-grid-community';
 
-import type { ExcelGridSerializingParams, StyleLinkerInterface } from './excelSerializingSession';
+import type { ExcelGridSessionConfig, ExcelStyleLinkerParams } from './excelSerializingSession';
 import { ExcelSerializingSession } from './excelSerializingSession';
 import {
-    Workbook,
-    XLSX_IMAGES,
-    XLSX_WORKSHEET_COMMENTS,
-    XLSX_WORKSHEET_DATA_TABLES,
-    XLSX_WORKSHEET_HEADER_FOOTER_IMAGES,
-    XLSX_WORKSHEET_IMAGES,
-    createXlsxComments,
-    createXlsxContentTypes,
-    createXlsxCore,
-    createXlsxCustomProperties,
-    createXlsxDrawing,
-    createXlsxDrawingRel,
-    createXlsxNoteVmlDrawing,
-    createXlsxRelationships,
-    createXlsxRels,
-    createXlsxSharedStrings,
-    createXlsxStylesheet,
-    createXlsxTable,
-    createXlsxTheme,
-    createXlsxVmlDrawing,
-    createXlsxVmlDrawingRel,
-    createXlsxWorkbook,
-    createXlsxWorkbookRels,
-} from './excelXlsxFactory';
-import { _normaliseImageExtension } from './files/ooxml/contentTypes';
-import { ZipContainer } from './zipContainer/zipContainer';
+    endExcelWorkbookSession,
+    getExcelWorkbookFactoryMode,
+    getExcelWorkbookSession,
+    getLegacyExcelSheets,
+    recoverExcelWorkbookSession,
+    setExcelWorkbookFactoryMode,
+} from './excelWorkbookSession';
+import { getWorkbookAsExcel, getWorkbookAsExcelCompressed } from './excelWorkbookWriter';
+import { Workbook } from './excelXlsxFactory';
+import { WorkbookError } from './workbookError';
+import type { WorkbookOptions } from './workbookTypes';
+import { ZipEncodingError } from './zipContainer/zipContainerHelper';
 
-const createExcelXMLCoreFolderStructure = (zipContainer: ZipContainer): void => {
-    zipContainer.addFolders(['_rels/', 'docProps/', 'xl/', 'xl/theme/', 'xl/_rels/', 'xl/worksheets/']);
+function getWorkbookOptions(params: ExcelExportParams): WorkbookOptions {
+    const { fontSize, author, mimeType, customMetadata, suppressPrependAuthorToNotes } = params;
+    return { fontSize, author, mimeType, customMetadata, suppressPrependAuthorToNotes };
+}
 
-    if (
-        XLSX_IMAGES.size ||
-        XLSX_WORKSHEET_DATA_TABLES.size ||
-        XLSX_WORKSHEET_HEADER_FOOTER_IMAGES.size ||
-        XLSX_WORKSHEET_COMMENTS.size
-    ) {
-        zipContainer.addFolders(['xl/worksheets/_rels']);
+function throwExcelExportError(error: unknown): never {
+    if (error instanceof ZipEncodingError) {
+        throw _errorToThrowWithoutAttribution(255, { point: error.point });
     }
+    throw error;
+}
 
-    if (XLSX_IMAGES.size || XLSX_WORKSHEET_HEADER_FOOTER_IMAGES.size || XLSX_WORKSHEET_COMMENTS.size) {
-        zipContainer.addFolders(['xl/drawings/']);
+function warnInvalidWorkbook(error: unknown, gridId?: string): void {
+    if (!(error instanceof WorkbookError)) {
+        throwExcelExportError(error);
     }
-
-    if (XLSX_IMAGES.size || XLSX_WORKSHEET_HEADER_FOOTER_IMAGES.size) {
-        zipContainer.addFolders(['xl/drawings/_rels']);
+    const id = error.reason === 'empty' ? 159 : 363;
+    if (gridId) {
+        _warnForGrid(gridId, id);
+    } else {
+        _warnWithoutAttribution(id);
     }
+}
 
-    if (XLSX_WORKSHEET_DATA_TABLES.size) {
-        zipContainer.addFolders(['xl/tables/']);
-    }
-
-    if (!XLSX_IMAGES.size) {
-        return;
-    }
-
-    zipContainer.addFolders(['xl/media/']);
-
-    let imgCounter = 0;
-
-    XLSX_IMAGES.forEach((value) => {
-        const firstImage = value[0].image[0];
-        const { base64, imageType } = firstImage;
-
-        zipContainer.addFile(`xl/media/image${++imgCounter}.${_normaliseImageExtension(imageType)}`, base64, true);
-    });
-};
-
-const createExcelXmlWorksheets = (
-    zipContainer: ZipContainer,
-    data: string[],
-    author: string,
-    suppressPrependAuthorToNotes?: boolean
-): void => {
-    let imageRelationCounter = 0;
-    let commentCounter = 0;
-    let vmlDrawingCounter = 0;
-
-    for (let i = 0; i < data.length; i++) {
-        const value = data[i];
-        zipContainer.addFile(`xl/worksheets/sheet${i + 1}.xml`, value, false);
-
-        const hasImages = XLSX_IMAGES.size > 0 && XLSX_WORKSHEET_IMAGES.has(i);
-        const tableData = XLSX_WORKSHEET_DATA_TABLES.size > 0 && XLSX_WORKSHEET_DATA_TABLES.get(i);
-        const hasHeaderFooterImages = XLSX_IMAGES.size && XLSX_WORKSHEET_HEADER_FOOTER_IMAGES.has(i);
-        const hasComments = !!XLSX_WORKSHEET_COMMENTS.get(i)?.length;
-
-        if (!hasImages && !tableData && !hasHeaderFooterImages && !hasComments) {
-            continue;
-        }
-
-        let tableName: string | undefined;
-        let drawingIndex: number | undefined;
-        let noteVmlDrawingIndex: number | undefined;
-        let headerFooterVmlDrawingIndex: number | undefined;
-        let commentsIndex: number | undefined;
-
-        if (hasImages) {
-            createExcelXmlDrawings(zipContainer, i, imageRelationCounter);
-            drawingIndex = imageRelationCounter;
-            imageRelationCounter++;
-        }
-
-        if (hasComments) {
-            createExcelXmlComments(
-                zipContainer,
-                i,
-                commentCounter,
-                vmlDrawingCounter,
-                author,
-                suppressPrependAuthorToNotes
-            );
-            commentsIndex = commentCounter;
-            noteVmlDrawingIndex = vmlDrawingCounter;
-            commentCounter++;
-            vmlDrawingCounter++;
-        }
-
-        if (hasHeaderFooterImages) {
-            createExcelHeaderFooterVmlDrawings(zipContainer, i, vmlDrawingCounter);
-            headerFooterVmlDrawingIndex = vmlDrawingCounter;
-            vmlDrawingCounter++;
-        }
-
-        if (tableData) {
-            tableName = tableData.name;
-        }
-
-        const worksheetRelFile = `xl/worksheets/_rels/sheet${i + 1}.xml.rels`;
-
-        zipContainer.addFile(
-            worksheetRelFile,
-            createXlsxRelationships({
-                tableName,
-                drawingIndex,
-                noteVmlDrawingIndex,
-                headerFooterVmlDrawingIndex,
-                commentsIndex,
-            })
-        );
-    }
-};
-
-const createExcelXmlDrawings = (zipContainer: ZipContainer, sheetIndex: number, drawingIndex: number): void => {
-    const drawingFolder = 'xl/drawings';
-    const drawingFileName = `${drawingFolder}/drawing${drawingIndex + 1}.xml`;
-    const relFileName = `${drawingFolder}/_rels/drawing${drawingIndex + 1}.xml.rels`;
-
-    zipContainer.addFile(relFileName, createXlsxDrawingRel(sheetIndex));
-    zipContainer.addFile(drawingFileName, createXlsxDrawing(sheetIndex));
-};
-
-const createExcelXmlComments = (
-    zipContainer: ZipContainer,
-    sheetIndex: number,
-    commentsIndex: number,
-    drawingIndex: number,
-    author: string,
-    suppressPrependAuthorToNotes?: boolean
-): void => {
-    const drawingFolder = 'xl/drawings';
-
-    zipContainer.addFile(
-        `xl/comments${commentsIndex + 1}.xml`,
-        createXlsxComments(sheetIndex, author, suppressPrependAuthorToNotes)
-    );
-    zipContainer.addFile(`${drawingFolder}/vmlDrawing${drawingIndex + 1}.vml`, createXlsxNoteVmlDrawing(sheetIndex));
-};
-
-const createExcelHeaderFooterVmlDrawings = (
-    zipContainer: ZipContainer,
-    sheetIndex: number,
-    drawingIndex: number
-): void => {
-    const drawingFolder = 'xl/drawings';
-    const drawingFileName = `${drawingFolder}/vmlDrawing${drawingIndex + 1}.vml`;
-    const relFileName = `${drawingFolder}/_rels/vmlDrawing${drawingIndex + 1}.vml.rels`;
-
-    zipContainer.addFile(drawingFileName, createXlsxVmlDrawing(sheetIndex));
-    zipContainer.addFile(relFileName, createXlsxVmlDrawingRel(sheetIndex));
-};
-
-const createExcelXmlTables = (zipContainer: ZipContainer): void => {
-    const tablesDataByWorksheet = XLSX_WORKSHEET_DATA_TABLES;
-    const worksheetKeys = Array.from(tablesDataByWorksheet.keys());
-
-    for (let i = 0; i < worksheetKeys.length; i++) {
-        const sheetIndex = worksheetKeys[i];
-        const table = tablesDataByWorksheet.get(sheetIndex);
-
-        if (!table) {
-            continue;
-        }
-
-        zipContainer.addFile(`xl/tables/${table.name}.xml`, createXlsxTable(table, i));
-    }
-};
-
-const createExcelXmlCoreSheets = (
-    zipContainer: ZipContainer,
-    fontSize: number,
-    author: string,
-    sheetLen: number,
-    activeTab: number,
-    customMetadata?: ExcelCustomMetadata
-): void => {
-    const hasCustomMetadata =
-        !!customMetadata && Object.keys(customMetadata).some((key) => customMetadata[key] != null);
-
-    zipContainer.addFile('xl/workbook.xml', createXlsxWorkbook(activeTab));
-    zipContainer.addFile('xl/styles.xml', createXlsxStylesheet(fontSize));
-    zipContainer.addFile('xl/sharedStrings.xml', createXlsxSharedStrings());
-    zipContainer.addFile('xl/theme/theme1.xml', createXlsxTheme());
-    zipContainer.addFile('xl/_rels/workbook.xml.rels', createXlsxWorkbookRels(sheetLen));
-    zipContainer.addFile('docProps/core.xml', createXlsxCore(author));
-
-    if (hasCustomMetadata) {
-        zipContainer.addFile('docProps/custom.xml', createXlsxCustomProperties(customMetadata));
-    }
-
-    zipContainer.addFile('[Content_Types].xml', createXlsxContentTypes(sheetLen, hasCustomMetadata));
-    zipContainer.addFile('_rels/.rels', createXlsxRels(hasCustomMetadata));
-};
-
-const createExcelFileForExcel = (
-    zipContainer: ZipContainer,
-    data: string[],
-    options: {
-        columns?: string[];
-        rowCount?: number;
-        fontSize?: number;
-        author?: string;
-        activeTab?: number;
-        customMetadata?: ExcelCustomMetadata;
-        suppressPrependAuthorToNotes?: boolean;
-    } = {},
-    workbook: Workbook,
-    gridId?: string
-): boolean => {
-    if (!data || data.length === 0) {
-        if (gridId) {
-            _warnForGrid(gridId, 159);
-        } else {
-            _warnWithoutAttribution(159);
-        }
-        workbook.reset();
-        return false;
-    }
-
-    workbook.syncOrderWithSheetData(data);
-
-    const { fontSize = 11, author = 'AG Grid', activeTab = 0, customMetadata, suppressPrependAuthorToNotes } = options;
-
-    const len = data.length;
-    const activeTabWithinBounds = _clamp(activeTab, 0, len - 1);
-
-    createExcelXMLCoreFolderStructure(zipContainer);
-    createExcelXmlTables(zipContainer);
-    createExcelXmlWorksheets(zipContainer, data, author, suppressPrependAuthorToNotes);
-    createExcelXmlCoreSheets(zipContainer, fontSize, author, len, activeTabWithinBounds, customMetadata);
-
-    workbook.reset();
-
-    return true;
-};
-
-const getMultipleSheetsAsExcelCompressed = (
+function getMultipleSheetsAsExcelCompressed(
     params: ExcelExportMultipleSheetParams,
-    workbook: Workbook = new Workbook(),
+    workbook: Workbook = getExcelWorkbookSession(),
     gridId?: string
-): Promise<Blob | undefined> => {
-    const { data, fontSize, author, activeSheetIndex, customMetadata, suppressPrependAuthorToNotes } = params;
-    const mimeType = params.mimeType || 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-    const zipContainer = new ZipContainer();
-
-    if (
-        !createExcelFileForExcel(
-            zipContainer,
-            data,
-            {
-                author,
-                fontSize,
-                activeTab: activeSheetIndex,
-                customMetadata,
-                suppressPrependAuthorToNotes,
-            },
-            workbook,
-            gridId
-        )
-    ) {
+): Promise<Blob | undefined> {
+    try {
+        return getWorkbookAsExcelCompressed(workbook, params, getLegacyExcelSheets(workbook, params.data)).catch(
+            throwExcelExportError
+        );
+    } catch (error) {
+        workbook.fail();
+        warnInvalidWorkbook(error, gridId);
         return Promise.resolve(undefined);
+    } finally {
+        // Release the session before compression finishes; a new export can start while this job completes.
+        endExcelWorkbookSession(workbook);
     }
-
-    return zipContainer.getZipFile(mimeType);
-};
+}
 
 export const getMultipleSheetsAsExcel = (
     params: ExcelExportMultipleSheetParams,
-    workbook: Workbook = new Workbook(),
+    workbook: Workbook = getExcelWorkbookSession(),
     gridId?: string
 ): Blob | undefined => {
-    const {
-        data,
-        fontSize,
-        author,
-        activeSheetIndex: activeTab,
-        customMetadata,
-        suppressPrependAuthorToNotes,
-    } = params;
-    const mimeType = params.mimeType || 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-    const zipContainer = new ZipContainer();
-
-    if (
-        !createExcelFileForExcel(
-            zipContainer,
-            data,
-            {
-                author,
-                fontSize,
-                activeTab,
-                customMetadata,
-                suppressPrependAuthorToNotes,
-            },
-            workbook,
-            gridId
-        )
-    ) {
-        return;
+    try {
+        return getWorkbookAsExcel(workbook, params, getLegacyExcelSheets(workbook, params.data));
+    } catch (error) {
+        workbook.fail();
+        warnInvalidWorkbook(error, gridId);
+        return undefined;
+    } finally {
+        endExcelWorkbookSession(workbook);
     }
-
-    return zipContainer.getUncompressedZipFile(mimeType);
 };
 
+function resolveExcelFileName(fileName: ExcelExportMultipleSheetParams['fileName'] = 'export.xlsx'): string {
+    return typeof fileName === 'function' ? fileName() : fileName;
+}
+
 export const exportMultipleSheetsAsExcel = (params: ExcelExportMultipleSheetParams) => {
-    const { fileName = 'export.xlsx' } = params;
-
-    const workbook = new Workbook();
-    void getMultipleSheetsAsExcelCompressed(params, workbook).then((contents) => {
+    // Capture before compressing: reusing the params object must not rename a running export.
+    const { fileName } = params;
+    void getMultipleSheetsAsExcelCompressed(params).then((contents) => {
         if (contents) {
-            const downloadFileName = typeof fileName === 'function' ? fileName() : fileName;
-
-            _downloadFile(downloadFileName, contents);
+            _downloadFile(resolveExcelFileName(fileName), contents);
         }
     });
 };
@@ -375,7 +115,6 @@ export class ExcelCreator
     implements NamedBean, IExcelCreator
 {
     beanName = 'excelCreator' as const;
-    private readonly workbook = new Workbook();
 
     protected getMergedParams(params?: ExcelExportParams): ExcelExportParams {
         const baseParams = this.gos.get('defaultExcelExportParams');
@@ -390,21 +129,12 @@ export class ExcelCreator
 
         return this.runExport('excel', source, () => {
             const mergedParams = this.getMergedParams(userParams);
-            const data = this.getData(mergedParams);
+            const workbook = new Workbook();
+            this.getDataForWorkbook(mergedParams, workbook);
 
-            const { fontSize, author, mimeType, customMetadata, suppressPrependAuthorToNotes } = mergedParams;
-
-            const exportParams: ExcelExportMultipleSheetParams = {
-                data: [data],
-                fontSize,
-                author,
-                mimeType,
-                customMetadata,
-                suppressPrependAuthorToNotes,
-            };
-
-            return this.packageCompressedFile(exportParams).then(
-                (packageFile) => packageFile && this.download(mergedParams, packageFile)
+            return getWorkbookAsExcelCompressed(workbook, getWorkbookOptions(mergedParams)).then(
+                (packageFile) => packageFile && this.download(mergedParams, packageFile),
+                throwExcelExportError
             );
         });
     }
@@ -413,53 +143,52 @@ export class ExcelCreator
         return this.export(params, source);
     }
 
-    public getDataAsExcel(params?: ExcelExportParams): Blob | string | undefined {
+    public getDataAsExcel(params?: ExcelExportParams): Blob {
         const mergedParams = this.getMergedParams(params);
-        const data = this.getData(mergedParams);
+        const workbook = new Workbook();
+        this.getDataForWorkbook(mergedParams, workbook);
 
-        const { fontSize, author, mimeType, customMetadata, suppressPrependAuthorToNotes } = mergedParams;
-
-        const exportParams: ExcelExportMultipleSheetParams = {
-            data: [data],
-            fontSize,
-            author,
-            mimeType,
-            customMetadata,
-            suppressPrependAuthorToNotes,
-        };
-
-        return this.packageFile(exportParams);
+        try {
+            return getWorkbookAsExcel(workbook, getWorkbookOptions(mergedParams));
+        } catch (error) {
+            throwExcelExportError(error);
+        }
     }
 
     public setFactoryMode(factoryMode: ExcelFactoryMode): void {
-        this.workbook.setFactoryMode(factoryMode);
+        setExcelWorkbookFactoryMode(factoryMode);
     }
 
     public getFactoryMode(): ExcelFactoryMode {
-        return this.workbook.getFactoryMode();
+        return getExcelWorkbookFactoryMode();
     }
 
     public getSheetDataForExcel(params: ExcelExportParams): string {
-        const mergedParams = this.getMergedParams(params);
-        return this.getData(mergedParams);
+        const workbook = getExcelWorkbookSession();
+        try {
+            return this.getDataForWorkbook(this.getMergedParams(params), workbook);
+        } catch (error) {
+            recoverExcelWorkbookSession(workbook);
+            throw error;
+        }
     }
 
     public getMultipleSheetsAsExcel(params: ExcelExportMultipleSheetParams): Blob | undefined {
-        return getMultipleSheetsAsExcel(params, this.workbook, this.beans.context.getId());
+        return getMultipleSheetsAsExcel(params, getExcelWorkbookSession(), this.beans.context.getId());
     }
 
     public exportMultipleSheetsAsExcel(params: ExcelExportMultipleSheetParams): Promise<void> {
         return this.trackExport('excel', 'api', () =>
-            getMultipleSheetsAsExcelCompressed(params, this.workbook, this.beans.context.getId()).then((contents) => {
-                if (!contents) {
-                    return undefined;
+            getMultipleSheetsAsExcelCompressed(params, getExcelWorkbookSession(), this.beans.context.getId()).then(
+                (contents) => {
+                    if (!contents) {
+                        return undefined;
+                    }
+                    const downloadFileName = resolveExcelFileName(params.fileName);
+                    _downloadFile(downloadFileName, contents);
+                    return downloadFileName;
                 }
-                const { fileName = 'export.xlsx' } = params;
-                const downloadFileName = typeof fileName === 'function' ? fileName() : fileName;
-
-                _downloadFile(downloadFileName, contents);
-                return downloadFileName;
-            })
+            )
         )();
     }
 
@@ -467,12 +196,15 @@ export class ExcelCreator
         return 'xlsx';
     }
 
-    public createSerializingSession(params: ExcelExportParams): ExcelSerializingSession {
+    public createSerializingSession(
+        params: ExcelExportParams,
+        workbook: Workbook = new Workbook()
+    ): ExcelSerializingSession {
         const { colModel, colNames, rowGroupColsSvc, valueSvc, formula, gos, notesSvc, log } = this.beans;
         const baseExcelStyles = gos.get('excelStyles') ?? [];
         const styleLinker = this.createStyleLinker(baseExcelStyles);
 
-        const config: ExcelGridSerializingParams = {
+        const config: ExcelGridSessionConfig = {
             ...params,
             colModel,
             colNames,
@@ -488,13 +220,13 @@ export class ExcelCreator
             styleLinker,
             notesSvc,
             pivotModeActive: colModel.isPivotActive(),
-            workbook: this.workbook,
+            workbook,
         };
 
         return new ExcelSerializingSession(config);
     }
 
-    private createStyleLinker(baseExcelStyles: ExcelStyle[]): (params: StyleLinkerInterface) => string[] {
+    private createStyleLinker(baseExcelStyles: ExcelStyle[]): (params: ExcelStyleLinkerParams) => string[] {
         const styleIds: string[] = [];
         const styleIdsSet = new Set<string>();
         const styleIdOrder = new Map<string, number>();
@@ -576,11 +308,7 @@ export class ExcelCreator
         return this.gos.get('suppressExcelExport');
     }
 
-    private packageCompressedFile(params: ExcelExportMultipleSheetParams): Promise<Blob | undefined> {
-        return getMultipleSheetsAsExcelCompressed(params, this.workbook, this.beans.context.getId());
-    }
-
-    private packageFile(params: ExcelExportMultipleSheetParams): Blob | undefined {
-        return getMultipleSheetsAsExcel(params, this.workbook, this.beans.context.getId());
+    private getDataForWorkbook(params: ExcelExportParams, workbook: Workbook): string {
+        return this.beans.gridSerializer!.serialize(this.createSerializingSession(params, workbook), params);
     }
 }

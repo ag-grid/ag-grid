@@ -1,12 +1,11 @@
 import { _escapeString } from 'ag-stack';
 
-import type { ExcelOOXMLTemplate } from 'ag-grid-community';
-
-import type { ExcelDataTable } from '../../assets/excelInterfaces';
 import { getExcelColumnName, sanitizeTableName } from '../../assets/excelUtils';
+import type { XmlTreeElement } from '../../assets/xmlFactory';
+import type { OoxmlTable } from '../../workbookTypes';
 
-const tableFactory: ExcelOOXMLTemplate = {
-    getTemplate(dataTable: ExcelDataTable, idx: number) {
+const tableFactory = {
+    getTemplate(dataTable: OoxmlTable, idx: number): XmlTreeElement {
         const {
             name,
             columns,

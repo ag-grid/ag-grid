@@ -1,9 +1,8 @@
-import type { ExcelOOXMLTemplate } from 'ag-grid-community';
-
+import type { XmlTreeElement } from '../../assets/xmlFactory';
 import sheetsFactory from './sheets';
 
-const workbookFactory: ExcelOOXMLTemplate = {
-    getTemplate(names: string[], activeTab: number) {
+const workbookFactory = {
+    getTemplate(names: string[], activeTab: number): XmlTreeElement {
         return {
             name: 'workbook',
             properties: {

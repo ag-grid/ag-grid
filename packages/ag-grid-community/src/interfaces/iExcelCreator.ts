@@ -3,7 +3,6 @@ import type { Column } from '../interfaces/iColumn';
 import type { ExportFileNameGetter, ExportParams, ProcessCellForExportParams } from './exportParams';
 import type { AgGridCommon } from './iCommon';
 import type { IRowNode } from './iRowNode';
-import type { XmlElement } from './iXmlFactory';
 import type { Note } from './notes';
 
 // Excel Styles
@@ -93,10 +92,7 @@ export interface ExcelBorder {
      * @default 'black'
      */
     color?: string;
-    /**
-     * The style of the border.
-     * @default 'None'
-     */
+    /** The style of the border. When omitted, a thin continuous border is used. */
     lineStyle?: 'None' | 'Continuous' | 'Dash' | 'Dot' | 'DashDot' | 'DashDotDot' | 'SlantDashDot' | 'Double';
     /**
      * The thickness of the border from 0 (thin) to 3 (thick).
@@ -272,29 +268,6 @@ export interface ExcelSheetProtection {
     password?: string;
 }
 
-// Excel Structure
-export interface ExcelWorksheet {
-    name: string;
-    table: ExcelTable;
-}
-
-export interface ExcelTable {
-    columns: ExcelColumn[];
-    rows: ExcelRow[];
-}
-
-export interface ExcelColumn {
-    min?: number;
-    max?: number;
-    outlineLevel?: number;
-    width?: number;
-    s?: number;
-    hidden?: boolean;
-    bestFit?: boolean;
-    displayName?: string;
-    filterAllowed?: boolean;
-}
-
 export interface ExcelRow {
     /** Collapsed state. */
     collapsed?: boolean;
@@ -339,18 +312,18 @@ export interface ExcelCell {
 }
 
 export interface ExcelImagePosition {
-    /** The row containing this image. This property is set automatically, don't change it unless you know what you are doing. */
+    /** One-based worksheet row. Omit or set to zero to use the exported cell's row, independently of `column`. */
     row?: number;
     /**
-     * The amount of rows this image will cover.
-     * @default 1
-     *  */
+     * @deprecated v37.1 Legacy row span for explicitly sized images without `positioning`.
+     * Omit this to calculate anchor rows from the image's height and exported row heights.
+     */
     rowSpan?: number;
-    /** The column containing this image. This property is set automatically, don't change it unless you know what you are doing. */
+    /** One-based worksheet column. Omit or set to zero to use the exported cell's column, independently of `row`. */
     column?: number;
     /**
-     * The amount of columns this image will cover.
-     * @default 1
+     * @deprecated v37.1 Legacy column span for explicitly sized images without `positioning`.
+     * Omit this to calculate anchor columns from the image's width and exported column widths.
      */
     colSpan?: number;
     /**
@@ -395,7 +368,15 @@ export interface ExcelHeaderFooterImage extends BaseImage {
 
 export interface ExcelImage extends BaseImage {
     /**
-     * If set to `true`, the image will cover the whole cell that is being imported to.
+     * Controls how the image responds to changes to rows and columns in Excel.
+     * `fixed` does not move or resize, `move` moves without resizing, and
+     * `moveAndResize` moves and resizes with its anchor cells.
+     * This does not apply to images in the Header/Footer.
+     * @default 'fixed'
+     */
+    positioning?: 'fixed' | 'move' | 'moveAndResize';
+    /**
+     * If set to `true`, the image fills the target cell's remaining area after its offsets.
      * This property does not apply to images in the Header/Footer
      * @default false
      */
@@ -440,24 +421,6 @@ export interface ExcelData {
     type: ExcelDataType | ExcelOOXMLDataType;
     /** The value of the cell. */
     value: string | null;
-}
-
-export interface ExcelRelationship {
-    Id: string;
-    Type: string;
-    Target: string;
-}
-
-export interface ExcelContentType {
-    name: 'Default' | 'Override';
-    ContentType: string;
-    Extension?: string;
-    PartName?: string;
-}
-
-export interface ExcelOOXMLTemplate {
-    getTemplate(config?: any, idx?: number, currentSheet?: number): XmlElement;
-    convertType?(type: string): string;
 }
 
 // Excel Export
@@ -656,8 +619,8 @@ interface ExcelFileParams {
 export interface ExcelExportParams extends ExcelFileParams, ExcelWorksheetConfigParams, ExportParams<ExcelRow[]> {}
 export interface ExcelExportMultipleSheetParams extends ExcelFileParams {
     /**
-     * Array of strings containing the raw data for Excel workbook sheets.
-     * This property is only used when exporting to multiple sheets using `api.exportMultipleSheetsAsExcel()` and the data for each sheet is obtained by calling `api.getSheetDataForExcel()`.
+     * Worksheet strings from separate calls to `getSheetDataForExcel()` in the current export process, in output order.
+     * Generate identical or customised sheets in their intended order, as their strings may not uniquely identify them.
      */
     data: string[];
     /**
@@ -712,8 +675,9 @@ export interface IExcelCreator {
     exportDataAsExcel(params?: ExcelExportParams, source?: ExportEventSource): Promise<void>;
     exportMultipleSheetsAsExcel(params: ExcelExportMultipleSheetParams): Promise<void>;
 
-    /** private methods */
+    /** Changes the shared export mode without discarding prepared worksheets. This is not a cancellation API. */
     setFactoryMode(factoryMode: ExcelFactoryMode): void;
+    /** Returns the shared export mode, independently of whether prepared worksheets are retained. */
     getFactoryMode(): ExcelFactoryMode;
 }
 

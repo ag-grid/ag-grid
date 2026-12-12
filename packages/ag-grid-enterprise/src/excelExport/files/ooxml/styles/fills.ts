@@ -1,10 +1,9 @@
-import type { ExcelOOXMLTemplate } from 'ag-grid-community';
-
-import type { Fill } from '../../../assets/excelInterfaces';
+import type { XmlTreeElement } from '../../../assets/xmlFactory';
 import fillFactory from './fill';
+import type { OoxmlFill } from './styleTypes';
 
-const fillsFactory: ExcelOOXMLTemplate = {
-    getTemplate(fills: Fill[]) {
+const fillsFactory = {
+    getTemplate(fills: OoxmlFill[]): XmlTreeElement {
         return {
             name: 'fills',
             properties: {

@@ -1,53 +1,40 @@
 import { _escapeString } from 'ag-stack';
 
-import type { ExcelCell, ExcelOOXMLTemplate } from 'ag-grid-community';
-
 import { replaceInvisibleCharacters } from '../../assets/excelUtils';
-import { getStyleId } from './styles/stylesheet';
+import type { XmlTreeElement } from '../../assets/xmlFactory';
+import type { WorksheetCell } from '../../workbookTypes';
 
-const convertLegacyType = (type: string): string => {
-    const t = type.charAt(0).toLowerCase();
-
-    return t === 's' ? 'inlineStr' : t;
-};
-
-const cellFactory: ExcelOOXMLTemplate = {
-    getTemplate(config: ExcelCell, idx: number, currentSheet: number) {
+const cellFactory = {
+    getTemplate(config: WorksheetCell, styleIds: ReadonlyMap<string, number>): XmlTreeElement {
         const { ref, data, styleId } = config;
         const { type, value } = data ?? { type: 'empty', value: null };
-        let convertedType: string = type;
-
-        if (type === 'f') {
-            convertedType = 'str';
-        } else if (type.charAt(0) === type.charAt(0).toUpperCase()) {
-            convertedType = convertLegacyType(type);
-        }
+        const cellType = type === 'f' ? 'str' : type;
 
         const obj = {
             name: 'c',
             properties: {
                 rawMap: {
                     r: ref,
-                    t: convertedType === 'empty' ? undefined : convertedType,
-                    s: styleId ? getStyleId(styleId as string, currentSheet) : undefined,
+                    t: cellType === 'empty' ? undefined : cellType,
+                    s: styleId ? (styleIds.get(styleId) ?? 0) : undefined,
                 },
             },
         };
 
-        if (convertedType === 'empty') {
+        if (type === 'empty') {
             return obj;
         }
 
         let children;
 
-        if (convertedType === 'str' && type === 'f') {
+        if (type === 'f') {
             children = [
                 {
                     name: 'f',
                     textNode: _escapeString(replaceInvisibleCharacters(value)),
                 },
             ];
-        } else if (convertedType === 'inlineStr') {
+        } else if (type === 'inlineStr') {
             children = [
                 {
                     name: 'is',

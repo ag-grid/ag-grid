@@ -1,6 +1,6 @@
-import type { ExcelOOXMLTemplate, XmlElement } from 'ag-grid-community';
+import type { XmlTreeElement } from '../../../../assets/xmlFactory';
 
-const getColorChildren = (props: [string, string, string, string?]): XmlElement => {
+const getColorChildren = (props: [string, string, string, string?]): XmlTreeElement => {
     const [type, innerType, val, lastClr] = props;
 
     return {
@@ -19,8 +19,8 @@ const getColorChildren = (props: [string, string, string, string?]): XmlElement 
     };
 };
 
-const colorScheme: ExcelOOXMLTemplate = {
-    getTemplate() {
+const colorScheme = {
+    getTemplate(): XmlTreeElement {
         return {
             name: 'a:clrScheme',
             properties: {

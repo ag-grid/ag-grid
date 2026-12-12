@@ -1,9 +1,9 @@
-import type { ExcelOOXMLTemplate, XmlElement } from 'ag-grid-community';
+import { _escapeString } from 'ag-stack';
 
-import type { ExcelHeaderFooterCalculatedImage } from '../../assets/excelInterfaces';
-import { XLSX_WORKSHEET_HEADER_FOOTER_IMAGES } from '../../excelXlsxFactory';
+import type { XmlTreeElement } from '../../assets/xmlFactory';
+import type { HeaderFooterImagePlacement } from '../../drawingTypes';
 
-const getShapeLayout = (): XmlElement => ({
+const getShapeLayout = (): XmlTreeElement => ({
     name: 'o:shapelayout',
     properties: {
         prefixedAttributes: [
@@ -35,7 +35,7 @@ const getShapeLayout = (): XmlElement => ({
     ],
 });
 
-const getStroke = (): XmlElement => ({
+const getStroke = (): XmlTreeElement => ({
     name: 'v:stroke',
     properties: {
         rawMap: {
@@ -44,9 +44,9 @@ const getStroke = (): XmlElement => ({
     },
 });
 
-const getFormulas = (formulas: string[]): XmlElement => ({
+const getFormulas = (formulas: string[]): XmlTreeElement => ({
     name: 'v:formulas',
-    children: formulas.map<XmlElement>((formula) => ({
+    children: formulas.map<XmlTreeElement>((formula) => ({
         name: 'v:f',
         properties: {
             rawMap: {
@@ -56,7 +56,7 @@ const getFormulas = (formulas: string[]): XmlElement => ({
     })),
 });
 
-const getPath = (): XmlElement => ({
+const getPath = (): XmlTreeElement => ({
     name: 'v:path',
     properties: {
         prefixedAttributes: [
@@ -74,7 +74,7 @@ const getPath = (): XmlElement => ({
     },
 });
 
-const getLock = (params?: { aspectratio?: boolean; rotation?: boolean }): XmlElement => {
+const getLock = (params?: { aspectratio?: boolean; rotation?: boolean }): XmlTreeElement => {
     const { aspectratio, rotation } = params ?? {};
     const rawMap: { aspectratio?: 't'; rotation?: 't' } = {};
 
@@ -112,7 +112,7 @@ function mapNumber(
     return ((value - startSource) / (endSource - startSource)) * (endTarget - startTarget) + startTarget;
 }
 
-const getImageData = (image: ExcelHeaderFooterCalculatedImage, idx: number): XmlElement => {
+const getImageData = (image: HeaderFooterImagePlacement, idx: number): XmlTreeElement => {
     let rawMap: any;
 
     const { recolor, brightness, contrast, id } = image;
@@ -166,7 +166,7 @@ const getImageData = (image: ExcelHeaderFooterCalculatedImage, idx: number): Xml
                     prefix: 'o:',
                     map: {
                         relid: `rId${idx}`,
-                        title: id,
+                        title: _escapeString(id),
                     },
                 },
             ],
@@ -175,7 +175,7 @@ const getImageData = (image: ExcelHeaderFooterCalculatedImage, idx: number): Xml
     };
 };
 
-const getShapeType = (): XmlElement => {
+const getShapeType = (): XmlTreeElement => {
     const formulas = [
         'if lineDrawn pixelLineWidth 0',
         'sum @0 1 0',
@@ -215,9 +215,9 @@ const getShapeType = (): XmlElement => {
     };
 };
 
-const pixelToPoint = (value?: number) => Math.floor((value ?? 0) * 0.74999943307122);
+const pixelToPoint = (value?: number) => (value ?? 0) * 0.75;
 
-const getShape = (image: ExcelHeaderFooterCalculatedImage, idx: number): XmlElement => {
+const getShape = (image: HeaderFooterImagePlacement, idx: number): XmlTreeElement => {
     const { width = 0, height = 0, altText } = image;
 
     const imageWidth = pixelToPoint(width);
@@ -228,20 +228,19 @@ const getShape = (image: ExcelHeaderFooterCalculatedImage, idx: number): XmlElem
         properties: {
             rawMap: {
                 id: image.headerFooterPosition,
-                'o:spid': '_x0000_s1025',
+                'o:spid': `_x0000_s${1025 + idx}`,
                 style: `position: absolute; margin-left: 0; margin-top: 10in; margin-bottom: 0; margin-right: 0; width: ${imageWidth}pt; height: ${imageHeight}pt; z-index: ${idx + 1}`,
                 type: '#_x0000_t75',
-                alt: altText,
+                alt: _escapeString(altText),
             },
         },
         children: [getImageData(image, idx + 1), getLock({ rotation: true })],
     };
 };
 
-const vmlDrawingFactory: ExcelOOXMLTemplate = {
-    getTemplate(params: { sheetIndex: number }) {
-        const headerFooterImages = XLSX_WORKSHEET_HEADER_FOOTER_IMAGES.get(params.sheetIndex) ?? [];
-        const children: XmlElement[] = [
+const vmlDrawingFactory = {
+    getTemplate(headerFooterImages: HeaderFooterImagePlacement[]): XmlTreeElement {
+        const children: XmlTreeElement[] = [
             getShapeLayout(),
             getShapeType(),
             ...headerFooterImages.map((img, idx) => getShape(img, idx)),
