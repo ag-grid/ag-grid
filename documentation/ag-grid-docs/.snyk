@@ -2715,4 +2715,10 @@ ignore:
             Local workspace package - its dependencies are scanned and triaged in its own project
         expires: '2027-03-02T00:00:00.000Z'
         created: 2026-12-06T01:38:49.103Z
+  SNYK-JS-DIFF-24169313:
+    - 'astro@7.4.2 > diff@9.0.0':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-13T01:40:51.292Z
 patch: {}
