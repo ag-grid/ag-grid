@@ -63,9 +63,9 @@ function warnInvalidWorkbook(error: unknown, gridId?: string): void {
 
 function getMultipleSheetsAsExcelCompressed(
     params: ExcelExportMultipleSheetParams,
-    workbook: Workbook = getExcelWorkbookSession(),
     gridId?: string
 ): Promise<Blob | undefined> {
+    const workbook = getExcelWorkbookSession();
     try {
         return getWorkbookAsExcelCompressed(workbook, params, getLegacyExcelSheets(workbook, params.data)).catch(
             throwExcelExportError
@@ -100,14 +100,21 @@ function resolveExcelFileName(fileName: ExcelExportMultipleSheetParams['fileName
     return typeof fileName === 'function' ? fileName() : fileName;
 }
 
-export const exportMultipleSheetsAsExcel = (params: ExcelExportMultipleSheetParams) => {
+function downloadMultipleSheets(params: ExcelExportMultipleSheetParams, gridId?: string): Promise<string | undefined> {
     // Capture before compressing: reusing the params object must not rename a running export.
     const { fileName } = params;
-    void getMultipleSheetsAsExcelCompressed(params).then((contents) => {
-        if (contents) {
-            _downloadFile(resolveExcelFileName(fileName), contents);
+    return getMultipleSheetsAsExcelCompressed(params, gridId).then((contents) => {
+        if (!contents) {
+            return;
         }
+        const downloadFileName = resolveExcelFileName(fileName);
+        _downloadFile(downloadFileName, contents);
+        return downloadFileName;
     });
+}
+
+export const exportMultipleSheetsAsExcel = (params: ExcelExportMultipleSheetParams) => {
+    void downloadMultipleSheets(params);
 };
 
 export class ExcelCreator
@@ -178,18 +185,7 @@ export class ExcelCreator
     }
 
     public exportMultipleSheetsAsExcel(params: ExcelExportMultipleSheetParams): Promise<void> {
-        return this.trackExport('excel', 'api', () =>
-            getMultipleSheetsAsExcelCompressed(params, getExcelWorkbookSession(), this.beans.context.getId()).then(
-                (contents) => {
-                    if (!contents) {
-                        return undefined;
-                    }
-                    const downloadFileName = resolveExcelFileName(params.fileName);
-                    _downloadFile(downloadFileName, contents);
-                    return downloadFileName;
-                }
-            )
-        )();
+        return this.trackExport('excel', 'api', () => downloadMultipleSheets(params, this.beans.context.getId()))();
     }
 
     public getDefaultFileExtension(): 'xlsx' {

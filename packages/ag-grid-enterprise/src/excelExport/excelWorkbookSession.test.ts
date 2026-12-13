@@ -14,12 +14,12 @@ import { Workbook } from './excelXlsxFactory';
 describe('legacy Excel workbook session', () => {
     afterEach(() => endExcelWorkbookSession(getExcelWorkbookSession()));
 
-    test('distinguishes header images from notes in edited worksheet XML', () => {
+    test.each(['comment', 'element'])('handles a note reference in a %s on a sheet with header images', (kind) => {
         const workbook = getExcelWorkbookSession();
         const image = {
             id: 'header',
             imageType: 'png' as const,
-            base64: 'AA==',
+            base64: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aVZsAAAAASUVORK5CYII=',
             width: 20,
             height: 12,
             brightness: 50,
@@ -33,10 +33,15 @@ describe('legacy Excel workbook session', () => {
             }
         );
         const edited = sheet.xml.replace('</worksheet>', '<!--\n<legacyDrawing/>\n--></worksheet>');
-        expect(getLegacyExcelSheets(workbook, [edited]).xmlOverrides?.get(sheet)).toBe(edited);
-        expect(() => getLegacyExcelSheets(workbook, [edited.replace('legacyDrawingHF', 'legacyDrawing')])).toThrow(
-            'sheetData'
-        );
+        const xml = kind === 'comment' ? edited : edited.replace('legacyDrawingHF', 'legacyDrawing');
+        const selection = getLegacyExcelSheets(workbook, [xml]);
+        expect(selection.xmlOverrides?.get(sheet)).toBe(xml);
+        if (kind === 'comment') {
+            expect(getWorkbookAsExcel(workbook, {}, selection)).toBeInstanceOf(Blob);
+        } else {
+            expect(() => getWorkbookAsExcel(workbook, {}, selection)).toThrow('sheetData');
+        }
+        expect(isExcelWorkbookSessionActive()).toBe(false);
     });
 
     test('switching modes does not cancel or replace a session', () => {

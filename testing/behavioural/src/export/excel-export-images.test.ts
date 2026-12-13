@@ -127,6 +127,90 @@ describe.each([false, true])('Excel export images (compressed: %s)', (compressed
         expect(worksheet.querySelector('c[r="A3"] v')).toBeNull();
     });
 
+    test.each([1, 3])('positions images after a custom merge across %i additional columns', async (mergeAcross) => {
+        const api = gridsManager.createGrid('merged-images', {
+            columnDefs: [{ field: 'a' }, { field: 'b' }, { field: 'c' }],
+        });
+        const fields: (string | undefined)[] = [];
+        const { worksheet, anchors } = await exportImages(
+            api,
+            {
+                skipColumnHeaders: true,
+                prependContent: [
+                    {
+                        cells: [
+                            { data: { type: 'String', value: 'First' }, mergeAcross },
+                            { data: { type: 'String', value: 'Next' } },
+                        ],
+                    },
+                ],
+                addImageToCell: (_row, column, value) => {
+                    fields.push(column?.getColId());
+                    return { image: { ...png, id: 'logo' }, value };
+                },
+            },
+            compressed
+        );
+
+        expect(fields).toEqual(['a', mergeAcross === 1 ? 'c' : undefined]);
+        expect(anchors.map((anchor) => marker(anchor, 'from').column)).toEqual([0, mergeAcross + 1]);
+        expect(Array.from(worksheet.querySelectorAll('c'), (cell) => cell.getAttribute('r'))).toEqual([
+            'A1',
+            mergeAcross === 1 ? 'C1' : 'E1',
+        ]);
+        const columns = Array.from(worksheet.querySelectorAll('col'));
+        expect(columns).toHaveLength(mergeAcross + 2);
+        for (const [index, column] of columns.entries()) {
+            expect(column.getAttribute('min')).toBe(String(index + 1));
+            expect(column.getAttribute('max')).toBe(String(index + 1));
+        }
+    });
+
+    test.each([false, true])('uses the right media for a reused ID (include both sheets: %s)', async (both) => {
+        const api = gridsManager.createGrid('selected-images', {
+            columnDefs: [{ field: 'value' }],
+            rowData: [{ value: 'First' }],
+        });
+        const gif = {
+            id: 'logo',
+            imageType: 'gif',
+            base64: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',
+            width: 10,
+            height: 10,
+            brightness: 50,
+            contrast: 50,
+        } satisfies ExcelHeaderFooterImage;
+        const previous = both ? png : { ...gif, base64: gif.base64.replace('AAP///', 'AP8AA') };
+        const first = api.getSheetDataForExcel({ addImageToCell: () => ({ image: { ...previous, id: 'logo' } }) })!;
+        const sheet = api.getSheetDataForExcel({
+            sheetName: 'Visible',
+            addImageToCell: () => ({ image: gif }),
+            headerFooterConfig: { all: { header: [{ value: '&[Picture]', image: gif }] } },
+        })!;
+        const data = both ? [sheet, first] : [sheet];
+        let blob: Blob | undefined;
+        if (compressed) {
+            await api.exportMultipleSheetsAsExcel({ data });
+            blob = await objectUrls.pullBlob();
+        } else {
+            blob = api.getMultipleSheetsAsExcel({ data });
+        }
+        const { zip, readXml, readFile } = await readExcelWorkbook(blob);
+        const media = zip.FullPaths.filter((file: string) => file.includes('/xl/media/image'));
+        expect(media).toHaveLength(both ? 2 : 1);
+        expect(Array.from(readFile('/xl/media/image2.gif'))).toEqual(
+            Array.from(atob(gif.base64.split(',')[1]), (c) => c.charCodeAt(0))
+        );
+        for (const part of ['drawing1.xml', 'vmlDrawing1.vml']) {
+            const rel = readXml('/xl/drawings/_rels/' + part + '.rels').querySelector('Relationship');
+            expect(rel?.getAttribute('Target')).toBe('../media/image2.gif');
+        }
+        if (both) {
+            const rel = readXml('/xl/drawings/_rels/drawing2.xml.rels').querySelector('Relationship');
+            expect(rel?.getAttribute('Target')).toBe('../media/image1.png');
+        }
+    });
+
     test('defaults zero coordinates to each exported occurrence of a repeated column', async () => {
         const api = gridsManager.createGrid('repeated-image-columns', {
             columnDefs: [{ field: 'value' }],

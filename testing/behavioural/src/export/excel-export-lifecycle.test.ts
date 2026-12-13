@@ -217,6 +217,9 @@ describe('Excel export lifecycle', () => {
             'non-array': (sheet) => ({ 0: sheet, length: 1 }),
             'blank string': () => [' '],
             'non-worksheet XML': () => ['<workbook/>'],
+            'unclosed worksheet': (sheet) => [sheet.replace('</worksheet>', '')],
+            'non-numeric shared string': (sheet) => [sheet.replace('<v>0</v>', '<v>invalid</v>')],
+            'unknown shared string': (sheet) => [sheet.replace('<v>0</v>', '<v>99</v>')],
         };
 
         test.each([
@@ -605,6 +608,88 @@ describe('Excel export lifecycle', () => {
             '../tables/table2.xml',
             '../comments1.xml',
         ]);
+    });
+
+    test('remaps only live string references when selecting and reordering customised sheets', async () => {
+        const api = gridsManager.createGrid('edited-strings', {
+            columnDefs: [{ field: 'value' }],
+        });
+        const prepare = (value: string) => {
+            api.setGridOption('rowData', [{ value }]);
+            return api.getSheetDataForExcel({ sheetName: value, skipColumnHeaders: true })!;
+        };
+        const first = prepare('Alpha');
+        prepare('Private');
+        const last = prepare('Gamma');
+        const edited = first.replace('<v>0</v>', '<!-- value --><v>0</v>');
+        const { readXml } = await expectWorkbook(api.getMultipleSheetsAsExcel({ data: [last, edited] }), [
+            { name: 'Gamma', rows: [['Gamma']] },
+            { name: 'Alpha', rows: [['Alpha']] },
+        ]);
+        expect(readXml('/xl/sharedStrings.xml').documentElement.textContent).not.toContain('Private');
+    });
+
+    test('matches relationship attributes by namespace, not prefix or text in comments', async () => {
+        const api = gridsManager.createGrid('relationship-namespaces', {
+            columnDefs: [{ field: 'value' }],
+            rowData: [{ value: 'Test' }],
+        });
+        const sheet = api.getSheetDataForExcel(sheetExtras)!;
+        const edited = sheet
+            .replace('xmlns:r=', 'xmlns:links=')
+            .replaceAll('r:id=', 'links:id=')
+            .replace('</worksheet>', '<!-- <drawing r:id="rId999"/> --></worksheet>');
+        const { readXml } = await readExcelWorkbook(api.getMultipleSheetsAsExcel({ data: [edited] }));
+        expect(readXml('/xl/worksheets/sheet1.xml').querySelector('tablePart')?.getAttribute('links:id')).toBe('rId3');
+    });
+
+    test.each(['swapped', 'missing', 'removed', 'duplicate', 'misplaced', 'unknown', 'wrong namespace'])(
+        'rejects invalid worksheet references (%s) and permits immediate recovery',
+        async (scenario) => {
+            enableDevValidations({ suppress: [363] });
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            const api = gridsManager.createGrid('edited-references', {
+                columnDefs: [{ field: 'value' }],
+                rowData: [{ value: 'Value' }],
+            });
+            const sheet = api.getSheetDataForExcel(sheetExtras)!;
+            const table = '<tablePart r:id="rId3"/>';
+            const edits: Record<string, string> = {
+                swapped: sheet
+                    .replace('drawing r:id="rId1"', 'drawing r:id="rId3"')
+                    .replace(table, '<tablePart r:id="rId1"/>'),
+                missing: sheet.replace(table, '<tablePart/>'),
+                removed: sheet.replace(table, ''),
+                duplicate: sheet.replace(table, table + table),
+                misplaced: sheet.replace(table, '').replace('</worksheet>', table + '</worksheet>'),
+                unknown: sheet.replace(table, '<tablePart r:id="rId99"/>'),
+                'wrong namespace': sheet.replace(table, '<tablePart xmlns:r="urn:other" r:id="rId3"/>'),
+            };
+            expect(edits[scenario]).not.toBe(sheet);
+            expect(api.getMultipleSheetsAsExcel({ data: [edits[scenario]] })).toBeUndefined();
+            expect(warn.mock.calls[0]?.[0]).toBe('AG Grid: warning #363');
+            expect(api.getDataAsExcel()).toBeInstanceOf(Blob);
+        }
+    );
+
+    test('bounds duplicate worksheet names before escaping', async () => {
+        const api = gridsManager.createGrid('sheet-names', { columnDefs: [{ field: 'value' }] });
+        const name = 'R&D' + 'a'.repeat(28);
+        const data = [name, name, name.toUpperCase()].map((sheetName) => api.getSheetDataForExcel({ sheetName })!);
+        const { readXml } = await readExcelWorkbook(api.getMultipleSheetsAsExcel({ data }));
+        const sheets = readXml('/xl/workbook.xml').querySelectorAll('sheet');
+        expect(Array.from(sheets, (sheet) => sheet.getAttribute('name'))).toEqual([
+            name,
+            name.slice(0, 29) + '_1',
+            name.slice(0, 29).toUpperCase() + '_2',
+        ]);
+    });
+
+    test('preserves special characters in the workbook author', async () => {
+        const api = gridsManager.createGrid('author', { columnDefs: [{ field: 'value' }] });
+        const author = 'Research & Development\t<Team>\r\nLondon';
+        const { readXml } = await readExcelWorkbook(api.getDataAsExcel({ author }));
+        expect(readXml('/docProps/core.xml').getElementsByTagName('dc:creator')[0].textContent).toBe(author);
     });
 
     test('preserves the positional fallback for caller-edited worksheet XML', async () => {

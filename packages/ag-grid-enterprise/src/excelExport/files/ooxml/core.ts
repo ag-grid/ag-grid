@@ -1,3 +1,6 @@
+import { _escapeString } from 'ag-stack';
+
+import { replaceInvisibleCharacters } from '../../assets/excelUtils';
 import type { XmlTreeElement } from '../../assets/xmlFactory';
 
 const coreFactory = {
@@ -24,7 +27,8 @@ const coreFactory = {
             children: [
                 {
                     name: 'dc:creator',
-                    textNode: author,
+                    // Core properties use XML text, not spreadsheet escapes. Preserve CR across XML newline normalisation.
+                    textNode: _escapeString(replaceInvisibleCharacters(author, true))?.replaceAll('\r', '&#13;'),
                 },
                 {
                     name: 'dc:title',

@@ -3,8 +3,8 @@ import type { XmlTreeElement } from '../../assets/xmlFactory';
 import type { WorksheetColumn } from '../../workbookTypes';
 
 const colFactory = {
-    getTemplate(config: WorksheetColumn): XmlTreeElement {
-        const { min, max, outlineLevel, width } = config;
+    getTemplate(config: WorksheetColumn, index: number): XmlTreeElement {
+        const { outlineLevel, width } = config;
         let excelWidth = 1;
         let customWidth = '0';
 
@@ -17,8 +17,8 @@ const colFactory = {
             name: 'col',
             properties: {
                 rawMap: {
-                    min,
-                    max,
+                    min: index + 1,
+                    max: index + 1,
                     outlineLevel,
                     width: excelWidth,
                     hidden: '0',

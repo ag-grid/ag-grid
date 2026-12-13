@@ -1,5 +1,5 @@
 import type { XmlTreeElement } from '../../assets/xmlFactory';
-import type { ImageIdMap } from '../../drawingTypes';
+import type { ImageResource } from '../../drawingTypes';
 import type { SerializedWorksheet } from '../../workbookTypes';
 import type { OoxmlContentType } from './contentType';
 import contentTypeFactory from './contentType';
@@ -10,11 +10,11 @@ export const _normaliseImageExtension = (ext: 'jpg' | 'png' | 'gif'): ImageExten
 const contentTypesFactory = {
     getTemplate({
         sheets,
-        imageIds,
+        media,
         hasCustomProperties,
     }: {
         sheets: SerializedWorksheet[];
-        imageIds: ImageIdMap;
+        media: ReadonlySet<ImageResource>;
         hasCustomProperties?: boolean;
     }): XmlTreeElement {
         const worksheets = sheets.map<OoxmlContentType>((_v, i) => ({
@@ -23,14 +23,14 @@ const contentTypesFactory = {
             PartName: `/xl/worksheets/sheet${i + 1}.xml`,
         }));
 
-        const sheetsWithImages = sheets.filter((sheet) => sheet.resources.images.length).length;
-        const headerFooterImages = sheets.some((sheet) => sheet.resources.headerFooterImages.length);
-        const sheetsWithComments = sheets.filter((sheet) => sheet.resources.comments.length).length;
+        const sheetsWithImages = sheets.filter((sheet) => sheet.resources.references.has('drawing')).length;
+        const headerFooterImages = sheets.some((sheet) => sheet.resources.references.has('legacyDrawingHF'));
+        const sheetsWithComments = sheets.filter((sheet) => sheet.resources.references.has('legacyDrawing')).length;
         const imageTypesObject: { [key in ImageExtension]?: boolean } = {};
 
-        imageIds.forEach((v) => {
-            imageTypesObject[_normaliseImageExtension(v.type)] = true;
-        });
+        for (const image of media) {
+            imageTypesObject[_normaliseImageExtension(image.type)] = true;
+        }
 
         const imageDocs = new Array(sheetsWithImages).fill(undefined).map<OoxmlContentType>((_v, i) => ({
             name: 'Override',
@@ -46,8 +46,8 @@ const contentTypesFactory = {
         }));
 
         for (const sheet of sheets) {
-            const table = sheet.resources.table;
-            if (!table) {
+            const { references, table } = sheet.resources;
+            if (!references.has('tablePart') || !table) {
                 continue;
             }
             tableDocs.push({

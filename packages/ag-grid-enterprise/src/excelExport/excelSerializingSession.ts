@@ -35,6 +35,24 @@ import type { ResolvedWorksheet, WorksheetCell, WorksheetColumn, WorksheetRow, W
 
 const EXCEL_ERRORS = new Set(['#NULL!', '#DIV/0!', '#VALUE!', '#REF!', '#NAME?', '#NUM!', '#N/A', '#GETTING_DATA']);
 const SPANNING_HEADER_STYLE_ID = '_agSpanningHeader';
+const MAX_EXCEL_COLUMNS = 16384;
+
+function isExcelDate(value: string): boolean {
+    if (typeof value !== 'string' || (value.length !== 10 && value[10] !== 'T')) {
+        return false;
+    }
+    if (!_isValidDate(value, value.length > 10)) {
+        return false;
+    }
+    // The Grid date parser checks local time, but does not validate the UTC offset.
+    const offset = /[+-](\d{2})(?::?(\d{2}))?$/.exec(value.slice(10));
+    if (!offset) {
+        return true;
+    }
+    const hours = Number(offset[1]);
+    const minutes = Number(offset[2] ?? 0);
+    return (hours < 14 && minutes < 60) || (hours === 14 && minutes === 0);
+}
 
 function getNamedDataType(type?: string): ExcelOOXMLDataType | undefined {
     if (typeof type !== 'string') {
@@ -106,6 +124,7 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
 
     private readonly rows: WorksheetRow[] = [];
     private readonly images: ExcelImage[] = [];
+    private customColumnCount = 0;
     private readonly verticallySpannedHeaderStyles = new Map<number, VerticallySpannedHeaderStyle>();
     private cols: WorksheetColumn[];
     private columnsToExport: AgColumn[];
@@ -149,10 +168,15 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
                 outlineLevel = row.outlineLevel;
             }
 
+            let columnIndex = 0;
             const rowObj: WorksheetRow = {
                 height: getHeightFromProperty(rowLen, row.height || this.config.rowHeight),
-                cells: (row.cells || []).map((cell, idx) => {
-                    const image = this.addImage(rowLen, idx, cell.data?.value as string);
+                cells: (row.cells || []).map((cell) => {
+                    const image = this.addImage(rowLen, columnIndex, cell.data?.value as string);
+                    const span = cell.mergeAcross ?? 0;
+                    const mergeAcross =
+                        Number.isInteger(span) && span > 0 && columnIndex + span < MAX_EXCEL_COLUMNS ? span : 0;
+                    columnIndex += 1 + mergeAcross;
 
                     let excelStyles: string[] | null = null;
 
@@ -164,8 +188,8 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
                     const value = (image ? image.value : cell.data?.value) ?? '';
                     const type = this.getCustomCellType(cell.data?.type, value, excelStyleId);
 
-                    if (cell.mergeAcross) {
-                        return this.createMergedCell(excelStyleId, type, value, cell.mergeAcross, cell.note);
+                    if (mergeAcross) {
+                        return this.createMergedCell(excelStyleId, type, value, mergeAcross, cell.note);
                     }
 
                     return this.createCell(excelStyleId, type, value, undefined, cell.note);
@@ -180,6 +204,7 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
                 rowObj.hidden = row.hidden;
             }
 
+            this.customColumnCount = Math.max(this.customColumnCount, columnIndex);
             this.rows.push(rowObj);
         }
     }
@@ -339,9 +364,8 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
         // hand the emitted count to the workbook factory in one place, after all rows exist.
         this.config.headerRowCount = this.emittedHeaderRowCount;
         // adding custom content might have made some rows wider than the grid, so add new columns
-        const longestRow = this.rows.reduce((a, b) => Math.max(a, b.cells.length), 0);
-        while (this.cols.length < longestRow) {
-            this.cols.push(this.convertColumnToExcel(null, this.cols.length + 1));
+        while (this.cols.length < this.customColumnCount) {
+            this.cols.push(this.convertColumnToExcel(null, this.cols.length));
         }
 
         const worksheet = this.createWorksheet();
@@ -356,7 +380,7 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
             const sheetNameValue =
                 typeof sheetName === 'function' ? sheetName(_addGridCommonParams(this.gos, {})) : sheetName;
 
-            name = String(sheetNameValue).substring(0, 31);
+            name = String(sheetNameValue);
         } else {
             name = 'ag-grid';
         }
@@ -637,11 +661,7 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
                 }
                 break;
             case 'd':
-                if (
-                    typeof value === 'string' &&
-                    (value.length === 10 || value[10] === 'T') &&
-                    _isValidDate(value, value.length > 10)
-                ) {
+                if (isExcelDate(value)) {
                     return type;
                 }
                 break;
@@ -901,13 +921,38 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
     }
 
     private addXlfnPrefix(value: string): string {
-        if (!value) {
+        if (!value || !/CONCAT\s*\(/i.test(value)) {
             return value;
         }
 
-        const concatRegex = /(^|[^A-Z0-9._])(CONCAT)(\s*\()/gi;
-
-        return value.replace(concatRegex, (_match, prefix, fn, openParen) => `${prefix}_xlfn.${fn}${openParen}`);
+        let quote = '';
+        let brackets = 0;
+        let escaped = -1;
+        const tokens = /['"[\]]|(?<![A-Z0-9._])CONCAT(?=\s*\()/gi;
+        return value.replace(tokens, (token, offset: number) => {
+            if (offset === escaped) {
+                return token;
+            }
+            if (quote) {
+                if (token === quote) {
+                    quote = '';
+                }
+            } else if (token === '[') {
+                brackets++;
+            } else if (brackets) {
+                // Inside a structured reference, an apostrophe escapes the next character.
+                if (token === "'") {
+                    escaped = offset + 1;
+                } else if (token === ']') {
+                    brackets--;
+                }
+            } else if (token === '"' || token === "'") {
+                quote = token;
+            } else if (token !== ']') {
+                return '_xlfn.' + token;
+            }
+            return token;
+        });
     }
 
     private getUniqueStyleId(prefix: string): string {

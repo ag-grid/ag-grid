@@ -695,7 +695,11 @@ describe('excelXlsxFactory Workbook', () => {
         expect(worksheetXml).toContain('legacyDrawing');
         expect(worksheetXml).toContain('legacyDrawingHF');
         expect(
-            createXlsxRelationships({ noteVmlDrawingIndex: 0, headerFooterVmlDrawingIndex: 1, commentsIndex: 0 })
+            createXlsxRelationships(resources.references, {
+                legacyDrawing: 'drawings/vmlDrawing1.vml',
+                legacyDrawingHF: 'drawings/vmlDrawing2.vml',
+                comments: 'comments1.xml',
+            })
         ).toContain('relationships/comments');
         expect(createXlsxNoteVmlDrawing(resources.comments)).toContain('ObjectType="Note"');
     });
@@ -727,7 +731,7 @@ describe('excelXlsxFactory custom metadata', () => {
         const workbook = new Workbook();
         const sheet = workbook.addWorksheet([], basicWorksheet('Metadata'));
         const rels = createXlsxRels(true);
-        const contentTypes = createXlsxContentTypes([sheet], workbook.imageIds, true);
+        const contentTypes = createXlsxContentTypes([sheet], new Set(), true);
 
         expect(rels).toContain('custom-properties');
         expect(contentTypes).toContain('custom-properties');

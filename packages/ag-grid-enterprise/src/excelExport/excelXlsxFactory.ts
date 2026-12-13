@@ -2,9 +2,10 @@ import { _escapeString } from 'ag-stack';
 
 import type { ExcelCustomMetadata, ExcelImage } from 'ag-grid-community';
 
+import { RELATIONSHIP_NAMESPACE } from './assets/excelConstants';
 import { resolveExcelImages } from './assets/excelImage';
 import { createXml, createXmlPart } from './assets/xmlFactory';
-import type { HeaderFooterImagePlacement, ImageIdMap } from './drawingTypes';
+import type { HeaderFooterImagePlacement, ImageResource } from './drawingTypes';
 import commentsFactory from './files/ooxml/comments';
 import contentTypesFactory, { _normaliseImageExtension } from './files/ooxml/contentTypes';
 import coreFactory from './files/ooxml/core';
@@ -19,7 +20,7 @@ import tableFactory from './files/ooxml/table';
 import officeThemeFactory from './files/ooxml/themes/office';
 import vmlDrawingFactory from './files/ooxml/vmlDrawing';
 import workbookFactory from './files/ooxml/workbook';
-import worksheetFactory from './files/ooxml/worksheet';
+import worksheetFactory, { getMergedCellsAndAddColumnGroups } from './files/ooxml/worksheet';
 import { WorkbookError } from './workbookError';
 import type {
     OoxmlTable,
@@ -27,14 +28,17 @@ import type {
     SerializedWorksheet,
     WorksheetComment,
     WorksheetOptions,
+    WorksheetReference,
     WorksheetResources,
     WorksheetStyle,
+    WorksheetTargets,
 } from './workbookTypes';
 
 export class Workbook {
     public readonly styles = new Stylesheet();
     public readonly sharedStrings = new SharedStringTable();
-    public readonly imageIds: ImageIdMap = new Map();
+    private readonly mediaById = new Map<string, ImageResource[]>();
+    private mediaCount = 0;
     private readonly sheets: SerializedWorksheet[] = [];
     private readonly sheetNames = new Set<string>();
     private tableCount = 0;
@@ -59,31 +63,33 @@ export class Workbook {
             this.mapSharedStrings(worksheet);
 
             const resources: WorksheetResources = {
+                references: new Map(),
                 images: [],
-                imageIds: new Map(),
+                bodyMedia: [],
                 headerFooterImages: [],
+                headerFooterMedia: [],
                 comments: [],
                 table: options.table ? { ...options.table, name: `table${++this.tableCount}` } : undefined,
             };
-            for (const image of options.images ?? []) {
-                if (!resources.imageIds.has(image.id)) {
-                    resources.imageIds.set(image.id, resources.imageIds.size);
-                    this.registerImage(image);
+            // Outlines can extend the column list. Resolve placements against the final dimensions.
+            const { rows, columns } = worksheet.table;
+            const mergedCells = getMergedCellsAndAddColumnGroups(rows, columns, !!options.suppressColumnOutline);
+            if (options.images?.length) {
+                const indices = new Map<ImageResource, number>();
+                for (const image of resolveExcelImages(options.images, worksheet, options.legacyColumnWidths)) {
+                    const media = this.registerImage(image);
+                    let relationshipIndex = indices.get(media);
+                    if (relationshipIndex === undefined) {
+                        relationshipIndex = resources.bodyMedia.push(media) - 1;
+                        indices.set(media, relationshipIndex);
+                    }
+                    resources.images.push({ image, relationshipIndex });
                 }
             }
-
             const xml = createXmlPart(
-                worksheetFactory.getTemplate({
-                    worksheet,
-                    config: options,
-                    resources,
-                    styleIds,
-                })
+                worksheetFactory.getTemplate({ worksheet, mergedCells, config: options, resources, styleIds })
             );
-            resources.images = resolveExcelImages(options.images, worksheet, options.legacyColumnWidths);
-            for (const image of resources.headerFooterImages) {
-                this.registerImage(image);
-            }
+            resources.headerFooterMedia = resources.headerFooterImages.map((image) => this.registerImage(image));
 
             const sheet: SerializedWorksheet = { name, xml, resources };
             this.sheets.push(sheet);
@@ -141,26 +147,37 @@ export class Workbook {
         this.sheets.length = 0;
         this.sheetNames.clear();
         this.sharedStrings.clear();
-        this.imageIds.clear();
+        this.mediaById.clear();
         this.styles.clear();
     }
 
-    private registerImage(image: Pick<ExcelImage, 'id' | 'base64' | 'imageType'>): void {
-        const images = this.imageIds;
-        if (!images.has(image.id)) {
-            images.set(image.id, { index: images.size, type: image.imageType, base64: image.base64 });
+    private registerImage({ id, base64, imageType }: Pick<ExcelImage, 'id' | 'base64' | 'imageType'>): ImageResource {
+        // Independent grids can use the same local ID for different images.
+        const variants = this.mediaById.get(id);
+        const existing = variants?.find((entry) => entry.type === imageType && entry.base64 === base64);
+        if (existing) {
+            return existing;
         }
+        const media = { index: this.mediaCount++, type: imageType, base64 };
+        if (variants) {
+            variants.push(media);
+        } else {
+            this.mediaById.set(id, [media]);
+        }
+        return media;
     }
 
     private addSheetName(sheetName: string): string {
-        const name = _escapeString(sheetName) || '';
         let suffix = 0;
-        let candidate = name;
-        while (this.sheetNames.has(candidate)) {
-            candidate = `${name}_${++suffix}`;
-        }
-        this.sheetNames.add(candidate);
-        return candidate;
+        let candidate: string;
+        do {
+            const ending = suffix ? '_' + suffix : '';
+            // Reserve space for the suffix before XML escaping and never split a surrogate pair.
+            candidate = sheetName.slice(0, 31 - ending.length).replace(/[\uD800-\uDBFF]$/, '') + ending;
+            suffix++;
+        } while (this.sheetNames.has(candidate.toLowerCase()));
+        this.sheetNames.add(candidate.toLowerCase());
+        return _escapeString(candidate) ?? '';
     }
 
     private mapSharedStrings(worksheet: ResolvedWorksheet): void {
@@ -204,17 +221,17 @@ export function createXlsxCustomProperties(metadata: ExcelCustomMetadata): strin
 
 export function createXlsxContentTypes(
     sheets: SerializedWorksheet[],
-    imageIds: ImageIdMap,
+    media: ReadonlySet<ImageResource>,
     hasCustomProperties?: boolean
 ): string {
-    return createXmlPart(contentTypesFactory.getTemplate({ sheets, imageIds, hasCustomProperties }));
+    return createXmlPart(contentTypesFactory.getTemplate({ sheets, media, hasCustomProperties }));
 }
 
 export function createXlsxRels(hasCustomProperties?: boolean): string {
     const relationships: OoxmlRelationship[] = [
         {
             Id: 'rId1',
-            Type: 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument',
+            Type: `${RELATIONSHIP_NAMESPACE}/officeDocument`,
             Target: 'xl/workbook.xml',
         },
         {
@@ -227,7 +244,7 @@ export function createXlsxRels(hasCustomProperties?: boolean): string {
     if (hasCustomProperties) {
         relationships.push({
             Id: 'rId3',
-            Type: 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/custom-properties',
+            Type: `${RELATIONSHIP_NAMESPACE}/custom-properties`,
             Target: 'docProps/custom.xml',
         });
     }
@@ -248,7 +265,7 @@ export function createXlsxTable(dataTable: OoxmlTable, index: number): string {
 export function createXlsxWorkbookRels(sheetLen: number): string {
     const worksheets = new Array(sheetLen).fill(undefined).map<OoxmlRelationship>((v, i) => ({
         Id: `rId${i + 1}`,
-        Type: 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet',
+        Type: `${RELATIONSHIP_NAMESPACE}/worksheet`,
         Target: `worksheets/sheet${i + 1}.xml`,
     }));
 
@@ -256,17 +273,17 @@ export function createXlsxWorkbookRels(sheetLen: number): string {
         ...worksheets,
         {
             Id: `rId${sheetLen + 1}`,
-            Type: 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme',
+            Type: `${RELATIONSHIP_NAMESPACE}/theme`,
             Target: 'theme/theme1.xml',
         },
         {
             Id: `rId${sheetLen + 2}`,
-            Type: 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles',
+            Type: `${RELATIONSHIP_NAMESPACE}/styles`,
             Target: 'styles.xml',
         },
         {
             Id: `rId${sheetLen + 3}`,
-            Type: 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings',
+            Type: `${RELATIONSHIP_NAMESPACE}/sharedStrings`,
             Target: 'sharedStrings.xml',
         },
     ]);
@@ -289,20 +306,13 @@ export function createXlsxComments(
     return createXmlPart(commentsFactory.getTemplate({ comments, defaultAuthor, prependAuthor }));
 }
 
-export function createXlsxDrawingRel(worksheetImageIds: ReadonlyMap<string, number>, workbookImageIds: ImageIdMap) {
-    const XMLArr: OoxmlRelationship[] = [];
-
-    for (const [key, index] of worksheetImageIds) {
-        const image = workbookImageIds.get(key)!;
-
-        XMLArr.push({
-            Id: `rId${index + 1}`,
-            Type: 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/image',
-            Target: `../media/image${image.index + 1}.${_normaliseImageExtension(image.type)}`,
-        });
-    }
-
-    return createXmlPart(relationshipsFactory.getTemplate(XMLArr));
+export function createXlsxDrawingRel(media: ImageResource[]) {
+    const relationships = media.map<OoxmlRelationship>((image, index) => ({
+        Id: `rId${index + 1}`,
+        Type: `${RELATIONSHIP_NAMESPACE}/image`,
+        Target: `../media/image${image.index + 1}.${_normaliseImageExtension(image.type)}`,
+    }));
+    return createXmlPart(relationshipsFactory.getTemplate(relationships));
 }
 
 export function createXlsxVmlDrawing(images: HeaderFooterImagePlacement[]) {
@@ -313,96 +323,30 @@ export function createXlsxNoteVmlDrawing(comments: WorksheetComment[]) {
     return createXml(noteVmlDrawingFactory.getTemplate(comments));
 }
 
-export function createXlsxVmlDrawingRel(
-    worksheetHeaderFooterImages: HeaderFooterImagePlacement[],
-    workbookImageIds: ImageIdMap
-) {
-    const XMLArr: OoxmlRelationship[] = [];
+const relationshipTypes: Record<WorksheetReference, string> = {
+    drawing: 'drawing',
+    legacyDrawing: 'vmlDrawing',
+    legacyDrawingHF: 'vmlDrawing',
+    tablePart: 'table',
+};
 
-    for (let i = 0; i < worksheetHeaderFooterImages.length; i++) {
-        const headerFooterImage = worksheetHeaderFooterImages[i];
-        const workbookImage = workbookImageIds.get(headerFooterImage.id);
-
-        if (!workbookImage) {
-            continue;
-        }
-
-        const { index, type } = workbookImage;
-
-        XMLArr.push({
-            Id: `rId${i + 1}`,
-            Type: 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/image',
-            Target: `../media/image${index + 1}.${_normaliseImageExtension(type)}`,
-        });
-    }
-
-    return createXmlPart(relationshipsFactory.getTemplate(XMLArr));
-}
-
-export function createXlsxRelationships({
-    drawingIndex,
-    noteVmlDrawingIndex,
-    headerFooterVmlDrawingIndex,
-    commentsIndex,
-    tableName,
-}: {
-    drawingIndex?: number;
-    noteVmlDrawingIndex?: number;
-    headerFooterVmlDrawingIndex?: number;
-    commentsIndex?: number;
-    tableName?: string;
-} = {}) {
-    if (
-        drawingIndex === undefined &&
-        noteVmlDrawingIndex === undefined &&
-        headerFooterVmlDrawingIndex === undefined &&
-        commentsIndex === undefined &&
-        tableName === undefined
-    ) {
-        return '';
-    }
-
+export function createXlsxRelationships(references: WorksheetResources['references'], targets: WorksheetTargets) {
     const config: OoxmlRelationship[] = [];
-    if (drawingIndex != null) {
-        config.push({
-            Id: `rId${config.length + 1}`,
-            Type: 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing',
-            Target: `../drawings/drawing${drawingIndex + 1}.xml`,
-        });
+    for (const [name, Id] of references) {
+        const target = targets[name];
+        if (!target) {
+            throw new WorkbookError('sheetData');
+        }
+        config.push({ Id, Type: `${RELATIONSHIP_NAMESPACE}/${relationshipTypes[name]}`, Target: `../${target}` });
     }
 
-    if (noteVmlDrawingIndex != null) {
+    // The comments part has no explicit worksheet element; legacyDrawing references its VML shapes.
+    if (targets.comments) {
         config.push({
-            Id: `rId${config.length + 1}`,
-            Type: 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/vmlDrawing',
-            Target: `../drawings/vmlDrawing${noteVmlDrawingIndex + 1}.vml`,
+            Id: `rId${references.size + 1}`,
+            Type: `${RELATIONSHIP_NAMESPACE}/comments`,
+            Target: `../${targets.comments}`,
         });
     }
-
-    if (headerFooterVmlDrawingIndex != null) {
-        config.push({
-            Id: `rId${config.length + 1}`,
-            Type: 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/vmlDrawing',
-            Target: `../drawings/vmlDrawing${headerFooterVmlDrawingIndex + 1}.vml`,
-        });
-    }
-
-    if (tableName != null) {
-        config.push({
-            Id: `rId${config.length + 1}`,
-            Type: 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/table',
-            Target: `../tables/${tableName}.xml`,
-        });
-    }
-
-    if (commentsIndex != null) {
-        config.push({
-            Id: `rId${config.length + 1}`,
-            Type: 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/comments',
-            Target: `../comments${commentsIndex + 1}.xml`,
-        });
-    }
-
-    const rs = relationshipsFactory.getTemplate(config);
-    return createXmlPart(rs);
+    return createXmlPart(relationshipsFactory.getTemplate(config));
 }

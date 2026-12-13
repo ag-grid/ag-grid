@@ -2,6 +2,7 @@ import { _escapeString } from 'ag-stack';
 
 import type { ExcelImage } from 'ag-grid-community';
 
+import { RELATIONSHIP_NAMESPACE } from '../../assets/excelConstants';
 import type { XmlFactoryElement, XmlTreeElement } from '../../assets/xmlFactory';
 import type { ImageAnchor, ImageAnchorBox, ImageColor } from '../../drawingTypes';
 import type { WorksheetResources } from '../../workbookTypes';
@@ -201,7 +202,7 @@ const getBlipFill = (image: ExcelImage, index: number) => {
                     rawMap: {
                         cstate: 'print',
                         'r:embed': `rId${index}`,
-                        'xmlns:r': 'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
+                        'xmlns:r': RELATIONSHIP_NAMESPACE,
                     },
                 },
                 children: blipChildren,
@@ -288,9 +289,8 @@ const getPicture = (
 
 function* getImageTemplates(resources: WorksheetResources): Iterable<XmlTreeElement> {
     const sheetImages = resources.images;
-    const sheetImageIds = resources.imageIds;
     for (let i = 0, len = sheetImages.length; i < len; ++i) {
-        const image = sheetImages[i];
+        const { image, relationshipIndex } = sheetImages[i];
         const boxSize = image.box;
         yield {
             name: 'xdr:twoCellAnchor',
@@ -302,7 +302,7 @@ function* getImageTemplates(resources: WorksheetResources): Iterable<XmlTreeElem
             children: [
                 getAnchor('from', boxSize.from),
                 getAnchor('to', boxSize.to),
-                getPicture(image, i, sheetImageIds.get(image.id)!, boxSize),
+                getPicture(image, i, relationshipIndex, boxSize),
                 { name: 'xdr:clientData' },
             ],
         };

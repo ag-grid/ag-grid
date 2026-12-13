@@ -1,6 +1,6 @@
 import type { ExcelBorders, ExcelFont, ExcelInterior } from 'ag-grid-community';
 
-import { numberFormatMap } from '../../../assets/excelConstants';
+import { SPREADSHEET_NAMESPACE, numberFormatMap } from '../../../assets/excelConstants';
 import type { XmlTreeElement } from '../../../assets/xmlFactory';
 import type { WorksheetStyle } from '../../../workbookTypes';
 import bordersFactory from './borders';
@@ -88,7 +88,7 @@ export class Stylesheet {
             properties: {
                 rawMap: {
                     'mc:Ignorable': 'x14ac x16r2 xr',
-                    xmlns: 'http://schemas.openxmlformats.org/spreadsheetml/2006/main',
+                    xmlns: SPREADSHEET_NAMESPACE,
                     'xmlns:mc': 'http://schemas.openxmlformats.org/markup-compatibility/2006',
                     'xmlns:x14ac': 'http://schemas.microsoft.com/office/spreadsheetml/2009/9/ac',
                     'xmlns:x16r2': 'http://schemas.microsoft.com/office/spreadsheetml/2015/02/main',

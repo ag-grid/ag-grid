@@ -1,6 +1,6 @@
+import { SPREADSHEET_NAMESPACE } from '../../assets/excelConstants';
 import { buildSharedString } from '../../assets/excelUtils';
 import type { XmlFactoryElement } from '../../assets/xmlFactory';
-import { WorkbookError } from '../../workbookError';
 
 export class SharedStringTable {
     private readonly strings = new Map<string, number>();
@@ -22,23 +22,14 @@ export class SharedStringTable {
         this.count = 0;
     }
 
-    // Only subset exports need to remap the final XML, including caller edits.
-    public createSubset(): { table: SharedStringTable; remap: (xml: string) => string } {
+    public getUniqueCount(): number {
+        return this.strings.size;
+    }
+
+    public createSubset(): { table: SharedStringTable; remap: (id: number) => number } {
         const values = Array.from(this.strings.keys());
         const table = new SharedStringTable();
-        // Match the shared-string cell form emitted by cell.ts, never numeric or formula values.
-        const remap = (xml: string) =>
-            xml.replace(
-                /(<c\s[^>]*?\bt\s*=\s*["']s["'][^>]*>\s*<v>\s*)(\d+)(?=\s*<\/v>)/g,
-                (_, prefix: string, id: string) => {
-                    const value = values[Number(id)];
-                    if (value === undefined) {
-                        throw new WorkbookError('sheetData');
-                    }
-                    return prefix + table.register(value);
-                }
-            );
-        return { table, remap };
+        return { table, remap: (id) => table.register(values[id]) };
     }
 
     public getTemplate(): XmlFactoryElement {
@@ -47,7 +38,7 @@ export class SharedStringTable {
             name: 'sst',
             properties: {
                 rawMap: {
-                    xmlns: 'http://schemas.openxmlformats.org/spreadsheetml/2006/main',
+                    xmlns: SPREADSHEET_NAMESPACE,
                     count,
                     uniqueCount: strings.size,
                 },

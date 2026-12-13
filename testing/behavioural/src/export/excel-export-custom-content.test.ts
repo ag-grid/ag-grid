@@ -184,6 +184,122 @@ describe('Excel custom content', () => {
         expect(sheet.querySelector('c[r="C1"]')?.getAttribute('t')).toBe('s');
     });
 
+    test('adds the CONCAT prefix only to function calls, not literals, sheet names or table references', async () => {
+        const api = gridsManager.createGrid('formula-quotes', { columnDefs: [{ field: 'a' }] });
+        const { readXml } = await readExcelWorkbook(
+            api.getDataAsExcel({
+                prependContent: [
+                    { cells: [{ data: { type: 'Formula', value: '=CONCAT("CONCAT(",A2)' } }] },
+                    { cells: [{ data: { type: 'Formula', value: `IF(A1="a""CONCAT(",CONCAT('CONCAT('!A1,B1),"")` } }] },
+                    { cells: [{ data: { type: 'Formula', value: `IF(T[a'#b],CONCAT(A1,B1),T[c'#d])` } }] },
+                    {
+                        cells: [
+                            { data: { type: 'Formula', value: `CONCAT(T[[#Headers],[a']CONCAT(]],'O''Brien'!A1)` } },
+                        ],
+                    },
+                ],
+            })
+        );
+        expect(Array.from(readXml('/xl/worksheets/sheet1.xml').querySelectorAll('f'), (f) => f.textContent)).toEqual([
+            '_xlfn.CONCAT("CONCAT(",A2)',
+            `IF(A1="a""CONCAT(",_xlfn.CONCAT('CONCAT('!A1,B1),"")`,
+            `IF(T[a'#b],_xlfn.CONCAT(A1,B1),T[c'#d])`,
+            `_xlfn.CONCAT(T[[#Headers],[a']CONCAT(]],'O''Brien'!A1)`,
+        ]);
+    });
+
+    test('checks DateTime timezone offsets before writing custom cells', async () => {
+        enableDevValidations({ suppress: [364] });
+        const api = gridsManager.createGrid('date-offsets', { columnDefs: [{ field: 'a' }] });
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const values = ['+99:99', '-01:60', '+14:01', '+14:00', '-03:30', 'Z', ''].map(
+            (zone) => '2026-01-25T00:00:00' + zone
+        );
+        const { readXml } = await readExcelWorkbook(
+            api.getDataAsExcel({
+                skipColumnHeaders: true,
+                prependContent: values.map((value) => ({ cells: [{ data: { type: 'DateTime', value } }] })),
+            })
+        );
+        const cells = readXml('/xl/worksheets/sheet1.xml').querySelectorAll('c');
+        expect(Array.from(cells, (cell) => cell.getAttribute('t'))).toEqual(['s', 's', 's', 'd', 'd', 'd', 'd']);
+        expect(Array.from(readXml('/xl/sharedStrings.xml').querySelectorAll('t'), (t) => t.textContent)).toEqual(
+            values.slice(0, 3)
+        );
+        expect(warn.mock.calls[0]?.[0]).toBe('AG Grid: warning #364');
+    });
+
+    test('a wide title adds worksheet columns without adding empty columns to an Excel table', async () => {
+        const api = gridsManager.createGrid('table-title', {
+            columnDefs: [{ field: 'a' }, { field: 'b' }],
+            rowData: [{ a: 1, b: 2 }],
+        });
+        const widths: [number, string | null][] = [];
+        const { readXml } = await readExcelWorkbook(
+            api.getDataAsExcel({
+                exportAsExcelTable: true,
+                columnWidth: ({ column, index }) => {
+                    widths.push([index, column === null ? null : column.getColId()]);
+                    return 100;
+                },
+                prependContent: [{ cells: [{ mergeAcross: 3, data: { type: 'String', value: 'Title' } }] }],
+            })
+        );
+        expect(widths).toEqual([
+            [0, 'a'],
+            [1, 'b'],
+            [2, null],
+            [3, null],
+        ]);
+        expect(readXml('/xl/worksheets/sheet1.xml').querySelector('mergeCell')?.getAttribute('ref')).toBe('A1:D1');
+        const table = readXml('/xl/tables/table1.xml');
+        expect(table.documentElement.getAttribute('ref')).toBe('A2:B3');
+        expect(table.querySelectorAll('tableColumn')).toHaveLength(2);
+    });
+
+    test('ignores custom merges that cannot fit in the worksheet', async () => {
+        const api = gridsManager.createGrid('invalid-merge', { columnDefs: [{ field: 'a' }] });
+        const { readXml } = await readExcelWorkbook(
+            api.getDataAsExcel({
+                skipColumnHeaders: true,
+                prependContent: [
+                    {
+                        cells: [-1, 1.5, Infinity, 16383].map((mergeAcross) => ({
+                            mergeAcross,
+                            data: { type: 'String', value: 'Cell' },
+                        })),
+                    },
+                ],
+            })
+        );
+        const sheet = readXml('/xl/worksheets/sheet1.xml');
+        expect(sheet.querySelector('mergeCell')).toBeNull();
+        expect(Array.from(sheet.querySelectorAll('c'), (cell) => cell.getAttribute('r'))).toEqual([
+            'A1',
+            'B1',
+            'C1',
+            'D1',
+        ]);
+    });
+
+    test('writes a column range for every column covered by a merged cover title', async () => {
+        const api = gridsManager.createGrid('cover', {
+            columnDefs: [{ field: 'a' }, { field: 'b' }, { field: 'c' }],
+        });
+        const { readXml } = await readExcelWorkbook(
+            api.getDataAsExcel({
+                skipColumnHeaders: true,
+                prependContent: [{ cells: [{ mergeAcross: 2, data: { type: 'String', value: 'Cover' } }] }],
+            })
+        );
+        const columns = readXml('/xl/worksheets/sheet1.xml').querySelectorAll('col');
+        expect(Array.from(columns, (col) => [col.getAttribute('min'), col.getAttribute('max')])).toEqual([
+            ['1', '1'],
+            ['2', '2'],
+            ['3', '3'],
+        ]);
+    });
+
     test('honours style overrides and automatic formulas, and escapes inline and plain strings', async () => {
         const api = gridsManager.createGrid('styles', {
             columnDefs: ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((field) => ({ field })),

@@ -46,7 +46,12 @@ export function getExcelWorksheetOptions(
     const tableConfig: Partial<ExcelTableConfig> = typeof exportAsExcelTable === 'boolean' ? {} : exportAsExcelTable;
     const { name, showColumnStripes, showRowStripes, showFilterButton, highlightFirstColumn, highlightLastColumn } =
         tableConfig;
-    const { rows, columns } = worksheet.table;
+    const { rows, columns: sheetColumns } = worksheet.table;
+    // Custom rows can extend past the grid, but only exported grid columns have table headers.
+    const columns =
+        columnsToExport && columnsToExport.length < sheetColumns.length
+            ? sheetColumns.slice(0, columnsToExport.length)
+            : sheetColumns;
     const tableName = (name || 'AG-GRID-TABLE')
         .replace(/^[^a-zA-Z_]+/, '_')
         .replace(/\s/g, '_')

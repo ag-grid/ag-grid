@@ -45,17 +45,15 @@ export const sanitizeTableName = (name: string): string => {
     return name.replaceAll('\n', '_x000a_');
 };
 
-export const replaceInvisibleCharacters = (str: string | null): string | null => {
+export const replaceInvisibleCharacters = (str: string | null, preserveXmlWhitespace = false): string | null => {
     if (str == null) {
         return null;
     }
-    // Excel breaks when characters with code below 30 are exported
-    // we use the loop below to wrap these characters between _x(code)_
     let newString = '';
     for (let i = 0; i < str.length; i++) {
         const point = str.charCodeAt(i);
 
-        if (point >= 0 && point <= 31 && point !== 10) {
+        if (point <= 31 && point !== 10 && !(preserveXmlWhitespace && (point === 9 || point === 13))) {
             const convertedCode = point.toString(16).toUpperCase();
             const paddedCode = convertedCode.padStart(4, '0');
             const newValue = `_x${paddedCode}_`;

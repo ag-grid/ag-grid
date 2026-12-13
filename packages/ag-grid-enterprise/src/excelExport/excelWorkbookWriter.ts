@@ -1,4 +1,4 @@
-import type { ImageIdMap } from './drawingTypes';
+import type { ImageResource } from './drawingTypes';
 import type { Workbook } from './excelXlsxFactory';
 import {
     createXlsxComments,
@@ -15,13 +15,13 @@ import {
     createXlsxTable,
     createXlsxTheme,
     createXlsxVmlDrawing,
-    createXlsxVmlDrawingRel,
     createXlsxWorkbook,
     createXlsxWorkbookRels,
 } from './excelXlsxFactory';
 import { _normaliseImageExtension } from './files/ooxml/contentTypes';
 import { WorkbookError } from './workbookError';
-import type { WorkbookOptions, WorksheetSelection } from './workbookTypes';
+import type { WorkbookOptions, WorksheetSelection, WorksheetTargets } from './workbookTypes';
+import { processWorksheetXml } from './worksheetXml';
 import { ZipContainer } from './zipContainer/zipContainer';
 
 const XLSX_MIME_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -38,23 +38,27 @@ const packageWorkbook = (
     const zip = new ZipContainer();
     zip.addFolders(['_rels/', 'docProps/', 'xl/', 'xl/theme/', 'xl/_rels/', 'xl/worksheets/']);
 
-    const imageIds: ImageIdMap = new Map();
+    const media = new Set<ImageResource>();
     let hasDrawings = false;
     let hasDrawingRels = false;
     let hasSheetRels = false;
     let hasTables = false;
     for (const sheet of sheets) {
-        const { images, headerFooterImages, comments, table } = sheet.resources;
-        const hasImages = images.length > 0 || headerFooterImages.length > 0;
+        const { references, bodyMedia, headerFooterMedia } = sheet.resources;
+        const hasImages = references.has('drawing') || references.has('legacyDrawingHF');
         hasDrawingRels ||= hasImages;
-        hasDrawings ||= hasImages || comments.length > 0;
-        hasSheetRels ||= hasImages || comments.length > 0 || !!table;
-        hasTables ||= !!table;
-        for (const id of sheet.resources.imageIds.keys()) {
-            imageIds.set(id, workbook.imageIds.get(id)!);
+        hasDrawings ||= hasImages || references.has('legacyDrawing');
+        hasSheetRels ||= !!references.size;
+        hasTables ||= references.has('tablePart');
+        if (references.has('drawing')) {
+            for (const image of bodyMedia) {
+                media.add(image);
+            }
         }
-        for (const image of headerFooterImages) {
-            imageIds.set(image.id, workbook.imageIds.get(image.id)!);
+        if (references.has('legacyDrawingHF')) {
+            for (const image of headerFooterMedia) {
+                media.add(image);
+            }
         }
     }
     if (hasSheetRels) {
@@ -69,11 +73,11 @@ const packageWorkbook = (
     if (hasTables) {
         zip.addFolders(['xl/tables/']);
     }
-    if (imageIds.size) {
+    if (media.size) {
         zip.addFolders(['xl/media/']);
-        imageIds.forEach(({ index, type, base64 }) => {
+        for (const { index, type, base64 } of media) {
             zip.addFile(`xl/media/image${index + 1}.${_normaliseImageExtension(type)}`, base64, true);
-        });
+        }
     }
 
     const {
@@ -91,58 +95,50 @@ const packageWorkbook = (
     for (let i = 0, len = sheets.length; i < len; ++i) {
         const sheet = sheets[i];
         const resources = sheet.resources;
-        const xml = xmlOverrides?.get(sheet) ?? sheet.xml;
-        zip.addFile(`xl/worksheets/sheet${i + 1}.xml`, subset ? subset.remap(xml) : xml);
+        const override = xmlOverrides?.get(sheet);
+        const xml =
+            override !== undefined || subset
+                ? processWorksheetXml(
+                      override ?? sheet.xml,
+                      resources.references,
+                      workbook.sharedStrings.getUniqueCount(),
+                      subset?.remap
+                  )
+                : sheet.xml;
+        zip.addFile(`xl/worksheets/sheet${i + 1}.xml`, xml);
 
-        let drawingIndex: number | undefined;
-        let commentsIndex: number | undefined;
-        let noteVmlDrawingIndex: number | undefined;
-        let headerFooterVmlDrawingIndex: number | undefined;
-        if (resources.images.length) {
-            drawingIndex = drawingCount++;
-            zip.addFile(`xl/drawings/drawing${drawingIndex + 1}.xml`, createXlsxDrawing(resources));
-            zip.addFile(
-                `xl/drawings/_rels/drawing${drawingIndex + 1}.xml.rels`,
-                createXlsxDrawingRel(resources.imageIds, imageIds)
-            );
+        const { references, table } = resources;
+        if (!references.size) {
+            continue;
         }
-        if (resources.comments.length) {
-            commentsIndex = commentCount++;
-            noteVmlDrawingIndex = vmlCount++;
+
+        const targets: WorksheetTargets = {};
+        if (references.has('drawing')) {
+            const file = `drawing${++drawingCount}.xml`;
+            targets.drawing = `drawings/${file}`;
+            zip.addFile(`xl/${targets.drawing}`, createXlsxDrawing(resources));
+            zip.addFile(`xl/drawings/_rels/${file}.rels`, createXlsxDrawingRel(resources.bodyMedia));
+        }
+        if (references.has('legacyDrawing')) {
+            targets.comments = `comments${++commentCount}.xml`;
+            targets.legacyDrawing = `drawings/vmlDrawing${++vmlCount}.vml`;
             zip.addFile(
-                `xl/comments${commentsIndex + 1}.xml`,
+                `xl/${targets.comments}`,
                 createXlsxComments(resources.comments, author, suppressPrependAuthorToNotes)
             );
-            zip.addFile(
-                `xl/drawings/vmlDrawing${noteVmlDrawingIndex + 1}.vml`,
-                createXlsxNoteVmlDrawing(resources.comments)
-            );
+            zip.addFile(`xl/${targets.legacyDrawing}`, createXlsxNoteVmlDrawing(resources.comments));
         }
-        if (resources.headerFooterImages.length) {
-            headerFooterVmlDrawingIndex = vmlCount++;
-            zip.addFile(
-                `xl/drawings/vmlDrawing${headerFooterVmlDrawingIndex + 1}.vml`,
-                createXlsxVmlDrawing(resources.headerFooterImages)
-            );
-            zip.addFile(
-                `xl/drawings/_rels/vmlDrawing${headerFooterVmlDrawingIndex + 1}.vml.rels`,
-                createXlsxVmlDrawingRel(resources.headerFooterImages, imageIds)
-            );
+        if (references.has('legacyDrawingHF')) {
+            const file = `vmlDrawing${++vmlCount}.vml`;
+            targets.legacyDrawingHF = `drawings/${file}`;
+            zip.addFile(`xl/${targets.legacyDrawingHF}`, createXlsxVmlDrawing(resources.headerFooterImages));
+            zip.addFile(`xl/drawings/_rels/${file}.rels`, createXlsxDrawingRel(resources.headerFooterMedia));
         }
-        const table = resources.table;
-        if (table) {
-            zip.addFile(`xl/tables/${table.name}.xml`, createXlsxTable(table, tableCount++));
+        if (references.has('tablePart') && table) {
+            targets.tablePart = `tables/${table.name}.xml`;
+            zip.addFile(`xl/${targets.tablePart}`, createXlsxTable(table, tableCount++));
         }
-        const relationships = createXlsxRelationships({
-            drawingIndex,
-            commentsIndex,
-            noteVmlDrawingIndex,
-            headerFooterVmlDrawingIndex,
-            tableName: table?.name,
-        });
-        if (relationships) {
-            zip.addFile(`xl/worksheets/_rels/sheet${i + 1}.xml.rels`, relationships);
-        }
+        zip.addFile(`xl/worksheets/_rels/sheet${i + 1}.xml.rels`, createXlsxRelationships(references, targets));
     }
 
     const hasCustomMetadata =
@@ -157,7 +153,7 @@ const packageWorkbook = (
     if (hasCustomMetadata) {
         zip.addFile('docProps/custom.xml', createXlsxCustomProperties(customMetadata));
     }
-    zip.addFile('[Content_Types].xml', createXlsxContentTypes(sheets, imageIds, hasCustomMetadata));
+    zip.addFile('[Content_Types].xml', createXlsxContentTypes(sheets, media, hasCustomMetadata));
     zip.addFile('_rels/.rels', createXlsxRels(hasCustomMetadata));
     workbook.releaseResources();
     return zip;

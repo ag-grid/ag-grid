@@ -1,5 +1,6 @@
 import { _escapeString } from 'ag-stack';
 
+import { SPREADSHEET_NAMESPACE } from '../../assets/excelConstants';
 import { replaceInvisibleCharacters } from '../../assets/excelUtils';
 import type { XmlTreeElement } from '../../assets/xmlFactory';
 import type { WorksheetComment } from '../../workbookTypes';
@@ -81,7 +82,7 @@ const commentsFactory = {
             name: 'comments',
             properties: {
                 rawMap: {
-                    xmlns: 'http://schemas.openxmlformats.org/spreadsheetml/2006/main',
+                    xmlns: SPREADSHEET_NAMESPACE,
                 },
             },
             children: [

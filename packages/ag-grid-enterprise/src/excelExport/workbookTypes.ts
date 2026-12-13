@@ -12,7 +12,7 @@ import type {
     ExcelStyle,
 } from 'ag-grid-community';
 
-import type { DrawingImage, HeaderFooterImagePlacement } from './drawingTypes';
+import type { DrawingImage, HeaderFooterImagePlacement, ImageResource } from './drawingTypes';
 
 /** Document settings after Grid policies and callbacks have been resolved by the adapter. */
 export interface WorksheetOptions {
@@ -40,10 +40,15 @@ export interface WorkbookOptions {
     mimeType?: string;
 }
 
+export type WorksheetReference = 'drawing' | 'legacyDrawing' | 'legacyDrawingHF' | 'tablePart';
+export type WorksheetTargets = Partial<Record<WorksheetReference | 'comments', string>>;
+
 export interface WorksheetResources {
-    images: DrawingImage[];
-    imageIds: Map<string, number>;
+    references: Map<WorksheetReference, `rId${number}`>;
+    images: { image: DrawingImage; relationshipIndex: number }[];
+    bodyMedia: ImageResource[];
     headerFooterImages: HeaderFooterImagePlacement[];
+    headerFooterMedia: ImageResource[];
     comments: WorksheetComment[];
     table?: OoxmlTable;
 }
@@ -66,8 +71,6 @@ export interface ResolvedWorksheet {
 }
 
 export interface WorksheetColumn {
-    min?: number;
-    max?: number;
     outlineLevel?: number;
     width?: number;
     displayName?: string;

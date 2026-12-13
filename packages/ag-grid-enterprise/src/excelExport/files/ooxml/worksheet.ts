@@ -9,15 +9,20 @@ import type {
     ExcelSheetProtection,
 } from 'ag-grid-community';
 
-import { DEFAULT_BASE_COLUMN_WIDTH, DEFAULT_ROW_HEIGHT } from '../../assets/excelConstants';
+import {
+    DEFAULT_BASE_COLUMN_WIDTH,
+    DEFAULT_ROW_HEIGHT,
+    RELATIONSHIP_NAMESPACE,
+    SPREADSHEET_NAMESPACE,
+} from '../../assets/excelConstants';
 import { getExcelColumnName } from '../../assets/excelUtils';
 import type { XmlFactoryElement, XmlTreeElement } from '../../assets/xmlFactory';
 import type { HeaderFooterPosition } from '../../drawingTypes';
 import type {
-    OoxmlTable,
     ResolvedWorksheet,
     WorksheetColumn,
     WorksheetOptions,
+    WorksheetReference,
     WorksheetResources,
     WorksheetRow,
 } from '../../workbookTypes';
@@ -25,7 +30,7 @@ import colFactory from './column';
 import mergeCellFactory from './mergeCell';
 import rowFactory from './row';
 
-const getMergedCellsAndAddColumnGroups = (
+export const getMergedCellsAndAddColumnGroups = (
     rows: WorksheetRow[],
     cols: WorksheetColumn[],
     suppressColumnOutline: boolean
@@ -36,7 +41,6 @@ const getMergedCellsAndAddColumnGroups = (
     rows.forEach((currentRow, rowIdx) => {
         const cells = currentRow.cells;
         let merges = 0;
-        let lastCol: WorksheetColumn;
 
         cells.forEach((currentCell, cellIdx) => {
             const min = cellIdx + merges + 1;
@@ -51,10 +55,6 @@ const getMergedCellsAndAddColumnGroups = (
                 mergedCells.push(`${start}${outputRow}:${end}${outputRow + mergeDown}`);
             }
 
-            if (!cols[min - 1]) {
-                cols[min - 1] = {};
-            }
-
             const { collapsibleRanges } = currentCell;
 
             if (collapsibleRanges) {
@@ -63,9 +63,6 @@ const getMergedCellsAndAddColumnGroups = (
                 });
             }
 
-            lastCol = cols[min - 1];
-            lastCol.min = min;
-            lastCol.max = min;
             currentCell.ref = `${start}${outputRow}`;
         });
     });
@@ -92,8 +89,8 @@ const applyColumnOutlineLevels = (cols: WorksheetColumn[], collapsibleRanges: nu
     }
 
     outlineLevelByColumn.forEach((level, column) => {
-        if (!cols[column - 1]) {
-            cols[column - 1] = { min: column, max: column };
+        while (cols.length < column) {
+            cols.push({});
         }
 
         // Excel only supports up to 7 levels of outline
@@ -280,7 +277,7 @@ const addColumns = (columns: WorksheetColumn[]) => {
         if (columns.length) {
             params.children.push({
                 name: 'cols',
-                children: columns.map((column) => colFactory.getTemplate(column)),
+                children: columns.map((column, index) => colFactory.getTemplate(column, index)),
             });
         }
         return params;
@@ -479,80 +476,31 @@ const addHeaderFooter = (resources: WorksheetResources, headerFooterConfig?: Exc
     };
 };
 
-const addExcelTableRel = (excelTable?: OoxmlTable) => {
+const addWorksheetReferences = (resources: WorksheetResources) => {
     return (params: ComposedWorksheetParams) => {
-        if (excelTable) {
-            params.children.push({
-                name: 'tableParts',
-                properties: {
-                    rawMap: {
-                        count: '1',
-                    },
-                },
-                children: [
-                    {
-                        name: 'tablePart',
-                        properties: {
-                            rawMap: {
-                                'r:id': `rId${++params.rIdCounter}`,
-                            },
-                        },
-                    },
-                ],
-            });
+        const { references } = resources;
+        const append = (name: WorksheetReference) => {
+            const id = `rId${references.size + 1}` as const;
+            references.set(name, id);
+            const node = { name, properties: { rawMap: { 'r:id': id } } };
+            params.children.push(
+                name === 'tablePart'
+                    ? { name: 'tableParts', properties: { rawMap: { count: '1' } }, children: [node] }
+                    : node
+            );
+        };
+        if (resources.images.length) {
+            append('drawing');
         }
-
-        return params;
-    };
-};
-
-const addDrawingRel = (resources: WorksheetResources) => {
-    return (params: ComposedWorksheetParams) => {
-        if (resources.imageIds.size) {
-            params.children.push({
-                name: 'drawing',
-                properties: {
-                    rawMap: {
-                        'r:id': `rId${++params.rIdCounter}`,
-                    },
-                },
-            });
-        }
-
-        return params;
-    };
-};
-
-const addLegacyDrawingRel = (resources: WorksheetResources) => {
-    return (params: ComposedWorksheetParams) => {
         if (resources.comments.length) {
-            params.children.push({
-                name: 'legacyDrawing',
-                properties: {
-                    rawMap: {
-                        'r:id': `rId${++params.rIdCounter}`,
-                    },
-                },
-            });
+            append('legacyDrawing');
         }
-
-        return params;
-    };
-};
-
-const addVmlDrawingRel = (resources: WorksheetResources) => {
-    return (params: ComposedWorksheetParams) => {
         if (resources.headerFooterImages.length) {
-            params.children.push({
-                name: 'legacyDrawingHF',
-                properties: {
-                    rawMap: {
-                        'r:id': `rId${++params.rIdCounter}`,
-                    },
-                },
-            });
+            append('legacyDrawingHF');
         }
-
+        if (resources.table) {
+            append('tablePart');
+        }
         return params;
     };
 };
@@ -643,23 +591,22 @@ const addSheetFormatPr = (rows: WorksheetRow[], columns: WorksheetColumn[]) => {
 
 interface ComposedWorksheetParams {
     children: XmlFactoryElement[];
-    rIdCounter: number;
 }
 
 const worksheetFactory = {
     getTemplate(params: {
         worksheet: ResolvedWorksheet;
+        mergedCells: string[];
         config: WorksheetOptions;
         resources: WorksheetResources;
         styleIds: ReadonlyMap<string, number>;
     }): XmlFactoryElement {
-        const { worksheet, config, resources, styleIds } = params;
+        const { worksheet, mergedCells, config, resources, styleIds } = params;
         const {
             tabColor,
             margins = {},
             pageSetup,
             headerFooterConfig,
-            suppressColumnOutline,
             rightToLeft,
             frozenRowCount,
             frozenColumnCount,
@@ -668,12 +615,7 @@ const worksheetFactory = {
 
         const { table } = worksheet;
         const { rows, columns } = table;
-        const mergedCells = columns?.length
-            ? getMergedCellsAndAddColumnGroups(rows, columns, !!suppressColumnOutline)
-            : [];
         registerSheetComments(resources, rows);
-
-        const worksheetExcelTables = resources.table;
 
         const { children } = [
             addSheetPr(tabColor),
@@ -686,11 +628,8 @@ const worksheetFactory = {
             addPageMargins(margins),
             addPageSetup(pageSetup),
             addHeaderFooter(resources, headerFooterConfig),
-            addDrawingRel(resources),
-            addLegacyDrawingRel(resources),
-            addVmlDrawingRel(resources),
-            addExcelTableRel(worksheetExcelTables),
-        ].reduce((composed, f) => f(composed), { children: [], rIdCounter: 0 });
+            addWorksheetReferences(resources),
+        ].reduce((composed, f) => f(composed), { children: [] });
 
         return {
             name: 'worksheet',
@@ -699,12 +638,12 @@ const worksheetFactory = {
                     {
                         prefix: 'xmlns:',
                         map: {
-                            r: 'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
+                            r: RELATIONSHIP_NAMESPACE,
                         },
                     },
                 ],
                 rawMap: {
-                    xmlns: 'http://schemas.openxmlformats.org/spreadsheetml/2006/main',
+                    xmlns: SPREADSHEET_NAMESPACE,
                 },
             },
             children,

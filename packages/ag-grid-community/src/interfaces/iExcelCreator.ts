@@ -340,7 +340,7 @@ export interface ExcelImagePosition {
 
 interface BaseImage {
     /**
-     * The image `id`. This field is required so the same image doesn't get imported multiple times.
+     * Reuse the same `id` for identical image data and format to embed the image file only once.
      */
     id: string;
     /**
@@ -475,7 +475,7 @@ export interface ExcelWorksheetConfigParams {
     /**
      * The name of the worksheet in the Excel workbook where the grid will be exported. Provide a string or a
      * function that returns a string. The function is called once per worksheet.
-     * Worksheet names are limited to 31 characters.
+     * Worksheet names are limited to 31 characters, including any suffix added to distinguish duplicate names.
      * @default 'ag-grid'
      */
     sheetName?: string | ExcelSheetNameGetter;

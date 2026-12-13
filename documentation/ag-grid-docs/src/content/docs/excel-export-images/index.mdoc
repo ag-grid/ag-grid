@@ -35,7 +35,7 @@ const gridOptions = {
 It's important to note that images can only be exported as `base64` strings, and the image format must be either `PNG`, `GIF` or `JPG`. You can convert your images to a `base64` string, using third party tools, or using the code in our examples on this page.
 
 {% note %}
-Every image requires an `id`. Reuse an `id` for the same image data to embed the image file only once. Each occurrence retains its own position and dimensions. Export does not modify the supplied image objects.
+Every image requires an `id`. Reuse an `id` for the same image data and format to embed the image file only once. If two grids use the same `id` for different images, each worksheet keeps its own image. Each occurrence retains its own position and dimensions. Export does not modify the supplied image objects.
 {% /note %}
 
 {% warning %}

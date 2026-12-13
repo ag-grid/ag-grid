@@ -1,6 +1,7 @@
 // @vitest-environment node
 import * as XLSX from 'xlsx';
 
+import * as excelImage from './assets/excelImage';
 import { getWorkbookAsExcel, getWorkbookAsExcelCompressed } from './excelWorkbookWriter';
 import { Workbook } from './excelXlsxFactory';
 import type { ResolvedWorksheet } from './workbookTypes';
@@ -160,6 +161,38 @@ describe('isolated Excel workbook writer', () => {
         expect(b.xml('/xl/drawings/_rels/drawing1.xml.rels')).toContain('../media/image1.gif');
     });
 
+    test('omits the drawing when no requested images resolve to placements', async () => {
+        const workbook = new Workbook();
+        const resolve = vi.spyOn(excelImage, 'resolveExcelImages').mockReturnValueOnce([]);
+        try {
+            workbook.addWorksheet([], worksheet('Filtered', 'Value'), {
+                images: [{ id: 'logo', imageType: 'png', base64: 'AA==' }],
+            });
+        } finally {
+            resolve.mockRestore();
+        }
+        const { xml, zip } = await readWorkbook(getWorkbookAsExcel(workbook));
+        expect(xml('/xl/worksheets/sheet1.xml')).not.toContain('<drawing');
+        expect(xml('/[Content_Types].xml')).not.toContain('/xl/drawings/');
+        expect(zip.FullPaths).not.toContain('Root Entry/xl/worksheets/_rels/sheet1.xml.rels');
+    });
+
+    test('packages a recorded drawing even if its placements are filtered after serialisation', async () => {
+        const workbook = new Workbook();
+        const sheet = workbook.addWorksheet([], worksheet('Recorded', 'Value'), {
+            images: [{ id: 'logo', imageType: 'png', base64: 'data:image/png;base64,AA==' }],
+        });
+        sheet.resources.images.length = 0;
+        const { xml } = await readWorkbook(getWorkbookAsExcel(workbook));
+        expect(xml('/xl/worksheets/sheet1.xml')).toContain('<drawing r:id="rId1"');
+        expect(xml('/xl/worksheets/_rels/sheet1.xml.rels')).toMatch(
+            /Id="rId1"[^>]*Target="\.\.\/drawings\/drawing1.xml"/
+        );
+        expect(xml('/xl/drawings/drawing1.xml')).toContain('<xdr:wsDr');
+        expect(xml('/xl/drawings/_rels/drawing1.xml.rels')).toContain('../media/image1.png');
+        expect(xml('/[Content_Types].xml')).toContain('/xl/drawings/drawing1.xml');
+    });
+
     test.each(['reverse', 'subset'])('uses sheet identity when XML is identical: %s', async (selection) => {
         const workbook = new Workbook();
         const first = workbook.addWorksheet([], worksheet('First', 'same value'));
@@ -195,6 +228,68 @@ describe('isolated Excel workbook writer', () => {
         expect(strings).not.toContain('Before edit');
         expect(strings).toContain('uniqueCount="1"');
         expect(strings).toContain('count="2"');
+    });
+
+    test('preserves edited XML and ignores string-like content in comments, CDATA and extensions', async () => {
+        const workbook = new Workbook();
+        workbook.addWorksheet([], worksheet('Omitted', 'Private'));
+        const selected = workbook.addWorksheet([], worksheet('Visible', 'Public'));
+        const fake = '<c t="s"><v>0</v></c>';
+        const edited = selected.xml
+            .replace('<worksheet ', '<worksheet xmlns:x="http://schemas.openxmlformats.org/spreadsheetml/2006/main" ')
+            .replace(
+                /<c [^>]+>[\s\S]*?<\/c>/,
+                `<x:c r="A1" t='s'><!-- value --><x:v> 1 </x:v></x:c><!--${fake}--><c r="B1" t="inlineStr"><is><t><![CDATA[${fake}]]></t></is></c>`
+            )
+            .replace(
+                '</worksheet>',
+                `<extLst><ext uri="other"><data xmlns="urn:other">${fake}</data></ext></extLst></worksheet>`
+            );
+        const blob = getWorkbookAsExcel(
+            workbook,
+            {},
+            {
+                sheets: [selected],
+                xmlOverrides: new Map([[selected, edited]]),
+            }
+        );
+        const { xml } = await readWorkbook(blob);
+        expect(xml('/xl/worksheets/sheet1.xml')).toBe(edited.replace(' 1 </x:v>', ' 0 </x:v>'));
+        expect(xml('/xl/sharedStrings.xml')).toContain('<t>Public</t>');
+        expect(xml('/xl/sharedStrings.xml')).not.toContain('Private');
+    });
+
+    test.each([
+        ['<!-- ref 9 -->1', '<!-- ref 9 -->0'],
+        ['<![CDATA[1]]>', '<![CDATA[0]]>'],
+        ['0<!-- ref -->1', '0<!-- ref -->'],
+        ['&#49;', '0'],
+    ])('remaps a shared index written as %s without disturbing markup', async (value, expected) => {
+        const workbook = new Workbook();
+        workbook.addWorksheet([], worksheet('Omitted', 'Private'));
+        const sheet = workbook.addWorksheet([], worksheet('Visible', 'Public'));
+        const edited = sheet.xml.replace('<v>1</v>', `<v>${value}</v>`);
+        const result = await readWorkbook(
+            getWorkbookAsExcel(
+                workbook,
+                {},
+                {
+                    sheets: [sheet],
+                    xmlOverrides: new Map([[sheet, edited]]),
+                }
+            )
+        );
+        expect(result.xml('/xl/worksheets/sheet1.xml')).toBe(sheet.xml.replace('<v>1</v>', `<v>${expected}</v>`));
+        expect(result.xml('/xl/sharedStrings.xml')).not.toContain('Private');
+    });
+
+    test('does not convert an empty shared-string cell to index zero in a subset', async () => {
+        const workbook = new Workbook();
+        workbook.addWorksheet([], worksheet('Omitted', 'Private'));
+        const sheet = workbook.addWorksheet([], worksheet('Visible', ''));
+        const result = await readWorkbook(getWorkbookAsExcel(workbook, {}, { sheets: [sheet] }));
+        expect(result.xml('/xl/worksheets/sheet1.xml')).toBe(sheet.xml);
+        expect(result.xml('/xl/sharedStrings.xml')).toContain('uniqueCount="0"');
     });
 
     test('a packaging failure only terminates its own workbook', async () => {

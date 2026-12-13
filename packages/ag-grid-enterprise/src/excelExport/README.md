@@ -11,6 +11,7 @@ Community also preserves existing imports of the worksheet, table, column, relat
 | Location                                           | Responsibility                                                                                                                                   |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `excelSerializingSession.ts`                       | Grid projection, `ExcelGridSessionConfig` and `ExcelStyleLinkerParams`; Grid objects and callbacks stay here and in the adapter.                 |
+| `worksheetXml.ts`                                  | Scans edited worksheets and subsets for the workbook writer, checking relationships and remapping shared-string indices.                         |
 | `workbookTypes.ts`                                 | Workbook options, worksheet resources and `SerializedWorksheet` identity; the private cell/style extensions and generated table/comment records. |
 | `drawingTypes.ts`                                  | Image placements, anchors and resource IDs. Cell coordinates are zero-based; drawing geometry uses EMUs.                                         |
 | `files/ooxml/styles/styleTypes.ts`                 | `Ooxml*` font, fill, border, number-format and cell-format records after style conversion.                                                       |
@@ -39,9 +40,11 @@ Grid preparation collects rows and images locally until `Workbook.addWorksheet` 
 
 The legacy API accepts a flat array of worksheet strings. For backwards compatibility, it also unwraps a single string per array entry before matching (AG-13596). It does not flatten arbitrary arrays.
 
-Legacy worksheet strings reserve exact matches first, then pair edits with the remaining sheets in preparation order. Each override must reference the same types of resources as its assigned sheet. This prevents mismatched relationships but cannot distinguish edits to sheets with identical resource types. A `WorksheetSelection` carries XML overrides separately so the writer validates the original handles.
+Legacy worksheet strings reserve exact matches first, then pair edits with the remaining sheets in preparation order. A `WorksheetSelection` carries XML overrides separately so the writer validates the original handles. The worksheet template records the relationship IDs used for drawings, notes and tables. The writer uses these IDs for the relationships file and checks each reference in edited XML. Matching IDs and resource types cannot distinguish otherwise ambiguous edits.
 
-For a subset, the writer remaps shared-string references from the selected XML into a compact table. This excludes values from unselected sheets, including sheets retained after a preparation error. Full exports use the original table directly. Style names are local to worksheet serialisation; the workbook retains the deduplicated format records.
+For a subset, the writer remaps shared-string references from the selected XML into a compact table. This excludes values from unselected sheets, including sheets retained after a preparation error. Only edited sheets and subsets need an XML scan. Full exports use the original table directly. Style names are local to worksheet serialisation; the workbook retains the deduplicated format records.
+
+The writer packages only media referenced by the selected sheets. Images with the same ID share a file when their format and base64 data match. Drawing and header/footer relationship IDs are local to their respective parts.
 
 ## Image Geometry
 

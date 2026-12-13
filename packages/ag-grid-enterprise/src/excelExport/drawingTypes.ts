@@ -6,8 +6,6 @@ export interface ImageResource {
     base64: string;
 }
 
-export type ImageIdMap = Map<string, ImageResource>;
-
 export interface ImageColor {
     color: string;
     tint?: number;

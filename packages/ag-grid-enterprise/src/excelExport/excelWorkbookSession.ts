@@ -2,7 +2,7 @@ import type { ExcelFactoryMode } from 'ag-grid-community';
 
 import { Workbook } from './excelXlsxFactory';
 import { WorkbookError } from './workbookError';
-import type { SerializedWorksheet, WorksheetResources, WorksheetSelection } from './workbookTypes';
+import type { SerializedWorksheet, WorksheetSelection } from './workbookTypes';
 
 // Only the legacy string-based API shares a session across Grid instances.
 let legacyWorkbook: Workbook | undefined;
@@ -49,25 +49,6 @@ export function recoverExcelWorkbookSession(workbook: Workbook): void {
         // Preparation has not changed workbook resources; retain completed sheets without blocking normal exports.
         legacyFactoryMode = 'SINGLE_SHEET';
     }
-}
-
-function matchesWorksheetResources(xml: string, resources: WorksheetResources): boolean {
-    // Scan overrides once, ignoring tag-like text in comments and CDATA.
-    const referenceTags =
-        /<!--.*?-->|<!\[CDATA\[.*?\]\]>|<(?:[\w.-]+:)?(worksheet|drawing|legacyDrawingHF|legacyDrawing|tablePart)(?=[\s/>])/gs;
-    const references = new Set<string>();
-    for (const [, tag] of xml.matchAll(referenceTags)) {
-        if (tag) {
-            references.add(tag);
-        }
-    }
-    return (
-        references.has('worksheet') &&
-        references.has('tablePart') === !!resources.table &&
-        references.has('legacyDrawing') === !!resources.comments.length &&
-        references.has('drawing') === !!resources.images.length &&
-        references.has('legacyDrawingHF') === !!resources.headerFooterImages.length
-    );
 }
 
 function unwrapWorksheet(entry: unknown): string {
@@ -136,9 +117,6 @@ export function getLegacyExcelSheets(workbook: Workbook, input: unknown): Worksh
         const index = edits[i];
         const sheet = remaining[i];
         const xml = data[index];
-        if (!matchesWorksheetResources(xml, sheet.resources)) {
-            throw new WorkbookError('sheetData');
-        }
         selected[index] = sheet;
         xmlOverrides.set(sheet, xml);
     }
