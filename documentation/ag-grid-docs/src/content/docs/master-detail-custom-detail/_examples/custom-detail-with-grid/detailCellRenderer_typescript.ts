@@ -14,6 +14,9 @@ export class DetailCellRenderer implements ICellRendererComp {
         eTemp.innerHTML = this.getTemplate();
         this.eGui = eTemp.firstElementChild as HTMLElement;
 
+        this.eGui.querySelector('[data-ref="eName"]')!.textContent = params.data.name;
+        this.eGui.querySelector('[data-ref="eAccount"]')!.textContent = params.data.account;
+
         this.setupDetailGrid();
     }
 
@@ -49,16 +52,11 @@ export class DetailCellRenderer implements ICellRendererComp {
     }
 
     getTemplate() {
-        const data = this.params.data;
         const template =
             '<div role="gridcell" class="full-width-panel">' +
             '  <div class="full-width-details">' +
-            '    <div class="full-width-detail"><b>Name: </b>' +
-            data.name +
-            '</div>' +
-            '    <div class="full-width-detail"><b>Account: </b>' +
-            data.account +
-            '</div>' +
+            '    <div class="full-width-detail"><b>Name: </b><span data-ref="eName"></span></div>' +
+            '    <div class="full-width-detail"><b>Account: </b><span data-ref="eAccount"></span></div>' +
             '  </div>' +
             `  <div class="full-width-grid"></div>` +
             '</div>';

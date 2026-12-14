@@ -87,7 +87,7 @@ export class CallsCellRenderer implements ICellRendererComp {
     }
 
     refresh(params: ICellRendererParams) {
-        this.eValue.innerHTML = params.value;
+        this.eValue.textContent = params.value;
         return true;
     }
 

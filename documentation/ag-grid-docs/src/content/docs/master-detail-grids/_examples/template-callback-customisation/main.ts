@@ -8,6 +8,10 @@ import {
 } from 'ag-grid-community';
 import { ColumnMenuModule, ColumnsToolPanelModule, ContextMenuModule, MasterDetailModule } from 'ag-grid-enterprise';
 
+function escapeHtml(value: unknown): string {
+    return String(value).replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+}
+
 if (process.env.NODE_ENV !== 'production') {
     // Enable extended validations only for development
     enableDevValidations();
@@ -57,7 +61,7 @@ const gridOptions: GridOptions<IAccount> = {
             return (
                 '<div style="height: 100%; background-color: #2244cc44; padding: 20px; box-sizing: border-box;">' +
                 '  <div style="height: 10%; padding: 2px; font-weight: bold;">###### Name: ' +
-                personName +
+                escapeHtml(personName) +
                 '</div>' +
                 '  <div data-ref="eDetailGrid" style="height: 90%;"></div>' +
                 '</div>'

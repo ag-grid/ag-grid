@@ -1,10 +1,4 @@
-import type {
-    GridApi,
-    GridOptions,
-    ICellRendererParams,
-    IsFullWidthRowParams,
-    RowHeightParams,
-} from 'ag-grid-community';
+import type { GridApi, GridOptions, IsFullWidthRowParams, RowHeightParams } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ModuleRegistry,
@@ -27,7 +21,7 @@ ModuleRegistry.registerModules([TextFilterModule, RowDragModule, ClientSideRowMo
 let gridApi: GridApi;
 
 const gridOptions: GridOptions = {
-    columnDefs: [{ field: 'name', cellRenderer: countryCellRenderer }, { field: 'continent' }, { field: 'language' }],
+    columnDefs: [{ field: 'name' }, { field: 'continent' }, { field: 'language' }],
     defaultColDef: {
         flex: 1,
         filter: true,
@@ -46,17 +40,6 @@ const gridOptions: GridOptions = {
     // see AG Grid docs cellRenderer for details on how to build cellRenderers
     fullWidthCellRenderer: FullWidthCellRenderer,
 };
-
-function countryCellRenderer(params: ICellRendererParams) {
-    if (!params.fullWidth) {
-        return params.value;
-    }
-    const flag =
-        '<img border="0" width="15" height="10" src="https://www.ag-grid.com/example-assets/flags/' +
-        params.data.code +
-        '.png">';
-    return '<span style="cursor: default;">' + flag + ' ' + params.value + '</span>';
-}
 
 function isFullWidth(data: any) {
     // return true when country is Peru, France or Italy

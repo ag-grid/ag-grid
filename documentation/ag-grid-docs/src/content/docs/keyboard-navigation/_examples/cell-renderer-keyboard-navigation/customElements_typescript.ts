@@ -4,13 +4,23 @@ export class CustomElements implements ICellRendererComp {
     eGui: HTMLElement | undefined;
 
     init(params: ICellRendererParams) {
-        this.eGui = document.createElement('div');
-        this.eGui.classList.add('custom-element');
-        this.eGui.innerHTML = `
-        <button>Age: ${params.data.age ? params.data.age : '?'}</button>
-        <input value="${params.data.country ? params.data.country : ''}"/>
-        <a href="https://www.google.com/search?q=${params.data.sport}" target="_blank">${params.data.sport}</a>
+        const eGui = document.createElement('div');
+        eGui.classList.add('custom-element');
+        eGui.innerHTML = `
+        <button>Age: <span data-ref="eAge"></span></button>
+        <input data-ref="eCountry"/>
+        <a data-ref="eSport" target="_blank"></a>
     `;
+
+        eGui.querySelector('[data-ref="eAge"]')!.textContent = params.data.age ? params.data.age : '?';
+        eGui.querySelector<HTMLInputElement>('[data-ref="eCountry"]')!.value = params.data.country
+            ? params.data.country
+            : '';
+        const eSport = eGui.querySelector<HTMLAnchorElement>('[data-ref="eSport"]')!;
+        eSport.href = `https://www.google.com/search?q=${encodeURIComponent(params.data.sport)}`;
+        eSport.textContent = params.data.sport;
+
+        this.eGui = eGui;
     }
 
     getGui() {

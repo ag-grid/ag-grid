@@ -5,6 +5,10 @@ import type { GridApi, GridOptions } from 'ag-grid-community';
 import { ClientSideRowModelModule, ModuleRegistry, createGrid, enableDevValidations } from 'ag-grid-community';
 import { ClipboardModule, ContextMenuModule, SparklinesModule } from 'ag-grid-enterprise';
 
+function escapeHtml(value: unknown): string {
+    return String(value).replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+}
+
 if (process.env.NODE_ENV !== 'production') {
     // Enable extended validations only for development
     enableDevValidations();
@@ -55,10 +59,10 @@ const gridOptions: GridOptions = {
 function tooltipRenderer(params: any) {
     const { yValue, context } = params;
     return `<div class='my-custom-tooltip my-custom-tooltip-arrow'>
-              <div class='tooltip-title'>${context.data.symbol}</div>
+              <div class='tooltip-title'>${escapeHtml(context.data.symbol)}</div>
               <div class='tooltip-content'>
-                <div>Change: ${yValue}</div>
-                <div>Volume: ${context.data.volume}</div>
+                <div>Change: ${escapeHtml(yValue)}</div>
+                <div>Volume: ${escapeHtml(context.data.volume)}</div>
               </div>
           </div>`;
 }

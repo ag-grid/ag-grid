@@ -46,6 +46,26 @@ All public documentation examples MUST work across all frameworks:
 - No external library dependencies
 - Use `Math.random()` for random data. The generator replaces it with the seeded `window.agRandom()` so tests see stable data; don't call `window.agRandom()` yourself
 
+### Putting data into HTML
+
+Users copy examples into their own apps, so an example must never insert row data, user input or model output as HTML. **Markup can be a string; data never is.**
+
+- Write the structure as a string with no data in it, mark each slot with `data-ref`, then fill the slots through DOM properties: `textContent` for text, and `value`, `src` or `href` for attributes. For one or two elements, `document.createElement` is fine instead.
+
+    ```ts
+    eGui.innerHTML = `<span data-ref="eName" class="title"></span>`;
+    eGui.querySelector('[data-ref="eName"]')!.textContent = params.data.name;
+    ```
+
+- Don't interpolate data into an `innerHTML` string, even escaped. In React, Angular and Vue, bind data as text (`{value}`, `{{ value }}`), never through `dangerouslySetInnerHTML`, `[innerHTML]` or `v-html`.
+- Only an API that takes an HTML string, such as the master-detail `template` or a sparkline tooltip `renderer`, may build markup with data. Escape each value there with a local `escapeHtml` helper:
+
+    ```ts
+    function escapeHtml(value: unknown): string {
+        return String(value).replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+    }
+    ```
+
 ### Hand-authored `provided/` framework variants
 
 Examples are generated from `main.ts` by `generate-examples` — this is the default and strongly

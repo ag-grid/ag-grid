@@ -21,7 +21,7 @@ export default defineComponent({
     },
     methods: {
         setLabel(label: string) {
-            (this.$refs.eLabel as HTMLElement).innerHTML = label;
+            (this.$refs.eLabel as HTMLElement).textContent = label;
         },
 
         setIcon(icon: string | null) {

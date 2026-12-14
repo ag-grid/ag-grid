@@ -15,11 +15,22 @@ if (process.env.NODE_ENV !== 'production') {
 
 ModuleRegistry.registerModules([AllEnterpriseModule]);
 
+interface ChatMessage {
+    prompt: string;
+    explanation: string;
+}
+
+interface Notice {
+    text: string;
+    isWarning: boolean;
+}
+
 const App = defineComponent({
     setup() {
         const gridApi = ref<GridApi | null>(null);
         const naturalLanguageInput = ref('');
-        const aiResponse = ref('');
+        const chatMessage = ref<ChatMessage | null>(null);
+        const notice = ref<Notice | null>(null);
         const processingStatus = ref('');
         const currentState = ref('');
         const isProcessing = ref(false);
@@ -30,18 +41,19 @@ const App = defineComponent({
             const userRequest = naturalLanguageInput.value.trim();
 
             if (!userRequest) {
-                aiResponse.value = '<p style="color: red;">Please enter a request</p>';
+                notice.value = { text: 'Please enter a request', isWarning: true };
                 return;
             }
 
             if (!gridApi.value) {
-                aiResponse.value = '<p style="color: red;">Grid not initialized</p>';
+                notice.value = { text: 'Grid not initialized', isWarning: true };
                 return;
             }
 
             isProcessing.value = true;
             processingStatus.value = '<code class="process">Processing request with ChatGPT <b>⧖</b></code>';
-            aiResponse.value = '';
+            chatMessage.value = null;
+            notice.value = null;
 
             const currentGridState = gridApi.value.getState();
 
@@ -53,17 +65,15 @@ const App = defineComponent({
                 }
 
                 processingStatus.value = '<code class="success">Request processed successfully! <b>✓</b></code>';
-                aiResponse.value = `
-                    <i class="prompt">Prompt</i>
-                    <p class="msg prompt">${userRequest}</p>
-                    <i class="response">Response</i>
-                    <p class="msg response">${response.explanation}</p>
-                `;
+                chatMessage.value = { prompt: userRequest, explanation: response.explanation };
 
                 naturalLanguageInput.value = '';
             } catch (error) {
                 processingStatus.value = '<code class="error">Error processing request <b>✗</b></code>';
-                aiResponse.value = `<p>Error: ${error instanceof Error ? error.message : String(error)}</p>`;
+                notice.value = {
+                    text: `Error: ${error instanceof Error ? error.message : String(error)}`,
+                    isWarning: false,
+                };
             } finally {
                 isProcessing.value = false;
             }
@@ -71,8 +81,7 @@ const App = defineComponent({
 
         const getCurrentState = () => {
             if (gridApi.value) {
-                const state = gridApi.value.getState();
-                currentState.value = `<h4>Current Grid State:</h4><pre>${JSON.stringify(state, null, 2)}</pre>`;
+                currentState.value = JSON.stringify(gridApi.value.getState(), null, 2);
             }
         };
 
@@ -87,7 +96,8 @@ const App = defineComponent({
                     pagination: { page: 0, pageSize: 20 },
                 });
 
-                aiResponse.value = '';
+                chatMessage.value = null;
+                notice.value = null;
                 processingStatus.value = '';
                 currentState.value = '';
             }
@@ -108,7 +118,8 @@ const App = defineComponent({
 
         return {
             naturalLanguageInput,
-            aiResponse,
+            chatMessage,
+            notice,
             processingStatus,
             currentState,
             isProcessing,
@@ -138,8 +149,19 @@ const App = defineComponent({
                 </div>
 
                 <div class="response-container">
-                    <div id="aiResponse" v-if="aiResponse" v-html="aiResponse"></div>
-                    <div id="currentState" v-if="currentState" v-html="currentState"></div>
+                    <div id="aiResponse" v-if="chatMessage">
+                        <i class="prompt">Prompt</i>
+                        <p class="msg prompt">{{ chatMessage.prompt }}</p>
+                        <i class="response">Response</i>
+                        <p class="msg response">{{ chatMessage.explanation }}</p>
+                    </div>
+                    <div id="aiResponse" v-else-if="notice">
+                        <p :style="notice.isWarning ? { color: 'red' } : undefined">{{ notice.text }}</p>
+                    </div>
+                    <div id="currentState" v-if="currentState">
+                        <h4>Current Grid State:</h4>
+                        <pre>{{ currentState }}</pre>
+                    </div>
                 </div>
             </div>
 

@@ -11,8 +11,9 @@ export class CustomTooltip implements ITooltipComp {
         eGui.style['background-color'] = color;
         eGui.innerHTML = `
             <div><b>Custom Tooltip</b></div>
-            <div>${params.value}</div>
+            <div data-ref="eValue"></div>
         `;
+        eGui.querySelector('[data-ref="eValue"]')!.textContent = params.value;
     }
 
     getGui() {
