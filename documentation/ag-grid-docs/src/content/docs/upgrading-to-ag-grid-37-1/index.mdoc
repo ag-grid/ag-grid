@@ -4,15 +4,6 @@ description: "Migrate your $framework Data Grid to AG Grid 37.1."
 migrationVersion: "37.1.0"
 ---
 
-## Behaviour Changes
-
-### Excel Export
-
-- [Custom rows](./excel-export-extra-content/) supplied through `prependContent`, `appendContent` and `getCustomContentBelowRow` now honour `data.type`, including for values returned by `addImageToCell`. Previously, the exporter inferred the type from the value. Excel now treats `{ type: 'String', value: '123' }` as text and excludes it from `SUM` over a range. Use `type: 'Number'` for values used in calculations and keep `'String'` for identifiers such as `'00123'`.
-- Excel now evaluates the contents of cells declared as `'Formula'`, with or without a leading `=`. Check these cells, and use `'String'` with `autoConvertFormulas` disabled for literal text. An Excel style's `dataType` still takes precedence over `data.type`.
-- Custom cells containing images now honour `mergeAcross`. Merging the cells does not resize the image.
-- The `columnWidth` callback now runs for extra worksheet columns covered by `mergeAcross` in custom rows. The `index` is zero-based for all columns, and `column` is `null` for columns beyond the exported grid. Provide a fallback width, for example `columnWidth: ({ column }) => column?.getActualWidth() ?? 100`.
-
 ## Deprecations
 
 ### Excel Export APIs
