@@ -418,16 +418,19 @@ export function buildBreadcrumbList({ pageUrl, items }: BreadcrumbListInput): Js
  * Reduce inline markdown to plain text for structured data, so a `FAQPage` answer matches the
  * visible answer and stays valid for rich results. Covers the inline markdown used in FAQ
  * answers: images, links, bold/italic emphasis, inline code, and line-leading heading, quote and
- * list markers.
+ * list markers. Inline code keeps its text as written, so `__children` is not read as bold.
  */
-export const markdownToPlainText = (markdown: string): string =>
-    markdown
+export const markdownToPlainText = (markdown: string): string => {
+    const codeSpans: string[] = [];
+    return markdown
+        .replace(/`([^`]+)`/g, (_, code: string) => `\uE000${codeSpans.push(code) - 1}\uE000`) // set inline code aside
         .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1') // images -> alt text
         .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1') // links -> link text
         .replace(/(\*\*|__)(.*?)\1/g, '$2') // bold
         .replace(/(\*|_)(.*?)\1/g, '$2') // italic
-        .replace(/`([^`]+)`/g, '$1') // inline code
-        .replace(/^\s{0,3}(?:#{1,6}|>|[-*+]|\d+\.)\s+/gm, ''); // heading / quote / list markers
+        .replace(/^\s{0,3}(?:#{1,6}|>|[-*+]|\d+\.)\s+/gm, '') // heading / quote / list markers
+        .replace(/\uE000(\d+)\uE000/g, (_, index: string) => codeSpans[Number(index)]); // restore inline code
+};
 
 /**
  * Build a `FAQPage` node from question/answer pairs. Answers should be plain
