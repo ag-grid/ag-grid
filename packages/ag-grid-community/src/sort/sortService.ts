@@ -264,7 +264,7 @@ export class SortService extends BeanStub implements NamedBean {
     }
 
     public progressSort(column: AgColumn, multiSort: boolean, source: ColumnEventType): void {
-        // a group column's sort its sources no longer have still sets the next one
+        // start from the owner's stored sort, so a hidden group sort still sets the next click
         const current = this.getSortOwner(column).sortDef;
         const { sortDef, index } = this.getNextSortDefAndIndex(column, current, column.sortCycleIndex);
         this.setSortForColumn(column, sortDef, multiSort, source, index);
@@ -376,9 +376,7 @@ export class SortService extends BeanStub implements NamedBean {
         return sortDef.direction && !this.isClearedGroupSort(owner) ? sortDef : null;
     }
 
-    /** Whether `column` is a coupled group column without data of its own none of whose row grouped columns is
-     *  sorted, one of them having cleared its sort: that sort sorts nothing and shows no arrow, so it is not
-     *  reported; kept, it still sets the next one its header click gives. */
+    /** Whether `column` is a coupled group column whose row grouped columns are all unsorted, one by clearing its sort. */
     private isClearedGroupSort(column: AgColumn): boolean {
         if (!this.coupled || !column.showRowGroup || column.field != null || column.valueGetter) {
             return false;
