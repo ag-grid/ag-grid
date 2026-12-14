@@ -1,12 +1,13 @@
 #!/usr/bin/env tsx
 /**
- * Usage: tsx checkLinkShapes.ts <dir>... [--ignore <dir>]...
- * `--ignore` skips content whose hrefs resolve against another host. Exits 1 on a bad link, 2 on a usage error.
+ * Usage: tsx checkLinkShapes.ts <dir>... [--ignore <dir>]... [--slash-before-suffix]
+ * `--ignore` skips content whose hrefs resolve against another host. `--slash-before-suffix` is for a site whose
+ * markdoc links get the trailing slash before a query or fragment. Exits 1 on a bad link, 2 on a usage error.
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 
-import { getSourceLinkShapeIssues, isCheckedSourceFile } from '../src/utils/sourceLinkShape';
+import { type SourceLinkOptions, getSourceLinkShapeIssues, isCheckedSourceFile } from '../src/utils/sourceLinkShape';
 
 const SKIPPED_DIRS = new Set(['node_modules', 'dist', '.astro']);
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
@@ -14,6 +15,7 @@ const MAX_FILE_BYTES = 2 * 1024 * 1024;
 function parseArgs(argv: string[]) {
     const dirs: string[] = [];
     const ignored: string[] = [];
+    const options: SourceLinkOptions = {};
     for (let i = 0; i < argv.length; i++) {
         const arg = argv[i];
         if (arg === '--ignore') {
@@ -22,6 +24,8 @@ function parseArgs(argv: string[]) {
                 throw new Error('--ignore needs a directory');
             }
             ignored.push(value);
+        } else if (arg === '--slash-before-suffix') {
+            options.slashBeforeSuffix = true;
         } else if (arg.startsWith('--')) {
             throw new Error(`unknown option ${arg}`);
         } else {
@@ -37,7 +41,7 @@ function parseArgs(argv: string[]) {
             throw new Error(`no such directory: ${dir}`);
         }
     }
-    return { dirs, ignored: new Set(ignored.map((dir) => path.resolve(dir))) };
+    return { dirs, ignored: new Set(ignored.map((dir) => path.resolve(dir))), options };
 }
 
 function* sourceFiles(dir: string, ignored: Set<string>): Generator<string> {
@@ -67,7 +71,8 @@ function main() {
     for (const dir of args.dirs) {
         for (const file of sourceFiles(dir, args.ignored)) {
             fileCount++;
-            for (const { line, column, message } of getSourceLinkShapeIssues(readFileSync(file, 'utf8'), file)) {
+            const issues = getSourceLinkShapeIssues(readFileSync(file, 'utf8'), file, args.options);
+            for (const { line, column, message } of issues) {
                 issueCount++;
                 console.log(`${file}:${line}:${column}  ${message}`);
             }
