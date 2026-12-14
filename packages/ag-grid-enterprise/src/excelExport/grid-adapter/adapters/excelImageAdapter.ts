@@ -1,7 +1,7 @@
 import type { AgColumn, ExcelImage } from 'ag-grid-community';
 
 import type { ImageMarker, WorksheetImage } from '../../core/drawingTypes';
-import type { WorksheetRow } from '../../core/workbookTypes';
+import type { WorksheetColumn, WorksheetRow } from '../../core/workbookTypes';
 import type { ExcelAdapter } from '../gridAdapterTypes';
 
 interface GridImageInput {
@@ -55,7 +55,7 @@ export const excelImageAdapter: ExcelAdapter<GridImageInput, ExcelImage> = {
 interface GridImageSpans {
     images: ExcelImage[];
     rows: WorksheetRow[];
-    columns: AgColumn[];
+    columns: readonly (AgColumn | WorksheetColumn)[];
 }
 
 export const excelImageSpanAdapter: ExcelAdapter<GridImageSpans, WorksheetImage[]> = {
@@ -64,7 +64,7 @@ export const excelImageSpanAdapter: ExcelAdapter<GridImageSpans, WorksheetImage[
             return images;
         }
         const widths = images.some((image) => !image.positioning && image.position?.colSpan)
-            ? columns.map((column) => column.getActualWidth())
+            ? columns.map((column) => ('getActualWidth' in column ? column.getActualWidth() : column.width))
             : undefined;
         const width = (i: number) => widths?.[i];
         const height = (i: number) => Math.round(((rows[i]?.height || 20) * 96) / 72);

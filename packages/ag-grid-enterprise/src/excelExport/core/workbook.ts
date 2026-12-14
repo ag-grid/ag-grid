@@ -5,6 +5,8 @@ import { packageWorkbook } from './excelWorkbookWriter';
 import { SharedStringTable } from './ooxml/sharedStrings';
 import { Stylesheet } from './ooxml/styles/stylesheet';
 import worksheetFactory, { getMergedCellsAndAddColumnGroups } from './ooxml/worksheet';
+import type { PivotOptions, PivotReportInput, PivotScalar, PreparedPivot } from './pivotTable';
+import { preparePivotReport, uniquePivotName } from './pivotTable';
 import { WorkbookError } from './workbookError';
 import type {
     ResolvedWorksheet,
@@ -40,10 +42,48 @@ export class Workbook {
     private mediaCount = 0;
     private readonly sheets = new Map<WorksheetHandle, WorksheetResources>();
     private readonly sheetNames = new Set<string>();
+    private readonly pivotNames = new Set<string>();
     private tableCount = 0;
     private state: 'building' | 'writing' | 'complete' | 'failed' = 'building';
 
     public constructor(private onClose?: (workbook: Workbook) => void) {}
+
+    public addPivotReport(
+        input: PivotReportInput,
+        records: Iterable<readonly PivotScalar[]>,
+        options: PivotOptions = {}
+    ) {
+        this.assertBuilding();
+        return this.addPreparedPivotReport(preparePivotReport(input, records, options));
+    }
+
+    /** Takes ownership after the caller has resolved any drawings against the final report layout. */
+    public addPreparedPivotReport({ report, source, styles, table, resource, options }: PreparedPivot) {
+        const { config } = resource;
+        const reportHandle = this.addOwnedWorksheet(styles, report, {
+            ...options.report,
+            frozenRowCount: config.freezeHeaders ? resource.headerRows : options.report?.frozenRowCount,
+        });
+        const sourceHandle = this.addOwnedWorksheet(styles, source, { ...options.source, table });
+        const formats = resource.config.values.map((v) =>
+            v.numberFormat ? this.styles.registerNumberFmt(v.numberFormat) : 0
+        );
+        const sourceFormats = resource.config.fields.map(({ numberFormat }, i) => {
+            const { kind } = resource.fields[i];
+            if (kind === 'date') {
+                return 14;
+            }
+            return kind === 'number' && numberFormat ? this.styles.registerNumberFmt(numberFormat) : 0;
+        });
+        this.sheets.get(reportHandle)!.pivot = {
+            ...resource,
+            name: uniquePivotName(config.name, this.pivotNames),
+            source: sourceHandle,
+            formats,
+            sourceFormats,
+        };
+        return { report: reportHandle, source: sourceHandle };
+    }
 
     public addWorksheet(
         styles: readonly WorksheetStyle[],
@@ -218,6 +258,7 @@ export class Workbook {
     private releaseResources(): void {
         this.sheets.clear();
         this.sheetNames.clear();
+        this.pivotNames.clear();
         this.sharedStrings.clear();
         this.mediaById.clear();
         this.styles.clear();

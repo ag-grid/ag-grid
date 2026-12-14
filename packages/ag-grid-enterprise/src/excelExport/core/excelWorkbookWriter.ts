@@ -1,3 +1,5 @@
+import { RELATIONSHIP_NAMESPACE } from './assets/excelConstants';
+import { createXmlPart } from './assets/xmlFactory';
 import type { ImageResource } from './drawingTypes';
 import {
     createXlsxComments,
@@ -18,10 +20,21 @@ import {
     createXlsxWorkbookRels,
 } from './excelXlsxFactory';
 import { _normaliseImageExtension } from './ooxml/contentTypes';
+import { createPivotCacheDefinition } from './ooxml/pivotCache';
+import { createPivotTable } from './ooxml/pivotTable';
+import relationshipsFactory from './ooxml/relationships';
 import type { SharedStringTable } from './ooxml/sharedStrings';
 import type { Stylesheet } from './ooxml/styles/stylesheet';
+import { getTableDisplayName } from './ooxml/table';
+import { uniquePivotName } from './pivotTable';
 import { WorkbookError } from './workbookError';
-import type { SerializedWorksheet, WorkbookOptions, WorksheetSelection, WorksheetTargets } from './workbookTypes';
+import type {
+    SerializedWorksheet,
+    WorkbookOptions,
+    WorksheetHandle,
+    WorksheetSelection,
+    WorksheetTargets,
+} from './workbookTypes';
 import { processWorksheetXml } from './worksheetXml';
 import { ZipContainer } from './zipContainer/zipContainer';
 
@@ -44,14 +57,18 @@ export function packageWorkbook(
     let hasDrawings = false;
     let hasDrawingRels = false;
     let hasSheetRels = false;
-    let hasTables = false;
+    const tables = new Map<WorksheetHandle, string>();
+    let hasPivots = false;
     for (const sheet of sheets) {
         const { references, bodyMedia, headerFooterMedia } = sheet.resources;
         const hasImages = references.has('drawing') || references.has('legacyDrawingHF');
         hasDrawingRels ||= hasImages;
         hasDrawings ||= hasImages || references.has('legacyDrawing');
-        hasSheetRels ||= !!references.size;
-        hasTables ||= references.has('tablePart');
+        hasSheetRels ||= !!references.size || !!sheet.resources.pivot;
+        if (references.has('tablePart') && sheet.resources.table) {
+            tables.set(sheet.handle, getTableDisplayName(sheet.resources.table.displayName, tables.size));
+        }
+        hasPivots ||= !!sheet.resources.pivot;
         if (references.has('drawing')) {
             for (const image of bodyMedia) {
                 media.add(image);
@@ -72,8 +89,13 @@ export function packageWorkbook(
     if (hasDrawingRels) {
         zip.addFolders(['xl/drawings/_rels']);
     }
-    if (hasTables) {
+    if (tables.size) {
         zip.addFolders(['xl/tables/']);
+    }
+    if (hasPivots) {
+        const names = new Set<string>();
+        tables.forEach((name, handle) => tables.set(handle, uniquePivotName(name, names)));
+        zip.addFolders(['xl/pivotTables/', 'xl/pivotTables/_rels/', 'xl/pivotCache/', 'xl/pivotCache/_rels/']);
     }
     if (media.size) {
         zip.addFolders(['xl/media/']);
@@ -95,6 +117,7 @@ export function packageWorkbook(
     let commentCount = 0;
     let vmlCount = 0;
     let tableCount = 0;
+    let pivotCount = 0;
     for (let i = 0, len = sheets.length; i < len; ++i) {
         const { handle: sheet, resources } = sheets[i];
         const override = xmlOverrides?.get(sheet);
@@ -109,12 +132,31 @@ export function packageWorkbook(
                 : sheet.xml;
         zip.addFile(`xl/worksheets/sheet${i + 1}.xml`, xml);
 
-        const { references, table } = resources;
-        if (!references.size) {
+        const { references, table, pivot } = resources;
+        if (!references.size && !pivot) {
             continue;
         }
 
         const targets: WorksheetTargets = {};
+        if (pivot) {
+            const name = tables.get(pivot.source);
+            if (!name || override !== undefined || xmlOverrides?.has(pivot.source)) {
+                throw new WorkbookError('sheetSelection');
+            }
+            const index = ++pivotCount;
+            targets.pivotTable = `pivotTables/pivotTable${index}.xml`;
+            zip.addFile(`xl/${targets.pivotTable}`, createPivotTable(pivot, index - 1));
+            zip.addFile(
+                `xl/pivotTables/_rels/pivotTable${index}.xml.rels`,
+                pivotRelationship('pivotCacheDefinition', `../pivotCache/pivotCacheDefinition${index}.xml`)
+            );
+            zip.addFile(`xl/pivotCache/pivotCacheDefinition${index}.xml`, createPivotCacheDefinition(pivot, name));
+            zip.addFile(
+                `xl/pivotCache/_rels/pivotCacheDefinition${index}.xml.rels`,
+                pivotRelationship('pivotCacheRecords', `pivotCacheRecords${index}.xml`)
+            );
+            zip.addFile(`xl/pivotCache/pivotCacheRecords${index}.xml`, pivot.records);
+        }
         if (references.has('drawing')) {
             const file = `drawing${++drawingCount}.xml`;
             targets.drawing = `drawings/${file}`;
@@ -138,7 +180,7 @@ export function packageWorkbook(
         }
         if (references.has('tablePart') && table) {
             targets.tablePart = `tables/${table.name}.xml`;
-            zip.addFile(`xl/${targets.tablePart}`, createXlsxTable(table, tableCount++));
+            zip.addFile(`xl/${targets.tablePart}`, createXlsxTable(table, tableCount++, tables.get(sheet)!));
         }
         zip.addFile(`xl/worksheets/_rels/sheet${i + 1}.xml.rels`, createXlsxRelationships(references, targets));
     }
@@ -146,17 +188,19 @@ export function packageWorkbook(
     const hasCustomMetadata =
         !!customMetadata && Object.keys(customMetadata).some((key) => customMetadata[key] != null);
     const activeTab = Math.max(0, Math.min(activeSheetIndex, sheets.length - 1));
+    const { xml: workbookRels, cacheIds } = createXlsxWorkbookRels(sheets.length, pivotCount);
     zip.addFile(
         'xl/workbook.xml',
         createXlsxWorkbook(
             sheets.map((sheet) => sheet.handle),
-            activeTab
+            activeTab,
+            cacheIds
         )
     );
     zip.addFile('xl/styles.xml', createXlsxStylesheet(styles, fontSize));
     zip.addFile('xl/sharedStrings.xml', createXlsxSharedStrings(subset?.table ?? sharedStrings));
     zip.addFile('xl/theme/theme1.xml', createXlsxTheme());
-    zip.addFile('xl/_rels/workbook.xml.rels', createXlsxWorkbookRels(sheets.length));
+    zip.addFile('xl/_rels/workbook.xml.rels', workbookRels);
     zip.addFile('docProps/core.xml', createXlsxCore(author));
     if (hasCustomMetadata) {
         zip.addFile('docProps/custom.xml', createXlsxCustomProperties(customMetadata));
@@ -164,4 +208,10 @@ export function packageWorkbook(
     zip.addFile('[Content_Types].xml', createXlsxContentTypes(sheets, media, hasCustomMetadata));
     zip.addFile('_rels/.rels', createXlsxRels(hasCustomMetadata));
     return zip;
+}
+
+function pivotRelationship(type: string, Target: string): string {
+    return createXmlPart(
+        relationshipsFactory.getTemplate([{ Id: 'rId1', Type: `${RELATIONSHIP_NAMESPACE}/${type}`, Target }])
+    );
 }

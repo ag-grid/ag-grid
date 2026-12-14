@@ -4,35 +4,21 @@ import type { WorksheetCell, WorksheetRow } from '../workbookTypes';
 import cellFactory from './cell';
 
 const addEmptyCells = (cells: WorksheetCell[], rowIdx: number): void => {
-    const mergeMap: { pos: number; excelPos: number }[] = [];
-    let posCounter = 0;
-    for (let i = 0; i < cells.length; i++) {
+    // Insert from right to left so the original cell positions stay valid.
+    for (let i = cells.length - 1; i >= 0; i--) {
         const cell = cells[i];
-        if (cell.mergeAcross) {
-            mergeMap.push({
-                pos: i,
-                excelPos: posCounter,
+        if (!cell.mergeAcross) {
+            continue;
+        }
+        const mergedCells: WorksheetCell[] = [];
+        for (let j = 1; j <= cell.mergeAcross; j++) {
+            mergedCells.push({
+                ref: `${getExcelColumnName(cell.columnIndex! + 1 + j)}${rowIdx + 1}`,
+                styleId: cell.styleId,
+                data: { type: 'empty', value: null },
             });
-            posCounter += cell.mergeAcross;
         }
-        posCounter++;
-    }
-
-    if (mergeMap.length) {
-        for (let i = mergeMap.length - 1; i >= 0; i--) {
-            const mergedCells: WorksheetCell[] = [];
-            const cell = cells[mergeMap[i].pos];
-            for (let j = 1; j <= cell.mergeAcross!; j++) {
-                mergedCells.push({
-                    ref: `${getExcelColumnName(mergeMap[i].excelPos + 1 + j)}${rowIdx + 1}`,
-                    styleId: cell.styleId,
-                    data: { type: 'empty', value: null },
-                });
-            }
-            if (mergedCells.length) {
-                cells.splice(mergeMap[i].pos + 1, 0, ...mergedCells);
-            }
-        }
+        cells.splice(i + 1, 0, ...mergedCells);
     }
 };
 

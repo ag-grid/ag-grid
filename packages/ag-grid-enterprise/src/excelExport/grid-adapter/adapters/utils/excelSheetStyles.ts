@@ -3,7 +3,7 @@ import { _mergeDeep } from 'ag-grid-community';
 
 import type { WorksheetStyle } from '../../../core/worksheetStyle';
 
-/** Mixed and generated style IDs are local to a single worksheet. */
+/** Mixed and generated style IDs are local to one export's style collection. */
 export class ExcelSheetStyles {
     public readonly styles: WorksheetStyle[];
     private readonly stylesByIds: Record<string, ExcelStyle> = Object.create(null);

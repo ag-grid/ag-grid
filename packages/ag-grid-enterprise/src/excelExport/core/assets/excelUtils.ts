@@ -9,6 +9,10 @@ export const pixelsToEMU = (value: number): number => {
 
 export const getExcelColumnWidth = (width = 1): number => (width > 1 ? Math.ceil((width - 12) / 7 + 1) : 1);
 
+// Excel counts the fictitious 29 February 1900 as day 60.
+export const dateFromExcelSerial = (serial: number): Date =>
+    new Date(Math.round((serial - (serial < 60 ? 25568 : 25569)) * 86400000));
+
 export const getFontFamilyId = (name?: string): number | undefined => {
     if (name === undefined) {
         return;
@@ -65,6 +69,10 @@ export const replaceInvisibleCharacters = (str: string | null, preserveXmlWhites
     }
     return newString;
 };
+
+export function escapeExcelAttribute(value: string): string {
+    return _escapeString(replaceInvisibleCharacters(value))!.replaceAll('\n', '&#10;');
+}
 
 export function buildCellText(value: string | null): XmlTreeElement {
     const text = value?.toString() ?? null;

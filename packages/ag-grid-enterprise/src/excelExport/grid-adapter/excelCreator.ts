@@ -14,6 +14,7 @@ import { BaseCreator, _errorToThrowWithoutAttribution, _warnForGrid, _warnWithou
 import { Workbook } from '../core/workbook';
 import { WorkbookError, ZipEncodingError } from '../core/workbookError';
 import type { WorkbookOptions } from '../core/workbookTypes';
+import { excelPivotTableAdapter } from './adapters/excelPivotTableAdapter';
 import { ExcelStyleAdapter } from './adapters/excelStyleAdapter';
 import { worksheetSelectionAdapter } from './adapters/worksheetSelectionAdapter';
 import type { ExcelGridSessionConfig } from './sessions/excelSerializingSession';
@@ -139,7 +140,9 @@ export class ExcelCreator
         return this.runExport('excel', source, () => {
             const mergedParams = this.getMergedParams(userParams);
             const workbook = new Workbook();
-            this.getDataForWorkbook(mergedParams, workbook);
+            if (!this.prepareWorkbook(mergedParams, workbook)) {
+                return;
+            }
 
             return workbook
                 .writeCompressed(getWorkbookOptions(mergedParams))
@@ -151,10 +154,12 @@ export class ExcelCreator
         return this.export(params, source);
     }
 
-    public getDataAsExcel(params?: ExcelExportParams): Blob {
+    public getDataAsExcel(params?: ExcelExportParams): Blob | undefined {
         const mergedParams = this.getMergedParams(params);
         const workbook = new Workbook();
-        this.getDataForWorkbook(mergedParams, workbook);
+        if (!this.prepareWorkbook(mergedParams, workbook)) {
+            return;
+        }
 
         try {
             return workbook.write(getWorkbookOptions(mergedParams));
@@ -171,10 +176,16 @@ export class ExcelCreator
         return sharedWorkbookSession.getFactoryMode();
     }
 
-    public getSheetDataForExcel(params: ExcelExportParams): string {
+    public getSheetDataForExcel(params?: ExcelExportParams): string {
+        const merged = this.getMergedParams(params);
+        if (excelPivotTableAdapter.adapt({ beans: this.beans, params: merged, target: 'worksheet' }) === 'cancel') {
+            // IExcelCreator returns a string. Only the Grid API can return undefined.
+            return '';
+        }
+        this.setFactoryMode('MULTI_SHEET');
         const workbook = sharedWorkbookSession.prepare();
         try {
-            return this.getDataForWorkbook(this.getMergedParams(params), workbook);
+            return this.getDataForWorkbook(merged, workbook);
         } catch (error) {
             sharedWorkbookSession.recover(workbook);
             throw error;
@@ -226,6 +237,20 @@ export class ExcelCreator
 
     public isExportSuppressed(): boolean {
         return this.gos.get('suppressExcelExport');
+    }
+
+    private prepareWorkbook(params: ExcelExportParams, workbook: Workbook): boolean {
+        const result = excelPivotTableAdapter.adapt({ beans: this.beans, params, target: 'workbook' });
+        if (result === 'cancel') {
+            workbook.dispose();
+            return false;
+        }
+        if (result === 'snapshot') {
+            this.getDataForWorkbook(params, workbook);
+        } else {
+            workbook.addPreparedPivotReport(result);
+        }
+        return true;
     }
 
     private getDataForWorkbook(params: ExcelExportParams, workbook: Workbook): string {

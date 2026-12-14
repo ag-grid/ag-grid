@@ -27,11 +27,12 @@ import type {
     WorksheetTargets,
 } from './workbookTypes';
 
-export function createXlsxWorkbook(sheets: WorksheetHandle[], currentSheet: number): string {
+export function createXlsxWorkbook(sheets: WorksheetHandle[], currentSheet: number, cacheIds: string[] = []): string {
     return createXmlPart(
         workbookFactory.getTemplate(
             sheets.map((sheet) => sheet.name),
-            currentSheet
+            currentSheet,
+            cacheIds
         )
     );
 }
@@ -91,37 +92,27 @@ export function createXlsxTheme(): string {
     return createXmlPart(officeThemeFactory.getTemplate());
 }
 
-export function createXlsxTable(dataTable: OoxmlTable, index: number): string {
-    return createXmlPart(tableFactory.getTemplate(dataTable, index));
+export function createXlsxTable(dataTable: OoxmlTable, index: number, displayName: string): string {
+    return createXmlPart(tableFactory.getTemplate(dataTable, index, displayName));
 }
 
-export function createXlsxWorkbookRels(sheetLen: number): string {
-    const worksheets = new Array(sheetLen).fill(undefined).map<OoxmlRelationship>((v, i) => ({
-        Id: `rId${i + 1}`,
-        Type: `${RELATIONSHIP_NAMESPACE}/worksheet`,
-        Target: `worksheets/sheet${i + 1}.xml`,
-    }));
-
-    const rs = relationshipsFactory.getTemplate([
-        ...worksheets,
-        {
-            Id: `rId${sheetLen + 1}`,
-            Type: `${RELATIONSHIP_NAMESPACE}/theme`,
-            Target: 'theme/theme1.xml',
-        },
-        {
-            Id: `rId${sheetLen + 2}`,
-            Type: `${RELATIONSHIP_NAMESPACE}/styles`,
-            Target: 'styles.xml',
-        },
-        {
-            Id: `rId${sheetLen + 3}`,
-            Type: `${RELATIONSHIP_NAMESPACE}/sharedStrings`,
-            Target: 'sharedStrings.xml',
-        },
-    ]);
-
-    return createXmlPart(rs);
+export function createXlsxWorkbookRels(sheetCount: number, pivotCount: number) {
+    const relationships: OoxmlRelationship[] = [];
+    function add(type: string, target: string) {
+        const Id: OoxmlRelationship['Id'] = `rId${relationships.length + 1}`;
+        relationships.push({ Id, Type: `${RELATIONSHIP_NAMESPACE}/${type}`, Target: target });
+        return Id;
+    }
+    for (let i = 1; i <= sheetCount; i++) {
+        add('worksheet', `worksheets/sheet${i}.xml`);
+    }
+    add('theme', 'theme/theme1.xml');
+    add('styles', 'styles.xml');
+    add('sharedStrings', 'sharedStrings.xml');
+    const cacheIds = Array.from({ length: pivotCount }, (_, i) =>
+        add('pivotCacheDefinition', `pivotCache/pivotCacheDefinition${i + 1}.xml`)
+    );
+    return { xml: createXmlPart(relationshipsFactory.getTemplate(relationships)), cacheIds };
 }
 
 export function createXlsxDrawing(resources: WorksheetResources) {
@@ -178,6 +169,13 @@ export function createXlsxRelationships(references: WorksheetResources['referenc
             Id: `rId${references.size + 1}`,
             Type: `${RELATIONSHIP_NAMESPACE}/comments`,
             Target: `../${targets.comments}`,
+        });
+    }
+    if (targets.pivotTable) {
+        config.push({
+            Id: `rId${config.length + 1}`,
+            Type: `${RELATIONSHIP_NAMESPACE}/pivotTable`,
+            Target: `../${targets.pivotTable}`,
         });
     }
     return createXmlPart(relationshipsFactory.getTemplate(config));

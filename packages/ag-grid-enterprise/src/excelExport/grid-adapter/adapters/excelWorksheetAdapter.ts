@@ -85,7 +85,10 @@ export const excelWorksheetAdapter: ExcelAdapter<GridWorksheetData, PreparedExce
     },
 };
 
-function getExcelSheetOptions(config: ExcelWorksheetConfigParams, log: GridSerializingParams['log']): WorksheetOptions {
+export function getExcelSheetOptions(
+    config: ExcelWorksheetConfigParams,
+    log: GridSerializingParams['log']
+): WorksheetOptions {
     const options: WorksheetOptions = {
         margins: config.margins,
         pageSetup: config.pageSetup,
@@ -106,7 +109,7 @@ function getExcelSheetOptions(config: ExcelWorksheetConfigParams, log: GridSeria
     return options;
 }
 
-function getTableName(name?: string): string {
+export function getTableName(name?: string): string {
     return (name || 'AG-GRID-TABLE')
         .replace(/^[^a-zA-Z_]+/, '_')
         .replace(/\s/g, '_')

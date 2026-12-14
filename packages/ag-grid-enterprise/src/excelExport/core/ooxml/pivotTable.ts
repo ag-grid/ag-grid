@@ -1,0 +1,210 @@
+import { _escapeString } from 'ag-stack/core';
+
+import { SPREADSHEET_NAMESPACE } from '../assets/excelConstants';
+import { escapeExcelAttribute, getExcelColumnName } from '../assets/excelUtils';
+import type { XmlTreeElement } from '../assets/xmlFactory';
+import { createXmlPart } from '../assets/xmlFactory';
+import type { PivotCalculation, PivotLine, PivotResource } from '../pivotTable';
+
+function collection(name: string, children: XmlTreeElement[]): XmlTreeElement {
+    return { name, properties: { rawMap: { count: children.length } }, children };
+}
+
+function axisItems(name: string, lines: PivotLine[], multiple = false): XmlTreeElement {
+    let previous: number[] = [];
+    return collection(
+        name,
+        lines.map(({ type, path, measure }) => {
+            const indices = multiple && !type ? [...path, measure] : path;
+            let r = 0;
+            while (r < indices.length - 1 && previous[r] === indices[r]) {
+                r++;
+            }
+            previous = indices;
+            return {
+                name: 'i',
+                properties: { rawMap: { t: type, r: r || undefined, i: measure || undefined } },
+                children:
+                    !indices.length && !type
+                        ? undefined
+                        : (indices.length ? indices.slice(r) : [0]).map((v) => ({
+                              name: 'x',
+                              properties: { rawMap: { v } },
+                          })),
+            };
+        })
+    );
+}
+
+function pivotFields({ config, fields }: PivotResource, compact: number, outline: number): XmlTreeElement {
+    return collection(
+        'pivotFields',
+        fields.map(({ axis, items }, index) => {
+            const dataField = config.values.some((value) => value.field === index) ? 1 : undefined;
+            if (!axis) {
+                return { name: 'pivotField', properties: { rawMap: { dataField, showAll: 0 } } };
+            }
+            const row = config.rows.includes(axis);
+            const canCollapse = (row ? config.rows : config.columns).at(-1) !== axis;
+            const members: XmlTreeElement[] = items.map((key, x) => {
+                const info = axis.items?.get(String(key ?? ''));
+                const expanded = info?.expanded ?? axis.expanded ?? true;
+                return {
+                    name: 'item',
+                    properties: {
+                        rawMap: {
+                            x,
+                            sd: !canCollapse || expanded ? undefined : 0,
+                            n: info?.caption ? escapeExcelAttribute(info.caption) : undefined,
+                        },
+                    },
+                };
+            });
+            if (axis.subtotals) {
+                members.push({ name: 'item', properties: { rawMap: { t: 'default' } } });
+            }
+            return {
+                name: 'pivotField',
+                properties: {
+                    rawMap: {
+                        axis: row ? 'axisRow' : 'axisCol',
+                        dataField,
+                        showAll: 0,
+                        compact,
+                        outline,
+                        sortType: axis.sort,
+                        defaultSubtotal: Number(axis.subtotals),
+                        subtotalTop: Number(row && !!outline && !axis.bottom),
+                    },
+                },
+                children: [collection('items', members)],
+            };
+        })
+    );
+}
+
+function parentCalculationExtension(calculation: PivotCalculation): XmlTreeElement {
+    return {
+        name: 'extLst',
+        children: [
+            {
+                name: 'ext',
+                properties: {
+                    rawMap: {
+                        // Excel compares this extension URI case-sensitively on refresh.
+                        uri: '{E15A36E0-9728-4e99-A89B-3F7291B0FE68}',
+                        'xmlns:x14': 'http://schemas.microsoft.com/office/spreadsheetml/2009/9/main',
+                    },
+                },
+                children: [
+                    {
+                        name: 'x14:dataField',
+                        properties: { rawMap: { pivotShowAs: calculation } },
+                    },
+                ],
+            },
+        ],
+    };
+}
+
+function dataFields({ config, formats }: PivotResource): XmlTreeElement {
+    return collection(
+        'dataFields',
+        config.values.map(({ field, caption, summary, calculation }, i) => {
+            const parent = calculation === 'percentOfParentRow' || calculation === 'percentOfParentCol';
+            return {
+                name: 'dataField',
+                properties: {
+                    rawMap: {
+                        name: _escapeString(caption),
+                        fld: field,
+                        subtotal: summary,
+                        showDataAs: parent ? undefined : calculation,
+                        numFmtId: formats[i] || undefined,
+                    },
+                },
+                children: parent ? [parentCalculationExtension(calculation)] : undefined,
+            };
+        })
+    );
+}
+
+export function createPivotTable(pivot: PivotResource, cacheId: number): string {
+    const { config, width, height, headerRows, headerCols, rowItems, colItems } = pivot;
+    const { layout, values, columns, rows } = config;
+    const compact = Number(layout === 'compact');
+    const outline = Number(layout !== 'tabular');
+    const children: XmlTreeElement[] = [
+        {
+            name: 'location',
+            properties: {
+                rawMap: {
+                    ref: `A1:${getExcelColumnName(width)}${height}`,
+                    firstHeaderRow: Number(config.fieldHeaders && columns.length > 0),
+                    firstDataRow: headerRows,
+                    firstDataCol: headerCols,
+                },
+            },
+        },
+        pivotFields(pivot, compact, outline),
+    ];
+    const fieldRef = (x: number) => ({ name: 'field', properties: { rawMap: { x } } });
+    if (rows.length) {
+        children.push(
+            collection(
+                'rowFields',
+                rows.map((row) => fieldRef(row.field))
+            )
+        );
+    }
+    children.push(axisItems('rowItems', rowItems));
+    const columnsXml = columns.map((col) => fieldRef(col.field));
+    if (values.length > 1) {
+        columnsXml.push(fieldRef(-2));
+    }
+    if (columnsXml.length) {
+        children.push(collection('colFields', columnsXml));
+    }
+    children.push(axisItems('colItems', colItems, values.length > 1), dataFields(pivot), {
+        name: 'pivotTableStyleInfo',
+        properties: {
+            rawMap: {
+                name: _escapeString(config.style),
+                showRowHeaders: 1,
+                showColHeaders: 1,
+                showRowStripes: 0,
+                showColStripes: 0,
+                showLastColumn: 1,
+            },
+        },
+    });
+    return createXmlPart({
+        name: 'pivotTableDefinition',
+        properties: {
+            rawMap: {
+                xmlns: SPREADSHEET_NAMESPACE,
+                name: _escapeString(pivot.name),
+                cacheId,
+                dataCaption: 'Values',
+                createdVersion: 6,
+                updatedVersion: 6,
+                minRefreshableVersion: 3,
+                useAutoFormatting: 1,
+                missingCaption: pivot.missingAsZero ? '0' : undefined,
+                showError: values.some((v) => v.calculation) ? 1 : undefined,
+                compact,
+                compactData: compact,
+                outline,
+                outlineData: outline,
+                // OOXML names the axis containing the total, not the values being totalled.
+                rowGrandTotals: Number(config.columnGrandTotals),
+                colGrandTotals: Number(config.rowGrandTotals),
+                rowHeaderCaption: pivot.rowHeaderCaption && escapeExcelAttribute(pivot.rowHeaderCaption),
+                colHeaderCaption: pivot.colHeaderCaption && escapeExcelAttribute(pivot.colHeaderCaption),
+                showHeaders: Number(config.fieldHeaders),
+                showDrill: Number(config.drillIndicators),
+            },
+        },
+        children,
+    });
+}

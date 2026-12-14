@@ -139,7 +139,7 @@ export class Stylesheet {
         return pos;
     }
 
-    private registerNumberFmt(format: string): number {
+    public registerNumberFmt(format: string): number {
         if (numberFormatMap[format]) {
             return numberFormatMap[format];
         }

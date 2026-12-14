@@ -1,0 +1,160 @@
+---
+title: "Excel Export - Pivot Tables"
+description: "Export an AG Grid pivot as an editable Excel PivotTable with a local source table."
+enterprise: true
+---
+
+By default, Excel export saves a snapshot of the [pivoted grid](./pivoting/). Set `exportAsExcelPivotTable: true` to export an editable PivotTable and its [source table](./excel-export-tables/) on separate sheets.
+
+{% warning %}
+The workbook includes the underlying records, even keys from hidden grouping columns. Use a snapshot to share totals only.
+{% /warning %}
+
+## Exporting a Pivot Table
+
+Use the [Client-Side Row Model](./row-models/) with pivot mode, a value column and at least one row group or pivot column.
+
+Select **Export PivotTable**, change a value on **Data** and refresh **Medals** in Excel. Compare with **Export Snapshot**.
+
+```{% frameworkTransform=true %}
+const gridOptions = {
+    pivotMode: true,
+    columnDefs: [
+        { field: 'country', rowGroup: true },
+        { field: 'year', pivot: true },
+        { field: 'gold', aggFunc: 'sum' },
+    ],
+    pivotRowTotals: 'after',
+    grandTotalRow: 'bottom',
+    defaultExcelExportParams: {
+        sheetName: 'Medals',
+        exportAsExcelPivotTable: true,
+    },
+};
+```
+
+{% gridExampleRunner title="Export a PivotTable or Snapshot" name="native-pivot-table" exampleHeight=340 /%}
+
+## Customising the Report
+
+Pass an object to customise the report. Here, `'match'` keeps the grid's totals column and `showColumnGrandTotals: true` adds a totals row in Excel only.
+
+```{% frameworkTransform=true %}
+const gridOptions = {
+    pivotRowTotals: 'after',
+    defaultExcelExportParams: {
+        sheetName: 'Medals',
+        exportAsExcelTable: { name: 'Results' },
+        exportAsExcelPivotTable: {
+            name: 'MedalsByCountry',
+            sourceSheetName: 'Entries',
+            layout: 'tabular',
+            showRowGrandTotals: 'match',
+            showColumnGrandTotals: true,
+        },
+    },
+};
+```
+
+{% gridExampleRunner title="Customise the PivotTable and Totals" name="custom-pivot-table" exampleHeight=310 /%}
+
+## Source Data
+
+Use `columnKeys` to add or reorder source fields. Include all original columns used by the report. In Excel, drag **Sport** into **Rows** to break down medals by sport.
+
+```{% frameworkTransform=true %}
+const gridOptions = {
+    defaultExcelExportParams: {
+        sheetName: 'Medals',
+        exportAsExcelPivotTable: true,
+        columnKeys: ['sport', 'country', 'year', 'gold'],
+    },
+};
+```
+
+{% gridExampleRunner title="Choose the Source Columns" name="pivot-source-data" exampleHeight=310 /%}
+
+## Styling Cells
+
+Use `cellClass` and `cellClassRules` with [Excel styles](./excel-export-styles/). The $40 and $35 sales are highlighted on **Data**, but their $75 total on **Sales** is not.
+
+```{% frameworkTransform=true %}
+const gridOptions = {
+    columnDefs: [
+        { field: 'country', rowGroup: true },
+        { field: 'year', pivot: true },
+        {
+            field: 'amount',
+            aggFunc: 'sum',
+            cellClass: 'currency',
+            cellClassRules: { low: ({ value }) => typeof value === 'number' && value < 50 },
+        },
+    ],
+    excelStyles: [
+        { id: 'currency', numberFormat: { format: '[$$-409]#,##0' } },
+        { id: 'low', interior: { pattern: 'Solid', color: '#FFC7CE' } },
+    ],
+    defaultExcelExportParams: { sheetName: 'Sales', exportAsExcelPivotTable: true },
+};
+```
+
+{% gridExampleRunner title="Style Source Records and Totals" name="pivot-styles" exampleHeight=280 /%}
+
+## Images
+
+Use [`addImageToCell`](./excel-export-images/) to add flags on both sheets. Images stay anchored to cells, so rearranging the PivotTable can separate flags from labels.
+
+```{% frameworkTransform=true %}
+const gridOptions = {
+    pivotMode: true,
+    columnDefs: [
+        { field: 'country', rowGroup: true, cellClass: 'countryFlag' },
+        { field: 'year', pivot: true },
+        { field: 'gold', aggFunc: 'sum' },
+    ],
+    excelStyles: [{ id: 'countryFlag', alignment: { indent: 3, vertical: 'Center' } }],
+    defaultExcelExportParams: {
+        sheetName: 'Medals',
+        exportAsExcelPivotTable: true,
+        rowHeight: 30,
+        addImageToCell: (rowIndex, column, value) => {
+            const base64 = column.getColId() === 'country' && flags.get(value);
+            if (base64) {
+                return {
+                    image: {
+                        id: value,
+                        base64,
+                        imageType: 'png',
+                        width: 20,
+                        height: 12,
+                        position: { offsetX: 4, offsetY: 9 },
+                    },
+                };
+            }
+        },
+    },
+};
+```
+
+{% gridExampleRunner title="Export Country Flags on Both Worksheets" name="pivot-images" exampleHeight=310 /%}
+
+## Limitations
+
+- **Data:** Filters applied before aggregation restrict the records. Collapsing groups does not. `exportedRows: 'all'` includes filtered-out records. Use `columnKeys` instead of `allColumns`.
+- **Aggregations:** Use Sum, Average, Min, Max or Count. Count includes blanks. Excel uses one empty-cell setting for all measures.
+- **Percentages:** [Show Values As](./aggregation-show-values-as/) uses the underlying values. Set `transformValues: false` to export raw aggregates.
+- **Formatting:** Excel cannot re-run JavaScript rules or getters on refresh. Shared number formats apply to the field; mixed formats stay on individual cells. For custom `valueFormatter` functions, use `useValueFormatterForExport: false` and an Excel `numberFormat` only if recipients may see the raw values.
+- **Images:** `addImageToCell` counts rows from 1 on each sheet and cannot replace cell values.
+- **Multiple sheets:** Use `exportDataAsExcel()` or `getDataAsExcel()`. The [multiple sheet API](./excel-export-multiple-sheets/) only supports snapshots.
+
+Unsupported exports warn and produce no file. Set `fallback: 'snapshot'` for unsupported calculations, layouts or data types. Fallback is disabled for incomplete data, `columnKeys`, `onlySelected` and `onlySelectedAllPages`.
+
+## API
+
+### ExcelExportParams
+
+{% interfaceDocumentation interfaceName="ExcelExportParams" names=["exportAsExcelPivotTable"] /%}
+
+### ExcelPivotTableConfig
+
+{% interfaceDocumentation interfaceName="ExcelPivotTableConfig" /%}

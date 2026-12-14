@@ -32,8 +32,8 @@ import { excelImageAdapter } from '../adapters/excelImageAdapter';
 import type { GridStyleAdapter } from '../adapters/excelStyleAdapter';
 import type { GridExportColumn, GridWorksheetConfig, PreparedExcelWorksheet } from '../adapters/excelWorksheetAdapter';
 import { excelColumnAdapter, excelWorksheetAdapter } from '../adapters/excelWorksheetAdapter';
+import { ExcelSheetStyles } from '../adapters/utils/excelSheetStyles';
 import type { ExcelSession } from '../gridAdapterTypes';
-import { ExcelSheetStyles } from './utils/excelSheetStyles';
 
 const MAX_EXCEL_COLUMNS = 16384;
 

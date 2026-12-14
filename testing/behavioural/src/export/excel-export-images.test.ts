@@ -2,8 +2,8 @@ import { waitFor } from '@testing-library/dom';
 import { TestGridsManager, objectUrls } from 'ag-test-utils';
 
 import type { ExcelExportParams, ExcelHeaderFooterImage, ExcelImage, GridApi } from 'ag-grid-community';
-import { ClientSideRowModelModule } from 'ag-grid-community';
-import { ExcelExportModule, RowGroupingModule } from 'ag-grid-enterprise';
+import { CellStyleModule, ClientSideRowModelModule } from 'ag-grid-community';
+import { ExcelExportModule, PivotModule, RowGroupingModule } from 'ag-grid-enterprise';
 
 import { readExcelWorkbook } from './excelWorkbookTestUtils';
 
@@ -48,11 +48,163 @@ const extent = (anchor: Element) => {
 
 describe.each([false, true])('Excel export images (compressed: %s)', (compressed) => {
     const gridsManager = new TestGridsManager({
-        modules: [ClientSideRowModelModule, ExcelExportModule, RowGroupingModule],
+        modules: [ClientSideRowModelModule, CellStyleModule, ExcelExportModule, RowGroupingModule, PivotModule],
     });
 
     beforeEach(() => objectUrls.init());
     afterEach(() => gridsManager.reset());
+
+    test('shares flags between PivotTable labels, source records and the report header without replacing values', async () => {
+        const api = gridsManager.createGrid('pivot-flags', {
+            pivotMode: true,
+            columnDefs: [
+                { field: 'country', rowGroup: true, cellClass: ['flag', 'aligned'] },
+                { field: 'year', pivot: true },
+                { field: 'sales', aggFunc: 'sum' },
+            ],
+            excelStyles: [
+                { id: 'flag', alignment: { indent: 4 } },
+                { id: 'aligned', alignment: { vertical: 'Center' } },
+            ],
+            rowData: [
+                { country: 'Brazil', year: 2024, sales: 2 },
+                { country: 'Brazil', year: 2024, sales: 3 },
+            ],
+        });
+        const image = Object.freeze({
+            ...png,
+            id: 'Brazil',
+            width: 20,
+            height: 12,
+            position: Object.freeze({ offsetX: 17, offsetY: 14 }),
+        });
+        const { anchors, media, worksheet, readXml } = await exportImages(
+            api,
+            {
+                exportAsExcelPivotTable: true,
+                columnKeys: ['sales', 'country', 'year'],
+                rowHeight: 30,
+                headerFooterConfig: {
+                    all: { header: [{ value: '&[Picture]', image: { ...image, brightness: 50, contrast: 50 } }] },
+                },
+                addImageToCell: (_row, column, value) =>
+                    column.getColId() === 'country' && value === 'Brazil' ? { image, value: 'Replacement' } : undefined,
+            },
+            compressed
+        );
+
+        expect(media).toHaveLength(1);
+        const offsets = { offsetX: 17 * emusPerPixel, offsetY: 14 * emusPerPixel };
+        expect(anchors.map((a) => marker(a, 'from'))).toEqual([{ column: 0, row: 2, ...offsets }]);
+        const sourceAnchors = readXml('/xl/drawings/drawing2.xml').getElementsByTagName('xdr:twoCellAnchor');
+        expect(Array.from(sourceAnchors, (a) => marker(a, 'from'))).toEqual([
+            { column: 1, row: 1, ...offsets },
+            { column: 1, row: 2, ...offsets },
+        ]);
+        const source = readXml('/xl/worksheets/sheet2.xml');
+        const strings = readXml('/xl/sharedStrings.xml').querySelectorAll('si');
+        const styles = readXml('/xl/styles.xml').querySelectorAll('cellXfs xf');
+        for (const cell of [worksheet.querySelector('c[r="A3"]')!, source.querySelector('c[r="B2"]')!]) {
+            expect(strings[Number(cell.querySelector('v')!.textContent)].querySelector('t')?.textContent).toBe(
+                'Brazil'
+            );
+            const alignment = styles[Number(cell.getAttribute('s'))].querySelector('alignment');
+            expect(alignment?.getAttribute('indent')).toBe('4');
+            expect(alignment?.getAttribute('vertical')).toBe('center');
+        }
+        expect(worksheet.querySelector('c[r="B3"] v')?.textContent).toBe('5');
+        expect(source.querySelector('c[r="A2"] v')?.textContent).toBe('2');
+        expect(
+            readXml('/xl/pivotCache/pivotCacheDefinition1.xml').querySelector('sharedItems s')?.getAttribute('v')
+        ).toBe('Brazil');
+        const reportRels = readXml('/xl/worksheets/_rels/sheet1.xml.rels');
+        const sourceRels = readXml('/xl/worksheets/_rels/sheet2.xml.rels');
+        for (const [sheet, rels, name, target] of [
+            [worksheet, reportRels, 'drawing', '../drawings/drawing1.xml'],
+            [worksheet, reportRels, 'legacyDrawingHF', '../drawings/vmlDrawing1.vml'],
+            [source, sourceRels, 'drawing', '../drawings/drawing2.xml'],
+            [source, sourceRels, 'tablePart', '../tables/table1.xml'],
+        ] as const) {
+            const id = sheet.querySelector(name)!.getAttribute('r:id');
+            expect(rels.querySelector(`[Id="${id}"]`)?.getAttribute('Target')).toBe(target);
+        }
+        expect(reportRels.querySelector('[Target="../pivotTables/pivotTable1.xml"]')).not.toBeNull();
+    });
+
+    test('maps pivot column labels and sparse values to their original and generated columns', async () => {
+        const api = gridsManager.createGrid('pivot-results', {
+            pivotMode: true,
+            columnDefs: [
+                { field: 'region', rowGroup: true },
+                { field: 'country', pivot: true },
+                { field: 'sales', aggFunc: 'sum' },
+            ],
+            rowData: [
+                { region: 'East', country: 'Canada', sales: 4 },
+                { region: 'West', country: 'Brazil', sales: 3 },
+            ],
+        });
+        const canada = api.getPivotResultColumn(['Canada'], 'sales');
+        const { anchors, worksheet } = await exportImages(
+            api,
+            {
+                exportAsExcelPivotTable: true,
+                addImageToCell: (row, column, value) => {
+                    if (
+                        (column.getColId() === 'country' && value === 'Canada') ||
+                        (column === canada && value === '4' && row === 3)
+                    ) {
+                        return { image: { ...png, id: 'Canada' } };
+                    }
+                },
+            },
+            compressed
+        );
+        expect(anchors.map((a) => marker(a, 'from'))).toMatchObject([
+            { column: 2, row: 1 },
+            { column: 2, row: 2 },
+        ]);
+        expect(worksheet.querySelector('c[r="C3"] v')?.textContent).toBe('4');
+    });
+
+    test('keeps drawings for extra source fields off the report and passes typed values as text', async () => {
+        const api = gridsManager.createGrid('pivot-source-only', {
+            pivotMode: true,
+            columnDefs: [
+                { field: 'country', rowGroup: true },
+                { field: 'sales', aggFunc: 'sum' },
+                { field: 'approved' },
+                { field: 'date' },
+            ],
+            rowData: [{ country: 'Brazil', sales: 0, approved: false, date: new Date('2025-03-15T12:00:00Z') }],
+        });
+        const { anchors, worksheet, readXml } = await exportImages(
+            api,
+            {
+                exportAsExcelPivotTable: true,
+                columnKeys: ['country', 'sales', 'approved', 'date'],
+                addImageToCell: (row, column, value) => {
+                    if (
+                        row === 2 &&
+                        ((column.getColId() === 'approved' && value === 'false') ||
+                            (column.getColId() === 'date' && value === '2025-03-15T12:00:00.000Z'))
+                    ) {
+                        return { image: { ...png, id: 'source' } };
+                    }
+                },
+            },
+            compressed
+        );
+        expect(worksheet.querySelector('drawing')).toBeNull();
+        expect(readXml('/xl/worksheets/sheet2.xml').querySelector('drawing')).not.toBeNull();
+        expect(anchors.map((a) => marker(a, 'from'))).toMatchObject([
+            { column: 2, row: 1 },
+            { column: 3, row: 1 },
+        ]);
+        const record = readXml('/xl/pivotCache/pivotCacheRecords1.xml').querySelector('r')!;
+        expect(record.querySelector('b')?.getAttribute('v')).toBe('0');
+        expect(record.querySelector('d')?.getAttribute('v')).toBe('2025-03-15T12:00:00.000');
+    });
 
     test('snapshots inherited image properties for body and header pictures', async () => {
         class Logo implements ExcelHeaderFooterImage {

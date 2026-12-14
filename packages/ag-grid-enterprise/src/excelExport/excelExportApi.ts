@@ -19,9 +19,7 @@ export function exportDataAsExcel(beans: BeanCollection, params?: ExcelExportPar
     return (assertNotExcelMultiSheet(beans) && beans.excelCreator?.exportDataAsExcel(params)) || Promise.resolve();
 }
 export function getSheetDataForExcel(beans: BeanCollection, params?: ExcelExportParams): string | undefined {
-    beans.excelCreator?.setFactoryMode('MULTI_SHEET');
-
-    return beans.excelCreator?.getSheetDataForExcel(params);
+    return beans.excelCreator?.getSheetDataForExcel(params) || undefined;
 }
 
 export function getMultipleSheetsAsExcel(

@@ -125,6 +125,7 @@ export type {
     ExcelSheetProtection,
     ExcelStyle,
     ExcelTableConfig,
+    ExcelPivotTableConfig,
     ExcelWorksheetConfigParams,
     IExcelCreator,
     ProcessNoteForExportParams,

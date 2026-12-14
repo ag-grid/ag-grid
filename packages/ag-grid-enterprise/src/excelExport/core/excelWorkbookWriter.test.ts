@@ -3,7 +3,7 @@ import * as XLSX from 'xlsx';
 
 import * as excelImage from './assets/excelImage';
 import worksheetFactory from './ooxml/worksheet';
-import { createReport } from './test/workbookFixture';
+import { createReport, pivotFixture as pivot } from './test/workbookFixture';
 import { Workbook } from './workbook';
 import type { ResolvedWorksheet } from './workbookTypes';
 
@@ -26,6 +26,122 @@ const readWorkbook = async (blob: Blob) => {
 };
 
 describe('isolated Excel workbook writer', () => {
+    test('binds each PivotTable to its final source table after reordering and compression', async () => {
+        const book = new Workbook();
+        const a = book.addPivotReport(pivot, [['A', true, 5]]);
+        const b = book.addPivotReport(pivot, [['B', false, 9]]);
+        const { workbook, xml } = await readWorkbook(
+            await book.writeCompressed({}, { sheets: [a.report, b.source, b.report, a.source] })
+        );
+        expect(workbook.SheetNames).toEqual(['Report', 'Data_1', 'Report_1', 'Data']);
+        expect(xml('/xl/pivotTables/pivotTable2.xml')).toContain('name="Sales_2"');
+        expect(xml('/xl/pivotCache/pivotCacheDefinition1.xml')).toContain('worksheetSource name="Orders_2"');
+        expect(xml('/xl/pivotCache/pivotCacheDefinition2.xml')).toContain('worksheetSource name="Orders"');
+        expect(xml('/xl/pivotCache/pivotCacheRecords1.xml').replaceAll(/>\s+</g, '><')).toContain(
+            '<x v="0"/><x v="0"/><n v="5"/>'
+        );
+        const rels = xml('/xl/_rels/workbook.xml.rels');
+        const ids = Array.from(rels.matchAll(/ Id="([^"]+)"/g), (match) => match[1]);
+        expect(new Set(ids).size).toBe(ids.length);
+        const caches = Array.from(xml('/xl/workbook.xml').matchAll(/<pivotCache cacheId="(\d+)" r:id="([^"]+)"/g));
+        expect(caches).toHaveLength(2);
+        for (const [, cacheId, id] of caches) {
+            expect(rels).toMatch(
+                new RegExp(`Id="${id}" [^>]*Target="pivotCache/pivotCacheDefinition${Number(cacheId) + 1}.xml"`)
+            );
+        }
+    });
+
+    test('removes excluded reports, source data and caches together', async () => {
+        const book = new Workbook();
+        book.addPivotReport(pivot, [['Excluded', false, 10]]);
+        const { report, source } = book.addPivotReport(pivot, [['Retained', true, 2]]);
+        const { xml, zip } = await readWorkbook(book.write({}, { sheets: [report, source] }));
+        expect(xml('/xl/sharedStrings.xml')).not.toContain('Excluded');
+        expect(xml('/xl/pivotCache/pivotCacheDefinition1.xml')).toContain('worksheetSource name="Orders"');
+        expect(zip.FullPaths).not.toContain('Root Entry/xl/pivotTables/pivotTable2.xml');
+    });
+
+    test.each(['missing', 'edit'] as const)('rejects a detached PivotTable source (%s)', (action) => {
+        const book = new Workbook();
+        const { report, source } = book.addPivotReport(pivot, [['A', true, 1]]);
+        const selection =
+            action === 'missing'
+                ? { sheets: [report] }
+                : { sheets: [report, source], xmlOverrides: new Map([[source, source.xml.replace('>1<', '>2<')]]) };
+        expect(() => book.write({}, selection)).toThrow('sheetSelection');
+        expect(() => book.write()).toThrow('failed');
+    });
+
+    test('keeps date cache records in sync with worksheet serials around the 1900 leap-year boundary', async () => {
+        const book = new Workbook();
+        book.addPivotReport({ ...pivot, values: [{ field: 2, summary: 'min', caption: 'Earliest' }] }, [
+            ['A', true, new Date('1900-02-28T12:00:00Z')],
+            ['A', true, new Date('1900-03-01T00:00:00Z')],
+        ]);
+        const { workbook, xml } = await readWorkbook(book.write());
+        expect(workbook.Sheets.Data.C2.v).toBe(59.5);
+        expect(workbook.Sheets.Data.C3.v).toBe(61);
+        expect(workbook.Sheets.Report.B3.v).toBe(59.5);
+        expect(xml('/xl/pivotCache/pivotCacheRecords1.xml')).toContain('<d v="1900-02-28T12:00:00.000"');
+    });
+
+    test('snapshots reused typed rows before sorting shared cache indices', async () => {
+        const book = new Workbook();
+        function* records() {
+            const date = new Date('2024-01-02T03:04:05.678Z');
+            const row = ['B', true, date];
+            yield row;
+            date.setUTCDate(3);
+            row[0] = 'A';
+            row[1] = false;
+            yield row;
+        }
+        book.addPivotReport(
+            {
+                ...pivot,
+                rows: [{ field: 0, subtotals: false, sort: 'ascending' }],
+                values: [{ field: 2, summary: 'max', caption: 'Latest' }],
+            },
+            records()
+        );
+        const { workbook, xml } = await readWorkbook(book.write());
+        expect(workbook.Sheets.Data.A2.v).toBe('B');
+        expect(workbook.Sheets.Data.A3.v).toBe('A');
+        expect(workbook.Sheets.Data.C3.v - workbook.Sheets.Data.C2.v).toBe(1);
+        const cache = xml('/xl/pivotCache/pivotCacheRecords1.xml').replaceAll(/>\s+</g, '><');
+        expect(cache).toContain('<r><x v="1"/><x v="0"/><d v="2024-01-02T03:04:05.678"/></r>');
+        expect(cache).toContain('<r><x v="0"/><x v="1"/><d v="2024-01-03T03:04:05.678"/></r>');
+    });
+
+    test('resolves sparse merges, styled placeholders and subsequent columns from the same position', async () => {
+        const book = new Workbook();
+        const sheet = worksheet('Sparse', 'First');
+        sheet.table.columns = Array.from({ length: 11 }, () => ({ width: 100 }));
+        sheet.table.rows[0].cells[0].mergeAcross = 1;
+        sheet.table.rows[0].cells.push(
+            { columnIndex: 4, mergeAcross: 2, mergeDown: 1, styleId: 'shared', data: { type: 's', value: 'Second' } },
+            { data: { type: 's', value: 'Next' } },
+            { columnIndex: 10, mergeDown: 1, data: { type: 's', value: 'Last' } }
+        );
+        book.addWorksheet([{ id: 'shared', font: { bold: true } }], sheet);
+        const { workbook, xml } = await readWorkbook(book.write());
+        expect(workbook.Sheets.Sparse.H1.v).toBe('Next');
+        expect(workbook.Sheets.Sparse.K1.v).toBe('Last');
+        const content = xml('/xl/worksheets/sheet1.xml');
+        expect(content).toContain('ref="E1:G2"');
+        expect(content).toContain('ref="K1:K2"');
+        expect(content).toMatch(/<c r="F1" [^>]*s="1"/);
+        expect(content).toMatch(/<c r="G1" [^>]*s="1"/);
+    });
+
+    test('validates the record stream before reserving either worksheet', () => {
+        const book = new Workbook();
+        expect(() => book.addPivotReport(pivot, [['A', true, Number.NaN]])).toThrow('pivot');
+        expect(book.getSheets()).toEqual([]);
+        expect(() => book.addPivotReport(pivot, [['B', false, 2]])).not.toThrow();
+    });
+
     test.each([false, true])(
         'packages a styled report with sheet-local resources (compressed: %s)',
         async (compressed) => {

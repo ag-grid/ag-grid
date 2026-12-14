@@ -39,18 +39,19 @@ export const getMergedCellsAndAddColumnGroups = (
 
     rows.forEach((currentRow, rowIdx) => {
         const cells = currentRow.cells;
-        let merges = 0;
+        let nextColumn = 0;
 
-        cells.forEach((currentCell, cellIdx) => {
-            const min = cellIdx + merges + 1;
+        cells.forEach((currentCell) => {
+            const min = (currentCell.columnIndex ?? nextColumn) + 1;
             const start = getExcelColumnName(min);
             const outputRow = rowIdx + 1;
 
             const mergeAcross = currentCell.mergeAcross ?? 0;
             const mergeDown = currentCell.mergeDown ?? 0;
+            nextColumn = min + mergeAcross;
             if (mergeAcross || mergeDown) {
-                merges += mergeAcross;
-                const end = getExcelColumnName(cellIdx + merges + 1);
+                const end = getExcelColumnName(nextColumn);
+                currentCell.columnIndex = min - 1;
                 mergedCells.push(`${start}${outputRow}:${end}${outputRow + mergeDown}`);
             }
 

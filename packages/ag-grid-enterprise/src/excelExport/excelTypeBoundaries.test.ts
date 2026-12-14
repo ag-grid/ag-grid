@@ -48,6 +48,7 @@ const PUBLIC_NAMES = [
     'ExcelSheetProtection',
     'ExcelStyle',
     'ExcelTableConfig',
+    'ExcelPivotTableConfig',
     'ExcelWorksheetConfigParams',
     'IExcelCreator',
     'ProcessNoteForExportParams',
