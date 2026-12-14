@@ -19,7 +19,7 @@
         "heading": "Migrate from MUI X Data Grid to AG Grid",
         "subHeading": "Install steps, a prop-by-prop API mapping and before-and-after code for moving a React app from MUI X Data Grid to AG Grid."
     },
-    "shortAnswer": "Both grids take an array of rows and an array of column definitions, and `field` and `headerName` carry over unchanged.\n\n- **Renamed:** `rows` becomes `rowData`, `columns` becomes `columnDefs`, and `processRowUpdate` becomes the `onCellValueChanged` event.\n- **Biggest change:** grid-level models for sorting, filtering, pinning and visibility become per-column properties.\n- **Free:** column pinning, column resizing, multi-column sorting and Ctrl- or Shift-click multi-row selection are in MUI X Pro, but free in AG Grid Community.",
+    "shortAnswer": "Both grids take an array of rows and an array of column definitions, and `field` and `headerName` carry over unchanged.\n\n- **Renamed:** `rows` becomes `rowData`, `columns` becomes `columnDefs`, and `processRowUpdate` becomes the `onCellValueChanged` event.\n- **Biggest change:** grid-level models for sorting, filtering, pinning and visibility become per-column properties.\n- **Free:** column pinning, multi-column sorting and Ctrl- or Shift-click multi-row selection are in MUI X Pro, but free in AG Grid Community.",
     "steps": [
         {
             "title": "Install AG Grid",
@@ -490,7 +490,7 @@
         },
         {
             "question": "Which MUI X Pro features are free in AG Grid?",
-            "answer": "Column pinning, column resizing, multi-column sorting and Ctrl- or Shift-click multi-row selection need MUI X Pro, and are included in the free AG Grid Community edition."
+            "answer": "Column pinning, multi-column sorting and Ctrl- or Shift-click multi-row selection need MUI X Pro, and are included in the free AG Grid Community edition."
         },
         {
             "question": "Can I migrate one grid at a time?",
@@ -502,11 +502,6 @@
         }
     ],
     "proseClaims": [
-        {
-            "claim": "MUI X Data Grid column resizing needs the Pro plan.",
-            "sourceUrl": "https://mui.com/x/introduction/licensing/",
-            "checkedOn": "2026-12-14"
-        },
         {
             "claim": "MUI X Data Grid is configured with a rows array and a columns array of GridColDef objects, each with a field and an optional headerName.",
             "sourceUrl": "https://mui.com/x/react-data-grid/quickstart/",
