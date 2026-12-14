@@ -93,10 +93,9 @@ const gridOptions = {
             field: 'year',
             cellRenderer: params => {
                 // put the value in bold
-                const eBold = document.createElement('b');
-                eBold.textContent = params.value;
                 const eGui = document.createElement('span');
-                eGui.append('Value is ', eBold);
+                eGui.innerHTML = 'Value is <b></b>';
+                eGui.querySelector('b').textContent = params.value;
                 return eGui;
             }
         }
@@ -148,10 +147,9 @@ const gridOptions = {
             field: 'year',
             cellRenderer: params => {
                 // put the value in bold
-                const eBold = document.createElement('b');
-                eBold.textContent = params.value;
                 const eGui = document.createElement('span');
-                eGui.append('Value is ', eBold);
+                eGui.innerHTML = 'Value is <b></b>';
+                eGui.querySelector('b').textContent = params.value;
                 return eGui;
             }
         }
