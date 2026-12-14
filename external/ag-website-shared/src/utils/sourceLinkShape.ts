@@ -17,6 +17,11 @@ export interface SourceLink {
     slashAdded: boolean;
 }
 
+export interface SourceLinkOptions {
+    /** The site's markdoc link tag also adds the trailing slash when the link has a query or fragment. */
+    slashBeforeSuffix?: boolean;
+}
+
 export interface SourceLinkShapeIssue {
     line: number;
     column: number;
@@ -36,6 +41,7 @@ const COMMENT_LINE = /^\s*(\/\/|\/\*|\*)/;
 /** Astro renders these with its own markdown pipeline, which does not add the trailing slash. */
 const PLAIN_MARKDOWN_FILE = /\.mdx?$/i;
 const MARKDOC_FILE = /\.mdoc$/i;
+const QUERY_OR_FRAGMENT = /[?#]/;
 const AMPERSAND_ENTITY = /&(?:amp|#38|#x26);/gi;
 /** The href as the shape rules read it: a markdoc `./` link resolves under the site root like a `/` link. */
 const toCheckedHref = (href: string) => href.replace(/^\.\//, '/').replace(AMPERSAND_ENTITY, '&');
@@ -72,7 +78,11 @@ export function isCheckedSourceFile(path: string): boolean {
     return SOURCE_FILE.test(path) && !SKIPPED_FILE.test(path);
 }
 
-function extractLineLinks(text: string, file: string): Array<Omit<SourceLink, 'line'>> {
+function extractLineLinks(
+    text: string,
+    file: string,
+    { slashBeforeSuffix }: SourceLinkOptions
+): Array<Omit<SourceLink, 'line'>> {
     if (CODE_FILE.test(file) && COMMENT_LINE.test(text)) {
         return [];
     }
@@ -82,7 +92,10 @@ function extractLineLinks(text: string, file: string): Array<Omit<SourceLink, 'l
         if (trimmed === '' || trimmed.includes('{') || /\$(\d|$)/.test(trimmed) || found.has(index)) {
             return;
         }
-        found.set(index, { href: trimmed, slashAdded });
+        found.set(index, {
+            href: trimmed,
+            slashAdded: slashAdded && (slashBeforeSuffix || !QUERY_OR_FRAGMENT.test(trimmed)),
+        });
     };
     for (const match of text.matchAll(ABSOLUTE_LINK)) {
         const next = text.slice(match.index + match[0].length);
@@ -104,20 +117,24 @@ function extractLineLinks(text: string, file: string): Array<Omit<SourceLink, 'l
 }
 
 /** Every internal link in `text`, the contents of `file`, in source order. */
-export function extractSourceLinks(text: string, file: string): SourceLink[] {
+export function extractSourceLinks(text: string, file: string, options: SourceLinkOptions = {}): SourceLink[] {
     return text
         .replace(/\r\n/g, '\n')
         .split('\n')
         .flatMap((lineText, index) =>
-            extractLineLinks(lineText, file)
+            extractLineLinks(lineText, file, options)
                 .map((link) => ({ ...link, line: index + 1 }))
                 .filter(({ href }) => isInternalHref(toCheckedHref(href)))
         );
 }
 
 /** The links in `text`, the contents of `file`, that would redirect or carry UTM parameters. */
-export function getSourceLinkShapeIssues(text: string, file: string): SourceLinkShapeIssue[] {
-    return extractSourceLinks(text, file).flatMap(({ line, column, href, slashAdded }) =>
+export function getSourceLinkShapeIssues(
+    text: string,
+    file: string,
+    options: SourceLinkOptions = {}
+): SourceLinkShapeIssue[] {
+    return extractSourceLinks(text, file, options).flatMap(({ line, column, href, slashAdded }) =>
         getInternalLinkShapeIssues(toCheckedHref(href))
             .filter((issue) => !(slashAdded && issue.type === 'missing-trailing-slash'))
             .map((issue) => ({
