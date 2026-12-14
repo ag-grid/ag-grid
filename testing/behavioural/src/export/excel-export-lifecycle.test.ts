@@ -5,11 +5,11 @@ import type { ExcelExportParams, ExcelImage, GridApi } from 'ag-grid-community';
 import { CellStyleModule, ClientSideRowModelModule, enableDevValidations } from 'ag-grid-community';
 import { ExcelExportModule, exportMultipleSheetsAsExcel, getMultipleSheetsAsExcel } from 'ag-grid-enterprise';
 
-import { ExcelCreator } from '../../../../packages/ag-grid-enterprise/src/excelExport/excelCreator';
+import { ExcelCreator } from '../../../../packages/ag-grid-enterprise/src/excelExport/grid-adapter/excelCreator';
 import {
     endExcelWorkbookSession,
     getExcelWorkbookSession,
-} from '../../../../packages/ag-grid-enterprise/src/excelExport/excelWorkbookSession';
+} from '../../../../packages/ag-grid-enterprise/src/excelExport/grid-adapter/excelWorkbookSession';
 import { readExcelWorkbook } from './excelWorkbookTestUtils';
 
 const sheetExtras: ExcelExportParams = {

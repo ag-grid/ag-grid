@@ -1,8 +1,5 @@
 import type { ExcelStyle } from 'ag-grid-community';
 
-import type { ExcelGridSessionConfig } from './excelSerializingSession';
-import { ExcelSerializingSession } from './excelSerializingSession';
-import { getExcelWorksheetOptions } from './excelWorksheetAdapter';
 import {
     Workbook,
     createXlsxComments,
@@ -12,7 +9,10 @@ import {
     createXlsxRelationships,
     createXlsxRels,
     createXlsxWorkbook,
-} from './excelXlsxFactory';
+} from '../core/excelXlsxFactory';
+import type { ExcelGridSessionConfig } from './excelSerializingSession';
+import { ExcelSerializingSession } from './excelSerializingSession';
+import { getExcelWorksheetOptions } from './excelWorksheetAdapter';
 
 const stubParams = (
     overrides: Partial<ExcelGridSessionConfig> = {},

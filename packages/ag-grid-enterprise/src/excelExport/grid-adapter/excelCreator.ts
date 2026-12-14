@@ -21,6 +21,11 @@ import {
     _warnWithoutAttribution,
 } from 'ag-grid-community';
 
+import { getWorkbookAsExcel, getWorkbookAsExcelCompressed } from '../core/excelWorkbookWriter';
+import { Workbook } from '../core/excelXlsxFactory';
+import { WorkbookError } from '../core/workbookError';
+import type { WorkbookOptions } from '../core/workbookTypes';
+import { ZipEncodingError } from '../core/zipContainer/zipContainerHelper';
 import type { ExcelGridSessionConfig, ExcelStyleLinkerParams } from './excelSerializingSession';
 import { ExcelSerializingSession } from './excelSerializingSession';
 import {
@@ -31,11 +36,6 @@ import {
     recoverExcelWorkbookSession,
     setExcelWorkbookFactoryMode,
 } from './excelWorkbookSession';
-import { getWorkbookAsExcel, getWorkbookAsExcelCompressed } from './excelWorkbookWriter';
-import { Workbook } from './excelXlsxFactory';
-import { WorkbookError } from './workbookError';
-import type { WorkbookOptions } from './workbookTypes';
-import { ZipEncodingError } from './zipContainer/zipContainerHelper';
 
 function getWorkbookOptions(params: ExcelExportParams): WorkbookOptions {
     const { fontSize, author, mimeType, customMetadata, suppressPrependAuthorToNotes } = params;

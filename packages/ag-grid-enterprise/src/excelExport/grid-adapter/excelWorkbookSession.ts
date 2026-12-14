@@ -1,8 +1,8 @@
 import type { ExcelFactoryMode } from 'ag-grid-community';
 
-import { Workbook } from './excelXlsxFactory';
-import { WorkbookError } from './workbookError';
-import type { SerializedWorksheet, WorksheetSelection } from './workbookTypes';
+import { Workbook } from '../core/excelXlsxFactory';
+import { WorkbookError } from '../core/workbookError';
+import type { SerializedWorksheet, WorksheetSelection } from '../core/workbookTypes';
 
 // Only the legacy string-based API shares a session across Grid instances.
 let legacyWorkbook: Workbook | undefined;

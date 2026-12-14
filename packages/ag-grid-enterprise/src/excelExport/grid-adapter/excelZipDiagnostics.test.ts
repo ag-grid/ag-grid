@@ -2,8 +2,8 @@
 import type { ExcelImage } from 'ag-grid-community';
 import { _resetValidationLogging } from 'ag-grid-community';
 
+import { Workbook } from '../core/excelXlsxFactory';
 import { getMultipleSheetsAsExcel } from './excelCreator';
-import { Workbook } from './excelXlsxFactory';
 
 describe('Excel ZIP diagnostics without ValidationModule', () => {
     beforeEach(() => _resetValidationLogging());

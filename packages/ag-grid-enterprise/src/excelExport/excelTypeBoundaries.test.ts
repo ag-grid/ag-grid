@@ -323,12 +323,12 @@ describe('Excel type boundaries', () => {
                           {
                               exportedName: 'getMultipleSheetsAsExcel',
                               declaredName: 'getMultipleSheetsAsExcel',
-                              file: path.join(EXCEL_EXPORT, 'excelCreator.ts'),
+                              file: path.join(EXCEL_EXPORT, 'grid-adapter/excelCreator.ts'),
                           },
                           {
                               exportedName: 'exportMultipleSheetsAsExcel',
                               declaredName: 'exportMultipleSheetsAsExcel',
-                              file: path.join(EXCEL_EXPORT, 'excelCreator.ts'),
+                              file: path.join(EXCEL_EXPORT, 'grid-adapter/excelCreator.ts'),
                           },
                       ]
                     : [];

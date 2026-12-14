@@ -29,9 +29,15 @@ import {
     _mergeDeep,
 } from 'ag-grid-community';
 
+import type { Workbook } from '../core/excelXlsxFactory';
+import type {
+    ResolvedWorksheet,
+    WorksheetCell,
+    WorksheetColumn,
+    WorksheetRow,
+    WorksheetStyle,
+} from '../core/workbookTypes';
 import { getExcelWorksheetOptions } from './excelWorksheetAdapter';
-import type { Workbook } from './excelXlsxFactory';
-import type { ResolvedWorksheet, WorksheetCell, WorksheetColumn, WorksheetRow, WorksheetStyle } from './workbookTypes';
 
 const EXCEL_ERRORS = new Set(['#NULL!', '#DIV/0!', '#VALUE!', '#REF!', '#NAME?', '#NUM!', '#N/A', '#GETTING_DATA']);
 const SPANNING_HEADER_STYLE_ID = '_agSpanningHeader';

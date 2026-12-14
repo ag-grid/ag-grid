@@ -1,4 +1,6 @@
 // @vitest-environment node
+import { getWorkbookAsExcel, getWorkbookAsExcelCompressed } from '../core/excelWorkbookWriter';
+import { Workbook } from '../core/excelXlsxFactory';
 import {
     endExcelWorkbookSession,
     getExcelWorkbookFactoryMode,
@@ -8,8 +10,6 @@ import {
     recoverExcelWorkbookSession,
     setExcelWorkbookFactoryMode,
 } from './excelWorkbookSession';
-import { getWorkbookAsExcel, getWorkbookAsExcelCompressed } from './excelWorkbookWriter';
-import { Workbook } from './excelXlsxFactory';
 
 describe('legacy Excel workbook session', () => {
     afterEach(() => endExcelWorkbookSession(getExcelWorkbookSession()));

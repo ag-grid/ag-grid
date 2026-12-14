@@ -1,8 +1,8 @@
 import type { AgColumn, ExcelImage, ExcelTableConfig } from 'ag-grid-community';
 
+import { toArgb } from '../core/files/ooxml/styles/styleMapping';
+import type { ResolvedWorksheet, WorksheetOptions } from '../core/workbookTypes';
 import type { ExcelGridSessionConfig } from './excelSerializingSession';
-import { toArgb } from './files/ooxml/styles/styleMapping';
-import type { ResolvedWorksheet, WorksheetOptions } from './workbookTypes';
 
 export function getExcelWorksheetOptions(
     worksheet: ResolvedWorksheet,
