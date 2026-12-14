@@ -18,6 +18,10 @@
 }
 
 :where(.ag-pill-select) {
+    .ag-column-drop-vertical {
+        min-height: 75px;
+    }
+
     .ag-select {
         padding-top: var(--ag-spacing);
     }

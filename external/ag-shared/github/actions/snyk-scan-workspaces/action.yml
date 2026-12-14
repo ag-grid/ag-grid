@@ -38,7 +38,7 @@ runs:
 
         - name: Run snyk to check for vulnerabilities on all yarn workspaces
           id: snyk-scan
-          uses: snyk/actions/node@master
+          uses: snyk/actions/node@9adf32b1121593767fc3c057af55b55db032dc04 # v1.0.0
           continue-on-error: true
           env:
               SNYK_TOKEN: ${{ inputs.snyk_token }}

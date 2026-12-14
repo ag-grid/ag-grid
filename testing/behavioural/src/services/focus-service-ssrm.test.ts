@@ -37,7 +37,7 @@ describe('SSRM focus restoration', () => {
     }
 
     test('shift-tab into grid from below restores focus after load', async () => {
-        const totalRows = 200;
+        const totalRows = 60;
         const rowData = Array.from({ length: totalRows }, (_, idx) => ({ id: idx, value: `Row ${idx}` }));
 
         const host = document.createElement('div');

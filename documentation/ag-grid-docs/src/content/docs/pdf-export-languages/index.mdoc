@@ -51,7 +51,7 @@ One registered family is sufficient when it contains every character used by the
 
 The following example uses the built-in Helvetica family for Portuguese and registers IBM Plex Sans families for Greek, Bulgarian Cyrillic, Japanese, Simplified Chinese, and Traditional Chinese. Each row stores its required family and language tag. `processStyleCallback` reads those values and selects the family for each exported cell. The Text and Text Bold columns also demonstrate face selection within each family. The configuration builds on the same font-loading pattern as the previous example.
 
-```ts
+```{% frameworkTransform=true %}
 const gridOptions = {
     defaultPdfExportParams: {
         fonts: [japaneseFont, simplifiedChineseFont, traditionalChineseFont],
@@ -82,7 +82,7 @@ The following example configures the grid with `enableRtl: true` and registers f
 
 The callback selects an embedded font only for body cells. The English headers continue to use the built-in PDF font, while each body row uses a font containing the characters for its language.
 
-```ts
+```{% frameworkTransform=true %}
 const gridOptions = {
     enableRtl: true,
     defaultPdfExportParams: {

@@ -59,20 +59,20 @@ You can also tell it exactly what to update, down to individual projects and tar
 
 ```bash
 Use the ag-update skill to update all projects in this monorepo
-except apps/demo-app to AG Grid v36
+except apps/demo-app to AG Grid v{% gridVersion() %}
 ```
 
 #### Example run
 
-A typical run, updating a single project to AG Grid v36, looks like this:
+A typical run, updating a single project to AG Grid v{% gridVersion() %}, looks like this:
 
 ```bash
-> Use the ag-update skill to update the performance/typescript project to AG Grid v36
+> Use the ag-update skill to update the performance/typescript project to AG Grid v{% gridVersion() %}
 
 Determining scope → AG_UPDATE_SCOPE.md
   - performance/typescript
-    - ag-grid-community@35.0.1 -> 36.0.0
-    - ag-charts-community@13.0.1 -> 14.0.0
+    - ag-grid-community@36.0.0 -> {% gridVersionPatch() %}
+    - ag-charts-community@14.0.0 -> {% chartsVersionPatch() %}
 
 Determining changes → AG_UPDATE_CHANGES.md
   Found changes to review before applying.
@@ -83,13 +83,13 @@ Apply changes? yes
   $ pnpm typecheck   ✓
   $ pnpm build       ✓
 
-Done — performance/typescript is on AG Grid 36.0.0 and AG Charts 14.0.0.
+Done — performance/typescript is on AG Grid {% gridVersionPatch() %} and AG Charts {% chartsVersionPatch() %}.
 ```
 
 `AG_UPDATE_CHANGES.md` contains an entry for each change, grouped by product and version transition, labelled `BREAKING` or `BEHAVIOUR`, and paired with how to mitigate it:
 
 ```bash
-## Grid v35.x -> v36.x
+## Grid v36.x -> v{% gridVersion() %}
 
 ### BEHAVIOUR: ValidationModule no longer bundled by default
 

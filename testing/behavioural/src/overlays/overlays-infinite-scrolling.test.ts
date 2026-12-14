@@ -47,7 +47,7 @@ describe('ag-grid overlays infinite scrolling state', () => {
             └── age "Age" width:200
         `);
         await new GridRows(api, `does not shows no-rows when using InfiniteRowModelModule setup`).check(`
-            [no root row]
+            ROOT id:ROOT_NODE_ID
             └── filler id:rowIndex:0
         `);
 
@@ -75,7 +75,7 @@ describe('ag-grid overlays infinite scrolling state', () => {
         expect(hasLoadingOverlay()).toBe(false);
         expect(hasNoRowsOverlay()).toBe(false);
         await new GridRows(api, `does not shows no-rows when using InfiniteRowModelModule final state`).check(`
-            [no root row]
+            ROOT id:ROOT_NODE_ID
             └── filler id:rowIndex:0
         `);
     });

@@ -1,0 +1,48 @@
+@use 'design-system' as *;
+@use 'components/pill/pill-tones' as *;
+
+.conformanceLevel {
+    display: inline-block;
+    padding: $spacing-size-1 $spacing-size-2;
+    border: 1px solid;
+    border-radius: var(--radius-4xl);
+    font-size: var(--text-fs-xs);
+    font-weight: var(--text-semibold);
+    line-height: var(--text-lh-ratio-tight);
+    white-space: nowrap;
+}
+
+// The shared pill tones' light-mode text is below 4.5:1, so it is darkened here; their dark-mode rules still apply.
+.supports {
+    @include pill-tone-green;
+
+    color: color-mix(in srgb, var(--color-success) 55%, var(--color-fg-primary));
+}
+
+.partiallySupports {
+    @include pill-tone-yellow;
+
+    color: color-mix(in srgb, var(--color-util-warning-500) 45%, var(--color-fg-primary));
+}
+
+.notEvaluated {
+    @include pill-tone-blue;
+}
+
+.doesNotSupport {
+    color: color-mix(in srgb, var(--color-negative) 75%, var(--color-fg-primary));
+    background-color: color-mix(in srgb, var(--color-negative) 8%, transparent);
+    border-color: var(--color-negative);
+
+    #{$selector-darkmode} & {
+        color: color-mix(in srgb, var(--color-negative) 60%, var(--color-fg-primary));
+        background-color: color-mix(in srgb, var(--color-negative) 15%, transparent);
+        border-color: color-mix(in srgb, var(--color-negative) 50%, transparent);
+    }
+}
+
+.neutral {
+    color: var(--color-fg-secondary);
+    background-color: var(--color-bg-secondary);
+    border-color: var(--color-border-primary);
+}

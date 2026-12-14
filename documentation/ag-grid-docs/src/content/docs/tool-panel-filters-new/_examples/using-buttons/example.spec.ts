@@ -12,7 +12,7 @@ test.agExample(import.meta, () => {
         expect(await filterCards.count()).toEqual(1);
 
         await addFilterButton.click();
-        await page.getByRole('option', { name: 'Age' }).locator('div').click();
+        await page.getByRole('option', { name: 'Age' }).locator('.ag-rich-select-row').click();
 
         const numberFilterInput = agIdFor.numberFilterInstanceInput({ source: 'filter-toolpanel', colLabel: 'Age' });
         await numberFilterInput.click();
@@ -20,7 +20,7 @@ test.agExample(import.meta, () => {
         await numberFilterInput.press('Enter');
 
         await addFilterButton.click();
-        await page.getByRole('option', { name: 'Country' }).locator('div').click();
+        await page.getByRole('option', { name: 'Country' }).locator('.ag-rich-select-row').click();
 
         await agIdFor.filterToolPanelFilterTypeSelector('Country').click();
 
@@ -58,7 +58,7 @@ test.agExample(import.meta, () => {
         await expect(filterToolPanel).toBeVisible();
 
         await agIdFor.filterToolPanelAddFilterButton().click();
-        await page.getByRole('option', { name: 'Age' }).locator('div').click();
+        await page.getByRole('option', { name: 'Age' }).locator('.ag-rich-select-row').click();
 
         const ageInput = agIdFor.numberFilterInstanceInput({ source: 'filter-toolpanel', colLabel: 'Age' });
         await ageInput.fill('23');
@@ -84,7 +84,7 @@ test.agExample(import.meta, () => {
         await expect(filterToolPanel).toBeVisible();
 
         await agIdFor.filterToolPanelAddFilterButton().click();
-        await page.getByRole('option', { name: 'Age' }).locator('div').click();
+        await page.getByRole('option', { name: 'Age' }).locator('.ag-rich-select-row').click();
 
         // The tool panel shows the global buttons configured via toolPanelParams...
         await expect(filterToolPanel.getByRole('button', { name: 'Apply' })).toBeVisible();

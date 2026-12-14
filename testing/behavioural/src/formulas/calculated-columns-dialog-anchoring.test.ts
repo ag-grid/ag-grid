@@ -38,7 +38,7 @@ describe('ag-grid calculated columns', () => {
         });
         if (entry === 'menu') {
             showColumnMenu(api, 'revenue');
-            await clickMenuOption('Add Calculated Column');
+            await clickMenuOption('Create Calculated Column');
         } else {
             api.openAddCalculatedColumnDialog('revenue');
         }
@@ -118,6 +118,27 @@ describe('ag-grid calculated columns', () => {
         expect(target.getColumn('calculated_1')!.getPinned()).toBe(pinned);
     });
 
+    test('a calculated column added after a numeric colId, as JSON definitions give it, joins the anchor group', async () => {
+        const api = createGrid('calculated-numeric-anchor', {
+            columnDefs: JSON.parse(
+                '[{"groupId":"g1","children":[{"colId":7,"field":"a"},{"colId":8,"field":"b"}]},{"groupId":"g2","children":[{"colId":9,"field":"c"}]}]'
+            ),
+            rowData: [{ id: 'r1', a: 1, b: 2, c: 3 }],
+        });
+        api.openAddCalculatedColumnDialog(api.getColumn('7')!);
+        await waitFor(() => expect(api.getColumn('calculated_1')?.getColId()).toBe('calculated_1'));
+        expect(
+            api
+                .getAllGridColumns()
+                .map((col) => [String(col.getColId()), col.getOriginalParent()?.getGroupId() ?? null])
+        ).toEqual([
+            ['7', 'g1'],
+            ['calculated_1', 'g1'],
+            ['8', 'g1'],
+            ['9', 'g2'],
+        ]);
+    });
+
     test('dialog adds calculated columns inside groups without mutating provided column definitions', async () => {
         const year2025: ColGroupDef = {
             groupId: 'year_2025',
@@ -144,7 +165,7 @@ describe('ag-grid calculated columns', () => {
         });
 
         showColumnMenu(api, 'revenue_2025');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         await waitFor(() => getExpressionInput());
 
         setExpression('[2025 Revenue] - [2025 Cost]');
@@ -201,7 +222,7 @@ describe('ag-grid calculated columns', () => {
         ]);
 
         showColumnMenu(api, 'ag-Grid-AutoColumn');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         await waitFor(() => getExpressionInput());
 
         setExpression('[Revenue] - [Cost]');
@@ -241,7 +262,7 @@ describe('ag-grid calculated columns', () => {
         `);
 
         showColumnMenu(api, 'ag-Grid-AutoColumn');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         await waitFor(() => getExpressionInput());
         setExpression('[Revenue] - [Cost]');
         clickDialogButton('Apply');
@@ -272,6 +293,61 @@ describe('ag-grid calculated columns', () => {
         `);
     });
 
+    test('a calc col added from one of several auto-group cols is back beside it once grouping is toggled', async () => {
+        const api = createGrid('calculated-autogroup-toggle-multi', {
+            calculatedColumns: { applyMode: 'deferred' },
+            groupDisplayType: 'multipleColumns',
+            rowData: [{ id: 'r1', productType: 'A', country: 'UK', revenue: 10, cost: 3 }],
+            columnDefs: [
+                { field: 'productType', rowGroup: true, hide: true },
+                { field: 'country', rowGroup: true, hide: true },
+                { field: 'revenue' },
+                { field: 'cost' },
+            ],
+        });
+        await new GridColumns(api, 'two auto-group toggle - initial').checkColumns(`
+            CENTER
+            ├── ag-Grid-AutoColumn-productType "Product Type" width:200
+            ├── ag-Grid-AutoColumn-country "Country" width:200
+            ├── revenue "Revenue" width:200
+            └── cost "Cost" width:200
+        `);
+
+        showColumnMenu(api, 'ag-Grid-AutoColumn-productType');
+        await clickMenuOption('Create Calculated Column');
+        await waitFor(() => getExpressionInput());
+        setExpression('[Revenue] - [Cost]');
+        clickDialogButton('Apply');
+        await new GridColumns(api, 'two auto-group toggle - after add').checkColumns(`
+            CENTER
+            ├── ag-Grid-AutoColumn-productType "Product Type" width:200
+            ├── calculated_1 "Untitled" width:200 ƒ
+            ├── ag-Grid-AutoColumn-country "Country" width:200
+            ├── revenue "Revenue" width:200
+            └── cost "Cost" width:200
+        `);
+
+        api.setRowGroupColumns([]);
+        await new GridColumns(api, 'two auto-group toggle - ungrouped').checkColumns(`
+            CENTER
+            ├── calculated_1 "Untitled" width:200 ƒ
+            ├── productType "Product Type" width:200
+            ├── country "Country" width:200
+            ├── revenue "Revenue" width:200
+            └── cost "Cost" width:200
+        `);
+
+        api.setRowGroupColumns(['productType', 'country']);
+        await new GridColumns(api, 'two auto-group toggle - re-grouped').checkColumns(`
+            CENTER
+            ├── ag-Grid-AutoColumn-productType "Product Type" width:200
+            ├── calculated_1 "Untitled" width:200 ƒ
+            ├── ag-Grid-AutoColumn-country "Country" width:200
+            ├── revenue "Revenue" width:200
+            └── cost "Cost" width:200
+        `);
+    });
+
     test('dialog inserts calculated columns after the clicked generated auto group column in multiple-columns mode', async () => {
         const api = createGrid('calculated-dialog-multiple-auto-group-order', {
             calculatedColumns: { applyMode: 'deferred' },
@@ -293,7 +369,7 @@ describe('ag-grid calculated columns', () => {
         ]);
 
         showColumnMenu(api, 'ag-Grid-AutoColumn-productType');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         await waitFor(() => getExpressionInput());
 
         setExpression('[Revenue] - [Cost]');
@@ -329,7 +405,7 @@ describe('ag-grid calculated columns', () => {
         });
 
         showColumnMenu(api, 'revenue');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         await waitFor(() => getExpressionInput());
 
         setExpression('[Revenue] - [Cost]');
@@ -384,7 +460,7 @@ describe('ag-grid calculated columns', () => {
         });
 
         showColumnMenu(api, 'ag-Grid-AutoColumn-productType');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         await waitFor(() => getExpressionInput());
         setExpression('[Revenue] - [Cost]');
         clickDialogButton('Apply');
@@ -393,7 +469,7 @@ describe('ag-grid calculated columns', () => {
         );
 
         showColumnMenu(api, 'ag-Grid-AutoColumn-country');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         await waitFor(() => getExpressionInput());
         setExpression('[Revenue] + [Cost]');
         clickDialogButton('Apply');
@@ -419,5 +495,39 @@ describe('ag-grid calculated columns', () => {
                 ├── revenue "Revenue" width:200
                 └── cost "Cost" width:200
             `);
+    });
+
+    test('a calc col the user unpinned stays unpinned when defaultColDef changes', () => {
+        const api = createGrid('calculated-unpinned-default-col-def', {
+            defaultColDef: { width: 100 },
+            columnDefs: [{ field: 'revenue', pinned: 'left' }, { field: 'cost' }],
+            rowData: [{ id: 'r1', revenue: 10, cost: 4 }],
+        });
+        api.openAddCalculatedColumnDialog('revenue');
+        setExpression('[Revenue]');
+        closeDialog();
+        const made = api.getColumn('calculated_1')!.getPinned();
+
+        api.applyColumnState({ state: [{ colId: 'calculated_1', pinned: null }] });
+        api.setGridOption('defaultColDef', { width: 100, resizable: true });
+        expect({ made, later: api.getColumn('calculated_1')!.getPinned() }).toEqual({ made: 'left', later: null });
+    });
+
+    test('a calc col the user unpinned stays unpinned when calculated columns are turned off and on', async () => {
+        const api = createGrid('calculated-unpinned-off-on', {
+            defaultColDef: { width: 100 },
+            columnDefs: [{ field: 'revenue', pinned: 'left' }, { field: 'cost' }],
+            rowData: [{ id: 'r1', revenue: 10, cost: 4 }],
+        });
+        api.openAddCalculatedColumnDialog('revenue');
+        setExpression('[Revenue]');
+        closeDialog();
+        expect(api.getColumn('calculated_1')!.getPinned()).toBe('left');
+
+        api.applyColumnState({ state: [{ colId: 'calculated_1', pinned: null }] });
+        api.setGridOption('calculatedColumns', false);
+        api.setGridOption('calculatedColumns', true);
+        await waitFor(() => expect(api.getColumn('calculated_1')).not.toBeNull());
+        expect(api.getColumn('calculated_1')!.getPinned()).toBeNull();
     });
 });

@@ -18,7 +18,7 @@
         "heading": "AG Grid vs MUI X Data Grid",
         "subHeading": "Compare AG Grid vs MUI X Data Grid on framework support, free and paid features, large datasets, pricing and licensing."
     },
-    "shortAnswer": "AG Grid and MUI X Data Grid (the MUI DataGrid) both render a complete grid UI, and both have a free, MIT-licensed version and paid plans. AG Grid works with React, Angular, Vue and plain JavaScript; MUI X Data Grid is built for React only and needs Material UI as a peer dependency. The free version of AG Grid includes unlimited row virtualisation, column pinning and lazy loading from the server, which MUI X puts in its paid Pro plan. Row grouping, aggregation, pivoting and Excel export are paid in both: in [AG Grid Enterprise](/license-pricing/), a perpetual licence, and in MUI X Premium, sold per developer as an annual or a perpetual licence.",
+    "shortAnswer": "Both render a complete grid UI, with a free, MIT-licensed version and paid plans.\n\n- **Frameworks:** AG Grid supports React, Angular, Vue and plain JavaScript. MUI X Data Grid (the MUI DataGrid) is React only and needs Material UI.\n- **Free version:** AG Grid Community includes unlimited row virtualisation, column pinning and server-side lazy loading. MUI X puts these in its Pro plan.\n- **Analysis:** row grouping, pivoting and Excel export are paid in both: [AG Grid Enterprise](/license-pricing/) or MUI X Premium.",
     "keyFigures": [
         {
             "value": "4",
@@ -763,7 +763,7 @@
         "competitor": [
             "Your application is built with React and already uses Material UI.",
             "You want the grid to follow your existing Material UI theme.",
-            "You don't need row virtualisation beyond 100 rows in the free version."
+            "You don't need row virtualisation beyond 100 rows in the free version, and you don't expect your users to ask for features such as a Set Filter, a status bar or PDF export as your application grows."
         ]
     },
     "faq": [

@@ -11,7 +11,8 @@ export class CountryCellRenderer implements ICellRendererComp {
         const flag = code
             ? `<img class="flag" border="0" width="15" height="10" src="https://flags.fmcdn.net/data/flags/mini/${code}.png"> `
             : '';
-        this.eGui.innerHTML = `${flag}${params.value ?? ''}`;
+        this.eGui.innerHTML = flag;
+        this.eGui.append(params.value ?? '');
     }
 
     getGui() {

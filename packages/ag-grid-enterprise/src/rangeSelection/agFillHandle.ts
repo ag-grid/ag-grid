@@ -13,8 +13,6 @@ import type {
 } from 'ag-grid-community';
 import {
     _addGridCommonParams,
-    _createCellId,
-    _getCellByPosition,
     _getFillHandle,
     _getLastRow,
     _getNormalisedMousePosition,
@@ -29,6 +27,7 @@ import {
 } from 'ag-grid-community';
 
 import { AbstractSelectionHandle, SelectionHandleType } from './abstractSelectionHandle';
+import type { OverlayRect } from './rangeRowOverlays';
 import type { RangeService } from './rangeService';
 import { findLineByLeastSquares } from './utils';
 
@@ -97,13 +96,6 @@ function getFillOperationDecision(value: any): FillOperationDecision | undefined
 }
 
 type FillDirection = 'x' | 'y';
-const FILL_CSS_CLASSES = [
-    'ag-selection-fill-top',
-    'ag-selection-fill-right',
-    'ag-selection-fill-bottom',
-    'ag-selection-fill-left',
-] as const;
-type FillCssClass = (typeof FILL_CSS_CLASSES)[number];
 const FillHandleElement: ElementParams = {
     tag: 'div',
     cls: 'ag-fill-handle',
@@ -112,9 +104,7 @@ export class AgFillHandle extends AbstractSelectionHandle {
     private initialPosition: CellPosition | undefined;
     private initialXY: { x: number; y: number } | null;
     private lastCellMarked: CellPosition | undefined;
-    private readonly markedCells: CellCtrl[] = [];
-    /** The fill classes on for each marked cell, by cell id as a redrawn row replaces the ctrl. */
-    private readonly fillCssByCellId = new Map<string, Set<FillCssClass>>();
+    private hasMarkedPath = false;
     private readonly cellValues: FillValues[][] = [];
 
     private dragAxis?: FillDirection;
@@ -214,38 +204,13 @@ export class AgFillHandle extends AbstractSelectionHandle {
         const lastCellHovered = this.getLastCellHovered();
 
         if (lastCellHovered) {
-            (this.beans.rangeSvc as RangeService).activeFillHandle = this;
             this.markPathFrom(this.initialPosition, lastCellHovered);
         }
     }
 
-    /** A cell that mounts on the marked path missed the marking, so give it its part of the outline now. */
-    public onCellMounted(cell: CellCtrl): void {
-        const classes = this.fillCssByCellId.get(_createCellId(cell.cellPosition));
-        if (classes === undefined) {
-            return;
-        }
-        for (let i = 0, len = FILL_CSS_CLASSES.length; i < len; ++i) {
-            const cssClass = FILL_CSS_CLASSES[i];
-            cell.comp.toggleCss(cssClass, classes.has(cssClass));
-        }
-    }
-
-    private toggleFillCss(cell: CellCtrl, cssClass: FillCssClass, on: boolean): void {
-        const cellId = _createCellId(cell.cellPosition);
-        const classes = this.fillCssByCellId.get(cellId) ?? new Set<FillCssClass>();
-        this.fillCssByCellId.set(cellId, classes);
-        if (on) {
-            classes.add(cssClass);
-        } else {
-            classes.delete(cssClass);
-        }
-        cell.comp?.toggleCss(cssClass, on);
-    }
-
     protected onDragEnd(e: MouseEvent) {
         this.initialXY = null;
-        if (!this.markedCells.length) {
+        if (!this.hasMarkedPath) {
             return;
         }
 
@@ -295,7 +260,7 @@ export class AgFillHandle extends AbstractSelectionHandle {
 
     protected onDragCancel(): void {
         this.initialXY = null;
-        if (!this.markedCells.length) {
+        if (!this.hasMarkedPath) {
             return;
         }
 
@@ -684,30 +649,16 @@ export class AgFillHandle extends AbstractSelectionHandle {
         this.clearCellValues();
 
         this.lastCellMarked = undefined;
-        const rangeSvc = this.beans.rangeSvc as RangeService;
-        if (rangeSvc.activeFillHandle === this) {
-            rangeSvc.activeFillHandle = undefined;
-        }
 
         super.clearValues();
     }
 
     private clearMarkedPath() {
-        for (const marked of this.markedCells) {
-            // a redrawn row's replacement cell may carry the outline, or not have mounted yet
-            const cell = marked.isAlive() ? marked : _getCellByPosition(this.beans, marked.cellPosition);
-            const comp = cell?.comp;
-            if (!comp) {
-                continue;
-            }
-            for (let i = 0, len = FILL_CSS_CLASSES.length; i < len; ++i) {
-                comp.toggleCss(FILL_CSS_CLASSES[i], false);
-            }
-        }
+        this.setFillPreview(null);
+        this.resetPathDirection();
+    }
 
-        this.markedCells.length = 0;
-        this.fillCssByCellId.clear();
-
+    private resetPathDirection() {
         this.isUp = false;
         this.isLeft = false;
         this.isReduce = false;
@@ -718,11 +669,12 @@ export class AgFillHandle extends AbstractSelectionHandle {
     }
 
     private markPathFrom(initialPosition: CellPosition, currentPosition: CellPosition) {
-        this.clearMarkedPath();
+        this.resetPathDirection();
         this.clearCellValues();
 
         if (this.dragAxis === 'y') {
             if (_isSameRow(currentPosition, initialPosition)) {
+                this.setFillPreview(null);
                 return;
             }
 
@@ -737,10 +689,10 @@ export class AgFillHandle extends AbstractSelectionHandle {
                         currentPosition.rowPinned == rangeEndRow.rowPinned &&
                         currentPosition.rowIndex <= rangeEndRow.rowIndex))
             ) {
-                this.reduceVertical(initialPosition, currentPosition);
+                this.reduceVertical(currentPosition);
                 this.isReduce = true;
             } else {
-                this.extendVertical(initialPosition, currentPosition, isBefore);
+                this.extendVertical(currentPosition, isBefore);
                 this.isReduce = false;
             }
         } else {
@@ -748,13 +700,14 @@ export class AgFillHandle extends AbstractSelectionHandle {
             const currentColumn = currentPosition.column as AgColumn;
 
             if (initialColumn === currentColumn) {
+                this.setFillPreview(null);
                 return;
             }
             const initialIndex = initialColumn.allColsIndex;
             const currentIndex = currentColumn.allColsIndex;
 
             if (currentIndex <= initialIndex && currentIndex >= (this.cellRange.columns[0] as AgColumn).allColsIndex) {
-                this.reduceHorizontal(initialPosition, currentPosition);
+                this.reduceHorizontal(currentPosition);
                 this.isReduce = true;
             } else {
                 this.extendHorizontal(initialPosition, currentPosition, currentIndex < initialIndex);
@@ -764,154 +717,73 @@ export class AgFillHandle extends AbstractSelectionHandle {
         this.lastCellMarked = currentPosition;
     }
 
-    private extendVertical(initialPosition: CellPosition, endPosition: CellPosition, isMovingUp?: boolean) {
-        const beans = this.beans;
-        const { rangeSvc } = beans;
-
-        let row: RowPosition | null = initialPosition;
-
-        do {
-            const cellRange = this.cellRange;
-            const colLen = cellRange.columns.length;
-
-            for (let i = 0; i < colLen; i++) {
-                const column = cellRange.columns[i];
-                const rowPos = { rowIndex: row.rowIndex, rowPinned: row.rowPinned };
-                const cellPos = { ...rowPos, column };
-                const cellInRange = rangeSvc!.isCellInSpecificRange(cellPos, cellRange);
-                const isInitialRow = _isSameRow(row, initialPosition);
-
-                if (isMovingUp) {
-                    this.isUp = true;
-                }
-
-                if (!isInitialRow) {
-                    const cell = _getCellByPosition(beans, cellPos);
-
-                    if (cell) {
-                        this.markedCells.push(cell);
-
-                        if (!cellInRange) {
-                            this.toggleFillCss(cell, 'ag-selection-fill-left', i === 0);
-                            this.toggleFillCss(cell, 'ag-selection-fill-right', i === colLen - 1);
-                        }
-
-                        this.toggleFillCss(
-                            cell,
-                            isMovingUp ? 'ag-selection-fill-top' : 'ag-selection-fill-bottom',
-                            _isSameRow(row, endPosition)
-                        );
-                    }
-                }
-            }
-
-            if (_isSameRow(row, endPosition)) {
-                break;
-            }
-        } while (
-            // tslint:disable-next-line
-            (row = isMovingUp ? _getRowAbove(this.beans, row) : _getRowBelow(beans, row))
-        );
+    /** The rows beyond the range up to the hovered row, open on the side that joins the range. */
+    private extendVertical(endPosition: CellPosition, isMovingUp: boolean) {
+        const { beans, rangeStartRow, rangeEndRow } = this;
+        const nearRow = isMovingUp ? _getRowAbove(beans, rangeStartRow) : _getRowBelow(beans, rangeEndRow);
+        if (!nearRow) {
+            this.setFillPreview(null);
+            return;
+        }
+        this.isUp = isMovingUp;
+        this.setFillPreview({
+            columns: this.cellRange.columns as AgColumn[],
+            startRow: isMovingUp ? endPosition : nearRow,
+            endRow: isMovingUp ? nearRow : endPosition,
+            top: isMovingUp,
+            bottom: !isMovingUp,
+            start: true,
+            end: true,
+        });
     }
 
-    private reduceVertical(initialPosition: CellPosition, endPosition: CellPosition) {
-        let row: RowPosition | null = initialPosition;
-        const beans = this.beans;
-
-        do {
-            const cellRange = this.cellRange;
-            const colLen = cellRange.columns.length;
-            const isLastRow = _isSameRow(row, endPosition);
-
-            for (let i = 0; i < colLen; i++) {
-                const rowPos = { rowIndex: row.rowIndex, rowPinned: row.rowPinned };
-                const celPos = { ...rowPos, column: cellRange.columns[i] };
-                const cell = _getCellByPosition(beans, celPos);
-
-                if (cell) {
-                    this.markedCells.push(cell);
-
-                    this.toggleFillCss(cell, 'ag-selection-fill-bottom', _isSameRow(row, endPosition));
-                }
-            }
-            if (isLastRow) {
-                break;
-            }
-            // tslint:disable-next-line
-        } while ((row = _getRowAbove(beans, row)));
+    /** A line under the hovered row, the range's new bottom edge. */
+    private reduceVertical(endPosition: CellPosition) {
+        this.setFillPreview({
+            columns: this.cellRange.columns as AgColumn[],
+            startRow: endPosition,
+            endRow: endPosition,
+            top: false,
+            bottom: true,
+            start: false,
+            end: false,
+        });
     }
 
-    private extendHorizontal(initialPosition: CellPosition, endPosition: CellPosition, isMovingLeft?: boolean) {
-        const beans = this.beans;
-        const { visibleCols } = beans;
-        const allCols = visibleCols.allCols;
+    /** The columns beyond the range up to the hovered column, open on the side that joins the range. */
+    private extendHorizontal(initialPosition: CellPosition, endPosition: CellPosition, isMovingLeft: boolean) {
+        const allCols = this.beans.visibleCols.allCols;
         const startCol = ((isMovingLeft ? endPosition.column : initialPosition.column) as AgColumn).allColsIndex;
         const endCol = ((isMovingLeft ? this.cellRange.columns[0] : endPosition.column) as AgColumn).allColsIndex;
         const offset = isMovingLeft ? 0 : 1;
-
-        const colsToMark = allCols.slice(startCol + offset, endCol + offset);
-        const { rangeStartRow, rangeEndRow } = this;
-
-        for (const column of colsToMark) {
-            let row: RowPosition = rangeStartRow;
-            let isLastRow: boolean;
-
-            do {
-                isLastRow = _isSameRow(row, rangeEndRow);
-                const cell = _getCellByPosition(beans, {
-                    rowIndex: row.rowIndex,
-                    rowPinned: row.rowPinned,
-                    column: column,
-                });
-
-                if (cell) {
-                    this.markedCells.push(cell);
-
-                    this.toggleFillCss(cell, 'ag-selection-fill-top', _isSameRow(row, rangeStartRow));
-                    this.toggleFillCss(cell, 'ag-selection-fill-bottom', _isSameRow(row, rangeEndRow));
-                    if (isMovingLeft) {
-                        this.isLeft = true;
-                        this.toggleFillCss(cell, 'ag-selection-fill-left', column === colsToMark[0]);
-                    } else {
-                        this.toggleFillCss(cell, 'ag-selection-fill-right', column === _last(colsToMark));
-                    }
-                }
-
-                row = _getRowBelow(beans, row)!;
-            } while (!isLastRow);
-        }
+        this.isLeft = isMovingLeft;
+        this.setFillPreview({
+            columns: allCols.slice(startCol + offset, endCol + offset),
+            startRow: this.rangeStartRow,
+            endRow: this.rangeEndRow,
+            top: true,
+            bottom: true,
+            start: isMovingLeft,
+            end: !isMovingLeft,
+        });
     }
 
-    private reduceHorizontal(initialPosition: CellPosition, endPosition: CellPosition) {
-        const beans = this.beans;
-        const { visibleCols } = beans;
-        const allCols = visibleCols.allCols;
-        const startCol = (endPosition.column as AgColumn).allColsIndex;
-        const endCol = (initialPosition.column as AgColumn).allColsIndex;
+    /** A line at the end of the hovered column, the range's new end edge. */
+    private reduceHorizontal(endPosition: CellPosition) {
+        this.setFillPreview({
+            columns: [endPosition.column as AgColumn],
+            startRow: this.rangeStartRow,
+            endRow: this.rangeEndRow,
+            top: false,
+            bottom: false,
+            start: false,
+            end: true,
+        });
+    }
 
-        const colsToMark = allCols.slice(startCol, endCol);
-        const { rangeStartRow, rangeEndRow } = this;
-
-        for (const column of colsToMark) {
-            let row: RowPosition = rangeStartRow;
-            let isLastRow: boolean;
-
-            do {
-                isLastRow = _isSameRow(row, rangeEndRow);
-                const cell = _getCellByPosition(this.beans, {
-                    rowIndex: row.rowIndex,
-                    rowPinned: row.rowPinned,
-                    column: column,
-                });
-
-                if (cell) {
-                    this.markedCells.push(cell);
-                    this.toggleFillCss(cell, 'ag-selection-fill-right', column === colsToMark[0]);
-                }
-
-                row = _getRowBelow(beans, row)!;
-            } while (!isLastRow);
-        }
+    private setFillPreview(fillPreview: OverlayRect | null): void {
+        this.hasMarkedPath = fillPreview !== null;
+        (this.beans.rangeSvc as RangeService).rowOverlays.setFillPreview(fillPreview);
     }
 
     public override refresh(cellCtrl: CellCtrl, cellRange?: CellRange) {

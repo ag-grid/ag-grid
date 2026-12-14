@@ -68,6 +68,10 @@ type ResolvedDocumentHeading = {
 export type LayoutOptions = {
     columnCount: number;
     columnWidths: number[];
+    /**
+     * Printable width remaining beyond the exported columns.
+     */
+    remainingWidth?: number;
     margin: ResolvedMargin;
     drawCellBorders: boolean;
     fontSize: number;
@@ -103,6 +107,7 @@ type MeasuredCell = {
 
 export type MeasuredRow = {
     type: PdfRowType;
+    rowStyle: Pick<ResolvedCellStyle, 'backgroundColor' | 'borderColor' | 'borderWidth'>;
     defaultCellStyle: ResolvedCellStyle;
     cells: MeasuredCell[];
     rowHeight: number;
@@ -247,6 +252,7 @@ export function measureRow(
 
     return {
         type: row.type,
+        rowStyle: resolveBoxStyle(row.style, rowStyles, styleColors),
         defaultCellStyle,
         cells: measuredCells,
         rowHeight,
@@ -779,7 +785,6 @@ function resolveTableCellStyle(
     );
     const blendWith = rowStyles.background ?? styleColors.dataBackground ?? styleColors.pageBackground;
     const fallbackTextColor = rowStyles.text ?? styleColors.foreground ?? { r: 0, g: 0, b: 0 };
-    const borderColor = resolveOptionalColor(style?.borderColor, rowStyles.border, blendWith);
 
     return {
         fontSize,
@@ -802,12 +807,31 @@ function resolveTableCellStyle(
         padding,
         margin: DEFAULT_CELL_MARGIN,
         textColor: resolveOptionalColor(style?.color, fallbackTextColor, blendWith) ?? fallbackTextColor,
-        backgroundColor: resolveOptionalColor(style?.backgroundColor, rowStyles.background, blendWith),
-        borderColor,
-        borderWidth: resolveBorderWidth(style?.borderWidth, borderColor),
+        ...resolveBoxStyle(style, rowStyles, styleColors),
         wrapText: style?.wrapText ?? false,
         preserveLineBreaks: style?.preserveLineBreaks ?? style?.wrapText ?? false,
         preserveSpaces: style?.preserveSpaces ?? false,
+    };
+}
+
+/**
+ * Resolve box colours and borders without introducing cell font or layout defaults.
+ * @param style - Overrides belonging to the row or cell being resolved.
+ * @param rowStyles - Theme colours for this row, including its stripe.
+ * @param styleColors - Document colours used for transparent colour composition.
+ * @returns Background and border properties for the box.
+ */
+function resolveBoxStyle(
+    style: PdfCellStyle | undefined,
+    rowStyles: PdfRowStyles,
+    styleColors: PdfStyleColors
+): MeasuredRow['rowStyle'] {
+    const blendWith = rowStyles.background ?? styleColors.dataBackground ?? styleColors.pageBackground;
+    const borderColor = resolveOptionalColor(style?.borderColor, rowStyles.border, blendWith);
+    return {
+        backgroundColor: resolveOptionalColor(style?.backgroundColor, rowStyles.background, blendWith),
+        borderColor,
+        borderWidth: resolveBorderWidth(style?.borderWidth, borderColor),
     };
 }
 

@@ -1,13 +1,15 @@
-import { _debounce } from 'ag-stack';
-
 import type { NamedBean } from '../../context/bean';
 import { BeanStub } from '../../context/beanStub';
 import type { AgColumn } from '../../entities/agColumn';
 import type { RowNode } from '../../entities/rowNode';
 import type { CellPosition } from '../../interfaces/iCellPosition';
-import type { IRowNode } from '../../interfaces/iRowNode';
+import type { RowCtrl } from '../row/rowCtrl';
 import type { CellSpan } from './rowSpanCache';
 import { RowSpanCache } from './rowSpanCache';
+
+// the regions whose spans are out of date
+const SPANS_FLAG_BODY = 0x00000001;
+const SPANS_FLAG_PINNED = 0x00000002;
 
 export class RowSpanService extends BeanStub<'spannedCellsUpdated'> implements NamedBean {
     beanName = 'rowSpanSvc' as const;
@@ -15,6 +17,10 @@ export class RowSpanService extends BeanStub<'spannedCellsUpdated'> implements N
     /** Active only if `enableCellSpan=true` */
     public active: boolean = false;
     private spanningColumns: Map<AgColumn, RowSpanCache> | null = null;
+    /** The regions whose rows changed since their spans were built: built as next read, by the next draw at latest. */
+    private staleSpans = 0;
+    /** Whether a build took rows out of spans in a column that flashes its changes, not yet given to the rows. */
+    private hasSplits = false;
 
     public postConstruct(): void {
         if (!this.gos.get('enableCellSpan')) {
@@ -23,14 +29,11 @@ export class RowSpanService extends BeanStub<'spannedCellsUpdated'> implements N
         }
         this.active = true;
 
-        const onRowDataUpdated = this.onRowDataUpdated.bind(this);
-        const buildPinnedCaches = this.buildPinnedCaches.bind(this);
         this.addManagedEventListeners({
-            paginationChanged: this.buildModelCaches.bind(this),
-            pinnedRowDataChanged: buildPinnedCaches,
-            pinnedRowsChanged: buildPinnedCaches,
-            rowNodeDataChanged: onRowDataUpdated,
-            cellValueChanged: onRowDataUpdated,
+            cellValueChanged: (event) => {
+                const pinned = !!event.node.rowPinned;
+                this.onRowsDataChanged(!pinned, pinned);
+            },
         });
     }
 
@@ -81,21 +84,23 @@ export class RowSpanService extends BeanStub<'spannedCellsUpdated'> implements N
         }
     }
 
-    /** Rebuild all regions for one column's cache and signal consumers to re-render. */
+    /** Rebuild all regions for one column's cache; the row renderer then draws the spans. */
     private buildCache(cache: RowSpanCache): void {
-        cache.buildCache('top');
-        cache.buildCache('bottom');
-        cache.buildCache('center');
-        this.debouncePinnedEvent();
-        this.debounceModelEvent();
+        this.buildRegions(cache, true, true);
+        this.beans.rowRenderer.oweSpans(true, true);
     }
 
-    // debounced to allow spannedRowRenderer to run first, removing any old spanned rows
-    private readonly debouncePinnedEvent = _debounce(this, this.dispatchCellsUpdatedEvent.bind(this, true), 0);
-    private readonly debounceModelEvent = _debounce(this, this.dispatchCellsUpdatedEvent.bind(this, false), 0);
-    private dispatchCellsUpdatedEvent(pinned: boolean): void {
-        if (this.isAlive()) {
-            this.dispatchLocalEvent({ type: 'spannedCellsUpdated', pinned });
+    /** Builds a cache's pinned or body regions, noting the splits the build records for the rows drawn next. */
+    private buildRegions(cache: RowSpanCache, pinned: boolean, body: boolean): void {
+        if (pinned) {
+            cache.buildCache('top');
+            cache.buildCache('bottom');
+        }
+        if (body) {
+            cache.buildCache('center');
+        }
+        if (cache.splitValues !== null) {
+            this.hasSplits = true;
         }
     }
 
@@ -104,63 +109,80 @@ export class RowSpanService extends BeanStub<'spannedCellsUpdated'> implements N
         this.spanningColumns?.delete(column);
     }
 
-    private pinnedTimeout: number | null = null;
-    private modelTimeout: number | null = null;
-    // Data-change hot path: debounced via timeouts (not `_debounce`) so it can be cancelled by
-    // `modelUpdated`, which must run immediately (before the rowRenderer).
-    private onRowDataUpdated({ node }: { node: IRowNode }) {
-        const spannedRowRenderer = this.beans.spannedRowRenderer;
-        if (node.rowPinned) {
-            this.pinnedTimeout ??= window.setTimeout(() => {
-                this.pinnedTimeout = null;
-                this.buildPinnedCaches();
-
-                // data-driven change: rowRenderer won't, so update manually
-                spannedRowRenderer?.createCtrls('top');
-                spannedRowRenderer?.createCtrls('bottom');
-            }, 0);
+    /** Called before the rows of the regions changed are told and drawn: their spans are built when next read. */
+    public onRowsChanged(body: boolean, pinned: boolean): void {
+        if (!this.active) {
             return;
         }
-
-        this.modelTimeout ??= window.setTimeout(() => {
-            this.modelTimeout = null;
-            this.buildModelCaches();
-
-            // data-driven change: rowRenderer won't, so update manually
-            spannedRowRenderer?.createCtrls('center');
-        }, 0);
+        this.staleSpans |= (body ? SPANS_FLAG_BODY : 0) | (pinned ? SPANS_FLAG_PINNED : 0);
     }
 
-    private buildModelCaches(): void {
-        this.clearModelTimeout();
+    /** Called as rows' data changes: no draw of them follows, so the row renderer is owed their spans. */
+    public onRowsDataChanged(body: boolean, pinned: boolean): void {
+        if (!this.active) {
+            return;
+        }
+        this.staleSpans |= (body ? SPANS_FLAG_BODY : 0) | (pinned ? SPANS_FLAG_PINNED : 0);
+        this.beans.rowRenderer.oweSpans(body, pinned);
+    }
+
+    /** Builds the spans of the regions whose rows changed: called by their first reader, the draw at the latest. */
+    public buildSpans(): void {
+        const stale = this.staleSpans;
+        if (stale === 0) {
+            return;
+        }
+        this.staleSpans = 0;
+        const body = (stale & SPANS_FLAG_BODY) !== 0;
+        const pinned = (stale & SPANS_FLAG_PINNED) !== 0;
         const spanningColumns = this.spanningColumns;
         if (spanningColumns) {
             for (const cache of spanningColumns.values()) {
-                cache.buildCache('center');
+                this.buildRegions(cache, pinned, body);
             }
         }
-        this.debounceModelEvent();
     }
 
-    private buildPinnedCaches(): void {
-        this.clearPinnedTimeout();
+    /** Gives a row drawn before the spans were built the values it showed in those they split. */
+    public giveSplits(rowCtrl: RowCtrl): void {
         const spanningColumns = this.spanningColumns;
-        if (spanningColumns) {
-            for (const cache of spanningColumns.values()) {
-                cache.buildCache('top');
-                cache.buildCache('bottom');
-            }
+        if (!this.hasSplits || spanningColumns === null) {
+            return;
         }
-        this.debouncePinnedEvent();
+        const rowNode = rowCtrl.rowNode;
+        for (const cache of spanningColumns.values()) {
+            const splitValues = cache.splitValues;
+            if (!splitValues?.has(rowNode)) {
+                continue;
+            }
+            let rowSplits = rowCtrl.splitValues;
+            if (rowSplits === null) {
+                rowSplits = new Map();
+                rowCtrl.splitValues = rowSplits;
+            }
+            rowSplits.set(cache.column, splitValues.get(rowNode));
+        }
+    }
+
+    /** Called once the rows drawn were given their splits: the rows not drawn showed none. */
+    public dropSplits(): void {
+        const spanningColumns = this.spanningColumns;
+        if (!this.hasSplits || spanningColumns === null) {
+            return;
+        }
+        this.hasSplits = false;
+        for (const cache of spanningColumns.values()) {
+            cache.splitValues = null;
+        }
     }
 
     public isCellSpanning(col: AgColumn, rowNode: RowNode): boolean {
-        return !!this.spanningColumns?.get(col)?.getCellSpan(rowNode);
+        return !!this.getCellSpan(col, rowNode);
     }
 
     public getCellSpanByPosition(position: CellPosition): CellSpan | undefined {
         const { column, rowIndex } = position;
-        const cache = this.spanningColumns?.get(column as AgColumn);
+        const cache = this.getSpanningColumns()?.get(column as AgColumn);
         if (!cache) {
             return undefined;
         }
@@ -194,11 +216,11 @@ export class RowSpanService extends BeanStub<'spannedCellsUpdated'> implements N
 
     /** Look up the spanned cell at `column`/`rowNode`, if any. */
     public getCellSpan(column: AgColumn, rowNode: RowNode): CellSpan | undefined {
-        return this.spanningColumns?.get(column)?.getCellSpan(rowNode);
+        return this.getSpanningColumns()?.get(column)?.getCellSpan(rowNode);
     }
 
     public forEachSpannedColumn(rowNode: RowNode, callback: (column: AgColumn, span: CellSpan) => void): void {
-        const spanningColumns = this.spanningColumns;
+        const spanningColumns = this.getSpanningColumns();
         if (spanningColumns) {
             for (const cache of spanningColumns.values()) {
                 const span = cache.getCellSpan(rowNode);
@@ -209,27 +231,17 @@ export class RowSpanService extends BeanStub<'spannedCellsUpdated'> implements N
         }
     }
 
-    private clearModelTimeout(): void {
-        const modelTimeout = this.modelTimeout;
-        if (modelTimeout != null) {
-            this.modelTimeout = null;
-            clearTimeout(modelTimeout);
+    /** The span caches, built first where their rows changed, so every reader reads the rows as they are. */
+    private getSpanningColumns(): Map<AgColumn, RowSpanCache> | null {
+        if (this.staleSpans !== 0) {
+            this.buildSpans();
         }
-    }
-
-    private clearPinnedTimeout(): void {
-        const pinnedTimeout = this.pinnedTimeout;
-        if (pinnedTimeout != null) {
-            this.pinnedTimeout = null;
-            clearTimeout(pinnedTimeout);
-        }
+        return this.spanningColumns;
     }
 
     public override destroy(): void {
         super.destroy();
         this.active = false;
         this.spanningColumns = null;
-        this.clearPinnedTimeout();
-        this.clearModelTimeout();
     }
 }

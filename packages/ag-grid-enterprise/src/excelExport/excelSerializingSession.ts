@@ -78,11 +78,13 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
     private readonly formulaSvc?: IFormulaService;
     private readonly notesSvc?: INotesService;
 
-    private mixedStyles: { [key: string]: ExcelMixedStyle } = {};
+    private readonly mixedStyles = new Map<string, ExcelMixedStyle>();
     private mixedStyleCounter: number = 0;
 
     private readonly excelStyles: (ExcelStyle & { quotePrefix?: 1 })[];
     private readonly workbook: Workbook;
+    private readonly quotePrefixStyleId: string;
+    private readonly spanningHeaderStyleId: string;
 
     private readonly rows: ExcelRow[] = [];
     private readonly verticallySpannedHeaderStyles = new Map<number, VerticallySpannedHeaderStyle>();
@@ -101,15 +103,17 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
         this.config = { ...config };
         this.workbook = config.workbook;
 
-        this.stylesByIds = {};
+        this.stylesByIds = Object.create(null);
         for (const style of this.config.baseExcelStyles) {
             this.stylesByIds[style.id] = style;
         }
 
-        const quotePrefixStyle = { id: '_quotePrefix', quotePrefix: 1 } as const;
+        this.quotePrefixStyleId = this.getUniqueStyleId('_quotePrefix');
+        const quotePrefixStyle = { id: this.quotePrefixStyleId, quotePrefix: 1 } as const;
         this.stylesByIds[quotePrefixStyle.id] = quotePrefixStyle;
+        this.spanningHeaderStyleId = this.getUniqueStyleId(SPANNING_HEADER_STYLE_ID);
         const spanningHeaderStyle: ExcelStyle = {
-            id: SPANNING_HEADER_STYLE_ID,
+            id: this.spanningHeaderStyleId,
             alignment: { vertical: 'Center' },
         };
         this.stylesByIds[spanningHeaderStyle.id] = spanningHeaderStyle;
@@ -230,7 +234,7 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
                     if (rowSpan > 1) {
                         this.registerSpanningHeaderStyle();
                     }
-                    const resolvedStyleIds = rowSpan > 1 ? [SPANNING_HEADER_STYLE_ID, ...styleIds] : styleIds;
+                    const resolvedStyleIds = rowSpan > 1 ? [this.spanningHeaderStyleId, ...styleIds] : styleIds;
                     const styleId = this.getStyleId(resolvedStyleIds) ?? undefined;
                     currentCells.push({
                         ...this.createCell(styleId, this.getDataTypeForValue('string'), header),
@@ -323,7 +327,7 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
 
     private registerSpanningHeaderStyle(): void {
         if (!this.spanningHeaderStyleRegistered) {
-            this.excelStyles.push(this.stylesByIds[SPANNING_HEADER_STYLE_ID]);
+            this.excelStyles.push(this.stylesByIds[this.spanningHeaderStyleId]);
             this.spanningHeaderStyleRegistered = true;
         }
     }
@@ -686,7 +690,7 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
         const { type: processedCellType, value: processedValue, escaped } = this.getCellValue(processedType, value);
         styleId = actualStyle ? styleId : undefined;
         if (escaped) {
-            styleId = styleId == null ? '_quotePrefix' : this.getStyleId([styleId, '_quotePrefix']);
+            styleId = styleId == null ? this.quotePrefixStyleId : this.getStyleId([styleId, this.quotePrefixStyleId]);
         }
 
         return {
@@ -838,6 +842,15 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
         return value.replace(concatRegex, (_match, prefix, fn, openParen) => `${prefix}_xlfn.${fn}${openParen}`);
     }
 
+    private getUniqueStyleId(prefix: string): string {
+        let id = prefix;
+        let suffix = 0;
+        while (this.stylesByIds[id] != null) {
+            id = `${prefix}_${++suffix}`;
+        }
+        return id;
+    }
+
     private getStyleId(styleIds?: string[] | null): string | null {
         if (!styleIds?.length) {
             return null;
@@ -862,16 +875,16 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
             return firstStyleId;
         }
 
-        const key: string = filteredStyleIds.join('-');
-        if (!this.mixedStyles[key]) {
-            this.addNewMixedStyle(filteredStyleIds);
-        }
-        return this.mixedStyles[key].excelID;
+        const key = JSON.stringify(filteredStyleIds);
+        const mixedStyle = this.mixedStyles.get(key) ?? this.addNewMixedStyle(filteredStyleIds, key);
+        return mixedStyle.excelID;
     }
 
-    private addNewMixedStyle(styleIds: string[]): void {
-        this.mixedStyleCounter += 1;
-        const excelId = `mixedStyle${this.mixedStyleCounter}`;
+    private addNewMixedStyle(styleIds: string[], key: string): ExcelMixedStyle {
+        let excelId: string;
+        do {
+            excelId = `mixedStyle${++this.mixedStyleCounter}`;
+        } while (this.stylesByIds[excelId] != null);
         const resultantStyle: ExcelStyle = {} as ExcelStyle;
 
         for (const styleId of styleIds) {
@@ -882,14 +895,15 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
         }
 
         resultantStyle.id = excelId;
-        const key: string = styleIds.join('-');
-        this.mixedStyles[key] = {
+        const mixedStyle = {
             excelID: excelId,
             key: key,
             result: resultantStyle,
         };
+        this.mixedStyles.set(key, mixedStyle);
         this.excelStyles.push(resultantStyle);
         this.stylesByIds[excelId] = resultantStyle;
+        return mixedStyle;
     }
 
     private isFormula(value: string | null) {

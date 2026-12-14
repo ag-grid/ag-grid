@@ -253,7 +253,6 @@ const GridExample = () => {
             rowGroupIndex: 2,
             hide: true,
         },
-        { field: 'trade', width: 100 },
         // all the other columns (visible and not grouped)
         {
             field: 'batch',

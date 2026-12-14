@@ -15,20 +15,23 @@ import type { ChartSeriesType } from '../utils/seriesTypeMapper';
 import { getSeriesType } from '../utils/seriesTypeMapper';
 import type { ChartProxy, ChartProxyParams } from './chartProxy';
 
+/** A theme as `createAgChartTheme` builds it: each layer of overrides nests the layers below it as its `baseTheme`. */
+export type NestedChartTheme = Omit<AgChartTheme, 'baseTheme'> & { baseTheme?: AgChartThemeName | NestedChartTheme };
+
 export function createAgChartTheme(
     chartProxyParams: ChartProxyParams,
     proxy: ChartProxy,
     isEnterprise: boolean,
     chartThemeDefaults?: AgChartThemeOverrides,
     updatedOverrides?: AgChartThemeOverrides
-): AgChartTheme {
+): NestedChartTheme {
     const { chartOptionsToRestore, chartPaletteToRestore, chartThemeToRestore } = chartProxyParams;
     const themeName = getSelectedTheme(chartProxyParams);
     const stockTheme = isStockTheme(themeName);
 
-    const rootTheme = stockTheme
-        ? { baseTheme: themeName }
-        : (lookupCustomChartTheme(chartProxyParams, themeName) ?? {});
+    const rootTheme = withLabelDefaults(
+        stockTheme ? { baseTheme: themeName } : (lookupCustomChartTheme(chartProxyParams, themeName) ?? {})
+    );
 
     const gridOptionsThemeOverrides = chartProxyParams.getGridOptionsChartThemeOverrides();
     const apiThemeOverrides = chartProxyParams.apiChartThemeOverrides;
@@ -66,9 +69,9 @@ export function createAgChartTheme(
     // differentiated from grid-config and inbuilt overrides.
     const theme = overrides
         .filter((v): v is AgChartThemeOverrides => !!v)
-        .reduce(
-            (r, n): AgChartTheme => ({
-                baseTheme: r as any,
+        .reduce<NestedChartTheme>(
+            (r, n) => ({
+                baseTheme: r,
                 overrides: n,
             }),
             rootTheme
@@ -115,12 +118,34 @@ const STOCK_THEMES: Record<AgChartThemeName, true> & Record<string, true> = {
     'ag-material-dark': true,
     'ag-financial': true,
     'ag-financial-dark': true,
-    'ag-accessible': true,
-    'ag-accessible-dark': true,
+    'ag-opal': true,
+    'ag-opal-dark': true,
+    'ag-opal-financial': true,
+    'ag-opal-financial-dark': true,
 };
 
 export function isStockTheme(themeName: string): themeName is AgChartThemeName {
     return Object.prototype.hasOwnProperty.call(STOCK_THEMES, themeName);
+}
+
+/** Stock themes AG Charts renamed without keeping the old name as an alias. */
+const RENAMED_STOCK_THEMES: Record<string, AgChartThemeName> = {
+    'ag-accessible': 'ag-opal',
+    'ag-accessible-dark': 'ag-opal-dark',
+    'ag-accessible-financial': 'ag-opal-financial',
+    'ag-accessible-financial-dark': 'ag-opal-financial-dark',
+};
+
+/**
+ * Returns the current name of a stock theme AG Charts has renamed, or `themeName` unchanged otherwise.
+ * A custom theme registered under an old stock theme name keeps that name.
+ */
+export function migrateThemeName(themeName: string, customChartThemes?: Record<string, unknown>): string {
+    const hasOwn = (obj: object | undefined) => obj != null && Object.prototype.hasOwnProperty.call(obj, themeName);
+    if (!hasOwn(RENAMED_STOCK_THEMES) || hasOwn(customChartThemes)) {
+        return themeName;
+    }
+    return RENAMED_STOCK_THEMES[themeName];
 }
 
 function createCrossFilterThemeOverrides(
@@ -275,6 +300,68 @@ function pieAndDonutOverrides() {
     };
 }
 
+const UNFITTED_LABEL = { wrapping: 'never', truncate: false } as const;
+const OVERLAP_CHART_LABELS = { axisLabels: true, crossLineLabels: true, regionLabels: true } as const;
+const OVERLAP_CHART_LABELS_AND_SERIES_AREA = { ...OVERLAP_CHART_LABELS, seriesArea: true } as const;
+const ALWAYS_SHOWN_LABEL = {
+    ...UNFITTED_LABEL,
+    collision: { alwaysShow: true, collideWith: OVERLAP_CHART_LABELS },
+} as const;
+const ALWAYS_SHOWN_MARKER_LABEL = {
+    ...UNFITTED_LABEL,
+    collision: { alwaysShow: true, collideWith: OVERLAP_CHART_LABELS_AND_SERIES_AREA },
+} as const;
+const SCATTER_LABEL = {
+    ...UNFITTED_LABEL,
+    enabled: false,
+    placement: 'top',
+    collision: { collideWith: OVERLAP_CHART_LABELS_AND_SERIES_AREA },
+} as const;
+const PIE_LABELS = { itemPadding: 0, sectorLabel: UNFITTED_LABEL, calloutLabel: UNFITTED_LABEL } as const;
+const UNTRUNCATED_AXIS_LABEL = { label: { truncate: false } };
+
+/** Label defaults Integrated Charts keeps in place of AG Charts' own, beneath every theme and override a user supplies. */
+const LABEL_DEFAULT_OVERRIDES: AgChartThemeOverrides = {
+    common: {
+        axes: {
+            category: UNTRUNCATED_AXIS_LABEL,
+            'grouped-category': UNTRUNCATED_AXIS_LABEL,
+            time: UNTRUNCATED_AXIS_LABEL,
+        },
+    },
+    bar: { series: { itemPadding: 0, label: { ...ALWAYS_SHOWN_LABEL, placement: 'inside-center' } } },
+    histogram: { series: { itemPadding: 0, label: { ...ALWAYS_SHOWN_LABEL, placement: 'inside-center' } } },
+    waterfall: { series: { itemPadding: 0, label: { ...ALWAYS_SHOWN_LABEL, placement: 'outside-end', padding: 6 } } },
+    'range-bar': { series: { itemPadding: 0, label: { ...ALWAYS_SHOWN_LABEL, placement: 'inside', padding: 6 } } },
+    'range-area': { series: { label: { ...ALWAYS_SHOWN_MARKER_LABEL, placement: 'outside', padding: 10 } } },
+    line: { series: { itemPadding: 0, label: { ...ALWAYS_SHOWN_MARKER_LABEL, placement: 'top' } } },
+    area: { series: { itemPadding: 0, label: { ...ALWAYS_SHOWN_MARKER_LABEL, placement: 'top' } } },
+    scatter: { series: { itemPadding: 0, label: SCATTER_LABEL } },
+    bubble: { series: { itemPadding: 0, label: SCATTER_LABEL } },
+    funnel: { series: { itemPadding: 0, label: { ...ALWAYS_SHOWN_LABEL, placement: 'inside-center' } } },
+    pyramid: { series: { itemPadding: 0, label: { ...ALWAYS_SHOWN_LABEL, placement: 'inside-center' } } },
+    'cone-funnel': { series: { label: ALWAYS_SHOWN_LABEL } },
+    pie: { series: PIE_LABELS },
+    donut: { series: PIE_LABELS },
+    heatmap: {
+        series: { itemPadding: 3, label: { truncate: true, collision: { collideWith: OVERLAP_CHART_LABELS } } },
+    },
+    sunburst: {
+        series: { label: { wrapping: 'never' }, secondaryLabel: { wrapping: 'never', truncate: true } },
+    },
+    treemap: {
+        series: {
+            tile: { secondaryLabel: { wrapping: 'never', truncate: true } },
+            group: { label: { ...UNFITTED_LABEL, collision: { alwaysShow: true } } },
+        },
+    },
+};
+
+/** Puts the label defaults directly above the stock theme `theme` is based on, so every layer of `theme` takes precedence. */
+function withLabelDefaults({ baseTheme, ...theme }: AgChartTheme): NestedChartTheme {
+    return { ...theme, baseTheme: { baseTheme, overrides: LABEL_DEFAULT_OVERRIDES } };
+}
+
 function getSelectedTheme(chartProxyParams: ChartProxyParams): string {
     let chartThemeName = chartProxyParams.getChartThemeName();
     const availableThemes = chartProxyParams.getChartThemes();
@@ -301,11 +388,7 @@ export function getSeriesHighlight(
     crossFiltering: boolean,
     isSingleSeries?: boolean
 ): AgMultiSeriesHighlightOptions<AgBaseHighlightStyleOptions> {
-    const highlight: AgMultiSeriesHighlightOptions<AgBaseHighlightStyleOptions> = {
-        highlightedItem: {
-            strokeWidth: 2,
-        },
-    };
+    const highlight: AgMultiSeriesHighlightOptions<AgBaseHighlightStyleOptions> = {};
     if (!isSingleSeries) {
         highlight.unhighlightedSeries = {
             opacity: 1,

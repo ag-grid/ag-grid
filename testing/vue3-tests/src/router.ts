@@ -51,6 +51,11 @@ const routes = [
         component: () => import('./test-cases/AG-14134-class-instance-rowdata/Page.vue'),
     },
     {
+        path: '/ag-19343',
+        name: 'AG-19343 RowData Own __proto__ Key',
+        component: () => import('./test-cases/AG-19343-rowdata-proto-key/Page.vue'),
+    },
+    {
         path: '/ag-6753',
         name: 'AG-6753 Reactive RowData Options',
         component: () => import('./test-cases/AG-6753-reactive-rowdata-options/Page.vue'),

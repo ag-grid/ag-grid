@@ -12,7 +12,6 @@ const defaultProps: HeaderProps = {
     title: 'Getting Started',
     framework: 'react',
     path: '/react-data-grid/getting-started/',
-    menuItems: [],
 };
 
 function renderHeader(props: Partial<HeaderProps> = {}) {

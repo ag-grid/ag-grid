@@ -333,7 +333,7 @@
         "open_source": true,
         "stars": 90,
         "type": "Integration",
-        "link": "https://design.baloise.dev",
+        "link": "https://baloise-design-system.vercel.app",
         "frameworks": ["JavaScript", "React", "Angular", "Vue"],
         "tags": ["Component Library"]
     },

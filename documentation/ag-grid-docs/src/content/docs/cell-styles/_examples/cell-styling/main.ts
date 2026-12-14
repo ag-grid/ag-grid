@@ -100,7 +100,10 @@ function numberToColor(val: number) {
 }
 
 function ragRenderer(params: ICellRendererParams) {
-    return '<span class="rag-element">' + params.value + '</span>';
+    const eGui = document.createElement('span');
+    eGui.className = 'rag-element';
+    eGui.textContent = params.value;
+    return eGui;
 }
 
 function numberParser(params: ValueParserParams) {

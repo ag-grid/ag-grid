@@ -2,7 +2,17 @@
 title: "Customising Inputs & Widgets"
 ---
 
-Style text inputs, checkboxes and toggle buttons.
+Style text inputs, dropdown lists, checkboxes and toggle buttons.
+
+## Styling Dropdown and List Focus
+
+Use `listItemFocusShadow` to customise the focus ring on the keyboard-focused item in select dropdowns, Select and Rich Select Cell Editors, the Set Filter list and the Columns Tool Panel list.
+
+```js
+const myTheme = themeQuartz.withParams({
+    listItemFocusShadow: { spread: 2, color: 'red' },
+});
+```
 
 ## Styling Text Inputs
 
@@ -17,8 +27,10 @@ const myTheme = themeQuartz.withParams({
     inputTextColor: 'black',
     // Cell Editors
     inputInvalidBackgroundColor: 'purple',
-    inputInvalidBorder: 'darkred',
-    inputInvalidTextColor: 'white'
+    inputInvalidBorder: { color: 'darkred' },
+    inputInvalidTextColor: 'white',
+    inputFocusBorder: { width: 2, color: '#F80' },
+    inputFocusShadow: { spread: 4, color: '#F804' },
 });
 ```
 

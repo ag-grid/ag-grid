@@ -203,6 +203,7 @@ export function renderWatermark(
  * @param startY - Starting cursor position.
  * @param layout - Layout options.
  * @param pageParts - Mutable page content buffer.
+ * @param rowExtensionParts - Row decoration painted beneath all cells on the page.
  * @param annotations - Mutable page link annotations.
  * @param fontRegistry - Font registry used by the document.
  * @returns Updated cursor position.
@@ -212,6 +213,7 @@ export function renderMeasuredRows(
     startY: number,
     layout: LayoutOptions,
     pageParts: string[],
+    rowExtensionParts: string[],
     annotations: PdfLinkAnnotation[],
     fontRegistry: PdfFontRegistry
 ): number {
@@ -219,7 +221,15 @@ export function renderMeasuredRows(
     for (const row of rows) {
         const fragment = measureRowFragment(row, undefined, row.rowHeight);
         if (fragment) {
-            cursorY = renderRowFragment(fragment, cursorY, layout, pageParts, annotations, fontRegistry);
+            cursorY = renderRowFragment(
+                fragment,
+                cursorY,
+                layout,
+                pageParts,
+                rowExtensionParts,
+                annotations,
+                fontRegistry
+            );
         }
     }
     return cursorY;
@@ -231,6 +241,7 @@ export function renderMeasuredRows(
  * @param cursorY - Fragment top position.
  * @param layout - Document layout.
  * @param pageParts - Mutable page content buffer.
+ * @param rowExtensionParts - Row decoration painted beneath all cells on the page.
  * @param annotations - Mutable page link annotations.
  * @param fontRegistry - Font registry used by the document.
  * @returns Fragment bottom position.
@@ -240,13 +251,15 @@ export function renderRowFragment(
     cursorY: number,
     layout: LayoutOptions,
     pageParts: string[],
+    rowExtensionParts: string[],
     annotations: PdfLinkAnnotation[],
     fontRegistry: PdfFontRegistry
 ): number {
     const row = fragment.row;
     const rowBottom = cursorY - fragment.height;
+    const remainingWidth = layout.remainingWidth ?? 0;
     let currentLineWidth = 0.5;
-    let x = layout.margin.left;
+    let x = layout.margin.left + (layout.direction === 'rtl' ? remainingWidth : 0);
     let columnIndex = 0;
 
     for (const cell of fragment.cells) {
@@ -320,7 +333,65 @@ export function renderRowFragment(
     if (currentLineWidth !== 0.5) {
         pageParts.push('0.5 w');
     }
+    if (remainingWidth > 0) {
+        renderRowExtension(
+            rowExtensionParts,
+            layout.direction === 'rtl' ? layout.margin.left : x,
+            rowBottom,
+            remainingWidth,
+            fragment.height,
+            row.rowStyle,
+            layout
+        );
+    }
     return rowBottom;
+}
+
+/**
+ * Extend row decoration into unused page width without creating another cell.
+ * @param pageParts - Mutable page content buffer.
+ * @param x - Left edge of the unused strip.
+ * @param bottom - Bottom of the rendered row fragment.
+ * @param width - Unused printable width.
+ * @param height - Rendered fragment height.
+ * @param style - Row decoration, excluding cell-level overrides.
+ * @param layout - Border visibility and document direction.
+ */
+function renderRowExtension(
+    pageParts: string[],
+    x: number,
+    bottom: number,
+    width: number,
+    height: number,
+    style: MeasuredRow['rowStyle'],
+    layout: LayoutOptions
+): void {
+    const borderColor = layout.drawCellBorders && style.borderWidth > 0 ? style.borderColor : undefined;
+    if (!style.backgroundColor && !borderColor) {
+        return;
+    }
+    // painting only the unused strip preserves vertically spanning headers and transparent cells.
+    pageParts.push('q');
+    if (style.backgroundColor) {
+        pageParts.push(
+            `${formatColor(style.backgroundColor)} rg`,
+            `${fmt(x)} ${fmt(bottom)} ${fmt(width)} ${fmt(height)} re f`
+        );
+    }
+    if (borderColor) {
+        const right = x + width;
+        const top = bottom + height;
+        const innerX = layout.direction === 'rtl' ? right : x;
+        const outerX = layout.direction === 'rtl' ? x : right;
+        // close the outer table edge without adding a cell border at the start of the extension.
+        pageParts.push(
+            `${fmt(style.borderWidth)} w`,
+            `${formatColor(borderColor)} RG`,
+            `${fmt(innerX)} ${fmt(top)} m ${fmt(outerX)} ${fmt(top)} l`,
+            `${fmt(outerX)} ${fmt(bottom)} l ${fmt(innerX)} ${fmt(bottom)} l S`
+        );
+    }
+    pageParts.push('Q');
 }
 
 function renderCellBox(

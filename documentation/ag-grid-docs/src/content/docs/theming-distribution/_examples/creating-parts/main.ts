@@ -32,8 +32,9 @@ const myCheckboxStyle = createPart({
             box-shadow: 0 0 5px 4px var(--ag-checkbox-glow-color);
             width: 16px;
             height: 16px;
-        
-            &.ag-checked {
+
+            &.ag-checked,
+            &.ag-indeterminate {
                 box-shadow: 0 0 5px 4px var(--ag-checkbox-checked-glow-color);
                 &::before {
                     content: '✔';
@@ -45,6 +46,10 @@ const myCheckboxStyle = createPart({
                     font-size: 14px;
                 }
             }
+
+            &.ag-indeterminate::before {
+                content: '~';
+            }
         }
 
         .ag-checkbox-input {
@@ -54,13 +59,13 @@ const myCheckboxStyle = createPart({
             appearance: none;
             -webkit-appearance: none;
             border-radius: 4px;
-        
+
             &:focus {
                 box-shadow: 0 0 3px 3px yellow;
                 outline: none;
             }
         }
-        
+
         `,
 });
 

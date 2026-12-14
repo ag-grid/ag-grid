@@ -75,7 +75,7 @@ describe('ag-grid overlays state', () => {
                 └── athlete "Athlete" width:200
             `);
         await new GridRows(api, `should show loading and no rows overlay, also when changing columns setup`).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
         `);
 
         await firstLoadPromise;
@@ -102,7 +102,7 @@ describe('ag-grid overlays state', () => {
             api,
             `should show loading and no rows overlay, also when changing columns after setGridOption columnDefs`
         ).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
         `);
         expect(hasLoadingIcon()).toBe(false);
         expect(hasNoRowsOverlay()).toBe(true);
@@ -154,7 +154,7 @@ describe('ag-grid overlays state', () => {
                 └── athlete "Athlete" width:200
             `);
         await new GridRows(api, `should show no rows and no matching rows when applying a filter setup`).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
         `);
 
         await loadPromise;
@@ -183,7 +183,7 @@ describe('ag-grid overlays state', () => {
         });
         await new GridRows(api, `should show no rows and no matching rows when applying a filter after setFilterModel`)
             .check(`
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 └── filler id:rowIndex:0
             `);
         api.refreshServerSide({ route: [] });
@@ -200,7 +200,7 @@ describe('ag-grid overlays state', () => {
             api,
             `should show no rows and no matching rows when applying a filter after setFilterModel #2`
         ).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── filler id:rowIndex:0
         `);
 

@@ -13,6 +13,12 @@ This page documents the Excel Export API and Interfaces.
 
 {% apiDocumentation source="grid-api/api.json" section="export" names=["exportDataAsExcel", "getDataAsExcel", "getSheetDataForExcel", "getMultipleSheetsAsExcel", "exportMultipleSheetsAsExcel"] config={"isApi": true} /%}
 
+### Events
+
+`exportStart` and `exportEnd` are fired for each Excel export, with `source` set to `'api'` for an API call or `'ui'` for a built-in export menu item.
+
+{% apiDocumentation source="grid-events/events.json" section="export" names=["exportStart","exportEnd"] /%}
+
 ## Interfaces
 
 ### ExcelExportParams

@@ -1,4 +1,4 @@
-import { _escapeString } from 'ag-stack';
+import { _escapeString, _getOwn } from 'ag-stack';
 
 import type {
     ExcelColumn,
@@ -112,41 +112,37 @@ const getPageOrientation = (orientation?: 'Portrait' | 'Landscape'): 'portrait' 
     return orientation.toLocaleLowerCase() as 'portrait' | 'landscape';
 };
 
+// MS-OI29500 pageSetup paperSize identifiers, not positions in the supported-size list.
+const pageSizeMap: Record<NonNullable<ExcelSheetPageSetup['pageSize']>, number> = {
+    Letter: 1,
+    'Letter Small': 2,
+    Tabloid: 3,
+    Ledger: 4,
+    Legal: 5,
+    Statement: 6,
+    Executive: 7,
+    A3: 8,
+    A4: 9,
+    'A4 Small': 10,
+    A5: 11,
+    A6: 70,
+    B4: 12,
+    B5: 13,
+    Folio: 14,
+    Envelope: 36,
+    'Envelope DL': 27,
+    'Envelope C5': 28,
+    'Envelope B5': 34,
+    'Envelope C3': 29,
+    'Envelope C4': 30,
+    'Envelope C6': 31,
+    'Envelope Monarch': 37,
+    'Japanese Postcard': 43,
+    'Japanese Double Postcard': 69,
+};
+
 const getPageSize = (pageSize?: string): number => {
-    if (pageSize == null) {
-        return 1;
-    }
-
-    const positions = [
-        'Letter',
-        'Letter Small',
-        'Tabloid',
-        'Ledger',
-        'Legal',
-        'Statement',
-        'Executive',
-        'A3',
-        'A4',
-        'A4 Small',
-        'A5',
-        'A6',
-        'B4',
-        'B5',
-        'Folio',
-        'Envelope',
-        'Envelope DL',
-        'Envelope C5',
-        'Envelope B5',
-        'Envelope C3',
-        'Envelope C4',
-        'Envelope C6',
-        'Envelope Monarch',
-        'Japanese Postcard',
-        'Japanese Double Postcard',
-    ];
-    const pos = positions.indexOf(pageSize);
-
-    return pos === -1 ? 1 : pos + 1;
+    return pageSize == null ? 1 : (_getOwn(pageSizeMap, pageSize) ?? 1);
 };
 
 const replaceHeaderFooterTokens = (value: string): string => {

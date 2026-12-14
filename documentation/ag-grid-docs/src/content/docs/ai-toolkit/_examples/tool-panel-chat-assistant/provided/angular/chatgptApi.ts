@@ -3,7 +3,7 @@ import { GridApi } from 'ag-grid-community';
 import { ChatMessage } from './ChatToolPanel';
 import { generateSystemPrompt } from './systemPrompt';
 
-const CHATGPT_MODEL = 'gpt-5-mini';
+const CHATGPT_MODEL = 'gpt-6.1-terra';
 const BASE_URL = '{{EXAMPLE_ENV:AI_API_URL}}';
 
 export const callChatGPT = async (
@@ -93,7 +93,7 @@ const buildLLMSchema = (gridApi: GridApi): any => {
 };
 
 export const sendRequest = async (options: any): Promise<any> => {
-    const { model = 'gpt-4o-mini', schema, messages, maxTokens = 4096, stream = false } = options;
+    const { model = 'gpt-6.1-terra', schema, messages, maxTokens = 4096, stream = false } = options;
 
     const requestBody = {
         model,

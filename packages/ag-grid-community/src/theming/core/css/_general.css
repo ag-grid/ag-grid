@@ -1,3 +1,31 @@
+/*
+    Body stacking order. Rows, their cell lanes and their cells are layered with these named levels. Each rule
+    that sets one names its level in a comment: keep this table in step when a level changes.
+
+    Within a lane. Every lane is a stacking context: the scrolling lane through its z-index, pinned lanes through
+    position: sticky.
+        auto  cells
+        1     row-spanned-cell        a cell spanning rows with colDef.rowSpan (inline, cellPositionFeature.ts)
+        1     cell-border-overlay     focus and editing ::before, above renderer/editor content
+        1     range-overlay           range selection edges (rangeSelection.css), after the cells in the DOM
+        2     editing-cell            .ag-cell-inline-editing (cell-editing.css)
+
+    Within a row container. By default every row is a stacking context through its transform, so the row levels
+    order whole rows and the lane levels order lanes within a row. With suppressRowTransform or enableCellSpan,
+    rows are positioned with top and are not stacking contexts, so all of these levels compete together, letting
+    the lanes of spanned cells sit between the lanes of the rows they span.
+        0     scrolling-lane          .ag-grid-scrolling-cells
+        1     selected-row-line       .ag-row-selected::after (_grid-layout.css)
+        2     spanned-scrolling-lane  .ag-spanning-container .ag-grid-scrolling-cells
+        2     selected-row            .ag-row-selected, when transformed
+        2     editing-row             .ag-row-inline-editing
+        3     pinned-lane             .ag-grid-pinned-left-cells, .ag-grid-pinned-right-cells
+        3     grand-total-row         .ag-row-grand-total-border-* (aggregationModule.css)
+        4     spanned-pinned-lane     .ag-spanning-container .ag-grid-pinned-*-cells
+        4     grand-total-border      .ag-row-grand-total-border-*::before (aggregationModule.css)
+        5     dragging-row            .ag-row-dragging
+*/
+
 .ag-unselectable {
     user-select: none;
 }
@@ -282,26 +310,6 @@
     width: 100%;
 }
 
-/* fill the gap between the last content section and pinned-right without allowing
-   the row's own background to bleed into the empty viewport area. */
-:where(.ag-row:not(.ag-full-width-row))::after,
-:where(.ag-header-row)::after,
-:where(.ag-row.ag-embedded-full-width-row::after),
-:where(.ag-spanned-row)::after {
-    content: '';
-    flex: 1 0 0px;
-    align-self: stretch;
-}
-
-:where(.ag-row:not(.ag-header-row, .ag-full-width-row))::after,
-:where(.ag-row.ag-embedded-full-width-row::after) {
-    background-color: var(--ag-data-background-color);
-}
-
-:where(.ag-header-row)::after {
-    background-color: var(--ag-header-background-color);
-}
-
 .ag-header {
     position: absolute;
     top: 0;
@@ -322,15 +330,14 @@
 }
 
 .ag-grid-scrolling-cells {
-    flex: 0 0 auto;
+    /* grow past the columns' width so row styles fill the viewport, pushing pinned-right to the edge */
+    flex: 1 0 auto;
 
-    /* create a base stacking context for center cells so pinned lanes can always layer above. */
+    /* "scrolling-lane" level of the body stacking order, see the table at the top of theming/core/css/_general.css */
     z-index: 0;
 }
 
 :where(.ag-row.ag-embedded-full-width-row) > .ag-grid-scrolling-cells {
-    flex: 1 0 auto;
-
     /* rtl:ignore */
     margin-right: var(--ag-internal-pinned-right-sticky-offset, 0);
 }
@@ -339,9 +346,8 @@
 .ag-grid-pinned-right-cells {
     position: sticky;
 
-    /* pinned lanes must paint above the scrolling lane across all row types. */
-    z-index: 2;
-    overflow: hidden;
+    /* "pinned-lane" level of the body stacking order, see the table at the top of theming/core/css/_general.css */
+    z-index: 3;
     flex: 0 0 auto;
 }
 
@@ -357,30 +363,8 @@
     right: var(--ag-internal-pinned-right-sticky-offset, 0);
 }
 
-/* place pinned-right after the ::after spacer so the spacer fills the gap between
-   the scrolling section and pinned-right. */
-:where(.ag-row:not(.ag-full-width-row)),
-:where(.ag-header-row),
-:where(.ag-row.ag-embedded-full-width-row),
-:where(.ag-spanned-row) {
-    > .ag-grid-pinned-right-cells {
-        order: 1;
-    }
-}
-
-/* in RTL (row-reverse), the gap is between pinned-left and scrolling-cells.
-   move scrolling-cells after the spacer so it sits next to pinned-right on the left. */
 /* rtl:ignore */
 .ag-rtl {
-    :where(.ag-row:not(.ag-full-width-row)),
-    :where(.ag-header-row),
-    :where(.ag-row.ag-embedded-full-width-row),
-    :where(.ag-spanned-row) {
-        > :where(.ag-grid-scrolling-cells) {
-            order: 1;
-        }
-    }
-
     :where(.ag-row .ag-grid-scrolling-cells),
     :where(.ag-spanned-row .ag-grid-scrolling-cells) {
         /* when scrollable, offset for the vertical scrollbar on the left in rtl. */
@@ -390,17 +374,16 @@
 
 /* stylelint-disable-next-line selector-max-specificity -- Justification comment missing as this disable comment was added before we required justifications - if you know why this was added, document it here. */
 .ag-spanning-container .ag-grid-scrolling-cells {
-    /* centre spanned cells must paint above regular centre cells while remaining below pinned sections. */
-    z-index: 1;
+    /* "spanned-scrolling-lane" level of the body stacking order, see the table at the top of theming/core/css/_general.css */
+    z-index: 2;
 }
 
 /* stylelint-disable-next-line selector-max-specificity -- Justification comment missing as this disable comment was added before we required justifications - if you know why this was added, document it here. */
 .ag-spanning-container .ag-grid-pinned-left-cells,
 /* stylelint-disable-next-line selector-max-specificity -- Justification comment missing as this disable comment was added before we required justifications - if you know why this was added, document it here. */
 .ag-spanning-container .ag-grid-pinned-right-cells {
-    /* pinned spanned cells must paint above both centre spans and regular pinned cells. */
-    z-index: 3;
-    overflow: visible;
+    /* "spanned-pinned-lane" level of the body stacking order, see the table at the top of theming/core/css/_general.css */
+    z-index: 4;
 }
 
 .ag-row-position-absolute {
@@ -411,15 +394,20 @@
     position: relative;
 }
 
+/* selected row borders overlap the row above, so transformed rows (stacking contexts) must paint over it */
+.ag-row-selected:where(.ag-row:not(.ag-row-top-positioned)) {
+    /* "selected-row" level of the body stacking order, see the table at the top of theming/core/css/_general.css */
+    z-index: 2;
+}
+
 .ag-row-inline-editing {
-    /* inline row editors must float above standard rows. */
-    z-index: 1;
+    /* "editing-row" level of the body stacking order, see the table at the top of theming/core/css/_general.css */
+    z-index: 2;
 }
 
 .ag-row-dragging {
-    /* dragged rows overlap their neighbours mid-animation, so they must sit above every cell lane:
-       centre 0, centre spans 1, pinned 2, pinned spans 3. */
-    z-index: 4;
+    /* "dragging-row" level of the body stacking order, see the table at the top of theming/core/css/_general.css */
+    z-index: 5;
 }
 
 .ag-stub-cell {

@@ -5,44 +5,65 @@ import {
     _isNothingFocused,
     _isStringLargerThan,
     _requestAnimationFrame,
+    _translateTokens,
 } from 'ag-stack';
 
 import type {
     AgColumn,
+    BeanCollection,
     CalculatedColumnExpressionPicker,
     CalculatedColumnExpressionValidation,
     CalculatedColumnUpdate,
     CalculatedColumnValidationErrors,
     CalculatedColumnValidationReason,
     CalculatedColumnValidationState,
+    CalculatedColumnsGridOption,
     CalculatedColumnsOptions,
     CalculatedExpressionError,
+    CalculatedUserColumnState,
     ColDef,
     ColKey,
     ColumnEventType,
-    ColumnState,
+    ColumnIndicatorIcon,
     ColumnTreeBuild,
     HeaderPosition,
     ICalculatedColumnsService,
     NamedBean,
     RefreshCalculatedColumnsParams,
-    _UserColumnService,
+    UserColumnProperty,
+    UserColumnPropertyKey,
+    UserColumnState,
+    _GridOptionReactions,
+    _ReactionSlot,
 } from 'ag-grid-community';
 import {
     BeanStub,
     _addColumnDefaultAndTypes,
     _addGridCommonParams,
-    _createUserColumn,
     _isCalculatedColumnsEnabled,
     _mergedEqual,
     _normaliseCalculatedExpression,
-    _warnOnce,
+    _toColumnId,
 } from 'ag-grid-community';
 
-import { appendColumnToTree } from '../columns/columnTreeEdit';
+import { getBuildColumn } from '../columns/columnTreeEdit';
 import { inspectFormulaExpression } from '../formula/ast/parsers';
 import type { FormulaError } from '../formula/ast/utils';
 import type { MenuRestoreFocusParams, MenuUtils } from '../menu/menuUtils';
+import type {
+    DeclaredColumnEntry,
+    UserColDefProcessor,
+    UserColumnEntry,
+    UserColumnKind,
+    UserColumnRecord,
+    UserColumnsService,
+} from '../userColumns/userColumnsService';
+import {
+    createRecord,
+    getInitialAggregation,
+    setCreateOnlyAggregation,
+    withoutProperties,
+} from '../userColumns/userColumnsService';
 import { Dialog } from '../widgets/dialog';
 import type { CalculatedColumnExpressionPresentation } from './calculatedColumnExpressionEditor';
 import {
@@ -64,6 +85,7 @@ import {
 } from './calculatedColumnReferenceMapper';
 import {
     USER_OWNED_PROPERTIES,
+    clearInheritedValueSource,
     clearStaleDataTypeProperties,
     getCalculatedColumnChanges,
     getIgnoredCalculatedColDefProperties,
@@ -81,10 +103,7 @@ interface DialogValidation {
 
 // bounds the parse-error memo; dialog keystrokes feed it one entry per expression variant.
 const FORMULA_ERROR_CACHE_LIMIT = 256;
-
-function getParentGroupId(column: AgColumn | null | undefined): string | null {
-    return column?.getFirstRealParent()?.groupId ?? null;
-}
+const AGGREGATION_KEYS: readonly (keyof ColDef)[] = ['aggFunc', 'showValuesAs'];
 
 const BASE_DATA_TYPE_LOCALE_KEYS: Record<string, string> = {
     text: 'dataTypeText',
@@ -106,7 +125,7 @@ type CalcColEventCommonParams = {
 };
 
 type CalculatedColumnDialogRestoreFocusParams = {
-    eventSource?: HTMLElement;
+    getEventSource?: () => HTMLElement;
     headerPosition: HeaderPosition | null;
 };
 
@@ -118,27 +137,10 @@ type CalculatedColumnDialogContext = {
     initialHeaderName?: string;
 };
 
-type DynamicCalculatedColumn = {
-    colDef: ColDef;
-    /** Authored definition merged with defaults and types, excluding `processColDef` output. */
-    resolvedAuthoredColDef?: ColDef;
-    /** Source col, or `null`. Tree placement (leaf anchor); non-leaf anchors (e.g. auto-group col)
-     *  also seat in display order via `anchoredToColId`. */
-    anchorColId: string | null;
-    /** Source pinning applied once on creation, then persisted through normal column state. */
-    initialPinned?: ColDef['pinned'];
-    /** Owned AgColumn for stable identity across refreshes; `null` until built. The rebuild sweep destroys it. */
-    instance: AgColumn | null;
-    /** Group placement captured when `resetColumnState` parks the column (the instance is dropped at that
-     *  point), so a later `applyColumnState` restore persists the column back into its group. */
-    parentGroupId?: string | null;
-    /** Validation metadata parked alongside the column by `resetColumnState`. */
-    parkedExpressionError?: CalculatedExpressionError;
-};
-
 type ProcessColDef = NonNullable<CalculatedColumnsOptions['processColDef']>;
 
-type BuildColumnLookup = {
+type ColDefProcessor = {
+    processColDef: ProcessColDef;
     hasCol: (colId: string) => boolean;
     getCol: (colId: string) => AgColumn | null;
 };
@@ -149,6 +151,10 @@ type OpenCalculatedColumnDialog = {
     readOnly: boolean;
     refreshValidation: () => void;
 };
+
+/** How the builds of a column update tell a column an operation changed: `null`, not at all; a set, but its changes to
+ *  those properties; `'validity'`, its validity alone; else its lifecycle and validity, with that source. */
+type OpColEvents = ColumnEventType | 'validity' | Set<string> | null;
 
 type KnownCalculatedColumn = {
     column: AgColumn;
@@ -161,72 +167,116 @@ type PendingLiveApplyUpdate = {
     timeout?: number;
 };
 
-export class CalculatedColumnsService extends BeanStub implements NamedBean, ICalculatedColumnsService {
-    public readonly beanName = 'calculatedColsSvc' as const;
+/** The options {@link CalculatedColumnsService.applyOptions} follows, applied by the column model's options pass. */
+const CALCULATED_COLS_OPTION_REACTIONS = { calculatedColumns: ['calculatedColumns'] } satisfies _GridOptionReactions;
 
-    /** Dynamic calc cols (API/dialog added), keyed by colId. Insertion order = tree append order. */
-    private readonly dynamicColumns = new Map<string, DynamicCalculatedColumn>();
-    /** Added cols parked by `resetColumnState` so a later `applyColumnState` can restore them, by colId. */
-    private readonly inactiveDynamicColumns = new Map<string, DynamicCalculatedColumn>();
-    /** Highest `calculated_N` index handed out to this grid, so {@link createUniqueColId} never reuses one. */
-    private lastCalculatedColIndex = 0;
+export class CalculatedColumnsService extends BeanStub implements NamedBean, ICalculatedColumnsService, UserColumnKind {
+    public readonly beanName = 'calculatedColsSvc' as const;
+    public readonly idPrefix = 'calculated_';
+    public readonly survivesColumnDefs = false;
+    public readonly staysBySource = false;
+    public readonly makesCopies = false;
+    public readonly resolveColDef = resolveCalculatedColDef;
+    public readonly writeState = writeCalculatedState;
+    public optionReactions: _ReactionSlot<typeof CALCULATED_COLS_OPTION_REACTIONS>;
+
+    public readonly indicatorIcon: ColumnIndicatorIcon = {
+        iconName: 'calculatedColumnsHeader',
+        cls: 'ag-calculated-column-icon',
+        tooltipLocation: 'calculatedColumnIndicator',
+        // Browser tooltips are written on refresh, and the expression names the columns it references.
+        addRefreshListeners: (bean, column, refresh) => {
+            bean.addManagedListeners(column, { colDefChanged: refresh });
+            bean.addManagedEventListeners({ newColumnsLoaded: refresh, columnHeaderNameChanged: refresh });
+        },
+        refresh: (column) => column.primaryColumn?.calculated === true,
+        getTooltip: (column) => {
+            const primaryColumn = column.primaryColumn;
+            return primaryColumn?.calculated ? this.getExpressionTooltip(primaryColumn) : null;
+        },
+    };
+
     private validationStatesByColId = new Map<string, CalculatedColumnValidationState>();
     private validationStatesInitialised = false;
     // Guards the first lifecycle pass so the initial column set establishes a baseline without emitting events.
     private lifecycleInitialised = false;
     private knownCalculatedColumns = new Map<string, KnownCalculatedColumn>();
-    // Re-entry counter: while > 0 (a programmatic rebuild via {@link refreshDynamicColumns}), lifecycle/validation
-    // dispatch is skipped — the imperative caller emits its own events; declarative loads run with it at 0.
-    private suppressValidationChecks = 0;
+    /** The declared columns as authored when the option turned on: the next lifecycle check compares with them. */
+    private turnedOnColumns: Map<string, KnownCalculatedColumn> | null = null;
+    /** The columns operations changed in the current column update (a fact of the update, not the baselines'). */
+    private readonly opCols = new Map<string, OpColEvents>();
     private readonly openDialogsByColId = new Map<string, OpenCalculatedColumnDialog>();
     private readonly liveCreationColumnIds = new Set<string>();
     private readonly pendingLiveApplyUpdatesByColId = new Map<string, PendingLiveApplyUpdate>();
     // Memoised parse results keyed by expression; see getFormulaError.
     private readonly formulaErrorsByExpression = new Map<string, FormulaError | null>();
-    // Guaranteed present: registered by CalculatedColumnsModule alongside this service.
-    private userColumnSvc!: _UserColumnService;
+    // Guaranteed present: registered by SharedUserColumnsModule, which CalculatedColumnsModule depends on.
+    private userColsSvc!: UserColumnsService;
+    private appliedCalculatedColumns: CalculatedColumnsGridOption | undefined;
+
+    public wireBeans(beans: BeanCollection): void {
+        this.optionReactions = beans.syncSvc.reactions.add(CALCULATED_COLS_OPTION_REACTIONS, ['columns']);
+    }
 
     public postConstruct(): void {
-        this.userColumnSvc = this.beans.userColumnSvc!;
-        this.userColumnSvc.registerOwner(() => this.isEnabled(), USER_OWNED_PROPERTIES);
-        this.addManagedEventListeners({
-            newColumnsLoaded: (event) => {
-                this.checkColumnLifecycle(event.source);
-                this.checkValidationStates(event.source);
-            },
-        });
-        this.addManagedPropertyListener('calculatedColumns', ({ previousValue, currentValue }) => {
-            const enabled = _isCalculatedColumnsEnabled(currentValue);
-            const enablementChanged = enabled !== _isCalculatedColumnsEnabled(previousValue);
-            const previousOptions = typeof previousValue === 'object' ? previousValue : undefined;
-            const options = typeof currentValue === 'object' ? currentValue : undefined;
-            const rebuild = enablementChanged || (enabled && previousOptions?.processColDef !== options?.processColDef);
+        const userColsSvc = this.beans.userColsSvc as UserColumnsService;
+        this.userColsSvc = userColsSvc;
+        userColsSvc.registerKind(this);
+        this.appliedCalculatedColumns = this.gos.get('calculatedColumns');
+    }
 
-            if (rebuild) {
-                if (enabled) {
-                    this.adoptUserColumns();
-                } else {
-                    this.clearDynamicColumnInstances();
+    public applyOptions(): boolean {
+        const previousValue = this.appliedCalculatedColumns;
+        const currentValue = this.gos.get('calculatedColumns');
+        this.appliedCalculatedColumns = currentValue;
+        const enabled = _isCalculatedColumnsEnabled(currentValue);
+        const enablementChanged = enabled !== _isCalculatedColumnsEnabled(previousValue);
+        const previousOptions = typeof previousValue === 'object' ? previousValue : undefined;
+        const options = typeof currentValue === 'object' ? currentValue : undefined;
+        const rebuild = enablementChanged || (enabled && previousOptions?.processColDef !== options?.processColDef);
+
+        const turnedOn = enablementChanged && enabled;
+        this.turnedOnColumns = turnedOn ? this.recordColumnsTurnedOn() : null;
+        if (rebuild) {
+            if (enabled) {
+                this.userColsSvc.adoptUserColumns();
+            }
+            if (turnedOn) {
+                // the columns the user created tell their validity alone; the declared ones compare with the record
+                for (const [colId, record] of this.userColsSvc.records) {
+                    if (record.kind !== this) {
+                        continue;
+                    }
+                    this.opCols.set(colId, 'validity');
                 }
-                this.refreshDynamicColumns('gridOptionsChanged');
-                this.checkValidationStates('gridOptionsChanged');
+            } else {
+                // the columns turned off, or processed anew, tell their validity alone in the build that follows
+                for (const column of this.beans.colModel.colDefList) {
+                    this.opCols.set(column.colId, 'validity');
+                }
+                this.markLayer('validity');
             }
-            if (
-                rebuild ||
-                (previousOptions?.suppressColumnHighlighting === true) !==
-                    (options?.suppressColumnHighlighting === true)
-            ) {
-                this.refreshOpenDialogHighlights();
-            }
-        });
+        }
+        if ((previousOptions?.suppressColumnHighlighting === true) !== (options?.suppressColumnHighlighting === true)) {
+            this.refreshOpenDialogHighlights();
+        }
+        return rebuild;
     }
 
     public isEnabled(): boolean {
         return _isCalculatedColumnsEnabled(this.gos.get('calculatedColumns'));
     }
 
+    public ownsState(state: UserColumnState): boolean {
+        return state.type === undefined || state.type === 'calculated';
+    }
+
+    public markStateOp(): void {
+        this.markLayer(null);
+    }
+
     public getExpressionError(column: AgColumn): CalculatedExpressionError | undefined {
-        const error = this.userColumnSvc.getEntry(column.colId)?.calculatedExpressionError;
+        const error = this.getOwnEntry(column.colId)?.expressionError;
         return error && error.expression === this.getResolvedAuthoredColDef(column).calculatedExpression
             ? error
             : undefined;
@@ -238,7 +288,7 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
         }
         const { colModel, formula } = this.beans;
         const columns = params?.columns?.map((key) => colModel.getCol(key)) ?? colModel.colDefList;
-        const targets = new Set(columns.filter((column): column is AgColumn => !!column?.isCalculatedCol));
+        const targets = new Set(columns.filter((column): column is AgColumn => !!column?.calculated));
         const updates: { colId: string; colDef: ColDef; validation: CalculatedColumnExpressionValidation }[] = [];
         for (const column of targets) {
             const colId = column.colId;
@@ -249,26 +299,20 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
             );
             const context = this.createDialogContext(colId, true, null);
             const result = this.validateDialogDraft(this.toDraft(column, context.mapper), context, true);
-            const entry = this.userColumnSvc.getEntry(colId);
-            if (_mergedEqual(entry?.calculatedExpressionError, result.expressionError)) {
+            const ownEntry = this.getOwnEntry(colId);
+            if (_mergedEqual(ownEntry?.expressionError, result.expressionError)) {
                 continue;
             }
-            if (entry?.created) {
-                this.userColumnSvc.setCreatedColumn(
-                    colId,
-                    entry.properties ?? {},
-                    entry.parentGroupId ?? null,
-                    result.expressionError
-                );
-            } else if (result.expressionError || Object.keys(entry?.properties ?? {}).length) {
-                this.userColumnSvc.setOverride(colId, entry?.properties ?? {}, result.expressionError);
+            if (ownEntry?.declared === false) {
+                ownEntry.expressionError = result.expressionError;
             } else {
-                this.userColumnSvc.clearColumn(colId);
+                this.setDeclaredEntry(colId, ownEntry?.properties ?? {}, result.expressionError);
             }
             updates.push({ colId, colDef, validation });
+            this.opCols.set(colId, null); // told below
         }
         if (updates.length) {
-            this.refreshDynamicColumns('api');
+            colModel.rebuildCols('api');
         }
         if (params?.columns == null) {
             for (const dialog of this.openDialogsByColId.values()) {
@@ -286,7 +330,7 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
         formula?.refreshFormulas(true);
         for (const { colId, colDef, validation } of updates) {
             const column = colModel.getCol(colId);
-            if (column?.isCalculatedCol) {
+            if (column?.calculated) {
                 this.dispatchChangedEvents(
                     column,
                     colDef,
@@ -302,7 +346,18 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
      *  the created/changed/removed events all read this, so `processColDef` output never shows as, or hides, a user
      *  edit. Validation state events read the built expression instead, as that is the one the grid evaluates. */
     private getResolvedAuthoredColDef(column: AgColumn): ColDef {
-        return this.dynamicColumns.get(column.colId)?.resolvedAuthoredColDef ?? column.colDef;
+        return this.userColsSvc.records.get(column.colId)?.resolvedAuthoredColDef ?? column.colDef;
+    }
+
+    /** The expression as the dialog shows it, with references by header name, after the dialog's field label. */
+    private getExpressionTooltip(column: AgColumn): string {
+        const beans = this.beans;
+        const mapper = createCalculatedColumnReferenceMapper(beans, beans.colModel.colDefList, column.colId);
+        const localeTextFunc = this.getLocaleTextFunc();
+        return _translateTokens(localeTextFunc, 'calculatedColumnExpressionTooltip', '${label}: ${expression}', {
+            label: localeTextFunc('calculatedColumnExpression', 'Expression'),
+            expression: mapper.toDisplayExpression(this.getResolvedAuthoredColDef(column).calculatedExpression ?? ''),
+        });
     }
 
     public isHighlightedColumn(column: AgColumn | null): boolean {
@@ -323,7 +378,7 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
         for (const cellCtrl of cellCtrls) {
             cellCtrl.refreshCalculatedColumnCss();
         }
-        this.beans.ctrlsSvc.getHeaderRowContainerCtrl()?.refresh();
+        this.beans.ctrlsSvc.getHeaderRowContainerCtrl()?.onHeaderClassesChanged(column);
     }
 
     private refreshOpenDialogHighlights(): void {
@@ -346,7 +401,7 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
         const source: ColumnEventType = 'calculatedColumn';
         const { colModel } = this.beans;
         const targetColumn = colModel.getCol(column);
-        if (!targetColumn?.isCalculatedCol || targetColumn.colDef.calculatedColumnReadOnly) {
+        if (!targetColumn?.calculated || targetColumn.colDef.calculatedColumnReadOnly) {
             return;
         }
         const current = this.getResolvedAuthoredColDef(targetColumn);
@@ -369,26 +424,30 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
         }
 
         const targetColId = targetColumn.colId;
-        const entry = this.userColumnSvc.getEntry(targetColId);
-        const nextExpressionError = calcExpr === undefined ? entry?.calculatedExpressionError : expressionError;
-        const nextColDef = this.getUpdatedCalculatedColDef(targetColumn, safeColDef);
-        const dynamicColumn = this.dynamicColumns.get(targetColId);
+        const previousState = this.validationStatesByColId.get(targetColId);
+        const ownEntry = this.getOwnEntry(targetColId);
+        const savedError = ownEntry?.expressionError;
+        const nextExpressionError = calcExpr === undefined ? savedError : expressionError;
+        const nextColDef = this.getUpdatedCalculatedColDef(targetColumn, safeColDef, ownEntry);
+        // built as `current` is: without an authored definition, a copy's column holds its initial aggregation
+        const record = this.userColsSvc.records.get(targetColId);
+        const builtColDef =
+            record !== undefined && record.resolvedAuthoredColDef === undefined
+                ? withInitialAggregation(nextColDef, getInitialAggregation(record))
+                : nextColDef;
         // Error-only changes also invalidate evaluated values and update persisted state.
-        const merged = _addColumnDefaultAndTypes(this.beans, nextColDef, targetColId);
-        const changed =
-            !_mergedEqual(merged, current) || !_mergedEqual(nextExpressionError, entry?.calculatedExpressionError);
+        const merged = _addColumnDefaultAndTypes(this.beans, builtColDef, targetColId, false);
+        const changed = !_mergedEqual(merged, current) || !_mergedEqual(nextExpressionError, savedError);
         // Skip when unchanged: a redundant override entry would needlessly re-apply on every later rebuild.
         if (changed) {
-            if (dynamicColumn) {
-                dynamicColumn.colDef = nextColDef;
-                this.recordCreatedColumn(targetColId, nextColDef, entry?.parentGroupId ?? null, nextExpressionError);
+            if (ownEntry?.declared === false) {
+                ownEntry.colDef = withSavedPropertiesFirst(nextColDef);
+                ownEntry.expressionError = nextExpressionError;
             } else {
                 this.setDeclaredColOverride(targetColumn, nextColDef, nextExpressionError);
             }
-            this.refreshDynamicColumns(source);
-            if (calcExpr !== undefined) {
-                this.beans.formula?.refreshFormulas(false);
-            }
+            this.opCols.set(targetColId, null); // told below
+            colModel.rebuildCols(source);
         }
         const nextColumn = colModel.colsById[targetColId] ?? targetColumn;
         this.dispatchChangedEvents(
@@ -398,10 +457,11 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
             source,
             oldExpressionValidation
         );
-        if (changed) {
-            this.checkValidationStates(source, true);
+        const state = this.validationStatesByColId.get(targetColId);
+        if (changed && state !== undefined) {
+            const expression = nextColumn.colDef.calculatedExpression ?? '';
+            this.dispatchValidationChange(nextColumn, expression, previousState, state, source);
         }
-        this.refreshCalculatedColumn(targetColId);
     }
 
     private getFormulaError(expression: string): FormulaError | null {
@@ -451,13 +511,13 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
         }
         const liveApply = this.isLiveApplyMode();
         if (mode === 'add') {
-            const colId = this.createUniqueColId();
+            const colId = this.userColsSvc.createUniqueColId(this);
             const headerName = this.getLocaleTextFunc()('calculatedColumnDefaultTitle', 'Untitled');
             const draft: CalculatedColumnDraft = { colId, headerName, ...this.getDefaultDraft() };
             if (liveApply) {
                 // Live apply adds the column up front, then opens the dialog over it.
                 this.liveCreationColumnIds.add(colId);
-                const newColumn = this.addDynamicCalculatedColumn(draft, column);
+                const newColumn = this.addUserCalculatedColumn(colId, this.toColDef(draft), column, undefined);
                 if (newColumn) {
                     const context = this.createDialogContext(colId, liveApply, column ?? null);
                     this.showDialog(draft, () => null, context, newColumn, focus, restoreFocusParams, column);
@@ -469,7 +529,12 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
             this.showDialog(
                 draft,
                 (nextDraft) => {
-                    const newColumn = this.addDynamicCalculatedColumn(nextDraft, column);
+                    const newColumn = this.addUserCalculatedColumn(
+                        nextDraft.colId,
+                        this.toColDef(nextDraft),
+                        column,
+                        undefined
+                    );
                     if (newColumn && restoreFocusParams) {
                         this.focusCalculatedColumn(nextDraft.colId);
                     }
@@ -483,7 +548,7 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
             return;
         }
 
-        if (!column?.isCalculatedCol) {
+        if (!column?.calculated) {
             return;
         }
         // Built once and shared by toDraft + showDialog — both need the same column snapshot.
@@ -503,73 +568,101 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
         );
     }
 
-    // Projects a new dynamic calculated column into the tree and emits the created event.
-    private addDynamicCalculatedColumn(
-        draft: CalculatedColumnDraft,
-        anchorColumn: AgColumn | null | undefined
+    /** Adds a calculated column with `column`'s expression right of it, as its saved entry would rebuild it. */
+    public duplicateCalculatedColumn(
+        column: AgColumn,
+        initialState: ColDef,
+        initialColumnState: ColDef
     ): AgColumn | undefined {
-        const colId = draft.colId;
-        const nextColDef = { ...this.toColDef(draft), calculatedColumnReadOnly: false };
+        const colId = this.userColsSvc.createUniqueColId(this);
+        const properties = pickUserOwnedProperties(this.getResolvedAuthoredColDef(column));
+        const colDef = toCalculatedColDef(properties, colId);
+        const expressionError = this.getExpressionError(column);
+        return this.addUserCalculatedColumn(colId, colDef, column, expressionError, initialState, initialColumnState);
+    }
+
+    // Adds a created calculated column beside `anchorColumn` and builds it; that build raises its created event.
+    private addUserCalculatedColumn(
+        colId: string,
+        colDef: ColDef,
+        anchorColumn: AgColumn | null | undefined,
+        expressionError: CalculatedExpressionError | undefined,
+        initialState?: ColDef,
+        initialColumnState?: ColDef
+    ): AgColumn | undefined {
+        const nextColDef = { ...colDef, calculatedColumnReadOnly: false };
         const columnGroupShow = anchorColumn?.colDef.columnGroupShow;
         if (columnGroupShow != null) {
             nextColDef.columnGroupShow = columnGroupShow;
         }
-        this.inactiveDynamicColumns.delete(colId);
-        this.dynamicColumns.set(colId, {
-            colDef: nextColDef,
-            anchorColId: anchorColumn?.colId ?? null,
-            initialPinned: anchorColumn?.pinned,
-            instance: null,
-        });
-        this.recordCreatedColumn(colId, nextColDef, getParentGroupId(anchorColumn));
-        this.refreshDynamicColumns('calculatedColumn');
-        const newColumn = this.beans.colModel.colsById[colId];
-        if (newColumn) {
-            this.dispatchCreatedOrRemovedEvent(
-                'calculatedColumnCreated',
-                this.getEventCommonParams(newColumn, draft.calculatedExpression, 'calculatedColumn')
-            );
-        }
-        this.checkValidationStates('calculatedColumn', true);
-        return newColumn ?? undefined;
+        const record = this.userColsSvc.add(this, colId, withSavedPropertiesFirst(nextColDef), anchorColumn, undefined);
+        record.expressionError = expressionError;
+        record.initialState = initialState;
+        record.initialColumnState = initialColumnState;
+        // the build that holds it tells it, after this one as it may be staged behind the build calling this
+        this.opCols.set(colId, 'calculatedColumn');
+        const colModel = this.beans.colModel;
+        colModel.rebuildCols('calculatedColumn');
+        return colModel.colsById[colId] ?? undefined;
     }
 
     public removeCalculatedColumn(column: AgColumn | null | undefined): void {
         if (!this.isEnabled()) {
             return;
         }
-        if (!column?.isCalculatedCol || column.colDef.calculatedColumnReadOnly) {
+        if (!column?.calculated || column.colDef.calculatedColumnReadOnly) {
             return;
         }
         const source: ColumnEventType = 'calculatedColumn';
-        const expression = this.getResolvedAuthoredColDef(column).calculatedExpression ?? '';
         const colId = column.colId;
         this.closeCalculatedColumnDialog(colId);
-        const wasDynamic = this.dynamicColumns.delete(colId);
-        if (wasDynamic) {
-            for (const dc of this.dynamicColumns.values()) {
-                if (dc.anchorColId === colId) {
-                    dc.anchorColId = null;
-                }
-            }
+        const userColsSvc = this.userColsSvc;
+        if (!userColsSvc.remove(colId)) {
+            // a removal of a declared column is saved, so it stays removed across restores
+            userColsSvc.setDeclaredEntry(colId, { kind: this, declared: true, removed: true });
         }
-        this.userColumnSvc.removeColumn(colId, !wasDynamic);
-        this.refreshDynamicColumns(source);
-        this.dispatchCreatedOrRemovedEvent(
-            'calculatedColumnRemoved',
-            this.getEventCommonParams(column, expression, source)
-        );
-        this.checkValidationStates(source, true);
+        this.opCols.set(colId, source);
+        this.beans.colModel.rebuildCols(source);
     }
 
-    /** Records a created (API/dialog-added) calc col in the user-column layer. */
-    private recordCreatedColumn(
+    /** This kind's entry for `colId`: a column the user created or changed. */
+    private getOwnEntry(colId: string): UserColumnRecord | DeclaredColumnEntry | undefined {
+        const entry = this.userColsSvc.entries.get(colId);
+        return entry?.kind === this ? entry : undefined;
+    }
+
+    /** What `state` (never a duplicate: `ownsState`) describes: a column, a declared one's change or removal. */
+    public readState(state: CalculatedUserColumnState, colId: string): UserColumnEntry | null {
+        if (state.removed) {
+            return { kind: this, declared: true, removed: true };
+        }
+        const properties = acceptProperties(state.properties);
+        const expressionError = state.calculatedExpressionError;
+        if (state.created) {
+            const describesColumn = properties.calculatedExpression != null;
+            const colDef = describesColumn
+                ? toCalculatedColDef({ ...properties, calculatedColumnReadOnly: false }, colId)
+                : properties;
+            const record = createRecord(this, colDef, undefined, _toColumnId(state.parentGroupId) ?? null);
+            record.expressionError = expressionError;
+            // one without an expression describes no column, but is saved back as read
+            return describesColumn ? record : { kind: null, state: writeCalculatedState(record, colId) };
+        }
+        // State configures the developer's columns: it cannot reinstate one they no longer declare.
+        return this.userColsSvc.isDeclared(colId) ? { kind: this, declared: true, properties, expressionError } : null;
+    }
+
+    /** Saves the declared column's changed properties and rejection, or drops its entry when it has neither. */
+    private setDeclaredEntry(
         colId: string,
-        colDef: ColDef,
-        parentGroupId: string | null,
-        expressionError?: CalculatedExpressionError
+        properties: ColDef,
+        expressionError: CalculatedExpressionError | undefined
     ): void {
-        this.userColumnSvc.setCreatedColumn(colId, pickUserOwnedProperties(colDef), parentGroupId, expressionError);
+        const changed = expressionError !== undefined || Object.keys(properties).length !== 0;
+        this.userColsSvc.setDeclaredEntry(
+            colId,
+            changed ? { kind: this, declared: true, properties, expressionError } : null
+        );
     }
 
     private isLiveApplyMode(): boolean {
@@ -581,18 +674,18 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
         return typeof calculatedColumns === 'object' && calculatedColumns != null ? calculatedColumns : undefined;
     }
 
-    /** Records the user's changes to a `columnDefs`-declared calc col in the user-column layer. Properties
+    /** Saves the user's changes to a `columnDefs`-declared calc col in `userColumns`. Properties
      *  put back to the declared value are dropped, so reverting an edit persists nothing. */
     private setDeclaredColOverride(
         column: AgColumn,
         nextColDef: ColDef,
         expressionError?: CalculatedExpressionError
     ): void {
-        const userColumnSvc = this.userColumnSvc;
         const colId = column.colId;
         // The declaration as the developer wrote it: the built column's own definition already has any
         // previous entry merged in, so diffing against it would drop the properties that entry carries.
-        const declared = pickUserOwnedProperties(userColumnSvc.getDeclaredDef(colId) ?? {}) as Record<string, any>;
+        const declaredDef = this.userColsSvc.getDeclaredDef(colId) ?? {};
+        const declared = pickUserOwnedProperties(declaredDef) as Record<string, any>;
         const next = pickUserOwnedProperties(nextColDef) as Record<string, any>;
         const properties: Record<string, any> = {};
         const nextKeys = Object.keys(next);
@@ -609,363 +702,124 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
                 properties[key] = undefined; // the update cleared a declared property
             }
         }
-        if (Object.keys(properties).length || expressionError) {
-            userColumnSvc.setOverride(colId, properties as ColDef, expressionError);
-        } else {
-            userColumnSvc.clearColumn(colId);
-        }
+        this.setDeclaredEntry(colId, properties as ColDef, expressionError);
     }
 
-    public contributeTo(build: ColumnTreeBuild): void {
-        if (!this.isEnabled()) {
-            return;
-        }
-        const { dynamicColumns } = this;
-        const userColumnSvc = this.userColumnSvc;
-        // Overrides/removals of `columnDefs`-declared cols are applied by the build from the user-column
-        // layer; here we only splice in dynamic (API/dialog-added) cols, so nothing to do without them.
-        if (dynamicColumns.size === 0) {
-            return;
-        }
-
-        // Place each dynamic col. `appendColumnToTree(col, anchorId)` positions it in the TREE (inheriting
-        // a leaf anchor's group membership); `anchoredToColId` is stamped so order restoration also seats
-        // it after the anchor in DISPLAY order — needed for non-leaf anchors (e.g. auto-group col). A
-        // missing/removed anchor (or none) falls back to a plain append.
-        const source = build.source;
-        const buildToken = build.buildToken;
-        const newColDefs = build.newColDefs;
+    /** The build's `processColDef` applier. `colsById` is seeded after the build, so `processColDef` resolves columns
+     *  against the ones built so far, the auto group columns the grouping keeps, and the user columns spliced in. */
+    public createColDefProcessor(build: ColumnTreeBuild): UserColDefProcessor {
         const processColDef = this.getOptions()?.processColDef;
-        const processDynamicColDef = processColDef ? this.createColDefProcessor(processColDef, build.columns) : null;
-        dynamicColumns.forEach((dc, colId) => {
-            const anchorId = dc.anchorColId;
-            const agCol = this.getOrCreateColumn(dc, colId, buildToken, source, newColDefs, processDynamicColDef);
-            agCol.buildToken = buildToken; // So the post-build sweep keeps the col alive.
-            if (anchorId != null && anchorId !== colId && !userColumnSvc.getEntry(anchorId)?.removed) {
-                agCol.anchoredToColId = anchorId;
-                appendColumnToTree(build, agCol, anchorId);
-            } else {
-                agCol.anchoredToColId = undefined;
-                appendColumnToTree(build, agCol);
-            }
-        });
-    }
-
-    /** `colsById` is seeded after the build, so `processColDef` resolves columns against the ones built so far, the
-     *  auto group columns the incoming grouping keeps, and the dynamic columns spliced in alongside them. */
-    private createColDefProcessor(
-        processColDef: ProcessColDef,
-        builtColumns: AgColumn[]
-    ): (dc: DynamicCalculatedColumn, colId: string) => ColDef {
-        const colsById = new Map(builtColumns.map((col) => [col.colId, col]));
-        const autoCols = this.getKeptAutoCols(builtColumns);
-        for (let i = 0, len = autoCols.length; i < len; ++i) {
-            colsById.set(autoCols[i].colId, autoCols[i]);
+        if (!processColDef) {
+            return buildStoredColDef;
         }
-        const dynamicColumns = this.dynamicColumns;
-        const lookup: BuildColumnLookup = {
-            hasCol: (colId) => colsById.has(colId) || dynamicColumns.has(colId),
-            getCol: (colId) => colsById.get(colId) ?? dynamicColumns.get(colId)?.instance ?? null,
+        const { colModel, autoColSvc } = this.beans;
+        const previousCols = colModel.colsById;
+        const userColsSvc = this.userColsSvc;
+        // none to keep without a group column: the previous build's are the only ones a lookup can return
+        const keptAutoCols = autoColSvc?.columns.length
+            ? autoColSvc.getKeptCols(build, userColsSvc.getInstances())
+            : null;
+        const getCol = (colId: string): AgColumn | null => {
+            const col = getBuildColumn(build, colId);
+            if (col) {
+                return col;
+            }
+            const autoCol = previousCols[colId];
+            if (keptAutoCols !== null && autoCol?.colKind === 'auto-group') {
+                return keptAutoCols.has(autoCol) ? autoCol : null;
+            }
+            return userColsSvc.records.get(colId)?.instance ?? null;
         };
-        return (dc, colId) => this.processUserColDef(processColDef, dc, colId, lookup);
-    }
-
-    /** Row grouping is extracted from the build after `contributeTo`, and auto group columns are refreshed after that,
-     *  so `autoColSvc.columns` still holds the previous build's. Keep those the incoming grouping does not remove.
-     *  Dynamic columns are not in `builtColumns` yet, so their previous build's instances stand in for them. */
-    private getKeptAutoCols(builtColumns: AgColumn[]): AgColumn[] {
-        const { autoColSvc, rowGroupColsSvc, colModel, gos } = this.beans;
-        const autoCols = autoColSvc?.columns;
-        if (!autoCols?.length || gos.get('treeData')) {
-            return autoCols ?? [];
-        }
-        const previousCols = new Set(colModel.colDefList);
-        const groupedColIds = new Set<string>();
-        const addIfGrouped = (col: AgColumn | null) => {
-            if (col && rowGroupColsSvc?.willExtractCol(col, !previousCols.has(col))) {
-                groupedColIds.add(col.colId);
-            }
+        const processor: ColDefProcessor = {
+            processColDef,
+            hasCol: (colId) => getCol(colId) !== null || userColsSvc.records.has(colId),
+            getCol,
         };
-        for (let i = 0, len = builtColumns.length; i < len; ++i) {
-            addIfGrouped(builtColumns[i]);
-        }
-        this.dynamicColumns.forEach((dc) => addIfGrouped(dc.instance));
-        return autoCols.filter((autoCol) => {
-            const showRowGroup = autoCol.colDef.showRowGroup;
-            return typeof showRowGroup === 'string' ? groupedColIds.has(showRowGroup) : groupedColIds.size > 0;
-        });
-    }
-
-    private clearDynamicColumnInstances(): void {
-        this.dynamicColumns.forEach((dynamicColumn) => {
-            dynamicColumn.instance = null;
-        });
-    }
-
-    public resetDynamicColumnDefs(preserveCreatedColumns = false): boolean {
-        if (!preserveCreatedColumns) {
-            this.inactiveDynamicColumns.clear();
-        }
-        if (!this.dynamicColumns.size) {
-            return false;
-        }
-        // Owned AgColumns are destroyed by the rebuild that always follows (colModel owns tree lifetime).
-        // `resetColumnState` parks added cols for a later `applyColumnState`, dropping the about-to-be-swept instance ref.
-        if (preserveCreatedColumns) {
-            this.dynamicColumns.forEach((dynamicColumn, colId) => {
-                dynamicColumn.parentGroupId = getParentGroupId(dynamicColumn.instance);
-                dynamicColumn.parkedExpressionError = this.userColumnSvc.getEntry(colId)?.calculatedExpressionError;
-                dynamicColumn.instance = null;
-                this.inactiveDynamicColumns.set(colId, dynamicColumn);
-            });
-        }
-        this.dynamicColumns.clear();
-        return true;
-    }
-
-    /** Takes ownership of restored user-column entries that describe calculated columns, so the dialog,
-     *  removal and event paths treat them exactly like ones added in this session. Entries the layer no
-     *  longer holds take their columns with them. */
-    public adoptUserColumns(): boolean {
-        if (!this.isEnabled()) {
-            return false;
-        }
-        const userColumnSvc = this.userColumnSvc;
-        const dynamicColumns = this.dynamicColumns;
-        // An entry of any other kind (a tombstone, an override, a created entry without an expression) names
-        // the colId but does not define that column, so it cannot keep the column alive.
-        const describesCalcCol = (colId: string): boolean => {
-            const entry = userColumnSvc.getEntry(colId);
-            return entry?.created === true && entry.properties?.calculatedExpression != null;
-        };
-        const deleteStaleColumns = (columns: Map<string, DynamicCalculatedColumn>): boolean => {
-            let removed = false;
-            columns.forEach((_dc, colId) => {
-                if (!describesCalcCol(colId)) {
-                    columns.delete(colId); // safe: Map iteration tolerates deleting the current key
-                    removed = true;
-                }
-            });
-            return removed;
-        };
-        let changed = deleteStaleColumns(dynamicColumns);
-        // A column parked by `resetColumnState` and absent from the state is gone for good, so a later
-        // `applyColumnState` cannot resurrect it.
-        deleteStaleColumns(this.inactiveDynamicColumns);
-
-        userColumnSvc.forEachEntry((entry, colId) => {
-            const properties = entry.properties;
-            if (!entry.created || properties?.calculatedExpression == null) {
-                return;
-            }
-            const colDef = toCalculatedColDef({ ...properties, calculatedColumnReadOnly: false }, colId);
-            const existing = dynamicColumns.get(colId);
-            if (existing) {
-                if (!_mergedEqual(colDef, existing.colDef)) {
-                    existing.colDef = colDef;
-                    changed = true;
-                }
-                // Group placement is part of what an entry describes, so a column already held must be
-                // re-seated when the entry names a different group. Only decidable once built; before that
-                // `anchorColId` was itself derived from the entry, and re-deriving it from a null instance
-                // would read as a move to the top level.
-                const instance = existing.instance;
-                if (instance !== null && (entry.parentGroupId ?? null) !== getParentGroupId(instance)) {
-                    existing.anchorColId = this.findAnchorInGroup(entry.parentGroupId);
-                    changed = true;
-                }
-                return;
-            }
-            // `columnDefs` owns the colId, so the user column cannot take it without clobbering a real
-            // column — including one currently hidden by a tombstone, which is not in the built columns.
-            if (userColumnSvc.isDeclared(colId)) {
-                _warnOnce(`userColumns: colId '${colId}' is declared in columnDefs; skipping.`);
-                return;
-            }
-            this.inactiveDynamicColumns.delete(colId);
-            dynamicColumns.set(colId, {
-                colDef,
-                anchorColId: this.findAnchorInGroup(entry.parentGroupId),
-                instance: null,
-            });
-            changed = true;
-        });
-        return changed;
-    }
-
-    /** A leaf in `groupId` to append a restored column after, so it is built into that group. Only columns
-     *  that survive the coming rebuild qualify: `colDefList` still holds the ones this restore dropped, and
-     *  anchoring to one of those would strand the new column at the top level. */
-    private findAnchorInGroup(groupId: string | null | undefined): string | null {
-        if (groupId == null) {
-            return null;
-        }
-        const { colModel } = this.beans;
-        const userColumnSvc = this.userColumnSvc;
-        const cols = colModel.colDefList;
-        for (let i = cols.length - 1; i >= 0; --i) {
-            const col = cols[i];
-            if (getParentGroupId(col) !== groupId) {
-                continue;
-            }
-            const colId = col.colId;
-            const entry = userColumnSvc.getEntry(colId);
-            if (entry?.removed) {
-                continue;
-            }
-            if (userColumnSvc.isDeclared(colId) || this.dynamicColumns.has(colId)) {
-                return colId;
-            }
-        }
-        return null;
-    }
-
-    public restoreDynamicColumnDefs(state: ColumnState[]): boolean {
-        if (!this.isEnabled()) {
-            return false;
-        }
-        const inactive = this.inactiveDynamicColumns;
-        if (!inactive.size) {
-            return false;
-        }
-        let restored = false;
-        for (let i = 0, len = state.length; i < len; ++i) {
-            const colId = state[i].colId;
-            const dynamicColumn = inactive.get(colId);
-            if (dynamicColumn === undefined) {
-                continue;
-            }
-            inactive.delete(colId);
-            if (!this.dynamicColumns.has(colId)) {
-                this.dynamicColumns.set(colId, dynamicColumn);
-                this.recordCreatedColumn(
-                    colId,
-                    dynamicColumn.colDef,
-                    dynamicColumn.parentGroupId ?? null,
-                    dynamicColumn.parkedExpressionError
-                );
-                dynamicColumn.parkedExpressionError = undefined;
-                restored = true;
-            }
-        }
-        return restored;
-    }
-
-    private getOrCreateColumn(
-        dc: DynamicCalculatedColumn,
-        colId: string,
-        buildToken: number,
-        source: ColumnEventType,
-        newColDefs: boolean,
-        processDynamicColDef: ((dc: DynamicCalculatedColumn, colId: string) => ColDef) | null
-    ): AgColumn {
-        const beans = this.beans;
-        const colDef = processDynamicColDef ? processDynamicColDef(dc, colId) : dc.colDef;
-        dc.resolvedAuthoredColDef = processDynamicColDef
-            ? _addColumnDefaultAndTypes(beans, dc.colDef, colId)
-            : undefined;
-        const existing = dc.instance;
-        if (existing !== null) {
-            // Reuse the owned instance (always alive: contributed/stamped every refresh, nulled when
-            // parked/removed). Restamp + refresh colDef in case expression/cellDataType changed.
-            existing.buildToken = buildToken;
-            existing.reapplyColDef(colDef, source, newColDefs);
-            return existing;
-        }
-        const agCol = _createUserColumn(beans, colDef, colId, true, buildToken);
-        if (dc.initialPinned !== undefined && colDef.pinned === undefined && colDef.initialPinned === undefined) {
-            beans.pinnedCols?.setColPinned(agCol, dc.initialPinned, source);
-        }
-        dc.initialPinned = undefined;
-        dc.instance = agCol;
-        return agCol;
+        return (record, colId) => this.processUserColDef(processor, record, colId);
     }
 
     /** Applies `calculatedColumns.processColDef` to a dialog-created column's stored colDef. The result becomes the
      *  column's own colDef (`userProvidedColDef`) on purpose, so data type and show-values-as reads see it; the
      *  stored colDef is left untouched so the dialog and grid state only ever see the user's values. */
-    private processUserColDef(
-        processColDef: ProcessColDef,
-        dc: DynamicCalculatedColumn,
-        colId: string,
-        lookup: BuildColumnLookup
-    ): ColDef {
+    private processUserColDef(processor: ColDefProcessor, dc: UserColumnRecord, colId: string): ColDef {
         const storedColDef = dc.colDef;
         const anchorId = dc.anchorColId;
         const expression = storedColDef.calculatedExpression ?? '';
-        const error = this.userColumnSvc.getEntry(colId)?.calculatedExpressionError;
-        const result = processColDef(
+        const error = dc.expressionError;
+        const result = processor.processColDef(
             _addGridCommonParams(this.gos, {
                 colDef: { ...storedColDef },
-                sourceColumn: anchorId == null ? null : lookup.getCol(anchorId),
+                sourceColumn: anchorId == null ? null : processor.getCol(anchorId),
                 expressionValidation: this.getExpressionValidation(
                     expression,
                     error?.expression === expression ? error : undefined,
-                    lookup.hasCol
+                    processor.hasCol
                 ),
             })
         );
-        if (result == null) {
-            return storedColDef;
+        let colDef = storedColDef;
+        if (result != null) {
+            const ignored = getIgnoredCalculatedColDefProperties(result, colId);
+            if (ignored.length) {
+                this.warn(336, { colId, properties: ignored });
+            }
+            // An omitted expression would silently stop the column being calculated, so keep the user's.
+            colDef = toCalculatedColDef(
+                { ...result, calculatedExpression: result.calculatedExpression ?? storedColDef.calculatedExpression },
+                colId
+            );
+            // only an explicit callback value can lock a created column, after its initial live dialog closes
+            if (this.liveCreationColumnIds.has(colId) || colDef.calculatedColumnReadOnly == null) {
+                colDef.calculatedColumnReadOnly = false;
+            }
         }
-        const ignored = getIgnoredCalculatedColDefProperties(result, colId);
-        if (ignored.length) {
-            this.warn(336, { colId, properties: ignored });
-        }
-        // An omitted expression would silently stop the column being calculated, so keep the user's.
-        const colDef = toCalculatedColDef(
-            { ...result, calculatedExpression: result.calculatedExpression ?? storedColDef.calculatedExpression },
-            colId
-        );
-        // only an explicit callback value can lock a created column, after its initial live dialog closes
-        if (this.liveCreationColumnIds.has(colId) || colDef.calculatedColumnReadOnly == null) {
-            colDef.calculatedColumnReadOnly = false;
-        }
-        return colDef;
+        dc.resolvedAuthoredColDef = _addColumnDefaultAndTypes(this.beans, storedColDef, colId, false);
+        return withInitialAggregation(colDef, getInitialAggregation(dc));
     }
 
-    /** Rebuild the column tree for a calc-col mutation. Suppresses lifecycle/validation dispatch during the
-     *  rebuild so the imperative caller (or column-state op) emits its own events, not duplicates. */
-    public refreshDynamicColumns(source: ColumnEventType): void {
-        this.suppressValidationChecks++;
-        try {
-            this.beans.colModel.rebuildCols(source);
-        } finally {
-            this.suppressValidationChecks--;
-        }
+    public endColUpdate(): void {
+        this.opCols.clear();
     }
 
-    private createUniqueColId(): string {
-        const { colModel } = this.beans;
-        const userColumnSvc = this.userColumnSvc;
-        const parked = this.inactiveDynamicColumns;
-        // Resume above the highest index handed out: a freed colId is silently satisfied by whatever outlives
-        // the column and names it by id — a saved sort, or another expression (they store colIds, not headers).
-        let index = this.lastCalculatedColIndex;
-        let colId: string;
-        do {
-            colId = `calculated_${++index}`;
-            // The layer check covers tombstoned declared columns, which are absent from the built columns
-            // but whose entry a new column with the same colId would overwrite.
-        } while (
-            colModel.getCol(colId) !== undefined ||
-            parked.has(colId) ||
-            userColumnSvc.getEntry(colId) !== undefined
-        );
-        this.lastCalculatedColIndex = index;
-        return colId;
+    /** Marks the columns the kinds' `userColumns` entries name for the column update; with `null` (a state op), a
+     *  declared column the user changed only by the properties changed. */
+    private markLayer(events: 'validity' | null): void {
+        const opCols = this.opCols;
+        this.userColsSvc.entries.forEach((entry, colId) => {
+            if (entry.kind === null) {
+                return;
+            }
+            const marked = opCols.get(colId);
+            if (
+                events === null &&
+                entry.declared &&
+                !entry.removed &&
+                (marked === undefined || marked instanceof Set)
+            ) {
+                const properties = marked ?? new Set<string>();
+                for (const property of Object.keys(entry.properties ?? {})) {
+                    properties.add(property);
+                }
+                opCols.set(colId, properties);
+            } else {
+                opCols.set(colId, events);
+            }
+        });
     }
 
-    private getUpdatedCalculatedColDef(column: AgColumn, colDefUpdate: CalculatedColumnUpdate): ColDef {
+    /** The definition `column` takes from `colDefUpdate` over its own entry `ownEntry`, else over its declaration. */
+    private getUpdatedCalculatedColDef(
+        column: AgColumn,
+        colDefUpdate: CalculatedColumnUpdate,
+        ownEntry: UserColumnRecord | DeclaredColumnEntry | undefined
+    ): ColDef {
         const colId = column.colId;
-        const dynamicColumn = this.dynamicColumns.get(colId);
         const userColDef = column.getUserProvidedColDef();
         // A declared col the user already edited resolves against its entry merged over the declaration.
-        const userColumnSvc = this.userColumnSvc;
-        const override = userColumnSvc.getEntry(colId)?.properties;
-        const declaredDef = userColumnSvc.getDeclaredDef(colId) ?? userColDef;
+        const override = ownEntry?.declared ? ownEntry.properties : undefined;
+        const declaredDef = this.userColsSvc.getDeclaredDef(colId) ?? userColDef;
         const declaredColDef = override ? { ...declaredDef, ...override } : declaredDef;
-        const baseColDef = dynamicColumn?.colDef ?? declaredColDef ?? column.colDef;
+        const baseColDef = (ownEntry?.declared === false ? ownEntry.colDef : declaredColDef) ?? column.colDef;
         const safeUpdate: ColDef = { ...colDefUpdate };
         delete safeUpdate.colId;
 
@@ -1270,7 +1124,7 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
             }
         });
         dialog.addDestroyFunc(() => {
-            if (liveApply && !readOnly && this.isAlive() && !this.beans.context.isDestroyed()) {
+            if (!this.beans.context.isDestroyed()) {
                 this.flushLiveApplyUpdate(colId);
             } else {
                 this.cancelLiveApplyUpdate(colId);
@@ -1305,11 +1159,11 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
         event: MouseEvent | TouchEvent | KeyboardEvent | undefined,
         params: CalculatedColumnDialogRestoreFocusParams | undefined
     ): void {
-        if (!this.isAlive() || this.beans.context.isDestroyed()) {
+        if (this.beans.context.isDestroyed()) {
             return;
         }
-        const eventSource = params?.eventSource;
-        if (!eventSource) {
+        const getEventSource = params?.getEventSource;
+        if (!getEventSource) {
             if (column.isAlive() && _isNothingFocused(this.beans)) {
                 const headerPosition = this.beans.headerNavigation?.getHeaderPositionForColumn(column, false);
                 if (headerPosition) {
@@ -1323,7 +1177,7 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
             column,
             columnIndex: column.allColsIndex,
             headerPosition: params.headerPosition,
-            getEventSource: () => eventSource,
+            getEventSource,
         };
 
         (this.beans.menuUtils as MenuUtils | undefined)?.restoreFocusOnClose(restoreFocusParams, eComp, event, true);
@@ -1414,14 +1268,15 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
     }
 
     private finishLiveCreation(colId: string): void {
+        const { context, colModel } = this.beans;
         if (
             this.liveCreationColumnIds.delete(colId) &&
-            this.isAlive() &&
-            !this.beans.context.isDestroyed() &&
-            this.beans.colModel.getCol(colId)?.isCalculatedCol &&
+            !context.isDestroyed() &&
+            colModel.getCol(colId)?.calculated &&
             this.getOptions()?.processColDef
         ) {
-            this.refreshDynamicColumns('calculatedColumn');
+            this.opCols.set(colId, null);
+            colModel.rebuildCols('calculatedColumn');
         }
     }
 
@@ -1551,22 +1406,28 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
         const cols = this.beans.colModel.colDefList;
         for (let i = 0, len = cols.length; i < len; ++i) {
             const column = cols[i];
-            if (column.isCalculatedCol) {
+            if (column.calculated) {
                 callback(column, column.colId, column.colDef.calculatedExpression ?? '');
             }
         }
     }
 
-    /** Dialog/state rebuilds silently update the baseline so later declarative loads do not replay their changes. */
+    public onColumnsLoaded(source: ColumnEventType): void {
+        this.checkColumnLifecycle(source);
+        this.checkValidationStates(source);
+    }
+
+    /** Tells each column's lifecycle change since the baseline, but for those {@link opCols} takes in silently. */
     private checkColumnLifecycle(source: ColumnEventType): void {
-        const previousColumns = this.knownCalculatedColumns;
+        const previousColumns = this.takeColumnsTurnedOn() ?? this.knownCalculatedColumns;
         const nextColumns = new Map<string, KnownCalculatedColumn>();
-        const shouldDispatch = this.lifecycleInitialised && this.suppressValidationChecks === 0;
+        const shouldDispatch = this.lifecycleInitialised;
+        const opCols = this.opCols;
 
         this.forEachCalculatedColumn((column, colId) => {
             nextColumns.set(colId, { column, colDef: pickUserOwnedProperties(this.getResolvedAuthoredColDef(column)) });
         });
-        // establish the baseline before dispatch, including silent state-restoration rebuilds.
+        // establish the baseline before dispatch, the columns taken in silently included
         this.knownCalculatedColumns = nextColumns;
         this.lifecycleInitialised = true;
 
@@ -1576,18 +1437,22 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
             if (openDialog && openDialog.readOnly !== !!column.colDef.calculatedColumnReadOnly) {
                 this.closeCalculatedColumnDialog(colId);
             }
-            if (!shouldDispatch) {
+            const opSource = opCols.get(colId);
+            if (!shouldDispatch || opSource === null || opSource === 'validity') {
                 return;
             }
-
+            const eventSource = typeof opSource === 'string' ? opSource : source;
             const previousColumn = previousColumns.get(colId);
             if (previousColumn == null) {
                 this.dispatchCreatedOrRemovedEvent(
                     'calculatedColumnCreated',
-                    this.getEventCommonParams(column, expression, source)
+                    this.getEventCommonParams(column, expression, eventSource)
                 );
             } else {
-                this.dispatchChangedEvents(column, previousColumn.colDef, colDef, source);
+                const previousColDef = previousColumn.colDef;
+                const oldColDef =
+                    opSource instanceof Set ? withProperties(previousColDef, colDef, opSource) : previousColDef;
+                this.dispatchChangedEvents(column, oldColDef, colDef, eventSource);
             }
         });
 
@@ -1598,13 +1463,14 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
             // The column is gone, so a dialog editing it has nothing left to edit — regardless of whether
             // it was the user, a `columnDefs` change or a state restore that took it away.
             this.closeCalculatedColumnDialog(colId);
-            if (shouldDispatch) {
+            const opSource = opCols.get(colId);
+            if (shouldDispatch && opSource !== null && opSource !== 'validity') {
                 this.dispatchCreatedOrRemovedEvent(
                     'calculatedColumnRemoved',
                     this.getEventCommonParams(
                         previousColumn.column,
                         previousColumn.colDef.calculatedExpression ?? '',
-                        source
+                        typeof opSource === 'string' ? opSource : source
                     )
                 );
             }
@@ -1641,35 +1507,91 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
         }
     }
 
-    private checkValidationStates(source: ColumnEventType, forceDispatch = false): void {
-        if (this.suppressValidationChecks > 0) {
-            return;
+    /** Each declared column the user did not remove, as authored, the user's change of it applied. */
+    private recordColumnsTurnedOn(): Map<string, KnownCalculatedColumn> {
+        const userColsSvc = this.userColsSvc;
+        const recorded = new Map<string, KnownCalculatedColumn>();
+        for (const column of this.beans.colModel.colDefList) {
+            const declared = column.userProvidedColDef;
+            // null for a column the user removed
+            const override = declared ? userColsSvc.overrideFor(declared) : undefined;
+            if (override === null) {
+                continue;
+            }
+            const colDef = override ?? declared ?? column.colDef;
+            const authoredType = colDef.cellDataType;
+            // the type the column inferred, so resolving it reads no row again
+            const inferred = authoredType == null || authoredType === true;
+            recorded.set(column.colId, {
+                column,
+                colDef: inferred ? { ...colDef, cellDataType: column.colDef.cellDataType } : colDef,
+            });
         }
+        return recorded;
+    }
 
-        const shouldDispatch = forceDispatch || this.validationStatesInitialised;
+    /** The {@link turnedOnColumns} with the defaults and types the build used, those with an expression only. */
+    private takeColumnsTurnedOn(): Map<string, KnownCalculatedColumn> | null {
+        const turnedOn = this.turnedOnColumns;
+        if (turnedOn === null) {
+            return null;
+        }
+        this.turnedOnColumns = null;
+        const beans = this.beans;
+        turnedOn.forEach((entry, colId) => {
+            const colDef = _addColumnDefaultAndTypes(beans, entry.colDef, colId, false);
+            if (colDef.calculatedExpression === undefined) {
+                turnedOn.delete(colId);
+            } else {
+                entry.colDef = pickUserOwnedProperties(colDef);
+            }
+        });
+        return turnedOn;
+    }
+
+    /** Tells each column's validity change since the baseline, but those {@link opCols} takes in silently. */
+    private checkValidationStates(source: ColumnEventType): void {
+        const shouldDispatch = this.validationStatesInitialised;
         const previousStates = this.validationStatesByColId;
         const nextStates = new Map<string, CalculatedColumnValidationState>();
+        const opCols = this.opCols;
 
         this.forEachCalculatedColumn((column, colId, expression) => {
             const state = this.getExpressionValidationState(expression);
             nextStates.set(colId, state);
-
-            const previousState = previousStates.get(colId);
-            const hasPreviousState = previousState !== undefined;
-            const stateChanged =
-                (hasPreviousState && previousState !== state) || (!hasPreviousState && state !== 'valid');
-            if (shouldDispatch && stateChanged) {
-                const valid = state === 'valid';
-                this.dispatchValidationStateChangedEvent(
-                    this.getEventCommonParams(column, expression, source),
-                    valid,
-                    valid ? undefined : state
-                );
+            const opSource = opCols.get(colId);
+            // a column's validity follows its expression alone
+            if (
+                shouldDispatch &&
+                opSource !== null &&
+                !(opSource instanceof Set && opSource.has('calculatedExpression'))
+            ) {
+                const eventSource = typeof opSource === 'string' && opSource !== 'validity' ? opSource : source;
+                this.dispatchValidationChange(column, expression, previousStates.get(colId), state, eventSource);
             }
         });
 
         this.validationStatesByColId = nextStates;
         this.validationStatesInitialised = true;
+    }
+
+    /** Tells a change of the column's validity from `previousState`; a column without one counts as valid. */
+    private dispatchValidationChange(
+        column: AgColumn,
+        expression: string,
+        previousState: CalculatedColumnValidationState | undefined,
+        state: CalculatedColumnValidationState,
+        source: ColumnEventType
+    ): void {
+        if (previousState === undefined ? state === 'valid' : previousState === state) {
+            return;
+        }
+        const valid = state === 'valid';
+        this.dispatchValidationStateChangedEvent(
+            this.getEventCommonParams(column, expression, source),
+            valid,
+            valid ? undefined : state
+        );
     }
 
     private getEventCommonParams(
@@ -1715,14 +1637,94 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
             label: name,
         }));
     }
+}
 
-    private refreshCalculatedColumn(colId: string): void {
-        window.setTimeout(() => {
-            const beans = this.beans;
-            const column = this.isAlive() && beans.colModel.colsById[colId];
-            if (column) {
-                beans.rowRenderer.refreshCells({ columns: [column], force: true });
-            }
-        }, 0);
+/** A build's definition of a record without `processColDef`: the stored one, with a copy's initial aggregation. */
+const buildStoredColDef: UserColDefProcessor = (record) => {
+    record.resolvedAuthoredColDef = undefined;
+    return withInitialAggregation(record.colDef, getInitialAggregation(record));
+};
+
+/** `colDef` with the aggregation and Show Values As a copy starts with, under any its definition gives itself. */
+function withInitialAggregation(colDef: ColDef, initialState: ColDef | undefined): ColDef {
+    if (initialState === undefined) {
+        return colDef;
     }
+    return { aggFunc: initialState.aggFunc, showValuesAs: initialState.showValuesAs, ...colDef };
+}
+
+/** A copy's aggregation and Show Values As are create-only, as a plain copy's: a later build leaves its column's. */
+function resolveCalculatedColDef(colDef: ColDef, record: UserColumnRecord): ColDef {
+    const resolved = clearInheritedValueSource(colDef);
+    if (getInitialAggregation(record) === undefined) {
+        return resolved;
+    }
+    const result = withoutProperties(resolved, AGGREGATION_KEYS);
+    setCreateOnlyAggregation(result, colDef.aggFunc, colDef.showValuesAs);
+    return result;
+}
+
+/** `oldColDef` with `properties` as `colDef` has them, so their changes are taken in silently. */
+function withProperties(oldColDef: ColDef, colDef: ColDef, properties: ReadonlySet<string>): ColDef {
+    const result: Record<string, unknown> = { ...oldColDef };
+    for (const property of properties) {
+        if (property in colDef) {
+            result[property] = colDef[property as keyof ColDef];
+        } else {
+            delete result[property];
+        }
+    }
+    return result;
+}
+
+const SAVED_PROPERTIES: ReadonlySet<string> = new Set<string>(USER_OWNED_PROPERTIES);
+
+/** `colDef` with its saved properties first, in the order `userColumns` saves them. */
+function withSavedPropertiesFirst(colDef: ColDef): ColDef {
+    return { ...pickUserOwnedProperties(colDef), ...colDef };
+}
+
+/** A saved entry's properties as a definition, keeping only those the dialog sets, with a serialisable value: what
+ *  reaches here is untyped state, a stored payload or hand-written JavaScript, so the rest is dropped silently. */
+function acceptProperties(properties: UserColumnProperty[] | undefined): ColDef {
+    const result: Record<string, unknown> = {};
+    for (let i = 0, len = properties?.length ?? 0; i < len; ++i) {
+        const { property, value } = properties![i];
+        if (SAVED_PROPERTIES.has(property) && typeof value !== 'function') {
+            result[property] = value;
+        }
+    }
+    return result;
+}
+
+/** The properties of `colDef` the dialog sets, in its order, as `userColumns` saves them. */
+function toSavedProperties(colDef: ColDef): UserColumnProperty[] {
+    const keys = Object.keys(colDef);
+    const result: UserColumnProperty[] = [];
+    for (let i = 0, len = keys.length; i < len; ++i) {
+        const key = keys[i];
+        const value = (colDef as Record<string, unknown>)[key];
+        if (SAVED_PROPERTIES.has(key) && typeof value !== 'function') {
+            // the key is one of the saved properties, so the pair is one `UserColumnProperty` names
+            result.push({ property: key as UserColumnPropertyKey, value } as UserColumnProperty);
+        }
+    }
+    return result;
+}
+
+function writeCalculatedState(entry: UserColumnRecord | DeclaredColumnEntry, colId: string): UserColumnState {
+    let state: UserColumnState;
+    if (!entry.declared) {
+        const properties = toSavedProperties(entry.colDef);
+        state = { colId, type: 'calculated', created: true, parentGroupId: entry.parentGroupId, properties };
+    } else if (entry.removed) {
+        return { colId, type: 'calculated', removed: true };
+    } else {
+        state = { colId, type: 'calculated', properties: toSavedProperties(entry.properties ?? {}) };
+    }
+    const expressionError = entry.expressionError;
+    if (expressionError) {
+        state.calculatedExpressionError = expressionError;
+    }
+    return state;
 }

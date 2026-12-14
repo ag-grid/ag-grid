@@ -8,7 +8,7 @@ test.agExample(import.meta, () => {
             const header = agIdFor.headerCell('grossMargin');
             await header.hover();
             await header.locator('.ag-header-cell-menu-button').click();
-            await expect(page.getByRole('menuitem', { name: 'Remove Calculated Column' })).toHaveAttribute(
+            await expect(page.getByRole('menuitem', { name: 'Remove Column' })).toHaveAttribute(
                 'aria-disabled',
                 'true'
             );
@@ -56,7 +56,7 @@ test.agExample(import.meta, () => {
 
             await header.hover();
             await header.locator('.ag-header-cell-menu-button').click();
-            await page.getByRole('menuitem', { name: 'Add Calculated Column' }).click();
+            await page.getByRole('menuitem', { name: 'Create Calculated Column' }).click();
             const expression = page.locator('.ag-calculated-column-form textarea');
             await expect(expression).toBeEditable();
             await expression.fill('[Revenue] - [Cost]');

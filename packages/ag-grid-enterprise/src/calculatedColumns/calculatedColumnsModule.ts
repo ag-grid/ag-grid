@@ -1,7 +1,8 @@
 import type { _CalculatedColumnsGridApi, _ModuleWithApi } from 'ag-grid-community';
-import { ColumnApiModule, TooltipModule, _PopupModule, _UserColumnService } from 'ag-grid-community';
+import { ColumnApiModule, TooltipModule, _PopupModule } from 'ag-grid-community';
 
 import { FormulaModule } from '../formula/formulaModule';
+import { SharedUserColumnsModule } from '../userColumns/userColumnsModule';
 import { VERSION } from '../version';
 import calculatedColumnsCSS from './calculatedColumns.css';
 import {
@@ -17,8 +18,8 @@ import { CalculatedColumnsService } from './calculatedColumnsService';
 export const CalculatedColumnsModule: _ModuleWithApi<_CalculatedColumnsGridApi> = {
     moduleName: 'CalculatedColumns',
     version: VERSION,
-    beans: [CalculatedColumnsService, _UserColumnService],
+    beans: [CalculatedColumnsService],
     apiFunctions: { openAddCalculatedColumnDialog, openCalculatedColumnDialog, refreshCalculatedColumns },
-    dependsOn: [FormulaModule, _PopupModule, ColumnApiModule, TooltipModule],
+    dependsOn: [FormulaModule, _PopupModule, ColumnApiModule, TooltipModule, SharedUserColumnsModule],
     css: [calculatedColumnsCSS],
 };

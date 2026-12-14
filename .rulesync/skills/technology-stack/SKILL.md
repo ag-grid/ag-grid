@@ -27,7 +27,6 @@ The core grid logic is framework-agnostic. Framework-specific wrappers (`ag-grid
 
 - **Nx**: Monorepo orchestration and build caching
 - **Yarn**: Package management (version pinned by `packageManager` in `package.json`)
-- **TypeScript**: `strict` is off in `tsconfig.base.json`, which enables individual checks (e.g. `strictNullChecks`, `noImplicitAny`) instead; see that file for the current set
 - **ESBuild/Rollup**: Bundle generation
 
 ## Runtime Technologies
@@ -55,9 +54,9 @@ The core grid logic is framework-agnostic. Framework-specific wrappers (`ag-grid
 
 ## Browser Support
 
-- Modern browsers only (ES2020 target)
+- The two latest major versions of each browser (the browser-support policy; see also the `browserslist` field in each package's `package.json`)
 - No IE11 support
-- See browserslist configuration for specifics
+- The ES2020 build target does not set which runtime APIs are available; the browser-support policy does
 
 ## Documentation
 

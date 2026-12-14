@@ -1,10 +1,11 @@
 import type {
-    ClientSideRowModelStage,
-    GridOptions,
+    BeanCollection,
     IClientSideRowModel,
     NamedBean,
     RowNode,
+    _GridOptionReactions,
     _IRowNodeFlattenStage,
+    _ReactionSlot,
 } from 'ag-grid-community';
 import { BeanStub, _getGrandTotalPinnedFloat } from 'ag-grid-community';
 
@@ -17,16 +18,25 @@ import {
     _shouldRowBeRendered,
 } from './flattenUtils';
 
+const FLATTEN_STAGE_OPTION_REACTIONS = {
+    refresh: [
+        'alwaysShowGrandTotalRow',
+        'groupHideParentOfSingleChild',
+        'groupRemoveSingleChildren',
+        'groupRemoveLowestSingleChildren',
+        'groupTotalRow',
+        'masterDetail',
+    ],
+} satisfies _GridOptionReactions;
+
 export class FlattenStage extends BeanStub implements _IRowNodeFlattenStage, NamedBean {
     beanName = 'flattenStage' as const;
 
-    public readonly step: ClientSideRowModelStage = 'map';
-    public readonly refreshProps: (keyof GridOptions<any>)[] = [
-        'alwaysShowGrandTotalRow',
-        'groupHideParentOfSingleChild',
-        'groupTotalRow',
-        'masterDetail',
-    ];
+    public optionReactions: _ReactionSlot<typeof FLATTEN_STAGE_OPTION_REACTIONS>;
+
+    public wireBeans(beans: BeanCollection): void {
+        this.optionReactions = beans.syncSvc.reactions.add(FLATTEN_STAGE_OPTION_REACTIONS, ['rows', 'rowModel']);
+    }
 
     public execute(): RowNode[] {
         const { beans, gos } = this;
@@ -41,11 +51,13 @@ export class FlattenStage extends BeanStub implements _IRowNodeFlattenStage, Nam
         }
 
         const skipLeafNodes = beans.colModel.pivotMode;
-        // pivoting without grouping shows the root node, holding the pivot values, as its only total row
+        // pivoting without grouping shows the root, the leaf group, while it passes the filters: no grand total row
         const pivotWithoutGroups = skipLeafNodes && rootNode.leafGroup;
 
-        const showRootNode = pivotWithoutGroups && rootNode.aggData;
-        const topList = showRootNode ? [rootNode] : rootNode.childrenAfterSort;
+        let topList = rootNode.childrenAfterSort;
+        if (pivotWithoutGroups) {
+            topList = rootNode.aggData && topList?.length ? [rootNode] : null;
+        }
 
         const details = _getFlattenDetails(gos);
 
@@ -55,11 +67,9 @@ export class FlattenStage extends BeanStub implements _IRowNodeFlattenStage, Nam
 
         const includeGrandTotalRow =
             grandTotalRow &&
-            !showRootNode &&
+            !pivotWithoutGroups &&
             (result.length > 0 ||
-                (!pivotWithoutGroups &&
-                    gos.get('alwaysShowGrandTotalRow') &&
-                    (beans.rowModel as IClientSideRowModel).rowCountReady));
+                (gos.get('alwaysShowGrandTotalRow') && (beans.rowModel as IClientSideRowModel).rowCountReady));
 
         let footerNode: RowNode | undefined;
         if (includeGrandTotalRow) {
@@ -67,7 +77,7 @@ export class FlattenStage extends BeanStub implements _IRowNodeFlattenStage, Nam
             if (!_getGrandTotalPinnedFloat(grandTotalRow)) {
                 this.addRowNodeToRowsToDisplay(details, footerNode, result, 0, grandTotalRow === 'top');
             }
-        } else if (showRootNode || !grandTotalRow) {
+        } else if (pivotWithoutGroups || !grandTotalRow) {
             // switched off, or replaced by the root row; an emptied grid keeps it, not displayed
             _destroyRowNodeFooter(rootNode);
         }

@@ -8,6 +8,8 @@ interface ShowMenuListPopupParams {
     menuContext: WithoutGridCommon<IMenuActionParams>;
     /** Positions under the mouse/touch location, or under this element for keyboard invocation. */
     positionBy: MouseEvent | Touch | HTMLElement;
+    /** Element whose own mousedown or touchstart toggles the menu, so it does not dismiss it. */
+    eventSourceToIgnore?: HTMLElement;
     /** Refocuses the invoking element; called whenever the menu closes from the keyboard. */
     restoreFocus: () => void;
     /** Popup container to reuse (must carry the `ag-menu` class); one is created when omitted. */
@@ -26,7 +28,7 @@ export function _showMenuListPopup(
     beans: BeanCollection,
     params: ShowMenuListPopupParams
 ): (() => void) | undefined {
-    const { menuItems, menuContext, positionBy, restoreFocus, onClosed } = params;
+    const { menuItems, menuContext, positionBy, eventSourceToIgnore, restoreFocus, onClosed } = params;
 
     const menu = parent.createBean(new MenuList(0, menuContext));
     menu.addMenuItems(menuItems);
@@ -38,6 +40,7 @@ export function _showMenuListPopup(
         modal: true,
         eChild: ePopup,
         closeOnEsc: true,
+        eventSourceToIgnore,
         afterGuiAttached: () => menu.focusInto(),
         ariaLabel: parent.getLocaleTextFunc()('ariaLabelContextMenu', 'Context Menu'),
         closedCallback: (closeEvent?: MouseEvent | TouchEvent | KeyboardEvent) => {

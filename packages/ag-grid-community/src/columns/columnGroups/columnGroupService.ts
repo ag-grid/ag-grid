@@ -5,7 +5,7 @@ import type { AgColumn } from '../../entities/agColumn';
 import { _laneOfPinned } from '../../entities/agColumn';
 import { AgColumnGroup } from '../../entities/agColumnGroup';
 import type { AgProvidedColumnGroup } from '../../entities/agProvidedColumnGroup';
-import type { ColumnPinnedType } from '../../interfaces/iColumn';
+import type { ColumnPinnedSide } from '../../interfaces/iColumn';
 import type { ColumnModel } from '../columnModel';
 import type { GroupInstanceIdCreator } from '../groupInstanceIdCreator';
 import { ColWrapperCache } from './colWrapperCache';
@@ -34,11 +34,11 @@ export class ColumnGroupService extends BeanStub implements NamedBean {
 
     /** Build one pinned section's displayed group tree from already-sorted `columns`.
      *  @param buildToken Stamp reused/created groups for `prune` to drop stale tail entries.
-     *  @param isStandaloneStructure Build detached output (e.g. exports) without reuse, bean registration, or parent wiring. */
+     *  @param isStandaloneStructure Build detached output (e.g. exports) without reuse, display-instance registration, or parent wiring. */
     public createGroups(
         columns: AgColumn[],
         idCreator: GroupInstanceIdCreator,
-        pinned: ColumnPinnedType,
+        pinned: ColumnPinnedSide,
         buildToken: number = 1,
         isStandaloneStructure: boolean = false
     ): (AgColumn | AgColumnGroup)[] {
@@ -101,8 +101,9 @@ export class ColumnGroupService extends BeanStub implements NamedBean {
                     } else {
                         newGroup = new AgColumnGroup(runParent, groupId, instanceId, pinned);
                         newGroup.buildToken = buildToken;
+                        // Standalone groups reach user callbacks (e.g. export header processing), so they need beans too.
+                        this.createBean(newGroup);
                         if (setParents) {
-                            this.createBean(newGroup);
                             // Register this display instance in its dense `partId` slot (skip for standalone builds).
                             let instances = runParent.displayInstances;
                             if (instances === null) {

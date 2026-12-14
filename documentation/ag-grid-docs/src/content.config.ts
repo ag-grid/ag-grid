@@ -1,6 +1,8 @@
 import { createAlternativePageSchema } from '@ag-website-shared/components/decision-pages/alternativePageSchema';
 import { createComparisonPageSchema } from '@ag-website-shared/components/decision-pages/comparisonPageSchema';
+import { createMigrationPageSchema } from '@ag-website-shared/components/decision-pages/migrationPageSchema';
 import { createProductAlternativePageSchema } from '@ag-website-shared/components/decision-pages/productAlternativePageSchema';
+import { createSolutionPageSchema } from '@ag-website-shared/components/decision-pages/solutionPageSchema';
 import type { IconName } from '@ag-website-shared/components/icon/Icon';
 import { ALL_INTERNAL_FRAMEWORKS, FRAMEWORKS } from '@constants';
 import { TECHNICAL_REVIEWER_KEYS } from '@utils/technicalReviewers';
@@ -63,7 +65,7 @@ const docs = defineCollection({
          * location, so external links and bookmarks keep working (see `redirect-moved-anchors.js`).
          */
         movedAnchors: z
-            .record(z.string().regex(/^[a-z0-9-]+$/), z.string().regex(/^[a-z0-9-]+\/#[a-z0-9-]+$/))
+            .record(z.string().regex(/^[A-Za-z0-9-]+$/), z.string().regex(/^[a-z0-9-]+\/#[A-Za-z0-9-]+$/))
             .optional(),
     }),
 });
@@ -630,6 +632,24 @@ const productAlternativePages = defineCollection({
     schema: createProductAlternativePageSchema({ reviewerKeys: TECHNICAL_REVIEWER_KEYS }),
 });
 
+/**
+ * Solution pages at /solutions/{topic}/, one per job a buyer searches for. Each product fact is
+ * sourced the same way as the comparison pages' competitor claims.
+ */
+const solutionPages = defineCollection({
+    loader: glob({ base: './src/content/solutions', pattern: '*.json' }),
+    schema: createSolutionPageSchema({ reviewerKeys: TECHNICAL_REVIEWER_KEYS }),
+});
+
+/**
+ * Migration pages at /migrate/{competitor}-to-ag-grid/, one per data grid teams move from. Each
+ * competitor API claim in the mapping carries its source, as the comparison pages' claims do.
+ */
+const migrationPages = defineCollection({
+    loader: glob({ base: './src/content/migrate', pattern: '*.json' }),
+    schema: createMigrationPageSchema({ reviewerKeys: TECHNICAL_REVIEWER_KEYS }),
+});
+
 export const collections = {
     docs,
     homepage,
@@ -654,4 +674,6 @@ export const collections = {
     comparePages,
     alternativePages,
     productAlternativePages,
+    solutionPages,
+    migrationPages,
 };

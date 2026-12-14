@@ -17,12 +17,6 @@ export class ChartTitlePanel extends TitlePanel {
     public override postConstruct(): void {
         this.titlePlaceholder = this.chartTranslation.translate('titlePlaceholder');
         super.postConstruct();
-        // edits to the title can disable it, so keep the checkbox in sync:
-        this.addManagedEventListeners({
-            chartTitleEdit: () => {
-                this.fontPanel.setEnabled(this.hasTitle());
-            },
-        });
     }
 
     protected override getTextInputParams(): AgInputTextFieldParams<AgComponentSelectorType> {

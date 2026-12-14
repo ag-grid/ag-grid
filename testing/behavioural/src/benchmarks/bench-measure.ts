@@ -23,15 +23,17 @@ declare module 'vitest/browser' {
     }
 }
 
-/** Measured window (ms), the same for every bench: noise between processes (~3%) dwarfs a window's own (~1.5%). */
+/** Measured window (ms): noise between processes (~3%) dwarfs a window's own (~1.5%), so it is short. */
 const WINDOW_MS = 500;
+// A slow bench's window stretches to hold this many calls, so its slices estimate its own noise from more than a few.
+const MIN_WINDOW_CALLS = 32;
 /** Warmup (ms): JIT tiers up on work done, so a fast bench needs the same time as a slow one, and at least WARMUP_CALLS. */
 const WARMUP_MS = 250;
 const WARMUP_CALLS = 10;
 
 // Back-to-back slices in one turn (interleaving doubled the noise) give a within-run variance; one per CALLS_PER_SLICE
 // warmup calls the window holds, so a disturbed stretch of a fast bench is a sixteenth of its run, not a quarter.
-const MIN_SLICES = 4;
+const MIN_SLICES = 8;
 const MAX_SLICES = 16;
 const CALLS_PER_SLICE = 8;
 // Fine enough for a few hundred µs call to show its callees, coarse enough to keep the profile small.
@@ -94,7 +96,7 @@ export async function measureBench(name: string, fn: BenchFn, options: BenchOpti
         clock.flush();
         collectGarbage();
         // The warmup's mean call (an overestimate, as it includes the cold calls) sizes the slices.
-        const windowMs = options.time ?? WINDOW_MS;
+        const windowMs = options.time ?? Math.max(WINDOW_MS, (MIN_WINDOW_CALLS * warmTime) / warmCalls);
         const sliceCount = Math.min(
             MAX_SLICES,
             Math.max(MIN_SLICES, Math.floor((windowMs * warmCalls) / warmTime / CALLS_PER_SLICE))

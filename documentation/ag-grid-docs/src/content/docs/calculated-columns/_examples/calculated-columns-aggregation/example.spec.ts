@@ -7,7 +7,7 @@ test.agExample(import.meta, () => {
             const costHeader = agIdFor.headerCell('cost');
             await costHeader.hover();
             await costHeader.locator('.ag-header-cell-menu-button').click();
-            await page.locator('.ag-menu-option-text', { hasText: 'Add Calculated Column' }).click();
+            await page.locator('.ag-menu-option-text', { hasText: 'Create Calculated Column' }).click();
 
             const dialog = page.locator('.ag-calculated-column-form');
             await dialog.locator('input').fill('Profit');

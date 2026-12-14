@@ -9,6 +9,7 @@ import type {
     RowNode,
     RowSelectionMode,
     SelectAllMode,
+    SelectAllState,
     SelectionEventSourceType,
     ServerSideRowGroupSelectionState,
     ServerSideRowSelectionState,
@@ -41,7 +42,7 @@ export class ServerSideSelectionService extends BaseSelectionService implements 
         this.selectionMode = _getRowSelectionMode(this.gos);
         const groupSelectsChildren = _getGroupSelectsDescendants(this.gos);
         const Strategy = !groupSelectsChildren ? DefaultStrategy : GroupSelectsChildrenStrategy;
-        this.selectionStrategy = this.createManagedBean(new Strategy(this.selectionCtx));
+        this.selectionStrategy = this.createManagedBean(new Strategy());
     }
 
     /** Runs before the rows are asked again, so a selection the new options discard is gone before they are. */
@@ -54,7 +55,7 @@ export class ServerSideSelectionService extends BaseSelectionService implements 
             const hadSelection = !oldStrategy.isEmpty();
             this.destroyBean(oldStrategy);
             const Strategy = groupSelectsChildren ? GroupSelectsChildrenStrategy : DefaultStrategy;
-            this.selectionStrategy = this.createManagedBean(new Strategy(this.selectionCtx));
+            this.selectionStrategy = this.createManagedBean(new Strategy());
 
             this.shotgunResetNodeSelectionState();
             if (hadSelection) {
@@ -85,6 +86,7 @@ export class ServerSideSelectionService extends BaseSelectionService implements 
             rowNode,
             event.shiftKey,
             event.metaKey || event.ctrlKey,
+            event.detail > 1,
             source,
             column
         );
@@ -184,6 +186,9 @@ export class ServerSideSelectionService extends BaseSelectionService implements 
         }
 
         const changedNodes = this.selectionStrategy.setNodesSelected(adjustedParams);
+        if (adjustedParams.nodes.length === 1 && adjustedParams.source === 'api') {
+            this.selectionCtx.setRoot(adjustedParams.nodes[0].primaryRow);
+        }
         this.shotgunResetNodeSelectionState(adjustedParams.source, adjustedParams.event);
         this.dispatchSelectionChanged(adjustedParams.source);
         return changedNodes;
@@ -366,10 +371,6 @@ export class ServerSideSelectionService extends BaseSelectionService implements 
         return this.selectionStrategy.isEmpty();
     }
 
-    public hasNodesToSelect() {
-        return true;
-    }
-
     public selectAllRowNodes(params: { source: SelectionEventSourceType; selectAll?: SelectAllMode }): void {
         if (!_isRowSelection(this.gos)) {
             this.warn(132);
@@ -420,8 +421,8 @@ export class ServerSideSelectionService extends BaseSelectionService implements 
         this.dispatchSelectionChanged(params.source);
     }
 
-    public getSelectAllState(selectAll?: SelectAllMode): boolean | null {
-        return this.selectionStrategy.getSelectAllState(selectAll);
+    public getSelectAllState(selectAll: SelectAllMode): SelectAllState {
+        return { selected: this.selectionStrategy.getSelectAllState(selectAll), selectable: true };
     }
 
     // used by CSRM
@@ -453,6 +454,9 @@ export class ServerSideSelectionService extends BaseSelectionService implements 
         if (this.selectionBatchDepth > 0) {
             this.pendingSelectionSource = source; // the latest: a transaction's removals follow its updates
             return;
+        }
+        if (this.selectAllFeatures.size !== 0) {
+            this.oweSelectAllRefresh();
         }
         this.eventSvc.dispatchEvent({
             type: 'selectionChanged',

@@ -33,10 +33,16 @@ test('the default tooltip accepts the pointer across the gap and dismisses on Es
         button.focus();
     });
     const sourceBox = (await cell(0, 'value').boundingBox())!;
-    await cell(0, 'value').hover({ position: { x: 30, y: sourceBox.height - 2 } });
+    await cell(0, 'value').hover({ position: { x: sourceBox.width - 5, y: sourceBox.height - 2 } });
     const tooltip = page.getByRole('tooltip');
     await expect(tooltip).toHaveText('First tooltip');
     const box = (await tooltip.boundingBox())!;
+    const gapY =
+        box.y > sourceBox.y ? (sourceBox.y + sourceBox.height + box.y) / 2 : (box.y + box.height + sourceBox.y) / 2;
+    await page.mouse.move(sourceBox.x + sourceBox.width - 5, gapY);
+    // A slow pointer must be able to pause between the source and tooltip.
+    await page.waitForTimeout(1200);
+    await expect(tooltip).toBeVisible();
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 5 });
     // Past the leave delay: pointer events must hit the tooltip, not the underlying row.
     await page.waitForTimeout(200);
@@ -46,6 +52,47 @@ test('the default tooltip accepts the pointer across the gap and dismisses on Es
     await page.keyboard.press('Escape');
     await expect(tooltip).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Outside' })).toBeFocused();
+});
+
+test('an intervening source takes over outside the gap without pointer re-entry', async ({ page }) => {
+    const { cell } = await mountGrid(page, {
+        options: () => ({
+            columnDefs: [{ field: 'value', tooltip: true, width: 300 }],
+            rowData: [{ value: 'First' }, { value: 'Second' }, { value: 'Third' }],
+            tooltipPosition: 'bottom-start',
+            tooltipOffset: { vertical: 80, horizontal: 6 },
+            tooltipShowDelay: 0,
+            tooltipSwitchShowDelay: 0,
+        }),
+    });
+    const first = cell(0, 'value');
+    const second = cell(1, 'value');
+    await second.evaluate((element: HTMLElement) => {
+        element.dataset.enterCount = '0';
+        element.addEventListener('mouseenter', () => {
+            element.dataset.enterCount = String(Number(element.dataset.enterCount) + 1);
+        });
+    });
+    const firstBox = (await first.boundingBox())!;
+    const secondBox = (await second.boundingBox())!;
+    const x = firstBox.x + 180;
+    const y = secondBox.y + 10;
+    await page.clock.install();
+    await page.mouse.move(x, firstBox.y + firstBox.height - 2);
+    await page.clock.runFor(1);
+    const tooltip = page.getByRole('tooltip');
+    await expect(tooltip).toHaveText('First');
+
+    await page.mouse.move(x, y);
+    // Let the competing source's grace timer expire while paused in the corridor.
+    await page.clock.runFor(1500);
+    await expect(tooltip).toHaveText('First');
+    await expect(second).toHaveAttribute('data-enter-count', '1');
+
+    await page.mouse.move(secondBox.x + secondBox.width - 5, y);
+    await page.clock.runFor(200);
+    await expect(tooltip).toHaveText('Second');
+    await expect(second).toHaveAttribute('data-enter-count', '1');
 });
 
 test('resumes hover tooltips after wheel scrolling virtualised rows', async ({ page }) => {

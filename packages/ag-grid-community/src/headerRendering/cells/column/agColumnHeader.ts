@@ -10,18 +10,20 @@ import type { SortIndicatorComp } from '../../../sort/sortIndicatorComp';
 import type { ElementParams } from '../../../utils/element';
 import type { IconName } from '../../../utils/icon';
 import { _createIconNoSpan } from '../../../utils/icon';
-import { _mergeDeep } from '../../../utils/mergeDeep';
+import { _mergedEqual } from '../../../utils/mergeDeep';
 import { Component } from '../../../widgets/component';
 import { getColumnHeaderMenuAnchor } from '../../headerUtils';
 import { _addPopupToggleButtonListeners } from '../popupToggleButton';
+import { _setupColumnIndicatorIcon } from './columnIndicatorIcon';
 import { HeaderCellMouseListenerFeature } from './headerCellMouseListenerFeature';
 
-function getHeaderCompElementParams(
-    includeColumnRefIndicator: boolean,
-    includeCalculatedColumnIndicator: boolean,
-    includeSortIndicator: boolean,
-    includeShowValuesAsIndicator: boolean
-): ElementParams {
+/** The default template's indicators as bits, so two headers needing the same template compare equal. */
+const COLUMN_REF_BIT = 1;
+const CALCULATED_COLUMN_BIT = 2;
+const SHOW_VALUES_AS_BIT = 4;
+const DUPLICATE_COLUMN_BIT = 8;
+
+function getHeaderCompElementParams(indicators: number): ElementParams {
     const hiddenAttrs = { 'aria-hidden': 'true' };
     return {
         tag: 'div',
@@ -46,12 +48,20 @@ function getHeaderCompElementParams(
                 cls: 'ag-header-cell-label',
                 role: 'presentation',
                 children: [
-                    includeColumnRefIndicator ? { tag: 'span', ref: 'eColRef', cls: 'ag-header-col-ref' } : null,
-                    includeCalculatedColumnIndicator
+                    indicators & COLUMN_REF_BIT ? { tag: 'span', ref: 'eColRef', cls: 'ag-header-col-ref' } : null,
+                    indicators & CALCULATED_COLUMN_BIT
                         ? {
                               tag: 'span',
                               ref: 'eCalculatedColumn',
                               cls: 'ag-header-icon ag-calculated-column-icon',
+                              attrs: hiddenAttrs,
+                          }
+                        : null,
+                    indicators & DUPLICATE_COLUMN_BIT
+                        ? {
+                              tag: 'span',
+                              ref: 'eDuplicateColumn',
+                              cls: 'ag-header-icon ag-duplicate-column-icon',
                               attrs: hiddenAttrs,
                           }
                         : null,
@@ -62,7 +72,7 @@ function getHeaderCompElementParams(
                         cls: 'ag-header-icon ag-header-label-icon ag-filter-icon',
                         attrs: hiddenAttrs,
                     },
-                    includeShowValuesAsIndicator
+                    indicators & SHOW_VALUES_AS_BIT
                         ? {
                               tag: 'span',
                               ref: 'eShowValuesAs',
@@ -70,7 +80,7 @@ function getHeaderCompElementParams(
                               attrs: hiddenAttrs,
                           }
                         : null,
-                    includeSortIndicator ? { tag: 'ag-sort-indicator', ref: 'eSortIndicator' } : null,
+                    { tag: 'ag-sort-indicator', ref: 'eSortIndicator' },
                 ],
             },
         ],
@@ -82,13 +92,16 @@ export class AgColumnHeader extends Component implements IHeaderComp {
     // All the elements are optional, as they are not guaranteed to be present if the user provides a custom template
     private readonly eFilter?: HTMLElement = RefPlaceholder;
     private readonly eShowValuesAs?: HTMLElement = RefPlaceholder;
+    private showValuesAsRefresh: (() => void) | null = null;
     public eFilterButton?: HTMLElement = RefPlaceholder;
-    private eSortIndicator?: SortIndicatorComp = RefPlaceholder;
+    /** Read by the header cell, which refreshes its icons as the column is redefined. */
+    public eSortIndicator?: SortIndicatorComp = RefPlaceholder;
     public eMenu?: HTMLElement = RefPlaceholder;
     private readonly eLabel?: HTMLElement = RefPlaceholder;
     private readonly eText?: HTMLElement = RefPlaceholder;
     private readonly eColRef?: HTMLElement = RefPlaceholder;
     private readonly eCalculatedColumn?: HTMLElement = RefPlaceholder;
+    private readonly eDuplicateColumn?: HTMLElement = RefPlaceholder;
 
     /**
      * Selectors for custom headers templates, i.e when the ag-sort-indicator is not present.
@@ -104,63 +117,76 @@ export class AgColumnHeader extends Component implements IHeaderComp {
     public params: IHeaderParams;
 
     private currentDisplayName: string;
-    private currentTemplate: ElementParams | string | null | undefined;
-    private currentShowMenu: boolean;
-    private currentSuppressMenuHide: boolean;
+    /** A custom template, or the default template's indicators. */
+    private currentTemplate: string | number | null | undefined;
+    private currentShowMenu: boolean | undefined;
+    private currentSuppressMenuHide: boolean | undefined;
     private currentSort: boolean | undefined;
-    private currentRef: string | null;
+    private currentRef: string | null | undefined;
+    private currentFilterButton: boolean;
+    private currentFilterIcon: boolean;
+    private currentIcons: unknown;
+    private currentShowRowGroup: string | boolean | undefined;
 
     private innerHeaderComponent: IInnerHeaderComponent | undefined;
     private isLoadingInnerComponent: boolean = false;
 
     private mouseListener?: HeaderCellMouseListenerFeature;
+    private innerHeaderComponentClass: unknown;
 
     public getTooltipTextElement(): HTMLElement | undefined {
         return this.innerHeaderComponent || this.isLoadingInnerComponent ? undefined : this.eText;
     }
 
     public refresh(params: IHeaderParams): boolean {
-        const oldParams = this.params;
         this.params = params;
+        const column = params.column as AgColumn;
 
-        // if template changed, then recreate the whole comp, the code required to manage
-        // a changing template is to difficult for what it's worth.
+        // a changed input rebuilds the comp; a still loading inner header would miss this refresh
         if (
-            this.workOutTemplate(params, !!this.beans?.sortSvc) != this.currentTemplate ||
-            this.workOutShowMenu() != this.currentShowMenu ||
+            this.isLoadingInnerComponent ||
+            this.workOutTemplate(params) != this.currentTemplate ||
+            // undefined: the template lacks that part, so its input changes nothing shown
+            (this.currentShowMenu !== undefined && this.workOutShowMenu() != this.currentShowMenu) ||
             params.enableSorting != this.currentSort ||
-            (params.column as AgColumn).formulaRef != this.currentRef ||
+            (this.currentRef !== undefined && column.formulaRef != this.currentRef) ||
             (this.currentSuppressMenuHide != null && this.shouldSuppressMenuHide() != this.currentSuppressMenuHide) ||
-            oldParams.enableFilterButton != params.enableFilterButton ||
-            oldParams.enableFilterIcon != params.enableFilterIcon
+            params.enableFilterButton != this.currentFilterButton ||
+            params.enableFilterIcon != this.currentFilterIcon ||
+            column.showRowGroup !== this.currentShowRowGroup ||
+            !_mergedEqual(column.colDef.icons, this.currentIcons)
         ) {
             return false;
         }
 
-        if (this.innerHeaderComponent) {
-            // Mimic the merging of params that happens during init of _getInnerHeaderCompDetails(userCompFactory, params, params);
-            const mergedParams = { ...params };
-            _mergeDeep(mergedParams, params.innerHeaderComponentParams);
-            this.innerHeaderComponent.refresh?.(mergedParams);
-        } else {
-            this.setDisplayName(params);
+        // resolved as init resolves it, so a registered name and its class count as one component
+        const innerCompDetails = _getInnerHeaderCompDetails(this.beans.userCompFactory, params, params);
+        const innerHeaderComponent = this.innerHeaderComponent;
+        // one swapped, without refresh, or whose refresh fails, is recreated
+        if (
+            innerCompDetails?.componentClass !== this.innerHeaderComponentClass ||
+            (innerHeaderComponent && !innerHeaderComponent.refresh?.(innerCompDetails!.params))
+        ) {
+            return false;
         }
+        this.setDisplayName(params);
 
         return true;
     }
 
-    private workOutTemplate(params: IHeaderParams, isSorting: boolean): string | ElementParams {
+    private workOutTemplate(params: IHeaderParams): string | number {
         const { formula, showValuesAsSvc } = this.beans;
         const paramsTemplate = params.template;
         if (paramsTemplate) {
             // take account of any newlines & whitespace before/after the actual template
             return paramsTemplate?.trim ? paramsTemplate.trim() : paramsTemplate;
         }
-        return getHeaderCompElementParams(
-            !!formula?.active,
-            (params.column as AgColumn).isCalculatedCol,
-            isSorting,
-            !!showValuesAsSvc
+        const primaryColumn = (params.column as AgColumn).primaryColumn;
+        return (
+            (formula?.active ? COLUMN_REF_BIT : 0) |
+            (primaryColumn?.calculated ? CALCULATED_COLUMN_BIT : 0) |
+            (primaryColumn?.isDuplicate() ? DUPLICATE_COLUMN_BIT : 0) |
+            (showValuesAsSvc ? SHOW_VALUES_AS_BIT : 0)
         );
     }
 
@@ -168,9 +194,16 @@ export class AgColumnHeader extends Component implements IHeaderComp {
         this.params = params;
 
         const { sortSvc, touchSvc, rowNumbersSvc, userCompFactory } = this.beans;
-        const sortComp = sortSvc?.SortIndicatorSelector;
-        this.currentTemplate = this.workOutTemplate(params, !!sortComp);
-        this.setTemplate(this.currentTemplate, sortComp ? [sortComp] : undefined);
+        const column = params.column as AgColumn;
+        const template = this.workOutTemplate(params);
+        this.currentTemplate = template;
+        this.setTemplate(typeof template === 'string' ? template : getHeaderCompElementParams(template), [
+            sortSvc.SortIndicatorSelector,
+        ]);
+        this.currentFilterButton = params.enableFilterButton;
+        this.currentFilterIcon = params.enableFilterIcon;
+        this.currentIcons = column.colDef.icons;
+        this.currentShowRowGroup = column.showRowGroup;
 
         if (this.eLabel) {
             this.mouseListener ??= this.createManagedBean(
@@ -184,6 +217,7 @@ export class AgColumnHeader extends Component implements IHeaderComp {
         this.setupSort();
         this.setupColumnRefIndicator();
         this.setupCalculatedColumnIcon();
+        this.setupDuplicateColumnIcon();
         rowNumbersSvc?.setupForHeader(this);
         this.setupFilterIcon();
         this.setupFilterButton();
@@ -194,7 +228,7 @@ export class AgColumnHeader extends Component implements IHeaderComp {
 
     private workOutInnerHeaderComponent(userCompFactory: UserComponentFactory, params: IHeaderParams): void {
         const userCompDetails = _getInnerHeaderCompDetails(userCompFactory, params, params);
-
+        this.innerHeaderComponentClass = userCompDetails?.componentClass;
         if (!userCompDetails) {
             return;
         }
@@ -339,9 +373,6 @@ export class AgColumnHeader extends Component implements IHeaderComp {
 
     private setupSort(): void {
         const { sortSvc } = this.beans;
-        if (!sortSvc) {
-            return;
-        }
         const { enableSorting, column } = this.params;
         this.currentSort = enableSorting;
 
@@ -375,47 +406,72 @@ export class AgColumnHeader extends Component implements IHeaderComp {
         // we set up the indicator prior to the check for whether this column is sortable, as it allows the indicator to
         // set up the multi sort indicator which can appear irrelevant of whether this column can itself be sorted.
         // this can occur in the case of a non-sortable group display column.
+        if (enableSorting) {
+            sortSvc.refreshHeaderStyles(this, column as AgColumn);
+        }
+    }
+
+    /** Called by the header cell as a sort, a name or the row grouping changes; `indicator`: the indicator follows. */
+    public refreshSortStyles(indicator: boolean): void {
+        if (indicator) {
+            this.eSortIndicator?.refresh();
+        }
         if (!this.currentSort) {
             return;
         }
-
-        sortSvc.setupHeader(this, column as AgColumn);
+        this.beans.sortSvc.refreshHeaderStyles(this, this.params.column as AgColumn);
     }
 
     private setupColumnRefIndicator(): void {
-        const {
-            eColRef,
-            beans: { editModelSvc },
-            params,
-        } = this;
+        const eColRef = this.eColRef;
         if (!eColRef) {
             return;
         }
-        this.currentRef = (params.column as AgColumn).formulaRef;
+        this.currentRef = (this.params.column as AgColumn).formulaRef;
         eColRef.textContent = this.currentRef;
-        _setDisplayed(eColRef, false);
-        this.addManagedEventListeners({
-            cellEditingStarted: () => {
-                const editPositions = editModelSvc?.getEditPositions();
-                const shouldDisplay =
-                    !!this.currentRef &&
-                    !!editPositions?.some((position) => (position.column as AgColumn).allowFormula);
-                _setDisplayed(eColRef, shouldDisplay);
-            },
-            cellEditingStopped: () => {
-                _setDisplayed(eColRef, false);
-            },
-        });
+        // a cell drawn while a formula cell is edited shows it at once
+        const shown = !!this.beans.ctrlsSvc.getHeaderRowContainerCtrl()?.formulaRefsShown;
+        _setDisplayed(eColRef, shown && !!this.currentRef);
+    }
+
+    /** The column's formula reference shows while a cell taking formulas is edited. */
+    public setFormulaRefShown(shown: boolean): void {
+        const eColRef = this.eColRef;
+        if (eColRef) {
+            _setDisplayed(eColRef, shown && !!this.currentRef);
+        }
     }
 
     private setupCalculatedColumnIcon(): void {
         const { eCalculatedColumn, params } = this;
-
-        if (!eCalculatedColumn) {
+        const { calculatedColsSvc } = this.beans;
+        if (!eCalculatedColumn || !calculatedColsSvc) {
             return;
         }
+        const column = params.column as AgColumn;
+        this.addInIcon('calculatedColumnsHeader', eCalculatedColumn, column);
+        const icon = calculatedColsSvc.indicatorIcon;
+        icon.addRefreshListeners(
+            this,
+            column,
+            _setupColumnIndicatorIcon(this, this.beans, column, icon, eCalculatedColumn)
+        );
+    }
 
-        this.addInIcon('calculatedColumnsHeader', eCalculatedColumn, params.column as AgColumn);
+    private setupDuplicateColumnIcon(): void {
+        const { eDuplicateColumn, params } = this;
+        const { duplicateColsSvc } = this.beans;
+        if (!eDuplicateColumn || !duplicateColsSvc) {
+            return;
+        }
+        const column = params.column as AgColumn;
+        this.addInIcon('columnDuplicate', eDuplicateColumn, column);
+        const icon = duplicateColsSvc.indicatorIcon;
+        icon.addRefreshListeners(
+            this,
+            column,
+            _setupColumnIndicatorIcon(this, this.beans, column, icon, eDuplicateColumn)
+        );
     }
 
     private setupFilterIcon(): void {
@@ -431,32 +487,26 @@ export class AgColumnHeader extends Component implements IHeaderComp {
     }
 
     private setupShowValuesAsIcon(): void {
-        const { eShowValuesAs, params } = this;
-        const { showValuesAsSvc } = this.beans;
+        const eShowValuesAs = this.eShowValuesAs;
+        const showValuesAsSvc = this.beans.showValuesAsSvc;
         if (!eShowValuesAs || !showValuesAsSvc) {
             return;
         }
-        const column = params.column as AgColumn;
+        const column = this.params.column as AgColumn;
         this.addInIcon('showValuesAs', eShowValuesAs, column);
-        // Three states: hidden (no active mode), active (applying), dormant (active but not meaningful in the
-        // current view — see ShowValuesAsService.isApplying). Dormancy flips on grouping/pivot change without a
-        // column-state event, so listen for those too.
-        const refresh = () => {
-            const resolved = column.showValuesAs;
-            const show = resolved != null && !column.showValuesAsDef?.suppressHeaderIndicator;
-            _setDisplayed(eShowValuesAs, show, { skipAriaHidden: true });
-            if (show) {
-                eShowValuesAs.classList.toggle('ag-show-values-as-dormant', !showValuesAsSvc.isApplying(column));
-                eShowValuesAs.title = showValuesAsSvc.getActiveModeTooltip(column) ?? '';
-            }
-        };
-        this.addManagedListeners(column, { columnStateUpdated: refresh });
-        this.addManagedEventListeners({
-            columnRowGroupChanged: refresh,
-            columnPivotChanged: refresh,
-            columnPivotModeChanged: refresh,
-        });
-        refresh();
+        // the header cell refreshes it as the mode, or the grouping it applies to, changes
+        this.showValuesAsRefresh = _setupColumnIndicatorIcon(
+            this,
+            this.beans,
+            column,
+            showValuesAsSvc.indicatorIcon,
+            eShowValuesAs
+        );
+    }
+
+    /** Called by the header cell as the column's show-values mode, or the grouping it applies to, changes. */
+    public refreshShowValuesAs(): void {
+        this.showValuesAsRefresh?.();
     }
 
     private setupFilterButton(): void {

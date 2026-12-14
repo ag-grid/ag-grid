@@ -7,12 +7,16 @@ import styles from './LandingPageFWSelector.module.scss';
 
 const fwLogos = 'images/fw-logos/';
 
-export function LandingPageFWSelector({ data }) {
+/**
+ * @param productName Names the product each tile links to, in the logo's image text, such as
+ * "Data Grid" for "React Data Grid" or "Charts" for "React Charts".
+ */
+export function LandingPageFWSelector({ data, productName = 'Data Grid' }) {
     return (
         <div className={styles.frameworkSelector}>
             {data.map((framework) => {
                 const frameworkDisplay = FRAMEWORK_DISPLAY_TEXT[framework.name];
-                const alt = `${frameworkDisplay} Data Grid`;
+                const alt = `${frameworkDisplay} ${productName}`;
 
                 const href = framework.url
                     ? framework.url

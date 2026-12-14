@@ -3,14 +3,10 @@ import { BeanStub } from '../context/beanStub';
 import type { BeanCollection } from '../context/context';
 import type { RowNode } from '../entities/rowNode';
 import type { FilterManager } from '../filter/filterManager';
-import type { ClientSideRowModelStage } from '../interfaces/iClientSideRowModel';
 import type { IRowNodeFilterStage } from '../interfaces/iRowNodeStage';
 
 export class FilterStage extends BeanStub implements IRowNodeFilterStage, NamedBean {
     beanName = 'filterStage' as const;
-
-    public readonly step: ClientSideRowModelStage = 'filter';
-    public readonly refreshProps = null;
 
     private filterManager?: FilterManager;
 

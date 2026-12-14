@@ -45,7 +45,7 @@ export class HeaderCellMouseListenerFeature extends BeanStub {
             const columnMoving = moving || movedRecently;
 
             if (!columnMoving) {
-                sortSvc?.progressSortFromEvent(this.column, event);
+                sortSvc.progressSortFromEvent(this.column, event);
             }
         }
     }

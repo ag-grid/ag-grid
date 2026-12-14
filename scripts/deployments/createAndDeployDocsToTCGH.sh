@@ -8,6 +8,7 @@ set -euo pipefail
 : "${SSH_USER:?SSH_USER is required}"
 : "${SSH_HOST:?SSH_HOST is required}"
 : "${WWW_ROOT_DIR:?WWW_ROOT_DIR is required}"
+: "${SSH_KNOWN_HOSTS:?SSH_KNOWN_HOSTS is required: the staging host key as a verified known_hosts line}"
 
 ZIP_PREFIX=`date +%Y%m%d`
 
@@ -36,16 +37,22 @@ fi
 
 cd ../../../
 
-echo "Uploading $FILENAME"
-scp -i $SSH_KEY_LOCATION -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null $FILENAME $SSH_USER@$SSH_HOST:$WWW_ROOT_DIR/
-
-# a per-run temp file, so concurrent runs on the same agent cannot overwrite each other
+# per-run temp files, so concurrent runs on the same agent cannot overwrite each other
+KNOWN_HOSTS_FILE="$(mktemp)"
 REMOTE_SCRIPT="$(mktemp)"
-trap 'rm -f "$REMOTE_SCRIPT"' EXIT
+trap 'rm -f "$KNOWN_HOSTS_FILE" "$REMOTE_SCRIPT"' EXIT
+
+# Only connect to a host presenting the key supplied by the workflow, so an impersonating
+# server can't receive the bundle or report a deploy that never happened
+printf '%s\n' "$SSH_KNOWN_HOSTS" > "$KNOWN_HOSTS_FILE"
+SSH_OPTS=(-i "$SSH_KEY_LOCATION" -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$KNOWN_HOSTS_FILE")
+
+echo "Uploading $FILENAME"
+scp "${SSH_OPTS[@]}" "$FILENAME" "$SSH_USER@$SSH_HOST:$WWW_ROOT_DIR/"
 
 sed "s#\@WWW_ROOT_DIR\@#$WWW_ROOT_DIR#g" ./scripts/deployments/updateGridStagingRemote.sh |  sed "s#\@FILENAME\@#$FILENAME#g" > "$REMOTE_SCRIPT"
 
-scp -i $SSH_KEY_LOCATION -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "$REMOTE_SCRIPT" $SSH_USER@$SSH_HOST:$WWW_ROOT_DIR/updateGridStagingRemote.sh
+scp "${SSH_OPTS[@]}" "$REMOTE_SCRIPT" "$SSH_USER@$SSH_HOST:$WWW_ROOT_DIR/updateGridStagingRemote.sh"
 
 echo "Updating Grid Staging with $FILENAME"
-ssh -i $SSH_KEY_LOCATION -o StrictHostKeyChecking=no $SSH_USER@$SSH_HOST "cd $WWW_ROOT_DIR && chmod +x updateGridStagingRemote.sh && ./updateGridStagingRemote.sh"
+ssh "${SSH_OPTS[@]}" "$SSH_USER@$SSH_HOST" "cd $WWW_ROOT_DIR && chmod +x updateGridStagingRemote.sh && ./updateGridStagingRemote.sh"

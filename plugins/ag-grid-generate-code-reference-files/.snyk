@@ -113,4 +113,22 @@ ignore:
         reason: Build dependency - not included in final production build
         expires: 2027-03-02T00:00:00.000Z
         created: 2026-05-28T00:00:00.000Z
+  SNYK-JS-CROSSSPAWN-23184491:
+    - ag-shared@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.426Z
+  SNYK-JS-CROSSSPAWN-23184493:
+    - ag-shared@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.427Z
+  SNYK-JS-CROSSSPAWN-23184495:
+    - ag-shared@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.428Z
 patch: {}

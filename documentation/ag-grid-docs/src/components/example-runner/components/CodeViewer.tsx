@@ -1,5 +1,6 @@
 import type { InternalFramework } from '@ag-grid-types';
-import Code from '@ag-website-shared/components/code/Code';
+import Code, { preloadHighlighter } from '@ag-website-shared/components/code/Code';
+import type { Language } from '@ag-website-shared/components/code/Code';
 import { Icon } from '@ag-website-shared/components/icon/Icon';
 import type { FileContents } from '@components/example-generator/types';
 import { doOnEnter } from '@utils/doOnEnter';
@@ -16,6 +17,11 @@ const ExtensionMap = {
     tsx: 'jsx',
     json: 'js',
 };
+
+function getFileLanguage(path: string): Language {
+    const extension = path.split('.').pop()!;
+    return (ExtensionMap[extension as keyof typeof ExtensionMap] || extension) as Language;
+}
 
 /**
  * This renders the code viewer in the example runner.
@@ -47,6 +53,11 @@ export const CodeViewer = ({
         // eslint-disable-next-line react-hooks/set-state-in-effect -- sync state from prop
         setActiveFile(initialSelectedFile);
     }, [initialSelectedFile]);
+
+    const exampleLanguages = [...new Set(exampleFiles.map((path) => getFileLanguage(path)))].join();
+    useEffect(() => {
+        preloadHighlighter(exampleLanguages.split(','));
+    }, [exampleLanguages]);
 
     return (
         <div
@@ -126,13 +137,6 @@ const FileItem = ({ path, isActive, onClick }) => (
     </li>
 );
 
-const FileView = ({ path, code }) => {
-    const parts = path.split('.');
-    const extension = parts[parts.length - 1];
-
-    return (
-        <>
-            <Code code={code} language={ExtensionMap[extension] || extension} lineNumbers />
-        </>
-    );
-};
+const FileView = ({ path, code }) => (
+    <Code code={code} language={getFileLanguage(path)} lineNumbers={true} revealWhenHighlighted={true} />
+);

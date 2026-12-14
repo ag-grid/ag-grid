@@ -126,6 +126,12 @@ export type RouteOutcome =
 export interface ResponseContext {
     /** %{REQUEST_URI} as Apache sees it when the response is built - after DirectoryIndex or ErrorDocument. */
     uri: string;
+    /**
+     * The path as the client sent it, for %{THE_REQUEST} (`GET <path>[?query] HTTP/1.1`), which no
+     * internal rewrite changes. Defaults to uri; set it where a rewrite served another file, such as
+     * the markdown negotiated at a page's own URL.
+     */
+    requestPath?: string;
     status: number;
     contentType?: string;
     /**
@@ -1007,6 +1013,7 @@ export function responseHeaders(files: CompiledHtaccess[], response: ResponseCon
     const chain = applicableFiles(files, response.uri);
     const vars = {
         REQUEST_URI: response.uri,
+        THE_REQUEST: `GET ${response.requestPath ?? response.uri}${response.query ? `?${response.query}` : ''} HTTP/1.1`,
         CONTENT_TYPE: response.contentType ?? '',
         REQUEST_STATUS: String(response.status),
         HTTP_HOST: response.host ?? 'www.ag-grid.com',

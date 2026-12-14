@@ -29,7 +29,7 @@ describe('Row Selection Grid Options', () => {
                     └── sport "Sport" width:200
                 `);
                 await new GridRows(api, `can be used to select and deselect all rows setup`).check(`
-                    ROOT id:<no-id>
+                    ROOT id:ROOT_NODE_ID
                     ├── LEAF id:0 sport:"football"
                     ├── LEAF id:1 sport:"rugby"
                     ├── LEAF id:2 sport:"tennis"
@@ -45,7 +45,7 @@ describe('Row Selection Grid Options', () => {
                 actions.toggleHeaderCheckboxByIndex(0);
                 assertSelectedRowsById([], api);
                 await new GridRows(api, `can be used to select and deselect all rows final state`).check(`
-                    ROOT id:<no-id>
+                    ROOT id:ROOT_NODE_ID
                     ├── LEAF id:0 sport:"football"
                     ├── LEAF id:1 sport:"rugby"
                     ├── LEAF id:2 sport:"tennis"
@@ -77,7 +77,7 @@ describe('Row Selection Grid Options', () => {
                 actions.toggleHeaderCheckboxByIndex(0);
                 assertSelectedRowsById([], api);
                 await new GridRows(api, `can select multiple pages of data final state`).check(`
-                    ROOT id:<no-id>
+                    ROOT id:ROOT_NODE_ID
                     ├── LEAF id:0 sport:"football"
                     ├── LEAF id:1 sport:"rugby"
                     ├── LEAF id:2 sport:"tennis"
@@ -107,7 +107,7 @@ describe('Row Selection Grid Options', () => {
                 assertSelectedRowsById(['3', '0', '1', '2', '4', '5', '6'], api);
                 await new GridRows(api, `indeterminate selection state transitions to select all final state`).check(
                     `
-                        ROOT id:<no-id>
+                        ROOT id:ROOT_NODE_ID
                         ├── LEAF selected id:0 sport:"football"
                         ├── LEAF selected id:1 sport:"rugby"
                         ├── LEAF selected id:2 sport:"tennis"
@@ -135,7 +135,7 @@ describe('Row Selection Grid Options', () => {
                     },
                 });
                 await new GridRows(api, `un-selectable rows are not part of the selection setup`).check(`
-                    ROOT id:<no-id>
+                    ROOT id:ROOT_NODE_ID
                     ├── LEAF 🚫 id:0 sport:"football"
                     ├── LEAF id:1 sport:"rugby"
                     ├── LEAF id:2 sport:"tennis"
@@ -148,7 +148,7 @@ describe('Row Selection Grid Options', () => {
                 actions.toggleHeaderCheckboxByIndex(0);
                 assertSelectedRowsById(['1', '2', '3', '4', '5', '6'], api);
                 await new GridRows(api, `un-selectable rows are not part of the selection final state`).check(`
-                    ROOT id:<no-id>
+                    ROOT id:ROOT_NODE_ID
                     ├── LEAF 🚫 id:0 sport:"football"
                     ├── LEAF selected id:1 sport:"rugby"
                     ├── LEAF selected id:2 sport:"tennis"

@@ -14,6 +14,7 @@ import {
     _formatSize,
     _getAbsoluteWidth,
     _getInnerHeight,
+    _getInnerWidth,
     _isNothingFocused,
     _setAriaControls,
     _setAriaDisabled,
@@ -93,6 +94,7 @@ export abstract class AgPickerField<
 
     protected maxPickerHeight: string | undefined;
     protected variableWidth: boolean;
+    private readonly fitDropdownToContent: boolean;
     protected minPickerWidth: string | undefined;
     protected maxPickerWidth: string | undefined;
     protected override value: TValue;
@@ -117,6 +119,7 @@ export abstract class AgPickerField<
         this.registerCSS(agPickerFieldCSS);
 
         this.ariaRole = config?.ariaRole;
+        this.fitDropdownToContent = !!config?.fitDropdownToContent;
         this.onPickerFocusIn = this.onPickerFocusIn.bind(this);
         this.onPickerFocusOut = this.onPickerFocusOut.bind(this);
 
@@ -295,6 +298,7 @@ export abstract class AgPickerField<
             minPickerWidth,
             maxPickerWidth,
             variableWidth,
+            fitDropdownToContent,
             beans,
             eWrapper,
         } = this;
@@ -320,7 +324,12 @@ export abstract class AgPickerField<
         const popupSvc = beans.popupSvc!;
         const addPopupRes = popupSvc.addPopup(popupParams);
 
-        if (variableWidth) {
+        if (fitDropdownToContent) {
+            const { style } = ePicker;
+            style.minWidth = _formatSize(_getAbsoluteWidth(eWrapper));
+            style.width = 'max-content';
+            style.maxWidth = maxPickerWidth ?? '';
+        } else if (variableWidth) {
             if (minPickerWidth) {
                 ePicker.style.minWidth = minPickerWidth;
             }
@@ -336,9 +345,25 @@ export abstract class AgPickerField<
 
         ePicker.style.setProperty('max-height', maxHeight);
 
+        const widthAdjustment = this.getPickerWidthAdjustment();
+        if (widthAdjustment > 0) {
+            const width = ePicker.offsetWidth;
+            const availableWidth = Math.min(
+                _getInnerWidth(popupSvc.getPopupParent()),
+                eWrapper.ownerDocument.documentElement.clientWidth
+            );
+            if (availableWidth > width) {
+                _setElementWidth(ePicker, Math.min(width + widthAdjustment, availableWidth));
+            }
+        }
+
         this.alignPickerToComponent();
 
         return addPopupRes.hideFunc;
+    }
+
+    protected getPickerWidthAdjustment(): number {
+        return 0;
     }
 
     protected alignPickerToComponent(): void {

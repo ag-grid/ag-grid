@@ -51,6 +51,9 @@ export const ExampleRunner: FunctionComponent<Props> = ({
     consoleBufferSize,
 }) => {
     const [showCode, setShowCode] = useState(false);
+    // The code viewer highlights the source in the browser, which loads Shiki, so it's only created
+    // once the Code tab is first opened. It then stays mounted, keeping the selected file.
+    const [hasOpenedCode, setHasOpenedCode] = useState(false);
 
     const exampleHeight = initialExampleHeight || DEFAULT_HEIGHT;
     return (
@@ -71,7 +74,7 @@ export const ExampleRunner: FunctionComponent<Props> = ({
                         loadingIFrameId={loadingIFrameId}
                         suppressDarkMode={suppressDarkMode}
                     />
-                    {exampleFiles && (
+                    {exampleFiles && hasOpenedCode && (
                         <CodeViewer
                             id={id}
                             isActive={showCode}
@@ -90,6 +93,7 @@ export const ExampleRunner: FunctionComponent<Props> = ({
                         tabIndex={0}
                         onClick={() => {
                             setShowCode(!showCode);
+                            setHasOpenedCode(true);
                         }}
                     >
                         {showCode && (

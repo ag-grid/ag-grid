@@ -47,8 +47,7 @@ export class ShowRowGroupColValueService extends BeanStub implements NamedBean, 
         }
 
         if (typeof rowGroupColId === 'string') {
-            const col = this.beans.colModel.colsById[rowGroupColId];
-            if (col?.rowGroupActive && col.rowGroupActiveIndex > node.level) {
+            if (column.isAboveShowRowGroupSource(node.level)) {
                 return null;
             }
 
@@ -176,8 +175,13 @@ export class ShowRowGroupColValueService extends BeanStub implements NamedBean, 
             return node.parent ?? undefined;
         }
 
+        // a column naming no grouped column shows no opened group
+        const sourceColId = column.showRowGroupSource?.colId;
+        if (sourceColId === undefined) {
+            return undefined;
+        }
         let pointer: RowNode | null = node as RowNode;
-        while (pointer && pointer.rowGroupColumn?.colId != showRowGroup) {
+        while (pointer && pointer.rowGroupColumn?.colId !== sourceColId) {
             const isFirstChild = pointer === pointer.parent?.getFirstChild();
             if (!isShowOpenedGroupValue && !isFirstChild) {
                 // if not first child and not showOpenedGroup then groupHideOpenParents doesn't

@@ -10,8 +10,10 @@ import type {
     IRowNode,
     NamedBean,
     ValueService,
+    _GridOptionReactions,
+    _ReactionSlot,
 } from 'ag-grid-community';
-import { BeanStub, _isClientSideRowModel, _isServerSideRowModel } from 'ag-grid-community';
+import { BeanStub, _getServerSideRowModel, _isClientSideRowModel, _isServerSideRowModel } from 'ag-grid-community';
 
 import { AdvancedFilterCtrl } from './advancedFilterCtrl';
 import type { AdvancedFilterExpressionService } from './advancedFilterExpressionService';
@@ -24,6 +26,9 @@ import type {
 } from './filterExpressionUtils';
 import type { AdvancedFilterSetService } from './set/advancedFilterSetService';
 
+/** The reaction of {@link AdvancedFilterService.applyOptions}. */
+const ADVANCED_FILTER_OPTION_REACTIONS = { enabled: ['enableAdvancedFilter'] } satisfies _GridOptionReactions;
+
 export class AdvancedFilterService extends BeanStub implements NamedBean, IAdvancedFilterService {
     beanName = 'advancedFilter' as const;
 
@@ -35,7 +40,10 @@ export class AdvancedFilterService extends BeanStub implements NamedBean, IAdvan
     private filterValueSvc: FilterValueService;
     private filterManager?: FilterManager;
 
+    public optionReactions: _ReactionSlot<typeof ADVANCED_FILTER_OPTION_REACTIONS>;
+
     public wireBeans(beans: BeanCollection): void {
+        this.optionReactions = beans.syncSvc.reactions.add(ADVANCED_FILTER_OPTION_REACTIONS);
         this.valueSvc = beans.valueSvc;
         this.colModel = beans.colModel;
         this.dataTypeSvc = beans.dataTypeSvc;
@@ -71,7 +79,7 @@ export class AdvancedFilterService extends BeanStub implements NamedBean, IAdvan
     private expressionParams: FilterExpressionFunctionParams | null;
 
     public postConstruct(): void {
-        this.setEnabled(this.gos.get('enableAdvancedFilter'), true);
+        this.applyEnabledOption(true);
 
         this.ctrl = this.createManagedBean(new AdvancedFilterCtrl(this.enabled));
 
@@ -82,11 +90,6 @@ export class AdvancedFilterService extends BeanStub implements NamedBean, IAdvan
             },
         };
 
-        this.addManagedPropertyListener('enableAdvancedFilter', (event) => this.setEnabled(!!event.currentValue));
-        this.addManagedPropertyListener('includeHiddenColumnsInAdvancedFilter', () => this.revalidateAndApply());
-        this.addManagedEventListeners({
-            dataTypesInferred: () => this.onDataTypesInferred(),
-        });
         this.addManagedListeners(this.advFilterSetSvc, {
             valuesChanged: () => this.refreshAppliedExpressionText(),
         });
@@ -106,7 +109,7 @@ export class AdvancedFilterService extends BeanStub implements NamedBean, IAdvan
         }
     }
 
-    private onDataTypesInferred(): void {
+    public onDataTypesInferred(): void {
         const pendingModels = this.pendingModels;
         this.pendingModels = [];
         for (let i = 0, len = pendingModels.length; i < len; ++i) {
@@ -119,6 +122,7 @@ export class AdvancedFilterService extends BeanStub implements NamedBean, IAdvan
         // Until data types are inferred, columns default to text, so a number/date expression built while
         // waiting for row data parses as invalid - re-parse it once real types are known.
         this.revalidateAndApply();
+        this.advFilterSetSvc.onDataTypesInferred();
     }
 
     private revalidateAndApply(): void {
@@ -298,9 +302,14 @@ export class AdvancedFilterService extends BeanStub implements NamedBean, IAdvan
         return this.ctrl;
     }
 
-    private setEnabled(enabled: boolean, silent?: boolean): void {
+    public applyOptions(): void {
+        this.applyEnabledOption(false);
+    }
+
+    private applyEnabledOption(silent: boolean): void {
         const previousValue = this.enabled;
         const gos = this.gos;
+        const enabled = gos.get('enableAdvancedFilter');
         const isValidRowModel = _isClientSideRowModel(gos) || _isServerSideRowModel(gos);
         if (enabled && !isValidRowModel) {
             this.warn(123);
@@ -313,11 +322,20 @@ export class AdvancedFilterService extends BeanStub implements NamedBean, IAdvan
             this.pendingModels.length = 0;
         }
         if (!silent && isEnabled !== previousValue) {
-            this.eventSvc.dispatchEvent({
-                type: 'advancedFilterEnabledChanged',
-                enabled: isEnabled,
-            });
+            this.onEnabledChanged(isEnabled);
         }
+    }
+
+    /** Tells each reader of the enabled state, the filters first, then the header, then the rows below it. */
+    private onEnabledChanged(enabled: boolean): void {
+        const beans = this.beans;
+        this.filterManager?.onAdvFilterEnabledChanged(enabled);
+        beans.setFilterSvc?.createPreservingFilters();
+        this.ctrl.onEnabledChanged(enabled);
+        this.advFilterSetSvc.onEnabledChanged(enabled);
+        _getServerSideRowModel(beans)?.onAdvancedFilterEnabledChanged();
+        // the header row shown or hidden moves each row's aria index
+        beans.rowRenderer.updateRowIndexes();
     }
 
     public applyExpression(): void {

@@ -1,5 +1,34 @@
 [
     {
+        "version": "37.0.0",
+        "date": "9th December 2026",
+        "landingPageHighlight": "Accessibility Conformance Report (VPAT), New Theme - Opal, Multiple Aggregations per Column, Streaming Updates for SSRM, Tooltip Improvements",
+        "highlights": [
+            {
+                "text": "Accessibility Conformance Report (VPAT)",
+                "path": "./accessibility-conformance-report-vpat/"
+            },
+            {
+                "text": "New Theme - Opal",
+                "path": "./opal-theme/"
+            },
+            {
+                "text": "Multiple Aggregations per Column",
+                "path": "./aggregation-columns/#multiple-aggregations-per-column"
+            },
+            {
+                "text": "Streaming Updates for SSRM",
+                "path": "./server-side-model-updating-view-subscription/"
+            },
+            {
+                "text": "Tooltip Improvements",
+                "path": "./tooltips/"
+            }
+        ],
+        "notesPath": "./upgrading-to-ag-grid-37",
+        "hideBlogPostLink": false
+    },
+    {
         "version": "36.3.0",
         "date": "4th November 2026",
         "landingPageHighlight": "Set Filter Persistent Selection, Calculated Columns Improvements, High-Contrast/Forced Color Mode Support, Accessibility Improvements, Performance Improvements",
@@ -730,7 +759,7 @@
             },
             {
                 "text": "Display Tooltips for Truncated Cell Values and Column Headers",
-                "path": "./tooltips-columns/#tooltips-for-truncated-text"
+                "path": "./tooltips-columns/#tooltip-show-mode"
             },
             {
                 "text": "Exporting Grid Content as a Formatted Excel Table",

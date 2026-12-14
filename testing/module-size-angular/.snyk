@@ -823,4 +823,1120 @@ ignore:
             Used in build & dev - not included in final production build
         expires: '2027-03-02T00:00:00.000Z'
         created: 2026-11-24T10:29:28.361Z
+  SNYK-JS-CROSSSPAWN-23184491:
+    - '@angular/cli@21.2.29 > @modelcontextprotocol/sdk@1.32.1 > cross-spawn@7.0.6':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.802Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.803Z
+  SNYK-JS-CROSSSPAWN-23184493:
+    - '@angular/cli@21.2.29 > @modelcontextprotocol/sdk@1.32.1 > cross-spawn@7.0.6':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.804Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.805Z
+  SNYK-JS-CROSSSPAWN-23184495:
+    - '@angular/cli@21.2.29 > @modelcontextprotocol/sdk@1.32.1 > cross-spawn@7.0.6':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.806Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.807Z
+  SNYK-JS-DOMUTILS-23745867:
+    - '@angular/build@21.2.29 > beasties@0.4.1 > css-select@6.0.0 > domutils@3.2.2':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.808Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.809Z
+    - '@angular/build@21.2.29 > beasties@0.4.1 > htmlparser2@10.0.0 > domutils@3.2.2':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.810Z
+  SNYK-JS-DOMUTILS-23745872:
+    - '@angular/build@21.2.29 > beasties@0.4.1 > css-select@6.0.0 > domutils@3.2.2':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.811Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.812Z
+    - '@angular/build@21.2.29 > beasties@0.4.1 > htmlparser2@10.0.0 > domutils@3.2.2':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.813Z
+  SNYK-JS-ENGINEIO-23188826:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.814Z
+  SNYK-JS-ENGINEIO-23746541:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.815Z
+  SNYK-JS-TAR-23314539:
+    - '@angular/build@21.2.29 > lmdb@3.5.1 > msgpackr@1.11.5 > msgpackr-extract@3.0.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.816Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.817Z
+    - '@angular/build@21.2.29 > sass@1.97.3 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.818Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.819Z
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.820Z
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.821Z
+  SNYK-JS-TAR-23314540:
+    - '@angular/build@21.2.29 > lmdb@3.5.1 > msgpackr@1.11.5 > msgpackr-extract@3.0.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.822Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.823Z
+    - '@angular/build@21.2.29 > sass@1.97.3 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.824Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.825Z
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.826Z
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.827Z
+  SNYK-JS-TAR-23314541:
+    - '@angular/build@21.2.29 > lmdb@3.5.1 > msgpackr@1.11.5 > msgpackr-extract@3.0.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.828Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.829Z
+    - '@angular/build@21.2.29 > sass@1.97.3 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.830Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.831Z
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.832Z
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.833Z
+  SNYK-JS-TAR-23314544:
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.834Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.835Z
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.836Z
+    - '@angular/build@21.2.29 > lmdb@3.5.1 > msgpackr@1.11.5 > msgpackr-extract@3.0.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.837Z
+    - '@angular/build@21.2.29 > sass@1.97.3 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.838Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.839Z
+  SNYK-JS-TAR-23314548:
+    - '@angular/build@21.2.29 > lmdb@3.5.1 > msgpackr@1.11.5 > msgpackr-extract@3.0.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.840Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.841Z
+    - '@angular/build@21.2.29 > sass@1.97.3 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.842Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.843Z
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.844Z
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.845Z
+  SNYK-JS-TAR-23314552:
+    - '@angular/build@21.2.29 > lmdb@3.5.1 > msgpackr@1.11.5 > msgpackr-extract@3.0.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.846Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.847Z
+    - '@angular/build@21.2.29 > sass@1.97.3 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.848Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.849Z
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.850Z
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.851Z
+  SNYK-JS-TAR-23314556:
+    - '@angular/build@21.2.29 > lmdb@3.5.1 > msgpackr@1.11.5 > msgpackr-extract@3.0.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.852Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.853Z
+    - '@angular/build@21.2.29 > sass@1.97.3 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.854Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.855Z
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.856Z
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.857Z
+  SNYK-JS-TAR-23314559:
+    - '@angular/build@21.2.29 > lmdb@3.5.1 > msgpackr@1.11.5 > msgpackr-extract@3.0.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.858Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.859Z
+    - '@angular/build@21.2.29 > sass@1.97.3 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.860Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.861Z
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.862Z
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.863Z
+  SNYK-JS-TAR-23314562:
+    - '@angular/build@21.2.29 > lmdb@3.5.1 > msgpackr@1.11.5 > msgpackr-extract@3.0.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.864Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.865Z
+    - '@angular/build@21.2.29 > sass@1.97.3 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.866Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.867Z
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.868Z
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.869Z
+  SNYK-JS-TAR-23314568:
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.870Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.871Z
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.872Z
+    - '@angular/build@21.2.29 > lmdb@3.5.1 > msgpackr@1.11.5 > msgpackr-extract@3.0.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.873Z
+    - '@angular/build@21.2.29 > sass@1.97.3 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.874Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.875Z
+  SNYK-JS-TAR-23314571:
+    - '@angular/build@21.2.29 > lmdb@3.5.1 > msgpackr@1.11.5 > msgpackr-extract@3.0.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.876Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.877Z
+    - '@angular/build@21.2.29 > sass@1.97.3 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.878Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.879Z
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.880Z
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.881Z
+  SNYK-JS-TAR-23314575:
+    - '@angular/build@21.2.29 > lmdb@3.5.1 > msgpackr@1.11.5 > msgpackr-extract@3.0.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.882Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.883Z
+    - '@angular/build@21.2.29 > sass@1.97.3 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.884Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.885Z
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.886Z
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.887Z
+  SNYK-JS-TAR-23314577:
+    - '@angular/build@21.2.29 > lmdb@3.5.1 > msgpackr@1.11.5 > msgpackr-extract@3.0.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.888Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.889Z
+    - '@angular/build@21.2.29 > sass@1.97.3 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.890Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.891Z
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.892Z
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.893Z
+  SNYK-JS-TAR-23314581:
+    - '@angular/build@21.2.29 > lmdb@3.5.1 > msgpackr@1.11.5 > msgpackr-extract@3.0.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.894Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.895Z
+    - '@angular/build@21.2.29 > sass@1.97.3 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.896Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.897Z
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.898Z
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.899Z
+  SNYK-JS-TAR-23314582:
+    - '@angular/build@21.2.29 > lmdb@3.5.1 > msgpackr@1.11.5 > msgpackr-extract@3.0.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.900Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.901Z
+    - '@angular/build@21.2.29 > sass@1.97.3 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.902Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.903Z
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.904Z
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.905Z
+  SNYK-JS-TAR-23314585:
+    - '@angular/build@21.2.29 > lmdb@3.5.1 > msgpackr@1.11.5 > msgpackr-extract@3.0.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.906Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.907Z
+    - '@angular/build@21.2.29 > sass@1.97.3 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.908Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.909Z
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.910Z
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.911Z
+  SNYK-JS-TAR-23314589:
+    - '@angular/build@21.2.29 > lmdb@3.5.1 > msgpackr@1.11.5 > msgpackr-extract@3.0.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.912Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.913Z
+    - '@angular/build@21.2.29 > sass@1.97.3 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.914Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.915Z
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.916Z
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.917Z
+  SNYK-JS-TAR-23314592:
+    - '@angular/build@21.2.29 > lmdb@3.5.1 > msgpackr@1.11.5 > msgpackr-extract@3.0.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.918Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.919Z
+    - '@angular/build@21.2.29 > sass@1.97.3 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.920Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.921Z
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.922Z
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.923Z
+  SNYK-JS-TAR-23314595:
+    - '@angular/build@21.2.29 > lmdb@3.5.1 > msgpackr@1.11.5 > msgpackr-extract@3.0.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.924Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.925Z
+    - '@angular/build@21.2.29 > sass@1.97.3 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.926Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.927Z
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.928Z
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.929Z
+  SNYK-JS-TAR-23314599:
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.930Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.931Z
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.932Z
+    - '@angular/build@21.2.29 > lmdb@3.5.1 > msgpackr@1.11.5 > msgpackr-extract@3.0.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.933Z
+    - '@angular/build@21.2.29 > sass@1.97.3 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.934Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.935Z
+  SNYK-JS-TAR-23314602:
+    - '@angular/build@21.2.29 > lmdb@3.5.1 > msgpackr@1.11.5 > msgpackr-extract@3.0.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.936Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.937Z
+    - '@angular/build@21.2.29 > sass@1.97.3 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.938Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.939Z
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.940Z
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.941Z
+  SNYK-JS-TAR-23314605:
+    - '@angular/build@21.2.29 > lmdb@3.5.1 > msgpackr@1.11.5 > msgpackr-extract@3.0.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.942Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.943Z
+    - '@angular/build@21.2.29 > sass@1.97.3 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.944Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.945Z
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.946Z
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.947Z
+  SNYK-JS-TAR-23314608:
+    - '@angular/build@21.2.29 > lmdb@3.5.1 > msgpackr@1.11.5 > msgpackr-extract@3.0.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.948Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.949Z
+    - '@angular/build@21.2.29 > sass@1.97.3 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.950Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.951Z
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.952Z
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.953Z
+  SNYK-JS-TAR-23314611:
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.954Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.955Z
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.956Z
+    - '@angular/build@21.2.29 > lmdb@3.5.1 > msgpackr@1.11.5 > msgpackr-extract@3.0.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.957Z
+    - '@angular/build@21.2.29 > sass@1.97.3 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.958Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.959Z
+  SNYK-JS-TAR-23314614:
+    - '@angular/build@21.2.29 > lmdb@3.5.1 > msgpackr@1.11.5 > msgpackr-extract@3.0.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.960Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.961Z
+    - '@angular/build@21.2.29 > sass@1.97.3 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.962Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.963Z
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.964Z
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.965Z
+  SNYK-JS-TAR-23314617:
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.966Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.967Z
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.968Z
+    - '@angular/build@21.2.29 > lmdb@3.5.1 > msgpackr@1.11.5 > msgpackr-extract@3.0.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.969Z
+    - '@angular/build@21.2.29 > sass@1.97.3 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.970Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.971Z
+  SNYK-JS-TARFS-23776531:
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.972Z
+  SNYK-JS-UNDICI-23775807:
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > undici@6.28.0':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.973Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.974Z
+    - '@angular/build@21.2.29 > lmdb@3.5.1 > msgpackr@1.11.5 > msgpackr-extract@3.0.3 > node-gyp@13.0.2 > undici@8.11.2':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.975Z
+    - '@angular/build@21.2.29 > sass@1.97.3 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > undici@8.11.2':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.976Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.977Z
+  SNYK-JS-UNDICI-23775814:
+    - '@angular/build@21.2.29 > lmdb@3.5.1 > msgpackr@1.11.5 > msgpackr-extract@3.0.3 > node-gyp@13.0.2 > undici@8.11.2':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.978Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.979Z
+    - '@angular/build@21.2.29 > sass@1.97.3 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > undici@8.11.2':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.980Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.981Z
+  SNYK-JS-UNDICI-23775819:
+    - '@angular/build@21.2.29 > lmdb@3.5.1 > msgpackr@1.11.5 > msgpackr-extract@3.0.3 > node-gyp@13.0.2 > undici@8.11.2':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.982Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.983Z
+    - '@angular/build@21.2.29 > sass@1.97.3 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > undici@8.11.2':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.984Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.985Z
+  SNYK-JS-UNDICI-23775821:
+    - '@angular/build@21.2.29 > lmdb@3.5.1 > msgpackr@1.11.5 > msgpackr-extract@3.0.3 > node-gyp@13.0.2 > undici@8.11.2':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.986Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.987Z
+    - '@angular/build@21.2.29 > sass@1.97.3 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > undici@8.11.2':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.988Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.989Z
+  SNYK-JS-UNDICI-23775828:
+    - '@angular/build@21.2.29 > lmdb@3.5.1 > msgpackr@1.11.5 > msgpackr-extract@3.0.3 > node-gyp@13.0.2 > undici@8.11.2':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.990Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.991Z
+    - '@angular/build@21.2.29 > sass@1.97.3 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > undici@8.11.2':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.992Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.993Z
+  SNYK-JS-UNDICI-23775829:
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > undici@6.28.0':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.994Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.995Z
+  SNYK-JS-UNDICI-23775833:
+    - '@angular/build@21.2.29 > lmdb@3.5.1 > msgpackr@1.11.5 > msgpackr-extract@3.0.3 > node-gyp@13.0.2 > undici@8.11.2':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.996Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.997Z
+    - '@angular/build@21.2.29 > sass@1.97.3 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > undici@8.11.2':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.998Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.999Z
+  SNYK-JS-UNDICI-23775839:
+    - '@angular/cli@21.2.29 > pacote@21.5.1 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > undici@6.28.0':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:50.000Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:50.001Z
+    - '@angular/build@21.2.29 > lmdb@3.5.1 > msgpackr@1.11.5 > msgpackr-extract@3.0.3 > node-gyp@13.0.2 > undici@8.11.2':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:50.002Z
+    - '@angular/build@21.2.29 > sass@1.97.3 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > undici@8.11.2':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:50.003Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:50.004Z
+  SNYK-JS-UNDICI-23775844:
+    - '@angular/build@21.2.29 > lmdb@3.5.1 > msgpackr@1.11.5 > msgpackr-extract@3.0.3 > node-gyp@13.0.2 > undici@8.11.2':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:50.005Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:50.006Z
+    - '@angular/build@21.2.29 > sass@1.97.3 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > undici@8.11.2':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:50.007Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:50.008Z
+  SNYK-JS-UNDICI-23775847:
+    - '@angular/build@21.2.29 > lmdb@3.5.1 > msgpackr@1.11.5 > msgpackr-extract@3.0.3 > node-gyp@13.0.2 > undici@8.11.2':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:50.009Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:50.010Z
+    - '@angular/build@21.2.29 > sass@1.97.3 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > undici@8.11.2':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:50.011Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:50.012Z
+  SNYK-JS-VITE-23188818:
+    - '@angular/build@21.2.29 > vite@7.3.7':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:50.013Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:50.014Z
+  SNYK-JS-WS-23188836:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:50.015Z
 patch: {}

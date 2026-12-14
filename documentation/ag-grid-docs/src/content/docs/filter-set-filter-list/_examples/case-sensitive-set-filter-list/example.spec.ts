@@ -1,8 +1,8 @@
 import { ensureGridReady, expect, test, waitForGridContent } from '@utils/grid/test-utils';
 
-const INSENSITIVE = 'Case Insensitive (default)';
-const SENSITIVE = 'Case Sensitive';
-const SENSITIVE_SEARCH = 'Case Sensitive Search';
+const INSENSITIVE = 'Case-Insensitive (default)';
+const SENSITIVE = 'Case-Sensitive Values';
+const SENSITIVE_SEARCH = 'Case-Sensitive Values + Search';
 
 async function waitForFilterItems(page: any, colLabel: string) {
     await page

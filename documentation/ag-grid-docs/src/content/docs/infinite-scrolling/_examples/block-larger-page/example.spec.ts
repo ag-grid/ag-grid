@@ -22,7 +22,7 @@ test.agExample(import.meta, () => {
         // The block is larger than the page, so paging forward is served from the cached block.
         // Page size is auto (grid-height dependent), so assert the top row is genuinely different
         // second-block data rather than the stale first-page rows.
-        await agIdFor.paginationSummaryPanelButton('next page').click();
+        await agIdFor.paginationSummaryPanelButton('go to next page').click();
         await expect(agIdFor.paginationSummaryPanelCurrentPage('2')).toBeVisible();
         await expect(firstAthlete).not.toContainText('Michael Phelps');
         await expect(firstAthlete).not.toBeEmpty();

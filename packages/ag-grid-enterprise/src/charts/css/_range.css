@@ -12,9 +12,19 @@
     width: 100%;
     height: 100%;
     overflow: visible;
+    cursor: grab;
+
+    &:where(:active) {
+        cursor: grabbing;
+    }
+
+    &:where(:focus) {
+        outline: var(--ag-internal-accessible-no-outline, revert);
+    }
 
     &:disabled {
         opacity: 0.5;
+        cursor: default;
     }
 
     /* in forced colors mode use the native slider, which the browser renders in system colors */
@@ -34,30 +44,30 @@
             margin: 0;
             padding: 0;
             width: 100%;
-            height: 3px;
-            background-color: var(--ag-border-color);
-            border-radius: 1.5px;
+            height: var(--ag-slider-track-size);
+            background-color: var(--ag-slider-track-color);
+            border-radius: var(--ag-slider-track-border-radius);
         }
 
         &::-webkit-slider-thumb {
             margin: 0;
             padding: 0;
             appearance: none;
-            width: var(--ag-icon-size);
-            height: var(--ag-icon-size);
-            background-color: var(--ag-background-color);
-            border: solid var(--ag-border-width) var(--ag-border-color);
+            width: var(--ag-slider-thumb-size);
+            height: var(--ag-slider-thumb-size);
+            background-color: var(--ag-slider-thumb-background-color);
+            border: var(--ag-slider-thumb-border);
             border-radius: 100%;
-            transform: translateY(calc(var(--ag-icon-size) * -0.5 + 1.5px));
+            transform: translateY(calc(var(--ag-slider-thumb-size) * -0.5 + var(--ag-slider-track-size) * 0.5));
         }
 
         &:focus::-webkit-slider-thumb {
-            box-shadow: var(--ag-focus-shadow);
-            border-color: var(--ag-accent-color);
+            box-shadow: var(--ag-slider-thumb-focus-shadow);
+            border: var(--ag-slider-thumb-focus-border);
         }
 
         &:active::-webkit-slider-runnable-track {
-            background-color: var(--ag-accent-color);
+            background-color: var(--ag-slider-track-active-color);
         }
     }
 }
@@ -72,29 +82,29 @@
             margin: 0;
             padding: 0;
             width: 100%;
-            height: 3px;
-            background-color: var(--ag-border-color);
-            border-radius: 1.5px;
+            height: var(--ag-slider-track-size);
+            background-color: var(--ag-slider-track-color);
+            border-radius: var(--ag-slider-track-border-radius);
         }
 
         &::-moz-range-thumb {
             margin: 0;
             padding: 0;
             appearance: none;
-            width: var(--ag-icon-size);
-            height: var(--ag-icon-size);
-            background-color: var(--ag-background-color);
-            border: solid var(--ag-border-width) var(--ag-border-color);
+            width: var(--ag-slider-thumb-size);
+            height: var(--ag-slider-thumb-size);
+            background-color: var(--ag-slider-thumb-background-color);
+            border: var(--ag-slider-thumb-border);
             border-radius: 100%;
         }
 
         &:focus::-moz-range-thumb {
-            box-shadow: var(--ag-focus-shadow);
-            border-color: var(--ag-accent-color);
+            box-shadow: var(--ag-slider-thumb-focus-shadow);
+            border: var(--ag-slider-thumb-focus-border);
         }
 
         &:active::-moz-range-track {
-            background-color: var(--ag-accent-color);
+            background-color: var(--ag-slider-track-active-color);
         }
     }
 }

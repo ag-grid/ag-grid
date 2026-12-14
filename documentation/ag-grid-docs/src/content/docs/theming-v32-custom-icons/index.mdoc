@@ -1,5 +1,6 @@
 ---
 title: "Legacy Themes: Custom Icons"
+description: "Legacy themes: swap icon fonts or replace your $framework Data Grid icons with alternative fonts or SVG images (v32 and earlier theming system)."
 ---
 
 This section details how to provide your own icons for the grid and style grid icons for your application requirements
@@ -93,7 +94,7 @@ The following example replaces the grid's icons with SVG images:
 
 ## Set the Icons Through gridOptions (JavaScript)
 
-You can pass an `icons` property either on the [Grid Options](./grid-options/) to apply across the whole grid, or the [Column Definition](./column-properties/). If both are provided, icons specified at the column level will take priority.
+You can pass an `icons` property either on the [GridOptions](./grid-options/) to apply across the whole grid, or the [ColDef](./col-def/). If both are provided, icons specified at the column level will take priority.
 
 The `icons` property takes an object of name/value pairs where the name is one of the icon names below (note that these are different from the CSS names above) and the value is one of:
 
@@ -159,7 +160,7 @@ setFilterLoading: 'loading'
 chart: 'chart'
 // dialog title bar
 close: 'cross'
-// X (remove) on column 'pill' after adding it to a drop zone list
+// X (remove) on integrated chart 'pills', and Remove Field in drop zone 'pill' menus
 cancel: 'cancel'
 // indicates the currently active pin state in the "Pin column" sub-menu of the column menu
 check: 'tick'
@@ -177,9 +178,9 @@ linked: 'linked'
 unlinked: 'unlinked'
 // rotating spinner shown by the loading cell renderer
 groupLoading: 'loading'
-// button to launch legacy column menu
+// button to launch legacy column menu, also the menu button on drop zone 'pills'
 menu: 'menu',
-// button to launch new enterprise column menu
+// button to launch new enterprise column menu, also the menu button on drop zone 'pills'
 menuAlt: 'menu-alt',
 // menu tab icon in legacy tabbed enterprise column menu
 legacyMenu: 'menu'
@@ -195,12 +196,16 @@ filtersToolPanel: 'filter'
 columns: 'columns'
 // column tool panel tab
 columnsToolPanel: 'columns'
-// "Add Calculated Column" item in column header menu
-calculatedColumnAdd: 'plus'
+// "Create Calculated Column" item in column header menu
+calculatedColumnAdd: 'fx'
 // "Edit Calculated Column" item in column header menu
 calculatedColumnEdit: 'edit'
-// "Remove Calculated Column" item in menus
+// "Remove Column" item on calculated columns, used instead of columnRemove only when set in the icons grid option or a column's icons
 calculatedColumnRemove: 'minus'
+// "Duplicate Column" items in menus, and the header indicator of a copy
+columnDuplicate: 'copy'
+// "Remove Column" item in menus
+columnRemove: 'cross'
 // "Edit Column Name" item in menus
 columnHeaderEdit: 'edit'
 // button in chart regular size window title bar (click to maximise)

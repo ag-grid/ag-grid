@@ -102,6 +102,24 @@ describe('embedded full width row refresh', () => {
         }
     });
 
+    test('in print layout a full width row has only a centre renderer, which an update refreshes', async () => {
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: [{ field: 'l', pinned: 'left' }, { field: 'v' }, { field: 'r', pinned: 'right' }],
+            rowData: [{ id: '1', v: 'a' }],
+            getRowId: (params) => params.data.id,
+            isFullWidthRow: () => true,
+            fullWidthCellRenderer: SectionRenderer,
+            domLayout: 'print',
+        });
+        await asyncSetTimeout(0);
+        expect(events).toEqual(['init center a']);
+
+        events.length = 0;
+        api.getRowNode('1')!.setData({ id: '1', v: 'b' });
+        await asyncSetTimeout(0);
+        expect(events).toEqual(['refresh center center b']);
+    });
+
     test.each([true, false])(
         'with embedFullWidthRows %s, an update re-creates a full width renderer that has no refresh method',
         async (embedFullWidthRows) => {

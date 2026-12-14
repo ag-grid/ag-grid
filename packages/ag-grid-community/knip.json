@@ -6,6 +6,7 @@
         "./src/interfaces/iAgChartOptions.ts",
         "./src/theming/createTheme.ts",
         "./src/main-umd-styles.ts",
+        "./src/internalFeatureFlags/internalFeatureFlags.ts",
         "./**/*.test.ts",
         "./src/test-utils/**"
     ],

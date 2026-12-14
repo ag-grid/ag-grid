@@ -1,9 +1,10 @@
 import type { GridState } from '../../interfaces/gridState';
+import { _cloneDeep } from '../../utils/mergeDeep';
 import { VERSION } from '../../version';
 
-/** This always returns a new object */
+/** Returns a deep copy, so the state kept never shares a section object with the caller. */
 export function migrateGridStateModel(state: GridState): GridState {
-    state = { ...state };
+    state = _cloneDeep(state);
     // The `version` field was introduced in v32.2.0, so anything without that
     // field can be assumed to be compatible with v32.1.0
     if (!state.version) {
@@ -20,11 +21,11 @@ export function migrateGridStateModel(state: GridState): GridState {
 }
 
 /**
- * Copies `rangeSelection` (deprecated) to `cellSelection`, but doesn't remove the former
+ * Copies `rangeSelection` (deprecated) to an absent `cellSelection`, but doesn't remove the former
  * for backwards compatibility
  */
 function migrateV32_1(state: GridState): GridState {
-    state.cellSelection = jsonGet(state, 'rangeSelection');
+    state.cellSelection ??= jsonGet(state, 'rangeSelection');
     return state;
 }
 

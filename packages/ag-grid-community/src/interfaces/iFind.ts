@@ -1,5 +1,6 @@
 import type { GridApi } from '../api/gridApi';
 import type { GetFindTextFunc } from '../entities/colDef';
+import type { ReactionSlot } from '../reactions';
 import type { FindState } from './gridState';
 import type { Column } from './iColumn';
 import type { IRowNode } from './iRowNode';
@@ -15,6 +16,7 @@ export interface FindMatch<TData = any, TValue = any> {
 }
 
 export interface IFindService {
+    readonly optionReactions: ReactionSlot;
     totalMatches: number;
 
     activeMatch: FindMatch | undefined;
@@ -36,6 +38,15 @@ export interface IFindService {
     registerDetailGrid(node: IRowNode, api: GridApi): void;
 
     refresh(maintainActive: boolean): void;
+
+    /** Called once rows' data changed, by a model update or a row node's own write: refreshes after it. */
+    onRowsDataChanged(): void;
+
+    /** Called once changed pins are drawn: counts them unless a refresh since they changed has. */
+    onPinsDrawn(): void;
+
+    /** Follows an options call that fired its reactions, after the call's columns and rows. */
+    applyOptions(): void;
 
     getState(): FindState | undefined;
 

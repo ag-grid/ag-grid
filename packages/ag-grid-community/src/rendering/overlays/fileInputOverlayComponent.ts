@@ -125,7 +125,7 @@ export class FileInputOverlayComponent
 
         const eButton = _createElement<HTMLButtonElement>({
             tag: 'button',
-            cls: 'ag-file-input-browse',
+            cls: 'ag-button ag-file-input-browse',
             attrs: { type: 'button' },
             children: localeTextFunc('fileInputOverlayBrowse', 'Browse files'),
         });

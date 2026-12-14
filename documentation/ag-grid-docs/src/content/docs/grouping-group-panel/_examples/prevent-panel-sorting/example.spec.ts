@@ -8,7 +8,7 @@ test.agExample(import.meta, () => {
         const suppressSortCheckbox = page.locator('#rowGroupPanelSuppressSort');
 
         // The pill's sort direction is exposed via its aria-label
-        // (e.g. "Country, ascending. Press ENTER to sort. Press DELETE to remove").
+        // (e.g. "Country, ascending. Press ENTER to sort, press ALT+DOWN to open menu, press DELETE to remove").
         const countryLabel = async () => (await countryPill.getAttribute('aria-label')) ?? '';
         const yearLabel = async () => (await yearPill.getAttribute('aria-label')) ?? '';
 

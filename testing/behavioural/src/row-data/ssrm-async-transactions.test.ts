@@ -63,7 +63,7 @@ describe('SSRM Async Transactions (characterization)', () => {
         expect(results[0].status).toBe('Applied');
 
         await new GridRows(api, `async add final`).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:0 id:0 value:"Row 0"
             ├── LEAF id:1 id:1 value:"Row 1"
             ├── LEAF id:2 id:2 value:"Row 2"
@@ -115,7 +115,7 @@ describe('SSRM Async Transactions (characterization)', () => {
         expect(results.map((r) => r.status)).toEqual(['Applied', 'Applied', 'Applied']);
 
         await new GridRows(api, `async batch final`).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:0 id:0 value:"Row 0"
             ├── LEAF id:1 id:1 value:"Row 1"
             ├── LEAF id:2 id:2 value:"Row 2"
@@ -163,7 +163,7 @@ describe('SSRM Async Transactions (characterization)', () => {
         expect(results[0].status).toBe('Applied');
 
         await new GridRows(api, `async remove final`).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:0 id:0 value:"Row 0"
             ├── LEAF id:1 id:1 value:"Row 1"
             ├── LEAF id:3 id:3 value:"Row 3"
@@ -210,7 +210,7 @@ describe('SSRM Async Transactions (characterization)', () => {
         expect(results[0].status).toBe('Cancelled');
 
         await new GridRows(api, `async cancel final`).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:0 id:0 value:"Row 0"
             ├── LEAF id:1 id:1 value:"Row 1"
             ├── LEAF id:2 id:2 value:"Row 2"

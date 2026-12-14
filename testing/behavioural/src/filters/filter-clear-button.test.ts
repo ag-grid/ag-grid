@@ -1,4 +1,5 @@
 import { fireEvent, waitFor } from '@testing-library/dom';
+import { userEvent } from '@testing-library/user-event';
 import {
     ALL_SEVERITIES,
     ColumnFilterHarness,
@@ -32,7 +33,10 @@ describe('Filter input clear button', () => {
         installFilterLayoutMock();
     });
     afterAll(() => uninstallFilterLayoutMock());
-    afterEach(() => gridsManager.reset());
+    afterEach(() => {
+        gridsManager.reset();
+        vi.restoreAllMocks();
+    });
 
     test('with an apply button, clearing updates the UI but does not apply the model', async () => {
         const api: GridApi = await gridsManager.createGridAndWait('grid1', {
@@ -64,6 +68,27 @@ describe('Filter input clear button', () => {
         expect(api.getColumnFilterModel('country')).toBeNull();
     });
 
+    test('with an apply button, Enter on the clear button clears without applying the pending value', async () => {
+        const api: GridApi = await gridsManager.createGridAndWait('grid1', {
+            columnDefs: [{ field: 'country', filter: 'agTextColumnFilter', filterParams: { buttons: ['apply'] } }],
+            rowData: ROW_DATA,
+        });
+
+        const harness = await ColumnFilterHarness.open(api, 'country');
+        await harness.setText('Italy');
+        const input = harness.input('text');
+        const clearButton = input.parentElement!.querySelector<HTMLButtonElement>('.ag-input-field-clear-button')!;
+
+        const user = userEvent.setup();
+        clearButton.focus();
+        await user.keyboard('{Enter}');
+        await asyncSetTimeout(0);
+
+        expect(input.value).toBe('');
+        expect(document.activeElement).toBe(input);
+        expect(api.getColumnFilterModel('country')).toBeNull();
+    });
+
     test('without an apply button, one clear click runs the filter pipeline exactly once', async () => {
         enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: LEGACY_FILTER_WARNING_IDS });
         const api: GridApi = await gridsManager.createGridAndWait('grid1', {
@@ -81,7 +106,13 @@ describe('Filter input clear button', () => {
 
         let filterModifiedCount = 0;
         let filterChangedCount = 0;
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
         api.addEventListener('filterModified', () => ++filterModifiedCount);
+        expect(warnSpy).toHaveBeenCalledWith(
+            'AG Grid: warning #345',
+            expect.stringContaining('The `filterModified` event is listened to without `enableFilterHandlers` set'),
+            expect.any(String)
+        );
         api.addEventListener('filterChanged', () => ++filterChangedCount);
         const input = harness.input('text');
         const clearButton = input.parentElement!.querySelector<HTMLButtonElement>('.ag-input-field-clear-button')!;
@@ -120,6 +151,22 @@ describe('Filter input clear button', () => {
         expect(api.getColumnFilterModel('age')).toBeNull();
     });
 
+    test('a readOnly filter input shows no clear button', async () => {
+        const api: GridApi = await gridsManager.createGridAndWait('grid1', {
+            columnDefs: [{ field: 'country', filter: 'agTextColumnFilter', filterParams: { readOnly: true } }],
+            rowData: ROW_DATA,
+        });
+        await api.setColumnFilterModel('country', { filterType: 'text', type: 'contains', filter: 'Italy' });
+        api.onFilterChanged();
+
+        const harness = await ColumnFilterHarness.open(api, 'country');
+        const input = harness.input('text');
+        const clearButton = input.parentElement!.querySelector<HTMLButtonElement>('.ag-input-field-clear-button');
+
+        expect({ value: input.value, disabled: input.disabled }).toEqual({ value: 'Italy', disabled: true });
+        expect(clearButton == null || clearButton.classList.contains('ag-hidden')).toBe(true);
+    });
+
     test('mini filter clear applies immediately rather than waiting for the typing debounce', async () => {
         const api: GridApi = await gridsManager.createGridAndWait('grid1', {
             columnDefs: [
@@ -152,6 +199,27 @@ describe('Filter input clear button', () => {
         // the clear bypasses the debounce, so all values are selected again straight away
         expect(api.getColumnFilterModel('country')).toBeNull();
         expect(miniFilterInput.value).toBe('');
+    });
+
+    test('Enter on the mini filter clear button clears the search and focuses it', async () => {
+        const api: GridApi = await gridsManager.createGridAndWait('grid1', {
+            columnDefs: [{ field: 'country', filter: 'agSetColumnFilter' }],
+            rowData: ROW_DATA,
+        });
+
+        const harness = await ColumnFilterHarness.open(api, 'country');
+        await harness.miniFilterSearch('Ital');
+        const miniFilterInput = document.querySelector<HTMLInputElement>('.ag-mini-filter input[type="text"]')!;
+        const clearButton = document.querySelector<HTMLButtonElement>('.ag-mini-filter .ag-input-field-clear-button')!;
+
+        const user = userEvent.setup();
+        clearButton.focus();
+        await user.keyboard('{Enter}');
+        await asyncSetTimeout(0);
+
+        expect(miniFilterInput.value).toBe('');
+        expect(document.activeElement).toBe(miniFilterInput);
+        expect(api.getColumnFilterModel('country')).toBeNull();
     });
 
     test('excel-mode mini filter clear never applies pending selections, even mid values-refresh', async () => {

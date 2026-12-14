@@ -13,6 +13,12 @@ This page documents the PDF Export API and interfaces.
 
 {% apiDocumentation source="grid-api/api.json" section="export" names=["exportDataAsPdf", "getDataAsPdf"] config={"isApi": true} /%}
 
+### Events
+
+`exportStart` and `exportEnd` are fired for each PDF export, with `source` set to `'api'` for an API call or `'ui'` for a built-in export menu item.
+
+{% apiDocumentation source="grid-events/events.json" section="export" names=["exportStart","exportEnd"] /%}
+
 ## Interfaces
 
 ### PdfCell

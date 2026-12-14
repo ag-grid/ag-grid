@@ -28,6 +28,11 @@ async function totalHeaderWidth(headers: Record<ColIds, Locator>): Promise<numbe
     return widths.reduce<number>((acc, w) => acc + (w ?? 0), 0);
 }
 
+/** The centre width the grid sets from its columns; the section's box can grow wider to fill the row. */
+async function getCentreColumnsWidth(section: Locator): Promise<number> {
+    return parseFloat(await section.evaluate((el: HTMLElement) => el.style.width));
+}
+
 // wait twice as long as animation so we know widths have settled
 async function waitForAnimation(page: Page): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, 200));
@@ -43,7 +48,7 @@ test.agExample(import.meta, () => {
         const centerHeaderSection = page.locator('.ag-header-row .ag-grid-scrolling-cells').first();
         const baseHeaderWidths = await getHeaderWidths(headers);
 
-        expect(await getWidth(centerHeaderSection)).toEqual(await totalHeaderWidth(headers));
+        expect(await getCentreColumnsWidth(centerHeaderSection)).toEqual(await totalHeaderWidth(headers));
 
         await page.locator('button.resize-button').click();
         await waitForAnimation(page);
@@ -55,7 +60,7 @@ test.agExample(import.meta, () => {
         expect(apiResizedHeaderWidths.country).toBe(baseHeaderWidths.country);
         expect(apiResizedHeaderWidths.year).toBe(baseHeaderWidths.year);
         expect(apiResizedHeaderWidths.date).toBe(baseHeaderWidths.date);
-        expect(await getWidth(centerHeaderSection)).toEqual(await totalHeaderWidth(headers));
+        expect(await getCentreColumnsWidth(centerHeaderSection)).toEqual(await totalHeaderWidth(headers));
 
         // `skipHeaders only`
         await page.locator('#toggle-ignore-headers').click(); // on
@@ -70,7 +75,7 @@ test.agExample(import.meta, () => {
         expect(headerSkippedWidths.country).toBe(apiResizedHeaderWidths.country);
         expect(headerSkippedWidths.year).toBe(apiResizedHeaderWidths.year);
         expect(headerSkippedWidths.date).toBe(apiResizedHeaderWidths.date);
-        expect(await getWidth(centerHeaderSection)).toEqual(await totalHeaderWidth(headers));
+        expect(await getCentreColumnsWidth(centerHeaderSection)).toEqual(await totalHeaderWidth(headers));
 
         // `scaleUpToFitGridWidth only`
         await page.locator('#toggle-ignore-headers').click(); // off
@@ -88,7 +93,7 @@ test.agExample(import.meta, () => {
         expect(scaledUpHeaderWidths.country).toBeGreaterThan(baseHeaderWidths.country);
         expect(scaledUpHeaderWidths.year).toBeGreaterThan(baseHeaderWidths.year);
         expect(scaledUpHeaderWidths.date).toBeGreaterThan(baseHeaderWidths.date);
-        expect(await getWidth(centerHeaderSection)).toEqual(await totalHeaderWidth(headers));
+        expect(await getCentreColumnsWidth(centerHeaderSection)).toEqual(await totalHeaderWidth(headers));
 
         // `skipHeaders` and `scaleUpToFitGridWidth`
         await page.locator('#toggle-ignore-headers').click(); // on
@@ -102,7 +107,7 @@ test.agExample(import.meta, () => {
         expect(headerSkippedAndScaledUpHeaderWidths.country).toBe(scaledUpHeaderWidths.country);
         expect(headerSkippedAndScaledUpHeaderWidths.year).toBe(scaledUpHeaderWidths.year);
         expect(headerSkippedAndScaledUpHeaderWidths.date).toBe(scaledUpHeaderWidths.date);
-        expect(await getWidth(centerHeaderSection)).toEqual(await totalHeaderWidth(headers));
+        expect(await getCentreColumnsWidth(centerHeaderSection)).toEqual(await totalHeaderWidth(headers));
     });
 
     test.eachFramework('fitCellToContents + scaleUpToFitGridWidth does not scale down', async ({ agIdFor, page }) => {

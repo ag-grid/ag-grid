@@ -5,10 +5,11 @@ import type {
     DetailGridInfo,
     IMasterDetailService,
     NamedBean,
-    RefreshModelParams,
     RowCtrl,
-    RowNodeDataChangedEvent,
     _ChangedRowNodes,
+    _GridOptionReactions,
+    _ReactionSlot,
+    _RefreshModelParams,
 } from 'ag-grid-community';
 import {
     BeanStub,
@@ -19,55 +20,58 @@ import {
     _isServerSideRowModel,
 } from 'ag-grid-community';
 
+const MASTER_DETAIL_OPTION_REACTIONS = { enabled: ['masterDetail'] } satisfies _GridOptionReactions;
+
 export class MasterDetailService extends BeanStub<'masterChanged'> implements NamedBean, IMasterDetailService {
     beanName: BeanName = 'masterDetailSvc' as const;
 
     public store: { [id: string]: DetailGridInfo | undefined } = {};
-    private enabled: boolean;
+
+    private csrm: boolean;
+    private ssrm: boolean;
+    /** `masterDetail` changed: the next rows refresh makes every row a master or not again. */
+    private mastersOutdated = false;
+    /** With the server-side row model and `masterDetail` on, a row whose data changes is asked `isRowMaster` again. */
+    private followsServerSideData = false;
 
     private isEnabled(): boolean {
         return this.gos.get('masterDetail');
     }
 
+    public optionReactions: _ReactionSlot<typeof MASTER_DETAIL_OPTION_REACTIONS>;
+
     public postConstruct(): void {
         const gos = this.gos;
-        if (_isClientSideRowModel(gos)) {
-            this.enabled = this.isEnabled();
-        }
-        if (_isServerSideRowModel(gos)) {
-            this.addEventListeners();
+        this.csrm = _isClientSideRowModel(gos);
+        this.ssrm = _isServerSideRowModel(gos);
+        this.optionReactions = this.beans.syncSvc.reactions.add(MASTER_DETAIL_OPTION_REACTIONS, ['rows']);
+        this.followServerSideData();
+    }
+
+    public applyOptions(): void {
+        if (this.csrm) {
+            this.mastersOutdated = true;
+        } else {
+            this.followServerSideData();
         }
     }
 
-    private addEventListeners() {
-        const rowNodeDataChanged = (event: RowNodeDataChangedEvent) => {
-            this.setMaster(event.node, false, true);
-        };
-
-        let removeListeners: (() => null)[] | undefined;
-        const addOrRemoveListeners = () => {
-            if (removeListeners) {
-                for (const removeListener of removeListeners) {
-                    removeListener();
-                }
-                removeListeners = undefined;
-            }
-            if (this.isEnabled()) {
-                removeListeners = this.addManagedListeners(this.beans.eventSvc, { rowNodeDataChanged });
-            }
-        };
-
-        addOrRemoveListeners();
-        this.gos.addPropertyEventListener('masterDetail', addOrRemoveListeners);
+    private followServerSideData(): void {
+        this.followsServerSideData = this.ssrm && this.isEnabled();
     }
 
-    public refreshModel(params: RefreshModelParams) {
-        if (params.changedProps) {
-            const enabled = this.isEnabled();
-            if (this.enabled !== enabled) {
-                this.setMasters(null);
-                return;
-            }
+    public onRowDataChanged(rowNode: RowNode): void {
+        if (!this.followsServerSideData) {
+            return;
+        }
+        this.setMaster(rowNode, false, true);
+    }
+
+    public refreshModel(params: _RefreshModelParams) {
+        if (this.mastersOutdated) {
+            this.mastersOutdated = false;
+            this.setMasters(null);
+            return;
         }
 
         if (params.rowDataUpdated) {
@@ -122,7 +126,6 @@ export class MasterDetailService extends BeanStub<'masterChanged'> implements Na
     }
 
     private setMasters(changedRowNodes: _ChangedRowNodes | null | undefined): void {
-        this.enabled = this.isEnabled();
         if (changedRowNodes) {
             for (const node of changedRowNodes.updates) {
                 this.setMaster(node, false, true);

@@ -1,7 +1,7 @@
 import React, { StrictMode, useCallback, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import type { ColDef, FirstDataRenderedEvent } from 'ag-grid-community';
+import type { ColDef, FirstDataRenderedEvent, SideBarDef } from 'ag-grid-community';
 import { ClientSideRowModelModule, enableDevValidations } from 'ag-grid-community';
 import {
     ColumnMenuModule,
@@ -81,7 +81,7 @@ const GridExample = () => {
     ]);
     const [columnDefs, setColumnDefs] = useState<ColDef[]>([
         {
-            headerName: 'Case Insensitive (default)',
+            headerName: 'Case-Insensitive (default)',
             field: 'colour',
             filter: 'agSetColumnFilter',
             filterParams: {
@@ -90,7 +90,7 @@ const GridExample = () => {
             },
         },
         {
-            headerName: 'Case Sensitive',
+            headerName: 'Case-Sensitive Values',
             field: 'colour',
             filter: 'agSetColumnFilter',
             filterParams: {
@@ -99,7 +99,7 @@ const GridExample = () => {
             },
         },
         {
-            headerName: 'Case Sensitive Search',
+            headerName: 'Case-Sensitive Values + Search',
             field: 'colour',
             filter: 'agSetColumnFilter',
             filterParams: {
@@ -118,6 +118,23 @@ const GridExample = () => {
         };
     }, []);
 
+    const sideBar = useMemo<SideBarDef>(
+        () => ({
+            toolPanels: [
+                {
+                    id: 'filters',
+                    labelDefault: 'Filters',
+                    labelKey: 'filters',
+                    iconKey: 'filter',
+                    toolPanel: 'agFiltersToolPanel',
+                    width: 280,
+                },
+            ],
+            defaultToolPanel: 'filters',
+        }),
+        []
+    );
+
     const onFirstDataRendered = useCallback((params: FirstDataRenderedEvent) => {
         gridRef.current!.api.getToolPanelInstance('filters')!.expandFilters();
     }, []);
@@ -132,7 +149,7 @@ const GridExample = () => {
                             rowData={rowData}
                             columnDefs={columnDefs}
                             defaultColDef={defaultColDef}
-                            sideBar={'filters'}
+                            sideBar={sideBar}
                             onFirstDataRendered={onFirstDataRendered}
                         />
                     </div>

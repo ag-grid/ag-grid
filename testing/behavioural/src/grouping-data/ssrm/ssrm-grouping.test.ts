@@ -145,7 +145,7 @@ describe('csv exports for server-side grouping', () => {
 
         const gridRows = new GridRows(api, 'ssrm grouping state');
         await gridRows.check(unindentText`
-            ROOT id:<no-id> ag-Grid-AutoColumn-country:null ag-Grid-AutoColumn-year:null
+            ROOT id:ROOT_NODE_ID ag-Grid-AutoColumn-country:null ag-Grid-AutoColumn-year:null
             ├─┬ GROUP id:"country:Ireland" ag-Grid-AutoColumn-country:"Ireland" ag-Grid-AutoColumn-year:null country:"Ireland"
             │ ├─┬ GROUP-leafGroup id:"Ireland|year:2000" ag-Grid-AutoColumn-country:"Ireland" ag-Grid-AutoColumn-year:"2000" year:"2000"
             │ │ ├── LEAF id:ie-2000-1 ag-Grid-AutoColumn-country:"Ireland" ag-Grid-AutoColumn-year:"2000" country:"Ireland" year:"2000" medals:2
@@ -244,7 +244,7 @@ describe('csv exports for server-side grouping', () => {
 
         const gridRows = new GridRows(api, 'ssrm grouping state');
         await gridRows.check(unindentText`
-            ROOT id:<no-id> ag-Grid-AutoColumn-country:null ag-Grid-AutoColumn-year:null
+            ROOT id:ROOT_NODE_ID ag-Grid-AutoColumn-country:null ag-Grid-AutoColumn-year:null
             ├── LEAF id:ie-2000-1 ag-Grid-AutoColumn-country:"Ireland" ag-Grid-AutoColumn-year:"2000" country:"Ireland" year:"2000" medals:2
             ├── LEAF id:ie-2000-2 ag-Grid-AutoColumn-country:"Ireland" ag-Grid-AutoColumn-year:"2000" country:"Ireland" year:"2000" medals:3
             ├─ footer collapsed id:"rowGroupFooter_Ireland|year:2000" ag-Grid-AutoColumn-country:"Ireland" ag-Grid-AutoColumn-year:"Total 2000" year:"2000" medals:5
@@ -312,7 +312,7 @@ describe('csv exports for server-side grouping', () => {
 
         const gridRows = new GridRows(api, 'ssrm grouping state');
         await gridRows.check(unindentText`
-            ROOT id:<no-id> ag-Grid-AutoColumn-country:null ag-Grid-AutoColumn-year:null
+            ROOT id:ROOT_NODE_ID ag-Grid-AutoColumn-country:null ag-Grid-AutoColumn-year:null
             ├─┬ GROUP id:"country:Ireland" ag-Grid-AutoColumn-country:"Ireland" ag-Grid-AutoColumn-year:null country:"Ireland"
             │ ├─┬ GROUP-leafGroup id:"Ireland|year:2000" ag-Grid-AutoColumn-country:"Ireland" ag-Grid-AutoColumn-year:"2000" year:"2000"
             │ │ ├── LEAF id:ie-2000-1 ag-Grid-AutoColumn-country:"Ireland" ag-Grid-AutoColumn-year:"2000" country:"Ireland" year:"2000" medals:2
@@ -432,13 +432,13 @@ describe('SSRM footer mirrors the group field value', () => {
         await ssrmExpandAndLoadAll(api);
         await waitForNoLoadingRows(api);
 
-        // Footer's 'grp' mirrors the group's `country` ('Ireland'), not the column's own `meta.label`.
+        // 'grp' names countryCol by field; its footer mirrors `country` ('Ireland'), not its own `meta.label`.
         await new GridRows(api, 'ssrm footer mirrors group field').check(`
-            ROOT id:<no-id>
-            └─┬ GROUP-leafGroup id:g-Ireland countryCol:"Ireland"
+            ROOT id:ROOT_NODE_ID grp:null
+            └─┬ GROUP-leafGroup id:g-Ireland countryCol:"Ireland" grp:"Ireland"
             · ├── LEAF id:ie-1 countryCol:"Ireland" grp:"meta-IE" sales:10
             · ├── LEAF id:ie-2 countryCol:"Ireland" grp:"meta-IE" sales:20
-            · └─ footer collapsed id:rowGroupFooter_g-Ireland countryCol:"Ireland" grp:"Ireland"
+            · └─ footer collapsed id:rowGroupFooter_g-Ireland countryCol:"Ireland" grp:"Total Ireland"
         `);
 
         const footerNode = api.getRowNode(GROUP_TOTAL_ROW_ID_PREFIX + 'g-Ireland')!;
@@ -562,5 +562,102 @@ describe('SSRM group total row callback disagreeing with the footer sibling', ()
 
     test('export skips a bottom group total row with no footer sibling', async () => {
         await exportSkipsFooterlessGroupTotalRow('bottom');
+    });
+});
+
+describe('SSRM custom group column naming its grouped column', () => {
+    const gridManager = new TestGridsManager({
+        modules: [RowGroupingModule, ServerSideRowModelModule],
+    });
+
+    beforeEach(() => {
+        gridManager.reset();
+    });
+
+    afterEach(() => {
+        gridManager.reset();
+    });
+
+    const rows: Record<string, string | number>[] = [
+        { id: '1', country: 'Spain', year: '2000', gold: 1 },
+        { id: '2', country: 'Italy', year: '2001', gold: 2 },
+        { id: '3', country: 'Spain', year: '2001', gold: 4 },
+    ];
+
+    const createDatasource = (requests: string[] = []): IServerSideDatasource => ({
+        getRows(params: IServerSideGetRowsParams) {
+            const { groupKeys, rowGroupCols } = params.request;
+            requests.push(JSON.stringify(groupKeys));
+            const matching = rows.filter((row) =>
+                groupKeys.every((key, i) => row[rowGroupCols[i].field ?? ''] === key)
+            );
+            let rowData: object[] = matching;
+            if (groupKeys.length < rowGroupCols.length) {
+                const field = rowGroupCols[groupKeys.length].field ?? '';
+                const keys = [...new Set(matching.map((row) => row[field]))].sort();
+                rowData = keys.map((key) => ({ id: ['g', ...groupKeys, key].join('-'), [field]: key }));
+            }
+            setTimeout(() => params.success({ rowData }), 0);
+        },
+    });
+
+    test('a column whose colId is the name wins over one whose field is, for group total rows too', async () => {
+        const api = await gridManager.createGridAndWait(null, {
+            columnDefs: [
+                { colId: 'g', showRowGroup: 'country', cellRenderer: 'agGroupCellRenderer' },
+                { colId: 'country', field: 'year', rowGroup: true, hide: true },
+                { colId: 'cc', field: 'country', rowGroup: true, hide: true },
+                { field: 'gold', aggFunc: 'sum' },
+            ],
+            groupDisplayType: 'custom',
+            rowModelType: 'serverSide',
+            serverSideDatasource: createDatasource(),
+            getRowId: (params: GetRowIdParams) => params.data.id,
+            groupTotalRow: 'bottom',
+            isServerSideGroupOpenByDefault: () => true,
+        });
+        await ssrmExpandAndLoadAll(api);
+        await waitForNoLoadingRows(api);
+
+        // 'g' shows the year groups: the country groups and their totals show nothing in it
+        const totals: string[] = [];
+        api.forEachNode((node) => {
+            if (node.sibling) {
+                const value = api.getCellValue({ rowNode: node.sibling, colKey: 'g', useFormatter: true });
+                totals.push(`${node.sibling.id} ${value ?? ''}`.trim());
+            }
+        });
+        expect(totals).toEqual([
+            'rowGroupFooter_g-2000 Total 2000',
+            'rowGroupFooter_g-2000-Spain',
+            'rowGroupFooter_g-2001 Total 2001',
+            'rowGroupFooter_g-2001-Italy',
+            'rowGroupFooter_g-2001-Spain',
+        ]);
+    });
+
+    test('sorting a group column naming its grouped column by field asks again for the level it shows', async () => {
+        const requests: string[] = [];
+        const api = await gridManager.createGridAndWait(null, {
+            columnDefs: [
+                { colId: 'g', showRowGroup: 'country', cellRenderer: 'agGroupCellRenderer' },
+                { colId: 'cc', field: 'country', rowGroup: true, hide: true },
+                { field: 'gold', aggFunc: 'sum' },
+            ],
+            // a comparator of its own: the group column sorts alone, its grouped column keeps no sort
+            autoGroupColumnDef: { comparator: (a, b) => String(a).localeCompare(String(b)) },
+            groupDisplayType: 'custom',
+            rowModelType: 'serverSide',
+            serverSideDatasource: createDatasource(requests),
+            getRowId: (params: GetRowIdParams) => params.data.id,
+            isServerSideGroupOpenByDefault: () => true,
+        });
+        await ssrmExpandAndLoadAll(api);
+        await waitForNoLoadingRows(api);
+        requests.length = 0;
+
+        api.applyColumnState({ state: [{ colId: 'g', sort: 'asc' }] });
+
+        await waitFor(() => expect(requests.sort()).toEqual(['["Italy"]', '["Spain"]', '[]']));
     });
 });

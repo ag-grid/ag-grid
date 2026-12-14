@@ -1,14 +1,18 @@
 import type {
     BeanCollection,
     ChangedPath,
-    ClientSideRowModelStage,
     FilterManager,
-    GridOptions,
     NamedBean,
     RowNode,
+    _GridOptionReactions,
     _IRowNodeFilterStage,
+    _ReactionSlot,
 } from 'ag-grid-community';
 import { BeanStub, _forEachChangedGroupDepthFirst } from 'ag-grid-community';
+
+const GROUP_FILTER_STAGE_OPTION_REACTIONS = {
+    refresh: ['excludeChildrenWhenTreeDataFiltering'],
+} satisfies _GridOptionReactions;
 
 const syncSibling = (node: RowNode) => {
     const sibling = node.sibling;
@@ -75,12 +79,12 @@ const filterDeepBuild = (
 export class GroupFilterStage extends BeanStub implements NamedBean, _IRowNodeFilterStage {
     beanName = 'groupFilterStage' as const;
 
-    public readonly step: ClientSideRowModelStage = 'filter';
-    public readonly refreshProps: (keyof GridOptions<any>)[] = ['excludeChildrenWhenTreeDataFiltering'];
-
     private filterManager?: FilterManager;
 
+    public optionReactions: _ReactionSlot<typeof GROUP_FILTER_STAGE_OPTION_REACTIONS>;
+
     public wireBeans(beans: BeanCollection): void {
+        this.optionReactions = beans.syncSvc.reactions.add(GROUP_FILTER_STAGE_OPTION_REACTIONS, ['rows', 'rowModel']);
         this.filterManager = beans.filterManager;
     }
 

@@ -86,7 +86,10 @@ export interface IHeaderParams<TData = any, TContext = any> extends AgGridCommon
 }
 
 export interface IHeader<TData = any, TContext = any> {
-    /** Get the header to refresh. Gets called whenever Column Defs are updated. */
+    /**
+     * Get the header to refresh. Called when this column's definition or display name changes, or when
+     * `suppressMenuHide`, `suppressMovableColumns`, `suppressAggFuncInHeader` or `enableAdvancedFilter` changes.
+     */
     refresh(params: IHeaderParams<TData, TContext>): boolean;
 }
 

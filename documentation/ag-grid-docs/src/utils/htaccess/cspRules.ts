@@ -66,12 +66,6 @@ const NONE = "'none'";
 // SITE_SCRIPT_HASHES), while 'examples' and 'campaigns' still carry it. In
 // style-src it stays everywhere (Theming API runtime <style> injection).
 const UNSAFE_INLINE = "'unsafe-inline'";
-// Permits WebAssembly compilation without permitting JS eval() — narrower than
-// 'unsafe-eval'. Needed on every page: docs snippets are highlighted in the
-// browser by Shiki, whose oniguruma engine instantiates a WASM module
-// (see CodeShiki.tsx). Browsers that predate this token fall back to requiring
-// 'unsafe-eval' for WASM.
-const WASM_UNSAFE_EVAL = "'wasm-unsafe-eval'";
 // Allowed only in the 'examples' scope: the Angular (JIT compiler) and Vue (runtime
 // template compiler) examples compile code in the browser. Archived doc versions
 // additionally load modules with legacy SystemJS, which evals fetched source.
@@ -545,7 +539,6 @@ export function getCspDirectives(options: CspOptions): CspDirectives {
             'https://www.youtube.com', // YouTube iframe JS API (loads into the page)
             ENZUZO_APP_HOST, // Enzuzo cookie-consent banner (GTM-injected)
             'blob:', // ZoomInfo zi-tag.js bootstraps a blob: URL script
-            WASM_UNSAFE_EVAL,
             // 'unsafe-inline' (examples/campaigns/dev) or SHA-256 hashes (site) added per scope below.
         ],
         // 'unsafe-inline' stays: the Theming API injects <style> elements at

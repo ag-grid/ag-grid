@@ -22,7 +22,7 @@ const fillFactory: ExcelOOXMLTemplate = {
                         rawMap: {
                             theme: fgTheme,
                             tint: fgTint,
-                            rgb: fgRgb,
+                            rgb: fgTheme ? undefined : fgRgb,
                         },
                     },
                 },
@@ -35,7 +35,7 @@ const fillFactory: ExcelOOXMLTemplate = {
                 name: 'bgColor',
                 properties: {
                     rawMap: {
-                        indexed: bgIndexed,
+                        indexed: bgRgb ? undefined : bgIndexed,
                         rgb: bgRgb,
                     },
                 },

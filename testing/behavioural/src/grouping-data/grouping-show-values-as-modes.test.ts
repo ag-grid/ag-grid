@@ -95,7 +95,7 @@ describe('showValuesAs built-in modes', () => {
                 { field: 'amount' }, // numeric, NO aggFunc, NO showValuesAs
             ],
             groupDefaultExpanded: -1,
-            getRowId: ({ data }) => data.id,
+            getRowId: (params) => params.data.id,
             rowData: [
                 { id: '1', country: 'A', amount: 30 },
                 { id: '2', country: 'A', amount: 10 },
@@ -106,13 +106,14 @@ describe('showValuesAs built-in modes', () => {
         expect(api.getColumn('amount')!.isValueActive()).toBe(false);
         const reported: string[] = [];
         api.addEventListener('columnValueChanged', (e) => reported.push(e.columns!.map((c) => c.getColId()).join()));
-        api.addEventListener('columnEverythingChanged', () => reported.push('everything'));
+        api.addEventListener('displayedColumnsChanged', () => reported.push('displayed'));
 
         api.applyColumnState({ state: [{ colId: 'amount', showValuesAs: 'percentOfGrandTotal' }] });
 
         // Promoted to a value column (default sum) so the grand-total denominator exists and percentages resolve.
         expect(api.getColumn('amount')!.isValueActive()).toBe(true);
         await asyncSetTimeout(0);
+        expect(reported).toEqual(['amount', 'displayed']);
         expect(transformed(api, '1', 'amount')).toBeCloseTo(0.3);
         await new GridRows(api, 'state restore promotes total mode').check(`
             ROOT id:ROOT_NODE_ID amount:"100.00%"

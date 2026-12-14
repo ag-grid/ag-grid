@@ -15,28 +15,19 @@ test.agExample(import.meta, () => {
         await expect(agIdFor.cell(russiaRowId, 'total')).toContainText('6');
         await expect(agIdFor.cell(russiaRowId, 'total_1')).toContainText('1');
 
-        const valuesDropArea = page.getByTestId('ag-column-drop-area:source=toolbar;name=Values');
+        const expectAllowedAggFuncs = async (colId: string, aggFuncs: RegExp[]) => {
+            await agIdFor.headerCell(colId).hover();
+            await agIdFor.headerCellMenuButton(colId).click();
+            await agIdFor.menuOption('Value Aggregation').hover();
+            await expect(page.locator('.ag-menu-list').nth(1).locator('.ag-menu-option-text')).toHaveText([
+                /^none$/i,
+                ...aggFuncs,
+            ]);
+            await page.keyboard.press('Escape');
+            await expect(page.locator('.ag-menu')).toHaveCount(0);
+        };
 
-        // Click the "first(First or Last)" pill and verify allowed agg funcs: first, last
-        await valuesDropArea.getByText('first(First or Last)').click();
-        const firstPopup = page.locator('.ag-select-agg-func-popup');
-        await expect(firstPopup).toBeVisible();
-        const firstOptions = firstPopup.locator('.ag-select-agg-func-item');
-        await expect(firstOptions).toHaveCount(2);
-        await expect(firstOptions.nth(0)).toHaveText('first');
-        await expect(firstOptions.nth(1)).toHaveText('last');
-        // Close the popup with an outside click. Escape depends on the popup holding focus,
-        // which is unreliable across browsers; an outside pointer-down always dismisses it.
-        await agIdFor.cell(usRowId, 'total').click();
-        await expect(firstPopup).not.toBeVisible();
-
-        // Click the "min(Min or Max)" pill and verify allowed agg funcs: min, max
-        await valuesDropArea.getByText('min(Min or Max)').click();
-        const minPopup = page.locator('.ag-select-agg-func-popup');
-        await expect(minPopup).toBeVisible();
-        const minOptions = minPopup.locator('.ag-select-agg-func-item');
-        await expect(minOptions).toHaveCount(2);
-        await expect(minOptions.nth(0)).toHaveText('min');
-        await expect(minOptions.nth(1)).toHaveText('max');
+        await expectAllowedAggFuncs('total', [/^first$/i, /^last$/i]);
+        await expectAllowedAggFuncs('total_1', [/^min$/i, /^max$/i]);
     });
 });

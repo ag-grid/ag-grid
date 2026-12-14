@@ -46,7 +46,7 @@ test.agExample(import.meta, () => {
             '(Low-profile wireless keyboard with hot-swappable switches and multi-device pairing.) Tj'
         );
         expect(headerWidth(autoPdf, 'Description')).toBeGreaterThan(300);
-        // ...and the table only takes the width it needs.
+        // ...and the columns only take the width they need.
         const autoTotal = headerWidths(autoPdf).reduce((total, width) => total + width, 0);
         expect(autoTotal).toBeLessThan(printableWidth);
 
@@ -64,5 +64,19 @@ test.agExample(import.meta, () => {
         expect(headerWidth(customPdf, 'Units')).toBe(70);
         expect(headerWidth(customPdf, 'Product')).toBe(headerWidth(autoPdf, 'Product'));
         expect(customPdf.trimEnd().endsWith('%%EOF')).toBe(true);
+
+        // the stripe extends to the printable edge without becoming another cell.
+        const stripeRects = [
+            ...customPdf.matchAll(/0\.933 0\.957 0\.984 rg\n([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+) re f/g),
+        ];
+        const extension = stripeRects.find(
+            (match) => Math.abs(Number(match[1]) + Number(match[3]) - (36 + printableWidth)) < 0.02
+        );
+        expect(extension).toBeDefined();
+        const [x, y, width, height] = extension!.slice(1).map(Number);
+        expect(x).toBeGreaterThan(36);
+        expect(width).toBeGreaterThan(0);
+        expect(customPdf).not.toContain(`${x} ${y} ${width} ${height} re S`);
+        expect(customPdf).not.toContain(`1.000 0.953 0.804 rg\n${x} `);
     });
 });

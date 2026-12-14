@@ -2,27 +2,30 @@ import { _reuseArrayIfEqual } from 'ag-stack';
 
 import type {
     AgColumn,
+    BeanCollection,
     ChangedPath,
-    ClientSideRowModelStage,
-    GridOptions,
     NamedBean,
     RowNode,
     SortOption,
     _ChangedRowNodes,
+    _GridOptionReactions,
     _IRowNodeSortStage,
+    _ReactionSlot,
 } from 'ag-grid-community';
 import { BeanStub, _doDeltaSort, _forEachChangedGroupDepthFirst, _updateRowNodeAfterSort } from 'ag-grid-community';
+
+const GROUP_SORT_STAGE_OPTION_REACTIONS = {
+    refresh: ['groupMaintainOrder'],
+} satisfies _GridOptionReactions;
 
 export class GroupSortStage extends BeanStub implements NamedBean, _IRowNodeSortStage {
     beanName = 'groupSortStage' as const;
 
-    public readonly step: ClientSideRowModelStage = 'sort';
-    public readonly refreshProps: (keyof GridOptions<any>)[] = [
-        'postSortRows',
-        'groupDisplayType',
-        'accentedSort',
-        'groupMaintainOrder',
-    ];
+    public optionReactions: _ReactionSlot<typeof GROUP_SORT_STAGE_OPTION_REACTIONS>;
+
+    public wireBeans(beans: BeanCollection): void {
+        this.optionReactions = beans.syncSvc.reactions.add(GROUP_SORT_STAGE_OPTION_REACTIONS, ['rows', 'rowModel']);
+    }
 
     public execute(changedPath: ChangedPath | undefined, changedRowNodes: _ChangedRowNodes | undefined): void {
         const {
@@ -36,7 +39,7 @@ export class GroupSortStage extends BeanStub implements NamedBean, _IRowNodeSort
             sortSvc,
             showRowGroupCols,
         } = this.beans;
-        const sortOptions = sortSvc?.getSortOptions() ?? [];
+        const sortOptions = sortSvc.getSortOptions();
         const hasSortOptions = sortOptions.length > 0;
         const postSortFunc = gos.getCallback('postSortRows');
 
@@ -79,14 +82,14 @@ export class GroupSortStage extends BeanStub implements NamedBean, _IRowNodeSort
             if (sortOptionsForLevel) {
                 if (deltaSortChangedRowNodes) {
                     newChildrenAfterSort = _doDeltaSort(
-                        rowNodeSorter!,
+                        rowNodeSorter,
                         rowNode,
                         deltaSortChangedRowNodes,
                         changedPath,
                         sortOptionsForLevel
                     );
                 } else {
-                    newChildrenAfterSort = rowNodeSorter!.doFullSortInPlace(
+                    newChildrenAfterSort = rowNodeSorter.doFullSortInPlace(
                         aggFilter?.slice() ?? [],
                         sortOptionsForLevel
                     );
@@ -132,9 +135,9 @@ export class GroupSortStage extends BeanStub implements NamedBean, _IRowNodeSort
  *   siblings inside one leaf group share the group key.
  * - `showRowGroup === true` (singleColumn shared display) -> every group level, plus the leaf
  *   bucket if the column has own leaf sort.
- * - `showRowGroup === '<colId>'` matching a rowGroup column -> the matched group level, plus the
+ * - `showRowGroup` naming a rowGroup column (`showRowGroupSource`) -> the matched group level, plus the
  *   leaf bucket if the column has own leaf sort.
- * - `showRowGroup === '<colId>'` NOT matching any rowGroup column (typo, ungrouped colId) ->
+ * - `showRowGroup` naming no rowGroup column (typo, ungrouped column) ->
  *   leaf bucket if the column has own leaf sort, else dropped. The group level is unreachable
  *   so honour the user's sort intent at the leaf level when the column has data to sort by.
  * - Regular leaf column -> leaf bucket only.
@@ -147,13 +150,10 @@ const partitionSortOptionsByLevel = (
     const numLevels = groupColsByLevel.length;
     const leafIndex = numLevels;
 
-    // Single map keyed by both AgColumn ref AND colId string — they never collide (different
-    // types). O(1) lookup beats linear scan at the upper end (~100 sort options × ~10 levels).
-    const levelByKey = new Map<AgColumn | string, number>();
+    // O(1) lookup beats linear scan at the upper end (~100 sort options × ~10 levels).
+    const levelByCol = new Map<AgColumn, number>();
     for (let j = 0; j < numLevels; ++j) {
-        const groupCol = groupColsByLevel[j];
-        levelByKey.set(groupCol, j);
-        levelByKey.set(groupCol.colId, j);
+        levelByCol.set(groupColsByLevel[j], j);
     }
 
     // Lazy buckets: empty levels stay `undefined` so callers can use a truthy check.
@@ -177,10 +177,10 @@ const partitionSortOptionsByLevel = (
             continue;
         }
 
-        // Source column ref OR `showRowGroup` colId string — the Map resolves both.
+        // A display column ranks at the level of the column it shows, a source column at its own.
         const isLinkedDisplayCol = typeof showRowGroup === 'string';
-        const key: AgColumn | string = isLinkedDisplayCol ? showRowGroup : column;
-        const matchedLevel = levelByKey.get(key);
+        const levelCol = isLinkedDisplayCol ? column.showRowGroupSource : column;
+        const matchedLevel = levelCol ? levelByCol.get(levelCol) : undefined;
 
         if (matchedLevel !== undefined) {
             (result[matchedLevel] ??= []).push(sortOption);

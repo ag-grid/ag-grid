@@ -201,17 +201,6 @@
     },
     "nx:run-commands": {
       "cache": true
-    },
-    "@nx/jest:jest": {
-      "cache": true,
-      "options": {
-        "passWithNoTests": true
-      },
-      "configurations": {
-        "ci": {
-          "ci": true
-        }
-      }
     }
   },
   "defaultProject": "all",

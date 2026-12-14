@@ -10,6 +10,7 @@
       "dependsOn": ["ag-grid-community:build:package"],
       "inputs": [
         "{projectRoot}/updateGridAndColumnProperties.cjs",
+        "{projectRoot}/src/components/utils.ts",
         "{workspaceRoot}/packages/ag-grid-community/src/entities/gridOptions.ts"
       ],
       "outputs": ["{projectRoot}/src/components/utils.ts"],

@@ -124,7 +124,7 @@ describe('SSRM getChildCount callback (characterization)', () => {
         expect(api.getDisplayedRowCount()).toBe(8);
 
         await new GridRows(api, 'scenario 2 after expand UK').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├─┬ GROUP-leafGroup id:group-UK ag-Grid-AutoColumn:"UK" country:"UK"
             │ ├── LEAF id:uk-alice ag-Grid-AutoColumn:"Alice" country:"UK" athlete:"Alice"
             │ ├── LEAF id:uk-bob ag-Grid-AutoColumn:"Bob" country:"UK" athlete:"Bob"

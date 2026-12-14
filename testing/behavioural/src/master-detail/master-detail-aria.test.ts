@@ -131,6 +131,22 @@ describe('master/detail grid ARIA roles', () => {
         expect(container.getAttribute('role')).toBe('grid');
     });
 
+    test('rows kept and rows added by a refresh changing the role take the aria level of the new role', () => {
+        const api = gridsManager.createGrid<RowData>(null, { ...baseOptions, rowData: [{ id: 'mila' }] });
+        const levels = () =>
+            ['mila', 'nora', 'ana'].map((id) =>
+                getGridContainer(api).querySelector(`[row-id="${id}"]`)?.getAttribute('aria-level')
+            );
+
+        api.applyTransaction({ add: [{ id: 'nora', children: [{ id: 'call' }] }] });
+        expect(getGridContainer(api).getAttribute('role')).toBe('treegrid');
+        expect(levels()).toEqual(['1', '1', undefined]);
+
+        api.applyTransaction({ remove: [{ id: 'nora' }], add: [{ id: 'ana' }] });
+        expect(getGridContainer(api).getAttribute('role')).toBe('grid');
+        expect(levels()).toEqual([null, undefined, null]);
+    });
+
     test('updates the role and row aria-expanded when master eligibility changes', () => {
         const api = gridsManager.createGrid<RowData>(null, {
             ...baseOptions,

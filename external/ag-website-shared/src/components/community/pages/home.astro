@@ -19,6 +19,10 @@ import showcase from '@ag-website-shared/content/community/showcase.json';
 import videos from '@ag-website-shared/content/community/news-updates/videos.json';
 
 const { currentSite } = Astro.props;
+
+// Set at build time and passed in as a prop, so the server render and the hydrated client
+// request the same GitHub image URLs, and each build still fetches fresh images.
+const githubImageCacheKey = Date.now();
 ---
 
 <CommunityLayout
@@ -63,7 +67,7 @@ const { currentSite } = Astro.props;
                 <Icon name="arrowRight" />
             </a>
         </div>
-        <ToolsExtensions limit={COMMUNITY_TOOLS_LIMIT} client:idle />
+        <ToolsExtensions limit={COMMUNITY_TOOLS_LIMIT} githubImageCacheKey={githubImageCacheKey} client:idle />
     </section>
     <!-- Media -->
     <section>

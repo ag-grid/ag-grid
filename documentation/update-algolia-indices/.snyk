@@ -104,4 +104,226 @@ ignore:
                   Used in build & dev - not included in final production build
               expires: '2027-03-02T00:00:00.000Z'
               created: 2026-11-24T10:29:28.361Z
+    SNYK-JS-FORMDATA-23775757:
+        - jsdom@24.1.3 > form-data@4.0.4:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.104Z
+    SNYK-JS-TAR-23314539:
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.105Z
+    SNYK-JS-TAR-23314540:
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.106Z
+    SNYK-JS-TAR-23314541:
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.107Z
+    SNYK-JS-TAR-23314544:
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.108Z
+    SNYK-JS-TAR-23314548:
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.109Z
+    SNYK-JS-TAR-23314552:
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.110Z
+    SNYK-JS-TAR-23314556:
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.111Z
+    SNYK-JS-TAR-23314559:
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.112Z
+    SNYK-JS-TAR-23314562:
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.113Z
+    SNYK-JS-TAR-23314568:
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.114Z
+    SNYK-JS-TAR-23314571:
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.115Z
+    SNYK-JS-TAR-23314575:
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.116Z
+    SNYK-JS-TAR-23314577:
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.117Z
+    SNYK-JS-TAR-23314581:
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.118Z
+    SNYK-JS-TAR-23314582:
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.119Z
+    SNYK-JS-TAR-23314585:
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.120Z
+    SNYK-JS-TAR-23314589:
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.121Z
+    SNYK-JS-TAR-23314592:
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.122Z
+    SNYK-JS-TAR-23314595:
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.123Z
+    SNYK-JS-TAR-23314599:
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.124Z
+    SNYK-JS-TAR-23314602:
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.125Z
+    SNYK-JS-TAR-23314605:
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.126Z
+    SNYK-JS-TAR-23314608:
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.127Z
+    SNYK-JS-TAR-23314611:
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.128Z
+    SNYK-JS-TAR-23314614:
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.129Z
+    SNYK-JS-TAR-23314617:
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.130Z
+    SNYK-JS-UNDICI-23775807:
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.131Z
+    SNYK-JS-UNDICI-23775814:
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.132Z
+    SNYK-JS-UNDICI-23775819:
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.133Z
+    SNYK-JS-UNDICI-23775821:
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.134Z
+    SNYK-JS-UNDICI-23775828:
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.135Z
+    SNYK-JS-UNDICI-23775833:
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.136Z
+    SNYK-JS-UNDICI-23775839:
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.137Z
+    SNYK-JS-UNDICI-23775844:
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.138Z
+    SNYK-JS-UNDICI-23775847:
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.139Z
+    SNYK-JS-WS-23188836:
+        - jsdom@24.1.3 > ws@8.18.3:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.140Z
 patch: {}

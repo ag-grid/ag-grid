@@ -1,11 +1,9 @@
-import type { Framework, MenuItem } from '@ag-grid-types';
+import type { Framework } from '@ag-grid-types';
 import { Select } from '@ag-website-shared/components/select/Select';
 import fwLogos from '@ag-website-shared/images/fw-logos';
 import { DOCS_FRAMEWORK_REDIRECT_PAGE } from '@components/docs/constants';
-import { getPageNameFromPath } from '@components/docs/utils/urlPaths';
 import { FRAMEWORKS } from '@constants';
 import { getFrameworkDisplayText, getNewFrameworkPath } from '@utils/framework';
-import { getMenuItemFromPageName } from '@utils/getMenuItemFromPageName';
 import { urlWithPrefix } from '@utils/urlWithPrefix';
 import { navigate } from 'astro:transitions/client';
 import { useMemo } from 'react';
@@ -17,11 +15,11 @@ interface Props {
     path: string;
     currentFramework: Framework;
     /**
-     * Menu items used to check if the current page exists for the framework
-     * to be changed to. If not provided, will just go to the page without
-     * checks.
+     * The frameworks the page's docs nav item is restricted to, used to check if the current page
+     * exists for the framework to be changed to. If not provided, will just go to the page without
+     * checks. See `getNavItemFrameworks`.
      */
-    menuItems?: MenuItem[];
+    navItemFrameworks?: Framework[];
     /**
      * The frameworks the page exists in, from its `frameworks` frontmatter, used to only link to
      * versions of the page that exist. If not provided, the page is linked in every framework.
@@ -29,7 +27,7 @@ interface Props {
     pageFrameworks?: Framework[];
 }
 
-export const FrameworkSelectorInsideDocs = ({ path, currentFramework, menuItems, pageFrameworks }: Props) => {
+export const FrameworkSelectorInsideDocs = ({ path, currentFramework, navItemFrameworks, pageFrameworks }: Props) => {
     const frameworkOptions = useMemo(() => {
         return FRAMEWORKS.map((framework) => ({
             label: getFrameworkDisplayText(framework),
@@ -50,8 +48,6 @@ export const FrameworkSelectorInsideDocs = ({ path, currentFramework, menuItems,
     );
 
     const handleFrameworkChange = (selectedFramework: Framework) => {
-        const pageName = getPageNameFromPath(path);
-        const menuItem = menuItems && getMenuItemFromPageName({ menuItems, pageName });
         // The same page in another framework, so any query string still applies: an error page carries the
         // details of the reader's own error there, and license setup its integrated-charts choice.
         let newUrl =
@@ -62,8 +58,8 @@ export const FrameworkSelectorInsideDocs = ({ path, currentFramework, menuItems,
             }) + window.location.search;
 
         // Redirect to default page if page does not exist in framework
-        if (menuItem?.frameworks) {
-            const withinFrameworks = menuItem?.frameworks?.includes(selectedFramework);
+        if (navItemFrameworks) {
+            const withinFrameworks = navItemFrameworks.includes(selectedFramework);
 
             if (!withinFrameworks) {
                 const relativeUrl = DOCS_FRAMEWORK_REDIRECT_PAGE.startsWith('./')

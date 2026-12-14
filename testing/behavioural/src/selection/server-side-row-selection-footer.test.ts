@@ -141,9 +141,19 @@ describe('SSRM selection with a destroyed footer row node', () => {
         await destroyedGrandTotalStillReachesTheRoot('multiRow');
     });
 
-    // The root carries no id of its own, so the selection keys it under ROOT_NODE_ID rather than putting
-    // a null into getSelectedRows() or into the state that round-trips through
-    // setServerSideSelectionState(). getSelectedRows() drops it because the root has no data, as CSRM does.
+    // no range can start at the grand total row, so only CTRL+SHIFT, which needs an anchor, shows one
+    test('a CTRL+SHIFT-click after clicking the grand total row selects the clicked row', async () => {
+        const api = await createGrandTotalGrid('multiRow');
+        const actions = new GridActions(api, '#myGrid');
+
+        actions.toggleCheckboxById(GRAND_TOTAL_ROW_ID);
+        actions.toggleCheckboxById('1', { shiftKey: true, ctrlKey: true });
+
+        expect(api.getSelectedNodes().map((node) => node.id)).toEqual(['1', ROOT_NODE_ID]);
+    });
+
+    // The saved selection state lists the root as ROOT_NODE_ID; getSelectedRows() leaves it out, as the root
+    // has no data, as in the Client-Side Row Model.
     test('selecting a grand total row keys the root under ROOT_NODE_ID rather than holding a null', async () => {
         const api = await createGrandTotalGrid('multiRow');
         const grandTotal = api.getRowNode(GRAND_TOTAL_ROW_ID)!;
@@ -449,7 +459,7 @@ describe('SSRM selection with a destroyed footer row node', () => {
         const api = await createGroupGrid();
         const grandTotal = api.getRowNode(GRAND_TOTAL_ROW_ID)!;
         expect(grandTotal.footer).toBe(true);
-        expect(grandTotal.primaryRow.id).toBeUndefined();
+        expect(grandTotal.primaryRow.id).toBe(ROOT_NODE_ID);
 
         api.setNodesSelected({ nodes: [api.getRowNode('ie-1')!], newValue: true, source: 'api' });
         const selectionState = JSON.stringify(api.getServerSideSelectionState());

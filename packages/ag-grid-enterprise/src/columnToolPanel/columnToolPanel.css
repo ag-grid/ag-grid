@@ -1,13 +1,15 @@
 .ag-column-panel {
     display: flex;
     flex-direction: column;
-    overflow: hidden;
+    overflow: hidden auto;
     flex: 1 1 auto;
 }
 
+/* flex none: keeps its height when drop zones grown to fit their hints leave the panel short; the panel scrolls instead */
 .ag-pivot-mode-panel {
     height: var(--ag-header-height);
     display: flex;
+    flex: none;
 }
 
 .ag-pivot-mode-select {
@@ -31,6 +33,12 @@
 :where(.ag-column-panel) .ag-column-drop-vertical {
     min-height: 50px;
     flex: 1 1 0px;
+}
+
+/* an empty zone's automatic minimum height fits its hint, which can wrap with user text spacing or long translations */
+:where(.ag-column-panel) .ag-column-drop-vertical:where(.ag-column-drop-empty-message-shown) {
+    min-height: auto;
+    overflow: visible;
 }
 
 :where(.ag-column-panel) .ag-column-drop-vertical:where(:not(.ag-last-column-drop)) {

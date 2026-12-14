@@ -283,6 +283,32 @@ describe('Legacy colSpan rendering', () => {
         await waitFor(() => expect(api.getDisplayedRowAtIndex(0)!.rowHeight).toBeGreaterThanOrEqual(80));
     });
 
+    test('an auto-height column spans the columns its colSpan gives', () => {
+        const api = gridsManager.createGrid(
+            'myGrid',
+            {
+                columnDefs: [
+                    {
+                        field: 'a',
+                        colId: 'a',
+                        width: 100,
+                        autoHeight: true,
+                        colSpan: (p) => (p.node!.rowIndex === 0 ? 2 : 1),
+                    },
+                    { field: 'b', colId: 'b', width: 100 },
+                    { field: 'c', colId: 'c', width: 100 },
+                ],
+                rowData: [
+                    { a: 'a0', b: 'b0', c: 'c0' },
+                    { a: 'a1', b: 'b1', c: 'c1' },
+                ],
+            },
+            { modules: [RowAutoHeightModule] }
+        );
+
+        expect([renderedRow(api, 0), renderedRow(api, 1)]).toEqual(['a:200px c:100px', 'a:100px b:100px c:100px']);
+    });
+
     // A pinned section is built from its own column list rather than the centre one, so a run there is a
     // separate path from every case above, which is all centre.
     test('a run spanning within the left-pinned section covers only that section', async () => {

@@ -6,6 +6,7 @@ import {
     getFetchedRowType,
     getIntegratedDarkModeCode,
     getIntegratedDarkModeInitialChartThemesCode,
+    getStaticCssImports,
     getTypeImports,
     getVanillaDevValidationsPreamble,
     removeModuleRegistration,
@@ -142,6 +143,32 @@ describe('dev validations guard', () => {
 
     it('returns empty args when there is no guard', () => {
         expect(extractDevValidationsArgs('const x = 1;')).toBe('');
+    });
+});
+
+describe('getStaticCssImports', () => {
+    const sideEffect = (module: string) => ({ module, isNamespaced: true, imports: [] });
+
+    it('returns the static CSS files in import order', () => {
+        expect(
+            getStaticCssImports([
+                sideEffect("'ag-grid-community/css/ag-grid.css'"),
+                sideEffect('"ag-grid-community/css/icon-set-alpine.css"'),
+            ])
+        ).toEqual(['ag-grid-community/css/ag-grid.css', 'ag-grid-community/css/icon-set-alpine.css']);
+    });
+
+    it('ignores legacy theme CSS, which the UMD bundle already contains', () => {
+        expect(getStaticCssImports([sideEffect("'ag-grid-community/styles/ag-grid.css'")])).toEqual([]);
+    });
+
+    it("ignores the example's own stylesheets and imports that bind names", () => {
+        expect(
+            getStaticCssImports([
+                sideEffect("'./styles.css'"),
+                { module: "'ag-grid-community'", isNamespaced: false, imports: ['createGrid'] },
+            ])
+        ).toEqual([]);
     });
 });
 

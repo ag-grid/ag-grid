@@ -46,6 +46,26 @@ All public documentation examples MUST work across all frameworks:
 - No external library dependencies
 - Use `Math.random()` for random data. The generator replaces it with the seeded `window.agRandom()` so tests see stable data; don't call `window.agRandom()` yourself
 
+### Putting data into HTML
+
+Users copy examples into their own apps, so an example must never insert row data, user input or model output as HTML. **Markup can be a string; data never is.**
+
+- Write the structure as a string with no data in it, mark each slot with `data-ref`, then fill the slots through DOM properties: `textContent` for text, and `value`, `src` or `href` for attributes. For one or two elements, `document.createElement` is fine instead.
+
+    ```ts
+    eGui.innerHTML = `<span data-ref="eName" class="title"></span>`;
+    eGui.querySelector('[data-ref="eName"]')!.textContent = params.data.name;
+    ```
+
+- Don't interpolate data into an `innerHTML` string, even escaped. In React, Angular and Vue, bind data as text (`{value}`, `{{ value }}`), never through `dangerouslySetInnerHTML`, `[innerHTML]` or `v-html`.
+- Only an API that takes an HTML string, such as the master-detail `template` or a sparkline tooltip `renderer`, may build markup with data. Escape each value there with a local `escapeHtml` helper:
+
+    ```ts
+    function escapeHtml(value: unknown): string {
+        return String(value).replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+    }
+    ```
+
 ### Hand-authored `provided/` framework variants
 
 Examples are generated from `main.ts` by `generate-examples` — this is the default and strongly
@@ -168,14 +188,39 @@ Put the controls in `.example-controls`, one `.controls-row` per line of control
 </div>
 ```
 
-The shared example stylesheet, linked into every example, styles these classes. The controls sit at the top, the grid fills the remaining height, and the gap between them is standard. Don't add layout CSS or inline spacing for them.
+The shared example stylesheet, linked into every example, styles these classes. The controls keep their natural height at the top, the grid fills the rest, and the gap between them is standard. A layout like this needs no `styles.css`. Don't add:
 
-When the grid sizes itself to its rows (`domLayout: 'autoHeight'` or `'print'`), leave out `.example-wrapper`: it would hold the grid at a fixed height. Give the controls their gap in `styles.css` instead:
+- a wrapper div around the grid, such as `.grid-wrapper`, or layout CSS for `.example-wrapper` or `#myGrid`
+- inline spacing between the controls and the grid
+- a font override, such as `font-family: Verdana`
+- a width for a text input in the controls: the shared stylesheet makes them 200px. If an input needs another width, give it a class and size that.
 
-```css
-.example-controls {
-    margin-bottom: var(--controls-gap);
-}
+### Grid that sets its own height
+
+When the grid sizes itself to its rows (`domLayout: 'autoHeight'` or `'print'`), add `example-wrapper--auto-height`. The wrapper then takes its content's height instead of holding the grid at the iframe's height, and the controls keep their gap:
+
+```html
+<div class="example-wrapper example-wrapper--auto-height">
+    <div class="example-controls">...</div>
+    <div id="myGrid"></div>
+</div>
+```
+
+### Grids side by side
+
+Add `example-wrapper--row` to the root and make each column its own `.example-wrapper`, so each column stacks its controls above its grid. The row doesn't size its columns, so give them a width in `styles.css`, such as `flex: 1 1 auto; min-width: 0`:
+
+```html
+<div class="example-wrapper example-wrapper--row">
+    <div class="grid-col example-wrapper">
+        <div class="example-controls">...</div>
+        <div id="eLeftGrid"></div>
+    </div>
+    <div class="grid-col example-wrapper">
+        <div class="example-controls">...</div>
+        <div id="eRightGrid"></div>
+    </div>
+</div>
 ```
 
 ## Example Spec File (Required)

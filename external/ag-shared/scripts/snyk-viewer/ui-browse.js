@@ -17,7 +17,13 @@
         return { 'Content-Type': 'application/json', 'X-Snyk-Viewer-Token': token };
     }
 
-    function sevClass(vuln) { return (vuln.severity || 'low').toLowerCase(); }
+    // Callers insert the result into HTML as a class name and label without escaping, so it must
+    // only ever be one of these fixed values, whatever the report contains.
+    const SEVERITIES = new Set(['critical', 'high', 'medium', 'low']);
+    function sevClass(vuln) {
+        const sev = String(vuln.severity || '').toLowerCase();
+        return SEVERITIES.has(sev) ? sev : 'low';
+    }
 
     function stripVer(dep) { return dep.replace(/@[^@]*$/, ''); }
 

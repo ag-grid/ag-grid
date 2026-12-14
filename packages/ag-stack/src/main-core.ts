@@ -30,6 +30,7 @@ export type { IconValue } from './interfaces/iIcon';
 export type { IEventListener } from './interfaces/iEventEmitter';
 export type { Part } from './theming/part';
 export type { SharedThemeParams } from './theming/shared/shared-css';
+export type { StaticCssTheme, StaticCssThemeName, StaticCssThemeOptions } from './theming/staticCssThemeTypes';
 export type { Theme } from './theming/theme';
 export type {
     BackdropFilterFunction,
@@ -38,10 +39,12 @@ export type {
     ColorSchemeValue,
     ColorValue,
     FontFamilyValue,
+    FontStyleValue,
     FontWeightValue,
     ImageValue,
     LengthValue,
     ScaleValue,
     ScrollbarWidthValue,
     ShadowValue,
+    TextDecorationValue,
 } from './theming/themeTypes';

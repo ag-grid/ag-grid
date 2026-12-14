@@ -1,36 +1,57 @@
 import { ensureGridReady, expect, test, waitForGridContent } from '@utils/grid/test-utils';
 
 test.agExample(import.meta, () => {
-    test.eachFramework('Renders the first row from the source data', async ({ agIdFor, page }) => {
+    test.eachFramework('Names the grid and exposes the full row count', async ({ page }) => {
         await ensureGridReady(page);
         await waitForGridContent(page);
 
-        // First record in olympic-winners.json is Michael Phelps (United States, 2008, 8 gold).
-        await expect(agIdFor.cell('0', 'athlete')).toContainText('Michael Phelps');
-        await expect(agIdFor.cell('0', 'age')).toContainText('23');
-        await expect(agIdFor.cell('0', 'country')).toContainText('United States');
-        await expect(agIdFor.cell('0', 'gold')).toContainText('8');
+        const grid = page.locator('[role="grid"]').first();
+        await expect(grid).toHaveAttribute('aria-label', 'Olympic medal winners');
+        // 8,618 data rows plus the header row, although only the rows in view are rendered.
+        await expect(grid).toHaveAttribute('aria-rowcount', '8619');
     });
 
-    test.eachFramework('Sorting updates the aria-sort attribute on the header', async ({ agIdFor, page }) => {
+    test.eachFramework('Header tooltip opens on keyboard focus and Escape closes it', async ({ agIdFor, page }) => {
         await ensureGridReady(page);
         await waitForGridContent(page);
 
-        const goldHeader = agIdFor.headerCell('gold');
-        await goldHeader.click(); // ascending
-        await expect(goldHeader).toHaveAttribute('aria-sort', 'ascending');
-        await page.waitForTimeout(300); // avoid the second click registering as a double-click
-        await goldHeader.click(); // descending
-        await expect(goldHeader).toHaveAttribute('aria-sort', 'descending');
+        const tooltip = page.locator('.ag-tooltip:not(.ag-tooltip-hiding)');
+        const header = agIdFor.headerCell('total');
+
+        await header.focus();
+        await expect(header).toBeFocused();
+        await expect(tooltip).toContainText('Gold, silver and bronze medals combined');
+
+        await page.keyboard.press('Escape');
+        await expect(tooltip).toHaveCount(0);
+        await expect(header).toBeFocused();
     });
 
-    test.eachFramework('Exposes grid ARIA roles for screen readers', async ({ page }) => {
+    test.eachFramework('Cell tooltip opens on keyboard focus and Escape closes it', async ({ agIdFor, page }) => {
         await ensureGridReady(page);
         await waitForGridContent(page);
 
-        // Flat data (no grouping / tree data) => role="grid" with a column count matching the 9 columnDefs.
-        const grid = page.locator('[role="grid"]');
-        await expect(grid.first()).toHaveAttribute('aria-colcount', '9');
-        await expect(page.locator('[role="columnheader"]').first()).toBeVisible();
+        const tooltip = page.locator('.ag-tooltip:not(.ag-tooltip-hiding)');
+        // Second record in olympic-winners.json: Michael Phelps, 2004, 6 gold, 0 silver, 2 bronze.
+        const cell = agIdFor.cell('1', 'total');
+
+        await cell.focus();
+        await expect(cell).toBeFocused();
+        await expect(tooltip).toContainText('Gold 6, silver 0, bronze 2');
+
+        await page.keyboard.press('Escape');
+        await expect(tooltip).toHaveCount(0);
+        await expect(cell).toBeFocused();
+    });
+
+    test.eachFramework('Selecting a row with its checkbox sets aria-selected', async ({ agIdFor, page }) => {
+        await ensureGridReady(page);
+        await waitForGridContent(page);
+
+        const row = agIdFor.rowNode('0').first();
+        await expect(row).toHaveAttribute('aria-selected', 'false');
+
+        await agIdFor.cell('0', 'ag-Grid-SelectionColumn').locator('input[type="checkbox"]').click();
+        await expect(row).toHaveAttribute('aria-selected', 'true');
     });
 });

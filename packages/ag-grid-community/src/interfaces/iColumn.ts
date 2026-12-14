@@ -46,8 +46,8 @@ interface IHeaderColumn<TValue, TEventType extends string> extends IEventEmitter
     /** Returns `true` while the column is being moved. */
     isMoving(): boolean;
 
-    /** Returns the pinned state of the column. */
-    getPinned(): ColumnPinnedType;
+    /** Returns the side the column is pinned to, or `null` when it is not pinned. */
+    getPinned(): ColumnPinnedSide;
 }
 
 interface IProvidedColumn {
@@ -67,7 +67,13 @@ interface IProvidedColumn {
     getId(): string;
 }
 
+/**
+ * A pinned value supplied to the grid, for example in `api.setColumnsPinned()`.
+ * `true` pins to `'left'`; `false`, `null` and `undefined` unpin. Read the pinned side with `getPinned()`, which returns `ColumnPinnedSide`.
+ */
 export type ColumnPinnedType = 'left' | 'right' | boolean | null | undefined;
+/** The side a column or column group is pinned to, or `null` when it is not pinned. */
+export type ColumnPinnedSide = 'left' | 'right' | null;
 export type ColumnEventName =
     | 'movingChanged'
     | 'leftChanged'
@@ -161,11 +167,11 @@ export interface Column<TValue = any>
     isMenuVisible(): boolean;
 
     /**
-     * If sorting is active, returns the sort direction e.g. `'asc'` or `'desc'`.
+     * If sorting is active, returns the sort direction e.g. `'asc'` or `'desc'`, otherwise `null`.
      *
      * -     **Prefer `getSortDef`**
      */
-    getSort(): SortDirection | undefined;
+    getSort(): SortDirection;
 
     /** If sorting is active, returns the sort definition. */
     getSortDef(): SortDef | null;
@@ -173,16 +179,16 @@ export interface Column<TValue = any>
     /** Returns `true` if sorting is enabled for this column via the `sortable` property. */
     isSortable(): boolean;
 
-    /** @deprecated v32 use col.getSort() === 'asc */
+    /** @deprecated v32 use col.getSort() === 'asc' */
     isSortAscending(): boolean;
 
-    /** @deprecated v32 use col.getSort() === 'desc */
+    /** @deprecated v32 use col.getSort() === 'desc' */
     isSortDescending(): boolean;
 
-    /** @deprecated v32 use col.getSort() === undefined */
+    /** @deprecated v32 use col.getSort() == null */
     isSortNone(): boolean;
 
-    /** @deprecated v32 use col.getSort() !== undefined */
+    /** @deprecated v32 use col.getSort() != null */
     isSorting(): boolean;
 
     /** Returns the sort index for this column. */
@@ -236,6 +242,13 @@ export interface Column<TValue = any>
      *
      * Equivalent: `getDefinition` */
     getColDef(): ColDef<any, TValue>;
+
+    /** Returns `true` for a calculated column while calculated columns are enabled, one made with Duplicate Calculated
+     *  Column included. Returns `false` for pivot result columns. */
+    isCalculated(): boolean;
+
+    /** Returns `true` for a copy made with Duplicate Column, a `#REF!` copy included. */
+    isDuplicate(): boolean;
 
     /**
      * Returns the unique ID for the column.
@@ -324,7 +337,7 @@ export interface ColumnGroup<TValue = any> extends IHeaderColumn<TValue, AgColum
 
     /** Returns the column group definition for this column.
      * The column group definition will be the result of merging the application provided column group definition with any provided defaults
-     * (e.g. `defaultColGroupDef` grid option.
+     * (e.g. `defaultColGroupDef` grid option, except its `groupId`).
      */
     getColGroupDef(): ColGroupDef | null;
 
@@ -374,7 +387,7 @@ export interface ProvidedColumnGroup extends IProvidedColumn, IEventEmitter<AgPr
 
     /** Returns the column group definition for this column.
      * The column group definition will be the result of merging the application provided column group definition with any provided defaults
-     * (e.g. `defaultColGroupDef` grid option.
+     * (e.g. `defaultColGroupDef` grid option, except its `groupId`).
      */
     getColGroupDef(): ColGroupDef | null;
 

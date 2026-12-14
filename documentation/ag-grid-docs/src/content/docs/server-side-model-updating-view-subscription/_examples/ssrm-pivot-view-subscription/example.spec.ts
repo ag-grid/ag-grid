@@ -56,8 +56,8 @@ test.agExample(import.meta, () => {
             await expect(groupRow).not.toHaveText((await groupRow.textContent())!);
 
             // without value columns the group rows show no aggregate, so their streams pause
-            await agIdFor.columnSelectListItemCheckbox('Change % Column').click();
-            await agIdFor.columnSelectListItemCheckbox('Volume Column').click();
+            await agIdFor.columnSelectListItemCheckbox('max(Change %) Column').click();
+            await agIdFor.columnSelectListItemCheckbox('sum(Volume) Column').click();
             await expect(count).toHaveText('5');
             await expect(streamed).toHaveText('0');
             await expectStopped(updates);
@@ -73,7 +73,7 @@ test.agExample(import.meta, () => {
             await agIdFor.pivotModeSelect().click();
             await agIdFor.autoGroupContracted('group/Energy').click();
             await expect(count).not.toHaveText('5');
-            const streamedColumns = ['Price Column', 'Change % Column', 'Volume Column'];
+            const streamedColumns = ['Price Column', 'Change % Column', 'sum(Volume) Column'];
             for (const column of streamedColumns) {
                 await agIdFor.columnSelectListItemCheckbox(column).click();
             }

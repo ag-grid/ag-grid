@@ -82,7 +82,7 @@ Defaults to `[]` (never throws).
 
 The `issueRaised` event fires for every captured diagnostic, so tooling can react to problems programmatically instead of watching the console. This suits CI gates, test harnesses and AI-assisted development loops that need to collect diagnostics and act on them.
 
-```js
+```{% frameworkTransform=true %}
 const gridOptions = {
     onIssueRaised: (event) => {
         // { id: 307, severity: 'warning', message: '...', attributedToThisGrid: true }

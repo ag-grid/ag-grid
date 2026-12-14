@@ -127,3 +127,45 @@ describe('React: showOpenedGroup shows the new opened group when the row group c
         await waitFor(() => expect(leafAutoColumnTexts()).toEqual({ r1: 'Rowing', r2: 'Golf', r3: 'Rowing' }));
     });
 });
+
+describe('React: group rows in print layout', () => {
+    beforeAll(() => {
+        ModuleRegistry.registerModules([ClientSideRowModelModule, RowGroupingModule]);
+    });
+
+    afterEach(async () => {
+        await act(async () => {
+            await asyncSetTimeout(0);
+            cleanup();
+        });
+    });
+
+    test('a group row switched to print layout shows its label once, in the centre', async () => {
+        let api!: GridApi<IRow>;
+        const { container } = render(
+            <div style={{ height: 400, width: 600 }}>
+                <AgGridReact<IRow>
+                    rowData={ROW_DATA}
+                    columnDefs={[
+                        { field: 'company', rowGroup: true, hide: true },
+                        { field: 'website', pinned: 'left' },
+                    ]}
+                    groupDisplayType="groupRows"
+                    onGridReady={(event: GridReadyEvent<IRow>) => {
+                        api = event.api;
+                    }}
+                />
+            </div>
+        );
+        await waitFor(() => expect(api).toBeDefined());
+
+        await act(async () => {
+            api.setGridOption('domLayout', 'print');
+        });
+        const labels = () =>
+            Array.from(container.querySelectorAll('.ag-row[row-index="0"] .ag-group-value'))
+                .filter((label) => label.textContent)
+                .map((label) => `${label.closest('[class*="-cells"]')?.classList[0]}:${label.textContent}`);
+        await waitFor(() => expect(labels()).toEqual(['ag-grid-scrolling-cells:A']));
+    });
+});

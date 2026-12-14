@@ -21,7 +21,7 @@ function dispatchTouchEvent(
     target: EventTarget,
     type: 'touchstart' | 'touchmove' | 'touchend' | 'touchcancel',
     touch: Touch
-): void {
+): Event {
     const event = new Event(type, { bubbles: true, cancelable: true }) as TouchEvent;
     const isActive = type === 'touchstart' || type === 'touchmove';
     Object.defineProperties(event, {
@@ -30,6 +30,7 @@ function dispatchTouchEvent(
         changedTouches: { value: [touch] },
     });
     target.dispatchEvent(event);
+    return event;
 }
 
 function touchStart(element: HTMLElement): Touch {
@@ -38,8 +39,8 @@ function touchStart(element: HTMLElement): Touch {
     return touch;
 }
 
-function touchEnd(touch: Touch): void {
-    dispatchTouchEvent(document, 'touchend', touch);
+function touchEnd(touch: Touch): Event {
+    return dispatchTouchEvent(document, 'touchend', touch);
 }
 
 function touchCancel(touch: Touch): void {
@@ -349,5 +350,75 @@ describe('column header popup toggle buttons (AG-16350)', () => {
         touchEnd(touch);
 
         expect(document.querySelectorAll('.ag-popup')).toHaveLength(0);
+    });
+
+    describe('a header updated to an option reacts to touch as one created with it', () => {
+        const longTapOpensMenu = async (eGridDiv: HTMLElement): Promise<boolean> => {
+            const header = eGridDiv.querySelector<HTMLElement>(
+                '.ag-header-cell[col-id="athlete"] .ag-header-cell-label'
+            )!;
+            const touch = touchStart(header);
+            await asyncSetTimeout(0);
+            const opened = document.querySelectorAll('.ag-popup').length > 0;
+            touchEnd(touch);
+            return opened;
+        };
+
+        test.each([true, false])('suppressHeaderContextMenu %s, on a long tap', async (suppressHeaderContextMenu) => {
+            const columnDefs = (suppress: boolean) => [{ field: 'athlete', suppressHeaderContextMenu: suppress }];
+            const rowData = [{ athlete: 'Michael Phelps' }];
+            const api = await gridsManager.createGridAndWait('updated', {
+                columnDefs: columnDefs(!suppressHeaderContextMenu),
+                rowData,
+            });
+            api.setGridOption('columnDefs', columnDefs(suppressHeaderContextMenu));
+            await asyncSetTimeout(0);
+            const updated = await longTapOpensMenu(TestGridsManager.getHTMLElement(api)!);
+            gridsManager.reset();
+
+            const created = await createGrid('created', { columnDefs: columnDefs(suppressHeaderContextMenu), rowData });
+
+            expect(updated).toBe(await longTapOpensMenu(created));
+        });
+    });
+
+    describe('touch on a header without a column menu', () => {
+        const label = (eGridDiv: HTMLElement, colId: string): HTMLElement =>
+            eGridDiv.querySelector<HTMLElement>(`.ag-header-cell[col-id="${colId}"] .ag-header-cell-label`)!;
+
+        test('a tap on a header with no sort and no long-tap menu keeps the compatibility click', async () => {
+            const eGridDiv = await createGrid('tap-click', {
+                columnDefs: [
+                    { field: 'none', sortable: false, suppressHeaderMenuButton: true, suppressHeaderContextMenu: true },
+                    { field: 'sorted', suppressHeaderMenuButton: true, suppressHeaderContextMenu: true },
+                    { field: 'menu', sortable: false },
+                ],
+                rowData: [{ none: 1, sorted: 2, menu: 3 }],
+            });
+            const tapPreventsClick = (colId: string) => touchEnd(touchStart(label(eGridDiv, colId))).defaultPrevented;
+
+            expect({
+                none: tapPreventsClick('none'),
+                sorted: tapPreventsClick('sorted'),
+                menu: tapPreventsClick('menu'),
+            }).toEqual({ none: false, sorted: true, menu: true });
+        });
+
+        test('a long press on a sortable fixed header with no column menu leaves the native context menu', async () => {
+            const eGridDiv = await createGrid('native-menu', {
+                columnDefs: [{ field: 'athlete', suppressHeaderMenuButton: true, suppressHeaderContextMenu: true }],
+                rowData: [{ athlete: 'Michael Phelps' }],
+                suppressMovableColumns: true,
+            });
+            const header = label(eGridDiv, 'athlete');
+            const touch = touchStart(header);
+            const contextMenu = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+            header.dispatchEvent(contextMenu);
+            await asyncSetTimeout(0);
+            touchEnd(touch);
+
+            expect(contextMenu.defaultPrevented).toBe(false);
+            expect(document.querySelectorAll('.ag-popup')).toHaveLength(0);
+        });
     });
 });

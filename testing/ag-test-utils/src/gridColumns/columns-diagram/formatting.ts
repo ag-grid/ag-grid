@@ -68,7 +68,7 @@ export function columnDiagram(col: Column, api: GridApi, isHidden: boolean): str
     }
 
     // Calculated column (formula-derived, read-only)
-    if ((col as AgColumn).isCalculatedCol) {
+    if ((col as AgColumn).calculated) {
         parts.push('ƒ');
     }
 

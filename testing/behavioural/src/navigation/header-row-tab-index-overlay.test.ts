@@ -1,3 +1,4 @@
+import { waitFor } from '@testing-library/dom';
 import { TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
 
 import type { ColDef, ColGroupDef, GridApi } from 'ag-grid-community';
@@ -34,6 +35,22 @@ describe('header row tabindex and exclusive overlays', () => {
         api.setGridOption('loading', true);
 
         expect(headerRowTabIndexes()).toEqual([null]);
+    });
+
+    test('header cells leave the tab order while an exclusive overlay is shown, and return after', async () => {
+        const api = gridsManager.createGrid('myGrid', { columnDefs, rowData: [{ athlete: 'a', age: 1 }] });
+        const cellTabIndexes = () =>
+            Array.from(getGridElement(api)!.querySelectorAll('.ag-header-cell')).map((el) =>
+                el.getAttribute('tabindex')
+            );
+
+        await waitFor(() => expect(cellTabIndexes()).toEqual(['-1', '-1']));
+
+        api.setGridOption('loading', true);
+        await waitFor(() => expect(cellTabIndexes()).toEqual([null, null]));
+
+        api.setGridOption('loading', false);
+        await waitFor(() => expect(cellTabIndexes()).toEqual(['-1', '-1']));
     });
 
     test('suppressHeaderFocus keeps header rows out of the tab order', () => {
@@ -93,8 +110,9 @@ describe('header rows without cells', () => {
 
         expect(headerRows(api)).toEqual([emptyRow('1'), rowWithCells('2', 1)]);
 
+        // the group row also has a hidden cell above make, so each column has a cell in every row
         api.setColumnsVisible(['usd'], true);
-        expect(headerRows(api)).toEqual([rowWithCells('1', 1), rowWithCells('2', 2)]);
+        expect(headerRows(api)).toEqual([rowWithCells('1', 2), rowWithCells('2', 2)]);
 
         api.setColumnsVisible(['usd'], false);
         expect(headerRows(api)).toEqual([emptyRow('1'), rowWithCells('2', 1)]);
@@ -154,7 +172,7 @@ describe('header rows without cells', () => {
 
         api.setGridOption('suppressHeaderFocus', true);
         api.setColumnsVisible(['usd'], true);
-        expect(headerRows(api)).toEqual([rowWithCells('1', 1, null), rowWithCells('2', 2, null)]);
+        expect(headerRows(api)).toEqual([rowWithCells('1', 2, null), rowWithCells('2', 2, null)]);
     });
 
     test('a group row is hidden while the viewport shows only ungrouped columns, and exposed while it shows the group', async () => {
@@ -176,7 +194,7 @@ describe('header rows without cells', () => {
 
         api.ensureColumnVisible('x');
         await asyncSetTimeout(0);
-        expect(groupRow()).toEqual(rowWithCells('1', 1));
+        expect(groupRow()).toEqual(rowWithCells('1', headerRows(api)[1].cells));
 
         api.ensureColumnVisible('c0');
         await asyncSetTimeout(0);

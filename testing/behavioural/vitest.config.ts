@@ -161,6 +161,11 @@ export const behaviouralConfig = (isolatedFiles: boolean) =>
         // run would otherwise load for a browser it never starts.
         const browserProvider = isBench ? (await import('@vitest/browser-playwright')).playwright : undefined;
         const benchPlugins = isBench ? [cssInlinePlugin] : [];
+        // None in a bench run: Vite pre-bundles from every included file, and one a base checkout cannot import fails.
+        let testFiles: string[] = [];
+        if (!isBench) {
+            testFiles = isolatedFiles ? ISOLATED_TEST_FILES : ['**/*.test.ts', '**/*.test.tsx'];
+        }
 
         return {
             // No `esbuild`/`oxc` block: Vite 8 transforms with oxc, whose defaults are already `target: esnext`
@@ -200,7 +205,7 @@ export const behaviouralConfig = (isolatedFiles: boolean) =>
                 maxWorkers: isBench ? 1 : undefined,
                 root: repoRoot,
                 dir: path.resolve(thisDir, 'src'),
-                include: isolatedFiles ? ISOLATED_TEST_FILES : ['**/*.test.ts', '**/*.test.tsx'],
+                include: testFiles,
                 exclude: isolatedFiles ? undefined : ['**/node_modules/**', ...ISOLATED_TEST_FILES],
                 benchmark: {
                     include: isolatedFiles ? [] : ['**/*.bench.ts', '**/*.bench.tsx'],

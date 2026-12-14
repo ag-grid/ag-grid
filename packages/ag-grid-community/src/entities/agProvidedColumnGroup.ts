@@ -1,9 +1,9 @@
-import type { AgEvent, IAgEventEmitter, IEventListener } from 'ag-stack';
-import { LocalEventService } from 'ag-stack';
+import type { IAgEventEmitter, IEventListener } from 'ag-stack';
+import { LocalEventService, _areEqual } from 'ag-stack';
 
-import type { QueuedEventOwner } from '../columns/columnModel';
 import { BeanStub } from '../context/beanStub';
 import type { Column, ColumnGroupShowType, ColumnInstanceId, ProvidedColumnGroup } from '../interfaces/iColumn';
+import type { ColEventOwner } from '../syncService';
 import type { AgColumn } from './agColumn';
 import { getNextColInstanceId } from './agColumn';
 import type { AgColumnGroup } from './agColumnGroup';
@@ -19,18 +19,24 @@ export type AgProvidedColumnGroupEvent = 'expandedChanged' | 'expandableChanged'
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export class AgProvidedColumnGroup
     extends BeanStub<AgProvidedColumnGroupEvent>
-    implements ProvidedColumnGroup, IAgEventEmitter<AgProvidedColumnGroupEvent>, QueuedEventOwner
+    implements ProvidedColumnGroup, IAgEventEmitter<AgProvidedColumnGroupEvent>, ColEventOwner
 {
     public readonly isColumn = false as const;
 
     public originalParent: AgProvidedColumnGroup | null;
 
-    public children: (AgColumn | AgProvidedColumnGroup)[];
+    /** Written by {@link setChildren} only. */
+    public readonly children: (AgColumn | AgProvidedColumnGroup)[];
+    /** Counts the changes to the leaves under the group, which a kept header compares to follow them. */
+    public leavesVersion = 0;
     public expandable = false;
 
     public expanded: boolean = false;
 
-    /** Most recent build token that claimed this group — detects "already used in this refresh". */
+    /** The definition the user gave, before `defaultColGroupDef`; the next build matches the group by it. */
+    public userProvidedColGroupDef: ColGroupDef | null = null;
+
+    /** Most recent build token that claimed this group — detects "already used in this refresh"; negated: reserved. */
     public buildToken: number = 0;
 
     /** Packed `AgColumnGroup` display instances by dense per-refresh `partId` (`displayInstances[0]` is primary), lazily allocated and pruned by `columnGroupService`. */
@@ -87,6 +93,9 @@ export class AgProvidedColumnGroup
             return false;
         }
         this.expanded = expanded;
+        const changes = this.beans.syncSvc.changes;
+        changes.columnState = true;
+        changes.columnGroupState = true;
         this.dispatchGroupEvent('expandedChanged');
         return true;
     }
@@ -113,6 +122,18 @@ export class AgProvidedColumnGroup
 
     public getColGroupDef(): ColGroupDef | null {
         return this.colGroupDef;
+    }
+
+    /** A change to a kept group's children changes the leaves of the group and of every group above it. */
+    public setChildren(children: (AgColumn | AgProvidedColumnGroup)[]): void {
+        const old = this.children;
+        (this as { children: (AgColumn | AgProvidedColumnGroup)[] }).children = children;
+        if (old !== undefined && !_areEqual(old, children)) {
+            ++this.leavesVersion;
+            for (let group = this.originalParent; group; group = group.originalParent) {
+                ++group.leavesVersion;
+            }
+        }
     }
 
     public getLeafColumns(): AgColumn[] {
@@ -159,23 +180,10 @@ export class AgProvidedColumnGroup
     /** Raises `type`, or inside a column update queues it with the columns' events, until every column and group holds
      *  its new state. */
     public dispatchGroupEvent(type: AgProvidedColumnGroupEvent): void {
-        const localEventService = this.localEventService;
-        if (!localEventService?.hasListeners(type)) {
+        if (!this.localEventService?.hasListeners(type)) {
             return;
         }
-        const colModel = this.beans.colModel;
-        if (colModel.colUpdateDepth === 0) {
-            localEventService.dispatchEvent({ type });
-        } else {
-            colModel.queueColEvent(this, { type });
-        }
-    }
-
-    /** A group destroyed since the event was queued has dropped its listeners. */
-    public raiseQueuedEvent(event: AgEvent<AgProvidedColumnGroupEvent>): void {
-        if (this.isAlive()) {
-            this.localEventService?.dispatchEvent(event);
-        }
+        this.beans.syncSvc.raiseColEvent(this, { type });
     }
 
     public __addEventListener<T extends AgProvidedColumnGroupEvent>(eventType: T, listener: IEventListener<T>): void {

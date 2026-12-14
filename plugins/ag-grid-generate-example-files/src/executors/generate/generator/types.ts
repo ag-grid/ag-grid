@@ -109,6 +109,8 @@ export interface GeneratedContents extends ExampleConfig {
     scriptFiles: string[];
     specFiles: string[];
     styleFiles: string[];
+    /** Vanilla only: static CSS files imported from the grid package, e.g. `ag-grid-community/css/ag-grid.css` */
+    packageStyleFiles?: string[];
     htmlFiles: string[];
     boilerPlateFiles: FileContents;
     packageJson: Record<string, any>;

@@ -332,6 +332,42 @@ describe('Focus Overrides', () => {
         `);
     });
 
+    test('tabToNextHeader returning a hidden column leaves Tab to the browser', async () => {
+        const tabToNextHeader = vi.fn((params: TabToNextHeaderParams<RowData>) => {
+            const column = params.api.getColumn('sport');
+            return column ? { headerRowIndex: 0, column } : false;
+        });
+        const api = await gridsManager.createGridAndWait<RowData>('myGrid', {
+            columnDefs: [{ field: 'athlete' }, { field: 'country' }, { field: 'sport', hide: true }],
+            rowData,
+            tabToNextHeader,
+        });
+        expect(api.getAllDisplayedColumns().map((col) => col.getColId())).toEqual(['athlete', 'country']);
+        expect(api.getColumn('sport')).not.toBeNull();
+
+        const tabDefaultPrevented: boolean[] = [];
+        const recordTab = (event: KeyboardEvent) => {
+            if (event.key === 'Tab') {
+                tabDefaultPrevented.push(event.defaultPrevented);
+            }
+        };
+        document.addEventListener('keydown', recordTab);
+
+        try {
+            api.setFocusedHeader('athlete');
+            await asyncSetTimeout(0);
+            expect(getFocusedHeaderColId()).toBe('athlete');
+
+            await userEvent.setup().tab();
+
+            expect(tabToNextHeader).toHaveBeenCalledTimes(1);
+            expect(tabDefaultPrevented).toEqual([false]);
+            expect(getFocusedHeaderColId()).not.toBe('athlete');
+        } finally {
+            document.removeEventListener('keydown', recordTab);
+        }
+    });
+
     test('navigateToNextHeader override reroutes arrow navigation target', async () => {
         const navigateToNextHeader = vi.fn((params: NavigateToNextHeaderParams<RowData>) => {
             const column = params.api.getColumn('sport');

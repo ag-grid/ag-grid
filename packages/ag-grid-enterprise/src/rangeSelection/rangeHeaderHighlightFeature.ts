@@ -1,7 +1,7 @@
-import type { AgColumn, AgColumnGroup, IHeaderCellComp } from 'ag-grid-community';
+import type { AgColumn, AgColumnGroup, IHeaderCellComp, IRangeHighlightFeature } from 'ag-grid-community';
 import { BeanStub } from 'ag-grid-community';
 
-export class RangeHeaderHighlightFeature extends BeanStub {
+export class RangeHeaderHighlightFeature extends BeanStub implements IRangeHighlightFeature {
     private readonly columnMap: Map<AgColumn, boolean> = new Map();
     private isActive: boolean = false;
     constructor(
@@ -17,7 +17,6 @@ export class RangeHeaderHighlightFeature extends BeanStub {
             rangeSelectionChanged: onRangeSelectionChanged,
             displayedColumnsChanged: onRangeSelectionChanged,
         });
-        this.addManagedPropertyListener('cellSelection', this.refreshActive.bind(this));
         this.refreshActive();
     }
 
@@ -34,7 +33,7 @@ export class RangeHeaderHighlightFeature extends BeanStub {
         }
     }
 
-    private refreshActive(): void {
+    public refreshActive(): void {
         const { gos, rangeSvc } = this.beans;
         const selection = gos.get('cellSelection');
         const isActive = !!(selection && rangeSvc && typeof selection === 'object' && selection.enableHeaderHighlight);

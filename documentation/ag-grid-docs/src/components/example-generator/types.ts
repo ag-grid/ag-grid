@@ -13,6 +13,7 @@ export interface GeneratedContents {
     sourceFileList: string[];
     scriptFiles: string[];
     styleFiles: string[];
+    packageStyleFiles?: string[];
     isEnterprise: boolean;
     isLocale?: boolean;
     isIntegratedCharts?: boolean;

@@ -5,11 +5,11 @@ export interface Call {
     ids: string[];
 }
 
-type Handlers = Pick<ViewSubscriptionOptions, 'subscribeRows' | 'unsubscribeRows' | 'debounceMs'>;
+type Handlers = Pick<ViewSubscriptionOptions, 'subscribeRows' | 'unsubscribeRows' | 'debounceMs' | 'throttleMs'>;
 
 /**
  * Records handler calls and checks that every subscribed row is unsubscribed exactly once.
- * `handlers` sets `debounceMs` to `0`, so tests that are not about timing get each batch after one task.
+ * `handlers` sets `debounceMs` and `throttleMs` to `0`, so tests that are not about timing get each batch after one task.
  */
 export function createRecorder(onCall?: (call: Call) => void) {
     const subscribed = new Map<string, ViewRow>();
@@ -19,6 +19,7 @@ export function createRecorder(onCall?: (call: Call) => void) {
 
     const handlers: Handlers = {
         debounceMs: 0,
+        throttleMs: 0,
         subscribeRows(rows) {
             for (const row of rows) {
                 if (subscribed.has(row.id)) {

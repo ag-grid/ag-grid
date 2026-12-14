@@ -8,6 +8,7 @@ const MIME_MAPPING = {
     htm: 'text/html',
     html: 'text/html',
     png: 'image/png',
+    svg: 'image/svg+xml',
     webp: 'image/webp',
     jpeg: 'image/jpeg',
     jpg: 'image/jpeg',

@@ -11,6 +11,7 @@ import { IntegratedChartsModule } from './charts/integratedChartsModule';
 import { ClipboardModule } from './clipboard/clipboardModule';
 import { ColumnHeaderEditModule } from './columnHeaderEdit/columnHeaderEditModule';
 import { ColumnsToolPanelModule } from './columnToolPanel/columnsToolPanelModule';
+import { DuplicateColumnsModule } from './duplicateColumns/duplicateColumnsModule';
 import { ExcelExportModule } from './excelExport/excelExportModule';
 import { FiltersToolPanelModule, NewFiltersToolPanelModule } from './filterToolPanel/filtersToolPanelModule';
 import { FindModule } from './find/findModule';
@@ -76,6 +77,7 @@ const dependsOn = [
     FindModule,
     BatchEditModule,
     CalculatedColumnsModule,
+    DuplicateColumnsModule,
     RowGroupingEditModule,
     AiToolkitModule,
 ];

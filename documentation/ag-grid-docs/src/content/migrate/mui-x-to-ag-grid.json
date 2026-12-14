@@ -1,0 +1,580 @@
+{
+    "meta": {
+        "title": "How to Migrate from MUI X Data Grid to AG Grid (Step by Step) | AG Grid",
+        "description": "Migrate from MUI X Data Grid to AG Grid: install steps, a full API mapping from MUI X props to AG Grid, and before-and-after code.",
+        "targetTerm": "mui x data grid to ag grid"
+    },
+    "analyticsPrefix": "migrate-mui-x",
+    "technicalReviewer": "james",
+    "lastUpdated": "2026-11-30",
+    "competitor": {
+        "name": "MUI X Data Grid",
+        "shortName": "MUI X",
+        "slug": "mui-x",
+        "url": "https://mui.com/x/react-data-grid/",
+        "logo": "/images/compare/logos/mui-x.svg"
+    },
+    "framework": "react",
+    "hero": {
+        "heading": "Migrate from MUI X Data Grid to AG Grid",
+        "subHeading": "Install steps, a prop-by-prop API mapping and before-and-after code for moving a React app from MUI X Data Grid to AG Grid."
+    },
+    "shortAnswer": "Both grids take an array of rows and an array of column definitions, and `field` and `headerName` carry over unchanged.\n\n- **Renamed:** `rows` becomes `rowData`, `columns` becomes `columnDefs`, and `processRowUpdate` becomes the `onCellValueChanged` event.\n- **Biggest change:** grid-level models for sorting, filtering, pinning and visibility become per-column properties.\n- **Free:** column pinning, multi-column sorting and Ctrl- or Shift-click multi-row selection are in MUI X Pro, but free in AG Grid Community.",
+    "steps": [
+        {
+            "title": "Install AG Grid",
+            "body": "Run `npm install ag-grid-react`, which installs `ag-grid-community`. Wrap your grids in `<AgGridProvider modules={[AllCommunityModule]}>`. For Enterprise features, also install `ag-grid-enterprise` at the same version and use `AllEnterpriseModule` with your licence key."
+        },
+        {
+            "title": "Rename rows and columns",
+            "body": "Pass your rows to `rowData` and your column definitions to `columnDefs`. `field`, `headerName`, `width` and `flex` keep the same names."
+        },
+        {
+            "title": "Update value getters and formatters",
+            "body": "MUI passes `(value, row)`; AG Grid passes one `params` object. Read the value from `params.value` and the row from `params.data`."
+        },
+        {
+            "title": "Replace renderCell with cellRenderer",
+            "body": "AG Grid takes a React component that receives `props.value` and `props.data`."
+        },
+        {
+            "title": "Move editing to onCellValueChanged",
+            "body": "Keep `editable: true` on the column. AG Grid writes the edit into the row, then fires `cellValueChanged`. To keep state outside the grid, use `readOnlyEdit` with `onCellEditRequest`."
+        },
+        {
+            "title": "Move grid-level models onto columns",
+            "body": "Sorting, pinning and visibility become column properties such as `sort`, `pinned` and `hide`. Selection is configured with the `rowSelection` object and read with `api.getSelectedRows()`."
+        },
+        {
+            "title": "Turn on Enterprise features if you need them",
+            "body": "Row grouping, aggregation, tree data and master/detail are in AG Grid Enterprise, configured with `rowGroup`, `aggFunc`, `treeData` and `masterDetail`."
+        }
+    ],
+    "mapping": {
+        "intro": "Each MUI X prop and its AG Grid equivalent, with the plan each needs.",
+        "rows": [
+            {
+                "concept": "Row data",
+                "docsUrl": "./getting-started/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`rows` (DataGrid prop)",
+                    "sourceUrl": "https://mui.com/x/api/data-grid/data-grid/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`rowData` (grid option)"
+                }
+            },
+            {
+                "concept": "Column definitions",
+                "docsUrl": "./column-definitions/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`columns: GridColDef[]`",
+                    "sourceUrl": "https://mui.com/x/react-data-grid/quickstart/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`columnDefs: ColDef[]` (`ColGroupDef` for groups)"
+                }
+            },
+            {
+                "concept": "Field binding",
+                "docsUrl": "./column-definitions/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`field`",
+                    "sourceUrl": "https://mui.com/x/api/data-grid/grid-col-def/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`field`"
+                }
+            },
+            {
+                "concept": "Header text",
+                "docsUrl": "./column-definitions/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`headerName`",
+                    "sourceUrl": "https://mui.com/x/api/data-grid/grid-col-def/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`headerName`"
+                }
+            },
+            {
+                "concept": "Column width and flex",
+                "docsUrl": "./column-sizing/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`width` (default `100`), `flex`, `minWidth` (default `50`), `maxWidth`",
+                    "sourceUrl": "https://mui.com/x/react-data-grid/column-dimensions/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`width`, `flex`, `minWidth`, `maxWidth`"
+                }
+            },
+            {
+                "concept": "Row ID",
+                "docsUrl": "./row-ids/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`getRowId={(row) => row.internalId}`",
+                    "sourceUrl": "https://mui.com/x/react-data-grid/row-definition/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`getRowId={(params) => String(params.data.id)}`"
+                }
+            },
+            {
+                "concept": "Value getter",
+                "docsUrl": "./value-getters/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`valueGetter: (value, row, column, apiRef) => ...`",
+                    "sourceUrl": "https://mui.com/x/migration/migration-data-grid-v6/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`valueGetter: (params) => ...` (`params.data`, `params.node`)"
+                }
+            },
+            {
+                "concept": "Value formatter",
+                "docsUrl": "./value-formatters/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`valueFormatter: (value, row, column, apiRef) => string`",
+                    "sourceUrl": "https://mui.com/x/migration/migration-data-grid-v6/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`valueFormatter: (params) => string` (`params.value`)"
+                }
+            },
+            {
+                "concept": "Custom cell rendering",
+                "docsUrl": "./component-cell-renderer/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`renderCell: (params) => ReactNode` (`params.value`, `params.row`)",
+                    "sourceUrl": "https://mui.com/x/react-data-grid/column-definition/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`cellRenderer`: React component receiving `CustomCellRendererProps` (`props.value`, `props.data`); `cellRendererParams` for extra props"
+                }
+            },
+            {
+                "concept": "Cell editing and persistence",
+                "docsUrl": "./cell-editing/",
+                "compareFeature": "Cell editing",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`editable: true` on the column + `processRowUpdate(newRow, oldRow)` returning the row; `onProcessRowUpdateError`",
+                    "sourceUrl": "https://mui.com/x/react-data-grid/editing/persistence/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`editable: true` (or a callback) on the column + `onCellValueChanged` grid event; or `readOnlyEdit={true}` + `onCellEditRequest` to keep state outside the grid"
+                }
+            },
+            {
+                "concept": "Row editing mode",
+                "docsUrl": "./cell-editing-full-row/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`editMode=\"row\"`",
+                    "sourceUrl": "https://mui.com/x/react-data-grid/editing/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`editType=\"fullRow\"` (fires `cellValueChanged` per changed cell and `rowValueChanged` once per row)"
+                }
+            },
+            {
+                "concept": "Row selection",
+                "docsUrl": "./row-selection/",
+                "compareFeature": "Row selection",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`checkboxSelection`, `rowSelectionModel` (`{ type: 'include' | 'exclude', ids: Set }`) + `onRowSelectionModelChange`, `disableRowSelectionOnClick`",
+                    "sourceUrl": "https://mui.com/x/react-data-grid/row-selection/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`rowSelection={{ mode: 'singleRow' | 'multiRow', checkboxes, headerCheckbox, enableClickSelection }}`; `onSelectionChanged` event; `api.getSelectedRows()`"
+                }
+            },
+            {
+                "concept": "Sorting",
+                "docsUrl": "./row-sorting/",
+                "compareFeature": "Sorting",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`sortable` (column, default `true`), `sortModel` + `onSortModelChange`, `initialState.sorting`",
+                    "sourceUrl": "https://mui.com/x/react-data-grid/sorting/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`sortable` (column; sorting enabled by default), `sort` / `initialSort` on the column, `onSortChanged` event, `api.applyColumnState`, `initialState.sort`"
+                }
+            },
+            {
+                "concept": "Filtering",
+                "docsUrl": "./filtering/",
+                "compareFeature": "Filtering",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`filterable` (column, default `true`), `filterModel` (`{ items, logicOperator }`) + `onFilterModelChange`; more than one filter item, joined by `logicOperator`, needs Pro",
+                    "sourceUrl": "https://mui.com/x/react-data-grid/filtering/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`filter` on the column (`true`, or a filter name such as `agTextColumnFilter` / `agNumberColumnFilter` / `agDateColumnFilter`), `api.setFilterModel` / `getFilterModel`, `onFilterChanged`"
+                }
+            },
+            {
+                "concept": "Pagination",
+                "docsUrl": "./row-pagination/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`pagination` (Pro/Premium prop), `paginationModel` (`{ page, pageSize }`) + `onPaginationModelChange`, `pageSizeOptions` (default `[25, 50, 100]`)",
+                    "sourceUrl": "https://mui.com/x/react-data-grid/pagination/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`pagination={true}`, `paginationPageSize`, `paginationPageSizeSelector` (`number[] | boolean`), `paginationAutoPageSize`, `onPaginationChanged`, `api.paginationGoToPage`"
+                }
+            },
+            {
+                "concept": "Column pinning",
+                "docsUrl": "./column-pinning/",
+                "compareFeature": "Column pinning",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Pro",
+                    "api": "`pinnedColumns={{ left: [...], right: [...] }}` + `onPinnedColumnsChange`, or `initialState.pinnedColumns`",
+                    "sourceUrl": "https://mui.com/x/react-data-grid/column-pinning/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`pinned: 'left' | 'right'` on the column (`initialPinned` to set only on creation); `api.setColumnsPinned`"
+                }
+            },
+            {
+                "concept": "Column visibility",
+                "docsUrl": "./column-state/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`columnVisibilityModel` (`{ field: false }`) + `onColumnVisibilityModelChange`, `initialState.columns.columnVisibilityModel`; `hideable` on the column",
+                    "sourceUrl": "https://mui.com/x/react-data-grid/column-visibility/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`hide: true` on the column (`initialHide` for creation only); `api.setColumnsVisible`; `initialState.columnVisibility`"
+                }
+            },
+            {
+                "concept": "Row click",
+                "docsUrl": "./grid-events/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`onRowClick(params, event, details)`",
+                    "sourceUrl": "https://mui.com/x/api/data-grid/data-grid/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`onRowClicked(event: RowClickedEvent)`"
+                }
+            },
+            {
+                "concept": "Loading state",
+                "docsUrl": "./overlays-provided/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`loading` (bool); variant via `slotProps.loadingOverlay`",
+                    "sourceUrl": "https://mui.com/x/react-data-grid/overlays/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`loading` (bool); custom overlay via `overlayComponent` or `overlayComponentSelector`"
+                }
+            },
+            {
+                "concept": "Toolbar and slots",
+                "docsUrl": "./toolbar/",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`showToolbar`; `slots={{ toolbar: CustomToolbar }}`; `slotProps`",
+                    "sourceUrl": "https://mui.com/x/react-data-grid/components/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Enterprise",
+                    "api": "`toolbar` grid option (`{ items: [...] }` with built-in items such as `agQuickFilterToolbarItem`, action buttons, custom components) via `ToolbarModule`; custom components are passed through component props such as `cellRenderer`, `overlayComponent`, `statusBar`, `sideBar`"
+                }
+            },
+            {
+                "concept": "Theming",
+                "docsUrl": "./theming/",
+                "compareFeature": "Theming",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`sx` prop; Material UI theme (`createTheme`, `palette.DataGrid` `bg` / `pinnedBg` / `headerBg`); CSS classes such as `.MuiDataGrid-cell`",
+                    "sourceUrl": "https://mui.com/x/react-data-grid/style/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Free",
+                    "api": "`theme` grid option with a Theming API theme object (`themeQuartz` default, `themeBalham`, `themeMaterial`, `themeAlpine`) customised with `theme.withParams({...})`; CSS for further control"
+                }
+            },
+            {
+                "concept": "Row grouping",
+                "docsUrl": "./grouping/",
+                "compareFeature": "Row grouping",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Premium",
+                    "api": "`rowGroupingModel` (`string[]`) + `onRowGroupingModelChange`; `initialState.rowGrouping`; `groupingColDef`",
+                    "sourceUrl": "https://mui.com/x/react-data-grid/row-grouping/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Enterprise",
+                    "api": "`rowGroup: true` on the column (`rowGroupIndex` for order; `initialRowGroup`); `autoGroupColumnDef`; `groupDisplayType`; `api.setRowGroupColumns`"
+                }
+            },
+            {
+                "concept": "Aggregation",
+                "docsUrl": "./aggregation/",
+                "compareFeature": "Aggregation",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Premium",
+                    "api": "`aggregationModel` (`{ field: 'sum' }`) + `onAggregationModelChange`; `aggregationFunctions` for custom functions",
+                    "sourceUrl": "https://mui.com/x/react-data-grid/aggregation/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Enterprise",
+                    "api": "`aggFunc` on the column (`'sum' | 'min' | 'max' | 'count' | 'avg' | 'first' | 'last'` or a custom function); `aggFuncs` grid option for named custom functions"
+                }
+            },
+            {
+                "concept": "Tree data",
+                "docsUrl": "./tree-data/",
+                "compareFeature": "Tree data",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Pro",
+                    "api": "`treeData` + `getTreeDataPath(row) => string[]`; `groupingColDef`",
+                    "sourceUrl": "https://mui.com/x/react-data-grid/tree-data/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Enterprise",
+                    "api": "`treeData={true}` + `getDataPath(data) => string[]`; alternatives `treeDataChildrenField` (nested children) and `treeDataParentIdField` (self-referential); `autoGroupColumnDef`"
+                }
+            },
+            {
+                "concept": "Master-detail",
+                "docsUrl": "./master-detail/",
+                "compareFeature": "Master / detail",
+                "competitor": {
+                    "status": "yes",
+                    "plan": "Pro",
+                    "api": "`getDetailPanelContent(params) => JSX`; `getDetailPanelHeight` (default `500`); `detailPanelExpandedRowIds`",
+                    "sourceUrl": "https://mui.com/x/react-data-grid/master-detail/",
+                    "checkedOn": "2026-11-30"
+                },
+                "product": {
+                    "status": "yes",
+                    "plan": "Enterprise",
+                    "api": "`masterDetail={true}` + `detailCellRendererParams` (`{ detailGridOptions, getDetailRowData }`) for a nested grid, or `detailCellRenderer` for custom content; `isRowMaster`; `agGroupCellRenderer` on the first column for the expand control"
+                }
+            }
+        ]
+    },
+    "beforeAfter": {
+        "competitor": {
+            "language": "tsx",
+            "code": "import * as React from 'react';\nimport { DataGrid, GridColDef, GridRowsProp } from '@mui/x-data-grid';\n\nconst initialRows: GridRowsProp = [\n  { id: 1, product: 'Laptop', price: 1299, stock: 12 },\n  { id: 2, product: 'Monitor', price: 349, stock: 40 },\n  { id: 3, product: 'Keyboard', price: 89, stock: 150 },\n];\n\nconst columns: GridColDef[] = [\n  { field: 'product', headerName: 'Product', flex: 1, editable: true },\n  {\n    field: 'price',\n    headerName: 'Price',\n    type: 'number',\n    width: 140,\n    editable: true,\n    valueFormatter: (value?: number) =>\n      value == null ? '' : `$${value.toLocaleString()}`,\n  },\n  { field: 'stock', headerName: 'Stock', type: 'number', width: 120 },\n];\n\nexport default function ProductsGrid() {\n  const [rows, setRows] = React.useState(initialRows);\n  const [paginationModel, setPaginationModel] = React.useState({\n    page: 0,\n    pageSize: 25,\n  });\n\n  return (\n    <div style={{ height: 500, width: '100%' }}>\n      <DataGrid\n        rows={rows}\n        columns={columns}\n        paginationModel={paginationModel}\n        onPaginationModelChange={setPaginationModel}\n        pageSizeOptions={[25, 50, 100]}\n        processRowUpdate={(updatedRow) => {\n          setRows((prev) =>\n            prev.map((row) => (row.id === updatedRow.id ? updatedRow : row)),\n          );\n          return updatedRow;\n        }}\n      />\n    </div>\n  );\n}\n"
+        },
+        "product": {
+            "language": "tsx",
+            "code": "import { useCallback, useState } from 'react';\nimport type {\n  CellValueChangedEvent,\n  ColDef,\n  GetRowIdParams,\n  ValueFormatterParams,\n} from 'ag-grid-community';\nimport { AllCommunityModule } from 'ag-grid-community';\nimport { AgGridProvider, AgGridReact } from 'ag-grid-react';\n\nconst modules = [AllCommunityModule];\n\ninterface Product {\n  id: number;\n  product: string;\n  price: number;\n  stock: number;\n}\n\nexport default function ProductsGrid() {\n  const [rowData] = useState<Product[]>([\n    { id: 1, product: 'Laptop', price: 1299, stock: 12 },\n    { id: 2, product: 'Monitor', price: 349, stock: 40 },\n    { id: 3, product: 'Keyboard', price: 89, stock: 150 },\n  ]);\n\n  const [colDefs] = useState<ColDef<Product>[]>([\n    { field: 'product', headerName: 'Product', flex: 1, editable: true },\n    {\n      field: 'price',\n      headerName: 'Price',\n      width: 140,\n      editable: true,\n      valueFormatter: (params: ValueFormatterParams<Product, number>) =>\n        params.value == null ? '' : `$${params.value.toLocaleString()}`,\n    },\n    { field: 'stock', headerName: 'Stock', width: 120 },\n  ]);\n\n  const getRowId = useCallback(\n    (params: GetRowIdParams<Product>) => String(params.data.id),\n    [],\n  );\n\n  // The grid has already written the new value into the row (via `field`).\n  // Persist it here; use readOnlyEdit + onCellEditRequest to keep state outside the grid instead.\n  const onCellValueChanged = useCallback(\n    (event: CellValueChangedEvent<Product>) => {\n      console.log('Saved', event.data, event.colDef.field, event.newValue);\n    },\n    [],\n  );\n\n  return (\n    <AgGridProvider modules={modules}>\n      <div style={{ height: 500 }}>\n        <AgGridReact\n          rowData={rowData}\n          columnDefs={colDefs}\n          getRowId={getRowId}\n          pagination={true}\n          paginationPageSize={25}\n          paginationPageSizeSelector={[25, 50, 100]}\n          onCellValueChanged={onCellValueChanged}\n        />\n      </div>\n    </AgGridProvider>\n  );\n}\n"
+        }
+    },
+    "faq": [
+        {
+            "question": "How do I migrate from MUI DataGrid to AG Grid?",
+            "answer": "Install `ag-grid-react`, pass your rows to `rowData` and your columns to `columnDefs`, and keep `field` and `headerName` as they are. Then update value getters and formatters to take a `params` object, replace `renderCell` with `cellRenderer`, and move editing from `processRowUpdate` to the `onCellValueChanged` event."
+        },
+        {
+            "question": "Does AG Grid have an equivalent of processRowUpdate?",
+            "answer": "Not directly. AG Grid writes the edited value into the row object and fires the `cellValueChanged` event, where you can save the change. To keep row state outside the grid, set `readOnlyEdit` and handle `onCellEditRequest`."
+        },
+        {
+            "question": "Can I use the MUI theme with AG Grid?",
+            "answer": "No. AG Grid does not read the Material UI theme. It has its own Theming API: start from `themeQuartz` or `themeMaterial` and set colours and spacing with `theme.withParams`."
+        },
+        {
+            "question": "Which MUI X Pro features are free in AG Grid?",
+            "answer": "Column pinning, multi-column sorting and Ctrl- or Shift-click multi-row selection need MUI X Pro, and are included in the free AG Grid Community edition."
+        },
+        {
+            "question": "Can I migrate one grid at a time?",
+            "answer": "Yes. AG Grid and MUI X Data Grid are separate packages, so both can be installed while grids are moved across one at a time."
+        },
+        {
+            "question": "How much does an AG Grid licence cost?",
+            "answer": "AG Grid Community is free and open source under the MIT licence. AG Grid Enterprise needs a commercial licence: see [pricing](/license-pricing/)."
+        }
+    ],
+    "proseClaims": [
+        {
+            "claim": "MUI X Data Grid is configured with a rows array and a columns array of GridColDef objects, each with a field and an optional headerName.",
+            "sourceUrl": "https://mui.com/x/react-data-grid/quickstart/",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "MUI X Data Grid valueGetter and valueFormatter are called with (value, row, column, apiRef).",
+            "sourceUrl": "https://mui.com/x/migration/migration-data-grid-v6/",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "MUI X Data Grid renderCell receives a params object with the cell value in params.value.",
+            "sourceUrl": "https://mui.com/x/react-data-grid/column-definition/",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "MUI X Data Grid saves edits through processRowUpdate(newRow, oldRow), which must return the updated row.",
+            "sourceUrl": "https://mui.com/x/react-data-grid/editing/persistence/",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "MUI X Data Grid controls sorting, filtering, pinning and column visibility through grid-level models: sortModel, filterModel, pinnedColumns and columnVisibilityModel.",
+            "sourceUrl": "https://mui.com/x/api/data-grid/data-grid-pro/",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "MUI X Data Grid column pinning needs the Pro plan.",
+            "sourceUrl": "https://mui.com/x/react-data-grid/column-pinning/",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "MUI X Data Grid multi-column sorting needs the Pro plan.",
+            "sourceUrl": "https://mui.com/x/react-data-grid/sorting/",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "MUI X Data Grid Ctrl- and Shift-click multiple row selection needs the Pro plan; checkbox selection is in the MIT Data Grid.",
+            "sourceUrl": "https://mui.com/x/react-data-grid/row-selection/",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "MUI X Data Grid is styled through the Material UI theme, the sx prop and CSS classes.",
+            "sourceUrl": "https://mui.com/x/react-data-grid/style/",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "MUI X Data Grid is installed as its own package, @mui/x-data-grid.",
+            "sourceUrl": "https://mui.com/x/react-data-grid/quickstart/",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "MUI X Data Grid has a free, MIT-licensed Community version and paid Pro, Premium and Enterprise plans.",
+            "sourceUrl": "https://mui.com/pricing/",
+            "checkedOn": "2026-11-11"
+        },
+        {
+            "claim": "MUI X Pro and Premium are sold per developer as an annual licence or a perpetual licence with 12 months of updates and support.",
+            "sourceUrl": "https://mui.com/pricing/",
+            "checkedOn": "2026-11-11"
+        },
+        {
+            "claim": "MUI X Data Grid is built exclusively for React.",
+            "sourceUrl": "https://mui.com/x/react-data-grid/",
+            "checkedOn": "2026-11-11"
+        },
+        {
+            "claim": "MUI X Data Grid has a peer dependency on Material UI (@mui/material).",
+            "sourceUrl": "https://mui.com/x/react-data-grid/quickstart/",
+            "checkedOn": "2026-11-11"
+        }
+    ],
+    "competitorFacts": {
+        "licence": "MIT for the free Data Grid. Pro and Premium features need a paid licence, sold per developer as an annual licence or a perpetual licence with 12 months of updates and support.",
+        "frameworks": "React only, with a peer dependency on Material UI (`@mui/material`)."
+    }
+}

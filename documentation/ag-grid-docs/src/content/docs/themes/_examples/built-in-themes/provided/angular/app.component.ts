@@ -4,14 +4,7 @@ import { FormsModule } from '@angular/forms';
 
 import { AgGridAngular } from 'ag-grid-angular';
 import type { ColDef } from 'ag-grid-community';
-import {
-    ModuleRegistry,
-    enableDevValidations,
-    themeAlpine,
-    themeBalham,
-    themeMaterial,
-    themeQuartz,
-} from 'ag-grid-community';
+import { ModuleRegistry, enableDevValidations, themeMaterial, themeOpal, themeQuartz } from 'ag-grid-community';
 import { AllEnterpriseModule } from 'ag-grid-enterprise';
 
 if (process.env.NODE_ENV !== 'production') {
@@ -44,6 +37,7 @@ ModuleRegistry.registerModules([AllEnterpriseModule]);
                     [defaultColDef]="defaultColDef"
                     [rowData]="rowData"
                     [theme]="theme"
+                    [loadThemeGoogleFonts]="true"
                     [sideBar]="true"
                 />
             </div>
@@ -53,9 +47,8 @@ ModuleRegistry.registerModules([AllEnterpriseModule]);
 export class AppComponent {
     themes = [
         { label: 'themeQuartz', theme: themeQuartz },
-        { label: 'themeBalham', theme: themeBalham },
         { label: 'themeMaterial', theme: themeMaterial },
-        { label: 'themeAlpine', theme: themeAlpine },
+        { label: 'themeOpal', theme: themeOpal },
     ];
     theme = themeQuartz;
 

@@ -18,6 +18,7 @@ import {
     getDisplayedPrimaryColumnOrder,
     getDropZoneText,
     getPivotModeToggle,
+    getPrimaryColumnDragItem,
     getSelectAllCheckbox,
     getUpdateStrategy,
     gridMgr,
@@ -153,10 +154,9 @@ describe('deferred column tool panel pivot mode - select all, sorting, and toggl
         expect(createPrimaryColumnComp(toolPanel, 'Sport').isSelected()).toBe(false);
         expect(getDropZoneText(toolPanel.rowGroupDropZonePanel)).not.toContain('Sport');
 
-        const sportColumnComp = createPrimaryColumnComp(toolPanel, 'Sport');
-        const dragItem = sportColumnComp['createDragItem']();
+        const dragItem = getPrimaryColumnDragItem(toolPanel, 'Sport');
 
-        expect(dragItem.pivotState.sport?.rowGroup).toBe(false);
+        expect(dragItem.pivotState?.sport?.rowGroup).toBe(false);
     });
 
     test('getState().pivot through a deferred pivot-mode toggle off then back on', async () => {
@@ -300,7 +300,7 @@ describe('deferred column tool panel pivot mode - select all, sorting, and toggl
             gridApi,
             `tool panel shows primary columns after disabling pivot mode with user-supplied p setup`
         ).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── GROUP collapsed id:0 ag-Grid-AutoColumn:"United States" athlete:"Michael Phelps" age:23 country:"United States" year:2008 date:"24/08/2008" sport:"Swimming" gold:8 silver:0 bronze:0 total:8
         `);
 
@@ -332,7 +332,7 @@ describe('deferred column tool panel pivot mode - select all, sorting, and toggl
             gridApi,
             `tool panel shows primary columns after disabling pivot mode with user-supplied p after setGridOption pivotMode`
         ).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── filler collapsed id:rowIndex:0
         `);
         await waitForNoLoadingRows(gridApi);

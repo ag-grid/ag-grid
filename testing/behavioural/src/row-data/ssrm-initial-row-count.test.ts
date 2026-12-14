@@ -153,7 +153,7 @@ describe('SSRM initial row count (characterization)', () => {
         expect(requests[0]).toEqual([0, 100]);
 
         await new GridRows(api, 'smaller: shrunk to real total=3').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:0 id:0 value:"Row 0"
             ├── LEAF id:1 id:1 value:"Row 1"
             └── LEAF id:2 id:2 value:"Row 2"

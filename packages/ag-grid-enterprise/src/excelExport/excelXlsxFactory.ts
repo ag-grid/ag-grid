@@ -33,7 +33,7 @@ import drawingFactory from './files/ooxml/drawing';
 import noteVmlDrawingFactory from './files/ooxml/noteVmlDrawing';
 import relationshipsFactory from './files/ooxml/relationships';
 import sharedStringsFactory from './files/ooxml/sharedStrings';
-import stylesheetFactory, { registerStyles } from './files/ooxml/styles/stylesheet';
+import stylesheetFactory, { registerStyles, resetStylesheetValues } from './files/ooxml/styles/stylesheet';
 import tableFactory from './files/ooxml/table';
 import officeThemeFactory from './files/ooxml/themes/office';
 import vmlDrawingFactory from './files/ooxml/vmlDrawing';
@@ -300,6 +300,7 @@ export function getXlsxStringPosition(str: string): number {
 }
 
 export function resetXlsxFactory(): void {
+    resetStylesheetValues();
     XLSX_SHARED_STRINGS.clear();
 
     XLSX_IMAGES.clear();

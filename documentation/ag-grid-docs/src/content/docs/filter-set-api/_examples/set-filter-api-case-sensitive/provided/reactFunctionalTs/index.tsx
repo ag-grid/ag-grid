@@ -58,7 +58,7 @@ const GridExample = () => {
     const [rowData, setRowData] = useState(getData());
     const [columnDefs, setColumnDefs] = useState<ColDef[]>([
         {
-            headerName: 'Case Insensitive (default)',
+            headerName: 'Case-Insensitive (default)',
             field: 'colour',
             filter: 'agSetColumnFilter',
             filterParams: {
@@ -67,7 +67,7 @@ const GridExample = () => {
             },
         },
         {
-            headerName: 'Case Sensitive',
+            headerName: 'Case-Sensitive Values',
             field: 'colour',
             filter: 'agSetColumnFilter',
             filterParams: {
@@ -123,7 +123,7 @@ const GridExample = () => {
                 <div className="example-wrapper">
                     <div className="example-header example-controls">
                         <div className="controls-row">
-                            Case Insensitive:
+                            Case-Insensitive:
                             <button onClick={() => setModel('insensitive')}>API: setModel() - mismatching case</button>
                             <button onClick={() => getModel('insensitive')}>API: getModel()</button>
                         </div>
@@ -135,7 +135,7 @@ const GridExample = () => {
                             <button onClick={() => reset('insensitive')}>Reset</button>
                         </div>
                         <div className="controls-row" style={{ paddingTop: '10px' }}>
-                            Case Sensitive:
+                            Case-Sensitive Values:
                             <button onClick={() => setModel('sensitive')}>API: setModel() - mismatching case</button>
                             <button onClick={() => getModel('sensitive')}>API: getModel()</button>
                         </div>

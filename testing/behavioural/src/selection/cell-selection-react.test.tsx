@@ -118,7 +118,11 @@ describe('Cell Selection fill handle (React)', () => {
             window.removeEventListener('mousemove', redrawOtherRows, true);
         }
 
-        await waitFor(() => expect(cellAt(1).classList.contains('ag-selection-fill-left')).toBe(true));
+        await waitFor(() =>
+            expect(
+                cellAt(1).closest('.ag-row')!.querySelector('.ag-range-overlay-fill.ag-range-overlay-start')
+            ).not.toBeNull()
+        );
 
         fireEvent.mouseUp(cellAt(2), { clientX: 0, clientY: 30 });
         await waitFor(() => expect(sports(api)).toEqual(['tennis', 'tennis', 'tennis']));

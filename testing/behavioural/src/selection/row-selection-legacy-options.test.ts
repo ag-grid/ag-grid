@@ -1082,6 +1082,76 @@ describe('Row Selection Legacy Grid Options', () => {
         });
 
         describe('Header checkbox selection', () => {
+            const legacyRowSelection = expect.stringContaining(
+                'warning #306 As of v32.2.1, `using `rowSelection` with the values "single" or "multiple"` is deprecated'
+            );
+            const deprecated = [
+                expect.stringContaining('warning #306 As of v32.2, `headerCheckboxSelection` is deprecated'),
+                expect.stringContaining(
+                    'warning #306 As of v32.2, `headerCheckboxSelectionFilteredOnly` is deprecated'
+                ),
+                expect.stringContaining(
+                    'warning #306 As of v32.2, `headerCheckboxSelectionCurrentPageOnly` is deprecated'
+                ),
+            ];
+            const singleRowOnly = expect.stringContaining(
+                'warning #128 headerCheckboxSelection is only available if using `multiRow` selection mode'
+            );
+            test.each<[string, GridOptions['rowSelection'], string[]]>([
+                ['multiple', 'multiple', []],
+                [
+                    'single',
+                    'single',
+                    [
+                        'headerCheckboxSelection is only supported with rowSelection=multiple',
+                        'headerCheckboxSelectionFilteredOnly is only supported with rowSelection=multiple',
+                        'headerCheckboxSelectionCurrentPageOnly is only supported with rowSelection=multiple',
+                    ],
+                ],
+                [
+                    'unset',
+                    undefined,
+                    [
+                        'headerCheckboxSelection is only supported with rowSelection=multiple',
+                        'headerCheckboxSelectionFilteredOnly is only supported with rowSelection=multiple',
+                        'headerCheckboxSelectionCurrentPageOnly is only supported with rowSelection=multiple',
+                    ],
+                ],
+                [
+                    'the object',
+                    { mode: 'multiRow' },
+                    [
+                        'headerCheckboxSelection has no effect with the rowSelection object, use rowSelection.headerCheckbox instead',
+                        'headerCheckboxSelectionFilteredOnly has no effect with the rowSelection object, use rowSelection.selectAll instead',
+                        'headerCheckboxSelectionCurrentPageOnly has no effect with the rowSelection object, use rowSelection.selectAll instead',
+                    ],
+                ],
+            ])(
+                'its column options warn only where they have no effect: rowSelection %s',
+                (_name, rowSelection, noEffect) => {
+                    gridMgr.createGrid('myGrid', {
+                        columnDefs: [
+                            {
+                                field: 'sport',
+                                headerCheckboxSelection: true,
+                                headerCheckboxSelectionFilteredOnly: true,
+                                headerCheckboxSelectionCurrentPageOnly: true,
+                            },
+                        ],
+                        rowData,
+                        rowSelection,
+                    });
+
+                    expect(consoleWarnSpy.mock.calls.map((args) => args.join(' '))).toEqual([
+                        ...(typeof rowSelection === 'string' ? [legacyRowSelection] : []),
+                        ...deprecated,
+                        ...noEffect.map((message) => expect.stringContaining(`warning #322 ${message}`)),
+                        // the header's own check: the column's checkbox needs multiple rows selectable
+                        ...(rowSelection === 'single' || rowSelection === undefined ? [singleRowOnly] : []),
+                    ]);
+                }
+            );
+
             test('can be used to select and deselect all rows', async () => {
                 const [api, actions] = createGrid({
                     columnDefs: columnDefs.map((d) => ({ ...d, headerCheckboxSelection: true })),

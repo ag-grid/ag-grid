@@ -29,14 +29,6 @@ export class SetFilterService extends BeanStub implements NamedBean, ISetFilterS
         return handler instanceof SetFilterHandler ? handler.getModelAsString(model, 'floatingTooltip') : undefined;
     }
 
-    public postConstruct(): void {
-        const createPreservingFilters = () => this.createPreservingFilters();
-        this.addManagedEventListeners({
-            newColumnsLoaded: createPreservingFilters,
-            advancedFilterEnabledChanged: createPreservingFilters,
-        });
-    }
-
     /** A filter keeping values that leave the data has to see them before they leave, not from first use. */
     public createPreservingFilters(column?: AgColumn): void {
         const { colFilter, filterManager, dataTypeSvc, colModel } = this.beans;
@@ -86,6 +78,22 @@ export class SetFilterService extends BeanStub implements NamedBean, ISetFilterS
         } else {
             for (let i = 0, len = colId.length; i < len; ++i) {
                 clearHandlers(handlersByColId.get(colId[i]), onlyUnselected);
+            }
+        }
+    }
+
+    public onRowCountReady(): void {
+        for (const handlers of this.handlersByColId.values()) {
+            for (const handler of handlers) {
+                handler.valueModel.onRowCountReady();
+            }
+        }
+    }
+
+    public onRowGroupsChanged(): void {
+        for (const handlers of this.handlersByColId.values()) {
+            for (const handler of handlers) {
+                handler.rekeyIfGroupingChanged();
             }
         }
     }

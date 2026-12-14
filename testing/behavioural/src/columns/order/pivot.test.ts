@@ -1,3 +1,4 @@
+import { waitFor } from '@testing-library/dom';
 import { GridColumns, GridRows, TestGridsManager, applyTransactionChecked, asyncSetTimeout } from 'ag-test-utils';
 
 import type { ColDef, ColGroupDef } from 'ag-grid-community';
@@ -1800,6 +1801,95 @@ describe('pivotMode=true', () => {
         api.setGridOption('pivotMode', true);
 
         expect(pivotOrder(api)).toEqual([...first].reverse());
+    });
+
+    test('moveColumns ignores a value column hidden by pivot mode: getColumnState lists each column once, no columnMoved is raised, and the order is unchanged when pivot mode ends', async () => {
+        const createGrid = (id: string) =>
+            gridsManager.createGrid(id, {
+                rowData: [
+                    { a: 'x', b: 1, c: 'p' },
+                    { a: 'y', b: 2, c: 'q' },
+                ],
+                columnDefs: [
+                    { field: 'a', rowGroup: true },
+                    { field: 'b', aggFunc: 'sum' },
+                    { field: 'c', pivot: true },
+                ],
+                pivotMode: true,
+            });
+        const stateIds = (api: ReturnType<typeof createGrid>) => api.getColumnState().map((state) => state.colId);
+        const displayedIds = (api: ReturnType<typeof createGrid>) =>
+            api.getAllDisplayedColumns().map((col) => col.getColId());
+
+        const twin = createGrid('twin');
+        twin.setGridOption('pivotMode', false);
+        const twinDisplayed = displayedIds(twin);
+        gridsManager.reset();
+
+        const api = createGrid('myGrid');
+        const moved: string[] = [];
+        api.addEventListener('columnMoved', (event) =>
+            moved.push(event.columns?.map((col) => col.getColId()).join() ?? '')
+        );
+        const before = stateIds(api);
+
+        api.moveColumns(['b'], 0);
+        await asyncSetTimeout(0);
+        const afterIgnoredMove = { state: stateIds(api), moved: [...moved] };
+
+        api.setGridOption('pivotMode', false);
+        const displayedAfterPivotMode = displayedIds(api);
+
+        // positive control: a move of a real grid column in the same grid does raise columnMoved
+        api.setGridOption('pivotMode', true);
+        api.moveColumns(['pivot_c_q_b'], 0);
+        await asyncSetTimeout(0);
+
+        expect({ twinDisplayed, before, afterIgnoredMove, displayedAfterPivotMode, afterRealMove: moved }).toEqual({
+            twinDisplayed: ['ag-Grid-AutoColumn', 'a', 'b', 'c'],
+            before: ['a', 'b', 'c', 'ag-Grid-AutoColumn', 'pivot_c_p_b', 'pivot_c_q_b'],
+            afterIgnoredMove: {
+                state: ['a', 'b', 'c', 'ag-Grid-AutoColumn', 'pivot_c_p_b', 'pivot_c_q_b'],
+                moved: [],
+            },
+            displayedAfterPivotMode: twinDisplayed,
+            afterRealMove: ['pivot_c_q_b'],
+        });
+    });
+
+    test('a pivot sort keeps the pivot result columns left in sorted order when a transaction removes the rows of one', async () => {
+        const rows = [
+            { id: 'a', year: 2020, sales: 1 },
+            { id: 'b', year: 2021, sales: 1 },
+            { id: 'c', year: 2022, sales: 1 },
+        ];
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: [
+                { field: 'year', pivot: true },
+                { field: 'sales', aggFunc: 'sum' },
+            ],
+            rowData: rows,
+            getRowId: (params) => params.data.id,
+            pivotMode: true,
+        });
+        const pivotIds = () =>
+            api
+                .getAllDisplayedColumns()
+                .map((col) => col.getColId())
+                .filter((id) => id.startsWith('pivot_'));
+        const unsorted = pivotIds();
+
+        api.applyColumnState({ state: [{ colId: 'year', pivotSort: 'desc' }] });
+        const sorted = pivotIds();
+
+        applyTransactionChecked(api, { remove: [rows[1]] });
+        await waitFor(() => expect(pivotIds()).toHaveLength(2));
+
+        expect({ unsorted, sorted, afterRemove: pivotIds() }).toEqual({
+            unsorted: ['pivot_year_2020_sales', 'pivot_year_2021_sales', 'pivot_year_2022_sales'],
+            sorted: ['pivot_year_2022_sales', 'pivot_year_2021_sales', 'pivot_year_2020_sales'],
+            afterRemove: ['pivot_year_2022_sales', 'pivot_year_2020_sales'],
+        });
     });
 
     describe('pivot toggle preserves primary column live state', () => {

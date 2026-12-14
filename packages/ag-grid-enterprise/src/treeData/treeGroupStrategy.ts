@@ -2,14 +2,16 @@ import { _removeFromArray } from 'ag-stack';
 
 import type {
     ChangedPath,
-    GridOptions,
     NestedDataGetter,
-    RefreshModelParams,
     _ChangedRowNodes,
+    _FiredReactions,
+    _GroupingResult,
+    _RefreshModelParams,
 } from 'ag-grid-community';
 import { BeanStub, RowNode } from 'ag-grid-community';
 
 import { setRowNodeGroup } from '../rowGrouping/rowGroupingUtils';
+import type { GroupStageOptionReactions } from '../rowHierarchy/groupStage';
 import type { IRowGroupingStrategy } from '../rowHierarchy/rowHierarchyUtils';
 import { fieldGetter } from './fieldAccess';
 
@@ -55,9 +57,9 @@ export class TreeGroupStrategy<TData = any> extends BeanStub implements IRowGrou
         this.onPropChange(null);
     }
 
-    public onPropChange(changedProps: ReadonlySet<keyof GridOptions<any>> | null): void {
+    public onPropChange(fired: _FiredReactions<GroupStageOptionReactions> | null): void {
         const gos = this.gos;
-        if (!changedProps || changedProps.has('treeDataParentIdField')) {
+        if (fired === null || fired.parentIdField) {
             const parentIdField = gos.get('treeDataParentIdField');
             const getter: ParentIdGetter<TData> = parentIdField ? fieldGetter(parentIdField) : null;
             this.fullReload ||= this.parentIdGetter !== getter;
@@ -66,7 +68,7 @@ export class TreeGroupStrategy<TData = any> extends BeanStub implements IRowGrou
                 this.nestedDataGetter = null; // Mutually exclusive getters
             }
         }
-        if (!changedProps || changedProps.has('treeDataChildrenField')) {
+        if (fired === null || fired.childrenField) {
             const childrenField = this.parentIdGetter ? '' : gos.get('treeDataChildrenField');
             const getter: NestedDataGetter<TData> | null = childrenField ? fieldGetter(childrenField) : null;
             this.fullReload ||= this.nestedDataGetter !== getter;
@@ -116,12 +118,16 @@ export class TreeGroupStrategy<TData = any> extends BeanStub implements IRowGrou
         return groupData;
     }
 
-    public execute(rootNode: RowNode<TData>, params: RefreshModelParams<TData>): boolean {
+    public execute(
+        rootNode: RowNode<TData>,
+        params: Readonly<_RefreshModelParams<TData>>,
+        changedPath: ChangedPath | undefined
+    ): _GroupingResult {
         if (this.fullReload) {
             this.reset();
         }
 
-        const { changedRowNodes, changedPath } = params;
+        const changedRowNodes = params.changedRowNodes;
 
         const fullReload = this.fullReload || (!changedRowNodes && !changedPath);
 
@@ -155,7 +161,7 @@ export class TreeGroupStrategy<TData = any> extends BeanStub implements IRowGrou
 
         rootNode.treeNodeFlags = 0;
 
-        return treeChanged;
+        return treeChanged ? 'changed' : null;
     }
 
     private flagUpdatedNodes(changedRowNodes: _ChangedRowNodes<TData>): boolean {

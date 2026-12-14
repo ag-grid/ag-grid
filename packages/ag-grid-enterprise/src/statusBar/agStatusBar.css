@@ -6,6 +6,7 @@
     border-top: var(--ag-footer-row-border);
     padding-right: calc(var(--ag-spacing) * 4);
     padding-left: calc(var(--ag-spacing) * 4);
+    font-size: var(--ag-status-bar-font-size);
     line-height: 1.5;
 }
 
@@ -26,6 +27,7 @@
 
 .ag-status-name-value-value {
     font-weight: var(--ag-status-bar-value-font-weight);
+    font-family: var(--ag-numeric-font-family);
     color: var(--ag-status-bar-value-color);
 }
 

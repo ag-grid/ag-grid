@@ -80,6 +80,10 @@ const gridOptions: GridOptions = {
 
         // register interest in data changes
         dataObservers.push((t: ServerSideTransaction) => {
+            if (params.api.isDestroyed()) {
+                clearInterval(interval);
+                return;
+            }
             params.api.applyServerSideTransactionAsync(t);
         });
     },
@@ -112,7 +116,9 @@ function getServerSideDatasource(server: any) {
 let interval: any;
 
 function startUpdates() {
-    interval = setInterval(() => randomUpdates({ numUpdate: 10, numAdd: 1, numRemove: 1 }), 10);
+    interval = setInterval(() => {
+        randomUpdates({ numUpdate: 10, numAdd: 1, numRemove: 1 });
+    }, 10);
     disable('#stopUpdates', false);
     disable('#startUpdates', true);
 }

@@ -3,6 +3,15 @@ import { ALL_SEVERITIES, FloatingFilterHarness, GridRows, TestGridsManager } fro
 import type { GridApi, GridState } from 'ag-grid-community';
 import { BigIntFilterModule, ClientSideRowModelModule, GridStateModule, enableDevValidations } from 'ag-grid-community';
 
+const LEGACY_MODE_DEPRECATED = '`enableFilterHandlers: false` is deprecated';
+
+/** Keeps the test's console warnings off the output; the returned function lists the texts of those numbered `id`. */
+function captureWarnings(): (id: number) => string[] {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    onTestFinished(() => warnSpy.mockRestore());
+    return (id) => warnSpy.mock.calls.map((args) => args.join(' ')).filter((text) => text.includes(`warning #${id} `));
+}
+
 /**
  * The BigInt floating filter must write the same string `filter` into the model as the column filter popup,
  * so the model stays JSON-serialisable (Grid State compares it with `JSON.stringify`).
@@ -77,6 +86,7 @@ describe('BigInt floating filter with enableFilterHandlers', () => {
         'the model holds a string filter when enableFilterHandlers is %s',
         async (enableFilterHandlers) => {
             enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [348] });
+            const warned = captureWarnings();
             const api: GridApi = await gridsManager.createGridAndWait('grid1', {
                 columnDefs: [
                     {
@@ -96,6 +106,7 @@ describe('BigInt floating filter with enableFilterHandlers', () => {
                 expect(api.getFilterModel()).toEqual({ value: { filterType: 'bigint', type: 'equals', filter: '2' } })
             );
             expect(() => JSON.stringify(api.getFilterModel())).not.toThrow();
+            expect(warned(348)).toEqual(enableFilterHandlers ? [] : [expect.stringContaining(LEGACY_MODE_DEPRECATED)]);
         }
     );
 });

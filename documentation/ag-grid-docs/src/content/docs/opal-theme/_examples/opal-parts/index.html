@@ -1,0 +1,20 @@
+<div class="example-wrapper">
+    <div class="example-controls">
+        <div class="controls-row">
+            <div class="button-group" role="group" aria-label="Theme">
+                <input type="radio" id="theme-quartz" name="theme" checked onchange="updateTheme()" />
+                <label for="theme-quartz">Quartz</label>
+                <input type="radio" id="theme-material" name="theme" onchange="updateTheme()" />
+                <label for="theme-material">Material</label>
+            </div>
+            <label class="gap-left"
+                ><input type="checkbox" id="opal-icons" checked onchange="updateTheme()" /> Opal icons</label
+            >
+            <label class="gap-left"
+                ><input type="checkbox" id="opal-color-scheme" checked onchange="updateTheme()" /> Opal colour
+                scheme</label
+            >
+        </div>
+    </div>
+    <div id="myGrid"></div>
+</div>

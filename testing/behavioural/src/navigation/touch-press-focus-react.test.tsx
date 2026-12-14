@@ -21,7 +21,8 @@ describe('touch press on a cell (react)', () => {
         cleanup();
     });
 
-    function renderGrid(gridOptions: GridOptions = {}): () => GridApi {
+    /** Resolves once the grid is ready: `gridReady` reaches the listener after the first rows can already be drawn. */
+    async function renderGrid(gridOptions: GridOptions = {}): Promise<GridApi> {
         let gridApi: GridApi | undefined;
         render(
             <AgGridReact
@@ -37,7 +38,12 @@ describe('touch press on a cell (react)', () => {
                 }}
             />
         );
-        return () => gridApi!;
+        return waitFor(() => {
+            if (!gridApi) {
+                throw new Error('gridReady not reached yet');
+            }
+            return gridApi;
+        });
     }
 
     function findElement(selector: string) {
@@ -63,7 +69,7 @@ describe('touch press on a cell (react)', () => {
     }
 
     test('a touch that becomes a scroll does not focus the cell', async () => {
-        const getApi = renderGrid();
+        const api = await renderGrid();
         const cell = await findElement('.ag-row[row-id="B"] .ag-cell[col-id="age"]');
 
         press(cell);
@@ -71,21 +77,21 @@ describe('touch press on a cell (react)', () => {
             await asyncSetTimeout(0);
         });
 
-        expect(getApi().getFocusedCell()).toBeNull();
+        expect(api.getFocusedCell()).toBeNull();
     });
 
     test('a tap focuses the cell', async () => {
-        const getApi = renderGrid();
+        const api = await renderGrid();
         const cell = await findElement('.ag-row[row-id="B"] .ag-cell[col-id="age"]');
 
         press(cell);
         click(cell);
 
-        expect(getApi().getFocusedCell()).toMatchObject({ rowIndex: 1, column: getApi().getColumn('age') });
+        expect(api.getFocusedCell()).toMatchObject({ rowIndex: 1, column: api.getColumn('age') });
     });
 
     test('a tap on a group chevron expands the group and focuses its cell', async () => {
-        const getApi = renderGrid({
+        const api = await renderGrid({
             columnDefs: [{ field: 'athlete', rowGroup: true, hide: true }, { field: 'age' }],
         });
         const chevron = await findElement('.ag-group-contracted');
@@ -93,7 +99,7 @@ describe('touch press on a cell (react)', () => {
         press(chevron);
         click(chevron);
 
-        await waitFor(() => expect(getApi().getDisplayedRowAtIndex(0)?.expanded).toBe(true));
-        expect(getApi().getFocusedCell()?.rowIndex).toBe(0);
+        await waitFor(() => expect(api.getDisplayedRowAtIndex(0)?.expanded).toBe(true));
+        expect(api.getFocusedCell()?.rowIndex).toBe(0);
     });
 });

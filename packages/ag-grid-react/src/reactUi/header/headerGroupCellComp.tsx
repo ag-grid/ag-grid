@@ -1,3 +1,4 @@
+import { CssClassManager } from 'ag-stack';
 import React, { memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import type {
@@ -17,7 +18,6 @@ const HeaderGroupCellComp = ({ ctrl }: { ctrl: HeaderGroupCellCtrl }) => {
     const { context } = useContext(BeansContext);
 
     const [userStyles, setUserStyles] = useState<HeaderStyle>();
-    const [cssClasses, setCssClasses] = useState<CssClasses>(() => new CssClasses());
     const [cssResizableClasses, setResizableCssClasses] = useState<CssClasses>(() => new CssClasses());
     const [resizableAriaHidden, setResizableAriaHidden] = useState<'true' | 'false'>('false');
     const [ariaExpanded, setAriaExpanded] = useState<'true' | 'false' | undefined>();
@@ -29,10 +29,17 @@ const HeaderGroupCellComp = ({ ctrl }: { ctrl: HeaderGroupCellCtrl }) => {
     const eHeaderCompWrapper = useRef<HTMLDivElement>(null);
     const userCompRef = useRef<IHeaderGroupComp>();
 
+    const cssManager = useRef<CssClassManager>();
+    if (ctrl.isAlive() && !cssManager.current) {
+        cssManager.current = new CssClassManager(() => eGui.current);
+    }
+
     const setRef = useCallback((eRef: HTMLDivElement | null) => {
         eGui.current = eRef;
         if (!eRef || !ctrl.isAlive() || context.isDestroyed()) {
-            compBean.current = context.destroyBean(compBean.current);
+            const mountedBean = compBean.current;
+            compBean.current = context.destroyBean(mountedBean);
+            ctrl.unsetComp(mountedBean); // after the bean, as the features on it read the comp as they are destroyed
             return;
         }
         compBean.current = context.createBean(new _EmptyBean());
@@ -43,7 +50,7 @@ const HeaderGroupCellComp = ({ ctrl }: { ctrl: HeaderGroupCellCtrl }) => {
                     eGui.current.style.width = width;
                 }
             },
-            toggleCss: (name: string, on: boolean) => setCssClasses((prev) => prev.setClass(name, on)),
+            toggleCss: (name: string, on: boolean) => cssManager.current!.toggleCss(name, on),
             setUserStyles: (styles: HeaderStyle) => setUserStyles(styles),
             setHeaderWrapperHidden: (hidden: boolean) => {
                 if (eHeaderCompWrapper.current) {
@@ -85,7 +92,6 @@ const HeaderGroupCellComp = ({ ctrl }: { ctrl: HeaderGroupCellCtrl }) => {
         return !!res;
     }, [userCompDetails]);
 
-    const className = useMemo(() => 'ag-header-group-cell ' + cssClasses.toString(), [cssClasses]);
     const resizableClassName = useMemo(
         () => 'ag-header-cell-resize ' + cssResizableClasses.toString(),
         [cssResizableClasses]
@@ -95,7 +101,13 @@ const HeaderGroupCellComp = ({ ctrl }: { ctrl: HeaderGroupCellCtrl }) => {
     const UserCompClass = userCompDetails?.componentClass;
 
     return (
-        <div ref={setRef} style={userStyles} className={className} role="columnheader" aria-expanded={ariaExpanded}>
+        <div
+            ref={setRef}
+            style={userStyles}
+            className="ag-header-group-cell"
+            role="columnheader"
+            aria-expanded={ariaExpanded}
+        >
             <div ref={eHeaderCompWrapper} className="ag-header-cell-comp-wrapper" role="presentation">
                 {reactUserComp ? (
                     userCompStateless ? (

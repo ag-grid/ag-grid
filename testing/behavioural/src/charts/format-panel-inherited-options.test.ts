@@ -1,3 +1,7 @@
+import type { AgChartThemeOverrides } from 'ag-charts-types';
+
+import type { ChartType } from 'ag-grid-community';
+
 import { setupFormatPanelSuite } from './formatPanelOptions';
 
 /**
@@ -31,16 +35,65 @@ describe('chart tool panel options - inherited values', () => {
         }
     });
 
-    test.each(['funnel', 'coneFunnel'] as const)(
-        '%s stage labels toggle reflects the category axis',
-        async (chartType) => {
-            const { shown, options } = await openFormatPanel(chartType);
+    test.each<{
+        chartType: ChartType;
+        style: 'insideStyle' | 'outsideStyle';
+        chartThemeOverrides: AgChartThemeOverrides;
+    }>([
+        {
+            chartType: 'groupedColumn',
+            style: 'insideStyle',
+            chartThemeOverrides: { bar: { series: { label: { placement: ['inside-center', 'outside-end'] } } } },
+        },
+        {
+            chartType: 'line',
+            style: 'outsideStyle',
+            chartThemeOverrides: { line: { series: { label: { placement: ['top', 'bottom'] } } } },
+        },
+    ])(
+        '$chartType series label colour shows its preferred placement style',
+        async ({ chartType, style, chartThemeOverrides }) => {
+            const { shown, options } = await openFormatPanel(chartType, {
+                read: [series('label.placement'), series(`label.${style}.color`)],
+                chartThemeOverrides,
+            });
 
-            // The theme clones the unset `stageLabel` onto the category axis label, which is enabled by default.
-            expect(options.has(series('stageLabel.enabled'))).toBe(true);
-            expect(options.get(series('stageLabel.enabled'))).toBeUndefined();
-            expect(shown.get(series('stageLabel.enabled'))).toBe(true);
-            expect(shown.get(series('stageLabel.fontSize'))).toEqual(expect.any(Number));
+            expect(options.get(series('label.placement'))).toEqual(expect.any(Array));
+            expect(options.get(series('label.color'))).toBeUndefined();
+            expect(options.get(series(`label.${style}.color`))).toEqual(expect.stringMatching(/^#/));
+            expect(shown.get(series('label.color'))).toBe(options.get(series(`label.${style}.color`)));
         }
     );
+
+    test('range bar label placement select shows the first preference of a placement list', async () => {
+        const { shown, options } = await openFormatPanel('rangeBar', {
+            chartThemeOverrides: { 'range-bar': { series: { label: { placement: ['inside', 'outside'] } } } },
+        });
+
+        expect(options.get(series('label.placement'))).toEqual(['inside', 'outside']);
+        expect(shown.get(series('label.placement'))).toBe('inside');
+    });
+
+    test('treemap tile padding slider shows and writes the tile itemPadding', async () => {
+        const itemPadding = series('tile.itemPadding');
+        let written: unknown;
+        const { shown, options } = await openFormatPanel('treemap', {
+            chartThemeOverrides: { treemap: { series: { tile: { itemPadding: 7 } } } },
+            interact: async (panel) => {
+                await panel.change(itemPadding, 0, 9);
+                written = panel.read(itemPadding);
+            },
+        });
+
+        expect(options.get(itemPadding)).toBe(7);
+        expect(shown.get(itemPadding)).toBe('7');
+        expect(written).toBe(9);
+    });
+
+    test('a solid line dash shows as 0', async () => {
+        const { shown, options } = await openFormatPanel('line');
+
+        expect(options.get(series('lineDash'))).toEqual([]);
+        expect(shown.get(series('lineDash'))).toBe('0');
+    });
 });

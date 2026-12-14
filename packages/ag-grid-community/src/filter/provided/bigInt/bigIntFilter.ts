@@ -1,16 +1,10 @@
-import type { FilterDisplayParams } from '../../../interfaces/iFilter';
 import type { GridInputTextField } from '../../../widgets/gridWidgetTypes';
-import type { ICombinedSimpleModel } from '../iSimpleFilter';
 import { _bindFilterCallback, getValidityMessageKey } from '../simpleFilterUtils';
 import type { RenderChange } from '../textInputSimpleFilter';
 import { TextInputSimpleFilter } from '../textInputSimpleFilter';
 import { DEFAULT_BIGINT_FILTER_OPTIONS } from './bigIntFilterConstants';
 import { getAllowedCharPattern, mapValuesFromBigIntFilterModel, stringToBigInt } from './bigIntFilterUtils';
-import type { BigIntFilterModel, IBigIntFilterParams } from './iBigIntFilter';
-
-/** temporary type until `BigIntFilterParams` is updated as breaking change */
-type BigIntFilterDisplayParams = IBigIntFilterParams &
-    FilterDisplayParams<any, any, BigIntFilterModel | ICombinedSimpleModel<BigIntFilterModel>>;
+import type { BigIntFilterDisplayParams, BigIntFilterModel } from './iBigIntFilter';
 
 export class BigIntFilter extends TextInputSimpleFilter<
     BigIntFilterModel,
@@ -73,10 +67,12 @@ export class BigIntFilter extends TextInputSimpleFilter<
         const other = targetIsFrom ? to : from;
         const targetInvalid = targetIsFrom ? fromInvalid : toInvalid;
         const otherInvalid = targetIsFrom ? toInvalid : fromInvalid;
+        const parseErrorMessage =
+            targetInvalid || otherInvalid ? this.getLocaleTextFunc()('invalidBigInt', 'Invalid BigInt') : '';
 
         let validityMessage = '';
         if (targetInvalid) {
-            validityMessage = this.getLocaleTextFunc()('invalidBigInt', 'Invalid BigInt');
+            validityMessage = parseErrorMessage;
         } else if (isRange && !otherInvalid) {
             const localeKey = getValidityMessageKey(fromValue, toValue, isFrom, this.params.inRangeInclusive);
             if (localeKey) {
@@ -84,10 +80,9 @@ export class BigIntFilter extends TextInputSimpleFilter<
             }
         }
 
-        target.setCustomValidity(validityMessage);
-        if (!otherInvalid) {
-            other.setCustomValidity('');
-        }
+        this.setInputValidity(target, validityMessage);
+        // Retained parse errors also need their tooltip registration restored after reattachment.
+        this.setInputValidity(other, otherInvalid ? parseErrorMessage : '');
         if (validityMessage.length > 0) {
             this.beans.ariaAnnounce.announceValue(validityMessage, 'filterValidation');
         }

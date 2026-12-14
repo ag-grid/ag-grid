@@ -73,9 +73,9 @@ export class SetValueModel<TValue> extends BeanStub<SetValueModelEvent> {
     private valuesType: SetFilterModelValuesType;
 
     private keyComparator: (a: string | null, b: string | null) => number;
-    /** The column's effective `accentedSort`, used when the values are sorted without a user comparator. */
+    /** The column's effective `accentedSort` and `caseInsensitiveSort`, used when the values are sorted without a user comparator. */
     private stringComparator: StringComparator | undefined;
-    /** The grid's default comparator, using the column's `accentedSort`. */
+    /** The grid's default comparator, using the column's `accentedSort` and `caseInsensitiveSort`. */
     private defaultComparator: (a: any, b: any) => number;
     private valueComparator: (a: TValue | null, b: TValue | null) => number;
     private compareByValue: boolean;
@@ -105,15 +105,14 @@ export class SetValueModel<TValue> extends BeanStub<SetValueModelEvent> {
     }
 
     public postConstruct(): void {
-        if (this.csrmValuesExtractor) {
-            this.addManagedEventListeners({
-                rowCountReady: () => this.readRowsWhenReady?.(),
-            });
-        }
         const params = this.params;
         this.updateParams(params);
         this.setProvidedValues(params.handlerParams.filterParams.values);
         this.updateAllValues();
+    }
+
+    public onRowCountReady(): void {
+        this.readRowsWhenReady?.();
     }
 
     /** Returns whether the values reload; `replace` drops the kept keys, made by rules no longer in force. */
@@ -188,10 +187,10 @@ export class SetValueModel<TValue> extends BeanStub<SetValueModelEvent> {
         }
     }
 
-    /** Overtakes a load still pending rather than waiting on it, as its answer may never come. */
+    /** Overtakes a pending load, as a callback may never answer; one not for the colDef keeps a first-rows wait. */
     public refreshValues(forColDef: boolean): AgPromise<unknown> {
         if (!forColDef) {
-            return this.updateAllValues();
+            return this.readRowsWhenReady && this.isValuesTakenFromGrid() ? this.allKeys : this.updateAllValues();
         }
         let load = this.colDefLoad;
         if (!load) {
@@ -232,7 +231,7 @@ export class SetValueModel<TValue> extends BeanStub<SetValueModelEvent> {
         const treeDataOrGrouping = this.isTreeDataOrGrouping();
         let valueComparator: (a: TValue | null, b: TValue | null) => number;
         if (treeDataOrGrouping && !keyComparator) {
-            // without `accentedSort` the plain comparator is used as is, keeping the default path free of a wrapper
+            // without `accentedSort` or `caseInsensitiveSort` the plain comparator is used as is, keeping the default path free of a wrapper
             valueComparator = stringComparator
                 ? (a, b) => treeDataOrGroupingComparator(a as any, b as any, stringComparator)
                 : (treeDataOrGroupingComparator as any);

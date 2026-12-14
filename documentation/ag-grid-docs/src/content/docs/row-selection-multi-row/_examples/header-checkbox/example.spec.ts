@@ -115,7 +115,7 @@ test.agExample(import.meta, () => {
             await expect(page.locator('.ag-status-panel-selected-row-count')).toContainText(String(PAGE_SIZE));
 
             // Page two is what separates 'currentPage' from 'all' and 'filtered'.
-            await agIdFor.paginationSummaryPanelButton('next page').click();
+            await agIdFor.paginationSummaryPanelButton('go to next page').click();
             await waitForRowAnimations(page);
             await expect(page.locator('.ag-header-select-all .ag-checkbox-input-wrapper').first()).not.toHaveClass(
                 /ag-checked/

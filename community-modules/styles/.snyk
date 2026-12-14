@@ -473,4 +473,743 @@ ignore:
         reason: Build/dev/test tooling dependency - not shipped in AG Grid runtime bundles (which have zero third-party runtime dependencies)
         expires: '2027-03-02T00:00:00.000Z'
         created: '2026-07-23T00:00:00.000Z'
+  SNYK-JS-CROSSSPAWN-23184491:
+    - npm-run-all@4.1.5 > cross-spawn@6.0.6:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.693Z
+  SNYK-JS-CROSSSPAWN-23184493:
+    - npm-run-all@4.1.5 > cross-spawn@6.0.6:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.694Z
+  SNYK-JS-CROSSSPAWN-23184495:
+    - npm-run-all@4.1.5 > cross-spawn@6.0.6:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.695Z
+  SNYK-JS-POSTCSSSELECTORPARSER-23775765:
+    - stylelint@17.16.0 > postcss-selector-parser@7.1.6:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.696Z
+    - stylelint-scss@7.4.0 > postcss-selector-parser@7.1.6:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.697Z
+  SNYK-JS-TAR-23314539:
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > node-gyp@9.4.1 > make-fetch-happen@10.2.1 > cacache@16.1.3 > tar@6.2.1':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.698Z
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > node-gyp@9.4.1 > tar@6.2.1':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.699Z
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > nan@2.23.0 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.700Z
+    - chokidar-cli@3.0.0 > chokidar@3.6.0 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.701Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.702Z
+  SNYK-JS-TAR-23314540:
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > nan@2.23.0 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.703Z
+    - chokidar-cli@3.0.0 > chokidar@3.6.0 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.704Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.705Z
+  SNYK-JS-TAR-23314541:
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > nan@2.23.0 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.706Z
+    - chokidar-cli@3.0.0 > chokidar@3.6.0 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.707Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.708Z
+  SNYK-JS-TAR-23314544:
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > node-gyp@9.4.1 > tar@6.2.1':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.709Z
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > node-gyp@9.4.1 > make-fetch-happen@10.2.1 > cacache@16.1.3 > tar@6.2.1':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.710Z
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > nan@2.23.0 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.711Z
+    - chokidar-cli@3.0.0 > chokidar@3.6.0 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.712Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.713Z
+  SNYK-JS-TAR-23314548:
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > node-gyp@9.4.1 > make-fetch-happen@10.2.1 > cacache@16.1.3 > tar@6.2.1':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.714Z
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > node-gyp@9.4.1 > tar@6.2.1':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.715Z
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > nan@2.23.0 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.716Z
+    - chokidar-cli@3.0.0 > chokidar@3.6.0 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.717Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.718Z
+  SNYK-JS-TAR-23314552:
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > node-gyp@9.4.1 > make-fetch-happen@10.2.1 > cacache@16.1.3 > tar@6.2.1':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.719Z
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > node-gyp@9.4.1 > tar@6.2.1':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.720Z
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > nan@2.23.0 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.721Z
+    - chokidar-cli@3.0.0 > chokidar@3.6.0 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.722Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.723Z
+  SNYK-JS-TAR-23314556:
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > node-gyp@9.4.1 > make-fetch-happen@10.2.1 > cacache@16.1.3 > tar@6.2.1':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.724Z
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > node-gyp@9.4.1 > tar@6.2.1':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.725Z
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > nan@2.23.0 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.726Z
+    - chokidar-cli@3.0.0 > chokidar@3.6.0 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.727Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.728Z
+  SNYK-JS-TAR-23314559:
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > nan@2.23.0 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.729Z
+    - chokidar-cli@3.0.0 > chokidar@3.6.0 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.730Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.731Z
+  SNYK-JS-TAR-23314562:
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > node-gyp@9.4.1 > make-fetch-happen@10.2.1 > cacache@16.1.3 > tar@6.2.1':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.732Z
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > node-gyp@9.4.1 > tar@6.2.1':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.733Z
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > nan@2.23.0 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.734Z
+    - chokidar-cli@3.0.0 > chokidar@3.6.0 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.735Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.736Z
+  SNYK-JS-TAR-23314568:
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > nan@2.23.0 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.737Z
+    - chokidar-cli@3.0.0 > chokidar@3.6.0 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.738Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.739Z
+  SNYK-JS-TAR-23314571:
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > node-gyp@9.4.1 > make-fetch-happen@10.2.1 > cacache@16.1.3 > tar@6.2.1':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.740Z
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > node-gyp@9.4.1 > tar@6.2.1':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.741Z
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > nan@2.23.0 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.742Z
+    - chokidar-cli@3.0.0 > chokidar@3.6.0 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.743Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.744Z
+  SNYK-JS-TAR-23314575:
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > nan@2.23.0 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.745Z
+    - chokidar-cli@3.0.0 > chokidar@3.6.0 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.746Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.747Z
+  SNYK-JS-TAR-23314577:
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > node-gyp@9.4.1 > make-fetch-happen@10.2.1 > cacache@16.1.3 > tar@6.2.1':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.748Z
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > node-gyp@9.4.1 > tar@6.2.1':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.749Z
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > nan@2.23.0 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.750Z
+    - chokidar-cli@3.0.0 > chokidar@3.6.0 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.751Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.752Z
+  SNYK-JS-TAR-23314581:
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > nan@2.23.0 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.753Z
+    - chokidar-cli@3.0.0 > chokidar@3.6.0 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.754Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.755Z
+  SNYK-JS-TAR-23314582:
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > nan@2.23.0 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.756Z
+    - chokidar-cli@3.0.0 > chokidar@3.6.0 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.757Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.758Z
+  SNYK-JS-TAR-23314585:
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > nan@2.23.0 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.759Z
+    - chokidar-cli@3.0.0 > chokidar@3.6.0 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.760Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.761Z
+  SNYK-JS-TAR-23314589:
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > nan@2.23.0 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.762Z
+    - chokidar-cli@3.0.0 > chokidar@3.6.0 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.763Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.764Z
+  SNYK-JS-TAR-23314592:
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > nan@2.23.0 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.765Z
+    - chokidar-cli@3.0.0 > chokidar@3.6.0 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.766Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.767Z
+  SNYK-JS-TAR-23314595:
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > nan@2.23.0 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.768Z
+    - chokidar-cli@3.0.0 > chokidar@3.6.0 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.769Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.770Z
+  SNYK-JS-TAR-23314599:
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > node-gyp@9.4.1 > make-fetch-happen@10.2.1 > cacache@16.1.3 > tar@6.2.1':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.771Z
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > node-gyp@9.4.1 > tar@6.2.1':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.772Z
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > nan@2.23.0 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.773Z
+    - chokidar-cli@3.0.0 > chokidar@3.6.0 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.774Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.775Z
+  SNYK-JS-TAR-23314602:
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > node-gyp@9.4.1 > make-fetch-happen@10.2.1 > cacache@16.1.3 > tar@6.2.1':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.776Z
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > node-gyp@9.4.1 > tar@6.2.1':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.777Z
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > nan@2.23.0 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.778Z
+    - chokidar-cli@3.0.0 > chokidar@3.6.0 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.779Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.780Z
+  SNYK-JS-TAR-23314605:
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > node-gyp@9.4.1 > make-fetch-happen@10.2.1 > cacache@16.1.3 > tar@6.2.1':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.781Z
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > node-gyp@9.4.1 > tar@6.2.1':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.782Z
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > nan@2.23.0 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.783Z
+    - chokidar-cli@3.0.0 > chokidar@3.6.0 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.784Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.785Z
+  SNYK-JS-TAR-23314608:
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > node-gyp@9.4.1 > make-fetch-happen@10.2.1 > cacache@16.1.3 > tar@6.2.1':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.786Z
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > node-gyp@9.4.1 > tar@6.2.1':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.787Z
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > nan@2.23.0 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.788Z
+    - chokidar-cli@3.0.0 > chokidar@3.6.0 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.789Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.790Z
+  SNYK-JS-TAR-23314611:
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > node-gyp@9.4.1 > make-fetch-happen@10.2.1 > cacache@16.1.3 > tar@6.2.1':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.791Z
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > node-gyp@9.4.1 > tar@6.2.1':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.792Z
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > nan@2.23.0 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.793Z
+    - chokidar-cli@3.0.0 > chokidar@3.6.0 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.794Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.795Z
+  SNYK-JS-TAR-23314614:
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > node-gyp@9.4.1 > make-fetch-happen@10.2.1 > cacache@16.1.3 > tar@6.2.1':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.796Z
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > node-gyp@9.4.1 > tar@6.2.1':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.797Z
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > nan@2.23.0 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.798Z
+    - chokidar-cli@3.0.0 > chokidar@3.6.0 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.799Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.800Z
+  SNYK-JS-TAR-23314617:
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > node-gyp@9.4.1 > make-fetch-happen@10.2.1 > cacache@16.1.3 > tar@6.2.1':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.801Z
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > node-gyp@9.4.1 > tar@6.2.1':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.802Z
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > nan@2.23.0 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.803Z
+    - chokidar-cli@3.0.0 > chokidar@3.6.0 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.804Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.805Z
+  SNYK-JS-UNDICI-23775807:
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > nan@2.23.0 > node-gyp@13.0.2 > undici@8.11.2':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.806Z
+    - chokidar-cli@3.0.0 > chokidar@3.6.0 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.807Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.808Z
+  SNYK-JS-UNDICI-23775814:
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > nan@2.23.0 > node-gyp@13.0.2 > undici@8.11.2':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.809Z
+    - chokidar-cli@3.0.0 > chokidar@3.6.0 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.810Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.811Z
+  SNYK-JS-UNDICI-23775819:
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > nan@2.23.0 > node-gyp@13.0.2 > undici@8.11.2':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.812Z
+    - chokidar-cli@3.0.0 > chokidar@3.6.0 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.813Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.814Z
+  SNYK-JS-UNDICI-23775821:
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > nan@2.23.0 > node-gyp@13.0.2 > undici@8.11.2':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.815Z
+    - chokidar-cli@3.0.0 > chokidar@3.6.0 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.816Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.817Z
+  SNYK-JS-UNDICI-23775828:
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > nan@2.23.0 > node-gyp@13.0.2 > undici@8.11.2':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.818Z
+    - chokidar-cli@3.0.0 > chokidar@3.6.0 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.819Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.820Z
+  SNYK-JS-UNDICI-23775833:
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > nan@2.23.0 > node-gyp@13.0.2 > undici@8.11.2':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.821Z
+    - chokidar-cli@3.0.0 > chokidar@3.6.0 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.822Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.823Z
+  SNYK-JS-UNDICI-23775839:
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > nan@2.23.0 > node-gyp@13.0.2 > undici@8.11.2':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.824Z
+    - chokidar-cli@3.0.0 > chokidar@3.6.0 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.825Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.826Z
+  SNYK-JS-UNDICI-23775844:
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > nan@2.23.0 > node-gyp@13.0.2 > undici@8.11.2':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.827Z
+    - chokidar-cli@3.0.0 > chokidar@3.6.0 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.828Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.829Z
+  SNYK-JS-UNDICI-23775847:
+    - '@vusion/webfonts-generator@0.8.0 > ttf2woff2@4.0.5 > nan@2.23.0 > node-gyp@13.0.2 > undici@8.11.2':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.830Z
+    - chokidar-cli@3.0.0 > chokidar@3.6.0 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.831Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.832Z
 patch: {}

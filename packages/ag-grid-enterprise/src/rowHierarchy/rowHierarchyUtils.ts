@@ -1,11 +1,15 @@
 import type {
     Bean,
-    GridOptions,
+    ChangedPath,
     GridOptionsService,
     NestedDataGetter,
-    RefreshModelParams,
     RowNode,
+    _FiredReactions,
+    _GroupingResult,
+    _RefreshModelParams,
 } from 'ag-grid-community';
+
+import type { GroupStageOptionReactions } from './groupStage';
 
 export interface IRowGroupingStrategy<TData = any> extends Bean {
     /** Getter for grid option treeDataChildrenField, only not null for tree nested data. */
@@ -14,11 +18,17 @@ export interface IRowGroupingStrategy<TData = any> extends Bean {
     /** Map of group nodes (for grouping) or filler nodes (for treeData) by their id. Used by ClientSideRowModel. */
     readonly nonLeafsById: ReadonlyMap<string, RowNode<TData>> | null;
 
-    onPropChange?(changedProps: ReadonlySet<keyof GridOptions<any>> | null): void;
+    /** Follows the group stage's reactions fired, `null` for all. */
+    onPropChange?(fired: _FiredReactions<GroupStageOptionReactions> | null): void;
 
     onShowRowGroupColsSetChanged(): void;
 
-    execute(rootNode: RowNode<TData>, params: RefreshModelParams<TData>): boolean | undefined | void;
+    /** Groups the rows. */
+    execute(
+        rootNode: RowNode<TData>,
+        params: Readonly<_RefreshModelParams<TData>>,
+        changedPath: ChangedPath | undefined
+    ): _GroupingResult;
 
     /** Used to lazily compute and store groupData for a row node */
     loadGroupData(node: RowNode<TData>): Record<string, any> | null;
@@ -28,6 +38,9 @@ export interface IRowGroupingStrategy<TData = any> extends Bean {
 
     /** Called when row group columns changes */
     invalidateGroupCols?(): void;
+
+    /** Whether the row group columns differ from those the rows are grouped by. */
+    isRegroupOwed?(): boolean;
 }
 
 /**

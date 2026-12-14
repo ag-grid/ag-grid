@@ -6,7 +6,7 @@ import { AgInputTextFieldSelector, _stopPropagationForAgGrid } from 'ag-grid-com
 import { AgRichSelect } from '../../widgets/agRichSelect';
 import type { AutocompleteEntry } from '../autocomplete/autocompleteParams';
 
-interface SelectPillParams extends RichSelectParams<AutocompleteEntry> {
+interface SelectPillParams extends Omit<RichSelectParams<AutocompleteEntry>, 'selectedTick'> {
     getEditorParams: () => { values?: any[] };
     wrapperClassName: string;
     ariaLabel: string;
@@ -47,6 +47,7 @@ export class SelectPillComp extends AgRichSelect<AutocompleteEntry> {
     constructor(private readonly params: SelectPillParams) {
         super({
             ...params,
+            selectedTick: true,
             template: SelectPillElement,
             agComponents: [AgInputTextFieldSelector],
         });
@@ -79,7 +80,7 @@ export class SelectPillComp extends AgRichSelect<AutocompleteEntry> {
     protected override createPickerComponent() {
         if (!this.values) {
             const { values } = this.params.getEditorParams();
-            this.values = values!;
+            this.setValues(values!);
             const key = (this.value as AutocompleteEntry).key;
             const value = values!.find((value) => value.key === key) ?? {
                 key,

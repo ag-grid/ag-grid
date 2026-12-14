@@ -1,3 +1,5 @@
+import { _SpaceKeyAction } from 'ag-stack';
+
 import type { RichSelectParams } from 'ag-grid-community';
 
 import { AgPillContainer } from './AgPillContainer';
@@ -253,6 +255,8 @@ describe('AgRichSelect', () => {
             setCurrentList: vi.fn(),
             refresh: vi.fn(),
             getIndicesForValues: vi.fn(() => []),
+            getHighlightedIndex: vi.fn(() => -1),
+            highlightIndex: vi.fn(),
             selectValue: vi.fn(),
         };
 
@@ -276,6 +280,7 @@ describe('AgRichSelect', () => {
             setCurrentList: vi.fn(),
             refresh: vi.fn(),
             getIndicesForValues: vi.fn(() => [0]),
+            getHighlightedIndex: vi.fn(() => 1),
             selectValue: vi.fn(),
         };
 
@@ -298,11 +303,12 @@ describe('AgRichSelect', () => {
         const richSelect = createRichSelect<string>();
         const listComponent = {
             getScrollTop: vi.fn(() => 500),
-            offsetHoveredIndexOnPrependedRows: vi.fn(),
+            offsetHighlightedIndexOnPrependedRows: vi.fn(),
             setCurrentList: vi.fn(),
             restoreScrollOnPrependedRows: vi.fn(),
             refresh: vi.fn(),
             getIndicesForValues: vi.fn(() => []),
+            getHighlightedIndex: vi.fn(() => 100),
             selectValue: vi.fn(),
         };
 
@@ -318,7 +324,7 @@ describe('AgRichSelect', () => {
         });
 
         expect(listComponent.getScrollTop).toHaveBeenCalled();
-        expect(listComponent.offsetHoveredIndexOnPrependedRows).toHaveBeenCalledWith(100);
+        expect(listComponent.offsetHighlightedIndexOnPrependedRows).toHaveBeenCalledWith(100);
         expect(listComponent.restoreScrollOnPrependedRows).toHaveBeenCalledWith(500, 100);
     });
 
@@ -766,14 +772,15 @@ describe('AgRichSelect', () => {
         expect(fallbackNavigation).not.toHaveBeenCalled();
     });
 
-    it('toggles multi-selection with space only when typing input is empty', () => {
+    it('toggles multi-selection when space is released, only when typing input is empty', () => {
         const richSelect = createRichSelect<string>({
             allowTyping: true,
             multiSelect: true,
         });
+        richSelect.spaceKeyAction = new _SpaceKeyAction();
         const toggleListItemSelection = vi.fn();
         const listComponent = {
-            getLastItemHovered: () => 'Open',
+            getHighlightedValue: () => 'Open',
             toggleListItemSelection,
         };
 
@@ -801,6 +808,9 @@ describe('AgRichSelect', () => {
         });
 
         expect(preventDefaultWithoutText).toHaveBeenCalled();
+        expect(toggleListItemSelection).not.toHaveBeenCalled();
+
+        richSelect.spaceKeyAction.onKeyUp({ key: ' ', preventDefault: vi.fn() });
         expect(toggleListItemSelection).toHaveBeenCalledWith('Open');
     });
 
@@ -907,7 +917,8 @@ describe('AgRichSelect', () => {
         const selectedItems = new Set<string>(['Aqua', 'Bisque']);
         const listComponent = {
             getCurrentList: () => ['Black'],
-            getLastItemHovered: () => 'Black',
+            getHighlightedValue: () => 'Black',
+            getHighlightedIndex: () => 0,
             getSelectedItems: () => selectedItems,
             setCurrentList: vi.fn(),
             refresh: vi.fn(),
@@ -953,7 +964,8 @@ describe('AgRichSelect', () => {
         const selectedItems = new Set<string>(['Aqua']);
         const listComponent = {
             getCurrentList: () => ['Black'],
-            getLastItemHovered: () => 'Black',
+            getHighlightedValue: () => 'Black',
+            getHighlightedIndex: () => 0,
             getSelectedItems: () => selectedItems,
             setCurrentList: vi.fn(),
             refresh: vi.fn(),
@@ -1037,7 +1049,7 @@ describe('AgRichSelect', () => {
         richSelect.isPickerDisplayed = true;
         richSelect.listComponent = {
             getCurrentList: () => ['Open'],
-            getLastItemHovered: () => undefined,
+            getHighlightedValue: () => undefined,
             getSelectedItems: () => new Set<string>(),
             selectValue: vi.fn(),
         };

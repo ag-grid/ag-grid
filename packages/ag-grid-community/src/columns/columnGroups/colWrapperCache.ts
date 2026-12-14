@@ -26,9 +26,12 @@ export class ColWrapperCache {
         const cached = entries.get(col);
         if (cached?.depth === depth) {
             cached.buildToken = buildToken;
-            // A caller may have detached the leaf since the chain was built (a tree edit reseating it at the
-            // top level), so re-link it: an unparented leaf renders at the group header's level.
-            col.originalParent = cached.parent;
+            // re-link the chain to the leaf alone: a tree edit since may have reseated it, or spliced a column after it
+            const parent = cached.parent;
+            col.originalParent = parent;
+            if (parent.children.length !== 1) {
+                parent.setChildren([col]);
+            }
             return cached.wrapper;
         }
         // Depth changed (or first build): drop any stale chain. The leaf `col` survives the destroy.
@@ -52,13 +55,18 @@ export class ColWrapperCache {
         for (let i = depth - 1; i >= 0; --i) {
             const autoGroup = new AgProvidedColumnGroup(null, 'FAKE_PATH_' + colId + '_' + i, true, i);
             context.createBean(autoGroup);
-            autoGroup.children = [wrapper];
+            autoGroup.setChildren([wrapper]);
             wrapper.originalParent = autoGroup;
             wrapper = autoGroup;
         }
         wrapper.originalParent = null;
         entries.set(col, { wrapper, parent: col.originalParent!, depth, buildToken });
         return wrapper;
+    }
+
+    /** Whether `col` has a chain: its `originalParent` is then that chain's, until the build evicts it. */
+    public has(col: AgColumn): boolean {
+        return this.entries.has(col);
     }
 
     /** Destroy and remove entries whose token doesn't match the current build. */

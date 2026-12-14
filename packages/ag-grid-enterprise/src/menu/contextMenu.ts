@@ -121,7 +121,7 @@ export class ContextMenuService extends BeanStub implements NamedBean, IContextM
         const { clipboardSvc, chartSvc, csvCreator, excelCreator, colModel, rangeSvc, gos, notesSvc, pdfCreator } =
             this.beans;
 
-        const isCalculatedColumn = !!(column as AgColumn | null)?.isCalculatedCol;
+        const isCalculatedColumn = !!(column as AgColumn | null)?.calculated;
         // Row numbers have no cell value; without a range or selected rows, Cut/Copy would use the last focused cell.
         const isRowNumberCell = !!column && isRowNumberCol(column);
         const rowNumberWithoutCopyTarget = isRowNumberCell && !clipboardSvc?.copiesRangeOrSelectedRows();

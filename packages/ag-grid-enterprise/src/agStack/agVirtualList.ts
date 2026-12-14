@@ -13,7 +13,6 @@ import {
     AgTabGuardComp,
     RefPlaceholder,
     _createAgElement,
-    _getAriaPosInSet,
     _observeResize,
     _requestAnimationFrame,
     _setAriaLabel,
@@ -87,7 +86,7 @@ export class AgVirtualList<
     private readonly cssIdentifier: string;
     private readonly ariaRole: string;
     private readonly retainRoleWhenEmpty: boolean;
-    private readonly listName?: string;
+    private listName?: string;
 
     protected model: VirtualListModel;
     private readonly renderedRows = new Map<number, { rowComponent: C; eDiv: HTMLDivElement; value: V }>();
@@ -155,6 +154,11 @@ export class AgVirtualList<
         }
     }
 
+    public setListName(listName: string): void {
+        this.listName = listName;
+        this.refreshAriaProperties();
+    }
+
     private refreshAriaProperties(): void {
         const translate = this.getLocaleTextFunc();
         const listName = this.listName || translate('ariaDefaultListName', 'List');
@@ -190,7 +194,13 @@ export class AgVirtualList<
         const target = e.target as HTMLElement;
 
         if (target.classList.contains('ag-virtual-list-item')) {
-            this.lastFocusedRowIndex = _getAriaPosInSet(target) - 1;
+            // Tree items expose sibling positions, which can differ from their flat row indexes.
+            for (const [rowIndex, row] of this.renderedRows) {
+                if (row.eDiv === target) {
+                    this.lastFocusedRowIndex = rowIndex;
+                    break;
+                }
+            }
         }
     }
 

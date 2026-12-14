@@ -35,7 +35,7 @@ ModuleRegistry.registerModules([AllEnterpriseModule]);
         <div class="example-wrapper">
             <div class="example-controls">
                 <div class="controls-row">
-                    <button (click)="recreateWithCurrentState()">Recreate with State</button>
+                    <button (click)="recreateWithCurrentState()">Recreate with Current State</button>
                     <button (click)="saveState()">Save State</button>
                     <button (click)="recreateWithNoState()">Recreate without State</button>
                     <button (click)="setState()">Set State</button>
@@ -99,6 +99,7 @@ export class AppComponent {
         enableRowGroup: true,
         enablePivot: true,
         enableValue: true,
+        enableDuplicate: true,
         headerNameEditable: true,
     };
     public defaultColGroupDef: Partial<ColGroupDef> = { headerNameEditable: true };

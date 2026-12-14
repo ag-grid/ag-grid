@@ -1,4 +1,4 @@
-import type { ColorValue, ImageValue, LengthValue, Part } from 'ag-stack';
+import type { ColorValue, ImageValue, LengthValue, Part, ShadowValue } from 'ag-stack';
 import { accentColor, backgroundColor, createPart, foregroundBackgroundMix } from 'ag-stack';
 
 import checkboxStyleDefaultCSS from './checkbox-style-default.css';
@@ -13,6 +13,11 @@ export type CheckboxStyleParams = {
      * Border width for checkboxes
      */
     checkboxBorderWidth: LengthValue;
+
+    /**
+     * Width and height of checkboxes and radio buttons
+     */
+    checkboxSize: LengthValue;
 
     /**
      * Background color of a checked checkbox
@@ -33,6 +38,11 @@ export type CheckboxStyleParams = {
      * An image defining the shape of the check mark on checked checkboxes.
      */
     checkboxCheckedShapeImage: ImageValue;
+
+    /**
+     * Shadow around a checked checkbox when focussed
+     */
+    checkboxCheckedFocusShadow: ShadowValue;
 
     /**
      * Background color of an indeterminate checkbox
@@ -115,6 +125,7 @@ const makeCheckboxStyleDefaultTreeShakeable = () =>
         feature: 'checkboxStyle',
         params: {
             checkboxBorderWidth: 1,
+            checkboxSize: { ref: 'iconSize' },
             checkboxBorderRadius: {
                 ref: 'borderRadius',
             },
@@ -126,6 +137,7 @@ const makeCheckboxStyleDefaultTreeShakeable = () =>
                 svg: '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="7" fill="none"><path stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M1 3.5 3.5 6l5-5"/></svg>',
             },
             checkboxCheckedShapeColor: backgroundColor,
+            checkboxCheckedFocusShadow: { ref: 'focusShadow' },
             checkboxIndeterminateBackgroundColor: foregroundBackgroundMix(0.3),
             checkboxIndeterminateBorderColor: { ref: 'checkboxIndeterminateBackgroundColor' },
             checkboxIndeterminateShapeImage: {

@@ -20,6 +20,7 @@ import {
     colorSchemeVariable,
     iconSetAlpine,
     iconSetMaterial,
+    iconSetOpal,
     iconSetQuartzBold,
     iconSetQuartzLight,
     iconSetQuartzRegular,
@@ -27,6 +28,7 @@ import {
     inputStyleUnderlined,
     tabStyleAlpine,
     tabStyleMaterial,
+    tabStyleOpal,
     tabStyleQuartz,
     tabStyleRolodex,
     themeQuartz,
@@ -51,6 +53,7 @@ setFeatureModels(() => [
     new FeatureModel('iconSet', {
         alpine: iconSetAlpine,
         material: iconSetMaterial,
+        opal: iconSetOpal,
         quartzLight: iconSetQuartzLight,
         quartzRegular: iconSetQuartzRegular,
         quartzBold: iconSetQuartzBold,
@@ -62,6 +65,7 @@ setFeatureModels(() => [
             alpine: tabStyleAlpine,
             material: tabStyleMaterial,
             rolodex: tabStyleRolodex,
+            opal: tabStyleOpal,
         },
         'The appearance of tabs in chart settings and legacy column menu'
     ),

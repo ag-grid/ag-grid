@@ -46,11 +46,11 @@ export const RoadmapBoard: React.FC<RoadmapBoardProps> = ({ roadmapData: { items
             <ButtonGroup buttons={filterButtons} preText="Filter by status" className={styles.filters} />
             <section className={styles.swimlanesContainer}>
                 <div className={styles.swimlanes}>
-                    {groupedByQuarter.map(([quarter, quarterItems]) => (
-                        <div key={quarter} className={styles.swimlane}>
+                    {groupedByQuarter.map(({ quarter, year, items: quarterItems }) => (
+                        <div key={`${year}-${quarter}`} className={styles.swimlane}>
                             <div className={styles.swimlaneHeader}>
                                 <span>
-                                    Q{quarter} {new Date().getFullYear().toString()}
+                                    Q{quarter} {year}
                                 </span>
                                 <span className={styles.featureCount}>
                                     {quarterItems.length} feature{quarterItems.length !== 1 ? 's' : ''}

@@ -69,7 +69,7 @@ describe('SSRM refreshServerSide purge semantics (characterization)', () => {
         expect(!!api.getRowNode('0')).toBe(true);
 
         await new GridRows(api, 'purge:true after re-fetch').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:0 id:"0" value:"Row 0"
             ├── LEAF id:1 id:"1" value:"Row 1"
             ├── LEAF id:2 id:"2" value:"Row 2"
@@ -103,7 +103,7 @@ describe('SSRM refreshServerSide purge semantics (characterization)', () => {
         expect(!!api.getRowNode('0')).toBe(true);
 
         await new GridRows(api, 'purge:false after refresh').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:0 id:"0" value:"Row 0"
             ├── LEAF id:1 id:"1" value:"Row 1"
             ├── LEAF id:2 id:"2" value:"Row 2"
@@ -174,7 +174,7 @@ describe('SSRM refreshServerSide purge semantics (characterization)', () => {
         expect(groupRequests).toEqual([[], ['Ireland'], ['Spain'], ['Ireland']]);
 
         await new GridRows(api, 'routed purge:true on Ireland group').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├─┬ GROUP-leafGroup id:group-Ireland ag-Grid-AutoColumn:"Ireland" country:"Ireland"
             │ ├── LEAF id:ie-0 ag-Grid-AutoColumn:"Ireland" country:"Ireland" id:"ie-0" value:"Dublin"
             │ └── LEAF id:ie-1 ag-Grid-AutoColumn:"Ireland" country:"Ireland" id:"ie-1" value:"Cork"

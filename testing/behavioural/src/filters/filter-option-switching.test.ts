@@ -151,7 +151,7 @@ describe('Filter option switching and floating filter sync', () => {
         });
         await new FilterDom(api, 'summary kept across a colDef change', { colId: 'date' }).checkFilterDom(`
             FLOATING FILTER date
-            input: "2024-01-01-2024-03-01" ⊘
+            input: "2024-01-01-2024-03-01" [read-only]
             active: true
             model:
               filterType: "date"

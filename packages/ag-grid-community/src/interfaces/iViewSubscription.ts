@@ -1,6 +1,6 @@
 import type { AgGridCommon } from './iCommon';
 
-interface ViewportRowRefBase {
+interface ViewRowRefBase {
     /**
      * The row ID, the same as the row node's `id`: the value returned by `getRowId`,
      * or an ID the grid generates for the group rows and tree data filler rows it creates.
@@ -16,14 +16,14 @@ interface ViewportRowRefBase {
  * A group row, loaded as a group by the Server-Side Row Model with row grouping or pivoting,
  * or the grand total row, which has the ID `GRAND_TOTAL_ROW_ID` and an empty `route`.
  */
-export interface ViewGroupRowRef extends ViewportRowRefBase {
+export interface ViewGroupRowRef extends ViewRowRefBase {
     type: 'group';
     /** The keys from the top level down to and including this row. Empty for the grand total row. */
     route: string[];
 }
 
 /** A row in tree data. */
-export interface ViewTreeRowRef extends ViewportRowRefBase {
+export interface ViewTreeRowRef extends ViewRowRefBase {
     type: 'tree';
     /**
      * The keys from the top level down to and including this row.
@@ -33,7 +33,7 @@ export interface ViewTreeRowRef extends ViewportRowRefBase {
 }
 
 /** A row that is neither a group nor part of tree data: a row in flat data, or a leaf row under groups. */
-export interface ViewLeafRowRef extends ViewportRowRefBase {
+export interface ViewLeafRowRef extends ViewRowRefBase {
     type: 'leaf';
 }
 
@@ -66,7 +66,7 @@ export interface ViewSubscriptionOptions<TData = any, TContext = any> {
     /**
      * Called with rows that came into view and loaded. Each row is passed once, until it is passed to `unsubscribeRows`.
      * Called when the grid is ready, when `viewSubscriptionActive` is set back to `true`, or when a hidden grid can be seen again,
-     * with the rows already in view, even if there are none.
+     * with the rows already in view.
      * Called synchronously, and a returned promise is not awaited, so queue slow work and return straight away.
      */
     subscribeRows(rows: ViewRow<TData>[], params: ViewSubscriptionParams<TData, TContext>): void;
@@ -79,10 +79,17 @@ export interface ViewSubscriptionOptions<TData = any, TContext = any> {
     unsubscribeRows(rows: ViewRowRef[], params: ViewSubscriptionParams<TData, TContext>): void;
     /**
      * Wait until the view has stopped scrolling for this many milliseconds before calling the handlers.
-     * Set to `0` to call them as soon as the current task ends.
+     * Set to `0` to call them as soon as the current task ends, but no more often than every `throttleMs`.
      * @default 50
      */
     debounceMs?: number;
+    /**
+     * While the view keeps scrolling, call the handlers every `throttleMs` milliseconds without waiting for it to stop,
+     * so rows stay up to date during a slow scroll that never pauses for `debounceMs`. A final call is made once the view stops.
+     * Set to `0` to call the handlers only once the view has stopped scrolling for `debounceMs`.
+     * @default 250
+     */
+    throttleMs?: number;
     /**
      * Unsubscribe every row while the grid cannot be seen: while the page is hidden, for example in a background browser tab
      * or a minimised window, or while the grid is scrolled out of the browser viewport or not displayed.

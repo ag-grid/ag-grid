@@ -9,7 +9,9 @@ import {
     RowApiModule,
     TextEditorModule,
     TooltipModule,
+    ValueCacheModule,
 } from 'ag-grid-community';
+import { RowGroupingModule } from 'ag-grid-enterprise';
 
 import { BenchGridsManager, SimplePRNG, bench } from './bench-utils';
 
@@ -252,6 +254,123 @@ suite('getValue profiling (valueGetter columns)', () => {
                 nodes = [];
                 api.forEachNode((n) => nodes.push(n));
                 cols = api.getColumns()! as AgColumn[];
+            },
+        }
+    );
+});
+
+suite('getValue profiling (value cache hits)', () => {
+    // With valueCache on, a repeat read of a valueGetter column returns the cached value from the row's
+    // cache, keyed by colId. Setup fills the cache, so every measured read is a hit.
+    const rowCount = 1000;
+    const colCount = 100;
+
+    const gridsManager = new BenchGridsManager({
+        modules: [ClientSideRowModelModule, RowApiModule, CellApiModule, ColumnApiModule, ValueCacheModule],
+    });
+
+    const columnDefs: ColDef[] = [];
+    for (let i = 0; i < colCount; i++) {
+        const field = `col_${i}`;
+        columnDefs.push({ colId: field, valueGetter: (p) => p.data?.[field] });
+    }
+
+    const prng = new SimplePRNG(0x12345678);
+    const rowData: Record<string, string>[] = [];
+    for (let r = 0; r < rowCount; r++) {
+        const row: Record<string, string> = { id: r.toString() };
+        for (let c = 0; c < colCount; c++) {
+            row[`col_${c}`] = prng.nextString(6);
+        }
+        rowData.push(row);
+    }
+
+    let nodes: IRowNode[] = [];
+    let cols: AgColumn[] = [];
+
+    bench(
+        `getDataValue value cache hits (${colCount} cols x ${rowCount} rows)`,
+        () => {
+            let sink = 0;
+            for (let i = 0; i < rowCount; ++i) {
+                const node = nodes[i];
+                for (let c = 0; c < colCount; ++c) {
+                    sink += node.getDataValue(cols[c]) ? 1 : 0;
+                }
+            }
+            return sink as any;
+        },
+        {
+            setup: async () => {
+                await gridsManager.reset();
+                const api = gridsManager.createGrid('VC', {
+                    columnDefs,
+                    rowData,
+                    valueCache: true,
+                    getRowId: ({ data }) => data.id,
+                });
+                nodes = [];
+                api.forEachNode((n) => nodes.push(n));
+                cols = api.getColumns()! as AgColumn[];
+                for (const node of nodes) {
+                    for (const col of cols) {
+                        node.getDataValue(col);
+                    }
+                }
+            },
+        }
+    );
+});
+
+suite('getValue profiling (group rows)', () => {
+    // A group row checks its groupData for the column before anything else. groupData holds only the group
+    // column, so a read of the auto group column is a hit and a read of any value column is a miss.
+    const rowCount = 5000;
+    const groupCount = 1000;
+    const colCount = 50;
+
+    const gridsManager = new BenchGridsManager({
+        modules: [ClientSideRowModelModule, RowApiModule, CellApiModule, ColumnApiModule, RowGroupingModule],
+    });
+
+    const columnDefs: ColDef[] = [{ field: 'group', rowGroup: true, hide: true }];
+    for (let i = 0; i < colCount; i++) {
+        columnDefs.push({ colId: `col_${i}`, field: `col_${i}` });
+    }
+
+    const prng = new SimplePRNG(0x12345678);
+    const rowData: Record<string, string>[] = [];
+    for (let r = 0; r < rowCount; r++) {
+        const row: Record<string, string> = { id: r.toString(), group: `g${r % groupCount}` };
+        for (let c = 0; c < colCount; c++) {
+            row[`col_${c}`] = prng.nextString(6);
+        }
+        rowData.push(row);
+    }
+
+    let groupNodes: IRowNode[] = [];
+    let cols: AgColumn[] = [];
+
+    bench(
+        `getDataValue on group rows (${colCount + 1} cols x ${groupCount} groups)`,
+        () => {
+            let sink = 0;
+            const colTotal = cols.length;
+            for (let i = 0; i < groupCount; ++i) {
+                const node = groupNodes[i];
+                for (let c = 0; c < colTotal; ++c) {
+                    sink += node.getDataValue(cols[c]) ? 1 : 0;
+                }
+            }
+            return sink as any;
+        },
+        {
+            setup: async () => {
+                await gridsManager.reset();
+                const api = gridsManager.createGrid('GR', { columnDefs, rowData, getRowId: ({ data }) => data.id });
+                groupNodes = [];
+                api.forEachNode((n) => n.group && groupNodes.push(n));
+                cols = api.getAllDisplayedColumns() as AgColumn[];
             },
         }
     );

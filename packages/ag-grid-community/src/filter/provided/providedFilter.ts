@@ -1,25 +1,23 @@
-import type { AgPromise } from 'ag-stack';
-import { _debounce } from 'ag-stack';
+import { AgPromise, _debounce } from 'ag-stack';
 
+import type { AgColumn } from '../../entities/agColumn';
 import type { ContainerType, IAfterGuiAttachedParams } from '../../interfaces/iAfterGuiAttachedParams';
-import type { FilterDisplayParams, FilterDisplayState } from '../../interfaces/iFilter';
+import type { FilterDisplayState, IDoesFilterPassParams } from '../../interfaces/iFilter';
 import { PositionableFeature } from '../../rendering/features/positionableFeature';
 import type { ElementParams } from '../../utils/element';
 import type { ComponentSelector } from '../../widgets/component';
 import { Component } from '../../widgets/component';
+import { _resolveFilter } from '../filterDefResolver';
 import type { FilterLocaleTextKey } from '../filterLocaleText';
 import { translateForFilter } from '../filterLocaleText';
-import type {
-    IProvidedFilter,
-    IProvidedFilterParams,
-    ProvidedFilterModel,
-    ProvidedFilterParams,
-} from './iProvidedFilter';
+import type { IProvidedFilter, ProvidedFilterDisplayParams, ProvidedFilterModel } from './iProvidedFilter';
 import { _isUseApplyButton, getDebounceMs } from './providedFilterUtils';
 
-/** temporary type until `ProvidedFilterParams` is updated as breaking change */
-type ProvidedFilterDisplayParams<M extends ProvidedFilterModel> = IProvidedFilterParams &
-    FilterDisplayParams<any, any, M>;
+interface RemovedMethodParams {
+    colId: string;
+    filterInstanceType: string;
+    multiFilterMode?: 'handlers' | 'legacy';
+}
 
 /**
  * Contains common logic to all provided filters (apply button, clear button, etc).
@@ -33,7 +31,7 @@ export abstract class ProvidedFilter<
     M extends ProvidedFilterModel,
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     V,
-    P extends ProvidedFilterDisplayParams<M> = ProvidedFilterDisplayParams<M>,
+    P extends ProvidedFilterDisplayParams<any, M> = ProvidedFilterDisplayParams<any, M>,
 >
     extends Component
     implements IProvidedFilter
@@ -65,6 +63,8 @@ export abstract class ProvidedFilter<
 
     /** Used to get the filter type for filter models. */
     public abstract readonly filterType: 'text' | 'number' | 'bigint' | 'date' | 'set' | 'multi';
+    /** The public type to pass to `api.getColumnFilterInstance()` for this filter. */
+    protected abstract readonly filterInstanceType: 'ISimpleFilter' | 'SetFilterUi';
 
     public postConstruct(): void {
         const element: ElementParams = {
@@ -80,10 +80,11 @@ export abstract class ProvidedFilter<
         );
     }
 
+    // The grid calls this in both filter modes, so it becomes protected, not deleted, when legacy mode goes.
+    /** @deprecated v37 Use `enableFilterHandlers` and `api.getColumnFilterModel(column, true)`, which returns the unapplied model, instead. See [Migrating to Filter Handlers](https://www.ag-grid.com/javascript-data-grid/enable-filter-handlers-migration/). */
     public abstract getModelFromUi(): M | null;
 
-    public init(legacyParams: ProvidedFilterParams): void {
-        const params = legacyParams as unknown as P;
+    public init(params: P): void {
         this.setParams(params);
 
         this.setModelIntoUi(params.state.model, true).then(() => this.updateUiVisibility());
@@ -93,8 +94,7 @@ export abstract class ProvidedFilter<
         return stateA === stateB;
     }
 
-    public refresh(legacyNewParams: ProvidedFilterParams): boolean {
-        const newParams = legacyNewParams as unknown as P;
+    public refresh(newParams: P): boolean {
         const oldParams = this.params;
 
         this.params = newParams;
@@ -164,9 +164,47 @@ export abstract class ProvidedFilter<
 
     /**
      * Applies changes made in the UI to the filter, and returns true if the model has changed.
+     * @deprecated v37 Use `enableFilterHandlers` and `api.doFilterAction({ colId, action: 'apply' })` instead. See [Migrating to Filter Handlers](https://www.ag-grid.com/javascript-data-grid/enable-filter-handlers-migration/).
      */
     public applyModel(_source: 'api' | 'ui' | 'rowDataUpdated' = 'api'): boolean {
         return this.doApplyModel();
+    }
+
+    /** @deprecated v37 Does nothing. Use `api.getColumnFilterModel()` instead. */
+    public getModel(): null {
+        this.beans.log.error(355, this.getRemovedMethodParams());
+        return null;
+    }
+
+    /** @deprecated v37 Does nothing. Use `api.setColumnFilterModel()` instead. */
+    public setModel(_model: unknown): AgPromise<void> {
+        this.beans.log.error(356, this.getRemovedMethodParams());
+        return AgPromise.resolve();
+    }
+
+    /** @deprecated v37 Does nothing. Use `api.getColumnFilterModel()` instead. */
+    public isFilterActive(): boolean {
+        this.beans.log.error(357, this.getRemovedMethodParams());
+        return false;
+    }
+
+    /** @deprecated v37 Does nothing. Use `doesFilterPass()` on the handler from `api.getColumnFilterHandler()` instead. */
+    public doesFilterPass(_params: IDoesFilterPassParams): boolean {
+        this.beans.log.error(358, this.getRemovedMethodParams());
+        return true;
+    }
+
+    private getRemovedMethodParams(): RemovedMethodParams {
+        const beans = this.beans;
+        const column = this.params.column as AgColumn;
+        const params: RemovedMethodParams = {
+            colId: column.getColId(),
+            filterInstanceType: this.filterInstanceType,
+        };
+        if (_resolveFilter(beans, column).key === 'agMultiColumnFilter') {
+            params.multiFilterMode = beans.gos.get('enableFilterHandlers') ? 'handlers' : 'legacy';
+        }
+        return params;
     }
 
     protected canApply(_model: M | null): boolean {
@@ -231,6 +269,11 @@ export abstract class ProvidedFilter<
         } else if (apply === 'debounce') {
             this.applyDebounced();
         }
+    }
+
+    /** Removes the applied model, as the clear button on a read-only floating filter does. */
+    public onFloatingFilterCleared(): void {
+        this.params.onModelChange(null);
     }
 
     protected onUiCleared(): void {

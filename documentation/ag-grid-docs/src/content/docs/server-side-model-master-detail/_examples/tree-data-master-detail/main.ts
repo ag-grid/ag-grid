@@ -64,10 +64,8 @@ const gridOptions: GridOptions = {
     } as IDetailCellRendererParams<any, any>,
     isRowMaster: (data) => !!data.details?.length,
 
-    onGridReady: (params) => {
-        setTimeout(() => {
-            params.api.getRowNode('1')?.setExpanded(true);
-        }, 500);
+    onFirstDataRendered: (params) => {
+        params.api.getRowNode('1')?.setExpanded(true);
     },
 };
 

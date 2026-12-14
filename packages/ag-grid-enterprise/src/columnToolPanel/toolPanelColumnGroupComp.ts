@@ -1,7 +1,8 @@
-import type { ITooltipFeature } from 'ag-stack';
+import type { _SpaceKeyAction } from 'ag-stack';
 import {
     RefPlaceholder,
     _addManagedElementListeners,
+    _addSpaceKeyAction,
     _getAriaLabelWithState,
     _setAriaChecked,
     _setAriaDescribedBy,
@@ -17,19 +18,16 @@ import type {
     ColumnEventType,
     ColumnHeaderNameChangedEvent,
     ColumnSelectionPanelSource,
-    DragItem,
     ElementParams,
     GridCheckbox,
     GridDragSource,
     HeaderTooltipCallbackParams,
-    IAggFunc,
     LongTapEvent,
     TooltipFeature,
 } from 'ag-grid-community';
 import {
     AgCheckboxSelector,
     Component,
-    DragSourceType,
     KeyCode,
     TouchListener,
     _addGridCommonParams,
@@ -49,7 +47,7 @@ import {
     isColumnSelectionLabelRendererEnabled,
 } from './columnSelectionLabelRendererFeature';
 import type { ToolPanelColumnCompParams } from './columnToolPanel';
-import { createPivotStateForToolPanel, selectAllChildren, updateColumns } from './modelItemUtils';
+import { addToolPanelDragSource, selectAllChildren } from './modelItemUtils';
 import { ToolPanelContextMenu } from './toolPanelContextMenu';
 import { isDeferredMode } from './toolPanelDeferredUiUtils';
 
@@ -73,6 +71,7 @@ const ToolPanelColumnGroupElement: ElementParams = {
 
 export class ToolPanelColumnGroupComp extends Component {
     private readonly cbSelect: GridCheckbox = RefPlaceholder;
+    private spaceKeyAction: _SpaceKeyAction;
     private readonly eLabel: HTMLElement = RefPlaceholder;
 
     private readonly eGroupOpenedIcon: Element = RefPlaceholder;
@@ -86,8 +85,12 @@ export class ToolPanelColumnGroupComp extends Component {
 
     private processingColumnStateChange = false;
     private tooltipFeature?: TooltipFeature;
-    private expandTooltip?: ITooltipFeature;
+
     private labelRendererFeature?: ColumnSelectionLabelRendererFeature;
+    private touchListener: TouchListener | null = null;
+    private iconsTouchListener: TouchListener | null = null;
+    private contextMenu: ToolPanelContextMenu | null = null;
+    private dragSource: GridDragSource | null = null;
 
     constructor(
         public readonly modelItem: ColumnModelItem,
@@ -103,6 +106,17 @@ export class ToolPanelColumnGroupComp extends Component {
         const { columnGroup, depth } = modelItem;
         this.columnGroup = columnGroup;
         this.columnDepth = depth;
+    }
+
+    public override destroy(): void {
+        this.touchListener?.destroy();
+        this.iconsTouchListener?.destroy();
+        this.destroyContextMenu();
+        const dragSource = this.dragSource;
+        if (dragSource) {
+            this.beans.dragAndDrop!.removeDragSource(dragSource);
+        }
+        super.destroy();
     }
 
     private get displayName(): string | null {
@@ -148,17 +162,6 @@ export class ToolPanelColumnGroupComp extends Component {
             eLabel.textContent = this.displayName ?? '';
         }
         this.setupExpandContract();
-        this.expandTooltip = this.addTooltip({
-            control: 'groupExpand',
-            getGui: () => this.eColumnGroupIcons,
-            getLocation: () => 'columnToolPanelColumnGroup',
-            getTooltip: () => ({
-                value: this.modelItem.expanded
-                    ? this.getLocaleTextFunc()('tooltipCollapseGroup', 'Collapse group')
-                    : this.getLocaleTextFunc()('tooltipExpandGroup', 'Expand group'),
-                params: { column: this.gridColumnGroup },
-            }),
-        });
 
         this.addCss('ag-column-select-indent-' + columnDepth);
         this.getGui().style.setProperty('--ag-indentation-level', String(columnDepth));
@@ -166,6 +169,7 @@ export class ToolPanelColumnGroupComp extends Component {
         this.tooltipFeature = this.createOptionalManagedBean(
             this.beans.tooltipSvc?.createTooltip({
                 getGui: () => this.focusWrapper,
+                getPositionElement: () => eLabel,
                 getLocation: () => 'columnToolPanelColumnGroup',
                 getTooltip: () => {
                     const colDef = columnGroup.getColGroupDef();
@@ -189,6 +193,7 @@ export class ToolPanelColumnGroupComp extends Component {
         );
 
         this.addManagedEventListeners({ columnPivotModeChanged: this.onColumnStateChanged.bind(this) });
+        this.addManagedPropertyListener('functionsReadOnly', this.onColumnStateChanged.bind(this));
 
         _addManagedElementListeners(this, eLabel, { click: this.onLabelClicked.bind(this) });
         this.addManagedListeners(cbSelect, { fieldValueChanged: this.onCheckboxChanged.bind(this) });
@@ -199,11 +204,12 @@ export class ToolPanelColumnGroupComp extends Component {
         this.addManagedEventListeners({ columnHeaderNameChanged: this.onHeaderNameChanged.bind(this) });
 
         const touchListener = new TouchListener(this.getGui(), false);
+        this.touchListener = touchListener;
         this.addManagedListeners(touchListener, {
             longTap: (e: LongTapEvent) => this.onContextMenu(e.touchStart),
         });
-        this.addDestroyFunc(touchListener.destroy.bind(touchListener));
 
+        this.spaceKeyAction = _addSpaceKeyAction(this, focusWrapper);
         this.addManagedListeners(focusWrapper, {
             keydown: this.handleKeyDown.bind(this),
             contextmenu: this.onContextMenu.bind(this),
@@ -262,16 +268,15 @@ export class ToolPanelColumnGroupComp extends Component {
                 this.modelItem.expanded = true;
                 break;
             case KeyCode.SPACE:
-                e.preventDefault();
-                if (this.isSelectable()) {
-                    this.onSelectAllChanged(!this.isSelected());
-                }
+                this.armSelectionToggle(e);
                 break;
         }
     }
 
     private onContextMenu(e: MouseEvent | Touch | KeyboardEvent): void {
-        const contextMenu = this.createBean(
+        this.contextMenu?.hideMenu?.();
+        this.destroyContextMenu();
+        this.contextMenu = this.createBean(
             new ToolPanelContextMenu(
                 this.columnGroup,
                 e,
@@ -283,11 +288,14 @@ export class ToolPanelColumnGroupComp extends Component {
                 this.refocusIfLost
             )
         );
-        this.addDestroyFunc(() => {
-            if (contextMenu.isAlive()) {
-                this.destroyBean(contextMenu);
-            }
-        });
+    }
+
+    private destroyContextMenu(): void {
+        const contextMenu = this.contextMenu;
+        this.contextMenu = null;
+        if (contextMenu?.isAlive()) {
+            this.destroyBean(contextMenu);
+        }
     }
 
     private addVisibilityListenersToAllChildren(): void {
@@ -308,86 +316,8 @@ export class ToolPanelColumnGroupComp extends Component {
             return;
         }
 
-        this.addTooltip({
-            getGui: () => this.eDragHandle as HTMLElement,
-            getLocation: () => 'columnToolPanelColumnGroup',
-            control: 'drag',
-            getTooltip: () => ({
-                value: this.getLocaleTextFunc()('tooltipDragToMove', 'Drag to move'),
-                params: { column: this.gridColumnGroup, colDef: this.columnGroup.getColGroupDef() },
-            }),
-        });
-
-        const beans = this.beans;
-        const { gos, eventSvc, dragAndDrop } = beans;
-
-        let hideColumnOnExit = !gos.get('suppressDragLeaveHidesColumns');
-        const dragSource: GridDragSource = {
-            type: DragSourceType.ToolPanel,
-            eElement: this.eDragHandle,
-            dragItemName: () => this.displayName,
-            getDefaultIconName: () => (hideColumnOnExit ? 'hide' : 'notAllowed'),
-            getDragItem: () => this.createDragItem(),
-            onDragStarted: () => {
-                hideColumnOnExit = !gos.get('suppressDragLeaveHidesColumns');
-                eventSvc.dispatchEvent({
-                    type: 'columnPanelItemDragStart',
-                    column: this.columnGroup,
-                });
-            },
-            onDragStopped: () => {
-                eventSvc.dispatchEvent({
-                    type: 'columnPanelItemDragEnd',
-                });
-            },
-            onGridEnter: (dragItem: DragItem | null) => {
-                if (hideColumnOnExit) {
-                    // when dragged into the grid, restore the state that was active pre-drag
-                    updateColumns(beans, {
-                        columns: this.columnGroup.getLeafColumns(),
-                        visibleState: dragItem?.visibleState,
-                        pivotState: dragItem?.pivotState,
-                        eventType: this.eventType,
-                        buttons: this.params.buttons,
-                    });
-                }
-            },
-            onGridExit: () => {
-                if (hideColumnOnExit) {
-                    // when dragged outside of the grid, mimic what happens when checkbox is disabled
-                    // this handles the behaviour for pivot which is different to just hiding a column.
-                    this.onChangeCommon(false);
-                }
-            },
-        };
-
-        dragAndDrop!.addDragSource(dragSource, true);
-        this.addDestroyFunc(() => dragAndDrop!.removeDragSource(dragSource));
-    }
-
-    private createDragItem() {
-        const columns = this.columnGroup.getLeafColumns();
-        const visibleState: { [key: string]: boolean } = {};
-        const pivotState: {
-            [key: string]: {
-                pivot?: boolean;
-                rowGroup?: boolean;
-                aggFunc?: string | IAggFunc | null;
-            };
-        } = {};
-        const updateStrategy = this.beans.columnStateUpdateStrategy;
-        const deferApply = isDeferredMode(this.params);
-        for (const col of columns) {
-            const colId = col.getId();
-            visibleState[colId] = col.isVisible();
-            pivotState[colId] = createPivotStateForToolPanel(col, updateStrategy, deferApply);
-        }
-
-        return {
-            columns,
-            visibleState,
-            pivotState,
-        };
+        const { beans, eDragHandle, columnGroup, eventType, params } = this;
+        this.dragSource = addToolPanelDragSource(beans, this, eDragHandle, columnGroup, eventType, params);
     }
 
     private setupExpandContract(): void {
@@ -400,8 +330,8 @@ export class ToolPanelColumnGroupComp extends Component {
         _addManagedElementListeners(this, eGroupOpenedIcon, { click: listener });
 
         const touchListener = new TouchListener(eColumnGroupIcons, true);
+        this.iconsTouchListener = touchListener;
         this.addManagedListeners(touchListener, { tap: listener });
-        this.addDestroyFunc(touchListener.destroy.bind(touchListener));
     }
 
     private onLabelClicked(): void {
@@ -440,10 +370,10 @@ export class ToolPanelColumnGroupComp extends Component {
         return childColumns;
     }
 
-    private onChangeCommon(nextState: boolean): void {
+    public onChangeCommon(nextState: boolean): void {
         this.refreshAriaLabel();
 
-        if (this.processingColumnStateChange) {
+        if (this.processingColumnStateChange || this.cbSelect.isReadOnly()) {
             return;
         }
 
@@ -527,6 +457,9 @@ export class ToolPanelColumnGroupComp extends Component {
 
     private workOutReadOnlyValue(): boolean {
         const pivotMode = this.beans.columnStateUpdateStrategy.getPivotMode(isDeferredMode(this.params));
+        if (pivotMode && this.gos.get('functionsReadOnly')) {
+            return true;
+        }
 
         let colsThatCanAction = 0;
 
@@ -558,7 +491,6 @@ export class ToolPanelColumnGroupComp extends Component {
     }
 
     private onExpandChanged() {
-        this.expandTooltip?.refreshTooltip();
         this.setOpenClosedIcons();
         this.refreshAriaExpanded();
     }
@@ -589,6 +521,14 @@ export class ToolPanelColumnGroupComp extends Component {
 
     public isSelected(): boolean | undefined {
         return this.cbSelect.getValue();
+    }
+
+    private armSelectionToggle(e: KeyboardEvent): void {
+        this.spaceKeyAction.arm(e, () => {
+            if (this.isSelectable()) {
+                this.onSelectAllChanged(!this.isSelected());
+            }
+        });
     }
 
     public isSelectable(): boolean {

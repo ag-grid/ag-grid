@@ -1,4 +1,4 @@
-import { RefPlaceholder, _initDetachedStyledRoot, _setDisplayed } from 'ag-stack';
+import { RefPlaceholder, _getActiveDomElement, _initDetachedStyledRoot, _setDisplayed } from 'ag-stack';
 
 import type {
     ComponentType,
@@ -46,6 +46,7 @@ export class ToolPanelWrapper extends Component {
     private resizeBar: AgHorizontalResize;
     private params: IToolPanelParams;
     private animationId: number = 0;
+    private finishAnimation?: () => void;
     private defParent: HTMLElement | null = null;
     private hasStyledRoot = false;
 
@@ -55,12 +56,23 @@ export class ToolPanelWrapper extends Component {
 
     public postConstruct(): void {
         const eGui = this.getGui();
-        const resizeBar = (this.resizeBar = this.createManagedBean(new AgHorizontalResize()));
-
         eGui.setAttribute('id', `ag-${this.getCompId()}`);
 
-        resizeBar.elementToResize = eGui;
-        this.appendChild(resizeBar);
+        this.resizeBar = this.createManagedBean(new AgHorizontalResize(eGui, () => this.finishAnimation?.()));
+        this.appendChild(this.resizeBar);
+    }
+
+    public override setDisplayed(displayed: boolean, options?: { skipAriaHidden?: boolean }): void {
+        super.setDisplayed(displayed, options);
+        this.resizeBar.onPanelDisplayedChanged(displayed);
+    }
+
+    public refreshResizeDefinition(def: ToolPanelDef): void {
+        this.resizeBar.setDefinition(
+            this.getLocaleTextFunc()(def.labelKey, def.labelDefault),
+            def.minWidth,
+            def.maxWidth
+        );
     }
 
     public ensureStyledRoot(): void {
@@ -75,7 +87,7 @@ export class ToolPanelWrapper extends Component {
         const displayed = this.isDisplayed();
         _setDisplayed(innerGui, true);
         this.setGui(styledRootOuter);
-        this.setDisplayed(displayed);
+        _setDisplayed(styledRootOuter, displayed);
     }
 
     public getToolPanelId(): string {
@@ -91,7 +103,7 @@ export class ToolPanelWrapper extends Component {
     }
 
     public setToolPanelDef(toolPanelDef: ToolPanelDef, params: IToolPanelParams): boolean {
-        const { id, minWidth, maxWidth, width, parent } = toolPanelDef;
+        const { id, width, parent } = toolPanelDef;
 
         this.toolPanelId = id;
         this.defParent = parent ?? null;
@@ -110,14 +122,7 @@ export class ToolPanelWrapper extends Component {
 
         componentPromise.then(this.setToolPanelComponent.bind(this));
 
-        const resizeBar = this.resizeBar;
-        if (minWidth != null) {
-            resizeBar.minWidth = minWidth;
-        }
-
-        if (maxWidth != null) {
-            resizeBar.maxWidth = maxWidth;
-        }
+        this.refreshResizeDefinition(toolPanelDef);
 
         return true;
     }
@@ -141,7 +146,18 @@ export class ToolPanelWrapper extends Component {
         const isLeft = side === 'left';
         const inverted = isRtl ? isLeft : !isLeft;
 
-        this.resizeBar.inverted = inverted;
+        const { resizeBar, eContent } = this;
+        resizeBar.inverted = inverted;
+        resizeBar.toggleCss('ag-tool-panel-horizontal-resize-right', inverted);
+        resizeBar.toggleCss('ag-tool-panel-horizontal-resize-left', !inverted);
+        const eResizer = resizeBar.getGui();
+        if ((inverted ? eContent.nextElementSibling : eContent.previousElementSibling) !== eResizer) {
+            const focused = _getActiveDomElement(this.beans) === eResizer;
+            eContent.insertAdjacentElement(inverted ? 'afterend' : 'beforebegin', eResizer);
+            if (focused) {
+                eResizer.focus({ preventScroll: true });
+            }
+        }
     }
 
     public refresh(): void {
@@ -162,13 +178,18 @@ export class ToolPanelWrapper extends Component {
         const { eContent } = this;
 
         const cleanup = () => {
-            if (this.animationId === id) {
+            if (this.isAlive() && this.animationId === id) {
+                this.finishAnimation = undefined;
+                eGui.style.transition = 'none';
                 eGui.classList.remove('ag-tool-panel-animating');
                 eContent.style.width = '';
                 eGui.style.width = '';
+                this.resizeBar.refreshWidth();
+                eGui.style.transition = '';
             }
         };
 
+        this.finishAnimation = cleanup;
         const eGui = this.getGui();
         const currentWrapperWidth = eGui.offsetWidth;
 

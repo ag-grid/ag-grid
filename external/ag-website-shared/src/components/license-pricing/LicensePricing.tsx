@@ -1,4 +1,5 @@
-import { ContactForm, type ContactFormLocation } from '@ag-website-shared/components/contact-form/ContactForm';
+import { ContactForm } from '@ag-website-shared/components/contact-form/ContactForm';
+import { pricingPageFormLocation } from '@ag-website-shared/components/contact-form/formLocation';
 import ChartsLogoType from '@ag-website-shared/images/inline-svgs/ag-charts-logotype.svg?react';
 import LogoMark from '@ag-website-shared/images/inline-svgs/ag-grid-logomark.svg?react';
 import GridLogoType from '@ag-website-shared/images/inline-svgs/ag-grid-logotype.svg?react';
@@ -41,12 +42,6 @@ interface Props {
     /** The site hosting the page, recorded against contact form submissions. */
     defaultSelection: LicenseTab;
 }
-
-const FORM_LOCATIONS: Record<LicenseTab, ContactFormLocation> = {
-    grid: 'Grid pricing page',
-    charts: 'Charts pricing page',
-    studio: 'Studio pricing page',
-};
 
 const CONTACT_HREF = `#${PRICING_ANCHORS.contact}`;
 const STUDIO_TRIAL_URL = `${PRODUCTION_STUDIO_SITE_URL}${STUDIO_TRIAL_PATH}`;
@@ -304,7 +299,7 @@ export const LicensePricing: FunctionComponent<Props> = ({ defaultSelection }) =
                     </div>
                 </div>
                 <div className={classnames(styles.contactForm, 'trial-licence-form')}>
-                    <ContactForm formLocation={FORM_LOCATIONS[defaultSelection]} showPricingFields />
+                    <ContactForm formLocation={pricingPageFormLocation(defaultSelection)} showPricingFields />
                 </div>
             </section>
 

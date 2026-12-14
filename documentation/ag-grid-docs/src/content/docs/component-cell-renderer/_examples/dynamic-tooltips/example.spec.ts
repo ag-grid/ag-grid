@@ -23,8 +23,8 @@ test.agExample(import.meta, () => {
             const athleteCell = agIdFor.cell('3', 'athlete');
             await expect(athleteCell).toContainText('Natalie Coughlin');
             await athleteCell.hover();
-            // The default show delay is 2000ms; wait past it before concluding nothing appeared.
-            await page.waitForTimeout(2500);
+            // The example sets a 500ms show delay; wait past it before concluding nothing appeared.
+            await page.waitForTimeout(1000);
             await expect(page.locator('.ag-tooltip')).toHaveCount(0);
 
             const goldCell = agIdFor.cell('3', 'gold');

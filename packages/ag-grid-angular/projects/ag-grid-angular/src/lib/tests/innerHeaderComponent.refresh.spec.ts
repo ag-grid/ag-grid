@@ -1,9 +1,9 @@
 /*
- * Issue: an Angular `innerHeaderComponent` never has its `refresh` method called when the column
- * definitions change, so it keeps showing the old header name. The default header calls
+ * Issue: an Angular `innerHeaderComponent` never had its `refresh` method called when the column
+ * definitions changed, so it kept showing the old header name. The default header called
  * `innerHeaderComponent.refresh?.(params)`, but the Angular component wrapper only proxies the
  * "optional methods" listed for the component type, and `innerHeaderComponent` (and
- * `innerHeaderGroupComponent`) list none, unlike `headerComponent` which lists `refresh`.
+ * `innerHeaderGroupComponent`) listed none, unlike `headerComponent`, which lists `refresh`.
  *
  * Setup: a column with `headerComponentParams.innerHeaderComponent` set to an Angular component
  * implementing `IInnerHeaderAngularComp`, plus a minimal header `template` (see below). The host's
@@ -11,9 +11,9 @@
  *
  * Expected: IHeader.refresh is documented as "Get the header to refresh. Gets called whenever Column
  * Defs are updated.", so `refresh` is called with the new params and the displayed name updates. A
- * plain JavaScript inner header component behaves this way (control below).
+ * plain JavaScript inner header component behaves this way (the control in the same test).
  *
- * Actual: `refresh` is never called on the Angular inner header component.
+ * Reported: `refresh` was never called on the Angular inner header component.
  *
  * Reported on ag-grid-angular 34.3.1 and 35.0.0.
  *
@@ -82,9 +82,7 @@ class TestHostComponent {
     columnDefs: ColDef[] = columnDefs('A', 'B');
 }
 
-// A minimal header template. We need to supply this because of a separate bug
-// default-header-inner-header-component-not-refreshed.test.ts where not supplying a template causes
-// the component to always rebuild and never refresh.
+// A minimal header template, so the header holds only the inner header component and the menu.
 const template = `<div><span data-ref="eMenu"></span><span data-ref="eText"></span></div>`;
 
 function columnDefs(ngHeaderName: string, jsHeaderName: string): ColDef[] {
@@ -109,8 +107,7 @@ async function waitFor(fixture: ComponentFixture<unknown>, condition: () => bool
     }
 }
 
-// TODO: disabled due to AG-19211 - re-enable once fixed
-xdescribe('innerHeaderComponent refresh', () => {
+describe('innerHeaderComponent refresh', () => {
     let fixture: ComponentFixture<TestHostComponent>;
     const text = (selector: string) => fixture.nativeElement.querySelector(selector)?.textContent;
 
@@ -123,21 +120,16 @@ xdescribe('innerHeaderComponent refresh', () => {
         await waitFor(fixture, () => text('.ng-inner-header') === 'A' && text('.js-inner-header') === 'B');
     });
 
-    it('calls refresh on an Angular inner header component when column definitions change', async () => {
-        fixture.componentInstance.columnDefs = columnDefs('A2', 'B');
+    it('calls refresh on an Angular inner header component when column definitions change, as on a JavaScript one', async () => {
+        fixture.componentInstance.columnDefs = columnDefs('A2', 'B2');
         fixture.detectChanges();
-        await waitFor(fixture, () => angularRefreshedWith.length > 0);
+        await waitFor(fixture, () => angularRefreshedWith.length > 0 && jsRefreshedWith.length > 0);
 
-        expect(angularRefreshedWith).toEqual(['A2']);
-        expect(text('.ng-inner-header')).toBe('A2');
-    });
-
-    it('control: calls refresh on a plain JavaScript inner header component', async () => {
-        fixture.componentInstance.columnDefs = columnDefs('A', 'B2');
-        fixture.detectChanges();
-        await waitFor(fixture, () => jsRefreshedWith.length > 0);
-
-        expect(jsRefreshedWith).toEqual(['B2']);
-        expect(text('.js-inner-header')).toBe('B2');
+        expect({
+            angular: angularRefreshedWith,
+            js: jsRefreshedWith,
+            angularText: text('.ng-inner-header'),
+            jsText: text('.js-inner-header'),
+        }).toEqual({ angular: ['A2'], js: ['B2'], angularText: 'A2', jsText: 'B2' });
     });
 });

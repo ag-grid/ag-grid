@@ -3,6 +3,7 @@ import type { AgColumnGroup } from '../../entities/agColumnGroup';
 import type { AgProvidedColumnGroup } from '../../entities/agProvidedColumnGroup';
 import type { HeaderLocation } from '../../entities/colDef';
 import type { Column, ColumnGroup, ProvidedColumnGroup } from '../../interfaces/iColumn';
+import { _toColumnId } from '../columnUtils';
 import { _getColGroupState, _resetColGroupState, _setColGroupOpen, _setColGroupState } from './columnGroupState';
 
 export function setColumnGroupOpened(
@@ -14,12 +15,14 @@ export function setColumnGroupOpened(
 }
 
 export function getColumnGroup(beans: BeanCollection, name: string, instanceId?: number): ColumnGroup | null {
-    const instances = name != null ? beans.colModel.colsGroupsById.get(name)?.displayInstances : undefined;
+    const groupId = _toColumnId(name);
+    const instances = groupId !== null ? beans.colModel.colsGroupsById.get(groupId)?.displayInstances : undefined;
     return (instances && (typeof instanceId === 'number' ? instances[instanceId] : instances[0])) ?? null;
 }
 
 export function getProvidedColumnGroup(beans: BeanCollection, name: string): ProvidedColumnGroup | null {
-    return beans.colModel.getColGroup(name) ?? null;
+    const groupId = _toColumnId(name);
+    return (groupId !== null && beans.colModel.getColGroup(groupId)) || null;
 }
 
 export function getDisplayNameForColumnGroup(

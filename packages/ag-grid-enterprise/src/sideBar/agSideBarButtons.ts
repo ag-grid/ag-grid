@@ -1,7 +1,7 @@
 import { _addManagedElementListeners, _clearElement } from 'ag-stack';
 
 import type { AgEvent, ComponentSelector, ElementParams, ToolPanelDef } from 'ag-grid-community';
-import { Component, KeyCode, _focusNextGridCoreContainer, _stopPropagationForAgGrid } from 'ag-grid-community';
+import { Component } from 'ag-grid-community';
 
 import { SideBarButtonComp } from './sideBarButtonComp';
 
@@ -20,26 +20,29 @@ export class AgSideBarButtons extends Component<AgSideBarButtonsEvent> {
     }
 
     public postConstruct(): void {
-        _addManagedElementListeners(this, this.getFocusableElement(), { keydown: this.handleKeyDown.bind(this) });
+        _addManagedElementListeners(this, this.getFocusableElement(), {
+            focusin: (event) => {
+                const focused = this.buttonComps.find((comp) => comp.eToggleButton === event.target);
+                if (focused) {
+                    this.setTabStop(focused);
+                }
+            },
+        });
     }
 
-    private handleKeyDown(e: KeyboardEvent): void {
-        if (e.key !== KeyCode.TAB || !e.shiftKey) {
-            return;
+    private setTabStop(tabStop: SideBarButtonComp): void {
+        for (const comp of this.buttonComps) {
+            comp.eToggleButton.tabIndex = comp === tabStop ? this.gos.get('tabIndex') : -1;
         }
-
-        if (_focusNextGridCoreContainer(this.beans, true)) {
-            e.preventDefault();
-            return;
-        }
-
-        // Prevent the tab to go in an loop without exit inside the sidebar
-        _stopPropagationForAgGrid(e);
     }
 
     public setActiveButton(id: string | undefined): void {
         for (const comp of this.buttonComps) {
-            comp.setSelected(id === comp.getToolPanelId());
+            const selected = id === comp.getToolPanelId();
+            comp.setSelected(selected);
+            if (selected) {
+                this.setTabStop(comp);
+            }
         }
     }
 
@@ -47,6 +50,9 @@ export class AgSideBarButtons extends Component<AgSideBarButtonsEvent> {
         const buttonComp = this.createBean(new SideBarButtonComp(def));
         this.buttonComps.push(buttonComp);
         this.appendChild(buttonComp);
+        if (this.buttonComps.length === 1) {
+            this.setTabStop(buttonComp);
+        }
 
         buttonComp.addEventListener('toggleButtonClicked', () => {
             this.dispatchLocalEvent({

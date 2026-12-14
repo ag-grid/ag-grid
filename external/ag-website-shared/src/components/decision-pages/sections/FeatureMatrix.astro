@@ -1,4 +1,7 @@
 ---
+import type { Framework } from '@ag-grid-types';
+import { renderMarkdocHtml } from '@ag-website-shared/components/landing-pages/renderFAQAnswers';
+
 import styles from '../DecisionPage.module.scss';
 import { FEATURE_STATUS, featureCellLabel, featureCellTone } from '../decisionPageText';
 import type { FeatureMatrixGroup } from '../featureMatrix';
@@ -7,40 +10,48 @@ import TonePill from './TonePill.astro';
 
 interface Props {
     groups: FeatureMatrixGroup[];
-    /** The two column headings; the first carries the brand highlight. */
+    /** The two column headings. */
     columns: [{ name: string; logo?: string }, { name: string; logo?: string }];
+    /** The column that carries the brand highlight. */
+    highlightColumn?: 0 | 1;
+    /** The first column's heading. */
+    featureHeading?: string;
+    /** Renders cell details as inline Markdoc for this framework, rather than as plain text. */
+    framework?: Framework;
     resolveUrl: (url: string) => string;
 }
 
-const { groups, columns, resolveUrl } = Astro.props;
-const [first, second] = columns;
+const { groups, columns, highlightColumn = 0, featureHeading = 'Feature', framework, resolveUrl } = Astro.props;
+const isHighlighted = (index: number) => index === highlightColumn;
 ---
 
 <div class={styles.tableWrapper}>
     <table class:list={[styles.table, styles.featureTable]}>
         <colgroup>
             <col class={styles.featureColumn} />
-            <col class={styles.productColumn} />
-            <col class={styles.competitorColumn} />
+            {columns.map((_, index) => (
+                <col class={isHighlighted(index) ? styles.productColumn : styles.competitorColumn} />
+            ))}
         </colgroup>
         <thead>
             <tr>
-                <th scope="col">Feature</th>
-                <th scope="col" class={styles.productColumnHeading}>
-                    <ProductHeading name={first.name} logo={first.logo} />
-                </th>
-                <th scope="col">
-                    <ProductHeading name={second.name} logo={second.logo} />
-                </th>
+                <th scope="col">{featureHeading}</th>
+                {columns.map(({ name, logo }, index) => (
+                    <th scope="col" class:list={[isHighlighted(index) && styles.productColumnHeading]}>
+                        <ProductHeading name={name} logo={logo} />
+                    </th>
+                ))}
             </tr>
         </thead>
         {groups.map((group) => (
             <tbody>
-                <tr class={styles.groupRow}>
-                    <th scope="rowgroup" colspan="3">
-                        {group.name}
-                    </th>
-                </tr>
+                {group.name && (
+                    <tr class={styles.groupRow}>
+                        <th scope="rowgroup" colspan="3">
+                            {group.name}
+                        </th>
+                    </tr>
+                )}
                 {group.rows.map((row) => (
                     <tr>
                         <th scope="row">
@@ -53,13 +64,21 @@ const [first, second] = columns;
                             )}
                         </th>
                         {row.cells.map((value, index) => (
-                            <td class:list={[index === 0 && styles.productCell]}>
+                            <td class:list={[isHighlighted(index) && styles.productCell]}>
                                 <TonePill
                                     tone={featureCellTone(value)}
                                     symbol={FEATURE_STATUS[value.status].symbol}
                                     label={featureCellLabel(value)}
                                 />
-                                {value.detail && <div class={styles.cellDetail}>{value.detail}</div>}
+                                {value.detail &&
+                                    (framework ? (
+                                        <div
+                                            class={styles.cellDetail}
+                                            set:html={renderMarkdocHtml(value.detail, framework)}
+                                        />
+                                    ) : (
+                                        <div class={styles.cellDetail}>{value.detail}</div>
+                                    ))}
                             </td>
                         ))}
                     </tr>

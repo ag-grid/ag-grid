@@ -224,6 +224,20 @@ describe('Row Selection Grid Options', () => {
         api.setColumnWidths([{ key: col, newWidth: 120 }], true, 'uiColumnResized');
         api.setGridOption('selectionColumnDef', { resizable: true, width: 70 });
         expect(col.getActualWidth()).toBe(70);
+
+        // a pinned column never flexes: its width applies, its flex stays, pinned by the update or from before
+        api.setGridOption('selectionColumnDef', { resizable: true, flex: 1 });
+        api.setGridOption('selectionColumnDef', { resizable: true, pinned: 'left', flex: 1, width: 150 });
+        expect({ pinned: col.getPinned(), width: col.getActualWidth(), flex: col.getFlex() }).toEqual({
+            pinned: 'left',
+            width: 150,
+            flex: 1,
+        });
+        api.setGridOption('selectionColumnDef', { resizable: true, flex: 1, width: 110 });
+        expect({ pinned: col.getPinned(), width: col.getActualWidth() }).toEqual({ pinned: 'left', width: 110 });
+        // a negative flex ends the flex, as `flex: 0` does
+        api.setGridOption('selectionColumnDef', { resizable: true, pinned: null, flex: -1, width: 90 });
+        expect({ pinned: col.getPinned(), width: col.getActualWidth() }).toEqual({ pinned: null, width: 90 });
     });
 
     test('selectionColumnDef initial values apply only when the column is created', () => {

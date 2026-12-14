@@ -44,19 +44,31 @@ const gridOptions: GridOptions = {
         { athlete: 'Eliud Kipchoge', country: 'Kenya', sport: 'Athletics' },
     ],
     tooltipShowMode: 'standard',
+    enableControlTooltips: true,
     pagination: true,
     paginationPageSize: 3,
     paginationPageSizeSelector: false,
-    sideBar: { toolPanels: ['columns'] },
+    sideBar: {
+        toolPanels: [
+            {
+                id: 'columns',
+                labelDefault: 'Columns',
+                labelKey: 'columns',
+                iconKey: 'columnsToolPanel',
+                toolPanel: 'agColumnsToolPanel',
+                tooltipDefault: 'Configure columns',
+            },
+        ],
+    },
     suppressMenuHide: true,
     components: { customBuiltInTooltip: CustomBuiltInTooltip },
     builtInTooltipComponentParams: { heading: 'Grid control' },
 };
 
-function onSuppressionChanged() {
+function onControlTooltipsChanged() {
     gridApi.setGridOption(
-        'suppressBuiltInTooltips',
-        document.querySelector<HTMLInputElement>('#suppressBuiltIn')!.checked
+        'enableControlTooltips',
+        document.querySelector<HTMLInputElement>('#enableControlTooltips')!.checked
     );
 }
 

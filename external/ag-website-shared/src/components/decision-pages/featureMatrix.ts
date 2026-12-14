@@ -1,12 +1,19 @@
-import type { EditionFeatureGroup, FeatureCell, FeatureGroup } from './types';
+import type {
+    EditionFeatureGroup,
+    FeatureCell,
+    FeatureGroup,
+    MigrationMappingCell,
+    MigrationMappingRow,
+} from './types';
 
 /**
  * A two-column feature table, as `FeatureMatrix` and its markdown twin render it: the product against
- * a competitor, or the product's Community edition against its Enterprise edition. The first column
- * carries the brand highlight.
+ * a competitor, the product's Community edition against its Enterprise edition, or a migration page's
+ * competitor API against the product's.
  */
 export interface FeatureMatrixGroup {
-    name: string;
+    /** The group's heading row; a table of one unnamed group has none. */
+    name?: string;
     rows: Array<{
         feature: string;
         docsUrl?: string;
@@ -33,3 +40,16 @@ export const editionFeatureMatrix = (groups: EditionFeatureGroup[]): FeatureMatr
             cells: [community, enterprise],
         })),
     }));
+
+const mappingCell = ({ status, plan, api }: MigrationMappingCell): FeatureCell => ({ status, plan, detail: api });
+
+/** A migration page's API mapping, competitor first, as one unnamed group. */
+export const migrationFeatureMatrix = (rows: MigrationMappingRow[]): FeatureMatrixGroup[] => [
+    {
+        rows: rows.map(({ concept, docsUrl, competitor, product }) => ({
+            feature: concept,
+            docsUrl,
+            cells: [mappingCell(competitor), mappingCell(product)],
+        })),
+    },
+];

@@ -64,7 +64,7 @@ export class AgFiltersToolPanelHeader extends Component<AgFiltersToolPanelHeader
         this.eFilterTextField
             .setClearButtonEnabled(true)
             .setSearchIcon(true)
-            .setInputAriaLabel(translate('ariaFilterColumnsInput', 'Filter Columns Input'))
+            .setInputAriaLabel(translate('ariaFilterColumnsInput', 'Search columns'))
             .onValueChange(this.onSearchTextChanged.bind(this))
             .onValueClear(() => this.onSearchTextCleared());
 

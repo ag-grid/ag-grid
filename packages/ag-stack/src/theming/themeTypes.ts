@@ -28,8 +28,10 @@ type ParamTypeForLowercaseKey<K extends string> = K extends `${string}scrollbarw
     : K extends `${string}image` ? ImageValue
     : K extends `${string}fontfamily` ? FontFamilyValue
     : K extends `${string}fontweight` ? FontWeightValue
+    : K extends `${string}fontstyle` ? FontStyleValue
     : K extends `${string}duration` ? DurationValue
     : K extends `${string}backdropfilter` ? BackdropFilterValue
+    : K extends `${string}textdecoration` ? TextDecorationValue
     : LengthValue;
 
 // string & {} used to preserve auto-complete from string union but allow any string
@@ -129,6 +131,34 @@ export type BorderValue =
       }
     | { ref: string };
 
+/**
+ * A CSS text-decoration value e.g. "underline double 2px". Alternatively an object containing optional properties:
+ *
+ * - `line` -> a CSS text-decoration-line, default `"underline"`
+ * - `style` -> a CSS text-decoration-style, default `"solid"`
+ * - `thickness` -> a thickness in pixels, default chosen by the browser
+ * - `color` -> a ColorValue as you would pass to any color param, default the text color
+ *
+ * Or a reference:
+ * - `{ref: "foo"}` -> use the same value as the `foo` param (`ref` must be a valid param name)
+ *
+ * Or boolean value
+ * - `true` -> `{}` (a solid underline in the text color)
+ * - `false` -> `"none"` (no decoration).
+ *
+ * @see https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/text-decoration
+ */
+export type TextDecorationValue =
+    | string
+    | boolean
+    | {
+          line?: 'underline' | 'overline' | 'line-through' | AnyString;
+          style?: 'solid' | 'double' | 'dotted' | 'dashed' | 'wavy' | AnyString;
+          thickness?: LengthValue;
+          color?: ColorValue;
+      }
+    | { ref: string };
+
 export type ShadowValueParams = {
     /**
      * Positive values move the shadow to the right, negative values move left
@@ -216,6 +246,13 @@ export type FontFamilyValue =
  * @see https://developer.mozilla.org/en-US/docs/Web/CSS/font-weight
  */
 export type FontWeightValue = 'normal' | 'bold' | AnyString | number | { ref: string };
+
+/**
+ * A CSS font-style value: `"normal"`, `"italic"` or `"oblique"`
+ *
+ * @see https://developer.mozilla.org/en-US/docs/Web/CSS/font-style
+ */
+export type FontStyleValue = 'normal' | 'italic' | 'oblique' | { ref: string };
 
 /**
  * A CSS image value e.g. `"url(...image-url...)"`. Alternatively:

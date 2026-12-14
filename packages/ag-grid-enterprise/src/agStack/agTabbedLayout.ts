@@ -127,7 +127,7 @@ export class AgTabbedLayout<
     }
 
     private setupCloseButton(addCssClasses: (el: HTMLElement, suffix: string) => void): void {
-        const eCloseButton = _createAgElement({ tag: 'button' });
+        const eCloseButton = _createAgElement({ tag: 'button', cls: 'ag-button' });
         addCssClasses(eCloseButton, 'close-button');
         const eIcon = this.beans.iconSvc.createIconNoSpan('close')!;
         _setAriaLabel(eCloseButton, this.params.closeButtonAriaLabel);

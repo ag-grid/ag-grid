@@ -90,7 +90,7 @@ describe('ag-grid calculated columns', () => {
             rowData: [{ id: 'r1', revenue: 10 }],
         });
         showColumnMenu(api, 'revenue');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         expect(getDialogButton('Apply')).toBeDisabled();
         setExpression('[Revenue]');
         expect(getDialogButton('Apply')).not.toBeDisabled();
@@ -376,7 +376,7 @@ describe('ag-grid calculated columns', () => {
                 rowData: [{ id: 'r1', salary: 100, revenue: 20 }],
             });
             showColumnMenu(api, 'revenue');
-            await clickMenuOption('Add Calculated Column');
+            await clickMenuOption('Create Calculated Column');
             setExpression('A1');
             expect(getExpressionInput().validationMessage).toContain('Column "Salary" cannot be used');
             if (applyMode === 'deferred') {
@@ -399,7 +399,7 @@ describe('ag-grid calculated columns', () => {
                 rowData: [{ id: 'r1', revenue: 10, cost: 3 }],
             });
             showColumnMenu(api, 'revenue');
-            await clickMenuOption('Add Calculated Column');
+            await clickMenuOption('Create Calculated Column');
             expect(referenceable).toHaveBeenCalledWith(
                 expect.objectContaining({
                     api,
@@ -648,7 +648,7 @@ describe('ag-grid calculated columns', () => {
         `);
 
         showColumnMenu(api, revenueColId);
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         await waitFor(() => clickDialogButton('Columns'));
 
         expect(getSuggestionLabels()).toEqual(expect.arrayContaining(['Revenue', 'Cost']));
@@ -701,7 +701,7 @@ describe('ag-grid calculated columns', () => {
         });
 
         showColumnMenu(api, 'revenue');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
 
         // Type a reference, then clear it back to empty (the reported scenario).
         await waitFor(() => setExpression('[gold]'));
@@ -786,7 +786,7 @@ describe('ag-grid calculated columns', () => {
         });
 
         showColumnMenu(api, 'revenue');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         await waitFor(() => clickDialogButton('Columns'));
 
         const revenueSuggestion = await waitFor(() => {
@@ -827,8 +827,7 @@ describe('ag-grid calculated columns', () => {
             expect(suggestion).toBeTruthy();
             return suggestion!;
         });
-        cost.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientY: rowHeight * 1.5 }));
-        cost.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        cost.dispatchEvent(new MouseEvent('click', { bubbles: true, clientY: rowHeight * 1.5 }));
         expect(getExpressionInput().value).toBe('[Cost]');
     });
 
@@ -839,7 +838,7 @@ describe('ag-grid calculated columns', () => {
         });
 
         showColumnMenu(api, 'revenue');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         const input = await waitFor(() => getExpressionInput());
 
         Object.defineProperty(input, 'offsetWidth', { configurable: true, get: () => 320 });
@@ -865,7 +864,7 @@ describe('ag-grid calculated columns', () => {
         });
 
         showColumnMenu(api, 'revenue');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         const dialog = await waitFor(() => getCalculatedColumnDialog());
         const titleInput = dialog.querySelector<HTMLInputElement>('input[type="text"]')!;
         const expressionInput = getExpressionInput();
@@ -881,7 +880,7 @@ describe('ag-grid calculated columns', () => {
         });
 
         showColumnMenu(api, 'revenue');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         const input = await waitFor(() => getExpressionInput());
 
         expect(input).toHaveAttribute('aria-autocomplete', 'list');
@@ -943,7 +942,7 @@ describe('ag-grid calculated columns', () => {
         });
 
         showColumnMenu(api, 'revenue');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         const dialog = await waitFor(() => getCalculatedColumnDialog());
 
         Object.defineProperty(dialog, 'offsetWidth', { configurable: true, get: () => 140 });
@@ -979,7 +978,7 @@ describe('ag-grid calculated columns', () => {
         });
 
         showColumnMenu(api, 'revenue');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         await waitFor(() => setExpression('[REVENUE] - [cost]'));
         clickDialogButton('Apply');
 
@@ -998,7 +997,7 @@ describe('ag-grid calculated columns', () => {
         });
 
         showColumnMenu(api, 'age');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         const input = await waitFor(() => getExpressionInput());
 
         setExpression('[Age] + [Medals]');
@@ -1034,7 +1033,7 @@ describe('ag-grid calculated columns', () => {
         });
 
         showColumnMenu(api, 'age');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         const input = await waitFor(() => getExpressionInput());
 
         setExpression('[Age] + [Medals]');
@@ -1062,7 +1061,7 @@ describe('ag-grid calculated columns', () => {
         });
 
         showColumnMenu(api, 'age');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         await waitFor(() => getExpressionInput());
 
         clickDialogButton('Operators');
@@ -1095,7 +1094,7 @@ describe('ag-grid calculated columns', () => {
             });
 
             showColumnMenu(api, 'age');
-            await clickMenuOption('Add Calculated Column');
+            await clickMenuOption('Create Calculated Column');
             await waitFor(() => getExpressionInput());
 
             const button = getByRole(getCalculatedColumnDialog(), 'combobox', { name: label });
@@ -1141,7 +1140,7 @@ describe('ag-grid calculated columns', () => {
         });
 
         showColumnMenu(api, 'revenue');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         const input = await waitFor(() => getExpressionInput());
         const functions = getDialogButton('Functions');
         const operators = getDialogButton('Operators');
@@ -1172,7 +1171,7 @@ describe('ag-grid calculated columns', () => {
         });
 
         showColumnMenu(api, 'age');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         await waitFor(() => getExpressionInput());
         const functions = getDialogButton('Functions');
         functions.focus();
@@ -1196,7 +1195,7 @@ describe('ag-grid calculated columns', () => {
         });
 
         showColumnMenu(api, 'age');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         await waitFor(() => getExpressionInput());
 
         const combobox = getCalculatedColumnDialog().querySelector<HTMLElement>('.ag-select .ag-picker-field-wrapper')!;
@@ -1232,7 +1231,7 @@ describe('ag-grid calculated columns', () => {
         showColumnMenu(api, 'revenue');
         const addOption = await waitFor(() => {
             const option = Array.from(shadowRoot.querySelectorAll<HTMLElement>('.ag-menu-option-text')).find(
-                (element) => element.textContent?.trim() === 'Add Calculated Column'
+                (element) => element.textContent?.trim() === 'Create Calculated Column'
             );
             expect(option).toBeInstanceOf(HTMLElement);
             return option!;

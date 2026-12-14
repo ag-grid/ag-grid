@@ -9,6 +9,7 @@ import {
     extractDevValidationsArgs,
     getEnableAGTestIdLogic,
     getIntegratedDarkModeCode,
+    getStaticCssImports,
     getVanillaDevValidationsPreamble,
     readAsJsFile,
     removeModuleRegistration,
@@ -22,6 +23,11 @@ interface FrameworkFiles {
     files: FileContents;
     hasProvidedExamples?: boolean;
     scriptFiles?: string[];
+    /**
+     * Static CSS files imported from the grid package, e.g. `ag-grid-community/css/ag-grid.css`, which the page
+     * links because the vanilla example has no module loader to import them
+     */
+    packageStyleFiles?: string[];
 }
 
 export type TransformEntryFile = (params: { entryFile: string }) => string;
@@ -124,6 +130,7 @@ export const frameworkFilesGenerator: Partial<Record<InternalFramework, ConfigGe
                 'index.html': indexHtml,
             },
             scriptFiles: Object.keys(scriptFiles).concat(entryFileName),
+            packageStyleFiles: getStaticCssImports(bindings.imports),
         };
     },
     typescript: async ({

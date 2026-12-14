@@ -2,7 +2,7 @@ import { userEvent } from '@testing-library/user-event';
 import { TestGridsManager, asyncSetTimeout, waitForEvent } from 'ag-test-utils';
 import { onTestFinished } from 'vitest';
 
-import { ClientSideRowModelModule, getGridElement } from 'ag-grid-community';
+import { AllCommunityModule, ClientSideRowModelModule, getGridElement } from 'ag-grid-community';
 import { ContextMenuModule } from 'ag-grid-enterprise';
 
 describe('getFocusedCell', () => {
@@ -110,4 +110,43 @@ describe('focus in a grid inside a shadow root, read as in the light DOM', () =>
             }
         }
     );
+});
+
+describe('the focused cell when its row moves', () => {
+    const gridMgr = new TestGridsManager({ modules: [AllCommunityModule] });
+
+    afterEach(() => {
+        gridMgr.reset();
+    });
+
+    test('a transaction changing a row so it sorts elsewhere keeps the focus on the position and redraws the moved row', () => {
+        const api = gridMgr.createGrid('focusedRowMoves', {
+            columnDefs: [{ field: 'name' }, { field: 'gold', sort: 'asc' }],
+            rowData: [
+                { id: 'a', name: 'Ann', gold: 1 },
+                { id: 'b', name: 'Bob', gold: 2 },
+                { id: 'c', name: 'Cid', gold: 3 },
+            ],
+            getRowId: (params) => params.data.id,
+        });
+        api.setFocusedCell(0, 'gold');
+
+        api.applyTransaction({ update: [{ id: 'a', name: 'Ann', gold: 9 }] });
+
+        const rows = Array.from(getGridElement(api)!.querySelectorAll<HTMLElement>('.ag-row'));
+        const state = rows
+            .map((row) => ({
+                id: row.getAttribute('row-id'),
+                index: row.getAttribute('row-index'),
+                ariaIndex: row.getAttribute('aria-rowindex'),
+                gold: row.querySelector('[col-id="gold"]')!.textContent,
+                focused: row.querySelector('[col-id="gold"]')!.classList.contains('ag-cell-focus'),
+            }))
+            .sort((x, y) => Number(x.index) - Number(y.index));
+        expect(state).toEqual([
+            { id: 'b', index: '0', ariaIndex: '2', gold: '2', focused: true },
+            { id: 'c', index: '1', ariaIndex: '3', gold: '3', focused: false },
+            { id: 'a', index: '2', ariaIndex: '4', gold: '9', focused: false },
+        ]);
+    });
 });

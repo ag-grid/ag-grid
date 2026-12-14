@@ -234,7 +234,7 @@ export class GridRowsValidator {
 
     private validateRootNode({ csrm, gridRows, pivotMode }: GridRowsValidationState, root: RowNode): void {
         const rowErrors = this.errors.get(root);
-        rowErrors.expectValueEqual('id', root.id, csrm ? 'ROOT_NODE_ID' : undefined);
+        rowErrors.expectValueEqual('id', root.id, 'ROOT_NODE_ID');
         rowErrors.expectValueEqual('level', root.level, -1);
         rowErrors.add(!!root.key && 'Root node has key ' + root.key);
         rowErrors.add(root.destroyed && 'Root node is destroyed');

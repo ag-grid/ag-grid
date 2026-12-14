@@ -4,8 +4,11 @@ import { ALL_SEVERITIES, GridColumns, GridRows, TestGridsManager } from 'ag-test
 import { vi } from 'vitest';
 
 import type { ColDef, GridApi, GridOptions, Module } from 'ag-grid-community';
-import { ClientSideRowModelModule, ValidationModule, enableDevValidations } from 'ag-grid-community';
+import { ClientSideRowModelModule, GridStateModule, ValidationModule, enableDevValidations } from 'ag-grid-community';
 import { CalculatedColumnsModule, FormulaModule, PivotModule, RowGroupingModule } from 'ag-grid-enterprise';
+
+import { clickDialogButton, getCalculatedColumnDialog, setExpression } from './calculatedColumnDialog';
+import { calculatedEntryOf } from './calculatedColumnsState';
 
 // Calculated-column behaviour in PIVOT mode. A calculated column stays active under pivot, evaluating
 // against the primary columns on leaf rows, and works in every pivot role: as a non-value primary column
@@ -16,6 +19,7 @@ describe('calculated columns - pivot mode', () => {
     const gridsManager = new TestGridsManager({
         modules: [
             ClientSideRowModelModule,
+            GridStateModule,
             CalculatedColumnsModule,
             FormulaModule,
             PivotModule,
@@ -65,6 +69,31 @@ describe('calculated columns - pivot mode', () => {
         { field: 'revenue', aggFunc: 'sum' },
         { field: 'cost', aggFunc: 'sum' },
     ];
+
+    test('getState().userColumns follows a calculated value column edited in pivot mode', async () => {
+        const sources: string[] = [];
+        const api = createGrid('pivot-user-columns', {
+            onStateUpdated: (event) => sources.push(...event.sources),
+            pivotMode: true,
+            rowData,
+            columnDefs: [
+                ...pivotColumnDefs,
+                { colId: 'profit', calculatedExpression: '[revenue] - [cost]', cellDataType: 'number', aggFunc: 'sum' },
+            ],
+        });
+        await waitFor(() => expect(sources).toContain('gridInitializing'));
+        const resultColsBefore = api.getPivotResultColumns()!.map((col) => col.getColId());
+        api.openCalculatedColumnDialog('profit');
+        await waitFor(() => getCalculatedColumnDialog());
+        setExpression('[revenue] * 2');
+        clickDialogButton('Apply');
+        await waitFor(() => expect(sources).toContain('userColumns'));
+        const entry = calculatedEntryOf(api.getState(), 'profit');
+        expect({
+            expression: entry?.properties?.find((property) => property.property === 'calculatedExpression')?.value,
+            resultCols: api.getPivotResultColumns()!.map((col) => col.getColId()),
+        }).toEqual({ expression: '[revenue] * 2', resultCols: resultColsBefore });
+    });
 
     test('calc col stays active under an active pivot and remains a resolvable primary column', async () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -273,6 +302,53 @@ describe('calculated columns - pivot mode', () => {
                 expect(order(api)).toContain(id);
             }
         });
+    });
+
+    test('the pivot result columns of a created calculated value column take a defaultColDef change, as a value column’s do', async () => {
+        const api = createGrid('pivot-created-calc-default-col-def', {
+            rowData,
+            columnDefs: pivotColumnDefs,
+            defaultColDef: { width: 100 },
+            initialState: {
+                userColumns: [
+                    {
+                        colId: 'profit',
+                        created: true,
+                        parentGroupId: null,
+                        properties: [
+                            { property: 'calculatedExpression', value: '[revenue] - [cost]' },
+                            { property: 'cellDataType', value: 'number' },
+                        ],
+                    },
+                ],
+            },
+            pivotMode: true,
+        });
+        await waitFor(() => expect(api.getColumn('profit')?.getColId()).toBe('profit'));
+        api.addValueColumns(['profit']);
+        await waitFor(() => expect(api.getColumn('pivot_year_2021_profit')?.getActualWidth()).toBe(100));
+        api.applyColumnState({
+            state: [
+                { colId: 'pivot_year_2020_profit', width: 333 },
+                { colId: 'pivot_year_2020_revenue', width: 333 },
+            ],
+        });
+
+        api.setGridOption('defaultColDef', { width: 250 });
+        await waitFor(() => expect(api.getColumn('pivot_year_2020_revenue')!.getActualWidth()).toBe(250));
+        expect(
+            api
+                .getPivotResultColumns()!
+                .map((col) => `${col.getColId()} ${col.getActualWidth()}`)
+                .sort()
+        ).toEqual([
+            'pivot_year_2020_cost 250',
+            'pivot_year_2020_profit 250',
+            'pivot_year_2020_revenue 250',
+            'pivot_year_2021_cost 250',
+            'pivot_year_2021_profit 250',
+            'pivot_year_2021_revenue 250',
+        ]);
     });
 
     test('pivot mode off then on restores the calc col among the primary cols', async () => {

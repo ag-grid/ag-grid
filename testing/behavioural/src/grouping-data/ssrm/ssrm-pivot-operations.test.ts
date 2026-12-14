@@ -145,7 +145,7 @@ describe('SSRM pivot-mode operations (characterization)', () => {
 
         // Country groups are leaf groups in pivot mode; sorted by count desc then key => Russia, USA.
         await new GridRows(api, '1. initial pivot load').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── GROUP-leafGroup collapsed id:0 ag-Grid-AutoColumn:"Russia" 2000_gold:3 2004_gold:4
             └── GROUP-leafGroup collapsed id:1 ag-Grid-AutoColumn:"USA" 2000_gold:1 2004_gold:2
         `);
@@ -244,7 +244,7 @@ describe('SSRM pivot-mode operations (characterization)', () => {
         // request well before the rows could settle, so reaching here is a real observation window.
         // Pin the resulting group row order after client-side sorting the pivot value column ascending.
         await new GridRows(api, '3. client-side sort on pivot value column').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── GROUP-leafGroup collapsed id:1 ag-Grid-AutoColumn:"USA" 2000_gold:1 2004_gold:2
             └── GROUP-leafGroup collapsed id:0 ag-Grid-AutoColumn:"Russia" 2000_gold:3 2004_gold:4
         `);
@@ -293,7 +293,7 @@ describe('SSRM pivot-mode operations (characterization)', () => {
         // remains; the generated pivot result columns are unaffected by the filter.
         expect(pivotCols(api)).toEqual(['2000_gold', '2004_gold']);
         await new GridRows(api, '4. filter in pivot mode').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── GROUP-leafGroup collapsed id:2 ag-Grid-AutoColumn:"USA" 2000_gold:1 2004_gold:2
         `);
     });
@@ -328,7 +328,7 @@ describe('SSRM pivot-mode operations (characterization)', () => {
         expect(pivotCols(api)).toEqual(['2000_gold', '2004_gold']);
 
         await new GridRows(api, '5. after purge refresh in pivot mode').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── GROUP-leafGroup collapsed id:2 ag-Grid-AutoColumn:"Russia" 2000_gold:3 2004_gold:4
             └── GROUP-leafGroup collapsed id:3 ag-Grid-AutoColumn:"USA" 2000_gold:1 2004_gold:2
         `);
@@ -372,7 +372,7 @@ describe('SSRM pivot-mode operations (characterization)', () => {
         expect(pivotCols(api)).toEqual(['2000_gold', '2004_gold']);
 
         await new GridRows(api, '6. recovered pivot load after fail').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── GROUP-leafGroup collapsed id:0 ag-Grid-AutoColumn:"Russia" 2000_gold:3 2004_gold:4
             └── GROUP-leafGroup collapsed id:1 ag-Grid-AutoColumn:"USA" 2000_gold:1 2004_gold:2
         `);

@@ -3,7 +3,7 @@
     position: absolute;
     left: 0;
     right: 0;
-    height: 1px;
+    height: var(--ag-list-drag-indicator-width);
     background-color: var(--ag-accent-color);
 }
 

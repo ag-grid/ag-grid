@@ -25,7 +25,7 @@ const FakeVScrollElement: ElementParams = {
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export class FakeVScrollComp extends AbstractFakeScrollComp {
     private readonly eSpacer: HTMLElement = RefPlaceholder;
-    private readonly queueContainerHeightSync = _throttleToFrame(
+    public readonly queueContainerHeightSync = _throttleToFrame(
         this,
         () => this.beans,
         () => this.syncContainerHeight()
@@ -41,17 +41,12 @@ export class FakeVScrollComp extends AbstractFakeScrollComp {
         const { ctrlsSvc } = this.beans;
         ctrlsSvc.register('fakeVScrollComp', this);
 
-        const queueContainerHeightSync = this.queueContainerHeightSync;
         // bodyHeightChanged repeats pinned-row notifications; observe viewport-only geometry changes here.
         ctrlsSvc.whenReady(this, ({ gridBodyCtrl }) => {
-            this.addDestroyFunc(_observeResize(this.beans, gridBodyCtrl.eGridViewport, queueContainerHeightSync));
+            this.addDestroyFunc(_observeResize(this.beans, gridBodyCtrl.eGridViewport, this.queueContainerHeightSync));
         });
         this.addManagedEventListeners({
             rowContainerHeightChanged: this.syncContainerHeight.bind(this),
-            headerHeightChanged: this.onScrollVisibilityChanged.bind(this),
-            pinnedRowsChanged: queueContainerHeightSync,
-            pinnedHeightChanged: queueContainerHeightSync,
-            pinnedRowDataChanged: queueContainerHeightSync,
         });
         this.addManagedPropertyListeners(
             ['suppressHorizontalScroll', 'enableRtl'],

@@ -8,31 +8,36 @@ export class FullWidthCellRenderer implements ICellRendererComp {
     init(params: ICellRendererParams) {
         // trick to convert string of html into dom object
         const eTemp = document.createElement('div');
-        eTemp.innerHTML = this.getTemplate(params);
+        eTemp.innerHTML = this.getTemplate();
         this.eGui = eTemp.firstElementChild as HTMLElement;
-    }
 
-    private getTemplate(params: ICellRendererParams) {
         // the flower row shares the same data as the parent row
         const data = params.node.data;
+        this.eGui.querySelector<HTMLImageElement>('[data-ref="eFlag"]')!.src =
+            `https://www.ag-grid.com/example-assets/large-flags/${data.code}.png`;
+        this.eGui.querySelector('[data-ref="eName"]')!.textContent = data.name;
+        this.eGui.querySelector('[data-ref="ePopulation"]')!.textContent = data.population;
+        this.eGui.querySelector('[data-ref="eLanguage"]')!.textContent = data.language;
+        this.eGui.querySelector('[data-ref="eCenter"]')!.append(...this.latinText(params));
+    }
 
-        const template = `<div class="full-width-panel">  
-                <div class="full-width-flag">    
-                    <img border="0" src="https://www.ag-grid.com/example-assets/large-flags/${data.code}.png">  
-                </div>  
-                <div class="full-width-summary">    
-                    <span class="full-width-title">${data.name}</span><br/>
-                    <label><b>Population:</b> ${data.population}</label><br/>
-                    <label><b>Language:</b> ${data.language}</label><br/>  
-                </div>  
-                <div class="full-width-center">${this.latinText(params)} 
+    private getTemplate() {
+        const template = `<div class="full-width-panel">
+                <div class="full-width-flag">
+                    <img data-ref="eFlag" border="0">
                 </div>
+                <div class="full-width-summary">
+                    <span data-ref="eName" class="full-width-title"></span><br/>
+                    <label><b>Population:</b> <span data-ref="ePopulation"></span></label><br/>
+                    <label><b>Language:</b> <span data-ref="eLanguage"></span></label><br/>
+                </div>
+                <div data-ref="eCenter" class="full-width-center"></div>
             </div>`;
 
         return template;
     }
 
-    private latinText(params: ICellRendererParams) {
+    private latinText(params: ICellRendererParams): HTMLParagraphElement[] {
         const { api, node } = params;
         const paragraphs = ['Sample Text in a Paragraph', ...getLatinText()];
         const textParts: FindPart[][] = [];
@@ -47,18 +52,20 @@ export class FullWidthCellRenderer implements ICellRendererComp {
             textParts.push(parts);
             precedingNumMatches += parts.filter((part) => part.match).length;
         }
-        return `<p>${textParts
-            .map((parts) =>
-                parts
-                    .map(({ value, match, activeMatch }) => {
-                        if (match) {
-                            return `<mark class="ag-find-match${activeMatch ? ' ag-find-active-match' : ''}">${value}</mark>`;
-                        }
-                        return value;
-                    })
-                    .join('')
-            )
-            .join('</p><p>')}</p>`;
+        return textParts.map((parts) => {
+            const eParagraph = document.createElement('p');
+            for (const { value, match, activeMatch } of parts) {
+                if (match) {
+                    const eMark = document.createElement('mark');
+                    eMark.className = activeMatch ? 'ag-find-match ag-find-active-match' : 'ag-find-match';
+                    eMark.textContent = value;
+                    eParagraph.append(eMark);
+                } else {
+                    eParagraph.append(value);
+                }
+            }
+            return eParagraph;
+        });
     }
 
     getGui() {

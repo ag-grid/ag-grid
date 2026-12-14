@@ -78,6 +78,7 @@ export class AddFilterComp extends Component<'filterSelected'> {
             filterList: true,
             allowNoResultsCopy: true,
             highlightMatch: true,
+            selectedTick: false,
             valueFormatter: (value) => this.options.get(value)!,
         };
         const eSelect = this.createManagedBean(new AgRichSelect(selectParams));

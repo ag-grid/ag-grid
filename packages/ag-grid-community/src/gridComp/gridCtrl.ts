@@ -46,6 +46,10 @@ const getGridContainerName = (container?: FocusableContainer): GridContainerName
     return container?.getFocusableContainerName() ?? 'external';
 };
 
+const findContainerIndex = (containers: FocusableContainer[], name: GridContainerName): number => {
+    return containers.findIndex((container) => container.getFocusableContainerName() === name);
+};
+
 const getDefaultTabToNextGridContainerTargetName = (target: TabToNextGridContainerTarget | null): GridContainerName => {
     if (target == null) {
         return 'external';
@@ -202,9 +206,7 @@ export class GridCtrl extends BeanStub {
                         return this.focusGridBodyDefault(backwards) || undefined;
                     }
 
-                    const targetContainer = focusableContainers.find(
-                        (container) => container.getFocusableContainerName() === userResult
-                    );
+                    const targetContainer = focusableContainers[findContainerIndex(focusableContainers, userResult)];
                     if (!targetContainer) {
                         _consoleWarn(`tabToNextGridContainer - ${userResult} container not found`);
                         return undefined;
@@ -264,6 +266,12 @@ export class GridCtrl extends BeanStub {
 
         const allColumns = visibleCols.allCols;
 
+        const sideBarIndex = findContainerIndex(focusableContainers, 'sideBar');
+        const gridBodyIndex = findContainerIndex(focusableContainers, 'gridBody');
+        if (sideBarIndex >= 0 && sideBarIndex < gridBodyIndex && focusContainer(focusableContainers[sideBarIndex])) {
+            return true;
+        }
+
         if (gos.get('headerHeight') === 0 || _isHeaderFocusSuppressed(beans)) {
             if (focusSvc.focusGridView({ column: allColumns[0], backwards: fromBottom })) {
                 return true;
@@ -304,7 +312,7 @@ export class GridCtrl extends BeanStub {
     }
 
     public allowFocusForNextCoreContainer(up?: boolean): void {
-        const coreContainers = this.view.getFocusableContainers();
+        const coreContainers = this.inTabOrder(this.view.getFocusableContainers());
         const { indexWithFocus, nextIndex } = this.getNextFocusableIndex(coreContainers, up);
 
         // browser default tabbing can focus unmanaged scrollable elements and lose focus context.
@@ -396,7 +404,19 @@ export class GridCtrl extends BeanStub {
     }
 
     private getFocusableContainers(): FocusableContainer[] {
-        return [...this.view.getFocusableContainers(), ...this.additionalFocusableContainers];
+        return this.inTabOrder([...this.view.getFocusableContainers(), ...this.additionalFocusableContainers]);
+    }
+
+    private inTabOrder(containers: FocusableContainer[]): FocusableContainer[] {
+        const sideBarIndex = findContainerIndex(containers, 'sideBar');
+        const gridBodyIndex = findContainerIndex(containers, 'gridBody');
+        if (gridBodyIndex < 0 || sideBarIndex < gridBodyIndex || !this.beans.sideBar?.comp?.isDrawnOnLeft()) {
+            return containers;
+        }
+
+        const ordered = [...containers];
+        ordered.splice(gridBodyIndex, 0, ...ordered.splice(sideBarIndex, 1));
+        return ordered;
     }
 
     public override destroy(): void {

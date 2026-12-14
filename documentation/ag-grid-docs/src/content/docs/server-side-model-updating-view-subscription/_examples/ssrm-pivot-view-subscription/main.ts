@@ -220,6 +220,9 @@ function onColumnPivotModeChanged(event: ColumnPivotModeChangedEvent<ResultRow>)
 }
 
 function onServerMessage(api: GridApi<ResultRow>, message: ServerMessage) {
+    if (api.isDestroyed()) {
+        return;
+    }
     if (message.type === 'rows') {
         const { requestId, rowData, rowCount, pivotResultFields } = message;
         pendingRequests.get(requestId)?.success({ rowData, rowCount, pivotResultFields });

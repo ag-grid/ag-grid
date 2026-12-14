@@ -1,12 +1,14 @@
 import { _debounce, _jsonEquals, _missing, _toString } from 'ag-stack';
 
 import type {
+    BeanCollection,
     Column,
     FindCellValueParams,
     FindDetailCellRendererParams,
     FindFullWidthCellRendererParams,
     FindGroupRowRendererParams,
     FindMatch,
+    FindOptions,
     FindPart,
     FindState,
     GridApi,
@@ -16,14 +18,10 @@ import type {
     NamedBean,
     RowNode,
     RowPinnedType,
+    _GridOptionReactions,
+    _ReactionSlot,
 } from 'ag-grid-community';
-import {
-    BeanStub,
-    _addGridCommonParams,
-    _isClientSideRowModel,
-    _isFullWidthGroupRow,
-    isSpecialCol,
-} from 'ag-grid-community';
+import { BeanStub, _addGridCommonParams, _isFullWidthGroupRow, isSpecialCol } from 'ag-grid-community';
 
 import {
     _getFlattenDetails,
@@ -75,8 +73,21 @@ type Matches = Map<IRowNode, CellMatch[]>;
 /** column and corresponding number of matches in the cell for that column. `null` column is full width. */
 type CellMatch = [Column | null, number];
 
+const FIND_OPTION_REACTIONS = {
+    searchValue: ['findSearchValue'],
+    options: ['findOptions'],
+    refresh: ['groupSuppressBlankHeader', 'showOpenedGroup'],
+} satisfies _GridOptionReactions;
+type FindOptionReactions = typeof FIND_OPTION_REACTIONS;
+
 export class FindService extends BeanStub implements NamedBean, IFindService {
     beanName = 'findSvc' as const;
+
+    public optionReactions: _ReactionSlot<FindOptionReactions>;
+
+    public wireBeans(beans: BeanCollection): void {
+        this.optionReactions = beans.syncSvc.reactions.add(FIND_OPTION_REACTIONS);
+    }
 
     /**
      * Is find currently active (e.g. non-empty search value).
@@ -102,6 +113,12 @@ export class FindService extends BeanStub implements NamedBean, IFindService {
     /** cached version that has been trimmed and potentially case converted */
     private findSearchValue: string | undefined;
 
+    /** The `findOptions` the matches were last counted under: an equal new object keeps the active match. */
+    private findOptions: FindOptions | undefined;
+
+    /** The pinned row model's `pinsVersion` the matches were last counted at. */
+    private pinsVersion = 0;
+
     /** whether to scroll to active match after a refresh */
     private scrollOnRefresh: boolean = false;
 
@@ -113,10 +130,6 @@ export class FindService extends BeanStub implements NamedBean, IFindService {
     public activeMatch: FindMatch | undefined;
 
     public postConstruct(): void {
-        if (!_isClientSideRowModel(this.gos)) {
-            return;
-        }
-
         const refreshAndWipeActive = this.refresh.bind(this, false);
         const refreshAndKeepActive = this.refresh.bind(this, true);
         const refreshAndKeepActiveDebounced = _debounce(
@@ -129,20 +142,11 @@ export class FindService extends BeanStub implements NamedBean, IFindService {
             0
         );
         this.refreshDebounced = refreshAndKeepActiveDebounced;
-        this.addManagedPropertyListener('findSearchValue', refreshAndWipeActive);
-        this.addManagedPropertyListener('findOptions', ({ currentValue, previousValue }) => {
-            // perform deep equality check to avoid unnecessary refreshes
-            if (!_jsonEquals(currentValue, previousValue)) {
-                refreshAndWipeActive();
-            }
-        });
-        this.addManagedPropertyListeners(['groupSuppressBlankHeader', 'showOpenedGroup'], refreshAndKeepActive);
         this.addManagedEventListeners({
             modelUpdated: refreshAndKeepActive,
             displayedColumnsChanged: refreshAndKeepActive,
             pinnedRowDataChanged: refreshAndKeepActive,
             cellValueChanged: refreshAndKeepActiveDebounced,
-            rowNodeDataChanged: refreshAndKeepActiveDebounced,
             cellEditingStopped: refreshAndKeepActiveDebounced,
             cellEditValuesChanged: refreshAndKeepActiveDebounced,
             batchEditingStopped: refreshAndKeepActiveDebounced,
@@ -153,6 +157,29 @@ export class FindService extends BeanStub implements NamedBean, IFindService {
         }
 
         refreshAndWipeActive();
+    }
+
+    public onRowsDataChanged(): void {
+        this.refreshDebounced();
+    }
+
+    public onPinsDrawn(): void {
+        // inactive, no pin changes a count; a rows refresh since the pins changed counted them on `modelUpdated`
+        if (this.active && this.pinsVersion !== this.beans.pinnedRowModel!.pinsVersion) {
+            this.refresh(true);
+        }
+    }
+
+    /** Follows an options change once its columns and rows are applied, so the matches count the new ones. */
+    public applyOptions(): void {
+        const fired = this.optionReactions.take();
+        let wipeActive = fired.searchValue;
+        if (fired.options) {
+            wipeActive ||= !_jsonEquals(this.gos.get('findOptions'), this.findOptions);
+        }
+        if (wipeActive || fired.refresh) {
+            this.refresh(!wipeActive);
+        }
     }
 
     public next(): void {
@@ -249,9 +276,6 @@ export class FindService extends BeanStub implements NamedBean, IFindService {
     // when a detail grid is created, we need to sync the matches
     public registerDetailGrid(node: IRowNode, api: GridApi): void {
         const gos = this.gos;
-        if (!_isClientSideRowModel(gos)) {
-            return;
-        }
         // we check this each time as it's reactive
         const isSearchDetail = () => gos.get('findOptions')?.searchDetail;
 
@@ -298,17 +322,11 @@ export class FindService extends BeanStub implements NamedBean, IFindService {
     }
 
     public getState(): FindState | undefined {
-        if (!_isClientSideRowModel(this.gos)) {
-            return undefined;
-        }
         const searchValue = this.gos.get('findSearchValue') || undefined;
         return searchValue ? { searchValue, activeMatch: this.activeMatch?.numOverall } : undefined;
     }
 
     public setState({ searchValue, activeMatch }: FindState): void {
-        if (!_isClientSideRowModel(this.gos)) {
-            return;
-        }
         if (searchValue !== undefined) {
             this.gos.updateGridOptions({ options: { findSearchValue: searchValue } });
         }
@@ -349,8 +367,11 @@ export class FindService extends BeanStub implements NamedBean, IFindService {
                 colModel,
             },
             findSearchValue: oldFindSearchValue,
+            findOptions: oldFindOptions,
         } = this;
         const findOptions = gos.get('findOptions');
+        this.findOptions = findOptions;
+        this.pinsVersion = pinnedRowModel?.pinsVersion ?? 0;
         const caseFormat: (value?: string | null) => string | undefined = findOptions?.caseSensitive
             ? (value) => value ?? undefined
             : defaultCaseFormat;
@@ -364,7 +385,13 @@ export class FindService extends BeanStub implements NamedBean, IFindService {
         centerMatches.clear();
         bottomMatches.clear();
 
-        const oldActiveMatch = maintainActive ? this.activeMatch : undefined;
+        // the active match is kept only when it was found under the current search value and options
+        const oldActiveMatch =
+            maintainActive &&
+            findSearchValue === oldFindSearchValue &&
+            (findOptions === oldFindOptions || _jsonEquals(findOptions, oldFindOptions))
+                ? this.activeMatch
+                : undefined;
         this.activeMatch = undefined;
 
         const checkMasterDetail = gos.get('masterDetail') && findOptions?.searchDetail && masterDetailSvc;

@@ -332,4 +332,24 @@ describe('ag-grid initialGroupOrderComparator', () => {
             · └── LEAF id:2 country:"Ireland" athlete:"Jane"
         `);
     });
+
+    test('new column definitions order the groups again only when they change the row groups', async () => {
+        let compared = 0;
+        const columnDefs = [{ field: 'country', rowGroup: true, hide: true }, { field: 'sport' }, { field: 'athlete' }];
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs,
+            animateRows: false,
+            groupDefaultExpanded: -1,
+            initialGroupOrderComparator: ({ nodeA, nodeB }) => {
+                ++compared;
+                return (nodeA.key ?? '').localeCompare(nodeB.key ?? '');
+            },
+            rowData: getSampleData(),
+        });
+        compared = 0;
+        api.setGridOption('columnDefs', [...columnDefs, { field: 'id' }]);
+        const comparedKeepingGroups = compared;
+        api.setGridOption('columnDefs', [columnDefs[0], { field: 'sport', rowGroup: true, hide: true }, columnDefs[2]]);
+        expect([comparedKeepingGroups, compared > 0]).toEqual([0, true]);
+    });
 });

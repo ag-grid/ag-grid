@@ -299,6 +299,65 @@ describe('column selection label renderer', () => {
         expect(destroyCount).toBe(destroyCountBeforeReplacement + 1);
     });
 
+    test('gives renderers the aggregated name, and the plain name through getDisplayNameForColumn', async () => {
+        class LabelRenderer implements IColumnSelectionLabelRendererComp {
+            private readonly eGui = document.createElement('span');
+
+            public init(params: IColumnSelectionLabelRendererParams): void {
+                this.eGui.className = 'agg-column-label';
+                this.refresh(params);
+            }
+
+            public refresh(params: IColumnSelectionLabelRendererParams): boolean {
+                const plainName = params.column
+                    ? params.api.getDisplayNameForColumn(params.column, 'columnToolPanel')
+                    : '';
+                this.eGui.textContent = `${params.displayName} / ${plainName}`;
+                return true;
+            }
+
+            public getGui(): HTMLElement {
+                return this.eGui;
+            }
+        }
+
+        const api = await gridMgr.createGridAndWait('agg-column-label-renderer', {
+            columnDefs: [
+                { field: 'country', rowGroup: true },
+                { field: 'gold', aggFunc: 'sum' },
+            ],
+            rowData: [{ country: 'USA', gold: 1 }],
+            sideBar: {
+                toolPanels: [
+                    {
+                        id: 'columns',
+                        labelDefault: 'Columns',
+                        labelKey: 'columns',
+                        iconKey: 'columns',
+                        toolPanel: 'agColumnsToolPanel',
+                        toolPanelParams: { columnLabelRenderer: LabelRenderer },
+                    },
+                ],
+                defaultToolPanel: 'columns',
+            },
+        });
+
+        const gridElement = getGridElement(api)!;
+        const labels = () =>
+            Array.from(gridElement.querySelectorAll('.agg-column-label'), (label) => label.textContent);
+
+        await waitFor(() => {
+            renderVirtualList(gridElement);
+            expect(labels()).toEqual(['Country / Country', 'sum(Gold) / Gold']);
+        });
+
+        api.applyColumnState({ state: [{ colId: 'gold', headerName: 'Medals' }] });
+        await waitFor(() => expect(labels()).toEqual(['Country / Country', 'sum(Medals) / Medals']));
+
+        api.setGridOption('suppressAggFuncInHeader', true);
+        await waitFor(() => expect(labels()).toEqual(['Country / Country', 'Medals / Medals']));
+    });
+
     test('destroys renderer instances with the panel', async () => {
         let destroyCount = 0;
 

@@ -210,7 +210,7 @@
                 },
                 {
                     "question": "Will my Angular Data Grids be compatible with AG Charts?",
-                    "answer": "Yes, AG Grid is designed to be compatible with AG Charts, allowing seamless integration between Angular Data Grids and [Angular Charts](https://www.ag-grid.com/charts/angular/quick-start/)."
+                    "answer": "Yes, AG Grid is designed to be compatible with AG Charts, allowing seamless integration between Angular Data Grids and [Angular Charts](https://www.ag-grid.com/charts/angular/)."
                 },
                 {
                     "question": "Can I customise the Angular Data Grid?",

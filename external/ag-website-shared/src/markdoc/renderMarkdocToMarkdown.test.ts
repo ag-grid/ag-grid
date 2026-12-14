@@ -562,6 +562,19 @@ describe('renderMarkdocToMarkdown', () => {
         expect(await render(icon)).toContain(`\n${escaped}\n`);
     });
 
+    it('renders a conformanceLevel as its level text', async () => {
+        const table = [
+            '| Criteria | Conformance Level |',
+            '| --- | --- |',
+            '| 1.1.1 Non-text Content | {% conformanceLevel level="Partially Supports" /%} |',
+        ].join('\n');
+        const list = '- {% conformanceLevel level="Supports" /%} The criterion is met.';
+
+        expect(await render(table)).toContain('| 1.1.1 Non-text Content | Partially Supports |');
+        expect(await render(list)).toContain('- Supports The criterion is met.');
+        expect(await render('{% conformanceLevel level="Not Applicable" /%}')).toContain('Not Applicable');
+    });
+
     it('renders a videoSection as its header prose followed by a link to the video', async () => {
         const body = [
             '{% videoSection id="98JVaTcoexc" title="Custom Filter Components" showHeader=true %}',

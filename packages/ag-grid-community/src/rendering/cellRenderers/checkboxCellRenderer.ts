@@ -2,6 +2,7 @@ import {
     KeyCode,
     RefPlaceholder,
     _addManagedElementListeners,
+    _addSpaceKeyAction,
     _getActiveDomElement,
     _getAriaCheckboxStateName,
     _getAriaLabelWithState,
@@ -9,7 +10,7 @@ import {
 } from 'ag-stack';
 
 import { AgCheckboxSelector } from '../../agWidgets/agCheckbox';
-import { GROUP_AUTO_COLUMN_ID } from '../../columns/columnUtils';
+import type { AgColumn } from '../../entities/agColumn';
 import type { ElementParams } from '../../utils/element';
 import { _stopPropagationForAgGrid } from '../../utils/gridEvent';
 import { Component } from '../../widgets/component';
@@ -73,15 +74,17 @@ export class CheckboxCellRenderer extends Component implements ICellRenderer {
             },
         });
 
-        _addManagedElementListeners(this, params.eGridCell, {
+        const eGridCell = params.eGridCell;
+        const spaceKeyAction = _addSpaceKeyAction(this, eGridCell);
+        _addManagedElementListeners(this, eGridCell, {
             keydown: (event: KeyboardEvent) => {
                 if (event.key === KeyCode.SPACE && !eCheckbox.isDisabled()) {
-                    if (params.eGridCell === _getActiveDomElement(beans)) {
-                        eCheckbox.toggle();
-                    }
-                    const isSelected = eCheckbox.getValue();
-                    this.onCheckboxChanged(isSelected);
-                    event.preventDefault();
+                    spaceKeyAction.arm(event, () => {
+                        if (eGridCell === _getActiveDomElement(beans)) {
+                            eCheckbox.toggle();
+                        }
+                        this.onCheckboxChanged(eCheckbox.getValue());
+                    });
                 }
             },
         });
@@ -102,7 +105,8 @@ export class CheckboxCellRenderer extends Component implements ICellRenderer {
                 isSelected = value;
             } else {
                 const colId = column.getColId();
-                if (colId.startsWith(GROUP_AUTO_COLUMN_ID)) {
+                // a column of the definitions may hold the group column's id, which then takes a suffix
+                if ((column as AgColumn).colKind === 'auto-group') {
                     // if we're grouping by this column then the value is a string and we need to parse it
                     isSelected = value == null || (value as any) === '' ? undefined : (value as any) === 'true';
                 } else if (node.aggData?.[colId] !== undefined) {

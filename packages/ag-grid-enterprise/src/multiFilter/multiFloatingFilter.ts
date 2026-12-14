@@ -1,4 +1,4 @@
-import { _clearElement, _setDisplayed } from 'ag-stack';
+import { _clearElement, _focusInto, _getActiveDomElement, _setDisplayed } from 'ag-stack';
 
 import type {
     AgColumn,
@@ -95,22 +95,14 @@ export class MultiFloatingFilterComp extends Component implements IFloatingFilte
                 const floatingFilter = this.floatingFilters[index] as IFloatingFilterComp<IFilter>;
                 floatingFilter.refresh?.(floatingFilterParams);
             });
-            if (this.gos.get('enableFilterHandlers')) {
-                const reactiveParams = params as unknown as FloatingFilterDisplayParams;
-                if (reactiveParams.model == null) {
-                    this.floatingFilters.forEach((filter, i) => {
-                        _setDisplayed(filter.getGui(), i === 0);
-                    });
-                } else {
-                    const lastActiveFloatingFilterIndex = (
-                        reactiveParams.getHandler() as MultiFilterHandler
-                    )?.getLastActiveFilterIndex?.();
-                    this.floatingFilters.forEach((filter, i) => {
-                        const shouldShow =
-                            lastActiveFloatingFilterIndex == null ? i === 0 : i === lastActiveFloatingFilterIndex;
-                        _setDisplayed(filter.getGui(), shouldShow);
-                    });
-                }
+            const reactiveParams = params as unknown as FloatingFilterDisplayParams;
+            // as in `onParentModelChanged`, a child being typed into stays shown
+            if (this.gos.get('enableFilterHandlers') && reactiveParams.source !== 'ui') {
+                const lastActiveIndex =
+                    reactiveParams.model == null
+                        ? null
+                        : (reactiveParams.getHandler() as MultiFilterHandler)?.getLastActiveFilterIndex?.();
+                this.showFloatingFilter(lastActiveIndex ?? 0);
             }
         } else {
             _clearElement(this.getGui());
@@ -155,7 +147,8 @@ export class MultiFloatingFilterComp extends Component implements IFloatingFilte
                 const reactiveParams = floatingFilterParams as unknown as FloatingFilterDisplayParams;
                 reactiveParams.model = reactiveParams.model?.filterModels?.[index] ?? null;
                 const { onModelChange, getHandler } = reactiveParams;
-                reactiveParams.onModelChange = (newModel, additionalEventAttributes) =>
+                reactiveParams.onModelChange = (newModel, additionalEventAttributes) => {
+                    (getHandler() as MultiFilterHandler).updateActiveList(index, newModel);
                     onModelChange(
                         getUpdatedMultiFilterModel(
                             (this.params as unknown as FloatingFilterDisplayParams).model,
@@ -165,6 +158,7 @@ export class MultiFloatingFilterComp extends Component implements IFloatingFilte
                         ),
                         additionalEventAttributes
                     );
+                };
                 reactiveParams.getHandler = () => (getHandler() as MultiFilterHandler).getChildDisplayHandler(index)!;
             }
             const child = _resolveFilter(beans, column, filterDefs[index], DEFAULT_CHILD_FILTER);
@@ -191,29 +185,28 @@ export class MultiFloatingFilterComp extends Component implements IFloatingFilte
             // a model without child models (another filter's, or `filterModels: null`) shows as none
             const filterModels = model?.filterModels;
             const floatingFilters = this.floatingFilters;
-            if (!filterModels) {
-                for (let i = 0, len = floatingFilters.length; i < len; ++i) {
-                    const filter = floatingFilters[i];
-                    filter.onParentModelChanged(null, event);
-                    _setDisplayed(filter.getGui(), i === 0);
-                }
-                return;
-            }
-
-            const lastActiveFloatingFilterIndex = parent.getLastActiveFilterIndex();
-
             for (let i = 0, len = floatingFilters.length; i < len; ++i) {
-                const filter = floatingFilters[i];
-                const filterModel = filterModels.length > i ? filterModels[i] : null;
-
-                filter.onParentModelChanged(filterModel, event);
-
-                const shouldShow =
-                    lastActiveFloatingFilterIndex == null ? i === 0 : i === lastActiveFloatingFilterIndex;
-
-                _setDisplayed(filter.getGui(), shouldShow);
+                floatingFilters[i].onParentModelChanged(filterModels?.[i] ?? null, event);
             }
+            this.showFloatingFilter((filterModels && parent.getLastActiveFilterIndex()) ?? 0);
         });
+    }
+
+    /** Shows one child, moving focus into it from a child it hides. */
+    private showFloatingFilter(shownIndex: number): void {
+        const floatingFilters = this.floatingFilters;
+        const activeElement = _getActiveDomElement(this.beans);
+        let hidesFocus = false;
+        for (let i = 0, len = floatingFilters.length; i < len; ++i) {
+            const eGui = floatingFilters[i].getGui();
+            const shown = i === shownIndex;
+            hidesFocus ||= !shown && eGui.contains(activeElement);
+            _setDisplayed(eGui, shown);
+        }
+        const eShown = floatingFilters[shownIndex]?.getGui();
+        if (hidesFocus && eShown) {
+            _focusInto(eShown);
+        }
     }
 
     public override destroy(): void {

@@ -119,11 +119,13 @@ export class FontPanel extends Component {
         // current placement so the picker has a value to show. Writes still go to `color`, which the
         // chart applies to both styles.
         if (params.value == null) {
-            const placement = this.chartOptions.getValue<string | undefined>(keyMapper('placement'));
-            if (typeof placement === 'string') {
+            const placement = this.chartOptions.getValue<string | string[] | undefined>(keyMapper('placement'));
+            // A placement list is in preference order, so its first entry is where most labels land.
+            const preferredPlacement = Array.isArray(placement) ? placement[0] : placement;
+            if (typeof preferredPlacement === 'string') {
                 // Mirrors the charts-side predicate: everything that is not `inside-*` is an outside
                 // label, including bar series' `beside-*` placements.
-                const styleKey = placement.startsWith('inside') ? 'insideStyle' : 'outsideStyle';
+                const styleKey = preferredPlacement.startsWith('inside') ? 'insideStyle' : 'outsideStyle';
                 params.value = this.chartOptions.getValue(keyMapper(`${styleKey}.color`));
             }
         }

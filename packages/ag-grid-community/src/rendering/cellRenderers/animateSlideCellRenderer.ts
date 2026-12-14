@@ -79,8 +79,7 @@ export class AnimateSlideCellRenderer extends Component implements ICellRenderer
             return false;
         }
 
-        // we don't show the delta if we are in the middle of a filter. see comment on FilterManager
-        // with regards processingFilterChange
+        // no delta for the cells a filter change redraws
         if (this.beans.filterManager?.isSuppressFlashingCellsBecauseFiltering()) {
             return false;
         }

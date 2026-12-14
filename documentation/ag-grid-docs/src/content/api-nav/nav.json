@@ -20,17 +20,17 @@
                 },
                 {
                     "type": "item",
-                    "title": "Options Reference",
+                    "title": "GridOptions",
                     "path": "grid-options"
                 },
                 {
                     "type": "item",
-                    "title": "Events Reference",
+                    "title": "Grid Events",
                     "path": "grid-events"
                 },
                 {
                     "type": "item",
-                    "title": "API Reference",
+                    "title": "GridApi",
                     "path": "grid-api"
                 },
                 {
@@ -55,22 +55,27 @@
                 },
                 {
                     "type": "item",
-                    "title": "Options Reference",
-                    "path": "column-properties"
+                    "title": "ColDef",
+                    "path": "col-def"
                 },
                 {
                     "type": "item",
-                    "title": "Column Reference",
-                    "path": "column-object"
+                    "title": "ColGroupDef",
+                    "path": "col-group-def"
                 },
                 {
                     "type": "item",
-                    "title": "Column Group Reference",
-                    "path": "column-object-group"
+                    "title": "Column (instance)",
+                    "path": "column"
                 },
                 {
                     "type": "item",
-                    "title": "Events Reference",
+                    "title": "ColumnGroup (instance)",
+                    "path": "column-group"
+                },
+                {
+                    "type": "item",
+                    "title": "Column Events",
                     "path": "column-events"
                 }
             ]
@@ -85,12 +90,12 @@
                 },
                 {
                     "type": "item",
-                    "title": "Row Reference",
-                    "path": "row-object"
+                    "title": "IRowNode (instance)",
+                    "path": "row-node"
                 },
                 {
                     "type": "item",
-                    "title": "Events Reference",
+                    "title": "Row Events",
                     "path": "row-events"
                 }
             ]

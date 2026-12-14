@@ -1,0 +1,55 @@
+---
+import DecisionHubPage from '@ag-website-shared/components/decision-pages/DecisionHubPage.astro';
+import { buildBreadcrumbList } from '@ag-website-shared/utils/structuredData';
+import { DISABLE_MARKDOWN_DOCS } from '@constants';
+import Layout from '@layouts/Layout.astro';
+import { getDecisionPageCollections } from '@utils/decisionPageCollections';
+import { MIGRATE_HUB, MIGRATE_HUB_LINK, GRID_DECISION_SITE, migrateHubCards } from '@utils/decisionPages';
+import { urlWithBaseUrl } from '@utils/urlWithBaseUrl';
+import { type CollectionEntry, getEntry } from 'astro:content';
+
+const cards = migrateHubCards(await getDecisionPageCollections());
+
+const { data: metadata } = (await getEntry('metadata', 'metadata')) as CollectionEntry<'metadata'>;
+const pageUrl = new URL(Astro.url.pathname, metadata.canonicalUrlBase).href;
+const markdownUrl = DISABLE_MARKDOWN_DOCS ? undefined : urlWithBaseUrl('/migrate.md');
+
+const pageStructuredData = [
+    {
+        '@type': 'CollectionPage',
+        '@id': pageUrl,
+        url: pageUrl,
+        name: MIGRATE_HUB.title,
+        description: MIGRATE_HUB.description,
+        hasPart: cards.map(({ url }) => ({ '@id': new URL(url, metadata.canonicalUrlBase).href })),
+    },
+    buildBreadcrumbList({
+        pageUrl,
+        items: [
+            {
+                name: GRID_DECISION_SITE.productName,
+                url: new URL(GRID_DECISION_SITE.urls.home, metadata.canonicalUrlBase).href,
+            },
+            { name: MIGRATE_HUB_LINK.name, url: pageUrl },
+        ],
+    }),
+];
+---
+
+<Layout
+    title={MIGRATE_HUB.title}
+    description={MIGRATE_HUB.description}
+    showDocsNav={false}
+    showSearchBar={true}
+    pageStructuredData={pageStructuredData}
+    markdownUrl={markdownUrl}
+>
+    <DecisionHubPage
+        site={GRID_DECISION_SITE}
+        heading={MIGRATE_HUB.heading}
+        subHeading={MIGRATE_HUB.subHeading}
+        listHeading={MIGRATE_HUB.listHeading}
+        cards={cards}
+        analyticsPrefix="migrate-hub"
+    />
+</Layout>

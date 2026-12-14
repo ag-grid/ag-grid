@@ -6,7 +6,8 @@
     width: 16px;
     height: 16px;
 
-    &.ag-checked {
+    &.ag-checked,
+    &.ag-indeterminate {
         box-shadow: 0 0 5px 4px red;
         &::before {
             content: '✔';
@@ -17,6 +18,10 @@
             line-height: 16px;
             font-size: 14px;
         }
+    }
+
+    &.ag-indeterminate::before {
+        content: '~';
     }
 }
 

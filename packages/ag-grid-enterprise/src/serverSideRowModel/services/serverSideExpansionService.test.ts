@@ -24,6 +24,7 @@ describe('ServerSideExpansionService', () => {
             colModel: { pivotMode: false },
             serverSideRowModel: {
                 forEachNode: (cb: (node: RowNode) => void) => cb(rowNode),
+                onStoreUpdated: vitest.fn(),
             },
             rowModel: {
                 forEachNode: (cb: (node: RowNode) => void) => cb(rowNode),

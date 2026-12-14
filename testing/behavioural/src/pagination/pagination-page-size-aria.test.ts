@@ -75,7 +75,6 @@ describe('paginationPageSize combobox aria-activedescendant (WCAG 4.1.2)', () =>
         }
         const option = document.getElementById(activeId);
         expect(option?.getAttribute('role')).toBe('option');
-        expect(option?.getAttribute('aria-selected')).toBe('true');
         return option!.textContent!.trim();
     }
 
@@ -106,19 +105,21 @@ describe('paginationPageSize combobox aria-activedescendant (WCAG 4.1.2)', () =>
         for (const [key, expected] of steps) {
             fireEvent.keyDown(combobox, { key });
             expect(getActiveOptionText(combobox)).toBe(expected);
+            expect(options.filter((option) => option.getAttribute('aria-selected') === 'true')).toEqual([
+                options.find((option) => option.textContent?.trim() === '100'),
+            ]);
         }
 
-        // Hover is paused after keyboard navigation and resumes on the first genuine pointer move.
         const option20 = options.find((option) => option.textContent?.trim() === '20')!;
         fireEvent.mouseMove(option20, { clientX: 10, clientY: 10 });
         fireEvent.mouseMove(option20, { clientX: 11, clientY: 10 });
-        expect(getActiveOptionText(combobox)).toBe('20');
+        expect(getActiveOptionText(combobox)).toBe('100');
 
         fireEvent.mouseLeave(document.querySelector<HTMLElement>('.ag-select-list')!);
-        expect(combobox.getAttribute('aria-activedescendant')).toBeNull();
+        expect(getActiveOptionText(combobox)).toBe('100');
 
         fireEvent.keyDown(combobox, { key: 'ArrowUp' });
-        expect(getActiveOptionText(combobox)).toBe('100');
+        expect(getActiveOptionText(combobox)).toBe('50');
 
         fireEvent.keyDown(combobox, { key: 'Escape' });
         expect(combobox.getAttribute('aria-expanded')).toBe('false');

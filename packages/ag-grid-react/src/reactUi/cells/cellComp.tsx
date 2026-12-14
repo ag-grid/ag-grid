@@ -281,7 +281,9 @@ const CellComp = ({
         const spanReady = cellCtrl.cellSpan === null || eWrapper.current;
         const eRef = eGui.current;
         if (!eRef || !spanReady || !cellCtrl?.isAlive() || context.isDestroyed()) {
-            compBean.current = context.destroyBean(compBean.current);
+            const mountedBean = compBean.current;
+            compBean.current = context.destroyBean(mountedBean);
+            cellCtrl.unsetComp(mountedBean); // after the bean: its features read the comp as they are destroyed
             return;
         }
         compBean.current = context.createBean(new _EmptyBean());

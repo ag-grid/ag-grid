@@ -50,7 +50,8 @@ test.agExample(import.meta, () => {
         await expect(cell).toBeFocused();
         await expect(tooltip).toHaveText('The country the athlete represents');
 
-        const nextPage = page.getByRole('button', { name: 'Next Page', exact: true });
+        const nextPage = page.getByRole('button', { name: 'Go to next page', exact: true });
+        await page.keyboard.press('Tab');
         await nextPage.focus();
         await expect(nextPage).toBeFocused();
         await expect(tooltip).toContainText('Go to next page');

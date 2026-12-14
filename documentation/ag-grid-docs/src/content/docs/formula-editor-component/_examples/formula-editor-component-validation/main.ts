@@ -55,6 +55,7 @@ const gridOptions: GridOptions = {
             mode: 'fill',
         },
     },
+    tooltipShowDelay: 500,
     defaultColDef: {
         editable: true,
         flex: 1,

@@ -61,7 +61,6 @@ export class TestIdService extends BeanStub implements NamedBean, ITestIdService
             firstDataRendered: setup,
             displayedRowsChanged: setup,
             displayedColumnsChanged: setup,
-            displayedColumnsWidthChanged: setup,
             virtualColumnsChanged: setup,
             columnMenuVisibleChanged: setup,
             contextMenuVisibleChanged: setup,
@@ -69,9 +68,9 @@ export class TestIdService extends BeanStub implements NamedBean, ITestIdService
             fieldPickerValueSelected: setup,
             modelUpdated: setup,
             sideBarUpdated: setup,
-            pinnedHeightChanged: setup,
+            pinnedRowsChanged: setup,
+            pinnedRowDataChanged: setup,
             gridReady: setup,
-            overlayExclusiveChanged: setup,
             rowGroupOpened: setup,
             paginationChanged: setup,
             scrollVisibilityChanged: setup,
@@ -569,6 +568,10 @@ export class TestIdService extends BeanStub implements NamedBean, ITestIdService
                 setTestId(
                     columnDropCell.querySelector('.ag-column-drop-cell-button .ag-icon-cancel'),
                     agTestIdFor.columnDropCellCancelButton(source, dropAreaName, label)
+                );
+                setTestId(
+                    columnDropCell.querySelector('.ag-column-drop-cell-menu-button'),
+                    agTestIdFor.columnDropCellMenuButton(source, dropAreaName, label)
                 );
             });
         });

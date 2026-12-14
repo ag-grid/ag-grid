@@ -19,6 +19,7 @@ import {
     showColumnMenu,
     updateCalculatedColumnDef,
 } from './calculatedColumnsHarness';
+import { calculatedEntryOf } from './calculatedColumnsState';
 
 describe('calculated columns - blocked live expressions', () => {
     setupCalculatedColumnsSuite();
@@ -43,7 +44,7 @@ describe('calculated columns - blocked live expressions', () => {
     ])('preserves $expression (progressively: $progressively)', async ({ expression, progressively }) => {
         const api = createGrid('blocked-live-expression', { columnDefs, rowData, calculatedColumns });
         showColumnMenu(api, 'sales');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         if (progressively) {
             const partial = expression.slice(0, expression.indexOf('[Salary]') + '[Salary'.length);
             setExpression(partial);
@@ -127,10 +128,10 @@ describe('calculated columns - blocked live expressions', () => {
         expect(api.getCellValue({ rowNode: api.getRowNode('r1')!, colKey: 'profit' })).toBe(19);
     });
 
-    test('resetting and restoring a dynamic column retains its validation metadata', async () => {
+    test('resetting and restoring a user column retains its validation metadata', async () => {
         const api = createGrid('blocked-parked-column', { columnDefs, rowData, calculatedColumns });
         showColumnMenu(api, 'sales');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         setExpression('[Salary]');
         closeDialog();
         const savedColumnState = api.getColumnState();
@@ -155,15 +156,13 @@ describe('calculated columns - blocked live expressions', () => {
         async (via) => {
             const source = createGrid('blocked-source', { columnDefs, rowData, calculatedColumns });
             showColumnMenu(source, 'sales');
-            await clickMenuOption('Add Calculated Column');
+            await clickMenuOption('Create Calculated Column');
             setExpression('[Sales] + [Salary] - 1');
             closeDialog();
             await waitFor(() => expect(source.getState().userColumns).toBeDefined());
             const initialState: GridState = JSON.parse(JSON.stringify(source.getState()));
             const savedDefs: ColDef[] = JSON.parse(JSON.stringify(source.getColumnDefs()));
-            expect(
-                initialState.userColumns?.find(({ colId }) => colId === 'calculated_1')?.calculatedExpressionError
-            ).toEqual({
+            expect(calculatedEntryOf(initialState, 'calculated_1')?.calculatedExpressionError).toEqual({
                 expression: '[sales] + [server-salary] - 1',
                 reason: 'restrictedReference',
                 reference: 'Salary',

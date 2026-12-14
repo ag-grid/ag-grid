@@ -80,4 +80,37 @@ describe('ag-grid grouping parentId treeData is reactive', () => {
             `);
         }
     });
+
+    test('treeDataParentIdField changed at runtime rebuilds the tree from the new field, by setGridOption and by updateGridOptions with rowData', () => {
+        const rowData = [
+            { id: 'a', p2: undefined, p1: undefined },
+            { id: 'b', p1: undefined, p2: 'a' },
+            { id: 'c', p1: 'b', p2: undefined },
+        ];
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: [{ field: 'id' }],
+            treeData: true,
+            treeDataParentIdField: 'p1',
+            getRowId: (params) => params.data.id,
+            rowData,
+        });
+        const parents = () => {
+            const result: string[] = [];
+            api.forEachNode((node) => result.push(`${node.id}<${node.parent?.id}`));
+            return result;
+        };
+        const initial = parents();
+
+        api.setGridOption('treeDataParentIdField', 'p2');
+        const bySetGridOption = parents();
+
+        api.updateGridOptions({ treeDataParentIdField: 'p1', rowData: rowData.map((row) => ({ ...row })) });
+        const byUpdateGridOptions = parents();
+
+        expect({ initial, bySetGridOption, byUpdateGridOptions }).toEqual({
+            initial: ['a<ROOT_NODE_ID', 'b<ROOT_NODE_ID', 'c<b'],
+            bySetGridOption: ['a<ROOT_NODE_ID', 'b<a', 'c<ROOT_NODE_ID'],
+            byUpdateGridOptions: ['a<ROOT_NODE_ID', 'b<ROOT_NODE_ID', 'c<b'],
+        });
+    });
 });

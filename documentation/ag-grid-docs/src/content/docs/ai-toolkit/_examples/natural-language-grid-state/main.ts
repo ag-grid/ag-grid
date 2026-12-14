@@ -48,10 +48,12 @@ function processRequest(event?: Event) {
             statusElement.innerHTML = '<code class="success">Request processed successfully! <b>✓</b></code>';
             outputElement.innerHTML = `
                 <i class="prompt">Prompt</i>
-                <p class="msg prompt">${userRequest}</p>
+                <p data-ref="ePrompt" class="msg prompt"></p>
                 <i class="response">Response</i>
-                <p class="msg response">${response.explanation}</p>
+                <p data-ref="eResponse" class="msg response"></p>
             `;
+            outputElement.querySelector('[data-ref="ePrompt"]')!.textContent = userRequest;
+            outputElement.querySelector('[data-ref="eResponse"]')!.textContent = response.explanation;
             outputElement.style.display = 'block';
 
             inputElement.value = '';
@@ -60,7 +62,9 @@ function processRequest(event?: Event) {
         })
         .catch(function (error) {
             statusElement.innerHTML = '<code class="error">Error processing request <b>✗</b></code>';
-            outputElement.innerHTML = `<p>Error: ${error instanceof Error ? error.message : String(error)}</p>`;
+            outputElement.innerHTML = '<p data-ref="eError"></p>';
+            outputElement.querySelector('[data-ref="eError"]')!.textContent =
+                `Error: ${error instanceof Error ? error.message : String(error)}`;
             outputElement.style.display = 'block';
 
             // Re-enable form on error

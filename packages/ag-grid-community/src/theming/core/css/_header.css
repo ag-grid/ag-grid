@@ -232,6 +232,7 @@
 
 :where(.ag-header-cell:not(.ag-right-aligned-header)) {
     .ag-calculated-column-icon,
+    .ag-duplicate-column-icon,
     .ag-header-col-ref {
         margin-right: var(--ag-spacing);
     }
@@ -241,7 +242,8 @@
     }
 
     .ag-header-label-icon,
-    .ag-header-menu-icon {
+    .ag-header-menu-icon,
+    .ag-header-cell-filter-button {
         margin-left: var(--ag-spacing);
     }
 }
@@ -253,7 +255,8 @@
     }
 
     .ag-header-label-icon,
-    .ag-header-menu-icon {
+    .ag-header-menu-icon,
+    .ag-header-cell-filter-button {
         margin-right: var(--ag-spacing);
     }
 }
@@ -359,12 +362,33 @@
     display: none;
 }
 
+/* hidden visually but not from assistive technology, which needs it to pair columns with their groups */
+.ag-header-aria-cell {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    pointer-events: none;
+}
+
 .ag-sort-indicator-container {
     display: flex;
+    align-items: baseline;
+}
+
+/* a cap-height box sitting on the text baseline, so the sort icon centres on the digits of the sort index.
+   Layout containment stops the icon's own baseline being used for the alignment */
+.ag-sort-indicator-icon:where(:not(.ag-sort-order)) {
+    display: flex;
+    align-items: center;
+    height: 1cap;
+    contain: layout;
 }
 
 .ag-sort-order {
-    padding-left: calc(var(--ag-spacing) * 0.5);
+    padding-left: 0;
 }
 
 :where(.ag-header-cell) .ag-sort-order {
@@ -383,6 +407,6 @@
     }
 
     .ag-sort-order {
-        padding-right: calc(var(--ag-spacing) * 0.5);
+        padding-right: 0;
     }
 }

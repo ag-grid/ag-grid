@@ -28,7 +28,7 @@ const VueExample = defineComponent({
             <div class="example-wrapper">
                 <div class="example-controls">
                     <div class="controls-row">
-                        <button v-on:click="recreateWithCurrentState()">Recreate with State</button>
+                        <button v-on:click="recreateWithCurrentState()">Recreate with Current State</button>
                         <button v-on:click="saveState()">Save State</button>
                         <button v-on:click="recreateWithNoState()">Recreate without State</button>
                         <button v-on:click="setState()">Set State</button>
@@ -94,6 +94,7 @@ const VueExample = defineComponent({
             enableRowGroup: true,
             enablePivot: true,
             enableValue: true,
+            enableDuplicate: true,
             headerNameEditable: true,
         });
         const defaultColGroupDef = ref<Partial<ColGroupDef>>({ headerNameEditable: true });

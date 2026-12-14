@@ -2,8 +2,32 @@ import { _getClientSideRowModel } from '../api/rowModelApiUtils';
 import type { BeanCollection } from '../context/context';
 import type { ClientSideRowModelStep } from '../interfaces/iClientSideRowModel';
 import type { IRowNode } from '../interfaces/iRowNode';
+import type { ClientSideRowModelStage } from '../interfaces/iRowNodeStage';
+import {
+    STAGE_AGGREGATE,
+    STAGE_FILTER,
+    STAGE_FILTER_AGGREGATES,
+    STAGE_GROUP,
+    STAGE_MAP,
+    STAGE_NOTHING,
+    STAGE_PIVOT,
+    STAGE_SORT,
+} from '../interfaces/iRowNodeStage';
 import type { RowDataTransaction } from '../interfaces/rowDataTransaction';
 import type { RowNodeTransaction } from '../interfaces/rowNodeTransaction';
+
+/** The stage each public step refreshes the rows from. */
+const STEP_STAGES: { readonly [step in ClientSideRowModelStep]: ClientSideRowModelStage } = {
+    everything: STAGE_GROUP,
+    group: STAGE_GROUP,
+    filter: STAGE_FILTER,
+    pivot: STAGE_PIVOT,
+    aggregate: STAGE_AGGREGATE,
+    filter_aggregates: STAGE_FILTER_AGGREGATES,
+    sort: STAGE_SORT,
+    map: STAGE_MAP,
+    nothing: STAGE_NOTHING,
+};
 
 export function onGroupExpandedOrCollapsed(beans: BeanCollection): void {
     beans.expansionSvc?.onGroupExpandedOrCollapsed();
@@ -12,11 +36,8 @@ export function onGroupExpandedOrCollapsed(beans: BeanCollection): void {
 export function refreshClientSideRowModel(beans: BeanCollection, step?: ClientSideRowModelStep): void {
     const clientSideRowModel = _getClientSideRowModel(beans);
     if (clientSideRowModel) {
-        if (!step || step === 'everything') {
-            step = 'group';
-        }
         clientSideRowModel.refreshModel({
-            step,
+            step: (step && STEP_STAGES[step]) || STAGE_GROUP,
             keepRenderedRows: true,
             animate: !beans.gos.get('suppressAnimationFrame'),
         });

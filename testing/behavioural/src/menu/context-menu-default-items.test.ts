@@ -158,9 +158,7 @@ describe('Context menu default items', () => {
             'separator',
             'export',
         ]);
-        await waitFor(() =>
-            expect(entries()).toEqual([...CLIPBOARD_ENTRIES, 'Remove Calculated Column', 'separator', 'Export'])
-        );
+        await waitFor(() => expect(entries()).toEqual([...CLIPBOARD_ENTRIES, 'Remove Column', 'separator', 'Export']));
     });
 
     test('a notes data source adds the note item, rendered as its own group', async () => {

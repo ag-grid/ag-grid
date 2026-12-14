@@ -2,7 +2,7 @@ import { findByText, fireEvent, getAllByText, getByText, waitFor } from '@testin
 import userEvent from '@testing-library/user-event';
 import { TestGridsManager } from 'ag-test-utils';
 
-import type { ColDef, ColGroupDef, ColumnToolPanelAction, GridApi } from 'ag-grid-community';
+import type { ColDef, ColGroupDef, ColumnToolPanelAction, GridApi, GridOptions } from 'ag-grid-community';
 import { getGridElement } from 'ag-grid-community';
 import { AllEnterpriseModule } from 'ag-grid-enterprise';
 
@@ -12,6 +12,11 @@ describe('deferred column tool panel keeps keyboard focus', () => {
     });
 
     const columnDefs: ColDef[] = [{ field: 'athlete' }, { field: 'silver' }, { field: 'total' }];
+    const copyableDefs: ColDef[] = [
+        { field: 'athlete' },
+        { field: 'silver', enableDuplicate: true },
+        { field: 'total' },
+    ];
 
     afterEach(() => {
         gridMgr.reset();
@@ -19,9 +24,11 @@ describe('deferred column tool panel keeps keyboard focus', () => {
 
     async function createGrid(
         buttons: ColumnToolPanelAction[],
-        defs: (ColDef | ColGroupDef)[] = columnDefs
+        defs: (ColDef | ColGroupDef)[] = columnDefs,
+        gridOptions: Partial<GridOptions> = {}
     ): Promise<{ gridApi: GridApi; gridDiv: HTMLElement; viewport: HTMLElement; toolPanelGui: HTMLElement }> {
         const gridApi = await gridMgr.createGridAndWait('myGrid', {
+            ...gridOptions,
             columnDefs: defs,
             rowData: [{ athlete: 'Michael Phelps', silver: 0, total: 8 }],
             defaultColDef: { enableValue: true, enableRowGroup: true },
@@ -64,18 +71,51 @@ describe('deferred column tool panel keeps keyboard focus', () => {
         return getByText(toolPanelGui.querySelector('.ag-column-panel-buttons')!, label) as HTMLButtonElement;
     }
 
+    /** By position, as a copy shares the label of its source. */
+    function getRowAt(viewport: HTMLElement, index: number): HTMLElement {
+        return viewport.querySelectorAll<HTMLElement>('.ag-virtual-list-item')[index];
+    }
+
+    function getRowLabels(viewport: HTMLElement): (string | null)[] {
+        return Array.from(
+            viewport.querySelectorAll('.ag-virtual-list-item .ag-column-select-column-label'),
+            (label) => label.textContent
+        );
+    }
+
     async function runMenuItemFromKeyboard(
         gridDiv: HTMLElement,
         viewport: HTMLElement,
         rowLabel: string,
         itemLabel: string
     ): Promise<void> {
-        const row = getRow(viewport, rowLabel);
+        await runRowMenuItemFromKeyboard(gridDiv, getRow(viewport, rowLabel), itemLabel);
+    }
+
+    async function runRowMenuItemFromKeyboard(
+        gridDiv: HTMLElement,
+        row: HTMLElement,
+        itemLabel: string
+    ): Promise<void> {
         row.focus();
         fireEvent.keyDown(row, { key: 'F10', shiftKey: true });
         const option = (await findByText(gridDiv, itemLabel)).closest('.ag-menu-option') as HTMLElement;
         option.focus();
         await userEvent.keyboard('{Enter}');
+    }
+
+    /** Restored from state, so no menu action of its own is still settling focus. */
+    async function createGridWithSilverCopy(
+        buttons: ColumnToolPanelAction[]
+    ): Promise<{ gridDiv: HTMLElement; viewport: HTMLElement }> {
+        const { gridDiv, viewport } = await createGrid(buttons, copyableDefs, {
+            initialState: {
+                userColumns: [{ colId: 'silverCopy', type: 'duplicate', created: true, sourceColId: 'silver' }],
+                columnOrder: { orderedColIds: ['athlete', 'silver', 'silverCopy', 'total'] },
+            },
+        });
+        await waitFor(() => expect(getRowLabels(viewport)).toEqual(['Athlete', 'Silver', 'Silver', 'Total']));
+        return { gridDiv, viewport };
     }
 
     async function expectRowFocused(viewport: HTMLElement, label: string): Promise<void> {
@@ -183,5 +223,69 @@ describe('deferred column tool panel keeps keyboard focus', () => {
         getButton(toolPanelGui, 'Apply').click();
 
         expect(document.activeElement).toBe(getRow(viewport, 'Silver'));
+    });
+
+    describe.each<[string, ColumnToolPanelAction[]]>([
+        ['without Apply', []],
+        ['with Apply', ['cancel', 'apply']],
+    ])('Remove Column and Duplicate Column %s', (_mode, buttons) => {
+        test('Duplicate Column keeps focus on the row the menu was opened from', async () => {
+            const { gridDiv, viewport } = await createGrid(buttons, copyableDefs);
+
+            await runMenuItemFromKeyboard(gridDiv, viewport, 'Silver', 'Duplicate Column');
+
+            await waitFor(() => expect(getRowLabels(viewport)).toEqual(['Athlete', 'Silver', 'Silver', 'Total']));
+            await waitFor(() => expect(document.activeElement).toBe(getRowAt(viewport, 1)));
+        });
+
+        test('Remove Column on a copy moves focus to the row that takes its place', async () => {
+            const { gridDiv, viewport } = await createGridWithSilverCopy(buttons);
+
+            await runRowMenuItemFromKeyboard(gridDiv, getRowAt(viewport, 2), 'Remove Column');
+
+            await waitFor(() => expect(getRowLabels(viewport)).toEqual(['Athlete', 'Silver', 'Total']));
+            await expectRowFocused(viewport, 'Total');
+        });
+
+        test('Remove Column on the last row, a calculated column, moves focus to the row above', async () => {
+            const { gridApi, gridDiv, viewport } = await createGrid(
+                buttons,
+                [...columnDefs, { colId: 'doubled', headerName: 'Doubled', calculatedExpression: '[total] * 2' }],
+                { calculatedColumns: true }
+            );
+
+            await runMenuItemFromKeyboard(gridDiv, viewport, 'Doubled', 'Remove Column');
+
+            await waitFor(() => expect(gridApi.getColumn('doubled')).toBeNull());
+            await expectRowFocused(viewport, 'Total');
+        });
+
+        test('Remove Column on the only column a search matches moves focus to the search input', async () => {
+            const { gridApi, gridDiv, viewport, toolPanelGui } = await createGrid(
+                buttons,
+                [...columnDefs, { colId: 'doubled', headerName: 'Doubled', calculatedExpression: '[total] * 2' }],
+                { calculatedColumns: true }
+            );
+            const searchInput = toolPanelGui.querySelector<HTMLInputElement>(
+                '.ag-column-select-header-filter-wrapper input'
+            )!;
+            await userEvent.type(searchInput, 'Doubled');
+            await waitFor(() => expect(getRowLabels(viewport)).toEqual(['Doubled']));
+
+            await runMenuItemFromKeyboard(gridDiv, viewport, 'Doubled', 'Remove Column');
+
+            await waitFor(() => expect(gridApi.getColumn('doubled')).toBeNull());
+            await waitFor(() => expect(document.activeElement).toBe(searchInput));
+        });
+    });
+
+    test('Remove Column chosen with the mouse moves focus to the row that takes its place', async () => {
+        const { gridDiv, viewport } = await createGridWithSilverCopy([]);
+
+        await userEvent.pointer({ keys: '[MouseRight]', target: getRowAt(viewport, 2) });
+        await userEvent.click(await findByText(gridDiv, 'Remove Column'));
+
+        await waitFor(() => expect(getRowLabels(viewport)).toEqual(['Athlete', 'Silver', 'Total']));
+        await expectRowFocused(viewport, 'Total');
     });
 });

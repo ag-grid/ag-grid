@@ -34,7 +34,7 @@ describe('SSRM cache config', () => {
     });
 
     test('serverSideInitialRowCount pre-populates filler rows before the first block resolves', async () => {
-        const totalRows = 500;
+        const totalRows = 60;
         const rowData = Array.from({ length: totalRows }, (_, i) => ({ id: i, value: `Row ${i}` }));
 
         // Deferred datasource: stash the params so the first block stays in-flight
@@ -186,7 +186,7 @@ describe('SSRM cache config', () => {
     });
 
     test('maxConcurrentDatasourceRequests caps how many getRows calls are in-flight at once', async () => {
-        const totalRows = 2000;
+        const totalRows = 10;
         const rowData = Array.from({ length: totalRows }, (_, i) => ({ id: i, value: `Row ${i}` }));
 
         // Deferred datasource: stash every params so nothing resolves. The number
@@ -203,7 +203,7 @@ describe('SSRM cache config', () => {
                 columnDefs: [{ field: 'id' }, { field: 'value' }],
                 rowModelType: 'serverSide',
                 cacheBlockSize: 2,
-                serverSideInitialRowCount: 500,
+                serverSideInitialRowCount: totalRows,
                 maxConcurrentDatasourceRequests: cap,
                 getRowId: (params) => String(params.data.id),
                 serverSideDatasource: {
@@ -270,7 +270,7 @@ describe('SSRM cache config', () => {
         // pre-load model shape via GridRows — which retries internally, so no sleep
         // is needed for the grid to reach the pre-load state.
         await new GridRows(api, 'ssrm initial row count before load').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── filler id:rowIndex:0
             ├── filler id:rowIndex:1
             └── filler id:rowIndex:2

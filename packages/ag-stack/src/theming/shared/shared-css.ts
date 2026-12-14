@@ -187,6 +187,9 @@ export interface SharedThemeParams {
      */
     listItemHeight: LengthValue;
 
+    /** Focus ring for the keyboard-focused item in select dropdowns, Set Filter and Columns Tool Panel lists. */
+    listItemFocusShadow: ShadowValue;
+
     /**
      * Background color for menus e.g. column menu and right-click context menu
      */
@@ -411,6 +414,16 @@ export const defaultFontFamily = () => [
 ];
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
+export const defaultMonospaceFontFamily = () => [
+    'ui-monospace',
+    'SFMono-Regular',
+    'Menlo',
+    'Consolas',
+    'Liberation Mono',
+    'monospace',
+];
+
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export const sharedDefaults: Readonly<SharedThemeParams> = {
     ...defaultLightColorSchemeParams,
     textColor: foregroundColor,
@@ -445,6 +458,7 @@ export const sharedDefaults: Readonly<SharedThemeParams> = {
     listItemHeight: {
         calc: 'max(iconSize, dataFontSize) + widgetVerticalSpacing',
     },
+    listItemFocusShadow: { ref: 'focusShadow' },
     dragAndDropImageBackgroundColor: backgroundColor,
     dragAndDropImageBorder: true,
     dragAndDropImageNotAllowedBorder: {

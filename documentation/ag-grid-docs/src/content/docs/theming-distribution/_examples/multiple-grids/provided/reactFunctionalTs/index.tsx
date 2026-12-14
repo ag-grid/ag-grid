@@ -1,7 +1,7 @@
 import React, { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { AllCommunityModule, themeAlpine, themeBalham, themeQuartz } from 'ag-grid-community';
+import { AllCommunityModule, themeMaterial, themeOpal, themeQuartz } from 'ag-grid-community';
 import { AgGridProvider, AgGridReact } from 'ag-grid-react';
 
 import './style.css';
@@ -12,12 +12,13 @@ const GridExample = () => {
             <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
                 <div style={{ display: 'flex', gap: 16 }}>
                     <p style={{ flex: 1 }}>Quartz theme:</p>
-                    <p style={{ flex: 1 }}>Alpine theme:</p>
+                    <p style={{ flex: 1 }}>Material theme:</p>
                 </div>
                 <div style={{ flex: 1, display: 'flex', gap: 16 }}>
                     <div style={{ flex: 1 }}>
                         {
                             <AgGridReact
+                                loadThemeGoogleFonts
                                 theme={themeQuartz}
                                 columnDefs={columnDefs}
                                 rowData={rowData}
@@ -28,7 +29,8 @@ const GridExample = () => {
                     <div style={{ flex: 1 }}>
                         {
                             <AgGridReact
-                                theme={themeAlpine}
+                                loadThemeGoogleFonts
+                                theme={themeMaterial}
                                 columnDefs={columnDefs}
                                 rowData={rowData}
                                 defaultColDef={defaultColDef}
@@ -37,14 +39,15 @@ const GridExample = () => {
                     </div>
                 </div>
                 <div style={{ display: 'flex', gap: 16 }}>
-                    <p style={{ flex: 1 }}>Balham theme (green header):</p>
-                    <p style={{ flex: 1 }}>Balham theme (red header):</p>
+                    <p style={{ flex: 1 }}>Opal theme (green header):</p>
+                    <p style={{ flex: 1 }}>Opal theme (red header):</p>
                 </div>
                 <div style={{ flex: 1, display: 'flex', gap: 16 }}>
                     <div style={{ flex: 1 }} className="green-header">
                         {
                             <AgGridReact
-                                theme={themeBalham}
+                                loadThemeGoogleFonts
+                                theme={themeOpal}
                                 columnDefs={columnDefs}
                                 rowData={rowData}
                                 defaultColDef={defaultColDef}
@@ -54,7 +57,8 @@ const GridExample = () => {
                     <div style={{ flex: 1 }} className="red-header">
                         {
                             <AgGridReact
-                                theme={themeBalham}
+                                loadThemeGoogleFonts
+                                theme={themeOpal}
                                 columnDefs={columnDefs}
                                 rowData={rowData}
                                 defaultColDef={defaultColDef}

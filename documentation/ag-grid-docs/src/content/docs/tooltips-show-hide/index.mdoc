@@ -20,7 +20,7 @@ const gridOptions = {
 
 - `tooltipSwitchShowDelay` (200 ms by default) applies when the pointer moves between tooltip sources.
 - Filter Apply-button validation and Advanced Filter validation tooltips override the initial show delay with 1 second, even with `tooltipShowDelay: 0`. Pointer switching still uses `tooltipSwitchShowDelay`.
-- [Built-in control tooltips](./tooltips-built-in/) use the hover delays; keyboard-reachable controls show them immediately on focus.
+- [Built-in control tooltips](./tooltips-built-in/) use the hover delays; keyboard-reachable controls show them immediately when focus is visible (`:focus-visible`).
 - `tooltipHideDelay` opts into a timeout. It does not close an interactive tooltip while keyboard focus is inside it.
 
 {% note %}
@@ -45,7 +45,7 @@ const gridOptions = {
 
 {% apiDocumentation source="grid-options/properties.json" section="tooltips" names=["tooltipTrigger"] /%}
 
-Built-in control tooltips ignore `tooltipTrigger`. Non-focusable header icons, resize handles and filter-panel chevrons show their action hints on hover only; focusing the enclosing header or filter title retains its text-tooltip behaviour. See [Column Header Navigation](./keyboard-navigation/#column-header-navigation) for keyboard actions, including resizing.
+Enabled built-in control tooltips ignore `tooltipTrigger`. They show on hover and immediately on visible keyboard focus (`:focus-visible`). Non-focusable header icons show their hints on hover only; focusing the enclosing header retains its text-tooltip behaviour. Clicking a control dismisses its hint, which stays closed until the pointer leaves and re-enters or a new visible-focus event occurs. See [Column Header Navigation](./keyboard-navigation/#column-header-navigation) for keyboard actions.
 
 Existing accessible names are preserved; identical tooltip text is not repeated as a description. In combined mode, the most recently hovered or focused element owns the tooltip; moving away does not restore an earlier element's tooltip.
 
@@ -57,7 +57,7 @@ Tooltip text is available to screen readers immediately on focus, before the vis
 
 ## Interactive Tooltips
 
-All tooltips can be hovered and their text selected. Use `tooltipInteraction: true`, or a callback for individual sources, to enable custom content containing inputs, buttons or links. Interactive tooltips use `role="dialog"` rather than `role="tooltip"`.
+All tooltips can be hovered and their text selected. They remain open while the pointer crosses the gap from the source to the tooltip, even when moving slowly. Use `tooltipInteraction: true`, or a callback for individual sources, to enable custom content containing inputs, buttons or links. Interactive tooltips use `role="dialog"` rather than `role="tooltip"`.
 
 - `Tab` from the source moves focus into the tooltip.
 - `Escape` closes it and returns focus to the source if focus was inside.

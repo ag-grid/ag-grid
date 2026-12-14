@@ -1,7 +1,15 @@
+import { waitFor } from '@testing-library/dom';
 import { GridColumns, TestGridsManager } from 'ag-test-utils';
 
 import type { ColDef, ColGroupDef, GridApi, GridOptions } from 'ag-grid-community';
-import { ClientSideRowModelModule, ColumnApiModule, createGrid } from 'ag-grid-community';
+import {
+    ClientSideRowModelModule,
+    ColumnApiModule,
+    TextEditorModule,
+    createGrid,
+    getGridElement,
+} from 'ag-grid-community';
+import { FormulaModule, PivotModule, RowGroupingModule } from 'ag-grid-enterprise';
 
 const data = [{ a: 1, b: 10, c: 100 }];
 const columns: ColDef[] = [
@@ -202,5 +210,77 @@ describe('header visibility toggle', () => {
             ├── c2 "C2" width:200
             └── c3 "C3" width:200
         `);
+    });
+});
+
+describe('value column header names', () => {
+    const gridsManager = new TestGridsManager({ modules: [ClientSideRowModelModule, RowGroupingModule, PivotModule] });
+    afterEach(() => gridsManager.reset());
+
+    test("a value column's header names its aggregation function, and follows a change of it", async () => {
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: [
+                { field: 'country', rowGroup: true, hide: true },
+                { field: 'gold', headerName: 'Gold', aggFunc: 'sum' },
+            ],
+            rowData: [{ country: 'IE', gold: 1 }],
+        });
+        const headerText = () =>
+            getGridElement(api)!.querySelector('.ag-header-cell[col-id="gold"] .ag-header-cell-text')?.textContent;
+
+        await waitFor(() => expect(headerText()).toBe('sum(Gold)'));
+
+        api.setColumnAggFunc('gold', 'avg');
+        await waitFor(() => expect(headerText()).toBe('avg(Gold)'));
+
+        api.removeValueColumns(['gold']);
+        await waitFor(() => expect(headerText()).toBe('Gold'));
+
+        api.addValueColumns(['gold']);
+        await waitFor(() => expect(headerText()).toBe('avg(Gold)'));
+    });
+});
+
+describe('default header template parts', () => {
+    const gridsManager = new TestGridsManager({ modules: [ClientSideRowModelModule] });
+    afterEach(() => gridsManager.reset());
+
+    const headerCell = (api: GridApi, colId: string) =>
+        getGridElement(api)!.querySelector<HTMLElement>(`.ag-header-cell[col-id="${colId}"]`)!;
+
+    test('a header with its own template keeps it while a formula cell is edited, as default headers show their reference', async () => {
+        const api = gridsManager.createGrid(
+            'formulas',
+            {
+                columnDefs: [
+                    { field: 'a', editable: true, allowFormula: true },
+                    {
+                        field: 'b',
+                        headerName: 'Bee',
+                        headerComponentParams: {
+                            template: '<div class="ag-cell-label-container"><span data-ref="eText"></span></div>',
+                        },
+                    },
+                ],
+                rowData: [{ a: 1, b: 2 }],
+            },
+            { modules: [ClientSideRowModelModule, FormulaModule, TextEditorModule] }
+        );
+        const shownRefs = () =>
+            Array.from(
+                getGridElement(api)!.querySelectorAll('.ag-header-cell[col-id] .ag-header-col-ref:not(.ag-hidden)'),
+                (ref) => ref.closest('.ag-header-cell')!.getAttribute('col-id')
+            );
+        const templated = () => headerCell(api, 'b').querySelector('.ag-cell-label-container')!.innerHTML;
+        const templatedBefore = templated();
+        expect(templatedBefore).toBe('<span data-ref="eText">Bee</span>');
+
+        api.startEditingCell({ rowIndex: 0, colKey: 'a' });
+        await waitFor(() => expect(shownRefs()).toEqual(['a']));
+        expect(templated()).toBe(templatedBefore);
+
+        api.stopEditing();
+        await waitFor(() => expect(shownRefs()).toEqual([]));
+        expect(templated()).toBe(templatedBefore);
     });
 });

@@ -52,6 +52,10 @@ In an application using CSS layers, you typically want the order of layers to be
 
 Why insert styles into the document body? By default the grid inserts the styles at the _start_ of the head. When using `themeCssLayer: "grid"`, this positioning would cause the grid layer to be the first layer in the document. By the time your application stylesheets are loaded, it's too late to change the layer order: the grid layer is already first, so `@layer resets, grid, application;` has no effect. Setting `themeStyleContainer: document.body` causes the styles to be inserted at the beginning of the body.
 
+## Static CSS Files
+
+If your Content Security Policy does not allow the grid to inject styles, consider using [Static CSS Files](./theming-static-css/).
+
 ## Legacy Themes
 
-Before v33, themes were applied by importing CSS files from our NPM packages, see [Legacy Themes](./theming-v32/) for more information.
+Before v33, themes were applied by importing CSS files from our NPM packages. Between versions 33 and 36, legacy themes were maintained and updated to support new features as we released them. As of v37, legacy themes are deprecated and will receive bug fixes but new features such as the new Opal theme will not be available. Legacy themes will be removed in a future major version. To upgrade, see [Migrating to the Theming API](./theming-migration/). For the old documentation, see [Legacy Themes](./theming-v32/).

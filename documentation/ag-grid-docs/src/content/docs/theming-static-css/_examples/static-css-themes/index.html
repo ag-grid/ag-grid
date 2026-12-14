@@ -1,0 +1,33 @@
+<div class="example-wrapper">
+    <div class="example-controls">
+        <div class="controls-row">
+            Theme:
+            <select id="theme" class="gap-right" onchange="onThemeChanged()">
+                <option value="quartz">quartz</option>
+                <option value="opal">opal</option>
+                <option value="material">material</option>
+                <option value="alpine">alpine</option>
+                <option value="balham">balham</option>
+            </select>
+            Icon set:
+            <select id="iconSet" class="gap-right" onchange="onThemeChanged()">
+                <option value="">(theme default)</option>
+                <option value="quartzRegular">quartzRegular</option>
+                <option value="quartzLight">quartzLight</option>
+                <option value="quartzBold">quartzBold</option>
+                <option value="opal">opal</option>
+                <option value="material">material</option>
+                <option value="alpine">alpine</option>
+                <option value="balham">balham</option>
+            </select>
+            Theme mode:
+            <select id="themeMode" onchange="onThemeModeChanged()">
+                <option value="">(page default)</option>
+                <option value="light">light</option>
+                <option value="dark">dark</option>
+                <option value="dark-blue">dark-blue</option>
+            </select>
+        </div>
+    </div>
+    <div id="myGrid"></div>
+</div>

@@ -75,13 +75,11 @@ export class GridBodyScrollFeature extends BeanStub {
     // without forcing the browser to recalculate styles.
     private lastOffsetHeight = -1;
     private lastScrollTop = -1;
-    private lastIsHorizontalScrollShowing: boolean = false;
 
     private scrollTimer: number = 0;
     private isScrollActive = false;
 
     private isVerticalPositionInvalidated: boolean = true;
-    private isHorizontalPositionInvalidated: boolean = true;
 
     private readonly resetLastHScrollDebounced: () => void;
     private readonly resetLastVScrollDebounced: () => void;
@@ -115,22 +113,14 @@ export class GridBodyScrollFeature extends BeanStub {
         this.enableRtl = this.gos.get('enableRtl');
 
         const invalidateVerticalScroll = this.invalidateVerticalScroll.bind(this);
-        const invalidateHorizontalScroll = this.invalidateHorizontalScroll.bind(this);
 
         this.addManagedEventListeners({
-            displayedColumnsWidthChanged: this.onDisplayedColumnsWidthChanged.bind(this),
             bodyHeightChanged: invalidateVerticalScroll,
-            // We only invalidate horizontal scrolling when the viewport switches
-            // between scrollable and non-scrollable, avoiding unnecessary
-            // invalidation on every gridSizeChanged event. If more properties
-            // require invalidation, read/write DOM cycles may be needed.
-            scrollGapChanged: invalidateHorizontalScroll,
         });
 
         _addManagedElementListeners(this, this.eGridViewport, {
             scroll: () => {
                 invalidateVerticalScroll();
-                invalidateHorizontalScroll();
             },
         });
 
@@ -140,10 +130,6 @@ export class GridBodyScrollFeature extends BeanStub {
             this.onDisplayedColumnsWidthChanged();
             this.addScrollListener();
         });
-    }
-
-    private invalidateHorizontalScroll(): void {
-        this.isHorizontalPositionInvalidated = true;
     }
 
     private invalidateVerticalScroll(): void {
@@ -204,14 +190,14 @@ export class GridBodyScrollFeature extends BeanStub {
         return this.pendingFakeVScrollTop ?? this.eGridViewport.scrollTop;
     }
 
-    private onDisplayedColumnsWidthChanged(): void {
+    public onDisplayedColumnsWidthChanged(scrollLeft?: number): void {
         if (this.enableRtl) {
             // because RTL is all backwards, a change in the width of the row
             // can cause a change in the scroll position, without a scroll event,
             // because the scroll position in RTL is a function that depends on
             // the width. to be convinced of this, take out this line, enable RTL,
             // scroll all the way to the left and then resize a column
-            this.horizontallyScrollHeaderCenterAndFloatingCenter();
+            this.horizontallyScrollHeaderCenterAndFloatingCenter(scrollLeft);
         }
     }
 
@@ -536,14 +522,6 @@ export class GridBodyScrollFeature extends BeanStub {
 
     public getHScrollPosition(): { left: number; right: number } {
         return this.ctrlsSvc.getGridBodyCtrl()?.getHorizontalScrollPosition() ?? { left: 0, right: 0 };
-    }
-
-    public isHorizontalScrollShowing(): boolean {
-        if (this.isHorizontalPositionInvalidated) {
-            this.lastIsHorizontalScrollShowing = this.beans.scrollVisibleSvc.isHorizontalScrollShowing();
-            this.isHorizontalPositionInvalidated = false;
-        }
-        return this.lastIsHorizontalScrollShowing;
     }
 
     // called by the column drag's edge auto-scroll

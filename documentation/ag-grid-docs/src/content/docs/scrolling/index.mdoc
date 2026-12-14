@@ -9,7 +9,7 @@ By default, the grid uses the browser's native scrolling. Scrollbars appear when
 
 To keep touch and trackpad gestures on one axis and reduce accidental diagonal scrolling set `scrollGestureMode: 'axisLocked'`. Axis-locked touch scrolling uses grid-managed momentum, so its feel differs from native scrolling. Keyboard scrolling and scrollbar dragging are unchanged.
 
-```js
+```{% frameworkTransform=true %}
 const gridOptions = {
     scrollGestureMode: 'axisLocked',
 };
@@ -29,7 +29,7 @@ Use a trackpad or touch screen in the example below to compare the modes:
 
 Set `alwaysShowHorizontalScroll` or `alwaysShowVerticalScroll` to `true` to always show the respective scrollbar, even when the content fits within the grid. By default, both are `false` and scrollbars only appear when rows or columns extend beyond the visible area.
 
-```js
+```{% frameworkTransform=true %}
 const gridOptions = {
     alwaysShowHorizontalScroll: true,
     alwaysShowVerticalScroll: true,
@@ -62,7 +62,7 @@ Use the controls below to scroll to a row or column with each position option.
 
 Set `debounceVerticalScrollbar: true` to update the displayed rows only once vertical scrolling pauses. This can give smoother scrolling on slow machines, but is not recommended in most cases, as the rows lag behind the scrollbar and blank cells may appear briefly. See [Scrolling Performance](./scrolling-performance/) for other ways to improve scrolling on slow machines.
 
-```js
+```{% frameworkTransform=true %}
 const gridOptions = {
     debounceVerticalScrollbar: true,
 };

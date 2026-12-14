@@ -1,0 +1,152 @@
+---
+/**
+ * The migration page template (`/migrate/{competitor}-to-{product}/`), shared by AG Grid, AG Charts
+ * and AG Studio. It renders page content only: each site wraps it in its own Layout, passing the
+ * JSON-LD from `buildDecisionPageStructuredData` plus its reviewer nodes.
+ *
+ * `site` must already be bound to `content.framework`, so docs links, getting-started links and
+ * Markdoc all resolve to the framework the guide is written for.
+ *
+ * Slots:
+ * - review-credit: the site's "Technically reviewed by" credit, rendered in the hero beside the last-updated date.
+ *
+ * Section order and labels match `buildMigrationPageMarkdown`, the page's `.md` twin.
+ */
+import Code from '@ag-website-shared/components/code/Code';
+import { LandingPageFAQ } from '@ag-website-shared/components/landing-pages/LandingPageFAQ';
+import {
+    renderFAQAnswers,
+    renderMarkdocBlocksHtml,
+    renderMarkdocHtml,
+} from '@ag-website-shared/components/landing-pages/renderFAQAnswers';
+
+import styles from './DecisionPage.module.scss';
+import {
+    COMPARISON_SECTIONS,
+    MIGRATION_MARK_SEPARATOR,
+    MIGRATION_SECTIONS,
+    migrationPageName,
+} from './decisionPageText';
+import { migrationFeatureMatrix } from './featureMatrix';
+import DecisionHero from './sections/DecisionHero.astro';
+import DecisionSection from './sections/DecisionSection.astro';
+import FeatureMatrix from './sections/FeatureMatrix.astro';
+import GetStartedPanel from './sections/GetStartedPanel.astro';
+import HowToSteps from './sections/HowToSteps.astro';
+import RelatedPages from './sections/RelatedPages.astro';
+import type {
+    DecisionHubLink,
+    DecisionPageSite,
+    MigrationPageContent,
+    RelatedPageGroup,
+    RelatedPageLink,
+} from './types';
+
+interface Props {
+    content: MigrationPageContent;
+    site: DecisionPageSite;
+    /** The migration hub, the breadcrumb's parent. */
+    hub: DecisionHubLink;
+    /** The comparison and alternative pages for the same competitor, linked under the short answer. */
+    seeAlso: RelatedPageLink[];
+    related: RelatedPageGroup[];
+}
+
+const { content, site, hub, seeAlso, related } = Astro.props;
+const { productName } = site;
+const { competitor, competitorFacts, beforeAfter } = content;
+const pageName = migrationPageName(competitor, productName);
+const competitorLogo = competitor.logo && site.resolveUrl(competitor.logo);
+const withFullStop = (text: string) => (/[.!?]$/.test(text.trim()) ? text.trim() : `${text.trim()}.`);
+---
+
+<DecisionHero
+    site={site}
+    hub={hub}
+    pageName={pageName}
+    heading={content.hero.heading}
+    subHeading={content.hero.subHeading}
+    lastUpdated={content.lastUpdated}
+    analyticsPrefix={content.analyticsPrefix}
+    fromMark={{
+        separator: MIGRATION_MARK_SEPARATOR,
+        label: competitor.shortName ?? competitor.name,
+        logo: competitorLogo,
+    }}
+>
+    <slot name="review-credit" slot="review-credit" />
+</DecisionHero>
+
+<DecisionSection id="short-answer" eyebrow={pageName} heading={COMPARISON_SECTIONS.shortAnswer}>
+    <div class={styles.shortAnswer} set:html={renderMarkdocBlocksHtml(content.shortAnswer, site.framework)} />
+    {competitorFacts && (
+        <p
+            class:list={[styles.sectionNote, styles.competitorFacts]}
+            set:html={renderMarkdocHtml(
+                `${competitor.name}: ${withFullStop(competitorFacts.licence)} ${MIGRATION_SECTIONS.frameworks}: ${withFullStop(competitorFacts.frameworks)}`,
+                site.framework
+            )}
+        />
+    )}
+    {seeAlso.length > 0 && (
+        <p class:list={[styles.sectionNote, styles.seeAlso]}>
+            {MIGRATION_SECTIONS.seeAlso}:{' '}
+            {seeAlso.map(({ title, url }) => (
+                <span>
+                    <a href={site.resolveUrl(url)}>{title}</a>
+                </span>
+            ))}
+        </p>
+    )}
+</DecisionSection>
+
+<DecisionSection id="steps" heading={MIGRATION_SECTIONS.steps} tone="muted">
+    <HowToSteps steps={content.steps} framework={site.framework} />
+</DecisionSection>
+
+<DecisionSection id="mapping" heading={MIGRATION_SECTIONS.mapping(competitor.name, productName)}>
+    <p set:html={renderMarkdocHtml(content.mapping.intro, site.framework)} />
+    <FeatureMatrix
+        groups={migrationFeatureMatrix(content.mapping.rows)}
+        columns={[
+            { name: competitor.name, logo: competitorLogo },
+            { name: productName, logo: site.productLogo },
+        ]}
+        highlightColumn={1}
+        featureHeading={MIGRATION_SECTIONS.mappingConcept}
+        framework={site.framework}
+        resolveUrl={site.resolveUrl}
+    />
+</DecisionSection>
+
+<DecisionSection id="before-and-after" heading={MIGRATION_SECTIONS.beforeAfter} tone="muted">
+    <h3 class={styles.codeHeading}>{competitor.name}</h3>
+    <Code
+        client:visible
+        code={beforeAfter.competitor.code}
+        language={beforeAfter.competitor.language}
+        copyToClipboard
+    />
+    <h3 class={styles.codeHeading}>{productName}</h3>
+    <Code client:visible code={beforeAfter.product.code} language={beforeAfter.product.language} copyToClipboard />
+</DecisionSection>
+
+{content.faq.length > 0 && (
+    <DecisionSection id="faq" heading={COMPARISON_SECTIONS.faq}>
+        <LandingPageFAQ
+            client:load
+            FAQData={renderFAQAnswers(content.faq, site.framework)}
+            analyticsEventName={`${content.analyticsPrefix}-expand-faq`}
+        />
+    </DecisionSection>
+)}
+
+<DecisionSection id="get-started" heading={COMPARISON_SECTIONS.getStarted} headingHidden>
+    <GetStartedPanel site={site} analyticsPrefix={content.analyticsPrefix} />
+</DecisionSection>
+
+{related.length > 0 && (
+    <DecisionSection id="related" heading={COMPARISON_SECTIONS.related}>
+        <RelatedPages groups={related} resolveUrl={site.resolveUrl} />
+    </DecisionSection>
+)}

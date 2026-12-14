@@ -6,6 +6,7 @@ import {
     asyncSetTimeout,
     fireGridPointerDown,
 } from 'ag-test-utils';
+import type { MockInstance } from 'vitest';
 
 import type { GridApi, GridOptions, IDoesFilterPassParams, IFilterComp } from 'ag-grid-community';
 import {
@@ -17,6 +18,14 @@ import {
     getGridElement,
 } from 'ag-grid-community';
 import { ColumnMenuModule, ContextMenuModule } from 'ag-grid-enterprise';
+
+/** Asserts AG Grid logged warning `#id`, its message containing `phrase`, to the silenced `console.warn`. */
+const expectWarned = (warnSpy: MockInstance, id: number, phrase: string): void =>
+    expect(warnSpy).toHaveBeenCalledWith(
+        `AG Grid: warning #${id}`,
+        expect.stringContaining(phrase),
+        expect.any(String)
+    );
 
 const CUSTOM_POPUP_CLASS = 'ag-custom-component-popup';
 
@@ -236,9 +245,20 @@ describe('Other popups and editing of a grid inside an ag-custom-component-popup
     describe("a custom filter's own floating element with the class", () => {
         let floatingParent: HTMLElement;
         let floating: HTMLElement | undefined;
+        let warnSpy: MockInstance;
 
         beforeEach(() => {
             enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: LEGACY_FILTER_WARNING_IDS });
+            // Every test here opens a legacy custom filter, so each warns #343.
+            warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        });
+
+        afterEach(() => {
+            try {
+                expectWarned(warnSpy, 343, 'A custom filter component is used without `enableFilterHandlers` set');
+            } finally {
+                warnSpy.mockRestore();
+            }
         });
 
         class FilterWithFloatingElement implements IFilterComp {

@@ -53,7 +53,6 @@ export class FilterPanelService
                 }
                 updateFilterStates();
             },
-            dataTypesInferred: updateFilterStates,
             filterChanged: updateFilterStates,
             filterDestroyed: onFilterDestroyed,
             filterHandlerDestroyed: onFilterDestroyed,
@@ -178,10 +177,7 @@ export class FilterPanelService
         states.delete(id);
         selectableFilter?.clearActive(id);
         colFilter?.destroyFilter(column);
-        this.eventSvc.dispatchEvent({
-            type: 'filterSwitched',
-            column,
-        });
+        this.beans.ctrlsSvc.getHeaderRowContainerCtrl()?.getFloatingFilterCtrlForColumn(column)?.onFilterSwitched();
         orderedStates.splice(orderedStates.indexOf(id), 1);
     }
 
@@ -313,6 +309,13 @@ export class FilterPanelService
         }
 
         return undefined;
+    }
+
+    public onDataTypesInferred(): void {
+        // the panel follows the filters only with handlers, as its listeners do
+        if (this.gos.get('enableFilterHandlers')) {
+            this.updateFilterStates();
+        }
     }
 
     private updateFilterStates(): void {

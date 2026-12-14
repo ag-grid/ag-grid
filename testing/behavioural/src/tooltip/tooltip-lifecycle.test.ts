@@ -48,6 +48,72 @@ describe('Tooltip lifecycle', () => {
     const leave = (element: HTMLElement) => element.dispatchEvent(new MouseEvent('mouseleave'));
     const visibleText = () => getVisibleTooltips().map((element) => element.textContent);
 
+    test('a slow gap crossing protects its tooltip from an intervening source, but not sideways movement', async () => {
+        const { api, first, second } = await createGrid();
+        const viewport = getGridElement(api)!.querySelector<HTMLElement>('.ag-grid-viewport')!;
+        vi.spyOn(viewport, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 300));
+        fakeElementAttribute('clientWidth', 800, '.ag-grid-viewport');
+        fakeElementAttribute('clientHeight', 300, '.ag-grid-viewport');
+        vi.spyOn(first, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 100, 200, 40));
+        enter(first);
+        await vi.advanceTimersByTimeAsync(0);
+        const tooltip = getVisibleTooltips()[0];
+        vi.spyOn(tooltip, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 50, 100, 30));
+
+        const point = { clientX: 130, clientY: 95 };
+        first.dispatchEvent(new MouseEvent('mouseleave', point));
+        second.dispatchEvent(new MouseEvent('mouseenter', point));
+        document.dispatchEvent(new MouseEvent('mousemove', point));
+        await vi.advanceTimersByTimeAsync(1500);
+        expect(getVisibleTooltips()).toEqual([tooltip]);
+
+        second.dispatchEvent(new MouseEvent('mousemove', { clientX: 290, clientY: 95, bubbles: true }));
+        await vi.advanceTimersByTimeAsync(200);
+        expect(visibleText()).toEqual(['Second']);
+    });
+
+    test('leaving the gap into blank space dismisses the tooltip', async () => {
+        const { api, first } = await createGrid();
+        const viewport = getGridElement(api)!.querySelector<HTMLElement>('.ag-grid-viewport')!;
+        vi.spyOn(viewport, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 300));
+        fakeElementAttribute('clientWidth', 800, '.ag-grid-viewport');
+        fakeElementAttribute('clientHeight', 300, '.ag-grid-viewport');
+        vi.spyOn(first, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 100, 200, 40));
+        enter(first);
+        await vi.advanceTimersByTimeAsync(0);
+        const tooltip = getVisibleTooltips()[0];
+        vi.spyOn(tooltip, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 150, 100, 30));
+        first.dispatchEvent(new MouseEvent('mouseleave', { clientX: 130, clientY: 145 }));
+        await vi.advanceTimersByTimeAsync(1500);
+        expect(getVisibleTooltips()).toEqual([tooltip]);
+        document.dispatchEvent(new MouseEvent('mousemove', { clientX: 700, clientY: 145 }));
+        await vi.advanceTimersByTimeAsync(200);
+        expect(visibleText()).toEqual([]);
+    });
+
+    test('live select-all refresh preserves gap tracking until the pointer leaves', async () => {
+        const { api } = await createGrid({
+            enableControlTooltips: true,
+            rowSelection: { mode: 'multiRow' },
+        });
+        const source = getGridElement(api)!.querySelector<HTMLElement>('.ag-header-select-all')!;
+        vi.spyOn(source, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 100, 20, 20));
+        enter(source);
+        await vi.advanceTimersByTimeAsync(0);
+        const tooltip = getVisibleTooltips()[0];
+        vi.spyOn(tooltip, 'getBoundingClientRect').mockReturnValue(new DOMRect(140, 100, 100, 30));
+        source.dispatchEvent(new MouseEvent('mouseleave', { clientX: 125, clientY: 110 }));
+        await vi.advanceTimersByTimeAsync(1500);
+        expect(getVisibleTooltips()).toEqual([tooltip]);
+
+        api.selectAll();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(visibleText()).toEqual(['Deselect all rows']);
+        document.dispatchEvent(new MouseEvent('mousemove', { clientX: 700, clientY: 110 }));
+        await vi.advanceTimersByTimeAsync(200);
+        expect(visibleText()).toEqual([]);
+    });
+
     test.each(['hover', 'focus', 'hoverOrFocus'] as const)(
         '%s tooltips describe the source without changing its accessible name',
         async (tooltipTrigger) => {

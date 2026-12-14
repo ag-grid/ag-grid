@@ -15,4 +15,13 @@ export interface IColumnHeaderEditService extends Bean {
     isHighlightedColumn(column: AgColumn): boolean;
     /** Whether the provided column group's header is currently being edited and should be highlighted. */
     isHighlightedGroup(columnGroup: AgProvidedColumnGroup): boolean;
+    /** Called as a column or group name may have changed: the open editor shows its target's new name. */
+    refreshEditedName(): void;
+    /** The tool panel copy of a column group the open editor edits, else `null`. */
+    getEditedPanelGroup(): AgProvidedColumnGroup | null;
+    /**
+     * Called by a tool panel that showed the edited group, after rebuilding: the group in its place,
+     * or `null` when the rebuilt panel lacks it, which detaches the editor.
+     */
+    followPanelGroup(group: AgProvidedColumnGroup | null): void;
 }

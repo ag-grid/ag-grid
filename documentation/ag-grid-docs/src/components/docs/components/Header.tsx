@@ -1,4 +1,4 @@
-import type { Framework, MenuItem } from '@ag-grid-types';
+import type { Framework } from '@ag-grid-types';
 import { Icon } from '@ag-website-shared/components/icon/Icon';
 import { MarkdownActions } from '@ag-website-shared/components/markdown-actions/MarkdownActions';
 import { FrameworkSelectorInsideDocs } from '@components/framework-selector-inside-doc/FrameworkSelectorInsideDocs';
@@ -17,7 +17,8 @@ interface Props {
     isEnterprise?: boolean;
     suppressFrameworkHeader?: boolean;
     path: string;
-    menuItems: MenuItem[];
+    /** The frameworks the page's docs nav item is restricted to, from `getNavItemFrameworks`. */
+    navItemFrameworks?: Framework[];
     /** The frameworks the page exists in, from its frontmatter. Omit for a page that exists in all of them. */
     pageFrameworks?: Framework[];
     version?: string;
@@ -30,7 +31,7 @@ export const Header: FunctionComponent<Props> = ({
     isEnterprise,
     suppressFrameworkHeader,
     path,
-    menuItems,
+    navItemFrameworks,
     pageFrameworks,
     version,
     markdownHref,
@@ -77,7 +78,7 @@ export const Header: FunctionComponent<Props> = ({
                             <FrameworkSelectorInsideDocs
                                 path={path}
                                 currentFramework={framework}
-                                menuItems={menuItems}
+                                navItemFrameworks={navItemFrameworks}
                                 pageFrameworks={pageFrameworks}
                             />
                         </div>

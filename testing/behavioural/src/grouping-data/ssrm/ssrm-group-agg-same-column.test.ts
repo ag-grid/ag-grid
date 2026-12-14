@@ -140,7 +140,7 @@ describe('SSRM grouping and aggregating the same column', () => {
 
         expect(requests.map((request) => request.groupKeys)).toEqual([[], [4]]);
         await new GridRows(api, 'gold 4 expanded').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├─┬ GROUP-leafGroup id:4 ag-Grid-AutoColumn:4 gold:8
             │ ├── LEAF id:a1 athlete:"Alice" gold:4
             │ └── LEAF id:a2 athlete:"Bruno" gold:4
@@ -187,7 +187,7 @@ describe('SSRM grouping and aggregating the same column', () => {
         expect(api.getCellValue({ rowNode: totalRow, colKey: 'ag-Grid-AutoColumn' })).toBe(4);
         expect(api.getCellValue({ rowNode: totalRow, colKey: 'gold' })).toBe(8);
         await new GridRows(api, 'gold 4 expanded with total row').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├─┬ GROUP-leafGroup id:4 ag-Grid-AutoColumn:4
             │ ├── LEAF id:a1 athlete:"Alice" gold:4
             │ ├── LEAF id:a2 athlete:"Bruno" gold:4
@@ -319,7 +319,7 @@ describe('SSRM grouping and aggregating the same column', () => {
         );
         await waitForNoLoadingRows(api);
         await new GridRows(api, 'sorted by gold asc').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── GROUP-leafGroup collapsed id:2 ag-Grid-AutoColumn:2 gold:2
             └── GROUP-leafGroup collapsed id:4 ag-Grid-AutoColumn:4 gold:8
         `);
@@ -349,7 +349,7 @@ describe('SSRM grouping and aggregating the same column', () => {
         await waitFor(() => expect(api.getRowNode('2')).toBeUndefined());
         await waitForNoLoadingRows(api);
         await new GridRows(api, 'filtered by gold > 2').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── GROUP-leafGroup collapsed id:4 ag-Grid-AutoColumn:4 gold:8
         `);
     });
@@ -390,7 +390,7 @@ describe('SSRM grouping and aggregating the same column', () => {
 
         expect(api.getCellValue({ rowNode: api.getRowNode(GRAND_TOTAL_ROW_ID)!, colKey: 'gold' })).toBe(10);
         await new GridRows(api, 'grand total').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── GROUP-leafGroup collapsed id:4 ag-Grid-AutoColumn:4 gold:8
             ├── GROUP-leafGroup collapsed id:2 ag-Grid-AutoColumn:2 gold:2
             └─ footer id:rowGroupFooter_ROOT_NODE_ID ag-Grid-AutoColumn:"Total " gold:10
@@ -425,7 +425,7 @@ describe('SSRM grouping and aggregating the same column', () => {
         await waitForNoLoadingRows(api);
         expect(requests[requests.length - 1].groupKeys).toEqual(['Italy']);
         await new GridRows(api, 'country then gold').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├─┬ GROUP id:Italy ag-Grid-AutoColumn:"Italy" country:"Italy" gold:8
             │ └── GROUP-leafGroup collapsed id:"Italy|4" ag-Grid-AutoColumn:4 gold:8
             └── GROUP collapsed id:Spain ag-Grid-AutoColumn:"Spain" country:"Spain" gold:2

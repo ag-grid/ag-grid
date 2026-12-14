@@ -3,10 +3,12 @@ import type {
     BeanCollection,
     ColAggFunc,
     ColKey,
+    ColsStatePass,
     ColumnEventType,
     ColumnState,
     ColumnStateParams,
     IAggFuncService,
+    IShowValuesAsService,
     IValueColsService,
     NamedBean,
 } from 'ag-grid-community';
@@ -36,14 +38,16 @@ export class ValueColsSvc extends BaseColsService implements NamedBean, IValueCo
     beanName = 'valueColsSvc' as const;
     protected override eventName = 'columnValueChanged' as const;
     private aggFuncSvc?: IAggFuncService;
+    private showValuesAsSvc?: IShowValuesAsService;
 
     public override wireBeans(beans: BeanCollection): void {
         super.wireBeans(beans);
         this.aggFuncSvc = beans.aggFuncSvc;
+        this.showValuesAsSvc = beans.showValuesAsSvc;
     }
 
-    /** Value cols are included from a truthy aggFunc; `undefined` falls back to `initialAggFunc`
-     *  (new cols) or the current flag (existing). Ordering is driven by `valueIndex`/`initialValueIndex`. */
+    /** Value cols are included from a truthy aggFunc; `undefined` falls back to `initialAggFunc` (new cols) or the
+     *  current flag (existing). A new col (a reset's too) takes the definitions' aggFunc and mode, not its own. */
     public override extractCol(col: AgColumn, colIsNew: boolean, source: ColumnEventType): void {
         const colDef = col.colDef;
         const aggFunc = colDef.aggFunc;
@@ -60,10 +64,10 @@ export class ValueColsSvc extends BaseColsService implements NamedBean, IValueCo
         if (!include) {
             // Promote a column whose active "Show Values As" mode needs an aggregated total (e.g. % of grand
             // total) to a value column, using the mode's `defaultAggFunc`.
-            const modeAggFunc = col.showValuesAs?.def.defaultAggFunc;
+            const modeAggFunc = colIsNew ? this.colDefModeAggFunc(col) : col.showValuesAs?.def.defaultAggFunc;
             if (modeAggFunc) {
                 this.bucketCol(col, colIsNew);
-                if (!col.aggFunc) {
+                if (colIsNew || !col.aggFunc) {
                     writeAggFunc(col, modeAggFunc, source);
                 }
             }
@@ -72,20 +76,26 @@ export class ValueColsSvc extends BaseColsService implements NamedBean, IValueCo
         this.bucketCol(col, colIsNew);
         if (aggFunc != null && aggFunc !== '') {
             writeAggFunc(col, aggFunc, source);
-        } else if (!col.aggFunc) {
+        } else if (colIsNew || !col.aggFunc) {
             writeAggFunc(col, colDef.initialAggFunc, source);
         }
     }
 
-    /** Seat an included value col: indexed (`valueIndex`, or `initialValueIndex` for new cols) cols are
-     *  sorted by `commitExtract`; the rest keep their prior/col-def order. */
+    /** The `defaultAggFunc` of the mode the column's definitions select. */
+    private colDefModeAggFunc(col: AgColumn): ColAggFunc | undefined {
+        const selection = this.showValuesAsSvc?.colDefSelection(col.colDef);
+        const type = selection != null && typeof selection === 'object' ? selection.type : selection;
+        return type == null ? undefined : col.showValuesAsDef?.modes[type]?.def.defaultAggFunc;
+    }
+
+    /** Seat an included value col: indexed (`valueIndex`, or `initialValueIndex` for new cols) cols are sorted by
+     *  `commitExtract`; the rest keep their prior/col-def order. */
     private bucketCol(col: AgColumn, colIsNew: boolean): void {
         const colDef = col.colDef;
         const key = colDef.valueIndex ?? (colIsNew ? colDef.initialValueIndex : null);
         this.bucketByKey(col, key);
     }
 
-    // Imperative-only (the base gates on `runSideEffects`); the state/agg-func paths set the func explicitly.
     protected override onColActiveChanged(column: AgColumn, active: boolean, source: ColumnEventType): void {
         // A newly-active col with no agg-func picks up the default for its cell-data type.
         const aggFuncSvc = this.aggFuncSvc;
@@ -112,9 +122,10 @@ export class ValueColsSvc extends BaseColsService implements NamedBean, IValueCo
         if (!column) {
             return;
         }
+        const syncSvc = this.beans.syncSvc;
         // read only for a removal, which reports the value cols it shifts up as removeColumns does
         const before = column.aggregationActive && !isAggFuncSet(aggFunc) ? this.columns : null;
-        colModel.beginColUpdate();
+        syncSvc.beginUpdate();
         try {
             const change = this.applyAggFunc(column, aggFunc, source);
             if (change === AGG_UNCHANGED) {
@@ -125,14 +136,17 @@ export class ValueColsSvc extends BaseColsService implements NamedBean, IValueCo
             // keeps positions and re-aggregates event-driven, so just record it for dispatch (no reindex/rebuild).
             if (before !== null) {
                 this.stageRemovedFrom(before);
-            } else if (membershipChanged) {
-                this.stageColChange(column);
             } else {
                 this.recordColChange(column);
             }
-            colModel.stageColChanges(source, membershipChanged ? 'membership' : 'dispatch');
+            if (membershipChanged) {
+                this.onColumnsChanged();
+                colModel.stageMembershipChange(source);
+            } else {
+                colModel.stageColDispatch(source);
+            }
         } finally {
-            colModel.endColUpdate();
+            syncSvc.endUpdate();
         }
     }
 
@@ -140,7 +154,8 @@ export class ValueColsSvc extends BaseColsService implements NamedBean, IValueCo
         column: AgColumn,
         stateItem: ColumnState | null,
         defaultState: ColumnStateParams | undefined,
-        source: ColumnEventType
+        source: ColumnEventType,
+        pass: ColsStatePass
     ): void {
         // Fall back to the default only when the state value is `undefined` (not `null`).
         const stateAggFunc = stateItem?.aggFunc;
@@ -155,14 +170,16 @@ export class ValueColsSvc extends BaseColsService implements NamedBean, IValueCo
                 this.warn(33); // stateItem.aggFunc must be a string — invalid (object / function) values.
                 return;
             }
-            this.applyAggFunc(column, aggFunc, source);
+            if (this.applyAggFunc(column, aggFunc, source) === AGG_MEMBERSHIP) {
+                pass.changed = true; // (de)activation moves the value columns' positions
+            }
         } else if (typeof valueIndex === 'number' && !column.aggregationActive) {
             // An index without an aggFunc still activates the column (a default aggFunc is assigned on
             // activation), matching the `rowGroupIndex`/`pivotIndex` semantics where the index alone is enough.
             this.setColActive(column, true, source, true);
         }
         if (typeof valueIndex === 'number' && column.aggregationActive) {
-            this.recordPendingStateOrder(column, valueIndex);
+            this.recordPendingStateOrder(pass, column, valueIndex);
         }
     }
 

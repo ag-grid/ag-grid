@@ -17,8 +17,10 @@ const myTheme = themeQuartz.withParams({
     inputTextColor: 'black',
     // Cell Editors
     inputInvalidBackgroundColor: 'purple',
-    inputInvalidBorder: 'darkred',
+    inputInvalidBorder: { color: 'darkred' },
     inputInvalidTextColor: 'white',
+    inputFocusBorder: { width: 2, color: '#F80' },
+    inputFocusShadow: { spread: 4, color: '#F804' },
 });
 
 const columnDefs: ColDef[] = [

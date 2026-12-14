@@ -71,13 +71,18 @@ class FullWidthCellRenderer implements ICellRendererComp {
         const eGui = document.createElement('div');
         eGui.className = 'notes-full-width-row';
         eGui.innerHTML = `
-            <div class="notes-full-width-row__title">${data.athlete}</div>
+            <div data-ref="eAthlete" class="notes-full-width-row__title"></div>
             <div class="notes-full-width-row__details">
-                <span>${data.country}</span>
-                <span>${data.year}</span>
-                <span>${data.sport}</span>
+                <span data-ref="eCountry"></span>
+                <span data-ref="eYear"></span>
+                <span data-ref="eSport"></span>
             </div>
         `;
+
+        eGui.querySelector('[data-ref="eAthlete"]')!.textContent = data.athlete ?? '';
+        eGui.querySelector('[data-ref="eCountry"]')!.textContent = data.country ?? '';
+        eGui.querySelector('[data-ref="eYear"]')!.textContent = String(data.year ?? '');
+        eGui.querySelector('[data-ref="eSport"]')!.textContent = data.sport ?? '';
         this.eGui = eGui;
     }
 

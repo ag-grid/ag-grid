@@ -67,7 +67,7 @@
 .ag-menu-option-part,
 .ag-compact-menu-option-part {
     line-height: var(--ag-icon-size);
-    padding: calc(var(--ag-spacing) + 2px) 0;
+    padding: var(--ag-menu-item-vertical-padding) 0;
 }
 
 .ag-menu-option-disabled,

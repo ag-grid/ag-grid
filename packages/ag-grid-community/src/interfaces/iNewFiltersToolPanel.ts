@@ -103,6 +103,7 @@ export interface IFilterPanelService extends IEventEmitter<'filterPanelStateChan
     updateParams(params: IToolPanelNewFiltersCompParams, initialState?: NewFiltersToolPanelState): void;
     getGridState(): NewFiltersToolPanelState;
     clear(): void;
+    onDataTypesInferred(): void;
 }
 
 export interface ISelectableFilterService extends IEventEmitter<'selectedFilterChanged'> {

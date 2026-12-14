@@ -8,16 +8,6 @@ import { _canScrollVertically } from '../gridOptionsUtils';
 import { _createElement } from '../utils/element';
 import type { GridBodyCtrl } from './gridBodyCtrl';
 
-interface ScrollVisibilityState {
-    horizontalScrollShowing: boolean;
-    verticalScrollShowing: boolean;
-}
-
-interface ScrollGapState {
-    horizontalScrollGap: boolean;
-    verticalScrollGap: boolean;
-}
-
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export class ScrollVisibleService extends BeanStub implements NamedBean {
     beanName = 'scrollVisibleSvc' as const;
@@ -28,6 +18,22 @@ export class ScrollVisibleService extends BeanStub implements NamedBean {
     private scrollbarWidth: number | undefined;
     private invisibleScrollbar: boolean | undefined;
     private refreshTimer = 0;
+    private slidingCheckQueued = false;
+    private afterSlideCheckQueued = false;
+
+    private readonly slidingCheck = () => {
+        this.slidingCheckQueued = false;
+        const colAnimation = this.colAnimation;
+        // The layout read is final, so only a scrollbar or gap the slide kept needs a check once it ends.
+        if (this.refreshScrollState(!!colAnimation?.isActive()) && !this.afterSlideCheckQueued) {
+            this.afterSlideCheckQueued = true;
+            colAnimation?.executeLaterVMTurn(this.checkAfterSlide);
+        }
+    };
+    private readonly checkAfterSlide = () => {
+        this.afterSlideCheckQueued = false;
+        this.refreshScrollState(false);
+    };
 
     public wireBeans(beans: BeanCollection) {
         this.ctrlsSvc = beans.ctrlsSvc;
@@ -52,11 +58,7 @@ export class ScrollVisibleService extends BeanStub implements NamedBean {
 
         this.ctrlsSvc.whenReady(this, () => this.measureScrollbar());
 
-        const refresh = this.refresh.bind(this);
         this.addManagedEventListeners({
-            displayedColumnsChanged: refresh,
-            displayedColumnsWidthChanged: refresh,
-            newColumnsLoaded: refresh,
             stylesChanged: (event: StylesChangedEvent) => {
                 if (event.themeChanged) {
                     this.measureScrollbar();
@@ -80,37 +82,26 @@ export class ScrollVisibleService extends BeanStub implements NamedBean {
     }
 
     private refreshImpl(): void {
-        // Because of column animation, if user removes cols anywhere except at the RHS,
-        // then the cols on the RHS will animate to the left to fill the gap. This animation
-        // means just after the cols are removed, the remaining cols are still in the original
-        // location at the start of the animation, so pre animation the H scrollbar is still
-        // needed, but post animation it is not. So if animation is active, we only update
-        // after the animation has ended.
+        // A scrollbar that removed columns leave stays until their slide ends; the rest applies in its next turn.
         const { colAnimation } = this;
         if (colAnimation?.isActive()) {
-            colAnimation.executeLaterVMTurn(() => {
-                colAnimation.executeLaterVMTurn(() => this.refreshScrollState());
-            });
+            if (!this.slidingCheckQueued) {
+                this.slidingCheckQueued = true;
+                colAnimation.executeNextVMTurn(this.slidingCheck);
+            }
         } else {
-            this.refreshScrollState();
+            this.refreshScrollState(false);
         }
     }
 
-    private refreshScrollState(): void {
+    /** Whether the slide kept a scrollbar or a gap the layout drops. */
+    private refreshScrollState(sliding: boolean): boolean {
         const gridBodyCtrl = this.ctrlsSvc.getGridBodyCtrl();
 
-        if (!this.isAlive() || !gridBodyCtrl || this.colAnimation?.isActive()) {
-            return;
+        if (!this.isAlive() || !gridBodyCtrl || (!sliding && this.colAnimation?.isActive())) {
+            return false;
         }
 
-        const scrollVisibilityState = this.calculateScrollVisibilityState(gridBodyCtrl);
-        this.applyScrollVisibility(scrollVisibilityState);
-        // Gap measurements depend on the current DOM geometry, so they must be read
-        // after visibility updates have synchronously adjusted widths and classes.
-        this.applyScrollGap(this.calculateScrollGapState(gridBodyCtrl, scrollVisibilityState.verticalScrollShowing));
-    }
-
-    private calculateScrollVisibilityState(gridBodyCtrl: GridBodyCtrl): ScrollVisibilityState {
         // Nothing writes between the two evaluations below, so one read serves both.
         const viewportClientHeight = gridBodyCtrl.eGridViewport.clientHeight;
         // Resolve both axes from the layout without a horizontal scrollbar. Otherwise two scrollbars that
@@ -120,18 +111,47 @@ export class ScrollVisibleService extends BeanStub implements NamedBean {
             false,
             viewportClientHeight
         );
-        const horizontalScrollShowing = this.calculateHorizontalScrollShowing(
+        let horizontalScrollShowing = this.calculateHorizontalScrollShowing(
             gridBodyCtrl,
             verticalScrollShowingWithoutHorizontal
         );
-        const verticalScrollShowing =
+        let verticalScrollShowing =
             verticalScrollShowingWithoutHorizontal ||
             (horizontalScrollShowing && this.calculateVerticalScrollShowing(gridBodyCtrl, true, viewportClientHeight));
-
-        return {
-            horizontalScrollShowing,
-            verticalScrollShowing,
-        };
+        let kept = false;
+        if (sliding) {
+            kept =
+                (this.horizontalScrollShowing && !horizontalScrollShowing) ||
+                (this.verticalScrollShowing && !verticalScrollShowing);
+            horizontalScrollShowing ||= this.horizontalScrollShowing;
+            verticalScrollShowing ||= this.verticalScrollShowing;
+        }
+        const visibilityChanged = this.applyScrollVisibility(horizontalScrollShowing, verticalScrollShowing);
+        // Measured after the visibility is applied: its listeners resize the viewport synchronously.
+        const gapViewportWidth = gridBodyCtrl.getViewportWidthWithoutScrollbar(
+            gridBodyCtrl.getReportedViewportWidth(),
+            verticalScrollShowing
+        );
+        let horizontalScrollGap = gridBodyCtrl.getColumnsWidth() < gapViewportWidth - 0.5;
+        let verticalScrollGap =
+            (this.beans.rowContainerHeight.getAdjustedUiContainerHeight() ?? 0) <
+            gridBodyCtrl.getBodyViewportHeight(gridBodyCtrl.eGridViewport.clientHeight) - 0.5;
+        if (sliding) {
+            kept ||=
+                (horizontalScrollGap && !this.horizontalScrollGap) || (verticalScrollGap && !this.verticalScrollGap);
+            horizontalScrollGap &&= this.horizontalScrollGap;
+            verticalScrollGap &&= this.verticalScrollGap;
+        }
+        const gapChanged = this.applyScrollGap(horizontalScrollGap, verticalScrollGap);
+        if (visibilityChanged || gapChanged) {
+            // once both are known: the classes read the gap
+            gridBodyCtrl.updateScrollingClasses();
+        }
+        if (gapChanged) {
+            // only a body span's height reads the gap
+            this.beans.spannedRowRenderer?.resizeBodySpans();
+        }
+        return kept;
     }
 
     private calculateVerticalScrollShowing(
@@ -190,48 +210,28 @@ export class ScrollVisibleService extends BeanStub implements NamedBean {
         return contentWidth - viewportWidth > 0.5;
     }
 
-    private calculateScrollGapState(gridBodyCtrl: GridBodyCtrl, verticalScrollShowing: boolean): ScrollGapState {
-        const { rowContainerHeight } = this.beans;
-        const horizontalContentWidth = gridBodyCtrl.getColumnsWidth();
-        const horizontalViewportWidth = gridBodyCtrl.getViewportWidthWithoutScrollbar(
-            gridBodyCtrl.getReportedViewportWidth(),
-            verticalScrollShowing
-        );
-        const verticalContentHeight = rowContainerHeight.getAdjustedUiContainerHeight() ?? 0;
-        const verticalViewportHeight = gridBodyCtrl.getBodyViewportHeight(gridBodyCtrl.eGridViewport.clientHeight);
-
-        return {
-            horizontalScrollGap: horizontalContentWidth < horizontalViewportWidth - 0.5,
-            verticalScrollGap: verticalContentHeight < verticalViewportHeight - 0.5,
-        };
+    private applyScrollGap(horizontalScrollGap: boolean, verticalScrollGap: boolean): boolean {
+        if (this.horizontalScrollGap === horizontalScrollGap && this.verticalScrollGap === verticalScrollGap) {
+            return false;
+        }
+        this.horizontalScrollGap = horizontalScrollGap;
+        this.verticalScrollGap = verticalScrollGap;
+        return true;
     }
 
-    private applyScrollGap({ horizontalScrollGap, verticalScrollGap }: ScrollGapState): void {
-        const atLeastOneDifferent =
-            this.horizontalScrollGap !== horizontalScrollGap || this.verticalScrollGap !== verticalScrollGap;
-        if (atLeastOneDifferent) {
-            this.horizontalScrollGap = horizontalScrollGap;
-            this.verticalScrollGap = verticalScrollGap;
-
-            this.eventSvc.dispatchEvent({
-                type: 'scrollGapChanged',
-            });
+    private applyScrollVisibility(horizontalScrollShowing: boolean, verticalScrollShowing: boolean): boolean {
+        if (
+            this.horizontalScrollShowing === horizontalScrollShowing &&
+            this.verticalScrollShowing === verticalScrollShowing
+        ) {
+            return false;
         }
-    }
-
-    private applyScrollVisibility(params: ScrollVisibilityState): void {
-        const atLeastOneDifferent =
-            this.horizontalScrollShowing !== params.horizontalScrollShowing ||
-            this.verticalScrollShowing !== params.verticalScrollShowing;
-
-        if (atLeastOneDifferent) {
-            this.horizontalScrollShowing = params.horizontalScrollShowing;
-            this.verticalScrollShowing = params.verticalScrollShowing;
-
-            this.eventSvc.dispatchEvent({
-                type: 'scrollVisibilityChanged',
-            });
-        }
+        this.horizontalScrollShowing = horizontalScrollShowing;
+        this.verticalScrollShowing = verticalScrollShowing;
+        this.eventSvc.dispatchEvent({
+            type: 'scrollVisibilityChanged',
+        });
+        return true;
     }
 
     // the user might be using some non-standard scrollbar, eg a scrollbar that has zero
@@ -269,9 +269,12 @@ export class ScrollVisibleService extends BeanStub implements NamedBean {
             this.scrollbarWidth = scrollbarWidth;
             this.invisibleScrollbar = invisibleScrollbar;
 
-            this.eventSvc.dispatchEvent({
-                type: 'scrollbarWidthChanged',
-            });
+            // the viewport, the fake scrollbars and the body's widths follow the new scrollbar width
+            const ctrlsSvc = this.ctrlsSvc;
+            ctrlsSvc.get('scrolling')?.viewportSizeFeature?.checkViewportAndScrolls();
+            ctrlsSvc.get('fakeHScrollComp')?.onScrollVisibilityChanged();
+            ctrlsSvc.get('fakeVScrollComp')?.onScrollVisibilityChanged();
+            ctrlsSvc.getGridBodyCtrl()?.updateViewportGeometry();
         }
     }
 

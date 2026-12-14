@@ -28,6 +28,8 @@ PDF Export evaluates supported grid style definitions during serialisation:
 1. `colDef.headerStyle` is applied to exported header cells.
 1. A cell style overrides the row style for properties supplied by both.
 
+When columns are narrower than the printable page, row backgrounds and borders extend beyond the last column. This includes `colors`, supported `rowStyle` / `getRowStyle` properties, and `processStyleCallback` results with `type: 'row'`. Cell and header styles, including `defaultCellStyle` and `defaultHeaderStyle`, remain within their cells.
+
 ```ts
 const columnDefs: ColDef[] = [
     {

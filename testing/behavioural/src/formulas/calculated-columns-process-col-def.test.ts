@@ -16,6 +16,7 @@ import type {
     ColGroupDef,
     GridApi,
     GridOptions,
+    GridState,
     IDoesFilterPassParams,
     IFilterComp,
     IFilterParams,
@@ -30,6 +31,7 @@ import {
     userColumnsState,
     waitForColumn,
 } from './calculatedColumnsProcessColDefHarness';
+import { calculatedEntryOf } from './calculatedColumnsState';
 import {
     addViaDialog,
     cellValue,
@@ -123,7 +125,7 @@ describe('calculated columns - calculatedColumns.processColDef', () => {
             calculatedColumns: { processColDef },
         });
         api.showColumnMenu('a');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         await waitFor(() => getCalculatedColumnDialog());
         const lastState = () => processColDef.mock.calls.at(-1)![0].expressionValidation;
 
@@ -412,6 +414,42 @@ describe('calculated columns - calculatedColumns.processColDef', () => {
         expect(processColDef).toHaveBeenCalled();
         expect(processColDef.mock.calls.at(-1)![0].sourceColumn).toBeNull();
     });
+
+    test.each(['initialState', 'setState', 'turning calculated columns on'] as const)(
+        'sourceColumn is the last column of its group for a column restored into that group through %s',
+        async (restoredBy) => {
+            const processColDef = vi.fn<ProcessColDef>();
+            const state: GridState = {
+                userColumns: [
+                    {
+                        colId: 'calc',
+                        created: true,
+                        parentGroupId: 'grp',
+                        properties: [{ property: 'calculatedExpression', value: '[a] * 2' }],
+                    },
+                ],
+            };
+            const api = createGrid(`pcd-source-column-restored-in-group-${restoredBy.replace(/ /g, '-')}`, {
+                rowData: ROW_DATA,
+                columnDefs: [{ groupId: 'grp', children: [{ field: 'a' }, { field: 'b' }] }, { field: 'g' }],
+                calculatedColumns: restoredBy === 'turning calculated columns on' ? false : { processColDef },
+                initialState: restoredBy === 'initialState' ? state : undefined,
+            });
+            if (restoredBy !== 'initialState') {
+                api.setState(state);
+            }
+            if (restoredBy === 'turning calculated columns on') {
+                api.setGridOption('calculatedColumns', { processColDef });
+            }
+            await waitForColumn(api, 'calc');
+
+            expect(api.getColumn('calc')!.getOriginalParent()?.getGroupId()).toBe('grp');
+            expect(processColDef).toHaveBeenCalled();
+            for (const [params] of processColDef.mock.calls) {
+                expect(params.sourceColumn).toBe(api.getColumn('b'));
+            }
+        }
+    );
 
     test('a callback suffixing headerName never compounds through dialog edits', async () => {
         const api = createGrid('pcd-b8', {
@@ -825,7 +863,7 @@ describe('calculated columns - calculatedColumns.processColDef', () => {
             initialState: {
                 userColumns: [
                     {
-                        ...userColumnsState('calc', '[a] * 2')![0],
+                        ...calculatedEntryOf({ userColumns: userColumnsState('calc', '[a] * 2') })!,
                         calculatedExpressionError: {
                             expression: '[a] * 2',
                             reason: 'customValidation',
@@ -861,7 +899,7 @@ describe('calculated columns - calculatedColumns.processColDef', () => {
         expect(validity).not.toHaveBeenCalled();
 
         api.showColumnMenu('ref');
-        await clickMenuOption('Remove Calculated Column');
+        await clickMenuOption('Remove Column');
 
         await waitFor(() =>
             expect(validity).toHaveBeenCalledWith(
@@ -901,6 +939,96 @@ describe('calculated columns - calculatedColumns.processColDef', () => {
                 expect(validity).toHaveBeenCalledWith(expect.objectContaining({ expression: '[a] * 2', valid: true })),
             { interval: 5 }
         );
+    });
+
+    test('replacing the callback from inside the callback ends on the last callback, with one validation event', async () => {
+        const passthrough: ProcessColDef = (params) => params.colDef;
+        const api = gridWithUserColumn('pcd-nested-option-change', 'u', '[a] * 2', passthrough);
+        await waitFor(() => expect(cellValue(api, 'u')).toBe(20));
+        const events: { colId: string; valid: boolean; reason?: string }[] = [];
+        api.addEventListener('calculatedColumnValidationStateChanged', (event) =>
+            events.push({ colId: event.column.getColId(), valid: event.valid, reason: event.reason })
+        );
+
+        const breaking: ProcessColDef = (params) => ({ ...params.colDef, calculatedExpression: '[missing] * 2' });
+        let calls = 0;
+        let innerCallMade = false;
+        const outer: ProcessColDef = (params) => {
+            if (++calls === 1) {
+                api.setGridOption('calculatedColumns', { processColDef: breaking });
+                innerCallMade = true;
+            }
+            return params.colDef;
+        };
+        api.setGridOption('calculatedColumns', { processColDef: outer });
+
+        await waitFor(() => expect(events).toHaveLength(1), { timeout: 1000 });
+        await asyncSetTimeout(0);
+        await asyncSetTimeout(0);
+
+        expect({ calls: calls > 0, innerCallMade }).toEqual({ calls: true, innerCallMade: true });
+        expect(api.getColumn('u')!.getColDef().calculatedExpression).toBe('[missing] * 2');
+        expect(cellValue(api, 'u')).toBe('#PARSE!');
+        expect(events).toEqual([{ colId: 'u', valid: false, reason: 'unknownReference' }]);
+    });
+
+    test('replacing the callback from inside the callback during a columnTypes update raises the validation event', async () => {
+        const breaking: ProcessColDef = (params) => ({ ...params.colDef, calculatedExpression: '[missing] * 2' });
+        let replace = false;
+        const outer: ProcessColDef = (params) => {
+            if (replace) {
+                replace = false;
+                api.setGridOption('calculatedColumns', { processColDef: breaking });
+            }
+            return params.colDef;
+        };
+        const api = gridWithUserColumn('pcd-nested-option-change-column-types', 'u', '[a] * 2', outer, {
+            columnDefs: [{ field: 'a', type: 'num' }, { field: 'b' }],
+            columnTypes: { num: { width: 100 } },
+        });
+        await waitFor(() => expect(cellValue(api, 'u')).toBe(20));
+        const events: { colId: string; valid: boolean; reason?: string }[] = [];
+        api.addEventListener('calculatedColumnValidationStateChanged', (event) =>
+            events.push({ colId: event.column.getColId(), valid: event.valid, reason: event.reason })
+        );
+
+        replace = true;
+        api.setGridOption('columnTypes', { num: { width: 120 } });
+        await asyncSetTimeout(0);
+
+        expect(replace).toBe(false);
+        expect(api.getColumn('u')!.getColDef().calculatedExpression).toBe('[missing] * 2');
+        expect(events).toEqual([{ colId: 'u', valid: false, reason: 'unknownReference' }]);
+    });
+
+    test('a callback that breaks the column, then replaces itself with one that keeps it valid, during a columnTypes update raises no validation event', async () => {
+        const passthrough: ProcessColDef = (params) => params.colDef;
+        let replace = false;
+        const outer: ProcessColDef = (params) => {
+            if (!replace) {
+                return params.colDef;
+            }
+            replace = false;
+            api.setGridOption('calculatedColumns', { processColDef: passthrough });
+            return { ...params.colDef, calculatedExpression: '[missing] * 2' };
+        };
+        const api = gridWithUserColumn('pcd-nested-option-change-column-types-valid', 'u', '[a] * 2', outer, {
+            columnDefs: [{ field: 'a', type: 'num' }, { field: 'b' }],
+            columnTypes: { num: { width: 100 } },
+        });
+        await waitFor(() => expect(cellValue(api, 'u')).toBe(20));
+        const events: { colId: string; valid: boolean }[] = [];
+        api.addEventListener('calculatedColumnValidationStateChanged', (event) =>
+            events.push({ colId: event.column.getColId(), valid: event.valid })
+        );
+
+        replace = true;
+        api.setGridOption('columnTypes', { num: { width: 120 } });
+        await asyncSetTimeout(0);
+
+        expect(replace).toBe(false);
+        expect(api.getColumn('u')!.getColDef().calculatedExpression).toBe('[a] * 2');
+        expect(events).toEqual([]);
     });
 
     test('an unchanged restricted expression can still be applied when the callback rewrites it', async () => {

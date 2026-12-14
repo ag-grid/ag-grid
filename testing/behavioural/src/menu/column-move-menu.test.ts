@@ -299,14 +299,26 @@ describe('column movement menu actions', () => {
         api.moveColumns(['a'], 12);
         api.ensureColumnVisible('a');
         const grid = await open('header', api, 'A');
-        const header = grid.querySelector('.ag-header-cell[col-id="a"]');
-        const revealedBefore = getRevealedElements().length;
+        const header = grid.querySelector<HTMLElement>('.ag-header-cell[col-id="a"]')!;
+        // the slide ends on a timer, so its state is read where focus lands, not after a wait a slow machine outlasts
+        let atFocus: Promise<{ moving: boolean; revealedInFocusTask: boolean }> | undefined;
+        header.addEventListener(
+            'focus',
+            () => {
+                const moving = grid.querySelector('.ag-column-moving') !== null;
+                const revealedBefore = getRevealedElements().length;
+                atFocus = Promise.resolve().then(() => ({
+                    moving,
+                    revealedInFocusTask: getRevealedElements().slice(revealedBefore).includes(header),
+                }));
+            },
+            { once: true }
+        );
 
         await userEvent.click(getByText(grid, 'Reset Columns'));
         expect(order(api)[0]).toBe('a');
         await waitFor(() => expect(document.activeElement).toBe(header));
-        expect(grid.querySelector('.ag-column-moving')).not.toBeNull();
-        expect(getRevealedElements().slice(revealedBefore)).not.toContain(header);
+        expect(await atFocus).toEqual({ moving: true, revealedInFocusTask: false });
         await waitFor(() => expect(getRevealedElements().at(-1)).toBe(header));
         expect(api.getHorizontalPixelRange().left).toBe(0);
     });

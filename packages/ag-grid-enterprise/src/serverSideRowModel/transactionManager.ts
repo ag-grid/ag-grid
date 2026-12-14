@@ -102,7 +102,7 @@ export class TransactionManager extends BeanStub implements NamedBean, IServerSi
 
         if (atLeastOneTransactionApplied) {
             this.valueCache?.onDataChanged();
-            this.eventSvc.dispatchEvent({ type: 'storeUpdated' });
+            this.serverSideRowModel.onStoreUpdated();
         }
 
         if (resultsForEvent.length > 0) {
@@ -132,7 +132,7 @@ export class TransactionManager extends BeanStub implements NamedBean, IServerSi
             return { status: ServerSideTransactionResultStatus.StoreNotStarted };
         } else if (res) {
             this.valueCache?.onDataChanged();
-            this.eventSvc.dispatchEvent({ type: 'storeUpdated' });
+            this.serverSideRowModel.onStoreUpdated();
             return res;
         } else {
             return { status: ServerSideTransactionResultStatus.StoreNotFound };

@@ -18,12 +18,14 @@ export function createTask(parentProject: string, srcRelativeInputPath: string):
                 // rather than as the ~620 community `.d.ts` files, so that building the community
                 // types does not have to be sequenced ahead of every example.
                 //
-                // NOTE: this file lives under `dist/`, which is gitignored and therefore absent
-                // from Nx's workspace file map, so it does not currently contribute to the task
-                // hash. Neither did the `.d.ts` glob it replaces. See `build-grid-options-types`,
-                // which does hash the type declarations (via `dependentTasksOutputFiles`) and so
-                // keeps the JSON itself up to date.
-                '{workspaceRoot}/dist/plugins/ag-grid-generate-example-files/gridOptionsTypes.json',
+                // The file lives under the gitignored `dist/`, so `includeIgnored` hashes it from
+                // disk rather than from Nx's workspace file map (which leaves it out). It sits
+                // inside the declared output of `build-grid-options-types`, so Nx hashes these tasks
+                // only after that dependency has written it.
+                {
+                    fileset: '{workspaceRoot}/dist/plugins/ag-grid-generate-example-files/gridOptionsTypes.json',
+                    includeIgnored: true,
+                },
                 '{workspaceRoot}/plugins/ag-grid-generate-example-files/{dist,src}/**/*',
                 `{workspaceRoot}/documentation/${parentProject}/src/example-fake-servers/**/*`,
                 '{workspaceRoot}/documentation/ag-grid-docs/public/example-runner/**',

@@ -24,8 +24,7 @@ import { TestGridsManager } from 'ag-test-utils';
 
 import { ClientSideRowModelModule, PinnedRowModule } from 'ag-grid-community';
 
-// TODO: disabled due to AG-19201 - re-enable once fixed
-describe.skip('pinned bottom row height change via setRowHeight', () => {
+describe('pinned bottom row height change via setRowHeight', () => {
     const gridMgr = new TestGridsManager({ modules: [ClientSideRowModelModule, PinnedRowModule] });
 
     afterEach(() => gridMgr.reset());

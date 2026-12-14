@@ -17,11 +17,7 @@ function createColSetA(): ColGroupDef[] {
         },
         {
             headerName: 'Group B',
-            children: [{ field: 'sport' }, { field: 'year' }, { field: 'date', columnGroupShow: 'open' }],
-        },
-        {
-            headerName: 'Group C',
-            groupId: 'groupC',
+            groupId: 'groupB',
             children: [
                 { field: 'total' },
                 { field: 'gold', columnGroupShow: 'open' },
@@ -41,11 +37,7 @@ function createColSetB(): ColGroupDef[] {
         },
         {
             headerName: 'Group B',
-            children: [{ field: 'sport' }, { field: 'year' }, { field: 'date', columnGroupShow: 'open' }],
-        },
-        {
-            headerName: 'Group C',
-            groupId: 'groupC',
+            groupId: 'groupB',
             children: [
                 { field: 'total' },
                 { field: 'gold', columnGroupShow: 'open' },
@@ -72,11 +64,7 @@ const gridOptions: GridOptions<IOlympicData> = {
         },
         {
             headerName: 'Group B',
-            children: [{ field: 'sport' }, { field: 'year' }, { field: 'date', columnGroupShow: 'open' }],
-        },
-        {
-            headerName: 'Group C',
-            groupId: 'groupC',
+            groupId: 'groupB',
             children: [
                 { field: 'total' },
                 { field: 'gold', columnGroupShow: 'open' },

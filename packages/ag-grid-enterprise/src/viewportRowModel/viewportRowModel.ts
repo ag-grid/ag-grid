@@ -8,6 +8,7 @@ import type {
 } from 'ag-grid-community';
 import {
     BeanStub,
+    ROOT_NODE_ID,
     RowNode,
     _addGridCommonParams,
     _addRowHeightChangedListener,
@@ -56,11 +57,14 @@ export class ViewportRowModel extends BeanStub implements NamedBean, IRowModel {
 
         const rootNode = new RowNode(beans);
         this.rootNode = rootNode;
+        rootNode.id = ROOT_NODE_ID;
         rootNode.level = -1;
 
         this.rowHeight = _getRowHeightAsNumber(beans);
         this.addManagedEventListeners({ viewportChanged: this.onViewportChanged.bind(this) });
-        _addRowHeightChangedListener(this, () => this.refreshRowHeight());
+        const refreshRowHeight = this.refreshRowHeight.bind(this);
+        _addRowHeightChangedListener(this, refreshRowHeight);
+        this.addManagedPropertyListener('rowHeight', refreshRowHeight);
         this.addManagedPropertyListener('viewportDatasource', () => this.updateDatasource());
     }
 
@@ -201,6 +205,13 @@ export class ViewportRowModel extends BeanStub implements NamedBean, IRowModel {
         }
     }
 
+    /** Its rows follow its datasource: an update's filter and sort changes are told, nothing refreshed. */
+    public refreshAfterChange(): void {
+        const beans = this.beans;
+        beans.filterManager?.reportFilterChanged();
+        beans.sortSvc.reportChangedSorts();
+    }
+
     public getType(): RowModelType {
         return 'viewport';
     }
@@ -220,6 +231,9 @@ export class ViewportRowModel extends BeanStub implements NamedBean, IRowModel {
                 result = rowNode;
             }
         });
+        if (!result && id === ROOT_NODE_ID) {
+            return this.rootNode ?? undefined;
+        }
         return result;
     }
 
@@ -261,7 +275,7 @@ export class ViewportRowModel extends BeanStub implements NamedBean, IRowModel {
             node.setRowTop(rowHeight * node.rowIndex!);
         });
 
-        this.eventSvc.dispatchEvent({
+        this.beans.syncSvc.onRowsRefreshed({
             type: 'modelUpdated',
             newData: false,
             newPage: false,
@@ -325,6 +339,9 @@ export class ViewportRowModel extends BeanStub implements NamedBean, IRowModel {
     }
 
     private setRowData(rowData: { [key: number]: any }): void {
+        if (!this.isAlive()) {
+            return;
+        }
         // see if user is providing the id's
         const getRowIdFunc = _getRowIdCallback(this.beans);
         const existingNodesById = new Map<string, RowNode>();
@@ -357,7 +374,7 @@ export class ViewportRowModel extends BeanStub implements NamedBean, IRowModel {
                 if (previousIndex != null && previousIndex !== i && this.rowNodesByIndex[previousIndex] === row) {
                     delete this.rowNodesByIndex[previousIndex];
                 }
-                row.updateData(data);
+                row._writeData(data, 'update');
                 row.setRowIndex(i);
                 row.setRowTop(this.rowHeight * i);
             } else {
@@ -369,8 +386,10 @@ export class ViewportRowModel extends BeanStub implements NamedBean, IRowModel {
             this.rowNodesByIndex[i] = row;
         }
 
+        const syncSvc = this.beans.syncSvc;
+        syncSvc.tellRowsData();
         if (!this.viewportChangedContext) {
-            this.eventSvc.dispatchEvent({
+            syncSvc.onRowsRefreshed({
                 type: 'modelUpdated',
                 newData: false,
                 newPage: false,
@@ -392,7 +411,7 @@ export class ViewportRowModel extends BeanStub implements NamedBean, IRowModel {
     }
 
     public setRowCount(rowCount: number, keepRenderedRows = false): void {
-        if (rowCount === this.rowCount) {
+        if (!this.isAlive() || rowCount === this.rowCount) {
             return;
         }
 
@@ -402,9 +421,10 @@ export class ViewportRowModel extends BeanStub implements NamedBean, IRowModel {
         if (!this.rowCountReady) {
             this.rowCountReady = true;
             eventSvc.dispatchEvent({ type: 'rowCountReady' });
+            this.beans.stateSvc?.onRowCountReady();
         }
 
-        eventSvc.dispatchEvent({
+        this.beans.syncSvc.onRowsRefreshed({
             type: 'modelUpdated',
             newData: false,
             newPage: false,
@@ -414,7 +434,7 @@ export class ViewportRowModel extends BeanStub implements NamedBean, IRowModel {
     }
 
     public isRowPresent(rowNode: RowNode): boolean {
-        const foundRowNode = this.getRowNode(rowNode.id!);
-        return !!foundRowNode;
+        const rowIndex = rowNode.rowIndex;
+        return rowIndex != null && this.rowNodesByIndex[rowIndex] === rowNode;
     }
 }

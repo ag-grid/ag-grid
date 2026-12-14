@@ -21,6 +21,13 @@ import {
     RowGroupingModule,
 } from 'ag-grid-enterprise';
 
+import {
+    clickDialogButton,
+    closeDialog,
+    getCalculatedColumnDialog,
+    setExpression,
+    setTitle,
+} from '../formulas/calculatedColumnDialog';
 import { getColumnEntry, openToolPanelContextMenu as openContextMenu } from './toolPanelContextMenuHarness';
 
 describe('ToolPanelContextMenu', () => {
@@ -686,16 +693,6 @@ describe('ToolPanelContextMenu', () => {
             { colId: 'ageDoubled', headerName: 'Age Doubled', calculatedExpression: '[age] * 2' },
         ];
 
-        /** The tool panel offers no calculated-column items by default, so an application adds them itself.
-         *  `isCalculatedCol` is internal, so the public signal for one is its `calculatedExpression` — set on
-         *  columns created through the dialog as well as declared ones. */
-        const addCalculatedItemsInToolPanel: GridOptions['getColumnMenuItems'] = ({ column, defaultItems, source }) => {
-            if (source !== 'columnsToolPanel' || column?.getColDef().calculatedExpression == null) {
-                return defaultItems;
-            }
-            return ['editCalculatedColumn', 'removeCalculatedColumn', 'separator', ...defaultItems];
-        };
-
         test('tool panel context menu omits Edit Column Name on a calculated column but keeps it elsewhere', async () => {
             const { gridDiv, toolPanel } = await createGrid([
                 { field: 'athlete', minWidth: 200 },
@@ -712,40 +709,68 @@ describe('ToolPanelContextMenu', () => {
             await findByText(gridDiv, 'Edit Column Name');
         });
 
-        test('the tool panel context menu offers no calculated-column items by default', async () => {
+        test('the tool panel context menu offers Edit Calculated Column above Remove Column on a calculated column only', async () => {
             const { gridDiv, toolPanel } = await createGrid(calculatedCols);
 
             await openContextMenu(toolPanel, gridDiv, 'Age Doubled');
             await findByText(gridDiv, 'Group by Age Doubled');
-            expect(queryByText(gridDiv, 'Edit Calculated Column')).toBeNull();
-            expect(queryByText(gridDiv, 'Remove Calculated Column')).toBeNull();
-            expect(queryByText(gridDiv, 'Add Calculated Column')).toBeNull();
-        });
-
-        test('getColumnMenuItems can add Edit and Remove for a calculated column only', async () => {
-            const { gridDiv, toolPanel } = await createGrid(calculatedCols, {
-                getColumnMenuItems: addCalculatedItemsInToolPanel,
-            });
-
-            // The tokens resolve on this surface, and the defaults they were prepended to survive.
-            await openContextMenu(toolPanel, gridDiv, 'Age Doubled');
-            await findByText(gridDiv, 'Edit Calculated Column');
-            await findByText(gridDiv, 'Remove Calculated Column');
-            await findByText(gridDiv, 'Group by Age Doubled');
+            const edit = await findByText(gridDiv, 'Edit Calculated Column');
+            const remove = await findByText(gridDiv, 'Remove Column');
+            expect(edit.compareDocumentPosition(remove) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+            expect(queryByText(gridDiv, 'Create Calculated Column')).toBeNull();
 
             await openContextMenu(toolPanel, gridDiv, 'Athlete');
             await findByText(gridDiv, 'Group by Athlete');
             expect(queryByText(gridDiv, 'Edit Calculated Column')).toBeNull();
-            expect(queryByText(gridDiv, 'Remove Calculated Column')).toBeNull();
+            expect(queryByText(gridDiv, 'Remove Column')).toBeNull();
         });
 
-        test('Remove Calculated Column removes the column from the grid and the tool panel', async () => {
-            const { gridApi, gridDiv, toolPanel } = await createGrid(calculatedCols, {
-                getColumnMenuItems: addCalculatedItemsInToolPanel,
+        test('Edit Column Name follows the grouping items and precedes Move Up on a column that is neither a copy nor calculated', async () => {
+            const { gridDiv, toolPanel } = await createGrid([
+                { field: 'athlete', minWidth: 200, headerNameEditable: true },
+                { field: 'age' },
+            ]);
+
+            await openContextMenu(toolPanel, gridDiv, 'Athlete');
+            const groupBy = await findByText(gridDiv, 'Group by Athlete');
+            const edit = await findByText(gridDiv, 'Edit Column Name');
+            const moveUp = await findByText(gridDiv, 'Move Up');
+            expect(groupBy.compareDocumentPosition(edit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+            expect(edit.compareDocumentPosition(moveUp) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        });
+
+        test('getColumnMenuItems can remove Edit Calculated Column from the tool panel menu', async () => {
+            const { gridDiv, toolPanel } = await createGrid(calculatedCols, {
+                getColumnMenuItems: ({ defaultItems }) =>
+                    defaultItems.filter((item) => item !== 'editCalculatedColumn'),
             });
 
             await openContextMenu(toolPanel, gridDiv, 'Age Doubled');
-            await clickMenuItem(gridDiv, 'Remove Calculated Column');
+            await findByText(gridDiv, 'Remove Column');
+            expect(queryByText(gridDiv, 'Edit Calculated Column')).toBeNull();
+        });
+
+        test('a read-only calculated column offers View Calculated Column in the tool panel menu', async () => {
+            const { gridDiv, toolPanel } = await createGrid([
+                { field: 'athlete', minWidth: 200 },
+                {
+                    colId: 'ageDoubled',
+                    headerName: 'Age Doubled',
+                    calculatedExpression: '[age] * 2',
+                    calculatedColumnReadOnly: true,
+                },
+            ]);
+
+            await openContextMenu(toolPanel, gridDiv, 'Age Doubled');
+            await findByText(gridDiv, 'View Calculated Column');
+            expect(queryByText(gridDiv, 'Edit Calculated Column')).toBeNull();
+        });
+
+        test('Remove Column removes the column from the grid and the tool panel', async () => {
+            const { gridApi, gridDiv, toolPanel } = await createGrid(calculatedCols);
+
+            await openContextMenu(toolPanel, gridDiv, 'Age Doubled');
+            await clickMenuItem(gridDiv, 'Remove Column');
 
             expect(gridApi.getColumn('ageDoubled')).toBeNull();
             expect(
@@ -756,9 +781,7 @@ describe('ToolPanelContextMenu', () => {
         });
 
         test('Edit Calculated Column opens the calculated column dialog for that column', async () => {
-            const { gridDiv, toolPanel } = await createGrid(calculatedCols, {
-                getColumnMenuItems: addCalculatedItemsInToolPanel,
-            });
+            const { gridDiv, toolPanel } = await createGrid(calculatedCols);
 
             await openContextMenu(toolPanel, gridDiv, 'Age Doubled');
             await clickMenuItem(gridDiv, 'Edit Calculated Column');
@@ -767,6 +790,240 @@ describe('ToolPanelContextMenu', () => {
             expect(dialog).not.toBeNull();
             expect(dialog!.querySelector<HTMLInputElement>('input')!.value).toBe('Age Doubled');
             expect(dialog!.querySelector<HTMLTextAreaElement>('textarea')!.value).toBe('[age] * 2');
+        });
+
+        test('Edit Calculated Column focuses the first input of the dialog it opens', async () => {
+            const { gridDiv, toolPanel } = await createGrid(calculatedCols);
+
+            await openContextMenu(toolPanel, gridDiv, 'Age Doubled');
+            await clickMenuItem(gridDiv, 'Edit Calculated Column');
+            await asyncSetTimeout(0);
+
+            const dialog = document.querySelector<HTMLElement>('.ag-calculated-column-form')!;
+            expect(document.activeElement).toBe(dialog.querySelector('input'));
+        });
+
+        test('closing the calculated column dialog returns focus to its Columns Tool Panel row', async () => {
+            const { gridDiv, toolPanel } = await createGrid(calculatedCols);
+
+            await openContextMenu(toolPanel, gridDiv, 'Age Doubled');
+            await clickMenuItem(gridDiv, 'Edit Calculated Column');
+            const dialog = document.querySelector<HTMLElement>('.ag-calculated-column-form')!;
+            const entry = await getColumnEntry(toolPanel, gridDiv, 'Age Doubled');
+            dialog.querySelector<HTMLElement>('input')!.focus();
+            expect(entry.contains(document.activeElement)).toBe(false);
+
+            // a click on the close button focuses it first
+            document.querySelector<HTMLElement>('.ag-dialog .ag-panel-title-bar-button')!.focus();
+            closeDialog();
+
+            await waitFor(() => expect(entry.contains(document.activeElement)).toBe(true));
+        });
+
+        test('a calculated column added with the dialog returns focus to its Columns Tool Panel row when Escape closes its edit dialog', async () => {
+            const { gridApi, gridDiv, toolPanel } = await createGrid([
+                { field: 'athlete', minWidth: 200 },
+                { field: 'age' },
+            ]);
+            gridApi.openAddCalculatedColumnDialog(gridApi.getColumn('age')!);
+            await waitFor(() => getCalculatedColumnDialog());
+            setTitle('Doubled');
+            setExpression('[age] * 2');
+            clickDialogButton('Apply');
+            closeDialog();
+
+            await openContextMenu(toolPanel, gridDiv, 'Doubled');
+            await clickMenuItem(gridDiv, 'Edit Calculated Column');
+            const dialog = await waitFor(() => getCalculatedColumnDialog());
+            const entry = await getColumnEntry(toolPanel, gridDiv, 'Doubled');
+            expect(document.activeElement).toBe(dialog.querySelector('input'));
+
+            fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+
+            await waitFor(() => expect(entry.contains(document.activeElement)).toBe(true));
+        });
+
+        test('renaming the calculated column in its edit dialog still returns focus to the rebuilt Columns Tool Panel row on close', async () => {
+            const { gridApi, gridDiv, toolPanel } = await createGrid([
+                { field: 'athlete', minWidth: 200 },
+                { field: 'age' },
+            ]);
+            gridApi.openAddCalculatedColumnDialog(gridApi.getColumn('age')!);
+            await waitFor(() => getCalculatedColumnDialog());
+            setTitle('Doubled');
+            setExpression('[age] * 2');
+            clickDialogButton('Apply');
+            closeDialog();
+
+            await openContextMenu(toolPanel, gridDiv, 'Doubled');
+            await clickMenuItem(gridDiv, 'Edit Calculated Column');
+            await waitFor(() => getCalculatedColumnDialog());
+            const oldEntry = await getColumnEntry(toolPanel, gridDiv, 'Doubled');
+            setTitle('Tripled');
+            await waitFor(() => expect(oldEntry.isConnected).toBe(false));
+
+            closeDialog();
+
+            await waitFor(async () => {
+                const entry = await getColumnEntry(toolPanel, gridDiv, 'Tripled');
+                expect(entry.contains(document.activeElement)).toBe(true);
+            });
+        });
+    });
+    describe('one menu per item', () => {
+        const groupedDefs: (ColDef | ColGroupDef)[] = [
+            { headerName: 'Group A', children: [{ field: 'athlete' }, { field: 'age' }] },
+            { field: 'year' },
+        ];
+
+        async function createGrid() {
+            const gridApi = await gridMgr.createGridAndWait('myGrid', {
+                columnDefs: groupedDefs,
+                rowData,
+                defaultColDef: { enableRowGroup: true },
+                sideBar: { toolPanels: ['columns'], defaultToolPanel: 'columns' },
+                getColumnMenuItems: (params) => [
+                    ...params.defaultItems,
+                    'pinSubMenu',
+                    {
+                        name: 'Move Age First',
+                        suppressCloseOnSelect: true,
+                        action: () => params.api.moveColumns(['age'], 0),
+                    },
+                ],
+            });
+            const gridDiv = getGridElement(gridApi);
+            if (!(gridDiv instanceof HTMLElement)) {
+                throw new Error('the grid has no element');
+            }
+            return { gridApi, gridDiv, toolPanel: gridApi.getToolPanelInstance('columns') };
+        }
+
+        /** The context menu popups in the document, sub menus left out. */
+        const openMenus = () =>
+            Array.from(document.querySelectorAll('.ag-popup .ag-menu')).filter(
+                (menu) => !menu.parentElement!.closest('.ag-menu')
+            );
+
+        async function pressContextMenuKey(entry: HTMLElement): Promise<void> {
+            entry.focus();
+            fireEvent.keyDown(entry, { key: 'ContextMenu' });
+            await asyncSetTimeout(0);
+        }
+
+        test('the context menu key pressed again on an item leaves only the menu it opened', async () => {
+            const { gridDiv, toolPanel } = await createGrid();
+            const runs: [string, number, number, boolean][] = [];
+            for (const label of ['Year', 'Group A']) {
+                const entry = await getColumnEntry(toolPanel, gridDiv, label);
+                await pressContextMenuKey(entry);
+                const first = openMenus();
+                await pressContextMenuKey(entry);
+                const second = openMenus();
+                runs.push([label, first.length, second.length, second.includes(first[0])]);
+                document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+            }
+
+            expect(runs).toEqual([
+                ['Year', 1, 1, false],
+                ['Group A', 1, 1, false],
+            ]);
+        });
+
+        test('a context menu stays open and working while the column list redraws', async () => {
+            const { gridApi, gridDiv, toolPanel } = await createGrid();
+            await pressContextMenuKey(await getColumnEntry(toolPanel, gridDiv, 'Year'));
+            const menu = openMenus();
+
+            // the move redraws the tool panel's column list, destroying the item the menu was opened from
+            await clickMenuItem(gridDiv, 'Move Age First');
+            const afterMove = { order: gridApi.getColumnState().map((col) => col.colId), menus: openMenus() };
+            await clickMenuItem(gridDiv, 'Group by Year');
+
+            expect({
+                menus: menu.length,
+                afterMove: {
+                    order: afterMove.order,
+                    menuKept: afterMove.menus.length === 1 && afterMove.menus[0] === menu[0],
+                },
+                rowGroups: gridApi.getRowGroupColumns().map((col) => col.getColId()),
+                menusAfterGroup: openMenus().length,
+            }).toEqual({
+                menus: 1,
+                afterMove: { order: ['age', 'athlete', 'year'], menuKept: true },
+                rowGroups: ['year'],
+                menusAfterGroup: 0,
+            });
+        });
+
+        test('a closed context menu leaves no menu in the document, whatever closes it', async () => {
+            const { gridApi, gridDiv, toolPanel } = await createGrid();
+            const menuCount = () => document.querySelectorAll('.ag-menu').length;
+            const pressOutside = () => document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+            const openWithSubMenu = async () => {
+                await pressContextMenuKey(await getColumnEntry(toolPanel, gridDiv, 'Year'));
+                await clickMenuItem(gridDiv, 'Pin Column');
+            };
+            const paths: [string, () => Promise<void>][] = [
+                [
+                    'Escape',
+                    async () => {
+                        fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+                    },
+                ],
+                [
+                    'outside mousedown',
+                    async () => {
+                        pressOutside();
+                    },
+                ],
+                ['menu action', () => clickMenuItem(gridDiv, 'Group by Year')],
+                [
+                    'reopened, then outside mousedown',
+                    async () => {
+                        await pressContextMenuKey(await getColumnEntry(toolPanel, gridDiv, 'Year'));
+                        pressOutside();
+                    },
+                ],
+                [
+                    'list redrawn, then outside mousedown',
+                    async () => {
+                        gridApi.moveColumns(['age'], 0);
+                        pressOutside();
+                    },
+                ],
+                [
+                    'item removed, then outside mousedown',
+                    async () => {
+                        gridApi.setGridOption('columnDefs', [groupedDefs[0]]);
+                        pressOutside();
+                        gridApi.setGridOption('columnDefs', groupedDefs);
+                    },
+                ],
+                ['grid destroyed', async () => gridApi.destroy()],
+            ];
+            const runs: [string, number, number][] = [];
+            for (const [path, close] of paths) {
+                if (path === 'Escape') {
+                    await pressContextMenuKey(await getColumnEntry(toolPanel, gridDiv, 'Year'));
+                } else {
+                    await openWithSubMenu();
+                }
+                const whileOpen = menuCount();
+                await close();
+                await asyncSetTimeout(0);
+                runs.push([path, whileOpen, menuCount()]);
+            }
+
+            expect(runs).toEqual([
+                ['Escape', 1, 0],
+                ['outside mousedown', 2, 0],
+                ['menu action', 2, 0],
+                ['reopened, then outside mousedown', 2, 0],
+                ['list redrawn, then outside mousedown', 2, 0],
+                ['item removed, then outside mousedown', 2, 0],
+                ['grid destroyed', 2, 0],
+            ]);
         });
     });
 });

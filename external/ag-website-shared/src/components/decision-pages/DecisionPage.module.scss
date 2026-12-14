@@ -108,8 +108,13 @@ $product-bar-width: 3px;
         margin-top: $spacing-size-3;
     }
 
-    p + p {
-        margin-top: $spacing-size-3;
+    // A comparison's short answer is a lead sentence followed by bullets
+    ul {
+        margin: $spacing-size-3 0 0;
+    }
+
+    li + li {
+        margin-top: $spacing-size-2;
     }
 }
 
@@ -157,6 +162,11 @@ $product-bar-width: 3px;
     font-weight: var(--text-bold);
     text-transform: uppercase;
     color: var(--color-fg-secondary);
+}
+
+.heroMarkLabel {
+    font-size: var(--text-fs-xl);
+    font-weight: var(--text-bold);
 }
 
 // Last updated and the reviewer credit, on one line separated by a dot when there is room
@@ -220,6 +230,8 @@ $product-bar-width: 3px;
     min-width: 0;
     flex-direction: column;
     gap: $spacing-size-1;
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .keyFigureSuffix {
@@ -408,6 +420,33 @@ $product-bar-width: 3px;
     color: var(--color-fg-secondary);
 }
 
+// The competitor's licence and frameworks under a migration page's short answer
+.competitorFacts {
+    font-size: var(--text-fs-sm);
+}
+
+// A comma after each link but the last, so the markup's whitespace cannot land before it
+.seeAlso span:not(:last-child)::after {
+    content: ',';
+}
+
+// The listing headings in a migration page's before-and-after section
+.codeHeading {
+    margin: $spacing-size-6 0 $spacing-size-3;
+    font-size: var(--text-fs-lg);
+    font-weight: var(--text-semibold);
+
+    // The first follows the section heading, which holds the gap above it
+    &:first-of-type {
+        margin-top: 0;
+    }
+}
+
+// Long inline API names wrap rather than run off a phone screen
+.sectionInner :not(pre) > code {
+    overflow-wrap: anywhere;
+}
+
 .pricingPlanColumn {
     width: 30%;
 }
@@ -530,6 +569,8 @@ $product-bar-width: 3px;
 }
 
 .productReason {
+    min-width: 0;
+    overflow-wrap: anywhere;
     margin: 0;
     padding: $spacing-size-6;
     border: 1px solid var(--color-border-primary);
@@ -546,6 +587,44 @@ $product-bar-width: 3px;
         margin: 0;
         color: var(--color-fg-secondary);
     }
+}
+
+.capabilityHeading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: $spacing-size-2;
+}
+
+.howToSteps {
+    display: flex;
+    flex-direction: column;
+    gap: $spacing-size-4;
+    margin: 0 0 $spacing-size-6;
+    padding-left: $spacing-size-6;
+
+    li::marker {
+        font-weight: var(--text-bold);
+        color: var(--color-util-brand-600);
+
+        #{$selector-darkmode} & {
+            color: var(--color-link);
+        }
+    }
+
+    h3 {
+        margin: 0 0 $spacing-size-1;
+        font-size: var(--text-fs-lg);
+    }
+
+    p {
+        margin: 0;
+        color: var(--color-fg-secondary);
+    }
+}
+
+.solutionExample {
+    margin: $spacing-size-4 0;
 }
 
 // A line of text under a section's content, e.g. the link to the full comparison

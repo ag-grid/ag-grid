@@ -57,8 +57,6 @@ export class AdvancedFilterHeaderComp extends Component {
 
         this.addManagedEventListeners({
             gridColumnsChanged: () => this.onGridColumnsChanged(),
-            headerRowsChanged: () => this.setAriaRowIndex(),
-            columnHeaderHeightChanged: refreshLayout,
             stylesChanged: refreshLayout,
         });
 
@@ -139,7 +137,7 @@ export class AdvancedFilterHeaderComp extends Component {
         _setAriaColSpan(eAdvancedFilterGui, this.colModel.getCols().length);
     }
 
-    private setAriaRowIndex(): void {
+    public setAriaRowIndex(): void {
         const headerRowCount = this.ctrlsSvc.getHeaderRowContainerCtrl()?.getRowCount() ?? 0;
         _setAriaRowIndex(this.getGui(), headerRowCount + 1);
     }

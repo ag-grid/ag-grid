@@ -24,19 +24,4 @@ const gridOptions = {
 
 The object can be customised before use, for example `themeAlpine.withParams({ accentColor: 'red' })`. See [Theming API](./theming/).
 
-### Or keep the legacy themes
-
-To stay on the v32 approach, pass the string `legacy` and keep applying the theme class to the container element as before. See [Continue with Legacy Themes](./theming-migration/#continue-with-legacy-themes).
-
-Where you have several grids, a [Global Grid Option](./grid-interface/#global-grid-options) sets this once for all of them:
-
-```ts
-import { provideGlobalGridOptions } from 'ag-grid-community';
-
-// Mark all grids as using legacy themes
-provideGlobalGridOptions({ theme: 'legacy' });
-```
-
-{% note %}
-If you also see [error #239](./errors/239) or [error #106](./errors/106), the legacy CSS files are still loaded alongside a Theming API theme. Those pages cover removing them.
-{% /note %}
+For more information, see [Migrating to the Theming API](./theming-migration/).

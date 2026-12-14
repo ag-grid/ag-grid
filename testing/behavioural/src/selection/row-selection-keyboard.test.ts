@@ -3,12 +3,18 @@ import { GridColumns, GridRows, TestGridsManager, assertSelectedRowsByIndex, asy
 import type { MockInstance } from 'vitest';
 
 import type { GridApi, GridOptions, Module } from 'ag-grid-community';
-import { ClientSideRowModelModule, RowSelectionModule, _createInternalFeatureFlagsModule } from 'ag-grid-community';
+import {
+    CheckboxEditorModule,
+    ClientSideRowModelModule,
+    QuickFilterModule,
+    RowSelectionModule,
+} from 'ag-grid-community';
 import { CellSelectionModule, RowGroupingModule } from 'ag-grid-enterprise';
 
-import { GridActions, pressAKey, pressSpaceKey } from './utils';
+import { GridActions, holdSpaceKey, pressAKey, pressSpaceKey, releaseSpaceKey } from './utils';
 
 describe('Row Selection with Keyboard', () => {
+    const SELECTION_COL = 'ag-Grid-SelectionColumn';
     const columnDefs = [{ field: 'sport' }];
     const rowData = [
         { sport: 'football' },
@@ -46,6 +52,24 @@ describe('Row Selection with Keyboard', () => {
         consoleWarnSpy.mockRestore();
     });
 
+    test('Space on an editable boolean cell toggles no row selection', () => {
+        const [api, actions] = createGrid(
+            {
+                columnDefs: [{ field: 'sport' }, { field: 'done', editable: true }],
+                rowData: [{ sport: 'football', done: true }],
+                rowSelection: { mode: 'singleRow' },
+            },
+            [CheckboxEditorModule]
+        );
+
+        pressSpaceKey(actions.getCellByPosition(0, 'done')!);
+        assertSelectedRowsByIndex([], api);
+
+        // Space on the row's checkbox cell selects it
+        pressSpaceKey(actions.getCellByPosition(0, SELECTION_COL)!);
+        assertSelectedRowsByIndex([0], api);
+    });
+
     test('select row with keyboard only', async () => {
         const [api, actions] = createGrid({
             columnDefs,
@@ -68,13 +92,13 @@ describe('Row Selection with Keyboard', () => {
             └── LEAF id:6 sport:"rowing"
         `);
 
-        pressSpaceKey(actions.getCellByPosition(2, 'sport')!);
+        pressSpaceKey(actions.getCellByPosition(2, SELECTION_COL)!);
         assertSelectedRowsByIndex([2], api);
 
-        pressSpaceKey(actions.getCellByPosition(3, 'sport')!);
+        pressSpaceKey(actions.getCellByPosition(3, SELECTION_COL)!);
         assertSelectedRowsByIndex([3], api);
 
-        pressSpaceKey(actions.getCellByPosition(3, 'sport')!);
+        pressSpaceKey(actions.getCellByPosition(3, SELECTION_COL)!);
         assertSelectedRowsByIndex([], api);
         await new GridRows(api, `select row with keyboard only final state`).check(`
             ROOT id:ROOT_NODE_ID
@@ -95,12 +119,12 @@ describe('Row Selection with Keyboard', () => {
             rowSelection: { mode: 'multiRow' },
         });
 
-        pressSpaceKey(actions.getCellByPosition(2, 'sport')!);
-        pressSpaceKey(actions.getCellByPosition(3, 'sport')!);
-        pressSpaceKey(actions.getCellByPosition(5, 'sport')!);
+        pressSpaceKey(actions.getCellByPosition(2, SELECTION_COL)!);
+        pressSpaceKey(actions.getCellByPosition(3, SELECTION_COL)!);
+        pressSpaceKey(actions.getCellByPosition(5, SELECTION_COL)!);
         assertSelectedRowsByIndex([2, 3, 5], api);
 
-        pressSpaceKey(actions.getCellByPosition(3, 'sport')!);
+        pressSpaceKey(actions.getCellByPosition(3, SELECTION_COL)!);
         assertSelectedRowsByIndex([2, 5], api);
         await new GridRows(api, `select multiple rows with keyboard only final state`).check(`
             ROOT id:ROOT_NODE_ID
@@ -162,6 +186,104 @@ describe('Row Selection with Keyboard', () => {
         expect(api.getCellRanges()).toEqual([]);
     });
 
+    describe('Space acts on release', () => {
+        test('holding SPACE on a cell selects the row once, when SPACE is released', () => {
+            const [api, actions] = createGrid({ columnDefs, rowData, rowSelection: { mode: 'multiRow' } });
+            const cell = actions.getCellByPosition(1, SELECTION_COL)!;
+
+            holdSpaceKey(cell);
+            assertSelectedRowsByIndex([], api);
+
+            releaseSpaceKey(cell);
+            assertSelectedRowsByIndex([1], api);
+        });
+
+        test('holding SPACE on a full-width row selects it once, when SPACE is released', () => {
+            const [api, actions] = createGrid({
+                columnDefs,
+                rowData,
+                isFullWidthRow: (p) => (p.rowNode.rowIndex ?? -1) === 0,
+                fullWidthCellRenderer: () => 'full width',
+                rowSelection: { mode: 'multiRow', enableClickSelection: true },
+            });
+            const row = actions.getRowByIndex(0)!;
+
+            holdSpaceKey(row);
+            assertSelectedRowsByIndex([], api);
+
+            releaseSpaceKey(row);
+            assertSelectedRowsByIndex([0], api);
+        });
+
+        test('SPACE released on a different cell from the one it was pressed on selects neither row', () => {
+            const [api, actions] = createGrid({ columnDefs, rowData, rowSelection: { mode: 'multiRow' } });
+
+            holdSpaceKey(actions.getCellByPosition(1, SELECTION_COL)!);
+            releaseSpaceKey(actions.getCellByPosition(2, SELECTION_COL)!);
+
+            assertSelectedRowsByIndex([], api);
+        });
+
+        test('SPACE pressed on a cell, then released there after focus has left and come back, selects nothing', () => {
+            const [api, actions] = createGrid({ columnDefs, rowData, rowSelection: { mode: 'multiRow' } });
+            api.setFocusedCell(1, 'sport');
+            const cell = actions.getCellByPosition(1, 'sport')!;
+
+            holdSpaceKey(cell);
+            api.setFocusedCell(2, 'sport');
+            api.setFocusedCell(1, 'sport');
+            releaseSpaceKey(cell);
+
+            assertSelectedRowsByIndex([], api);
+        });
+
+        test('SHIFT held when SPACE is pressed selects the range, even when SHIFT is released first', () => {
+            const [api, actions] = createGrid({ columnDefs, rowData, rowSelection: { mode: 'multiRow' } });
+            pressSpaceKey(actions.getCellByPosition(2, SELECTION_COL)!);
+            const cell = actions.getCellByPosition(5, SELECTION_COL)!;
+
+            holdSpaceKey(cell, { shiftKey: true });
+            releaseSpaceKey(cell, { shiftKey: false });
+
+            assertSelectedRowsByIndex([2, 3, 4, 5], api);
+        });
+
+        test('holding SPACE on an editable boolean cell toggles its value once, when released, without selecting the row', async () => {
+            const [api, actions] = createGrid(
+                {
+                    columnDefs: [{ field: 'done', cellDataType: 'boolean', editable: true }],
+                    rowData: [{ done: false }, { done: false }],
+                    rowSelection: { mode: 'multiRow' },
+                },
+                [CheckboxEditorModule]
+            );
+            api.setFocusedCell(0, 'done');
+            await asyncSetTimeout(0);
+            const cell = actions.getCellByPosition(0, 'done')!;
+
+            holdSpaceKey(cell);
+            expect(api.getDisplayedRowAtIndex(0)!.data.done).toBe(false);
+
+            releaseSpaceKey(cell);
+            expect(api.getDisplayedRowAtIndex(0)!.data.done).toBe(true);
+            assertSelectedRowsByIndex([], api);
+        });
+
+        test('suppressKeyboardEvent returning true for SPACE still stops row selection', () => {
+            const suppressKeyboardEvent = vi.fn(({ event }) => event.key === ' ');
+            const [api, actions] = createGrid({
+                columnDefs: [{ field: 'sport', suppressKeyboardEvent }],
+                rowData,
+                rowSelection: { mode: 'multiRow', enableClickSelection: true },
+            });
+
+            pressSpaceKey(actions.getCellByPosition(1, 'sport')!);
+
+            assertSelectedRowsByIndex([], api);
+            expect(suppressKeyboardEvent.mock.calls.every(([{ event }]) => event.type === 'keydown')).toBe(true);
+        });
+    });
+
     describe('Range selection behaviour', () => {
         test('Holding SHIFT while selecting row with SPACE selects range of rows', async () => {
             const [api, actions] = createGrid({
@@ -170,8 +292,8 @@ describe('Row Selection with Keyboard', () => {
                 rowSelection: { mode: 'multiRow' },
             });
 
-            pressSpaceKey(actions.getCellByPosition(2, 'sport')!);
-            pressSpaceKey(actions.getCellByPosition(5, 'sport')!, { shiftKey: true });
+            pressSpaceKey(actions.getCellByPosition(2, SELECTION_COL)!);
+            pressSpaceKey(actions.getCellByPosition(5, SELECTION_COL)!, { shiftKey: true });
 
             assertSelectedRowsByIndex([2, 3, 4, 5], api);
             await new GridRows(api, `Holding SHIFT while selecting row with SPACE selects range of rows final state`)
@@ -194,9 +316,9 @@ describe('Row Selection with Keyboard', () => {
                 rowSelection: { mode: 'multiRow' },
             });
 
-            pressSpaceKey(actions.getCellByPosition(1, 'sport')!);
-            pressSpaceKey(actions.getCellByPosition(3, 'sport')!);
-            pressSpaceKey(actions.getCellByPosition(5, 'sport')!, { shiftKey: true });
+            pressSpaceKey(actions.getCellByPosition(1, SELECTION_COL)!);
+            pressSpaceKey(actions.getCellByPosition(3, SELECTION_COL)!);
+            pressSpaceKey(actions.getCellByPosition(5, SELECTION_COL)!, { shiftKey: true });
             assertSelectedRowsByIndex([1, 3, 4, 5], api);
             await new GridRows(api, `Can extend range downwards from last selected row when holding SHIFT final state`)
                 .check(`
@@ -220,7 +342,7 @@ describe('Row Selection with Keyboard', () => {
 
             actions.selectRowsByIndex([2, 4], false);
 
-            pressSpaceKey(actions.getCellByPosition(1, 'sport')!, { shiftKey: true });
+            pressSpaceKey(actions.getCellByPosition(1, SELECTION_COL)!, { shiftKey: true });
 
             assertSelectedRowsByIndex([2, 4, 1, 3], api);
             await new GridRows(api, `Can extend range upwards from last selected row when holding SHIFT final state`)
@@ -243,10 +365,10 @@ describe('Row Selection with Keyboard', () => {
                 rowSelection: { mode: 'multiRow' },
             });
 
-            pressSpaceKey(actions.getCellByPosition(4, 'sport')!, { shiftKey: true });
+            pressSpaceKey(actions.getCellByPosition(4, SELECTION_COL)!, { shiftKey: true });
             assertSelectedRowsByIndex([4], api);
 
-            pressSpaceKey(actions.getCellByPosition(6, 'sport')!, { shiftKey: true });
+            pressSpaceKey(actions.getCellByPosition(6, SELECTION_COL)!, { shiftKey: true });
             assertSelectedRowsByIndex([4, 5, 6], api);
             await new GridRows(api, `Using SHIFT+SPACE to select on un-selected table selects clicked row final state`)
                 .check(`
@@ -268,11 +390,11 @@ describe('Row Selection with Keyboard', () => {
                 rowSelection: { mode: 'multiRow' },
             });
 
-            pressSpaceKey(actions.getCellByPosition(1, 'sport')!);
-            pressSpaceKey(actions.getCellByPosition(3, 'sport')!, { shiftKey: true });
+            pressSpaceKey(actions.getCellByPosition(1, SELECTION_COL)!);
+            pressSpaceKey(actions.getCellByPosition(3, SELECTION_COL)!, { shiftKey: true });
             assertSelectedRowsByIndex([1, 2, 3], api);
 
-            pressSpaceKey(actions.getCellByPosition(5, 'sport')!);
+            pressSpaceKey(actions.getCellByPosition(5, SELECTION_COL)!);
             assertSelectedRowsByIndex([1, 2, 3, 5], api);
             await new GridRows(api, `Range selection is preserved on new keyboard selection final state`).check(`
                 ROOT id:ROOT_NODE_ID
@@ -293,11 +415,11 @@ describe('Row Selection with Keyboard', () => {
                 rowSelection: { mode: 'multiRow' },
             });
 
-            pressSpaceKey(actions.getCellByPosition(2, 'sport')!);
-            pressSpaceKey(actions.getCellByPosition(4, 'sport')!, { shiftKey: true });
+            pressSpaceKey(actions.getCellByPosition(2, SELECTION_COL)!);
+            pressSpaceKey(actions.getCellByPosition(4, SELECTION_COL)!, { shiftKey: true });
             assertSelectedRowsByIndex([2, 3, 4], api);
 
-            pressSpaceKey(actions.getCellByPosition(6, 'sport')!, { shiftKey: true });
+            pressSpaceKey(actions.getCellByPosition(6, SELECTION_COL)!, { shiftKey: true });
             assertSelectedRowsByIndex([2, 3, 4, 5, 6], api);
             await new GridRows(api, `Range is extended downwards from selection root final state`).check(`
                 ROOT id:ROOT_NODE_ID
@@ -318,11 +440,11 @@ describe('Row Selection with Keyboard', () => {
                 rowSelection: { mode: 'multiRow' },
             });
 
-            pressSpaceKey(actions.getCellByPosition(6, 'sport')!);
-            pressSpaceKey(actions.getCellByPosition(4, 'sport')!, { shiftKey: true });
+            pressSpaceKey(actions.getCellByPosition(6, SELECTION_COL)!);
+            pressSpaceKey(actions.getCellByPosition(4, SELECTION_COL)!, { shiftKey: true });
             assertSelectedRowsByIndex([6, 4, 5], api);
 
-            pressSpaceKey(actions.getCellByPosition(2, 'sport')!, { shiftKey: true });
+            pressSpaceKey(actions.getCellByPosition(2, SELECTION_COL)!, { shiftKey: true });
             assertSelectedRowsByIndex([6, 4, 5, 2, 3], api);
             await new GridRows(api, `Range is extended upwards from selection root final state`).check(`
                 ROOT id:ROOT_NODE_ID
@@ -343,11 +465,11 @@ describe('Row Selection with Keyboard', () => {
                 rowSelection: { mode: 'multiRow' },
             });
 
-            pressSpaceKey(actions.getCellByPosition(4, 'sport')!);
-            pressSpaceKey(actions.getCellByPosition(6, 'sport')!, { shiftKey: true });
+            pressSpaceKey(actions.getCellByPosition(4, SELECTION_COL)!);
+            pressSpaceKey(actions.getCellByPosition(6, SELECTION_COL)!, { shiftKey: true });
             assertSelectedRowsByIndex([4, 5, 6], api);
 
-            pressSpaceKey(actions.getCellByPosition(2, 'sport')!, { shiftKey: true });
+            pressSpaceKey(actions.getCellByPosition(2, SELECTION_COL)!, { shiftKey: true });
             assertSelectedRowsByIndex([2, 3, 4], api);
             await new GridRows(api, `Range can be inverted final state`).check(`
                 ROOT id:ROOT_NODE_ID
@@ -368,14 +490,14 @@ describe('Row Selection with Keyboard', () => {
                 rowSelection: { mode: 'multiRow' },
             });
 
-            pressSpaceKey(actions.getCellByPosition(2, 'sport')!);
-            pressSpaceKey(actions.getCellByPosition(6, 'sport')!, { shiftKey: true });
+            pressSpaceKey(actions.getCellByPosition(2, SELECTION_COL)!);
+            pressSpaceKey(actions.getCellByPosition(6, SELECTION_COL)!, { shiftKey: true });
             assertSelectedRowsByIndex([2, 3, 4, 5, 6], api);
 
-            pressSpaceKey(actions.getCellByPosition(3, 'sport')!);
+            pressSpaceKey(actions.getCellByPosition(3, SELECTION_COL)!);
             assertSelectedRowsByIndex([2, 4, 5, 6], api);
 
-            pressSpaceKey(actions.getCellByPosition(5, 'sport')!, { shiftKey: true });
+            pressSpaceKey(actions.getCellByPosition(5, SELECTION_COL)!, { shiftKey: true });
             assertSelectedRowsByIndex([3, 4, 5], api);
             await new GridRows(
                 api,
@@ -399,14 +521,14 @@ describe('Row Selection with Keyboard', () => {
                 rowSelection: { mode: 'multiRow' },
             });
 
-            pressSpaceKey(actions.getCellByPosition(2, 'sport')!);
-            pressSpaceKey(actions.getCellByPosition(5, 'sport')!, { shiftKey: true });
+            pressSpaceKey(actions.getCellByPosition(2, SELECTION_COL)!);
+            pressSpaceKey(actions.getCellByPosition(5, SELECTION_COL)!, { shiftKey: true });
             assertSelectedRowsByIndex([2, 3, 4, 5], api);
 
-            pressSpaceKey(actions.getCellByPosition(3, 'sport')!);
+            pressSpaceKey(actions.getCellByPosition(3, SELECTION_COL)!);
             assertSelectedRowsByIndex([2, 4, 5], api);
 
-            pressSpaceKey(actions.getCellByPosition(6, 'sport')!, { shiftKey: true });
+            pressSpaceKey(actions.getCellByPosition(6, SELECTION_COL)!, { shiftKey: true });
             assertSelectedRowsByIndex([3, 4, 5, 6], api);
             await new GridRows(
                 api,
@@ -430,14 +552,14 @@ describe('Row Selection with Keyboard', () => {
                 rowSelection: { mode: 'multiRow' },
             });
 
-            pressSpaceKey(actions.getCellByPosition(2, 'sport')!);
-            pressSpaceKey(actions.getCellByPosition(5, 'sport')!, { shiftKey: true });
+            pressSpaceKey(actions.getCellByPosition(2, SELECTION_COL)!);
+            pressSpaceKey(actions.getCellByPosition(5, SELECTION_COL)!, { shiftKey: true });
             assertSelectedRowsByIndex([2, 3, 4, 5], api);
 
-            pressSpaceKey(actions.getCellByPosition(3, 'sport')!);
+            pressSpaceKey(actions.getCellByPosition(3, SELECTION_COL)!);
             assertSelectedRowsByIndex([2, 4, 5], api);
 
-            pressSpaceKey(actions.getCellByPosition(1, 'sport')!, { shiftKey: true });
+            pressSpaceKey(actions.getCellByPosition(1, SELECTION_COL)!, { shiftKey: true });
             assertSelectedRowsByIndex([1, 2, 3], api);
             await new GridRows(
                 api,
@@ -464,7 +586,7 @@ describe('Row Selection with Keyboard', () => {
                 { sport: 'rugby', athlete: 'Carol' },
             ],
             groupDisplayType: 'groupRows',
-            rowSelection: { mode: 'multiRow' },
+            rowSelection: { mode: 'multiRow', enableClickSelection: true },
         });
         await new GridRows(api, `SPACE on full-width group row setup`).check(`
             ROOT id:ROOT_NODE_ID
@@ -495,7 +617,7 @@ describe('Row Selection with Keyboard', () => {
             ],
             isFullWidthRow: (p) => (p.rowNode.rowIndex ?? -1) === 0,
             fullWidthCellRenderer: () => '<button class="fw-btn">x</button>',
-            rowSelection: { mode: 'multiRow' },
+            rowSelection: { mode: 'multiRow', enableClickSelection: true },
         });
         await new GridRows(api, `SPACE in full-width control setup`).check(`
             ROOT id:ROOT_NODE_ID
@@ -521,19 +643,12 @@ describe('Row Selection with Keyboard', () => {
     });
 
     describe('Space following enableClickSelection', () => {
-        const spaceKeyFollowsClickSelection = [
-            _createInternalFeatureFlagsModule({ spaceKeyFollowsClickSelection: true }),
-        ];
-
         test('Space on a row neither selects nor deselects when click selection is disabled', async () => {
-            const [api, actions] = createGrid(
-                {
-                    columnDefs,
-                    rowData,
-                    rowSelection: { mode: 'multiRow', enableClickSelection: false },
-                },
-                spaceKeyFollowsClickSelection
-            );
+            const [api, actions] = createGrid({
+                columnDefs,
+                rowData,
+                rowSelection: { mode: 'multiRow', enableClickSelection: false },
+            });
 
             pressSpaceKey(actions.getCellByPosition(2, 'sport')!);
             assertSelectedRowsByIndex([], api);
@@ -543,15 +658,57 @@ describe('Row Selection with Keyboard', () => {
             assertSelectedRowsByIndex([3], api);
         });
 
+        test('Space on a row replaces the selection, as a click does', () => {
+            const [api, actions] = createGrid({
+                columnDefs,
+                rowData,
+                rowSelection: { mode: 'multiRow', enableClickSelection: true },
+            });
+
+            pressSpaceKey(actions.getCellByPosition(2, 'sport')!);
+            pressSpaceKey(actions.getCellByPosition(4, 'sport')!);
+            assertSelectedRowsByIndex([4], api);
+        });
+
+        test('Space on a selected row narrows a wider selection to it, then deselects it', () => {
+            const [api, actions] = createGrid({
+                columnDefs,
+                rowData,
+                rowSelection: { mode: 'multiRow', enableClickSelection: true },
+            });
+            api.setNodesSelected({
+                nodes: [api.getDisplayedRowAtIndex(2)!, api.getDisplayedRowAtIndex(4)!],
+                newValue: true,
+            });
+
+            pressSpaceKey(actions.getCellByPosition(4, 'sport')!);
+            assertSelectedRowsByIndex([4], api);
+
+            pressSpaceKey(actions.getCellByPosition(4, 'sport')!);
+            assertSelectedRowsByIndex([], api);
+        });
+
+        test('CTRL+Space on a row adds it to or removes it from the selection, as CTRL-click does', () => {
+            const [api, actions] = createGrid({
+                columnDefs,
+                rowData,
+                rowSelection: { mode: 'multiRow', enableClickSelection: true },
+            });
+
+            pressSpaceKey(actions.getCellByPosition(2, 'sport')!);
+            pressSpaceKey(actions.getCellByPosition(4, 'sport')!, { ctrlKey: true });
+            assertSelectedRowsByIndex([2, 4], api);
+
+            pressSpaceKey(actions.getCellByPosition(2, 'sport')!, { metaKey: true });
+            assertSelectedRowsByIndex([4], api);
+        });
+
         test('Space on the selection checkbox cell still toggles the row', async () => {
-            const [api, actions] = createGrid(
-                {
-                    columnDefs,
-                    rowData,
-                    rowSelection: { mode: 'multiRow', enableClickSelection: false },
-                },
-                spaceKeyFollowsClickSelection
-            );
+            const [api, actions] = createGrid({
+                columnDefs,
+                rowData,
+                rowSelection: { mode: 'multiRow', enableClickSelection: false },
+            });
 
             pressSpaceKey(actions.getCellByPosition(2, 'ag-Grid-SelectionColumn')!);
             assertSelectedRowsByIndex([2], api);
@@ -561,18 +718,15 @@ describe('Row Selection with Keyboard', () => {
         });
 
         test('Space on a row whose checkbox is disabled obeys click selection', async () => {
-            const [api, actions] = createGrid(
-                {
-                    columnDefs,
-                    rowData,
-                    rowSelection: {
-                        mode: 'multiRow',
-                        enableClickSelection: false,
-                        checkboxes: (params) => params.node?.rowIndex !== 2,
-                    },
+            const [api, actions] = createGrid({
+                columnDefs,
+                rowData,
+                rowSelection: {
+                    mode: 'multiRow',
+                    enableClickSelection: false,
+                    checkboxes: (params) => params.node?.rowIndex !== 2,
                 },
-                spaceKeyFollowsClickSelection
-            );
+            });
 
             pressSpaceKey(actions.getCellByPosition(2, 'ag-Grid-SelectionColumn')!);
             assertSelectedRowsByIndex([], api);
@@ -590,14 +744,11 @@ describe('Row Selection with Keyboard', () => {
             }
 
             test('is not made on a row where Space does nothing', async () => {
-                const [api] = createGrid(
-                    {
-                        columnDefs,
-                        rowData,
-                        rowSelection: { mode: 'multiRow', enableClickSelection: false },
-                    },
-                    spaceKeyFollowsClickSelection
-                );
+                const [api] = createGrid({
+                    columnDefs,
+                    rowData,
+                    rowSelection: { mode: 'multiRow', enableClickSelection: false },
+                });
 
                 api.setFocusedCell(1, 'sport');
                 await settleAnnouncement();
@@ -609,14 +760,11 @@ describe('Row Selection with Keyboard', () => {
             });
 
             test('only offers the direction click selection allows', async () => {
-                const [api] = createGrid(
-                    {
-                        columnDefs,
-                        rowData,
-                        rowSelection: { mode: 'multiRow', enableClickSelection: 'enableSelection' },
-                    },
-                    spaceKeyFollowsClickSelection
-                );
+                const [api] = createGrid({
+                    columnDefs,
+                    rowData,
+                    rowSelection: { mode: 'multiRow', enableClickSelection: 'enableSelection' },
+                });
 
                 api.getDisplayedRowAtIndex(1)!.setSelected(true);
                 api.setFocusedCell(1, 'sport');
@@ -624,19 +772,124 @@ describe('Row Selection with Keyboard', () => {
                 expect(getAnnouncement()).toBe('');
 
                 api.setFocusedCell(2, 'sport');
-                await waitFor(() => expect(getAnnouncement()).toContain('Press SPACE to select this row'));
+                await waitFor(() => expect(getAnnouncement()).toContain('Press SPACE to select only this row'));
             });
 
-            test('is made on every row without the flag', async () => {
+            test('is not made on an unselected row that Space cannot select', async () => {
+                const [api, actions] = createGrid({
+                    columnDefs,
+                    rowData,
+                    rowSelection: { mode: 'multiRow', enableClickSelection: 'enableDeselection' },
+                });
+                api.getDisplayedRowAtIndex(1)!.setSelected(true);
+                api.setFocusedCell(3, 'sport');
+                await settleAnnouncement();
+                expect(getAnnouncement()).toBe('');
+
+                const onSelectionChanged = vitest.fn();
+                api.addEventListener('selectionChanged', onSelectionChanged);
+                pressSpaceKey(actions.getCellByPosition(3, 'sport')!);
+                await settleAnnouncement();
+                assertSelectedRowsByIndex([1], api);
+                expect(onSelectionChanged).not.toHaveBeenCalled();
+            });
+
+            test('offers to select a row, not only it, when nothing else is selected', async () => {
                 const [api] = createGrid({
                     columnDefs,
                     rowData,
-                    rowSelection: { mode: 'multiRow', enableClickSelection: false },
+                    rowSelection: { mode: 'multiRow', enableClickSelection: true },
                 });
 
-                api.setFocusedCell(1, 'sport');
+                api.setFocusedCell(2, 'sport');
                 await waitFor(() => expect(getAnnouncement()).toContain('Press SPACE to select this row'));
             });
+
+            test('offers to select only an unselected row when others are selected', async () => {
+                const [api] = createGrid({
+                    columnDefs,
+                    rowData,
+                    rowSelection: { mode: 'multiRow', enableClickSelection: true },
+                });
+
+                api.getDisplayedRowAtIndex(1)!.setSelected(true);
+                api.setFocusedCell(2, 'sport');
+                await waitFor(() => expect(getAnnouncement()).toContain('Press SPACE to select only this row'));
+            });
+
+            test('is corrected when Space narrows the selection to the focused row', async () => {
+                const [api, actions] = createGrid({
+                    columnDefs,
+                    rowData,
+                    rowSelection: { mode: 'multiRow', enableClickSelection: true },
+                });
+
+                api.setNodesSelected({
+                    nodes: [api.getDisplayedRowAtIndex(1)!, api.getDisplayedRowAtIndex(3)!],
+                    newValue: true,
+                });
+                api.setFocusedCell(1, 'sport');
+                await waitFor(() => expect(getAnnouncement()).toContain('Press SPACE to select only this row'));
+
+                pressSpaceKey(actions.getCellByPosition(1, 'sport')!);
+                assertSelectedRowsByIndex([1], api);
+                await waitFor(() => expect(getAnnouncement()).toContain('Press SPACE to deselect this row'));
+            });
+
+            test('is cleared when a selection change leaves Space nothing to do', async () => {
+                const [api, actions] = createGrid({
+                    columnDefs,
+                    rowData,
+                    rowSelection: { mode: 'multiRow', enableClickSelection: 'enableSelection' },
+                });
+
+                api.setNodesSelected({
+                    nodes: [api.getDisplayedRowAtIndex(1)!, api.getDisplayedRowAtIndex(3)!],
+                    newValue: true,
+                });
+                api.setFocusedCell(1, 'sport');
+                await waitFor(() => expect(getAnnouncement()).toContain('Press SPACE to select only this row'));
+
+                pressSpaceKey(actions.getCellByPosition(1, 'sport')!);
+                assertSelectedRowsByIndex([1], api);
+                await settleAnnouncement();
+                expect(getAnnouncement()).toBe('');
+            });
+
+            test('is cleared when Space deselects a row it cannot then select again', async () => {
+                const [api, actions] = createGrid({
+                    columnDefs,
+                    rowData,
+                    rowSelection: { mode: 'multiRow', enableClickSelection: 'enableDeselection' },
+                });
+
+                api.getDisplayedRowAtIndex(1)!.setSelected(true);
+                api.setFocusedCell(1, 'sport');
+                await waitFor(() => expect(getAnnouncement()).toContain('Press SPACE to deselect this row'));
+
+                pressSpaceKey(actions.getCellByPosition(1, 'sport')!);
+                assertSelectedRowsByIndex([], api);
+                await settleAnnouncement();
+                expect(getAnnouncement()).toBe('');
+            });
+
+            test.each([true, 'enableSelection'] as const)(
+                'offers to select only a row within a wider selection (enableClickSelection: %s)',
+                async (enableClickSelection) => {
+                    const [api] = createGrid({
+                        columnDefs,
+                        rowData,
+                        rowSelection: { mode: 'multiRow', enableClickSelection },
+                    });
+
+                    api.setNodesSelected({
+                        nodes: [api.getDisplayedRowAtIndex(1)!, api.getDisplayedRowAtIndex(3)!],
+                        newValue: true,
+                    });
+                    api.setFocusedCell(1, 'sport');
+                    await waitFor(() => expect(getAnnouncement()).toContain('Press SPACE to select only this row'));
+                }
+            );
         });
 
         describe('with grouped rows', () => {
@@ -648,19 +901,16 @@ describe('Row Selection with Keyboard', () => {
             ];
 
             test('Space on the group column checkbox cell still toggles the row', async () => {
-                const [api, actions] = createGrid(
-                    {
-                        columnDefs: groupedColumnDefs,
-                        rowData: groupedRowData,
-                        groupDefaultExpanded: -1,
-                        rowSelection: {
-                            mode: 'multiRow',
-                            enableClickSelection: false,
-                            checkboxLocation: 'autoGroupColumn',
-                        },
+                const [api, actions] = createGrid({
+                    columnDefs: groupedColumnDefs,
+                    rowData: groupedRowData,
+                    groupDefaultExpanded: -1,
+                    rowSelection: {
+                        mode: 'multiRow',
+                        enableClickSelection: false,
+                        checkboxLocation: 'autoGroupColumn',
                     },
-                    spaceKeyFollowsClickSelection
-                );
+                });
 
                 const groupCell = actions.getCellByPosition(1, 'ag-Grid-AutoColumn')!;
                 await waitFor(() => expect(groupCell.querySelector('.ag-selection-checkbox')).not.toBeNull());
@@ -672,20 +922,103 @@ describe('Row Selection with Keyboard', () => {
                 assertSelectedRowsByIndex([1], api);
             });
 
-            test('Space on a full-width group row with a checkbox still toggles the group', async () => {
-                const [api, actions] = createGrid(
-                    {
-                        columnDefs: groupedColumnDefs,
-                        rowData: groupedRowData,
-                        groupDisplayType: 'groupRows',
-                        rowSelection: {
-                            mode: 'multiRow',
-                            enableClickSelection: false,
-                            checkboxLocation: 'autoGroupColumn',
+            describe("with groupSelects: 'filteredDescendants'", () => {
+                const filteredColumnDefs = [
+                    { field: 'country', rowGroup: true, hide: true },
+                    { field: 'athlete' },
+                    { field: 'medal' },
+                ];
+                const filteredRowData = [
+                    { country: 'United States', athlete: 'Phelps', medal: 'gold' },
+                    { country: 'United States', athlete: 'Coughlin', medal: 'gold' },
+                    { country: 'United States', athlete: 'Lochte', medal: 'silver' },
+                    { country: 'Russia', athlete: 'Nemov', medal: 'gold' },
+                ];
+
+                function createFilteredGroupGrid(
+                    enableClickSelection: true | 'enableSelection',
+                    selectedAthletes: string[]
+                ): [GridApi, GridActions] {
+                    const [api, actions] = createGrid(
+                        {
+                            columnDefs: filteredColumnDefs,
+                            rowData: filteredRowData,
+                            getRowId: (p) => p.data.athlete,
+                            groupDefaultExpanded: -1,
+                            rowSelection: {
+                                mode: 'multiRow',
+                                checkboxes: false,
+                                groupSelects: 'filteredDescendants',
+                                enableClickSelection,
+                            },
                         },
-                    },
-                    spaceKeyFollowsClickSelection
+                        [QuickFilterModule]
+                    );
+                    api.setNodesSelected({ nodes: selectedAthletes.map((id) => api.getRowNode(id)!), newValue: true });
+                    return [api, actions];
+                }
+
+                function selectedIds(api: GridApi): string[] {
+                    return api
+                        .getSelectedNodes()
+                        .filter((node) => !node.group)
+                        .map((node) => node.id!)
+                        .sort();
+                }
+
+                const interactions = {
+                    click: (actions: GridActions) => actions.clickRowByIndex(0),
+                    Space: (actions: GridActions) => pressSpaceKey(actions.getCellByPosition(0, 'athlete')!),
+                };
+
+                test.each(['click', 'Space'] as const)(
+                    '%s on a partly selected group selects its rows in place of the selection',
+                    (interaction) => {
+                        const [api, actions] = createFilteredGroupGrid(true, ['Phelps', 'Nemov']);
+                        expect(api.getDisplayedRowAtIndex(0)!.isSelected()).toBeUndefined();
+
+                        interactions[interaction](actions);
+                        expect(selectedIds(api)).toEqual(['Coughlin', 'Lochte', 'Phelps']);
+                        expect(api.getDisplayedRowAtIndex(0)!.isSelected()).toBe(true);
+                    }
                 );
+
+                test.each(['click', 'Space'] as const)(
+                    "%s does not deselect a group's filtered rows under 'enableSelection'",
+                    (interaction) => {
+                        const [api, actions] = createFilteredGroupGrid('enableSelection', [
+                            'Phelps',
+                            'Coughlin',
+                            'Nemov',
+                        ]);
+                        api.setGridOption('quickFilterText', 'gold');
+                        expect(api.getDisplayedRowAtIndex(0)!.isSelected()).toBeUndefined();
+
+                        interactions[interaction](actions);
+                        expect(selectedIds(api)).toEqual(['Coughlin', 'Nemov', 'Phelps']);
+                    }
+                );
+
+                test("click deselects a group's filtered rows when click selection allows it", () => {
+                    const [api, actions] = createFilteredGroupGrid(true, ['Phelps', 'Coughlin', 'Nemov']);
+                    api.setGridOption('quickFilterText', 'gold');
+
+                    actions.clickRowByIndex(0);
+                    expect(selectedIds(api)).toEqual(['Nemov']);
+                });
+            });
+
+            test('Space on a full-width group row with a checkbox still toggles the group', async () => {
+                const [api, actions] = createGrid({
+                    columnDefs: groupedColumnDefs,
+                    rowData: groupedRowData,
+                    groupDisplayType: 'groupRows',
+                    rowSelection: {
+                        mode: 'multiRow',
+                        enableClickSelection: false,
+                        checkboxLocation: 'autoGroupColumn',
+                    },
+                });
 
                 const groupRow = actions.getRowByIndex(0)!;
                 await waitFor(() => expect(groupRow.querySelector('.ag-selection-checkbox')).not.toBeNull());
@@ -706,20 +1039,17 @@ describe('Row Selection with Keyboard', () => {
                 ];
 
                 function createMultiColumnGrid() {
-                    return createGrid(
-                        {
-                            columnDefs: multiColumnDefs,
-                            rowData: multiRowData,
-                            groupDisplayType: 'multipleColumns',
-                            groupDefaultExpanded: -1,
-                            rowSelection: {
-                                mode: 'multiRow',
-                                enableClickSelection: false,
-                                checkboxLocation: 'autoGroupColumn',
-                            },
+                    return createGrid({
+                        columnDefs: multiColumnDefs,
+                        rowData: multiRowData,
+                        groupDisplayType: 'multipleColumns',
+                        groupDefaultExpanded: -1,
+                        rowSelection: {
+                            mode: 'multiRow',
+                            enableClickSelection: false,
+                            checkboxLocation: 'autoGroupColumn',
                         },
-                        spaceKeyFollowsClickSelection
-                    );
+                    });
                 }
 
                 test('Space on a group column cell without a checkbox obeys click selection', async () => {
@@ -748,14 +1078,11 @@ describe('Row Selection with Keyboard', () => {
         });
 
         test('Space on a row can select but not deselect with enableSelection', async () => {
-            const [api, actions] = createGrid(
-                {
-                    columnDefs,
-                    rowData,
-                    rowSelection: { mode: 'multiRow', enableClickSelection: 'enableSelection' },
-                },
-                spaceKeyFollowsClickSelection
-            );
+            const [api, actions] = createGrid({
+                columnDefs,
+                rowData,
+                rowSelection: { mode: 'multiRow', enableClickSelection: 'enableSelection' },
+            });
 
             pressSpaceKey(actions.getCellByPosition(2, 'sport')!);
             assertSelectedRowsByIndex([2], api);
@@ -765,14 +1092,11 @@ describe('Row Selection with Keyboard', () => {
         });
 
         test('Space on a row can deselect but not select with enableDeselection', async () => {
-            const [api, actions] = createGrid(
-                {
-                    columnDefs,
-                    rowData,
-                    rowSelection: { mode: 'multiRow', enableClickSelection: 'enableDeselection' },
-                },
-                spaceKeyFollowsClickSelection
-            );
+            const [api, actions] = createGrid({
+                columnDefs,
+                rowData,
+                rowSelection: { mode: 'multiRow', enableClickSelection: 'enableDeselection' },
+            });
 
             pressSpaceKey(actions.getCellByPosition(2, 'sport')!);
             assertSelectedRowsByIndex([], api);
@@ -783,14 +1107,11 @@ describe('Row Selection with Keyboard', () => {
         });
 
         test('SHIFT+Space and CTRL+Space on a row do nothing when click selection is disabled', async () => {
-            const [api, actions] = createGrid(
-                {
-                    columnDefs,
-                    rowData,
-                    rowSelection: { mode: 'multiRow', enableClickSelection: false },
-                },
-                spaceKeyFollowsClickSelection
-            );
+            const [api, actions] = createGrid({
+                columnDefs,
+                rowData,
+                rowSelection: { mode: 'multiRow', enableClickSelection: false },
+            });
 
             api.getDisplayedRowAtIndex(1)!.setSelected(true);
             pressSpaceKey(actions.getCellByPosition(4, 'sport')!, { shiftKey: true });
@@ -800,16 +1121,13 @@ describe('Row Selection with Keyboard', () => {
         });
 
         test('Space on a full-width row does nothing when click selection is disabled', async () => {
-            const [api, actions] = createGrid(
-                {
-                    columnDefs,
-                    rowData,
-                    isFullWidthRow: (p) => (p.rowNode.rowIndex ?? -1) === 0,
-                    fullWidthCellRenderer: () => 'full width',
-                    rowSelection: { mode: 'multiRow', enableClickSelection: false },
-                },
-                spaceKeyFollowsClickSelection
-            );
+            const [api, actions] = createGrid({
+                columnDefs,
+                rowData,
+                isFullWidthRow: (p) => (p.rowNode.rowIndex ?? -1) === 0,
+                fullWidthCellRenderer: () => 'full width',
+                rowSelection: { mode: 'multiRow', enableClickSelection: false },
+            });
 
             pressSpaceKey(actions.getRowByIndex(0)!);
             assertSelectedRowsByIndex([], api);

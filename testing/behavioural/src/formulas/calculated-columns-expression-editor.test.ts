@@ -228,7 +228,7 @@ describe('calculated column expression editor', () => {
             rowData: [],
         });
         showColumnMenu(api, 'revenue');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         setExpression('Z1');
         expect(getUnderlinedText()).toEqual(['Z1']);
         expect(getExpressionInput().validationMessage).toContain('Unknown column reference');

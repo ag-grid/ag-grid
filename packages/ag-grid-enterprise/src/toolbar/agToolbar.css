@@ -131,10 +131,10 @@
     position: absolute;
     display: inline-flex;
     align-items: center;
-    color: var(--ag-icon-color);
-    opacity: 0.5;
     pointer-events: none;
     inset-inline-start: var(--ag-spacing);
+
+    --ag-icon-color: var(--ag-input-icon-color);
 
     /*
      * The icon precedes the input in the DOM and `.ag-input-wrapper` is itself positioned, so
@@ -217,6 +217,8 @@
     width: 280px;
     max-width: none;
     min-width: 220px;
+    box-sizing: border-box;
+    height: var(--ag-input-height);
     border: var(--ag-input-border);
     border-radius: var(--ag-input-border-radius);
     background-color: var(--ag-input-background-color);
@@ -233,6 +235,7 @@
     background-color: transparent;
     flex: 1;
     min-width: 0;
+    min-height: 0;
 }
 
 /* stylelint-disable-next-line selector-max-specificity -- Justification comment missing as this disable comment was added before we required justifications - if you know why this was added, document it here. */
@@ -247,6 +250,7 @@
     color: inherit;
     opacity: 0.7;
     user-select: none;
+    font-family: var(--ag-numeric-font-family);
     font-variant-numeric: tabular-nums;
     flex-shrink: 0;
     text-align: end;

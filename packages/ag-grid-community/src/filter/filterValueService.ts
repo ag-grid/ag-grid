@@ -3,7 +3,7 @@ import { BeanStub } from '../context/beanStub';
 import type { BeanName } from '../context/context';
 import type { AgColumn } from '../entities/agColumn';
 import { _resolvePivotColumnForRow } from '../entities/agColumn';
-import type { ColDef, ValueGetterFunc, ValueGetterParams } from '../entities/colDef';
+import type { ValueGetterFunc, ValueGetterParams } from '../entities/colDef';
 import type { RowNode } from '../entities/rowNode';
 import type { IRowNode } from '../interfaces/iRowNode';
 
@@ -16,6 +16,8 @@ export interface FilterValueSource {
     readonly kind: number;
     readonly source: unknown;
     readonly readsFormula: boolean;
+    /** The field is the source and is read as a dotted path, as `suppressFieldDotNotation` decides. */
+    readonly readsPath: boolean;
 }
 
 /**
@@ -23,9 +25,10 @@ export interface FilterValueSource {
  * @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time.
  */
 export function _getFilterValueSource(
-    colDef: ColDef,
+    column: AgColumn,
     filterValueGetter: string | ValueGetterFunc | undefined
 ): FilterValueSource {
+    const colDef = column.colDef;
     // the getters and the field count when truthy, as the reads test them; a calculated expression when defined
     const sources = [
         filterValueGetter || undefined,
@@ -35,7 +38,12 @@ export function _getFilterValueSource(
     ];
     const kind = sources.findIndex((source) => source !== undefined);
     // formulas are read wherever neither a filter value getter nor a calculated expression supplies the value
-    return { kind, source: sources[kind], readsFormula: kind !== 0 && kind !== 1 && !!colDef.allowFormula };
+    return {
+        kind,
+        source: sources[kind],
+        readsFormula: kind !== 0 && kind !== 1 && !!colDef.allowFormula,
+        readsPath: kind === 3 && column.fieldPath !== null,
+    };
 }
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */

@@ -30,6 +30,7 @@ export class PivotDropZonePanel extends BaseDropZonePanel implements FocusableCo
             newColumnsLoaded: this.refresh.bind(this),
             columnPivotChanged: this.refresh.bind(this),
             columnPivotModeChanged: this.checkVisibility.bind(this),
+            gridColumnsChanged: this.refreshSorts.bind(this),
         });
 
         this.refresh();

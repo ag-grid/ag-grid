@@ -852,9 +852,9 @@ describe('Column Model', () => {
                 LEFT
                 └── a width:100
                 CENTER
-                └── b width:150 sort:asc
+                └── b width:150 sort:asc sortIndex:0
                 RIGHT
-                └── c width:250 sort:desc
+                └── c width:250 sort:desc sortIndex:1
             `);
         });
 

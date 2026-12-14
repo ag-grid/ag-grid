@@ -29,8 +29,8 @@ const GridExample = () => {
     const gridStyle = useMemo(() => ({ height: '100%', width: '100%' }), []);
     const [columnDefs, setColumnDefs] = useState<ColDef[]>([
         { field: 'athlete', width: 120, cellRenderer: AthleteCellRenderer },
-        { field: 'country', width: 150 },
         { field: 'gold', width: 100 },
+        { field: 'country', width: 150 },
     ]);
     const defaultColDef = useMemo<ColDef>(() => {
         return {
@@ -52,6 +52,7 @@ const GridExample = () => {
                         loading={loading}
                         columnDefs={columnDefs}
                         defaultColDef={defaultColDef}
+                        tooltipShowDelay={500}
                     />
                 </div>
             </div>
