@@ -1,6 +1,5 @@
 // @vitest-environment node
-import { getWorkbookAsExcel, getWorkbookAsExcelCompressed } from '../core/excelWorkbookWriter';
-import { Workbook } from '../core/excelXlsxFactory';
+import { Workbook } from '../core/workbook';
 import {
     endExcelWorkbookSession,
     getExcelWorkbookFactoryMode,
@@ -37,9 +36,9 @@ describe('legacy Excel workbook session', () => {
         const selection = getLegacyExcelSheets(workbook, [xml]);
         expect(selection.xmlOverrides?.get(sheet)).toBe(xml);
         if (kind === 'comment') {
-            expect(getWorkbookAsExcel(workbook, {}, selection)).toBeInstanceOf(Blob);
+            expect(workbook.write({}, selection)).toBeInstanceOf(Blob);
         } else {
-            expect(() => getWorkbookAsExcel(workbook, {}, selection)).toThrow('sheetData');
+            expect(() => workbook.write({}, selection)).toThrow('sheetData');
         }
         expect(isExcelWorkbookSessionActive()).toBe(false);
     });
@@ -56,7 +55,7 @@ describe('legacy Excel workbook session', () => {
         setExcelWorkbookFactoryMode('MULTI_SHEET');
         expect(getExcelWorkbookSession()).toBe(workbook);
         expect(getExcelWorkbookFactoryMode()).toBe('MULTI_SHEET');
-        workbook.fail();
+        workbook.dispose();
         expect(getExcelWorkbookFactoryMode()).toBe('SINGLE_SHEET');
         expect(isExcelWorkbookSessionActive()).toBe(false);
     });
@@ -65,7 +64,7 @@ describe('legacy Excel workbook session', () => {
         const workbook = getExcelWorkbookSession();
         workbook.addWorksheet([], { name: 'Sheet', table: { columns: [], rows: [] } });
 
-        const result = compressed ? await getWorkbookAsExcelCompressed(workbook) : getWorkbookAsExcel(workbook);
+        const result = compressed ? await workbook.writeCompressed() : workbook.write();
 
         expect(result).toBeInstanceOf(Blob);
         expect(isExcelWorkbookSessionActive()).toBe(false);
@@ -96,7 +95,7 @@ describe('legacy Excel workbook session', () => {
                     ],
                 }
             );
-            const output = getWorkbookAsExcelCompressed(workbook);
+            const output = workbook.writeCompressed();
             let replacement: Workbook | undefined;
             if (replaceSession) {
                 endExcelWorkbookSession(workbook);
@@ -116,7 +115,7 @@ describe('legacy Excel workbook session', () => {
     test('late asynchronous completion does not end a replacement session', async () => {
         const workbook = getExcelWorkbookSession();
         workbook.addWorksheet([], { name: 'Sheet', table: { columns: [], rows: [] } });
-        const output = getWorkbookAsExcelCompressed(workbook);
+        const output = workbook.writeCompressed();
         endExcelWorkbookSession(workbook);
         const replacement = getExcelWorkbookSession();
 
@@ -138,16 +137,18 @@ describe('legacy Excel workbook session', () => {
         expect(previous.getSheets().map((sheet) => sheet.name)).toEqual(['Previous']);
         expect(getExcelWorkbookSession()).toBe(replacement);
         expect(getExcelWorkbookFactoryMode()).toBe('MULTI_SHEET');
-        previous.fail();
+        previous.dispose();
         recoverExcelWorkbookSession(previous);
         expect(getExcelWorkbookSession()).toBe(replacement);
         expect(getExcelWorkbookFactoryMode()).toBe('MULTI_SHEET');
     });
 
-    test.each(['complete', 'fail'] as const)('an independent workbook cannot end the session on %s', (action) => {
+    test.each(['write', 'dispose'] as const)('an independent workbook cannot end the session on %s', (action) => {
         const session = getExcelWorkbookSession();
 
-        new Workbook()[action]();
+        const other = new Workbook();
+        other.addWorksheet([], { name: 'Other', table: { columns: [], rows: [] } });
+        other[action]();
 
         expect(isExcelWorkbookSessionActive()).toBe(true);
         expect(getExcelWorkbookSession()).toBe(session);

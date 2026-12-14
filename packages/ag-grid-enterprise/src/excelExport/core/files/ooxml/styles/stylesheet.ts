@@ -1,8 +1,6 @@
-import type { ExcelBorders, ExcelFont, ExcelInterior } from 'ag-grid-community';
-
 import { SPREADSHEET_NAMESPACE, numberFormatMap } from '../../../assets/excelConstants';
 import type { XmlTreeElement } from '../../../assets/xmlFactory';
-import type { WorksheetStyle } from '../../../workbookTypes';
+import type { CellBorders, CellFill, CellFont, WorksheetStyle } from '../../../worksheetStyle';
 import bordersFactory from './borders';
 import cellStylesXfsFactory from './cellStyleXfs';
 import cellStylesFactory from './cellStyles';
@@ -64,7 +62,7 @@ export class Stylesheet {
         this.registeredCellStyles.length = 0;
     }
 
-    public registerStyles(styles: WorksheetStyle[]): ReadonlyMap<string, number> {
+    public registerStyles(styles: readonly WorksheetStyle[]): ReadonlyMap<string, number> {
         const stylesMap = new Map<string, number>();
         for (let i = 0, len = styles.length; i < len; ++i) {
             this.registerStyle(styles[i], stylesMap);
@@ -117,7 +115,7 @@ export class Stylesheet {
         };
     }
 
-    private registerFill(fill: ExcelInterior): number {
+    private registerFill(fill: CellFill): number {
         const registeredFills = this.registeredFills;
         const convertedPattern = getFillPattern(fill.pattern);
         const convertedFillColor = toArgb(fill.color);
@@ -159,7 +157,7 @@ export class Stylesheet {
         return pos;
     }
 
-    private registerBorders(borders: ExcelBorders): number {
+    private registerBorders(borders: CellBorders): number {
         const left = toOoxmlBorder(borders.borderLeft);
         const right = toOoxmlBorder(borders.borderRight);
         const top = toOoxmlBorder(borders.borderTop);
@@ -177,7 +175,7 @@ export class Stylesheet {
         return this.registeredBorders.push({ left, right, top, bottom, diagonal: {} }) - 1;
     }
 
-    private registerFont(font: ExcelFont): number {
+    private registerFont(font: CellFont): number {
         const { fontIds, registeredFonts } = this;
         const convertedFont = toOoxmlFont(font);
         const key = getFontKey(convertedFont);

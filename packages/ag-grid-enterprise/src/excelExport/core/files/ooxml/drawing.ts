@@ -1,10 +1,8 @@
-import { _escapeString } from 'ag-stack';
-
-import type { ExcelImage } from 'ag-grid-community';
+import { _escapeString } from 'ag-stack/core';
 
 import { RELATIONSHIP_NAMESPACE } from '../../assets/excelConstants';
 import type { XmlFactoryElement, XmlTreeElement } from '../../assets/xmlFactory';
-import type { ImageAnchor, ImageAnchorBox, ImageColor } from '../../drawingTypes';
+import type { ImageAnchor, ImageAnchorBox, ImageColor, WorksheetImage } from '../../drawingTypes';
 import type { WorksheetResources } from '../../workbookTypes';
 
 const getAnchor = (name: string, imageAnchor: ImageAnchor): XmlTreeElement => ({
@@ -29,7 +27,7 @@ const getAnchor = (name: string, imageAnchor: ImageAnchor): XmlTreeElement => ({
     ],
 });
 
-const getAccessibilityExtensions = (image: ExcelImage): XmlTreeElement[] | undefined => {
+const getAccessibilityExtensions = (image: WorksheetImage): XmlTreeElement[] | undefined => {
     const recolor = image.recolor?.toLowerCase();
     if (recolor !== 'grayscale' && recolor !== 'sepia' && recolor !== 'washout') {
         return;
@@ -63,7 +61,7 @@ const getAccessibilityExtensions = (image: ExcelImage): XmlTreeElement[] | undef
     ];
 };
 
-const getNvPicPr = (image: ExcelImage, index: number) => ({
+const getNvPicPr = (image: WorksheetImage, index: number) => ({
     name: 'xdr:nvPicPr',
     children: [
         {
@@ -152,7 +150,7 @@ const getDuoTone = (primaryColor: ImageColor, secondaryColor: ImageColor): XmlTr
     };
 };
 
-const getBlipFill = (image: ExcelImage, index: number) => {
+const getBlipFill = (image: WorksheetImage, index: number) => {
     let blipChildren: XmlTreeElement[] | undefined;
 
     if (image.transparency) {
@@ -219,7 +217,7 @@ const getBlipFill = (image: ExcelImage, index: number) => {
     };
 };
 
-const getSpPr = (image: ExcelImage, imageBoxSize: ImageAnchorBox) => {
+const getSpPr = (image: WorksheetImage, imageBoxSize: ImageAnchorBox) => {
     const xfrm: XmlTreeElement = {
         name: 'a:xfrm',
         children: [
@@ -272,7 +270,7 @@ const getSpPr = (image: ExcelImage, imageBoxSize: ImageAnchorBox) => {
 };
 
 const getPicture = (
-    image: ExcelImage,
+    image: WorksheetImage,
     currentIndex: number,
     worksheetImageIndex: number,
     imageBoxSize: ImageAnchorBox
@@ -309,7 +307,7 @@ function* getImageTemplates(resources: WorksheetResources): Iterable<XmlTreeElem
     }
 }
 
-function getEditAs(positioning: ExcelImage['positioning']): 'absolute' | 'oneCell' | 'twoCell' {
+function getEditAs(positioning: WorksheetImage['positioning']): 'absolute' | 'oneCell' | 'twoCell' {
     switch (positioning) {
         case 'move':
             return 'oneCell';

@@ -1,14 +1,8 @@
+import { ZipEncodingError } from '../workbookError';
 import { deflateLocalFile } from './compress';
 import { convertDate, convertDecToHex, convertTime } from './convert';
 import { getCrcFromCrc32Table } from './crcTable';
 import type { ZipFile } from './zipContainer';
-
-// The Grid adapter translates this document-level failure to diagnostic 255.
-export class ZipEncodingError extends Error {
-    public constructor(public readonly point: number) {
-        super('zipEncoding');
-    }
-}
 
 interface ZipFileHeader {
     localFileHeader: Uint8Array<ArrayBuffer>;

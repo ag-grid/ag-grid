@@ -1,13 +1,12 @@
-import { _escapeString } from 'ag-stack';
-
-import type { ExcelCustomMetadata } from 'ag-grid-community';
+import { _escapeString } from 'ag-stack/core';
 
 import { replaceInvisibleCharacters } from '../../assets/excelUtils';
 import type { XmlTreeElement } from '../../assets/xmlFactory';
+import type { WorkbookMetadata } from '../../workbookTypes';
 
 const DEFAULT_FMTID = '{D5CDD505-2E9C-101B-9397-08002B2CF9AE}';
 
-const buildPropertyElements = (metadata: ExcelCustomMetadata): XmlTreeElement[] => {
+const buildPropertyElements = (metadata: WorkbookMetadata): XmlTreeElement[] => {
     const keys = Object.keys(metadata).filter((name) => name && metadata[name] != null);
 
     return keys.map((name, index) => ({
@@ -29,7 +28,7 @@ const buildPropertyElements = (metadata: ExcelCustomMetadata): XmlTreeElement[] 
 };
 
 const customPropertiesFactory = {
-    getTemplate(metadata: ExcelCustomMetadata): XmlTreeElement {
+    getTemplate(metadata: WorkbookMetadata): XmlTreeElement {
         return {
             name: 'Properties',
             properties: {

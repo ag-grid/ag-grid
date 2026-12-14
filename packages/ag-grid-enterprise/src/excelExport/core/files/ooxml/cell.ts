@@ -1,4 +1,4 @@
-import { _escapeString } from 'ag-stack';
+import { _escapeString } from 'ag-stack/core';
 
 import { buildCellText, replaceInvisibleCharacters } from '../../assets/excelUtils';
 import type { XmlTreeElement } from '../../assets/xmlFactory';

@@ -259,6 +259,44 @@ describe('Excel type boundaries', () => {
         expect(duplicateDeclarations([...exporterSources, ...contracts])).toEqual([]);
     });
 
+    it('allows the workbook core to depend only on itself and ag-stack/core', () => {
+        const core = path.join(EXCEL_EXPORT, 'core') + '/';
+        const violations: string[] = [];
+        for (const source of exporterSources) {
+            if (!source.fileName.startsWith(core)) {
+                continue;
+            }
+            const visit = (node: ts.Node): void => {
+                let specifier: ts.Node | undefined;
+                if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
+                    specifier = node.moduleSpecifier;
+                } else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) {
+                    specifier = node.argument.literal;
+                } else if (ts.isExternalModuleReference(node)) {
+                    specifier = node.expression;
+                } else if (
+                    ts.isCallExpression(node) &&
+                    (node.expression.kind === ts.SyntaxKind.ImportKeyword ||
+                        (ts.isIdentifier(node.expression) && node.expression.text === 'require'))
+                ) {
+                    specifier = node.arguments[0];
+                }
+                if (specifier) {
+                    const name = ts.isStringLiteralLike(specifier) ? specifier.text : '';
+                    if (
+                        name !== 'ag-stack/core' &&
+                        !(name.startsWith('.') && path.join(path.dirname(source.fileName), name).startsWith(core))
+                    ) {
+                        violations.push(source.fileName + ': ' + specifier.getText());
+                    }
+                }
+                ts.forEachChild(node, visit);
+            };
+            visit(source);
+        }
+        expect(violations).toEqual([]);
+    });
+
     it('does not directly import Community compatibility types by name', () => {
         const compatibilityNames = new Set([...COMPATIBILITY_NAMES, ...XML_NAMES]);
         const imports: string[] = [];

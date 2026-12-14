@@ -21,11 +21,9 @@ import {
     _warnWithoutAttribution,
 } from 'ag-grid-community';
 
-import { getWorkbookAsExcel, getWorkbookAsExcelCompressed } from '../core/excelWorkbookWriter';
-import { Workbook } from '../core/excelXlsxFactory';
-import { WorkbookError } from '../core/workbookError';
+import { Workbook } from '../core/workbook';
+import { WorkbookError, ZipEncodingError } from '../core/workbookError';
 import type { WorkbookOptions } from '../core/workbookTypes';
-import { ZipEncodingError } from '../core/zipContainer/zipContainerHelper';
 import type { ExcelGridSessionConfig, ExcelStyleLinkerParams } from './excelSerializingSession';
 import { ExcelSerializingSession } from './excelSerializingSession';
 import {
@@ -37,9 +35,22 @@ import {
     setExcelWorkbookFactoryMode,
 } from './excelWorkbookSession';
 
-function getWorkbookOptions(params: ExcelExportParams): WorkbookOptions {
-    const { fontSize, author, mimeType, customMetadata, suppressPrependAuthorToNotes } = params;
-    return { fontSize, author, mimeType, customMetadata, suppressPrependAuthorToNotes };
+const DEFAULT_AUTHOR = 'AG Grid';
+
+function getWorkbookOptions(params: ExcelExportParams | ExcelExportMultipleSheetParams): WorkbookOptions {
+    const { fontSize, author = DEFAULT_AUTHOR, mimeType, customMetadata, suppressPrependAuthorToNotes } = params;
+    return {
+        fontSize,
+        author,
+        noteAuthor: author || DEFAULT_AUTHOR,
+        mimeType,
+        customMetadata,
+        suppressPrependAuthorToNotes,
+    };
+}
+
+function getMultipleSheetOptions(params: ExcelExportMultipleSheetParams): WorkbookOptions {
+    return { ...getWorkbookOptions(params), activeSheetIndex: params.activeSheetIndex };
 }
 
 function throwExcelExportError(error: unknown): never {
@@ -67,11 +78,11 @@ function getMultipleSheetsAsExcelCompressed(
 ): Promise<Blob | undefined> {
     const workbook = getExcelWorkbookSession();
     try {
-        return getWorkbookAsExcelCompressed(workbook, params, getLegacyExcelSheets(workbook, params.data)).catch(
-            throwExcelExportError
-        );
+        return workbook
+            .writeCompressed(getMultipleSheetOptions(params), getLegacyExcelSheets(workbook, params.data))
+            .catch(throwExcelExportError);
     } catch (error) {
-        workbook.fail();
+        workbook.dispose();
         warnInvalidWorkbook(error, gridId);
         return Promise.resolve(undefined);
     } finally {
@@ -86,9 +97,9 @@ export const getMultipleSheetsAsExcel = (
     gridId?: string
 ): Blob | undefined => {
     try {
-        return getWorkbookAsExcel(workbook, params, getLegacyExcelSheets(workbook, params.data));
+        return workbook.write(getMultipleSheetOptions(params), getLegacyExcelSheets(workbook, params.data));
     } catch (error) {
-        workbook.fail();
+        workbook.dispose();
         warnInvalidWorkbook(error, gridId);
         return undefined;
     } finally {
@@ -139,10 +150,9 @@ export class ExcelCreator
             const workbook = new Workbook();
             this.getDataForWorkbook(mergedParams, workbook);
 
-            return getWorkbookAsExcelCompressed(workbook, getWorkbookOptions(mergedParams)).then(
-                (packageFile) => packageFile && this.download(mergedParams, packageFile),
-                throwExcelExportError
-            );
+            return workbook
+                .writeCompressed(getWorkbookOptions(mergedParams))
+                .then((packageFile) => packageFile && this.download(mergedParams, packageFile), throwExcelExportError);
         });
     }
 
@@ -156,7 +166,7 @@ export class ExcelCreator
         this.getDataForWorkbook(mergedParams, workbook);
 
         try {
-            return getWorkbookAsExcel(workbook, getWorkbookOptions(mergedParams));
+            return workbook.write(getWorkbookOptions(mergedParams));
         } catch (error) {
             throwExcelExportError(error);
         }

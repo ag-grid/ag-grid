@@ -1,41 +1,76 @@
+import type { pageSizeMap } from './assets/excelConstants';
 import type {
-    ExcelCell,
-    ExcelCustomMetadata,
-    ExcelHeaderFooterConfig,
-    ExcelImage,
-    ExcelNote,
-    ExcelOOXMLDataType,
-    ExcelRow,
-    ExcelSheetMargin,
-    ExcelSheetPageSetup,
-    ExcelSheetProtection,
-    ExcelStyle,
-} from 'ag-grid-community';
+    DrawingImage,
+    HeaderFooterImagePlacement,
+    HeaderImage,
+    ImageResource,
+    WorksheetImage,
+} from './drawingTypes';
+import type { CellFont } from './worksheetStyle';
 
-import type { DrawingImage, HeaderFooterImagePlacement, ImageResource } from './drawingTypes';
+export type WorkbookMetadata = Record<string, string | number | boolean>;
 
-/** Document settings after Grid policies and callbacks have been resolved by the adapter. */
+export interface HeaderContent {
+    value: string;
+    image?: HeaderImage;
+    position?: 'Left' | 'Center' | 'Right';
+    font?: CellFont;
+}
+
+export type HeaderFooterConfig = Partial<
+    Record<
+        'all' | 'first' | 'even',
+        {
+            header?: HeaderContent[];
+            footer?: HeaderContent[];
+        }
+    >
+>;
+
+export type PageMargins = Partial<Record<'top' | 'right' | 'bottom' | 'left' | 'header' | 'footer', number>>;
+
+export interface PageSetup {
+    orientation?: 'Portrait' | 'Landscape';
+    pageSize?: keyof typeof pageSizeMap;
+}
+
+export interface SheetProtection {
+    autoFilter?: boolean;
+    deleteColumns?: boolean;
+    deleteRows?: boolean;
+    formatCells?: boolean;
+    formatColumns?: boolean;
+    formatRows?: boolean;
+    insertColumns?: boolean;
+    insertHyperlinks?: boolean;
+    insertRows?: boolean;
+    pivotTables?: boolean;
+    selectLockedCells?: boolean;
+    selectUnlockedCells?: boolean;
+    password?: string;
+}
+
 export interface WorksheetOptions {
-    /** Validated ARGB colour including the alpha channel. */
+    /** RGB or ARGB colour, with an optional leading '#'. */
     tabColor?: string;
-    margins?: ExcelSheetMargin;
-    pageSetup?: ExcelSheetPageSetup;
-    headerFooterConfig?: ExcelHeaderFooterConfig;
+    margins?: PageMargins;
+    pageSetup?: PageSetup;
+    headerFooterConfig?: HeaderFooterConfig;
     suppressColumnOutline?: boolean;
     rightToLeft?: boolean;
     frozenRowCount?: number;
     frozenColumnCount?: number;
-    protectSheet?: boolean | ExcelSheetProtection;
-    images?: ExcelImage[];
-    legacyColumnWidths?: number[];
+    protectSheet?: boolean | SheetProtection;
+    images?: WorksheetImage[];
     table?: Omit<OoxmlTable, 'name'>;
 }
 
 export interface WorkbookOptions {
     fontSize?: number;
     author?: string;
+    noteAuthor?: string;
     activeSheetIndex?: number;
-    customMetadata?: ExcelCustomMetadata;
+    customMetadata?: WorkbookMetadata;
     suppressPrependAuthorToNotes?: boolean;
     mimeType?: string;
 }
@@ -54,15 +89,19 @@ export interface WorksheetResources {
 }
 
 /** Identity is the record itself, never its XML content or output position. */
-export interface SerializedWorksheet {
+export interface WorksheetHandle {
     readonly name: string;
     readonly xml: string;
-    readonly resources: WorksheetResources;
+}
+
+export interface SerializedWorksheet {
+    handle: WorksheetHandle;
+    resources: WorksheetResources;
 }
 
 export interface WorksheetSelection {
-    sheets: SerializedWorksheet[];
-    xmlOverrides?: ReadonlyMap<SerializedWorksheet, string>;
+    sheets: readonly WorksheetHandle[];
+    xmlOverrides?: ReadonlyMap<WorksheetHandle, string>;
 }
 
 export interface ResolvedWorksheet {
@@ -73,23 +112,24 @@ export interface ResolvedWorksheet {
 export interface WorksheetColumn {
     outlineLevel?: number;
     width?: number;
-    displayName?: string;
-    filterAllowed?: boolean;
 }
 
-export interface WorksheetRow extends ExcelRow {
+export interface WorksheetRow {
+    collapsed?: boolean;
+    hidden?: boolean;
+    height?: number;
+    outlineLevel?: number;
     cells: WorksheetCell[];
 }
 
-export interface WorksheetCell extends ExcelCell {
-    data?: { type: ExcelOOXMLDataType; value: string | null };
+export interface WorksheetCell {
+    data?: { type: 'str' | 's' | 'f' | 'inlineStr' | 'n' | 'b' | 'd' | 'e' | 'empty'; value: string | null };
     styleId?: string;
-    /** Number of additional rows a header cell spans vertically. */
+    ref?: string;
+    collapsibleRanges?: number[][];
+    mergeAcross?: number;
     mergeDown?: number;
-}
-
-export interface WorksheetStyle extends ExcelStyle {
-    quotePrefix?: 1;
+    note?: CellNote;
 }
 
 export interface OoxmlTable {
@@ -104,6 +144,11 @@ export interface OoxmlTable {
     highlightLastColumn: boolean;
 }
 
-export interface WorksheetComment extends ExcelNote {
+export interface CellNote {
+    text: string;
+    author?: string;
+}
+
+export interface WorksheetComment extends CellNote {
     ref: string;
 }

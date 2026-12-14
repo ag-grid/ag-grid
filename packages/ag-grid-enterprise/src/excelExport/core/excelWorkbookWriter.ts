@@ -1,5 +1,4 @@
 import type { ImageResource } from './drawingTypes';
-import type { Workbook } from './excelXlsxFactory';
 import {
     createXlsxComments,
     createXlsxContentTypes,
@@ -19,18 +18,21 @@ import {
     createXlsxWorkbookRels,
 } from './excelXlsxFactory';
 import { _normaliseImageExtension } from './files/ooxml/contentTypes';
+import type { SharedStringTable } from './files/ooxml/sharedStrings';
+import type { Stylesheet } from './files/ooxml/styles/stylesheet';
 import { WorkbookError } from './workbookError';
-import type { WorkbookOptions, WorksheetSelection, WorksheetTargets } from './workbookTypes';
+import type { SerializedWorksheet, WorkbookOptions, WorksheetSelection, WorksheetTargets } from './workbookTypes';
 import { processWorksheetXml } from './worksheetXml';
 import { ZipContainer } from './zipContainer/zipContainer';
 
-const XLSX_MIME_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-
-const packageWorkbook = (
-    workbook: Workbook,
-    { sheets, xmlOverrides }: WorksheetSelection,
+export function packageWorkbook(
+    sheets: SerializedWorksheet[],
+    xmlOverrides: WorksheetSelection['xmlOverrides'],
+    styles: Stylesheet,
+    sharedStrings: SharedStringTable,
+    isSubset: boolean,
     options: WorkbookOptions
-): ZipContainer => {
+): ZipContainer {
     if (!sheets.length) {
         throw new WorkbookError('empty');
     }
@@ -82,26 +84,26 @@ const packageWorkbook = (
 
     const {
         fontSize = 11,
-        author = 'AG Grid',
+        author = '',
+        noteAuthor = author,
         activeSheetIndex = 0,
         customMetadata,
         suppressPrependAuthorToNotes,
     } = options;
-    const subset = sheets.length < workbook.getSheetCount() ? workbook.sharedStrings.createSubset() : undefined;
+    const subset = isSubset ? sharedStrings.createSubset() : undefined;
     let drawingCount = 0;
     let commentCount = 0;
     let vmlCount = 0;
     let tableCount = 0;
     for (let i = 0, len = sheets.length; i < len; ++i) {
-        const sheet = sheets[i];
-        const resources = sheet.resources;
+        const { handle: sheet, resources } = sheets[i];
         const override = xmlOverrides?.get(sheet);
         const xml =
             override !== undefined || subset
                 ? processWorksheetXml(
                       override ?? sheet.xml,
                       resources.references,
-                      workbook.sharedStrings.getUniqueCount(),
+                      sharedStrings.getUniqueCount(),
                       subset?.remap
                   )
                 : sheet.xml;
@@ -124,7 +126,7 @@ const packageWorkbook = (
             targets.legacyDrawing = `drawings/vmlDrawing${++vmlCount}.vml`;
             zip.addFile(
                 `xl/${targets.comments}`,
-                createXlsxComments(resources.comments, author, suppressPrependAuthorToNotes)
+                createXlsxComments(resources.comments, noteAuthor, suppressPrependAuthorToNotes)
             );
             zip.addFile(`xl/${targets.legacyDrawing}`, createXlsxNoteVmlDrawing(resources.comments));
         }
@@ -144,9 +146,15 @@ const packageWorkbook = (
     const hasCustomMetadata =
         !!customMetadata && Object.keys(customMetadata).some((key) => customMetadata[key] != null);
     const activeTab = Math.max(0, Math.min(activeSheetIndex, sheets.length - 1));
-    zip.addFile('xl/workbook.xml', createXlsxWorkbook(sheets, activeTab));
-    zip.addFile('xl/styles.xml', createXlsxStylesheet(workbook.styles, fontSize));
-    zip.addFile('xl/sharedStrings.xml', createXlsxSharedStrings(subset?.table ?? workbook.sharedStrings));
+    zip.addFile(
+        'xl/workbook.xml',
+        createXlsxWorkbook(
+            sheets.map((sheet) => sheet.handle),
+            activeTab
+        )
+    );
+    zip.addFile('xl/styles.xml', createXlsxStylesheet(styles, fontSize));
+    zip.addFile('xl/sharedStrings.xml', createXlsxSharedStrings(subset?.table ?? sharedStrings));
     zip.addFile('xl/theme/theme1.xml', createXlsxTheme());
     zip.addFile('xl/_rels/workbook.xml.rels', createXlsxWorkbookRels(sheets.length));
     zip.addFile('docProps/core.xml', createXlsxCore(author));
@@ -155,47 +163,5 @@ const packageWorkbook = (
     }
     zip.addFile('[Content_Types].xml', createXlsxContentTypes(sheets, media, hasCustomMetadata));
     zip.addFile('_rels/.rels', createXlsxRels(hasCustomMetadata));
-    workbook.releaseResources();
     return zip;
-};
-
-export function getWorkbookAsExcel(
-    workbook: Workbook,
-    options: WorkbookOptions = {},
-    selection: WorksheetSelection = { sheets: workbook.getSheets() }
-): Blob {
-    workbook.beginWrite(selection.sheets);
-    try {
-        const zip = packageWorkbook(workbook, selection, options);
-        const result = zip.getUncompressedZipFile(options.mimeType || XLSX_MIME_TYPE);
-        workbook.complete();
-        return result;
-    } catch (error) {
-        workbook.fail();
-        throw error;
-    }
-}
-
-export function getWorkbookAsExcelCompressed(
-    workbook: Workbook,
-    options: WorkbookOptions = {},
-    selection: WorksheetSelection = { sheets: workbook.getSheets() }
-): Promise<Blob> {
-    workbook.beginWrite(selection.sheets);
-    try {
-        const zip = packageWorkbook(workbook, selection, options);
-        return zip.getZipFile(options.mimeType || XLSX_MIME_TYPE).then(
-            (result) => {
-                workbook.complete();
-                return result;
-            },
-            (error) => {
-                workbook.fail();
-                throw error;
-            }
-        );
-    } catch (error) {
-        workbook.fail();
-        throw error;
-    }
 }

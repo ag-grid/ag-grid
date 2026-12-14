@@ -1,4 +1,4 @@
-import { _escapeString } from 'ag-stack';
+import { _escapeString } from 'ag-stack/core';
 
 import { INCH_TO_EMU } from './excelConstants';
 import type { XmlTreeElement } from './xmlFactory';

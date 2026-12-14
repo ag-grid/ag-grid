@@ -271,7 +271,11 @@
         "command": "eslint && stylelint './src/**/*css'"
       }
     },
-    "build:test": {},
+    "build:test": {
+      "options": {
+        "command": "npx tsc -p {projectRoot}/tsconfig.spec.json --noEmit && npx tsc -p {projectRoot}/tsconfig.excel.json && npx tsc -p {projectRoot}/tsconfig.excel.worker.json"
+      }
+    },
     "test": {
       "command": "npx vitest run",
       "dependsOn": ["build:test"],

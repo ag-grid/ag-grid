@@ -1,9 +1,8 @@
-import type { ExcelImage } from 'ag-grid-community';
-
+import type { WorksheetImage } from '../drawingTypes';
 import type { ResolvedWorksheet } from '../workbookTypes';
 import { resolveExcelImages } from './excelImage';
 
-const image: ExcelImage = { id: 'logo', base64: '', imageType: 'png' };
+const image: WorksheetImage = { id: 'logo', base64: '', imageType: 'png' };
 const worksheet: ResolvedWorksheet = {
     name: 'Images',
     table: {
@@ -15,11 +14,11 @@ const emu = (pixels: number) => Math.round(pixels * 9525);
 
 describe('Excel image layout', () => {
     test('resolves dimensions and offsets across exported cells and beyond populated columns', () => {
-        const source: ExcelImage = {
+        const source: WorksheetImage = {
             ...image,
             width: 150,
             height: 35,
-            position: { column: 2, row: 2, offsetX: 10, offsetY: 5, colSpan: 2, rowSpan: 2 },
+            position: { column: 2, row: 2, offsetX: 10, offsetY: 5 },
         };
         const copy = structuredClone(source);
 
@@ -90,7 +89,7 @@ describe('Excel image layout', () => {
             ...worksheet,
             table: { ...worksheet.table, rows: worksheet.table.rows.map((row) => ({ ...row, hidden: true })) },
         };
-        const images: ExcelImage[] = [{ ...image, positioning: 'moveAndResize', position: { row: 2 } }];
+        const images: WorksheetImage[] = [{ ...image, positioning: 'moveAndResize', position: { row: 2 } }];
 
         expect(resolveExcelImages(images, hidden)).toEqual(resolveExcelImages(images, worksheet));
     });

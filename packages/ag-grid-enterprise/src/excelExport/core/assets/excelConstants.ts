@@ -4,6 +4,35 @@ export const DEFAULT_BASE_COLUMN_WIDTH = 10;
 export const SPREADSHEET_NAMESPACE = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
 export const RELATIONSHIP_NAMESPACE = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 
+// MS-OI29500 pageSetup paperSize identifiers, not positions in the supported-size list.
+export const pageSizeMap = {
+    Letter: 1,
+    'Letter Small': 2,
+    Tabloid: 3,
+    Ledger: 4,
+    Legal: 5,
+    Statement: 6,
+    Executive: 7,
+    A3: 8,
+    A4: 9,
+    'A4 Small': 10,
+    A5: 11,
+    A6: 70,
+    B4: 12,
+    B5: 13,
+    Folio: 14,
+    Envelope: 36,
+    'Envelope DL': 27,
+    'Envelope C5': 28,
+    'Envelope B5': 34,
+    'Envelope C3': 29,
+    'Envelope C4': 30,
+    'Envelope C6': 31,
+    'Envelope Monarch': 37,
+    'Japanese Postcard': 43,
+    'Japanese Double Postcard': 69,
+};
+
 export const numberFormatMap: { [key: string]: number } = {
     '0': 1,
     '0.00': 2,

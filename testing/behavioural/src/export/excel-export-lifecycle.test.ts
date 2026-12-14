@@ -685,6 +685,24 @@ describe('Excel export lifecycle', () => {
         ]);
     });
 
+    test.each([undefined, ''])('preserves the Grid note author fallback with author %j', async (author) => {
+        const api = gridsManager.createGrid('note-author', {
+            columnDefs: [{ field: 'value' }],
+            rowData: [{ value: 'Value' }],
+        });
+        const params: ExcelExportParams = { author, processNoteCallback: () => ({ text: 'Review' }) };
+        const single = api.getDataAsExcel(params);
+        const sheet = api.getSheetDataForExcel(params)!;
+        const multiple = api.getMultipleSheetsAsExcel({ author, data: [sheet] });
+        for (const blob of [single, multiple]) {
+            const { readXml } = await readExcelWorkbook(blob);
+            expect(readXml('/docProps/core.xml').getElementsByTagName('dc:creator')[0].textContent).toBe(
+                author ?? 'AG Grid'
+            );
+            expect(readXml('/xl/comments1.xml').querySelector('author')?.textContent).toBe('AG Grid');
+        }
+    });
+
     test('preserves special characters in the workbook author', async () => {
         const api = gridsManager.createGrid('author', { columnDefs: [{ field: 'value' }] });
         const author = 'Research & Development\t<Team>\r\nLondon';

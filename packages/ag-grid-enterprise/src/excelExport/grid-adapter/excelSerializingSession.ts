@@ -29,14 +29,10 @@ import {
     _mergeDeep,
 } from 'ag-grid-community';
 
-import type { Workbook } from '../core/excelXlsxFactory';
-import type {
-    ResolvedWorksheet,
-    WorksheetCell,
-    WorksheetColumn,
-    WorksheetRow,
-    WorksheetStyle,
-} from '../core/workbookTypes';
+import type { Workbook } from '../core/workbook';
+import type { WorksheetCell, WorksheetRow } from '../core/workbookTypes';
+import type { WorksheetStyle } from '../core/worksheetStyle';
+import type { GridExportColumn, GridWorksheet } from './excelWorksheetAdapter';
 import { getExcelWorksheetOptions } from './excelWorksheetAdapter';
 
 const EXCEL_ERRORS = new Set(['#NULL!', '#DIV/0!', '#VALUE!', '#REF!', '#NAME?', '#NUM!', '#N/A', '#GETTING_DATA']);
@@ -132,7 +128,7 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
     private readonly images: ExcelImage[] = [];
     private customColumnCount = 0;
     private readonly verticallySpannedHeaderStyles = new Map<number, VerticallySpannedHeaderStyle>();
-    private cols: WorksheetColumn[];
+    private cols: GridExportColumn[];
     private columnsToExport: AgColumn[];
     private frozenRowCount: number = 0;
     private emittedHeaderRowCount: number = 0;
@@ -378,7 +374,7 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
         return this.addWorksheetToWorkbook(worksheet);
     }
 
-    private createWorksheet(): ResolvedWorksheet {
+    private createWorksheet(): GridWorksheet {
         const { sheetName } = this.config;
 
         let name: string;
@@ -467,7 +463,7 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
         return false;
     }
 
-    private convertColumnToExcel(column: AgColumn | null, index: number): WorksheetColumn {
+    private convertColumnToExcel(column: AgColumn | null, index: number): GridExportColumn {
         const columnWidth = this.config.columnWidth;
         const headerValue = column ? this.extractHeaderValue(column) : undefined;
         const displayName = headerValue ?? '';
@@ -600,7 +596,7 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
         };
     }
 
-    private addWorksheetToWorkbook(worksheet: ResolvedWorksheet): string {
+    private addWorksheetToWorkbook(worksheet: GridWorksheet): string {
         const { excelStyles, config } = this;
 
         if (this.frozenColumnCount) {
@@ -611,7 +607,7 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
             config.frozenRowCount = this.frozenRowCount;
         }
 
-        return this.workbook.addWorksheet(
+        return this.workbook.addOwnedWorksheet(
             excelStyles,
             worksheet,
             getExcelWorksheetOptions(worksheet, config, this.images, this.columnsToExport)

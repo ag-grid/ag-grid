@@ -1,4 +1,4 @@
-import { _escapeString } from 'ag-stack';
+import { _escapeString } from 'ag-stack/core';
 
 import { SPREADSHEET_NAMESPACE } from '../../assets/excelConstants';
 import { replaceInvisibleCharacters } from '../../assets/excelUtils';

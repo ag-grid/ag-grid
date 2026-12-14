@@ -1,6 +1,4 @@
-import type { ExcelImage } from 'ag-grid-community';
-
-import type { DrawingImage } from '../drawingTypes';
+import type { DrawingImage, ImageMarker, WorksheetImage } from '../drawingTypes';
 import type { ResolvedWorksheet } from '../workbookTypes';
 import { DEFAULT_BASE_COLUMN_WIDTH, DEFAULT_ROW_HEIGHT } from './excelConstants';
 import { getExcelColumnWidth, pixelsToEMU } from './excelUtils';
@@ -53,8 +51,7 @@ function resolveAxis(
     index: number,
     offset: number,
     size: number | undefined,
-    span: number | undefined,
-    legacySize: (index: number) => number | undefined
+    endMarker?: ImageMarker
 ) {
     const start = axis.position(index);
     const end = axis.position(index + 1);
@@ -67,34 +64,17 @@ function resolveAxis(
     const limit = size === undefined ? end : origin + pixelsToEMU(size);
     let to = limit === end ? { index: index + 1, offset: 0 } : axis.marker(limit);
 
-    // Legacy spans measured the residual offset against Grid widths and rounded row heights.
-    // Keep valid legacy anchors, but normalise offsets outside the exported cell.
-    if (size !== undefined && span && span > 1 && from.index === index) {
-        let remaining = size;
-        for (let i = index; i < index + span; ++i) {
-            const cellSize = legacySize(i);
-            if (cellSize == null || cellSize <= 0) {
-                break;
-            }
-            if (remaining < cellSize) {
-                const residual = pixelsToEMU(remaining + offset);
-                if (residual >= 0 && residual < axis.position(i + 1) - axis.position(i)) {
-                    to = { index: i, offset: residual };
-                }
-                break;
-            }
-            remaining -= cellSize;
+    if (size !== undefined && endMarker && from.index === index) {
+        const target = endMarker.index;
+        const residual = pixelsToEMU(endMarker.offset);
+        if (residual >= 0 && residual < axis.position(target + 1) - axis.position(target)) {
+            to = { index: target, offset: residual };
         }
     }
     return { origin, size: limit - origin, from, to };
 }
 
-/** Resolve placements from document dimensions, without Grid columns or application callbacks. */
-export function resolveExcelImages(
-    images: ExcelImage[] = [],
-    worksheet: ResolvedWorksheet,
-    legacyColumnWidths?: number[]
-): DrawingImage[] {
+export function resolveExcelImages(images: WorksheetImage[], worksheet: ResolvedWorksheet): DrawingImage[] {
     if (!images.length) {
         return [];
     }
@@ -111,8 +91,6 @@ export function resolveExcelImages(
         pointsToEMU(DEFAULT_ROW_HEIGHT)
     );
 
-    const legacyWidth = (i: number) => legacyColumnWidths?.[i];
-    const legacyHeight = (i: number) => Math.round(((rows[i]?.height || 20) * 96) / 72);
     return images.map((image) => {
         const position = image.position ?? {};
         const column = Math.max(0, Math.floor(finite(position.column, 1)) - 1);
@@ -123,16 +101,14 @@ export function resolveExcelImages(
             column,
             finite(position.offsetX, 0),
             fitCell ? undefined : image.width,
-            image.positioning ? undefined : position.colSpan,
-            legacyWidth
+            image.endColumn
         );
         const y = resolveAxis(
             vertical,
             row,
             finite(position.offsetY, 0),
             fitCell ? undefined : image.height,
-            image.positioning ? undefined : position.rowSpan,
-            legacyHeight
+            image.endRow
         );
 
         return {

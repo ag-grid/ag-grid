@@ -1,8 +1,7 @@
-import type { ExcelBorder, ExcelInterior } from 'ag-grid-community';
-
+import type { CellBorder, CellFill } from '../../../worksheetStyle';
 import type { OoxmlBorder } from './styleTypes';
 
-const fillPatterns: Record<ExcelInterior['pattern'], string> = {
+const fillPatterns: Record<CellFill['pattern'], string> = {
     None: 'none',
     Solid: 'solid',
     Gray50: 'mediumGray',
@@ -24,7 +23,7 @@ const fillPatterns: Record<ExcelInterior['pattern'], string> = {
     Gray0625: 'gray0625',
 };
 
-export function getFillPattern(pattern: ExcelInterior['pattern']): string {
+export function getFillPattern(pattern: CellFill['pattern']): string {
     // JavaScript callers can supply native OOXML pattern names outside the public union.
     return pattern ? (fillPatterns[pattern] ?? pattern) : 'none';
 }
@@ -41,7 +40,7 @@ export function toArgb(color?: string): string | undefined {
 
 const continuousWeights = ['hair', 'thin', 'medium', 'thick'] as const;
 
-function getBorderStyle({ lineStyle, weight }: ExcelBorder): string {
+function getBorderStyle({ lineStyle, weight }: CellBorder): string {
     switch (lineStyle) {
         case 'None':
             return 'none';
@@ -64,6 +63,6 @@ function getBorderStyle({ lineStyle, weight }: ExcelBorder): string {
     }
 }
 
-export function toOoxmlBorder(border?: ExcelBorder): OoxmlBorder {
+export function toOoxmlBorder(border?: CellBorder): OoxmlBorder {
     return border ? { style: getBorderStyle(border), color: toArgb(border.color) } : {};
 }

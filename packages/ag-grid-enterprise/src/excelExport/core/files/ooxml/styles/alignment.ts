@@ -1,8 +1,7 @@
-import type { ExcelAlignment } from 'ag-grid-community';
-
 import type { XmlTreeElement } from '../../../assets/xmlFactory';
+import type { CellAlignment } from '../../../worksheetStyle';
 
-const horizontalAlignments: Record<NonNullable<ExcelAlignment['horizontal']>, string> = {
+const horizontalAlignments: Record<NonNullable<CellAlignment['horizontal']>, string> = {
     Automatic: 'general',
     Left: 'left',
     Center: 'center',
@@ -14,7 +13,7 @@ const horizontalAlignments: Record<NonNullable<ExcelAlignment['horizontal']>, st
     JustifyDistributed: 'justify',
 };
 
-const verticalAlignments: Record<NonNullable<ExcelAlignment['vertical']>, string | undefined> = {
+const verticalAlignments: Record<NonNullable<CellAlignment['vertical']>, string | undefined> = {
     Automatic: undefined,
     Top: 'top',
     Bottom: 'bottom',
@@ -31,7 +30,7 @@ const getReadingOrderId = (readingOrder: string): number => {
 };
 
 const alignmentFactory = {
-    getTemplate(alignment: ExcelAlignment): XmlTreeElement {
+    getTemplate(alignment: CellAlignment): XmlTreeElement {
         const { horizontal, indent, readingOrder, rotate, shrinkToFit, vertical, wrapText } = alignment;
 
         return {

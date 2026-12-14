@@ -1,34 +1,33 @@
-import { _escapeString, _getOwn } from 'ag-stack';
-
-import type {
-    ExcelFont,
-    ExcelHeaderFooterConfig,
-    ExcelHeaderFooterContent,
-    ExcelSheetMargin,
-    ExcelSheetPageSetup,
-    ExcelSheetProtection,
-} from 'ag-grid-community';
+import { _escapeString, _getOwn } from 'ag-stack/core';
 
 import {
     DEFAULT_BASE_COLUMN_WIDTH,
     DEFAULT_ROW_HEIGHT,
     RELATIONSHIP_NAMESPACE,
     SPREADSHEET_NAMESPACE,
+    pageSizeMap,
 } from '../../assets/excelConstants';
 import { getExcelColumnName } from '../../assets/excelUtils';
 import type { XmlFactoryElement, XmlTreeElement } from '../../assets/xmlFactory';
 import type { HeaderFooterPosition } from '../../drawingTypes';
 import type {
+    HeaderContent,
+    HeaderFooterConfig,
+    PageMargins,
+    PageSetup,
     ResolvedWorksheet,
+    SheetProtection,
     WorksheetColumn,
     WorksheetOptions,
     WorksheetReference,
     WorksheetResources,
     WorksheetRow,
 } from '../../workbookTypes';
+import type { CellFont } from '../../worksheetStyle';
 import colFactory from './column';
 import mergeCellFactory from './mergeCell';
 import rowFactory from './row';
+import { toArgb } from './styles/styleMapping';
 
 export const getMergedCellsAndAddColumnGroups = (
     rows: WorksheetRow[],
@@ -106,35 +105,6 @@ const getPageOrientation = (orientation?: 'Portrait' | 'Landscape'): 'portrait' 
     return orientation.toLocaleLowerCase() as 'portrait' | 'landscape';
 };
 
-// MS-OI29500 pageSetup paperSize identifiers, not positions in the supported-size list.
-const pageSizeMap: Record<NonNullable<ExcelSheetPageSetup['pageSize']>, number> = {
-    Letter: 1,
-    'Letter Small': 2,
-    Tabloid: 3,
-    Ledger: 4,
-    Legal: 5,
-    Statement: 6,
-    Executive: 7,
-    A3: 8,
-    A4: 9,
-    'A4 Small': 10,
-    A5: 11,
-    A6: 70,
-    B4: 12,
-    B5: 13,
-    Folio: 14,
-    Envelope: 36,
-    'Envelope DL': 27,
-    'Envelope C5': 28,
-    'Envelope B5': 34,
-    'Envelope C3': 29,
-    'Envelope C4': 30,
-    'Envelope C6': 31,
-    'Envelope Monarch': 37,
-    'Japanese Postcard': 43,
-    'Japanese Double Postcard': 69,
-};
-
 const getPageSize = (pageSize?: string): number => {
     return pageSize == null ? 1 : (_getOwn(pageSizeMap, pageSize) ?? 1);
 };
@@ -169,7 +139,7 @@ const getHeaderPosition = (position?: string): 'L' | 'C' | 'R' => {
     return 'L';
 };
 
-const applyHeaderFontStyle = (headerString: string, font?: ExcelFont): string => {
+const applyHeaderFontStyle = (headerString: string, font?: CellFont): string => {
     if (!font) {
         return headerString;
     }
@@ -203,7 +173,7 @@ const applyHeaderFontStyle = (headerString: string, font?: ExcelFont): string =>
 };
 
 const processHeaderFooterContent = (
-    content: ExcelHeaderFooterContent[],
+    content: HeaderContent[],
     location: 'H' | 'F',
     rule: 'EVEN' | 'FIRST' | '',
     resources: WorksheetResources
@@ -235,10 +205,7 @@ const processHeaderFooterContent = (
         return `${output}${_escapeString(replaceHeaderFooterTokens(curr.value))}`;
     }, '');
 
-const buildHeaderFooter = (
-    headerFooterConfig: ExcelHeaderFooterConfig,
-    resources: WorksheetResources
-): XmlTreeElement[] => {
+const buildHeaderFooter = (headerFooterConfig: HeaderFooterConfig, resources: WorksheetResources): XmlTreeElement[] => {
     const rules: ['all', 'first', 'even'] = ['all', 'first', 'even'];
     const headersAndFooters = [] as XmlTreeElement[];
 
@@ -251,7 +218,7 @@ const buildHeaderFooter = (
         }
 
         for (const key of Object.keys(headerFooter)) {
-            const value: ExcelHeaderFooterContent[] = (headerFooter as any)[key];
+            const value: HeaderContent[] = (headerFooter as any)[key];
             const nameSuffix = `${key.charAt(0).toUpperCase()}${key.slice(1)}`;
             const location: 'H' | 'F' = key[0].toUpperCase() as 'H' | 'F';
 
@@ -349,13 +316,13 @@ const getPasswordHash = (password: string): string => {
     return (verifier ^ 0xce4b).toString(16).toUpperCase().padStart(4, '0');
 };
 
-const addSheetProtection = (protectSheet?: boolean | ExcelSheetProtection) => {
+const addSheetProtection = (protectSheet?: boolean | SheetProtection) => {
     return (params: ComposedWorksheetParams) => {
         if (!protectSheet) {
             return params;
         }
 
-        const sheetProtection: ExcelSheetProtection = typeof protectSheet === 'boolean' ? {} : protectSheet;
+        const sheetProtection: SheetProtection = typeof protectSheet === 'boolean' ? {} : protectSheet;
 
         const rawMap: Record<string, string | number | undefined> = {
             sheet: 1,
@@ -366,7 +333,7 @@ const addSheetProtection = (protectSheet?: boolean | ExcelSheetProtection) => {
             rawMap.password = passwordHash;
         }
 
-        const defaults: Record<Exclude<keyof ExcelSheetProtection, 'password'>, boolean> = {
+        const defaults: Record<Exclude<keyof SheetProtection, 'password'>, boolean> = {
             autoFilter: false,
             deleteColumns: false,
             deleteRows: false,
@@ -381,8 +348,8 @@ const addSheetProtection = (protectSheet?: boolean | ExcelSheetProtection) => {
             selectUnlockedCells: true,
         };
 
-        (Object.keys(defaults) as Exclude<keyof ExcelSheetProtection, 'password'>[]).forEach(
-            (key: Exclude<keyof ExcelSheetProtection, 'password'>) => {
+        (Object.keys(defaults) as Exclude<keyof SheetProtection, 'password'>[]).forEach(
+            (key: Exclude<keyof SheetProtection, 'password'>) => {
                 const allow = sheetProtection[key];
                 if (allow == null || allow === defaults[key]) {
                     return;
@@ -419,7 +386,7 @@ const addMergeCells = (mergeCells: string[]) => {
     };
 };
 
-const addPageMargins = (margins: ExcelSheetMargin) => {
+const addPageMargins = (margins: PageMargins) => {
     return (params: ComposedWorksheetParams) => {
         const { top = 0.75, right = 0.7, bottom = 0.75, left = 0.7, header = 0.3, footer = 0.3 } = margins;
 
@@ -434,7 +401,7 @@ const addPageMargins = (margins: ExcelSheetMargin) => {
     };
 };
 
-const addPageSetup = (pageSetup?: ExcelSheetPageSetup) => {
+const addPageSetup = (pageSetup?: PageSetup) => {
     return (params: ComposedWorksheetParams) => {
         if (pageSetup) {
             params.children.push({
@@ -453,7 +420,7 @@ const addPageSetup = (pageSetup?: ExcelSheetPageSetup) => {
     };
 };
 
-const addHeaderFooter = (resources: WorksheetResources, headerFooterConfig?: ExcelHeaderFooterConfig) => {
+const addHeaderFooter = (resources: WorksheetResources, headerFooterConfig?: HeaderFooterConfig) => {
     return (params: ComposedWorksheetParams) => {
         if (!headerFooterConfig) {
             return params;
@@ -550,7 +517,7 @@ const addSheetPr = (tabColor?: string) => {
     return (params: ComposedWorksheetParams) => {
         const children: XmlTreeElement[] = [];
         if (tabColor) {
-            children.push({ name: 'tabColor', properties: { rawMap: { rgb: tabColor } } });
+            children.push({ name: 'tabColor', properties: { rawMap: { rgb: toArgb(tabColor) } } });
         }
         children.push({ name: 'outlinePr', properties: { rawMap: { summaryBelow: 0 } } });
         params.children.push({ name: 'sheetPr', children });

@@ -1,4 +1,4 @@
-import type { ExcelAlignment, ExcelFont, ExcelProtection } from 'ag-grid-community';
+import type { CellAlignment, CellFont, CellProtection } from '../../../worksheetStyle';
 
 export interface OoxmlBorder {
     style?: string;
@@ -27,22 +27,22 @@ export interface OoxmlNumberFormat {
     numFmtId: number;
 }
 
-export interface OoxmlFont extends Omit<ExcelFont, 'color' | 'underline' | 'verticalAlign'> {
+export interface OoxmlFont extends Omit<CellFont, 'color' | 'underline' | 'verticalAlign'> {
     color: { rgb: string } | { theme: string };
     scheme?: string;
-    underline?: Lowercase<NonNullable<ExcelFont['underline']>>;
-    verticalAlign?: Lowercase<NonNullable<ExcelFont['verticalAlign']>>;
+    underline?: Lowercase<NonNullable<CellFont['underline']>>;
+    verticalAlign?: Lowercase<NonNullable<CellFont['verticalAlign']>>;
 }
 
 export interface OoxmlCellFormat {
-    alignment?: ExcelAlignment;
+    alignment?: CellAlignment;
     borderId: number;
     fillId: number;
     fontId: number;
     numFmtId: number;
     quotePrefix?: number;
     xfId?: number;
-    protection?: ExcelProtection;
+    protection?: CellProtection;
 }
 
 export interface OoxmlNamedStyle {

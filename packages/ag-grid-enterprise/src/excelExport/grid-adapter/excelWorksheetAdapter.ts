@@ -1,11 +1,69 @@
 import type { AgColumn, ExcelImage, ExcelTableConfig } from 'ag-grid-community';
 
-import { toArgb } from '../core/files/ooxml/styles/styleMapping';
-import type { ResolvedWorksheet, WorksheetOptions } from '../core/workbookTypes';
+import type { ImageMarker, WorksheetImage } from '../core/drawingTypes';
+import type { WorksheetColumn, WorksheetOptions, WorksheetRow } from '../core/workbookTypes';
 import type { ExcelGridSessionConfig } from './excelSerializingSession';
 
+export interface GridWorksheet {
+    name: string;
+    table: { columns: GridExportColumn[]; rows: WorksheetRow[] };
+}
+
+export interface GridExportColumn extends WorksheetColumn {
+    displayName: string;
+    filterAllowed: boolean;
+}
+
+// Spans measure the remaining pixels against Grid widths and rounded row heights.
+function spanEnd(
+    coordinate: number | undefined,
+    span: number | undefined,
+    offset: number | undefined,
+    size: number | undefined,
+    cellSize: (index: number) => number | undefined
+): ImageMarker | undefined {
+    if (!span || span <= 1 || size == null || !Number.isFinite(size) || size <= 0) {
+        return;
+    }
+    const start = coordinate != null && Number.isFinite(coordinate) ? Math.max(0, Math.floor(coordinate) - 1) : 0;
+    let remaining = size;
+    for (let index = start; index < start + span; ++index) {
+        const dimension = cellSize(index);
+        if (dimension == null || dimension <= 0) {
+            break;
+        }
+        if (remaining < dimension) {
+            return { index, offset: remaining + (offset != null && Number.isFinite(offset) ? offset : 0) };
+        }
+        remaining -= dimension;
+    }
+}
+
+function resolveSpans(images: ExcelImage[], rows: WorksheetRow[], columns?: AgColumn[]): WorksheetImage[] {
+    if (!images.some((image) => !image.positioning && (image.position?.colSpan || image.position?.rowSpan))) {
+        return images;
+    }
+    const widths = images.some((image) => !image.positioning && image.position?.colSpan)
+        ? columns?.map((column) => column.getActualWidth())
+        : undefined;
+    const width = (i: number) => widths?.[i];
+    const height = (i: number) => Math.round(((rows[i]?.height || 20) * 96) / 72);
+    for (let i = 0, len = images.length; i < len; ++i) {
+        const image = images[i];
+        const position = image.position;
+        if (!position || image.positioning || image.fitCell || !(position.colSpan || position.rowSpan)) {
+            continue;
+        }
+        const { column, colSpan, offsetX, row, rowSpan, offsetY } = position;
+        const placement: WorksheetImage = image;
+        placement.endColumn = spanEnd(column, colSpan, offsetX, image.width, width);
+        placement.endRow = spanEnd(row, rowSpan, offsetY, image.height, height);
+    }
+    return images;
+}
+
 export function getExcelWorksheetOptions(
-    worksheet: ResolvedWorksheet,
+    worksheet: GridWorksheet,
     config: ExcelGridSessionConfig,
     images: ExcelImage[],
     columnsToExport?: AgColumn[]
@@ -19,19 +77,15 @@ export function getExcelWorksheetOptions(
         frozenRowCount: config.frozenRowCount,
         frozenColumnCount: config.frozenColumnCount,
         protectSheet: config.protectSheet,
-        images,
+        images: resolveSpans(images, worksheet.table.rows, columnsToExport),
     };
     const tabColor = config.tabColor;
     if (tabColor != null) {
         if (typeof tabColor === 'string' && /^#?[0-9a-f]{6}$/i.test(tabColor)) {
-            options.tabColor = toArgb(tabColor);
+            options.tabColor = tabColor;
         } else {
             config.log.warn(365);
         }
-    }
-
-    if (images.some((image) => !image.positioning && image.position?.colSpan)) {
-        options.legacyColumnWidths = columnsToExport?.map((column) => column.getActualWidth());
     }
 
     const { exportAsExcelTable, prependContent, appendContent, headerRowCount = 0 } = config;

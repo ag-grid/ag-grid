@@ -1,6 +1,5 @@
-import type { ExcelFont } from 'ag-grid-community';
-
 import { getFontFamilyId } from '../../../assets/excelUtils';
+import type { CellFont } from '../../../worksheetStyle';
 import { ARGB_BLACK, toArgb } from './styleMapping';
 import type { OoxmlFont } from './styleTypes';
 
@@ -11,7 +10,7 @@ export const defaultFont: OoxmlFont = {
     scheme: 'minor',
 };
 
-export const toOoxmlFont = (font: ExcelFont): OoxmlFont => {
+export const toOoxmlFont = (font: CellFont): OoxmlFont => {
     const {
         fontName = 'Calibri',
         color,

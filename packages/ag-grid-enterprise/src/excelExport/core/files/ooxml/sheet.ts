@@ -1,3 +1,5 @@
+import { _escapeString } from 'ag-stack/core';
+
 import type { XmlTreeElement } from '../../assets/xmlFactory';
 
 const sheetFactory = {
@@ -7,7 +9,7 @@ const sheetFactory = {
             name: 'sheet',
             properties: {
                 rawMap: {
-                    name: name,
+                    name: _escapeString(name) ?? '',
                     sheetId: sheetId,
                     'r:id': `rId${sheetId}`,
                 },

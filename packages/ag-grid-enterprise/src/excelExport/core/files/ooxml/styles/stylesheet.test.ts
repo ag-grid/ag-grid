@@ -1,7 +1,5 @@
-import type { ExcelBorder, ExcelStyle } from 'ag-grid-community';
-
 import { createXml } from '../../../assets/xmlFactory';
-import type { WorksheetStyle } from '../../../workbookTypes';
+import type { CellBorder, WorksheetStyle } from '../../../worksheetStyle';
 import { Stylesheet } from './stylesheet';
 
 describe('Stylesheet', () => {
@@ -90,7 +88,7 @@ describe('Stylesheet', () => {
         expect(createXml(stylesheet.getTemplate(11))).toContain('<alignment horizontal="general"/>');
     });
 
-    test.each<[ExcelBorder['lineStyle'], ExcelBorder['weight'], string]>([
+    test.each<[CellBorder['lineStyle'], CellBorder['weight'], string]>([
         [undefined, undefined, 'thin'],
         ['None', undefined, 'none'],
         ['Double', undefined, 'double'],
@@ -119,7 +117,7 @@ describe('Stylesheet', () => {
 
     test('keeps interleaved registries and their style components independent', () => {
         const first = new Stylesheet();
-        const firstStyle: ExcelStyle = {
+        const firstStyle: WorksheetStyle = {
             id: 'shared',
             font: { fontName: 'Arial', color: '#112233' },
             interior: { pattern: 'Solid', color: '#112233' },
@@ -130,7 +128,7 @@ describe('Stylesheet', () => {
         const firstTemplate = first.getTemplate(11);
 
         const second = new Stylesheet();
-        const secondStyle: ExcelStyle = {
+        const secondStyle: WorksheetStyle = {
             id: 'shared',
             font: { fontName: 'Courier New', color: '#445566' },
             interior: { pattern: 'Solid', color: '#445566' },
@@ -221,7 +219,7 @@ describe('Stylesheet', () => {
 
     test('clears all sheets and registered components without restoring defaults or affecting another registry', () => {
         const stylesheet = new Stylesheet();
-        const style: ExcelStyle = {
+        const style: WorksheetStyle = {
             id: 'discarded',
             font: { bold: true },
             interior: { pattern: 'Solid', color: '#112233' },

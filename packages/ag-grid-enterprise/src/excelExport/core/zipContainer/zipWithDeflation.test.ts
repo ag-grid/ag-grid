@@ -1,7 +1,7 @@
 import { inflateRawSync } from 'node:zlib';
 
+import { ZipEncodingError } from '../workbookError';
 import { ZipContainer } from './zipContainer';
-import { ZipEncodingError } from './zipContainerHelper';
 
 const readUInt16LE = (buffer: Uint8Array, offset: number): number => buffer[offset] | (buffer[offset + 1] << 8);
 const readUInt32LE = (buffer: Uint8Array, offset: number): number =>

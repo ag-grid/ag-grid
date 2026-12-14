@@ -1,8 +1,8 @@
 import type { ExcelFactoryMode } from 'ag-grid-community';
 
-import { Workbook } from '../core/excelXlsxFactory';
+import { Workbook } from '../core/workbook';
 import { WorkbookError } from '../core/workbookError';
-import type { SerializedWorksheet, WorksheetSelection } from '../core/workbookTypes';
+import type { WorksheetHandle, WorksheetSelection } from '../core/workbookTypes';
 
 // Only the legacy string-based API shares a session across Grid instances.
 let legacyWorkbook: Workbook | undefined;
@@ -44,7 +44,7 @@ export function recoverExcelWorkbookSession(workbook: Workbook): void {
         return;
     }
     if (!workbook.getSheetCount()) {
-        workbook.fail();
+        workbook.dispose();
     } else {
         // Preparation has not changed workbook resources; retain completed sheets without blocking normal exports.
         legacyFactoryMode = 'SINGLE_SHEET';
@@ -73,7 +73,7 @@ export function getLegacyExcelSheets(workbook: Workbook, input: unknown): Worksh
     }
 
     const data = Array.from(input, unwrapWorksheet);
-    const byXml = new Map<string, { sheets: SerializedWorksheet[]; next: number }>();
+    const byXml = new Map<string, { sheets: WorksheetHandle[]; next: number }>();
     for (const sheet of sheets) {
         const matches = byXml.get(sheet.xml);
         if (matches) {
@@ -83,7 +83,7 @@ export function getLegacyExcelSheets(workbook: Workbook, input: unknown): Worksh
         }
     }
 
-    const selected = new Array<SerializedWorksheet>(data.length);
+    const selected = new Array<WorksheetHandle>(data.length);
     // An edit can equal another sheet's XML. Prefer that sheet's original slot in a tie.
     for (let i = 0; i < data.length; ++i) {
         const matches = byXml.get(data[i]);
@@ -108,11 +108,10 @@ export function getLegacyExcelSheets(workbook: Workbook, input: unknown): Worksh
         return { sheets: selected };
     }
 
-    // A single remaining sheet is unambiguous. For multiple edits retain preparation order
-    // among the unmatched sheets, without replacing the handles validated by beginWrite.
+    // Where edits are ambiguous, retain preparation order among the unmatched handles.
     const reserved = new Set(selected);
     const remaining = sheets.filter((sheet) => !reserved.has(sheet));
-    const xmlOverrides = new Map<SerializedWorksheet, string>();
+    const xmlOverrides = new Map<WorksheetHandle, string>();
     for (let i = 0; i < edits.length; ++i) {
         const index = edits[i];
         const sheet = remaining[i];

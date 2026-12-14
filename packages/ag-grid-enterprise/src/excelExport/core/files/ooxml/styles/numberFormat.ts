@@ -1,4 +1,4 @@
-import { _escapeString, _splitBracketed } from 'ag-stack';
+import { _escapeString, _splitBracketed } from 'ag-stack/core';
 
 import type { XmlTreeElement } from '../../../assets/xmlFactory';
 import type { OoxmlNumberFormat } from './styleTypes';

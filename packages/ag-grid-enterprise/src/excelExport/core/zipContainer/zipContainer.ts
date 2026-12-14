@@ -63,8 +63,8 @@ export class ZipContainer {
     private packageFiles(files: ProcessedZipFile[], mimeType: string): Blob {
         let fileLen: number = 0;
         let folderLen: number = 0;
-        const fileData: BlobPart[] = [];
-        const folderData: BlobPart[] = [];
+        const fileData: Uint8Array<ArrayBuffer>[] = [];
+        const folderData: Uint8Array<ArrayBuffer>[] = [];
 
         for (const currentFile of files) {
             const { localFileHeader, centralDirectoryHeader, content } = currentFile;

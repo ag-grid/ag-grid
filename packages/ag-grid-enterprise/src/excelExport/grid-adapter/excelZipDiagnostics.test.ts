@@ -2,7 +2,7 @@
 import type { ExcelImage } from 'ag-grid-community';
 import { _resetValidationLogging } from 'ag-grid-community';
 
-import { Workbook } from '../core/excelXlsxFactory';
+import { Workbook } from '../core/workbook';
 import { getMultipleSheetsAsExcel } from './excelCreator';
 
 describe('Excel ZIP diagnostics without ValidationModule', () => {
