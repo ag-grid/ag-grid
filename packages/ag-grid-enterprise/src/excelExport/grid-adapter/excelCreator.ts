@@ -15,10 +15,10 @@ import { Workbook } from '../core/workbook';
 import { WorkbookError, ZipEncodingError } from '../core/workbookError';
 import type { WorkbookOptions } from '../core/workbookTypes';
 import { ExcelStyleAdapter } from './adapters/excelStyleAdapter';
-import { legacySheetAdapter } from './adapters/legacySheetAdapter';
+import { worksheetSelectionAdapter } from './adapters/worksheetSelectionAdapter';
 import type { ExcelGridSessionConfig } from './sessions/excelSerializingSession';
 import { ExcelSerializingSession } from './sessions/excelSerializingSession';
-import { legacyWorkbookSession } from './sessions/legacyWorkbookSession';
+import { sharedWorkbookSession } from './sessions/sharedWorkbookSession';
 
 const DEFAULT_AUTHOR = 'AG Grid';
 
@@ -61,12 +61,12 @@ function getMultipleSheetsAsExcelCompressed(
     params: ExcelExportMultipleSheetParams,
     gridId?: string
 ): Promise<Blob | undefined> {
-    const workbook = legacyWorkbookSession.prepare();
+    const workbook = sharedWorkbookSession.prepare();
     try {
         return workbook
             .writeCompressed(
                 getMultipleSheetOptions(params),
-                legacySheetAdapter.adapt({ sheets: workbook.getSheets(), data: params.data })
+                worksheetSelectionAdapter.adapt({ sheets: workbook.getSheets(), data: params.data })
             )
             .catch(throwExcelExportError);
     } catch (error) {
@@ -75,26 +75,26 @@ function getMultipleSheetsAsExcelCompressed(
         return Promise.resolve(undefined);
     } finally {
         // Release the session before compression finishes; a new export can start while this job completes.
-        legacyWorkbookSession.finish(workbook);
+        sharedWorkbookSession.finish(workbook);
     }
 }
 
 export const getMultipleSheetsAsExcel = (
     params: ExcelExportMultipleSheetParams,
-    workbook: Workbook = legacyWorkbookSession.prepare(),
+    workbook: Workbook = sharedWorkbookSession.prepare(),
     gridId?: string
 ): Blob | undefined => {
     try {
         return workbook.write(
             getMultipleSheetOptions(params),
-            legacySheetAdapter.adapt({ sheets: workbook.getSheets(), data: params.data })
+            worksheetSelectionAdapter.adapt({ sheets: workbook.getSheets(), data: params.data })
         );
     } catch (error) {
         workbook.dispose();
         warnInvalidWorkbook(error, gridId);
         return undefined;
     } finally {
-        legacyWorkbookSession.finish(workbook);
+        sharedWorkbookSession.finish(workbook);
     }
 };
 
@@ -164,25 +164,25 @@ export class ExcelCreator
     }
 
     public setFactoryMode(factoryMode: ExcelFactoryMode): void {
-        legacyWorkbookSession.setFactoryMode(factoryMode);
+        sharedWorkbookSession.setFactoryMode(factoryMode);
     }
 
     public getFactoryMode(): ExcelFactoryMode {
-        return legacyWorkbookSession.getFactoryMode();
+        return sharedWorkbookSession.getFactoryMode();
     }
 
     public getSheetDataForExcel(params: ExcelExportParams): string {
-        const workbook = legacyWorkbookSession.prepare();
+        const workbook = sharedWorkbookSession.prepare();
         try {
             return this.getDataForWorkbook(this.getMergedParams(params), workbook);
         } catch (error) {
-            legacyWorkbookSession.recover(workbook);
+            sharedWorkbookSession.recover(workbook);
             throw error;
         }
     }
 
     public getMultipleSheetsAsExcel(params: ExcelExportMultipleSheetParams): Blob | undefined {
-        return getMultipleSheetsAsExcel(params, legacyWorkbookSession.prepare(), this.beans.context.getId());
+        return getMultipleSheetsAsExcel(params, sharedWorkbookSession.prepare(), this.beans.context.getId());
     }
 
     public exportMultipleSheetsAsExcel(params: ExcelExportMultipleSheetParams): Promise<void> {

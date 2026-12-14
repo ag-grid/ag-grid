@@ -269,7 +269,7 @@ describe('Excel type boundaries', () => {
             const inCore = source.fileName.startsWith(core);
             const inAdapter = source.fileName.startsWith(adapters);
             const inSession =
-                source.fileName.startsWith(sessions) && source.fileName !== sessions + 'legacyWorkbookSession.ts';
+                source.fileName.startsWith(sessions) && source.fileName !== sessions + 'sharedWorkbookSession.ts';
             if (!inCore && !inAdapter && !inSession) {
                 continue;
             }
@@ -300,7 +300,7 @@ describe('Excel type boundaries', () => {
                           name === 'ag-stack/core' ||
                           target.startsWith(adapters) ||
                           (target.startsWith(core) && target !== core + 'workbook') ||
-                          (inSession && target.startsWith(sessions) && target !== sessions + 'legacyWorkbookSession');
+                          (inSession && target.startsWith(sessions) && target !== sessions + 'sharedWorkbookSession');
                     if (!allowed) {
                         violations.push(source.fileName + ': ' + specifier.getText());
                     }

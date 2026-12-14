@@ -1,17 +1,17 @@
 // @vitest-environment node
 import { Workbook } from '../../core/workbook';
-import { legacySheetAdapter } from '../adapters/legacySheetAdapter';
-import { legacyWorkbookSession } from './legacyWorkbookSession';
+import { worksheetSelectionAdapter } from '../adapters/worksheetSelectionAdapter';
+import { sharedWorkbookSession } from './sharedWorkbookSession';
 
-describe('legacy Excel workbook session', () => {
+describe('shared Excel workbook session', () => {
     afterEach(() => {
-        if (legacyWorkbookSession.isActive()) {
-            legacyWorkbookSession.prepare().dispose();
+        if (sharedWorkbookSession.isActive()) {
+            sharedWorkbookSession.prepare().dispose();
         }
     });
 
     test.each(['comment', 'element'])('handles a note reference in a %s on a sheet with header images', (kind) => {
-        const workbook = legacyWorkbookSession.prepare();
+        const workbook = sharedWorkbookSession.prepare();
         const image = {
             id: 'header',
             imageType: 'png' as const,
@@ -30,49 +30,49 @@ describe('legacy Excel workbook session', () => {
         );
         const edited = sheet.xml.replace('</worksheet>', '<!--\n<legacyDrawing/>\n--></worksheet>');
         const xml = kind === 'comment' ? edited : edited.replace('legacyDrawingHF', 'legacyDrawing');
-        const selection = legacySheetAdapter.adapt({ sheets: workbook.getSheets(), data: [xml] });
+        const selection = worksheetSelectionAdapter.adapt({ sheets: workbook.getSheets(), data: [xml] });
         expect(selection.xmlOverrides?.get(sheet)).toBe(xml);
         if (kind === 'comment') {
             expect(workbook.write({}, selection)).toBeInstanceOf(Blob);
         } else {
             expect(() => workbook.write({}, selection)).toThrow('sheetData');
         }
-        expect(legacyWorkbookSession.isActive()).toBe(false);
+        expect(sharedWorkbookSession.isActive()).toBe(false);
     });
 
     test('switching modes does not cancel or replace a session', () => {
-        expect(legacyWorkbookSession.getFactoryMode()).toBe('SINGLE_SHEET');
-        legacyWorkbookSession.setFactoryMode('SINGLE_SHEET');
-        expect(legacyWorkbookSession.isActive()).toBe(false);
-        legacyWorkbookSession.setFactoryMode('MULTI_SHEET');
-        const workbook = legacyWorkbookSession.prepare();
-        legacyWorkbookSession.setFactoryMode('SINGLE_SHEET');
-        expect(legacyWorkbookSession.isActive()).toBe(true);
-        expect(legacyWorkbookSession.getFactoryMode()).toBe('SINGLE_SHEET');
-        legacyWorkbookSession.setFactoryMode('MULTI_SHEET');
-        expect(legacyWorkbookSession.prepare()).toBe(workbook);
-        expect(legacyWorkbookSession.getFactoryMode()).toBe('MULTI_SHEET');
+        expect(sharedWorkbookSession.getFactoryMode()).toBe('SINGLE_SHEET');
+        sharedWorkbookSession.setFactoryMode('SINGLE_SHEET');
+        expect(sharedWorkbookSession.isActive()).toBe(false);
+        sharedWorkbookSession.setFactoryMode('MULTI_SHEET');
+        const workbook = sharedWorkbookSession.prepare();
+        sharedWorkbookSession.setFactoryMode('SINGLE_SHEET');
+        expect(sharedWorkbookSession.isActive()).toBe(true);
+        expect(sharedWorkbookSession.getFactoryMode()).toBe('SINGLE_SHEET');
+        sharedWorkbookSession.setFactoryMode('MULTI_SHEET');
+        expect(sharedWorkbookSession.prepare()).toBe(workbook);
+        expect(sharedWorkbookSession.getFactoryMode()).toBe('MULTI_SHEET');
         workbook.dispose();
-        expect(legacyWorkbookSession.getFactoryMode()).toBe('SINGLE_SHEET');
-        expect(legacyWorkbookSession.isActive()).toBe(false);
+        expect(sharedWorkbookSession.getFactoryMode()).toBe('SINGLE_SHEET');
+        expect(sharedWorkbookSession.isActive()).toBe(false);
     });
 
     test.each([false, true])('ends after direct writing completes (compressed: %s)', async (compressed) => {
-        const workbook = legacyWorkbookSession.prepare();
+        const workbook = sharedWorkbookSession.prepare();
         workbook.addWorksheet([], { name: 'Sheet', table: { columns: [], rows: [] } });
 
         const result = compressed ? await workbook.writeCompressed() : workbook.write();
 
         expect(result).toBeInstanceOf(Blob);
-        expect(legacyWorkbookSession.isActive()).toBe(false);
-        expect(legacyWorkbookSession.getFactoryMode()).toBe('SINGLE_SHEET');
-        expect(legacyWorkbookSession.prepare()).not.toBe(workbook);
+        expect(sharedWorkbookSession.isActive()).toBe(false);
+        expect(sharedWorkbookSession.getFactoryMode()).toBe('SINGLE_SHEET');
+        expect(sharedWorkbookSession.prepare()).not.toBe(workbook);
     });
 
     test.each([false, true])(
         'ends after asynchronous writing fails without clearing a replacement (replacement: %s)',
         async (replaceSession) => {
-            const workbook = legacyWorkbookSession.prepare();
+            const workbook = sharedWorkbookSession.prepare();
             workbook.addWorksheet(
                 [],
                 {
@@ -95,59 +95,59 @@ describe('legacy Excel workbook session', () => {
             const output = workbook.writeCompressed();
             let replacement: Workbook | undefined;
             if (replaceSession) {
-                legacyWorkbookSession.finish(workbook);
-                replacement = legacyWorkbookSession.prepare();
+                sharedWorkbookSession.finish(workbook);
+                replacement = sharedWorkbookSession.prepare();
             }
 
             await expect(output).rejects.toThrow();
 
-            expect(legacyWorkbookSession.isActive()).toBe(replaceSession);
-            expect(legacyWorkbookSession.getFactoryMode()).toBe(replaceSession ? 'MULTI_SHEET' : 'SINGLE_SHEET');
+            expect(sharedWorkbookSession.isActive()).toBe(replaceSession);
+            expect(sharedWorkbookSession.getFactoryMode()).toBe(replaceSession ? 'MULTI_SHEET' : 'SINGLE_SHEET');
             if (replacement) {
-                expect(legacyWorkbookSession.prepare()).toBe(replacement);
+                expect(sharedWorkbookSession.prepare()).toBe(replacement);
             }
         }
     );
 
     test('late asynchronous completion does not end a replacement session', async () => {
-        const workbook = legacyWorkbookSession.prepare();
+        const workbook = sharedWorkbookSession.prepare();
         workbook.addWorksheet([], { name: 'Sheet', table: { columns: [], rows: [] } });
         const output = workbook.writeCompressed();
-        legacyWorkbookSession.finish(workbook);
-        const replacement = legacyWorkbookSession.prepare();
+        sharedWorkbookSession.finish(workbook);
+        const replacement = sharedWorkbookSession.prepare();
 
         await expect(output).resolves.toBeInstanceOf(Blob);
 
-        expect(legacyWorkbookSession.isActive()).toBe(true);
-        expect(legacyWorkbookSession.prepare()).toBe(replacement);
-        expect(legacyWorkbookSession.getFactoryMode()).toBe('MULTI_SHEET');
+        expect(sharedWorkbookSession.isActive()).toBe(true);
+        expect(sharedWorkbookSession.prepare()).toBe(replacement);
+        expect(sharedWorkbookSession.getFactoryMode()).toBe('MULTI_SHEET');
     });
 
     test('preparation recovery cannot reset a replacement session', () => {
-        const previous = legacyWorkbookSession.prepare();
+        const previous = sharedWorkbookSession.prepare();
         previous.addWorksheet([], { name: 'Previous', table: { columns: [], rows: [] } });
-        legacyWorkbookSession.finish(previous);
-        const replacement = legacyWorkbookSession.prepare();
+        sharedWorkbookSession.finish(previous);
+        const replacement = sharedWorkbookSession.prepare();
 
-        legacyWorkbookSession.recover(previous);
+        sharedWorkbookSession.recover(previous);
 
         expect(previous.getSheets().map((sheet) => sheet.name)).toEqual(['Previous']);
-        expect(legacyWorkbookSession.prepare()).toBe(replacement);
-        expect(legacyWorkbookSession.getFactoryMode()).toBe('MULTI_SHEET');
+        expect(sharedWorkbookSession.prepare()).toBe(replacement);
+        expect(sharedWorkbookSession.getFactoryMode()).toBe('MULTI_SHEET');
         previous.dispose();
-        legacyWorkbookSession.recover(previous);
-        expect(legacyWorkbookSession.prepare()).toBe(replacement);
-        expect(legacyWorkbookSession.getFactoryMode()).toBe('MULTI_SHEET');
+        sharedWorkbookSession.recover(previous);
+        expect(sharedWorkbookSession.prepare()).toBe(replacement);
+        expect(sharedWorkbookSession.getFactoryMode()).toBe('MULTI_SHEET');
     });
 
     test.each(['write', 'dispose'] as const)('an independent workbook cannot end the session on %s', (action) => {
-        const session = legacyWorkbookSession.prepare();
+        const session = sharedWorkbookSession.prepare();
 
         const other = new Workbook();
         other.addWorksheet([], { name: 'Other', table: { columns: [], rows: [] } });
         other[action]();
 
-        expect(legacyWorkbookSession.isActive()).toBe(true);
-        expect(legacyWorkbookSession.prepare()).toBe(session);
+        expect(sharedWorkbookSession.isActive()).toBe(true);
+        expect(sharedWorkbookSession.prepare()).toBe(session);
     });
 });

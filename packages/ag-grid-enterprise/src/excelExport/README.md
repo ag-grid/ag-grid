@@ -16,9 +16,9 @@ The feature root wires the module and Grid APIs. Dependencies run from `grid-ada
 | `grid-adapter/sessions/excelSerializingSession.ts`                        | One Grid traversal: headers, rows, grouping, notes and frozen panes.                          |
 | `grid-adapter/sessions/excelSession.ts`                                   | Lifecycle contract for stateful export work.                                                  |
 | `grid-adapter/sessions/utils/excelSheetStyles.ts`                         | Generated style IDs and mixed-style cache for one worksheet.                                  |
-| `grid-adapter/sessions/legacyWorkbookSession.ts`                          | Shared workbook ownership and export mode for the legacy multi-sheet APIs.                    |
+| `grid-adapter/sessions/sharedWorkbookSession.ts`                          | Shared workbook ownership and export mode for the multi-sheet APIs.                           |
 | `grid-adapter/adapters/excelAdapter.ts`                                   | Conversion contract for Grid inputs.                                                          |
-| `grid-adapter/adapters/legacySheetAdapter.ts`                             | Match caller-supplied worksheet XML to prepared sheet handles.                                |
+| `grid-adapter/adapters/worksheetSelectionAdapter.ts`                      | Match caller-supplied worksheet XML to prepared sheet handles.                                |
 | `grid-adapter/adapters/excelWorksheetAdapter.ts`                          | Grid columns, sheet options, table and filter policy.                                         |
 | `grid-adapter/adapters/excelCellAdapter.ts`                               | Value types, conversions, escaping and formula text.                                          |
 | `grid-adapter/adapters/excelStyleAdapter.ts`                              | Header and cell classes mapped to ordered Excel style IDs.                                    |
@@ -36,7 +36,7 @@ An **adapter** implements `ExcelAdapter<TInput, TOutput>` with one operation: `a
 A **session** implements `ExcelSession<TInput, TResult, THandle>`. It owns state between `prepare` and `finish`. The handle defaults to `void` for a session with a single owner.
 
 - `ExcelSerializingSession.prepare(columns)` starts one Grid traversal. After the row callbacks, `finish()` transfers the collected data as a `PreparedExcelWorksheet` once. The Grid serializer calls `parse()` instead: it delegates to `finish()`, then invokes the registration callback supplied by `ExcelCreator` to return worksheet XML.
-- `legacyWorkbookSession.prepare()` returns the workbook shared across Grid calls. `finish(workbook)` releases the session only if that workbook still owns it. This lets an older compression job finish without resetting a newer export.
+- `sharedWorkbookSession.prepare()` returns the workbook shared across Grid calls. `finish(workbook)` releases the session only if that workbook still owns it. This lets an older compression job finish without resetting a newer export.
 
 Only the creator transfers prepared rows and cells to `Workbook.addOwnedWorksheet`. Treat them as consumed after registration. A failure before registration cannot partially update workbook resources.
 
@@ -58,15 +58,15 @@ Keep single-consumer helpers beside their implementation. Import private types d
 
 The declaration scan is limited to `excelExport` and the three Community contract files above. The package-export check follows re-export paths from the entry points, including imported bindings that are re-exported, but skips ordinary implementation imports. Each candidate path is read at most once per export graph. Do not limit export traversal to the Excel directory: a barrel elsewhere can also leak an Excel implementation symbol.
 
-## Legacy Export Mode
+## Multi-Sheet Export Mode
 
 `IExcelCreator.setFactoryMode` changes the shared export guard flag, not workbook ownership. Setting `SINGLE_SHEET` retains prepared worksheets for later multi-sheet packaging. Independent single-sheet exports do not consume those worksheets. Completing or failing the owning workbook clears its session and resets the mode; a detached older job cannot reset a newer session's mode.
 
 Grid preparation collects rows and images locally until `Workbook.addOwnedWorksheet` registers them. A preparation error retains completed sheets and resets the export guard, or closes the session if it has no sheets. Registration and packaging errors still fail the workbook because its resources may be partially updated. Recovery only changes the guard for the owning session.
 
-The legacy API accepts a flat array of worksheet strings. For backwards compatibility, it also unwraps a single string per array entry before matching. It does not flatten arbitrary arrays.
+The multi-sheet API accepts a flat array of worksheet strings. For backwards compatibility, it also unwraps a single string per array entry before matching. It does not flatten arbitrary arrays.
 
-Legacy worksheet strings reserve exact matches first, then pair edits with the remaining sheets in preparation order. A `WorksheetSelection` carries XML overrides separately so the writer validates the original handles. The worksheet template records the relationship IDs used for drawings, notes and tables. The writer uses these IDs for the relationships file and checks each reference in edited XML. Matching IDs and resource types cannot distinguish otherwise ambiguous edits.
+`worksheetSelectionAdapter` reserves exact XML matches first, then pairs edits with the remaining sheets in preparation order. A `WorksheetSelection` carries XML overrides separately so the writer validates the original handles. The worksheet template records the relationship IDs used for drawings, notes and tables. The writer uses these IDs for the relationships file and checks each reference in edited XML. Matching IDs and resource types cannot distinguish otherwise ambiguous edits.
 
 For a subset, the writer remaps shared-string references from the selected XML into a compact table. This excludes values from unselected sheets, including sheets retained after a preparation error. Only edited sheets and subsets need an XML scan. Full exports use the original table directly. Style names are local to worksheet serialisation; the workbook retains the deduplicated format records.
 

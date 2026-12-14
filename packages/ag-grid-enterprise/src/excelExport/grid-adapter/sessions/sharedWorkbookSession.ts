@@ -3,7 +3,7 @@ import type { ExcelFactoryMode } from 'ag-grid-community';
 import { Workbook } from '../../core/workbook';
 import type { ExcelSession } from './excelSession';
 
-class LegacyWorkbookSession implements ExcelSession<void, void, Workbook> {
+class SharedWorkbookSession implements ExcelSession<void, void, Workbook> {
     private workbook: Workbook | undefined;
     private mode: ExcelFactoryMode = 'SINGLE_SHEET';
 
@@ -51,5 +51,5 @@ class LegacyWorkbookSession implements ExcelSession<void, void, Workbook> {
     }
 }
 
-// Only the legacy XML API shares a session across Grid instances.
-export const legacyWorkbookSession = /* #__PURE__ */ new LegacyWorkbookSession();
+// The multi-sheet XML API shares one session across Grid instances.
+export const sharedWorkbookSession = /* #__PURE__ */ new SharedWorkbookSession();

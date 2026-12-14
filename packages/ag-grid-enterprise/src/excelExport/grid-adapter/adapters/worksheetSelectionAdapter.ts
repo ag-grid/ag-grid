@@ -2,7 +2,7 @@ import { WorkbookError } from '../../core/workbookError';
 import type { WorksheetHandle, WorksheetSelection } from '../../core/workbookTypes';
 import type { ExcelAdapter } from './excelAdapter';
 
-interface LegacySheetInput {
+interface WorksheetSelectionInput {
     sheets: readonly WorksheetHandle[];
     data: unknown;
 }
@@ -16,7 +16,7 @@ function unwrapWorksheet(entry: unknown): string {
     return xml;
 }
 
-export const legacySheetAdapter: ExcelAdapter<LegacySheetInput, WorksheetSelection> = {
+export const worksheetSelectionAdapter: ExcelAdapter<WorksheetSelectionInput, WorksheetSelection> = {
     adapt({ sheets, data: input }) {
         if (input == null || (Array.isArray(input) && !input.length)) {
             throw new WorkbookError('empty');
