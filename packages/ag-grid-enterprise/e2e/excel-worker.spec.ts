@@ -29,8 +29,22 @@ test('generates a compressed workbook in a dedicated worker without a Grid', asy
             URL.revokeObjectURL(url);
         }
     }, outputFiles[0].text);
-    const report = XLSX.read(new Uint8Array(bytes), { type: 'array' });
+    const data = new Uint8Array(bytes);
+    const report = XLSX.read(data, { type: 'array' });
     expect(report.SheetNames).toEqual(['Sales', 'Summary']);
     expect(report.Sheets.Sales.A2.v).toBe('North & West');
     expect(report.Sheets.Summary.A1.f).toBe('Sales!B2');
+
+    const zip = XLSX.CFB.read(data, { type: 'array' });
+    expect(zip.FullPaths).toEqual(
+        expect.arrayContaining([
+            'Root Entry/xl/worksheets/_rels/sheet1.xml.rels',
+            'Root Entry/xl/tables/table1.xml',
+            'Root Entry/xl/comments1.xml',
+            'Root Entry/xl/drawings/vmlDrawing1.vml',
+            'Root Entry/xl/drawings/drawing1.xml',
+            'Root Entry/xl/drawings/_rels/drawing1.xml.rels',
+            'Root Entry/xl/media/image1.png',
+        ])
+    );
 });

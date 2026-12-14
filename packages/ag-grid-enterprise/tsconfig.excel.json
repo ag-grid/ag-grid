@@ -5,6 +5,6 @@
     "types": ["node"],
     "noEmit": true
   },
-  "include": [],
-  "files": ["src/excelExport/core/test/workbookFixture.ts"]
+  "include": ["src/excelExport/core/**/*.ts"],
+  "exclude": ["**/*.test.ts", "**/*.spec.ts"]
 }

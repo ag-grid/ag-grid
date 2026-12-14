@@ -34,7 +34,7 @@ The feature root wires the module and Grid APIs. Dependencies run from `grid-ada
 
 ## Boundaries
 
-Keep single-consumer helpers beside their implementation. Import private types directly from their defining modules. Do not give them public Grid type names or import Grid contracts into the core. `build:test` checks the plain-data fixture against Node and Web Worker types without `lib.dom`. `e2e/excel-worker.spec.ts` runs the same fixture in a Chromium worker.
+Keep single-consumer helpers beside their implementation. Import private types directly from their defining modules. Do not give them public Grid type names or import Grid contracts into the core. `build:test` checks the entire core and the plain-data fixture against Node and Web Worker types without `lib.dom`. `e2e/excel-worker.spec.ts` runs the fixture in a Chromium worker.
 
 `excelTypeBoundaries.test.ts` guards the core's imports, declaration names and package exports. Documentation generation is also part of verification: its declaration lookup is name-based, so different private and public declarations must not share a name.
 
