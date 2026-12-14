@@ -1,4 +1,6 @@
 ---
+import { getDecisionPageCollections } from '@utils/decisionPageCollections';
+import { solutionLinksForDemo } from '@utils/decisionPages';
 import DemosLayout from '@components/demos/DemosLayout.astro';
 import DemosPageHeader from '@components/demos/DemosPageHeader.astro';
 import Example from '@components/example-grid/Example';
@@ -10,11 +12,12 @@ import { urlWithBaseUrl } from '@utils/urlWithBaseUrl';
 
 // Copy is shared with the /example.md twin so the two cannot drift.
 const content = demoContent('performance');
+const solutions = solutionLinksForDemo(await getDecisionPageCollections(), content.href);
 const markdownUrl = DISABLE_MARKDOWN_DOCS ? undefined : urlWithBaseUrl('/example.md');
 ---
 
 <DemosLayout title={content.seoTitle} description={content.seoDescription} markdownUrl={markdownUrl}>
-    <DemosPageHeader content={content} />
+    <DemosPageHeader content={content} solutions={solutions} />
 
     <div class={styles.layout}>
         <div class={styles.layoutWrapper}>

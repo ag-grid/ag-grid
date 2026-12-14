@@ -32,6 +32,23 @@ describe('buildDemoMarkdown', () => {
     });
 });
 
+describe('buildDemoMarkdown use cases', () => {
+    it('links each solution page built on the demo', () => {
+        const output = buildDemoMarkdown({
+            demo: 'inventory',
+            solutions: [
+                { title: 'Inventory management', url: '/solutions/inventory-management/' },
+                { title: 'Order management', url: '/solutions/order-management/' },
+            ],
+            siteRoot: SITE_ROOT,
+        });
+
+        expect(output).toContain(
+            'Use cases: [Inventory management](https://www.ag-grid.com/solutions/inventory-management/), [Order management](https://www.ag-grid.com/solutions/order-management/)'
+        );
+    });
+});
+
 describe('buildNiallMarkdown', () => {
     const output = buildNiallMarkdown({ siteRoot: SITE_ROOT });
 

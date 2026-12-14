@@ -9,6 +9,7 @@
     "analyticsPrefix": "solution-tree-grid",
     "technicalReviewer": "james",
     "lastUpdated": "2026-11-24",
+    "demoUrl": "/example-hr/",
     "topic": {
         "name": "Tree data",
         "mark": "Tree grid"
