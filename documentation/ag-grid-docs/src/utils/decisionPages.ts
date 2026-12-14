@@ -220,7 +220,10 @@ export const solutionsHubCards = ({
         }))
     );
 
-/** The solution pages whose closest demo is `demoUrl`, by title, for that demo page to link back to. */
+/**
+ * The solution pages whose closest demo is `demoUrl`, by their short `mark`, for that demo page to link
+ * back to. The short label keeps the links inside the lines the demo intro reserves above the grid.
+ */
 export const solutionLinksForDemo = (
     { solutionPages }: Pick<DecisionPageCollections, 'solutionPages'>,
     demoUrl: string
@@ -228,7 +231,7 @@ export const solutionLinksForDemo = (
     sortHubCards(
         solutionPages
             .filter(({ data }) => data.demoUrl === demoUrl)
-            .map(({ id, data }) => ({ title: data.topic.name, url: solutionPageUrl(id) }))
+            .map(({ id, data }) => ({ title: data.topic.mark, url: solutionPageUrl(id) }))
     );
 
 /** The /alternatives/ hub's cards: AG Grid's own alternative page and every competitor's, by title. */

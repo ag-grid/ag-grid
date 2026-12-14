@@ -304,15 +304,21 @@ describe('migration page content', () => {
 });
 
 describe('solutionLinksForDemo', () => {
-    test('lists the solution pages built on the demo, by title', () => {
+    test('lists the solution pages built on the demo, by their short mark', () => {
         const solutionPages = [
-            { id: 'order-management', data: { demoUrl: '/example-inventory/', topic: { name: 'Order management' } } },
-            { id: 'tree-grid', data: { demoUrl: '/example-hr/', topic: { name: 'Tree data' } } },
+            {
+                id: 'order-management',
+                data: { demoUrl: '/example-inventory/', topic: { name: 'Order management', mark: 'Order management' } },
+            },
+            { id: 'tree-grid', data: { demoUrl: '/example-hr/', topic: { name: 'Tree data', mark: 'Tree grid' } } },
             {
                 id: 'inventory-management',
-                data: { demoUrl: '/example-inventory/', topic: { name: 'Inventory management' } },
+                data: {
+                    demoUrl: '/example-inventory/',
+                    topic: { name: 'Inventory management and stock control', mark: 'Inventory management' },
+                },
             },
-            { id: 'javascript-pivot-table', data: { topic: { name: 'Pivot tables' } } },
+            { id: 'javascript-pivot-table', data: { topic: { name: 'Pivot tables', mark: 'Pivot tables' } } },
         ] as Array<{ id: string; data: SolutionPageContent }>;
 
         expect(solutionLinksForDemo({ solutionPages }, '/example-inventory/')).toEqual([
