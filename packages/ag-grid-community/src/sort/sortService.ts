@@ -264,7 +264,9 @@ export class SortService extends BeanStub implements NamedBean {
     }
 
     public progressSort(column: AgColumn, multiSort: boolean, source: ColumnEventType): void {
-        const { sortDef, index } = this.getNextSortDefAndIndex(column, column.getSortDef(), column.sortCycleIndex);
+        // a group column's sort its sources no longer have still sets the next one
+        const current = this.getSortOwner(column).sortDef;
+        const { sortDef, index } = this.getNextSortDefAndIndex(column, current, column.sortCycleIndex);
         this.setSortForColumn(column, sortDef, multiSort, source, index);
     }
 
@@ -369,8 +371,32 @@ export class SortService extends BeanStub implements NamedBean {
 
     /** The sort a column reports: its sort owner's, so a group column reports its own; its header, its sources'. */
     public getColSortDef(column: AgColumn): SortDef | null {
-        const sortDef = this.getSortOwner(column).sortDef;
-        return sortDef.direction ? sortDef : null;
+        const owner = this.getSortOwner(column);
+        const sortDef = owner.sortDef;
+        return sortDef.direction && !this.isClearedGroupSort(owner) ? sortDef : null;
+    }
+
+    /** Whether `column` is a coupled group column without data of its own none of whose row grouped columns is
+     *  sorted, one of them having cleared its sort: that sort sorts nothing and shows no arrow, so it is not
+     *  reported; kept, it still sets the next one its header click gives. */
+    private isClearedGroupSort(column: AgColumn): boolean {
+        if (!this.coupled || !column.showRowGroup || column.field != null || column.valueGetter) {
+            return false;
+        }
+        const sources = this.beans.showRowGroupCols?.getSourceColumnsForGroupColumn(column);
+        let cleared = false;
+        for (let i = 0, len = sources?.length ?? 0; i < len; ++i) {
+            const col = sources![i];
+            if (!col.isSortable()) {
+                continue;
+            }
+            const owner = this.getSortOwner(col);
+            if (owner === column || col.sortDef.direction) {
+                return false;
+            }
+            cleared ||= owner === col;
+        }
+        return cleared;
     }
 
     /** The priority a column reports: a sorted one's from the sorted order, else its own. */
@@ -507,7 +533,7 @@ export class SortService extends BeanStub implements NamedBean {
 
     public getNextSortDirection(column: AgColumn, currentSort?: SortDef | SortDirection | null): SortDef {
         const useCycle = currentSort === undefined;
-        const currentSortDef = useCycle ? column.getSortDef() : getSortDefFromInput(currentSort);
+        const currentSortDef = useCycle ? this.getSortOwner(column).sortDef : getSortDefFromInput(currentSort);
         // Without an explicit current sort this must agree with `progressSort`, so honour the cycle position.
         return this.getNextSortDefAndIndex(column, currentSortDef, useCycle ? column.sortCycleIndex : 0).sortDef;
     }

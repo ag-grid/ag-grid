@@ -811,9 +811,10 @@ describe('ag-grid grouping sorting', () => {
                 });
                 api.applyColumnState({ state: [{ colId: 'country', sort: null }] });
                 api.setGridOption('columnDefs', columnDefs());
-                // the group column keeps its own sort, the row grouped column the cleared one
+                // the row grouped column keeps the cleared sort; the group column's, which it no longer has, is
+                // not reported
                 expect(sorts(api, AUTO, 'country')).toEqual([
-                    [AUTO, 'desc'],
+                    [AUTO, null],
                     ['country', null],
                 ]);
             });
