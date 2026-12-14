@@ -194,7 +194,7 @@
     },
     "test:umd": {
       "command": "npx vitest run --config vitest.umd.config.ts",
-      "dependsOn": ["build:umd"],
+      "dependsOn": ["build:umd", "build:package"],
       "options": {
         "cwd": "{projectRoot}"
       },
