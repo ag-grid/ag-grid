@@ -708,10 +708,6 @@ export class SortService extends BeanStub implements NamedBean {
         }
         // A group col with its own field/valueGetter sorts independently, so it joins the comparison.
         const ownData = column.field != null || !!column.valueGetter;
-        // without it, and with no row grouped column that can sort, it shows its own sort
-        if (!ownData && !linkedColumns.some((col) => col.isSortable())) {
-            return colSortDef;
-        }
         const firstSort = ownData ? colSortDef : linkedColumns[0].getSortDef();
         let allMatch = true;
         for (let i = 0, len = linkedColumns.length; allMatch && i < len; ++i) {

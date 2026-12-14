@@ -337,32 +337,6 @@ describe('sort numbers shown in headers and the sortIndex column state reports',
         expect(state(api)).toEqual(['country:desc:0', 'year:desc:1', `${AUTO}:desc:2`]);
         expect(groupKeys(api)).toEqual(['Spain', 'Ireland']);
     });
-
-    test('row grouped columns that cannot sort: the group column shows its own sort with its number', async () => {
-        const api = await create({
-            columnDefs: [
-                { field: 'country', rowGroup: true, sortable: false, hide: true },
-                { field: 'year', rowGroup: true, sortable: false, hide: true },
-                { field: 'sport', sort: 'desc' },
-                { field: 'total' },
-            ],
-            autoGroupColumnDef: { headerName: 'Group', sort: 'asc' },
-        });
-        expect(headers(api)).toEqual(['Group↑1', 'Sport↓2']);
-        expectSameOrder(api);
-
-        api.applyColumnState({
-            state: [
-                { colId: AUTO, sort: 'desc', sortIndex: 0 },
-                { colId: 'total', sort: 'asc', sortIndex: 1 },
-            ],
-            defaultState: { sort: null },
-        });
-        await asyncSetTimeout(0);
-        expect(headers(api)).toEqual(['Group↓1', 'Total↑2']);
-        expect(state(api)).toEqual([`${AUTO}:desc:0`, 'total:asc:1']);
-        expectSameOrder(api);
-    });
 });
 
 describe('a group column sort the row grouped columns cleared, with the Server-Side Row Model', () => {
