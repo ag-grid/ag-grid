@@ -61,11 +61,11 @@ $copy-column-stacks-below: 1440px;
     }
 
     @media screen and (max-width: 480px) {
-        @include reserve-copy-height(2, 6);
+        @include reserve-copy-height(2, 7);
     }
 
     @media screen and (max-width: 360px) {
-        @include reserve-copy-height(2, 7);
+        @include reserve-copy-height(2, 8);
     }
 }
 

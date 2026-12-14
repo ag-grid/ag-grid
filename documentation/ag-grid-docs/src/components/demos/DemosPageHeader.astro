@@ -11,7 +11,7 @@ import DemoTabs from './DemosTabs.astro';
 
 interface Props {
     content: DemoPageContent;
-    /** The solution pages built on this demo, linked under the intro. */
+    /** The solution pages built on this demo, linked at the end of the intro. */
     solutions?: RelatedPageLink[];
 }
 
@@ -19,7 +19,19 @@ interface Props {
 // rather than being repeated four times. The copy comes from the demo's frontmatter contract.
 // The heading, links and intro are separate rows because sharing one let a long heading push the
 // links onto a second line, placing them differently on each demo page.
+// The solution links close the intro rather than taking a row of their own: the grid's height is
+// the viewport less a fixed header height, so another row would make the page scroll.
 const { content, solutions = [] } = Astro.props as Props;
+const useCaseSegments = solutions.length
+    ? [
+          { text: ` ${DEMO_USE_CASES_LABEL}: ` },
+          ...solutions.flatMap(({ title, url }, index) => [
+              ...(index > 0 ? [{ text: ', ' }] : []),
+              { text: title, href: urlWithBaseUrl(url) },
+          ]),
+          { text: '.' },
+      ]
+    : [];
 ---
 
 <div class={styles.topHeader}>
@@ -47,18 +59,8 @@ const { content, solutions = [] } = Astro.props as Props;
                 // without the surrounding whitespace of the markup.
                 href ? <a href={href} target="_blank" rel="noopener noreferrer" set:text={text} /> : text
             )}
+            {useCaseSegments.map(({ text, href }) => (href ? <a href={href} set:text={text} /> : text))}
         </p>
-        {solutions.length > 0 && (
-            <p>
-                {DEMO_USE_CASES_LABEL}:{' '}
-                {solutions.map(({ title, url }, index) => (
-                    <>
-                        {index > 0 && ', '}
-                        <a href={urlWithBaseUrl(url)}>{title}</a>
-                    </>
-                ))}
-            </p>
-        )}
     </div>
 
     <DemoTabs activeTab={content.activeTab} />
