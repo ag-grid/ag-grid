@@ -61,4 +61,33 @@ describe('buildDecisionHubMarkdown', () => {
             ].join('\n')
         );
     });
+    test('lists the related pages after the cards', () => {
+        const markdown = buildDecisionHubMarkdown({
+            hub: {
+                title: 'Compare AG Grid',
+                description: 'How AG Grid compares.',
+                heading: 'Compare AG Grid with other data grids',
+                subHeading: 'Feature-by-feature comparisons.',
+                listHeading: 'Comparisons',
+            },
+            cards: [],
+            related: [{ name: 'Migration guides', links: [{ title: 'All migration guides', url: '/migrate/' }] }],
+            site: {
+                resolveUrl: (url) => url,
+                urls: {
+                    home: '/',
+                    pricing: '/license-pricing/',
+                    getStarted: '/getting-started/',
+                    demo: '/example/',
+                    trial: '/license-pricing/#trial',
+                },
+                getStarted: { heading: 'Try AG Grid', body: 'Start for free.' },
+            },
+            siteRoot: 'https://www.ag-grid.com/',
+        });
+
+        expect(markdown).toContain(
+            '## Related pages\n\n### Migration guides\n\n- [All migration guides](https://www.ag-grid.com/migrate/)\n\n## Get started'
+        );
+    });
 });

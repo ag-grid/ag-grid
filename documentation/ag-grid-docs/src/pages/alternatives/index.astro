@@ -9,11 +9,13 @@ import {
     ALTERNATIVES_HUB_LINK,
     GRID_DECISION_SITE,
     alternativesHubCards,
+    hubRelatedPages,
 } from '@utils/decisionPages';
 import { urlWithBaseUrl } from '@utils/urlWithBaseUrl';
 import { type CollectionEntry, getEntry } from 'astro:content';
 
-const cards = alternativesHubCards(await getDecisionPageCollections());
+const collections = await getDecisionPageCollections();
+const cards = alternativesHubCards(collections);
 
 const { data: metadata } = (await getEntry('metadata', 'metadata')) as CollectionEntry<'metadata'>;
 const pageUrl = new URL(Astro.url.pathname, metadata.canonicalUrlBase).href;
@@ -55,6 +57,7 @@ const pageStructuredData = [
         subHeading={ALTERNATIVES_HUB.subHeading}
         listHeading={ALTERNATIVES_HUB.listHeading}
         cards={cards}
+        related={hubRelatedPages(collections, ALTERNATIVES_HUB_LINK)}
         analyticsPrefix="alternatives-hub"
     />
 </Layout>

@@ -15,9 +15,11 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 import {
+    COMPARE_HUB_LINK,
     PRODUCT_ALTERNATIVE_SLUG,
     alternativePagePaths,
     decisionRelatedPages,
+    hubRelatedPages,
     migrationPagePaths,
 } from './decisionPages';
 import { TECHNICAL_REVIEWER_KEYS } from './technicalReviewers';
@@ -365,6 +367,34 @@ describe('decisionRelatedPages', () => {
         });
 
         expect(related.map(({ name }) => name)).toEqual(['AG Grid']);
+    });
+});
+
+describe('hubRelatedPages', () => {
+    test("lists every other cluster, each led by a link to its hub, without the hub's own", () => {
+        const related = hubRelatedPages(
+            {
+                comparePages: [
+                    {
+                        id: 'ag-grid-vs-mui-x',
+                        data: { hero: { heading: 'AG Grid vs MUI X' } } as ComparisonPageContent,
+                    },
+                ],
+                alternativePages: [],
+                productAlternativePages: [],
+                solutionPages: [{ id: 'tree-grid', data: { topic: { name: 'Tree data' } } as SolutionPageContent }],
+                migrationPages: [],
+            },
+            COMPARE_HUB_LINK
+        );
+
+        expect(related.map(({ name }) => name)).toEqual(['Alternatives', 'Use cases', 'Migration guides', 'AG Grid']);
+        expect(related[0].links).toEqual([{ title: 'All alternatives', url: '/alternatives/' }]);
+        expect(related[1].links).toEqual([
+            { title: 'All use cases', url: '/solutions/' },
+            { title: 'Tree data', url: '/solutions/tree-grid/' },
+        ]);
+        expect(related[2].links).toEqual([{ title: 'All migration guides', url: '/migrate/' }]);
     });
 });
 
