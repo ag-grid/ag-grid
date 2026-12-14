@@ -12,15 +12,33 @@ The feature root wires the module and Grid APIs. Dependencies run from `grid-ada
 
 | Location                                                                  | Responsibility                                                                                |
 | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `grid-adapter/excelCreator.ts`                                            | Export defaults, Grid diagnostics, events and browser downloads.                              |
-| `grid-adapter/excelSerializingSession.ts`                                 | Grid traversal callbacks, resolved values and styles, headers, rows and grouping.             |
-| `grid-adapter/excelWorksheetAdapter.ts`                                   | Table and filter policy, tab colour validation and legacy image span measurements.            |
-| `grid-adapter/excelWorkbookSession.ts`                                    | Shared state and XML matching for the legacy multi-sheet APIs only.                           |
+| `grid-adapter/excelCreator.ts`                                            | Export defaults, worksheet registration, diagnostics, events and browser downloads.           |
+| `grid-adapter/sessions/excelSerializingSession.ts`                        | One Grid traversal: headers, rows, grouping, notes and frozen panes.                          |
+| `grid-adapter/sessions/excelSession.ts`                                   | Lifecycle contract for stateful export work.                                                  |
+| `grid-adapter/sessions/utils/excelSheetStyles.ts`                         | Generated style IDs and mixed-style cache for one worksheet.                                  |
+| `grid-adapter/sessions/legacyWorkbookSession.ts`                          | Shared workbook ownership and export mode for the legacy multi-sheet APIs.                    |
+| `grid-adapter/adapters/excelAdapter.ts`                                   | Conversion contract for Grid inputs.                                                          |
+| `grid-adapter/adapters/legacySheetAdapter.ts`                             | Match caller-supplied worksheet XML to prepared sheet handles.                                |
+| `grid-adapter/adapters/excelWorksheetAdapter.ts`                          | Grid columns, sheet options, table and filter policy.                                         |
+| `grid-adapter/adapters/excelCellAdapter.ts`                               | Value types, conversions, escaping and formula text.                                          |
+| `grid-adapter/adapters/excelStyleAdapter.ts`                              | Header and cell classes mapped to ordered Excel style IDs.                                    |
+| `grid-adapter/adapters/excelImageAdapter.ts`                              | Image snapshots, positions and legacy span measurements.                                      |
 | `core/workbook.ts`                                                        | Headless entry point. Owns the workbook lifecycle, worksheet handles and resource registries. |
 | `core/workbookTypes.ts`, `core/worksheetStyle.ts`, `core/drawingTypes.ts` | Document input, generated records, style inputs and drawing geometry.                         |
 | `core/excelWorkbookWriter.ts`, `core/worksheetXml.ts`                     | Package assembly, validation of edited XML and shared-string remapping for subsets.           |
-| `core/excelXlsxFactory.ts`, `core/files/ooxml/`, `core/assets/`           | XML parts, OOXML templates, mapping and geometry.                                             |
+| `core/excelXlsxFactory.ts`, `core/ooxml/`, `core/assets/`                 | XML parts, OOXML templates, mapping and geometry.                                             |
 | `core/zipContainer/`                                                      | ZIP encoding, compression and Blob output.                                                    |
+
+## Grid Worksheet Preparation
+
+An **adapter** implements `ExcelAdapter<TInput, TOutput>` with one operation: `adapt(input)`. Use a typed object for a standalone conversion, or a class when configuration is shared across calls. For example, `excelColumnAdapter.adapt(input)` converts one column, while `ExcelStyleAdapter` builds its style order once per sheet. Adapters do not accumulate traversal state, depend on sessions or register workbook resources.
+
+A **session** implements `ExcelSession<TInput, TResult, THandle>`. It owns state between `prepare` and `finish`. The handle defaults to `void` for a session with a single owner.
+
+- `ExcelSerializingSession.prepare(columns)` starts one Grid traversal. After the row callbacks, `finish()` transfers the collected data as a `PreparedExcelWorksheet` once. The Grid serializer calls `parse()` instead: it delegates to `finish()`, then invokes the registration callback supplied by `ExcelCreator` to return worksheet XML.
+- `legacyWorkbookSession.prepare()` returns the workbook shared across Grid calls. `finish(workbook)` releases the session only if that workbook still owns it. This lets an older compression job finish without resetting a newer export.
+
+Only the creator transfers prepared rows and cells to `Workbook.addOwnedWorksheet`. Treat them as consumed after registration. A failure before registration cannot partially update workbook resources.
 
 ## Headless Workbooks
 

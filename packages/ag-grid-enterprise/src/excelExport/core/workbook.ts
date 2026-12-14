@@ -2,9 +2,9 @@ import { resolveExcelImages } from './assets/excelImage';
 import { createXmlPart } from './assets/xmlFactory';
 import type { ImageResource, WorksheetImage } from './drawingTypes';
 import { packageWorkbook } from './excelWorkbookWriter';
-import { SharedStringTable } from './files/ooxml/sharedStrings';
-import { Stylesheet } from './files/ooxml/styles/stylesheet';
-import worksheetFactory, { getMergedCellsAndAddColumnGroups } from './files/ooxml/worksheet';
+import { SharedStringTable } from './ooxml/sharedStrings';
+import { Stylesheet } from './ooxml/styles/stylesheet';
+import worksheetFactory, { getMergedCellsAndAddColumnGroups } from './ooxml/worksheet';
 import { WorkbookError } from './workbookError';
 import type {
     ResolvedWorksheet,

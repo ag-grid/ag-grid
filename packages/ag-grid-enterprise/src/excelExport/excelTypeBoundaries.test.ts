@@ -259,11 +259,18 @@ describe('Excel type boundaries', () => {
         expect(duplicateDeclarations([...exporterSources, ...contracts])).toEqual([]);
     });
 
-    it('allows the workbook core to depend only on itself and ag-stack/core', () => {
+    it('keeps the core headless and worksheet preparation independent of workbook ownership', () => {
         const core = path.join(EXCEL_EXPORT, 'core') + '/';
+        const grid = path.join(EXCEL_EXPORT, 'grid-adapter');
+        const adapters = path.join(grid, 'adapters') + '/';
+        const sessions = path.join(grid, 'sessions') + '/';
         const violations: string[] = [];
         for (const source of exporterSources) {
-            if (!source.fileName.startsWith(core)) {
+            const inCore = source.fileName.startsWith(core);
+            const inAdapter = source.fileName.startsWith(adapters);
+            const inSession =
+                source.fileName.startsWith(sessions) && source.fileName !== sessions + 'legacyWorkbookSession.ts';
+            if (!inCore && !inAdapter && !inSession) {
                 continue;
             }
             const visit = (node: ts.Node): void => {
@@ -283,10 +290,18 @@ describe('Excel type boundaries', () => {
                 }
                 if (specifier) {
                     const name = ts.isStringLiteralLike(specifier) ? specifier.text : '';
-                    if (
-                        name !== 'ag-stack/core' &&
-                        !(name.startsWith('.') && path.join(path.dirname(source.fileName), name).startsWith(core))
-                    ) {
+                    const target = name.startsWith('.')
+                        ? path.join(path.dirname(source.fileName), name).replace(/\.ts$/, '')
+                        : '';
+                    const allowed = inCore
+                        ? name === 'ag-stack/core' || target.startsWith(core)
+                        : name === 'ag-grid-community' ||
+                          name === 'ag-stack' ||
+                          name === 'ag-stack/core' ||
+                          target.startsWith(adapters) ||
+                          (target.startsWith(core) && target !== core + 'workbook') ||
+                          (inSession && target.startsWith(sessions) && target !== sessions + 'legacyWorkbookSession');
+                    if (!allowed) {
                         violations.push(source.fileName + ': ' + specifier.getText());
                     }
                 }

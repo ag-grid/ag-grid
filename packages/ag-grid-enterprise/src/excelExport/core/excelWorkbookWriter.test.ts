@@ -2,7 +2,7 @@
 import * as XLSX from 'xlsx';
 
 import * as excelImage from './assets/excelImage';
-import worksheetFactory from './files/ooxml/worksheet';
+import worksheetFactory from './ooxml/worksheet';
 import { createReport } from './test/workbookFixture';
 import { Workbook } from './workbook';
 import type { ResolvedWorksheet } from './workbookTypes';

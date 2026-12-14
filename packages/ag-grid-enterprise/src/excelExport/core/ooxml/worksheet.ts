@@ -1,0 +1,621 @@
+import { _escapeString, _getOwn } from 'ag-stack/core';
+
+import {
+    DEFAULT_BASE_COLUMN_WIDTH,
+    DEFAULT_ROW_HEIGHT,
+    RELATIONSHIP_NAMESPACE,
+    SPREADSHEET_NAMESPACE,
+    pageSizeMap,
+} from '../assets/excelConstants';
+import { getExcelColumnName } from '../assets/excelUtils';
+import type { XmlFactoryElement, XmlTreeElement } from '../assets/xmlFactory';
+import type { HeaderFooterPosition } from '../drawingTypes';
+import type {
+    HeaderContent,
+    HeaderFooterConfig,
+    PageMargins,
+    PageSetup,
+    ResolvedWorksheet,
+    SheetProtection,
+    WorksheetColumn,
+    WorksheetOptions,
+    WorksheetReference,
+    WorksheetResources,
+    WorksheetRow,
+} from '../workbookTypes';
+import type { CellFont } from '../worksheetStyle';
+import colFactory from './column';
+import mergeCellFactory from './mergeCell';
+import rowFactory from './row';
+import { toArgb } from './styles/styleMapping';
+
+export const getMergedCellsAndAddColumnGroups = (
+    rows: WorksheetRow[],
+    cols: WorksheetColumn[],
+    suppressColumnOutline: boolean
+): string[] => {
+    const mergedCells: string[] = [];
+    const cellsWithCollapsibleGroups: number[][] = [];
+
+    rows.forEach((currentRow, rowIdx) => {
+        const cells = currentRow.cells;
+        let merges = 0;
+
+        cells.forEach((currentCell, cellIdx) => {
+            const min = cellIdx + merges + 1;
+            const start = getExcelColumnName(min);
+            const outputRow = rowIdx + 1;
+
+            const mergeAcross = currentCell.mergeAcross ?? 0;
+            const mergeDown = currentCell.mergeDown ?? 0;
+            if (mergeAcross || mergeDown) {
+                merges += mergeAcross;
+                const end = getExcelColumnName(cellIdx + merges + 1);
+                mergedCells.push(`${start}${outputRow}:${end}${outputRow + mergeDown}`);
+            }
+
+            const { collapsibleRanges } = currentCell;
+
+            if (collapsibleRanges) {
+                collapsibleRanges.forEach((range) => {
+                    cellsWithCollapsibleGroups.push([min + range[0], min + range[1]]);
+                });
+            }
+
+            currentCell.ref = `${start}${outputRow}`;
+        });
+    });
+
+    if (!suppressColumnOutline) {
+        applyColumnOutlineLevels(cols, cellsWithCollapsibleGroups);
+    }
+
+    return mergedCells;
+};
+
+// stamps `outlineLevel` on the per-column entries rather than emitting extra <col> records:
+// overlapping <col> definitions are invalid OOXML and consumers resolve them inconsistently.
+const applyColumnOutlineLevels = (cols: WorksheetColumn[], collapsibleRanges: number[][]): void => {
+    const outlineLevelByColumn = new Map<number, number>();
+
+    // each header row contributes one range per collapsible group, so a column covered by
+    // both an outer and an inner group naturally accumulates a deeper nesting level
+    for (let i = 0, len = collapsibleRanges.length; i < len; ++i) {
+        const [rangeStart, rangeEnd] = collapsibleRanges[i];
+        for (let column = rangeStart; column <= rangeEnd; ++column) {
+            outlineLevelByColumn.set(column, (outlineLevelByColumn.get(column) ?? 0) + 1);
+        }
+    }
+
+    outlineLevelByColumn.forEach((level, column) => {
+        while (cols.length < column) {
+            cols.push({});
+        }
+
+        // Excel only supports up to 7 levels of outline
+        cols[column - 1].outlineLevel = Math.min(level, 7);
+    });
+};
+
+const getPageOrientation = (orientation?: 'Portrait' | 'Landscape'): 'portrait' | 'landscape' => {
+    if (!orientation || (orientation !== 'Portrait' && orientation !== 'Landscape')) {
+        return 'portrait';
+    }
+
+    return orientation.toLocaleLowerCase() as 'portrait' | 'landscape';
+};
+
+const getPageSize = (pageSize?: string): number => {
+    return pageSize == null ? 1 : (_getOwn(pageSizeMap, pageSize) ?? 1);
+};
+
+const replaceHeaderFooterTokens = (value: string): string => {
+    const map = {
+        '&[Page]': '&P',
+        '&[Pages]': '&N',
+        '&[Date]': '&D',
+        '&[Time]': '&T',
+        '&[Tab]': '&A',
+        '&[Path]': '&Z',
+        '&[File]': '&F',
+        '&[Picture]': '&G',
+    };
+
+    for (const key of Object.keys(map) as (keyof typeof map)[]) {
+        value = value.replace(key, map[key]);
+    }
+
+    return value;
+};
+
+const getHeaderPosition = (position?: string): 'L' | 'C' | 'R' => {
+    if (position === 'Center') {
+        return 'C';
+    }
+    if (position === 'Right') {
+        return 'R';
+    }
+
+    return 'L';
+};
+
+const applyHeaderFontStyle = (headerString: string, font?: CellFont): string => {
+    if (!font) {
+        return headerString;
+    }
+
+    headerString += '&amp;&quot;';
+    headerString += font.fontName || 'Calibri';
+
+    if (font.bold !== font.italic) {
+        headerString += font.bold ? ',Bold' : ',Italic';
+    } else if (font.bold) {
+        headerString += ',Bold Italic';
+    } else {
+        headerString += ',Regular';
+    }
+    headerString += '&quot;';
+
+    if (font.size) {
+        headerString += `&amp;${font.size}`;
+    }
+    if (font.strikeThrough) {
+        headerString += '&amp;S';
+    }
+    if (font.underline) {
+        headerString += `&amp;${font.underline === 'Double' ? 'E' : 'U'}`;
+    }
+    if (font.color) {
+        headerString += `&amp;K${font.color.replace('#', '').toUpperCase()}`;
+    }
+
+    return headerString;
+};
+
+const processHeaderFooterContent = (
+    content: HeaderContent[],
+    location: 'H' | 'F',
+    rule: 'EVEN' | 'FIRST' | '',
+    resources: WorksheetResources
+): string =>
+    content.reduce((prev, curr) => {
+        const pos = getHeaderPosition(curr.position);
+        const output = applyHeaderFontStyle(`${prev}&amp;${pos}`, curr.font);
+
+        const { image } = curr;
+        if (curr.value === '&[Picture]' && image) {
+            const imagePosition: HeaderFooterPosition = `${pos}${location}${rule}`;
+            if (!resources.headerFooterImages.some((entry) => entry.headerFooterPosition === imagePosition)) {
+                const { id, imageType, base64, altText, width, height, brightness, contrast, recolor } = image;
+                resources.headerFooterImages.push({
+                    id,
+                    imageType,
+                    base64,
+                    altText,
+                    width,
+                    height,
+                    brightness,
+                    contrast,
+                    recolor,
+                    headerFooterPosition: imagePosition,
+                });
+            }
+        }
+
+        return `${output}${_escapeString(replaceHeaderFooterTokens(curr.value))}`;
+    }, '');
+
+const buildHeaderFooter = (headerFooterConfig: HeaderFooterConfig, resources: WorksheetResources): XmlTreeElement[] => {
+    const rules: ['all', 'first', 'even'] = ['all', 'first', 'even'];
+    const headersAndFooters = [] as XmlTreeElement[];
+
+    rules.forEach((rule) => {
+        const headerFooter = headerFooterConfig[rule];
+        const namePrefix = rule === 'all' ? 'odd' : rule;
+
+        if (!headerFooter) {
+            return;
+        }
+
+        for (const key of Object.keys(headerFooter)) {
+            const value: HeaderContent[] = (headerFooter as any)[key];
+            const nameSuffix = `${key.charAt(0).toUpperCase()}${key.slice(1)}`;
+            const location: 'H' | 'F' = key[0].toUpperCase() as 'H' | 'F';
+
+            if (value) {
+                const normalizedRule: 'FIRST' | 'EVEN' | '' =
+                    rule === 'all' ? '' : (rule.toUpperCase() as 'FIRST' | 'EVEN');
+                headersAndFooters.push({
+                    name: `${namePrefix}${nameSuffix}`,
+                    properties: {
+                        rawMap: { 'xml:space': 'preserve' },
+                    },
+                    textNode: processHeaderFooterContent(value, location, normalizedRule, resources),
+                });
+            }
+        }
+    });
+
+    return headersAndFooters;
+};
+
+const addColumns = (columns: WorksheetColumn[]) => {
+    return (params: ComposedWorksheetParams) => {
+        if (columns.length) {
+            params.children.push({
+                name: 'cols',
+                children: columns.map((column, index) => colFactory.getTemplate(column, index)),
+            });
+        }
+        return params;
+    };
+};
+
+const registerSheetComments = (resources: WorksheetResources, rows: WorksheetRow[]) => {
+    const comments = [];
+
+    for (let rowIndex = 0; rowIndex < rows.length; rowIndex++) {
+        const cells = rows[rowIndex].cells;
+
+        for (let cellIndex = 0; cellIndex < cells.length; cellIndex++) {
+            const cell = cells[cellIndex];
+
+            if (!cell.note || !cell.ref) {
+                continue;
+            }
+
+            comments.push({
+                ref: cell.ref,
+                text: cell.note.text,
+                author: cell.note.author,
+            });
+        }
+    }
+
+    resources.comments = comments;
+};
+
+function* getRowTemplates(rows: WorksheetRow[], styleIds: ReadonlyMap<string, number>): Iterable<XmlTreeElement> {
+    for (let i = 0, len = rows.length; i < len; ++i) {
+        yield rowFactory.getTemplate(rows[i], i, styleIds);
+    }
+}
+
+const addSheetData = (rows: WorksheetRow[], styleIds: ReadonlyMap<string, number>) => {
+    return (params: ComposedWorksheetParams) => {
+        if (rows.length) {
+            params.children.push({
+                name: 'sheetData',
+                children: getRowTemplates(rows, styleIds),
+            });
+        }
+        return params;
+    };
+};
+
+const getPasswordHash = (password: string): string => {
+    const passwordLength = password.length;
+    if (!passwordLength) {
+        return '';
+    }
+
+    const passwordArray = new Array<number>(passwordLength + 1);
+    passwordArray[0] = passwordLength;
+    for (let i = 1; i <= passwordLength; i++) {
+        passwordArray[i] = password.charCodeAt(i - 1) & 0xff;
+    }
+
+    let verifier = 0x0000;
+    for (let i = passwordArray.length - 1; i >= 0; i--) {
+        const passwordByte = passwordArray[i];
+        const intermediate1 = (verifier & 0x4000) === 0x0000 ? 0 : 1;
+        const intermediate2 = (verifier << 1) & 0x7fff;
+        verifier = (intermediate1 | intermediate2) ^ passwordByte;
+    }
+
+    return (verifier ^ 0xce4b).toString(16).toUpperCase().padStart(4, '0');
+};
+
+const addSheetProtection = (protectSheet?: boolean | SheetProtection) => {
+    return (params: ComposedWorksheetParams) => {
+        if (!protectSheet) {
+            return params;
+        }
+
+        const sheetProtection: SheetProtection = typeof protectSheet === 'boolean' ? {} : protectSheet;
+
+        const rawMap: Record<string, string | number | undefined> = {
+            sheet: 1,
+        };
+
+        const passwordHash = sheetProtection.password ? getPasswordHash(sheetProtection.password) : '';
+        if (passwordHash) {
+            rawMap.password = passwordHash;
+        }
+
+        const defaults: Record<Exclude<keyof SheetProtection, 'password'>, boolean> = {
+            autoFilter: false,
+            deleteColumns: false,
+            deleteRows: false,
+            formatCells: false,
+            formatColumns: false,
+            formatRows: false,
+            insertColumns: false,
+            insertHyperlinks: false,
+            insertRows: false,
+            pivotTables: false,
+            selectLockedCells: true,
+            selectUnlockedCells: true,
+        };
+
+        (Object.keys(defaults) as Exclude<keyof SheetProtection, 'password'>[]).forEach(
+            (key: Exclude<keyof SheetProtection, 'password'>) => {
+                const allow = sheetProtection[key];
+                if (allow == null || allow === defaults[key]) {
+                    return;
+                }
+
+                rawMap[key] = allow ? 0 : 1;
+            }
+        );
+
+        params.children.push({
+            name: 'sheetProtection',
+            properties: {
+                rawMap,
+            },
+        });
+        return params;
+    };
+};
+
+const addMergeCells = (mergeCells: string[]) => {
+    return (params: ComposedWorksheetParams) => {
+        if (mergeCells.length) {
+            params.children.push({
+                name: 'mergeCells',
+                properties: {
+                    rawMap: {
+                        count: mergeCells.length,
+                    },
+                },
+                children: mergeCells.map((mergedCell) => mergeCellFactory.getTemplate(mergedCell)),
+            });
+        }
+        return params;
+    };
+};
+
+const addPageMargins = (margins: PageMargins) => {
+    return (params: ComposedWorksheetParams) => {
+        const { top = 0.75, right = 0.7, bottom = 0.75, left = 0.7, header = 0.3, footer = 0.3 } = margins;
+
+        params.children.push({
+            name: 'pageMargins',
+            properties: {
+                rawMap: { bottom, footer, header, left, right, top },
+            },
+        });
+
+        return params;
+    };
+};
+
+const addPageSetup = (pageSetup?: PageSetup) => {
+    return (params: ComposedWorksheetParams) => {
+        if (pageSetup) {
+            params.children.push({
+                name: 'pageSetup',
+                properties: {
+                    rawMap: {
+                        horizontalDpi: 0,
+                        verticalDpi: 0,
+                        orientation: getPageOrientation(pageSetup.orientation),
+                        paperSize: getPageSize(pageSetup.pageSize),
+                    },
+                },
+            });
+        }
+        return params;
+    };
+};
+
+const addHeaderFooter = (resources: WorksheetResources, headerFooterConfig?: HeaderFooterConfig) => {
+    return (params: ComposedWorksheetParams) => {
+        if (!headerFooterConfig) {
+            return params;
+        }
+
+        const differentFirst = headerFooterConfig.first != null ? 1 : 0;
+        const differentOddEven = headerFooterConfig.even != null ? 1 : 0;
+
+        params.children.push({
+            name: 'headerFooter',
+            properties: {
+                rawMap: {
+                    differentFirst,
+                    differentOddEven,
+                },
+            },
+            children: buildHeaderFooter(headerFooterConfig, resources),
+        });
+        return params;
+    };
+};
+
+const addWorksheetReferences = (resources: WorksheetResources) => {
+    return (params: ComposedWorksheetParams) => {
+        const { references } = resources;
+        const append = (name: WorksheetReference) => {
+            const id = `rId${references.size + 1}` as const;
+            references.set(name, id);
+            const node = { name, properties: { rawMap: { 'r:id': id } } };
+            params.children.push(
+                name === 'tablePart'
+                    ? { name: 'tableParts', properties: { rawMap: { count: '1' } }, children: [node] }
+                    : node
+            );
+        };
+        if (resources.images.length) {
+            append('drawing');
+        }
+        if (resources.comments.length) {
+            append('legacyDrawing');
+        }
+        if (resources.headerFooterImages.length) {
+            append('legacyDrawingHF');
+        }
+        if (resources.table) {
+            append('tablePart');
+        }
+        return params;
+    };
+};
+
+const getPane = (xSplit: number = 0, ySplit: number = 0) => {
+    const shouldSplit = xSplit > 0 || ySplit > 0;
+
+    return shouldSplit
+        ? [
+              {
+                  name: 'pane',
+                  properties: {
+                      rawMap: {
+                          state: shouldSplit ? 'frozen' : undefined,
+                          topLeftCell: shouldSplit ? `${getExcelColumnName(xSplit + 1)}${ySplit + 1}` : undefined,
+                          xSplit: xSplit === 0 ? undefined : xSplit,
+                          ySplit: ySplit === 0 ? undefined : ySplit,
+                      },
+                  },
+              },
+          ]
+        : undefined;
+};
+
+const addSheetViews = (rtl: boolean = false, xSplit?: number, ySplit?: number) => {
+    return (params: ComposedWorksheetParams) => {
+        params.children.push({
+            name: 'sheetViews',
+            children: [
+                {
+                    name: 'sheetView',
+                    properties: {
+                        rawMap: {
+                            rightToLeft: rtl ? '1' : '0',
+                            workbookViewId: '0',
+                        },
+                    },
+                    children: getPane(xSplit, ySplit),
+                },
+            ],
+        });
+        return params;
+    };
+};
+
+const addSheetPr = (tabColor?: string) => {
+    return (params: ComposedWorksheetParams) => {
+        const children: XmlTreeElement[] = [];
+        if (tabColor) {
+            children.push({ name: 'tabColor', properties: { rawMap: { rgb: toArgb(tabColor) } } });
+        }
+        children.push({ name: 'outlinePr', properties: { rawMap: { summaryBelow: 0 } } });
+        params.children.push({ name: 'sheetPr', children });
+        return params;
+    };
+};
+
+const addSheetFormatPr = (rows: WorksheetRow[], columns: WorksheetColumn[]) => {
+    return (params: ComposedWorksheetParams) => {
+        const maxRowOutline = rows.reduce((prev, row) => {
+            if (row.outlineLevel && row.outlineLevel > prev) {
+                return row.outlineLevel;
+            }
+            return prev;
+        }, 0);
+
+        const maxColOutline = columns.reduce((prev: number, column: WorksheetColumn) => {
+            if (column.outlineLevel && column.outlineLevel > prev) {
+                return column.outlineLevel;
+            }
+            return prev;
+        }, 0);
+
+        params.children.push({
+            name: 'sheetFormatPr',
+            properties: {
+                rawMap: {
+                    baseColWidth: DEFAULT_BASE_COLUMN_WIDTH,
+                    defaultRowHeight: DEFAULT_ROW_HEIGHT,
+                    outlineLevelRow: maxRowOutline ? maxRowOutline : undefined,
+                    outlineLevelCol: maxColOutline ? maxColOutline : undefined,
+                },
+            },
+        });
+        return params;
+    };
+};
+
+interface ComposedWorksheetParams {
+    children: XmlFactoryElement[];
+}
+
+const worksheetFactory = {
+    getTemplate(params: {
+        worksheet: ResolvedWorksheet;
+        mergedCells: string[];
+        config: WorksheetOptions;
+        resources: WorksheetResources;
+        styleIds: ReadonlyMap<string, number>;
+    }): XmlFactoryElement {
+        const { worksheet, mergedCells, config, resources, styleIds } = params;
+        const {
+            tabColor,
+            margins = {},
+            pageSetup,
+            headerFooterConfig,
+            rightToLeft,
+            frozenRowCount,
+            frozenColumnCount,
+            protectSheet,
+        } = config;
+
+        const { table } = worksheet;
+        const { rows, columns } = table;
+        registerSheetComments(resources, rows);
+
+        const { children } = [
+            addSheetPr(tabColor),
+            addSheetViews(rightToLeft, frozenColumnCount, frozenRowCount),
+            addSheetFormatPr(rows, columns ?? []),
+            addColumns(columns),
+            addSheetData(rows, styleIds),
+            addSheetProtection(protectSheet),
+            addMergeCells(mergedCells),
+            addPageMargins(margins),
+            addPageSetup(pageSetup),
+            addHeaderFooter(resources, headerFooterConfig),
+            addWorksheetReferences(resources),
+        ].reduce((composed, f) => f(composed), { children: [] });
+
+        return {
+            name: 'worksheet',
+            properties: {
+                prefixedAttributes: [
+                    {
+                        prefix: 'xmlns:',
+                        map: {
+                            r: RELATIONSHIP_NAMESPACE,
+                        },
+                    },
+                ],
+                rawMap: {
+                    xmlns: SPREADSHEET_NAMESPACE,
+                },
+            },
+            children,
+        };
+    },
+};
+
+export default worksheetFactory;

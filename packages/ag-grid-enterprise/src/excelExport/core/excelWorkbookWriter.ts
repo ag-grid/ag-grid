@@ -17,9 +17,9 @@ import {
     createXlsxWorkbook,
     createXlsxWorkbookRels,
 } from './excelXlsxFactory';
-import { _normaliseImageExtension } from './files/ooxml/contentTypes';
-import type { SharedStringTable } from './files/ooxml/sharedStrings';
-import type { Stylesheet } from './files/ooxml/styles/stylesheet';
+import { _normaliseImageExtension } from './ooxml/contentTypes';
+import type { SharedStringTable } from './ooxml/sharedStrings';
+import type { Stylesheet } from './ooxml/styles/stylesheet';
 import { WorkbookError } from './workbookError';
 import type { SerializedWorksheet, WorkbookOptions, WorksheetSelection, WorksheetTargets } from './workbookTypes';
 import { processWorksheetXml } from './worksheetXml';

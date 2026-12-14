@@ -6,10 +6,7 @@ import { CellStyleModule, ClientSideRowModelModule, enableDevValidations } from 
 import { ExcelExportModule, exportMultipleSheetsAsExcel, getMultipleSheetsAsExcel } from 'ag-grid-enterprise';
 
 import { ExcelCreator } from '../../../../packages/ag-grid-enterprise/src/excelExport/grid-adapter/excelCreator';
-import {
-    endExcelWorkbookSession,
-    getExcelWorkbookSession,
-} from '../../../../packages/ag-grid-enterprise/src/excelExport/grid-adapter/excelWorkbookSession';
+import { legacyWorkbookSession } from '../../../../packages/ag-grid-enterprise/src/excelExport/grid-adapter/sessions/legacyWorkbookSession';
 import { readExcelWorkbook } from './excelWorkbookTestUtils';
 
 const sheetExtras: ExcelExportParams = {
@@ -506,7 +503,7 @@ describe('Excel export lifecycle', () => {
             rowData: [{ value: 'Second grid' }],
         });
         const firstSheet = first.getSheetDataForExcel({ sheetName: 'First' })!;
-        const applicationSheet = getExcelWorkbookSession().addWorksheet([], {
+        const applicationSheet = legacyWorkbookSession.prepare().addWorksheet([], {
             name: 'Application data',
             table: {
                 columns: [{ width: 100 }],
@@ -779,7 +776,7 @@ describe('Excel export lifecycle', () => {
                 rowData: [{ value: 'Discarded value' }],
             });
             api.getSheetDataForExcel({ ...sheetExtras, sheetName: 'Discarded' });
-            const failed = getExcelWorkbookSession();
+            const failed = legacyWorkbookSession.prepare();
             const failure = new Error('Worksheet value could not be read');
 
             try {
@@ -824,7 +821,7 @@ describe('Excel export lifecycle', () => {
                 expectNoSheetExtras(workbook);
             } finally {
                 // Also clear a broken session when this regression test fails.
-                endExcelWorkbookSession(failed);
+                legacyWorkbookSession.finish(failed);
             }
         }
     );
@@ -837,7 +834,7 @@ describe('Excel export lifecycle', () => {
             rowData: [{ value: 'Orphaned value' }],
         });
         const orphaned = contributor.getSheetDataForExcel({ ...sheetExtras, sheetName: 'Orphaned' })!;
-        const failed = getExcelWorkbookSession();
+        const failed = legacyWorkbookSession.prepare();
         const failure = new Error('Worksheet value could not be read');
 
         try {
@@ -873,7 +870,7 @@ describe('Excel export lifecycle', () => {
             ]);
         } finally {
             // Also clear a broken session when this regression test fails.
-            endExcelWorkbookSession(failed);
+            legacyWorkbookSession.finish(failed);
         }
     });
 

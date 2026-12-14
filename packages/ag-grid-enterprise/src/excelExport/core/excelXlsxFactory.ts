@@ -1,20 +1,20 @@
 import { RELATIONSHIP_NAMESPACE } from './assets/excelConstants';
 import { createXml, createXmlPart } from './assets/xmlFactory';
 import type { HeaderFooterImagePlacement, ImageResource } from './drawingTypes';
-import commentsFactory from './files/ooxml/comments';
-import contentTypesFactory, { _normaliseImageExtension } from './files/ooxml/contentTypes';
-import coreFactory from './files/ooxml/core';
-import customPropertiesFactory from './files/ooxml/customProperties';
-import drawingFactory from './files/ooxml/drawing';
-import noteVmlDrawingFactory from './files/ooxml/noteVmlDrawing';
-import type { OoxmlRelationship } from './files/ooxml/relationship';
-import relationshipsFactory from './files/ooxml/relationships';
-import type { SharedStringTable } from './files/ooxml/sharedStrings';
-import type { Stylesheet } from './files/ooxml/styles/stylesheet';
-import tableFactory from './files/ooxml/table';
-import officeThemeFactory from './files/ooxml/themes/office';
-import vmlDrawingFactory from './files/ooxml/vmlDrawing';
-import workbookFactory from './files/ooxml/workbook';
+import commentsFactory from './ooxml/comments';
+import contentTypesFactory, { _normaliseImageExtension } from './ooxml/contentTypes';
+import coreFactory from './ooxml/core';
+import customPropertiesFactory from './ooxml/customProperties';
+import drawingFactory from './ooxml/drawing';
+import noteVmlDrawingFactory from './ooxml/noteVmlDrawing';
+import type { OoxmlRelationship } from './ooxml/relationship';
+import relationshipsFactory from './ooxml/relationships';
+import type { SharedStringTable } from './ooxml/sharedStrings';
+import type { Stylesheet } from './ooxml/styles/stylesheet';
+import tableFactory from './ooxml/table';
+import officeThemeFactory from './ooxml/themes/office';
+import vmlDrawingFactory from './ooxml/vmlDrawing';
+import workbookFactory from './ooxml/workbook';
 import { WorkbookError } from './workbookError';
 import type {
     OoxmlTable,
