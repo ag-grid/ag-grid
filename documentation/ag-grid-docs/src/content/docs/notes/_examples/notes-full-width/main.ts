@@ -14,10 +14,6 @@ import type {
 import { ClientSideRowModelModule, ModuleRegistry, createGrid, enableDevValidations } from 'ag-grid-community';
 import { ContextMenuModule, NotesModule } from 'ag-grid-enterprise';
 
-function escapeHtml(value: unknown): string {
-    return String(value).replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
-}
-
 if (process.env.NODE_ENV !== 'production') {
     // Enable extended validations only for development
     enableDevValidations();
@@ -75,13 +71,18 @@ class FullWidthCellRenderer implements ICellRendererComp {
         const eGui = document.createElement('div');
         eGui.className = 'notes-full-width-row';
         eGui.innerHTML = `
-            <div class="notes-full-width-row__title">${escapeHtml(data.athlete)}</div>
+            <div data-ref="eAthlete" class="notes-full-width-row__title"></div>
             <div class="notes-full-width-row__details">
-                <span>${escapeHtml(data.country)}</span>
-                <span>${escapeHtml(data.year)}</span>
-                <span>${escapeHtml(data.sport)}</span>
+                <span data-ref="eCountry"></span>
+                <span data-ref="eYear"></span>
+                <span data-ref="eSport"></span>
             </div>
         `;
+
+        eGui.querySelector('[data-ref="eAthlete"]')!.textContent = data.athlete ?? '';
+        eGui.querySelector('[data-ref="eCountry"]')!.textContent = data.country ?? '';
+        eGui.querySelector('[data-ref="eYear"]')!.textContent = String(data.year ?? '');
+        eGui.querySelector('[data-ref="eSport"]')!.textContent = data.sport ?? '';
         this.eGui = eGui;
     }
 

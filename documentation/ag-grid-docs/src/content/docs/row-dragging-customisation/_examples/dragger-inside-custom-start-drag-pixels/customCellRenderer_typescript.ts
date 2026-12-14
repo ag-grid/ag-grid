@@ -1,9 +1,5 @@
 import type { ICellRendererComp, ICellRendererParams } from 'ag-grid-community';
 
-function escapeHtml(value: unknown): string {
-    return String(value).replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
-}
-
 export class CustomCellRenderer implements ICellRendererComp {
     eGui: any;
 
@@ -13,10 +9,14 @@ export class CustomCellRenderer implements ICellRendererComp {
         this.eGui.innerHTML =
             /* html */
             `<div class="athlete-info">
-            <span>${escapeHtml(params.data.athlete)}</span>
-            <span>${escapeHtml(params.data.country)}</span>
+            <span data-ref="eAthlete"></span>
+            <span data-ref="eCountry"></span>
         </div>
-        <span>${escapeHtml(params.data.year)}</span>`;
+        <span data-ref="eYear"></span>`;
+
+        this.eGui.querySelector('[data-ref="eAthlete"]').textContent = params.data.athlete;
+        this.eGui.querySelector('[data-ref="eCountry"]').textContent = params.data.country;
+        this.eGui.querySelector('[data-ref="eYear"]').textContent = params.data.year;
 
         // creates the row dragger element
         const rowDragger = document.createElement('i');

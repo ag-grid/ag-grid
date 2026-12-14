@@ -17,10 +17,6 @@ import {
 import { getData } from './data';
 import { FullWidthCellRenderer } from './fullWidthCellRenderer_typescript';
 
-function escapeHtml(value: unknown): string {
-    return String(value).replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
-}
-
 if (process.env.NODE_ENV !== 'production') {
     // Enable extended validations only for development
     enableDevValidations();
@@ -32,11 +28,14 @@ class CountryCellRenderer implements ICellRendererComp {
     eGui!: HTMLElement;
 
     init(params: ICellRendererParams) {
-        const flag = `<img border="0" width="15" height="10" src="https://www.ag-grid.com/example-assets/flags/${escapeHtml(params.data.code)}.png">`;
-
         const eTemp = document.createElement('div');
-        eTemp.innerHTML = `<span style="cursor: default;">${flag} ${escapeHtml(params.value)}</span>`;
+        eTemp.innerHTML =
+            '<span style="cursor: default;"><img data-ref="eFlag" border="0" width="15" height="10"> <span data-ref="eValue"></span></span>';
         this.eGui = eTemp.firstElementChild as HTMLElement;
+
+        this.eGui.querySelector<HTMLImageElement>('[data-ref="eFlag"]')!.src =
+            `https://www.ag-grid.com/example-assets/flags/${params.data.code}.png`;
+        this.eGui.querySelector('[data-ref="eValue"]')!.textContent = params.value;
     }
 
     getGui() {
