@@ -22,6 +22,8 @@ interface SitePageIndexParams {
     navPages: Set<string>;
     /** The framework whose docs URLs the index publishes, e.g. `javascript`. */
     canonicalFramework: string;
+    /** Names to publish in place of the sitemap's, keyed by URL path, e.g. `/compare/ag-grid-vs-mui-x/`. */
+    pageTitles?: Map<string, string>;
 }
 
 function docsPath(url: string): { framework: string; pageName: string } | null {
@@ -33,6 +35,7 @@ export function buildSitePageIndex({
     parsedSitemap,
     navPages,
     canonicalFramework,
+    pageTitles = new Map(),
 }: SitePageIndexParams): LlmsTxtSection[] {
     const siteIndex: LlmsTxtSection[] = [];
     const unlisted: LlmsTxtSection['links'] = [];
@@ -43,7 +46,7 @@ export function buildSitePageIndex({
         for (const { url, pageName } of pages) {
             const docs = docsPath(url);
             if (!docs) {
-                links.push({ title: pageName, url });
+                links.push({ title: pageTitles.get(new URL(url).pathname) ?? pageName, url });
                 continue;
             }
             // Non-canonical frameworks are the same pages under a different segment; the docs

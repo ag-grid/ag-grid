@@ -282,6 +282,15 @@ const toClusters = (collections: DecisionPageCollections): DecisionPageClusters 
 });
 
 /**
+ * Every decision page's short name, keyed by its URL path, e.g. `/migrate/datatables-to-ag-grid/` →
+ * `DataTables to AG Grid`: the names its breadcrumb and related links use.
+ */
+export function decisionPageTitles(collections: DecisionPageCollections): Map<string, string> {
+    const groups = decisionRelatedPages({ current: '', clusters: toClusters(collections) });
+    return new Map(groups.flatMap(({ links }) => links.map(({ url, title }): [string, string] => [url, title])));
+}
+
+/**
  * `getStaticPaths` for a comparison page and its `.md` twin, so both build from the same entries
  * and related links.
  */
