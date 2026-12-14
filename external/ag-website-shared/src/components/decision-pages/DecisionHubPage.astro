@@ -1,7 +1,8 @@
 ---
 /**
  * A cluster hub (`/compare/`, `/alternatives/`, ...): one page that links to every page in its
- * cluster with a descriptive anchor. Renders page content only; the site wraps it in its Layout.
+ * cluster with a descriptive anchor, then the related pages a decision page ends with. Renders page
+ * content only; the site wraps it in its Layout.
  */
 import PageHero from '@ag-website-shared/components/page-hero/PageHero.astro';
 
@@ -10,7 +11,8 @@ import type { DecisionHubCard } from './decisionHub';
 import { COMPARISON_SECTIONS } from './decisionPageText';
 import DecisionSection from './sections/DecisionSection.astro';
 import GetStartedPanel from './sections/GetStartedPanel.astro';
-import type { DecisionPageSite } from './types';
+import RelatedPages from './sections/RelatedPages.astro';
+import type { DecisionPageSite, RelatedPageGroup } from './types';
 
 interface Props {
     site: DecisionPageSite;
@@ -18,10 +20,12 @@ interface Props {
     subHeading: string;
     listHeading: string;
     cards: DecisionHubCard[];
+    /** The other clusters and product links, as a decision page lists them. */
+    related?: RelatedPageGroup[];
     analyticsPrefix: string;
 }
 
-const { site, heading, subHeading, listHeading, cards, analyticsPrefix } = Astro.props;
+const { site, heading, subHeading, listHeading, cards, related = [], analyticsPrefix } = Astro.props;
 ---
 
 <PageHero headline={heading} subhead={subHeading} />
@@ -38,6 +42,12 @@ const { site, heading, subHeading, listHeading, cards, analyticsPrefix } = Astro
         ))}
     </ul>
 </DecisionSection>
+
+{related.length > 0 && (
+    <DecisionSection id="related" heading={COMPARISON_SECTIONS.related}>
+        <RelatedPages groups={related} resolveUrl={site.resolveUrl} />
+    </DecisionSection>
+)}
 
 <DecisionSection id="get-started" heading={COMPARISON_SECTIONS.getStarted} headingHidden>
     <GetStartedPanel site={site} analyticsPrefix={analyticsPrefix} />

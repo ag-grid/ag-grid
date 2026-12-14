@@ -4,11 +4,18 @@ import { buildBreadcrumbList } from '@ag-website-shared/utils/structuredData';
 import { DISABLE_MARKDOWN_DOCS } from '@constants';
 import Layout from '@layouts/Layout.astro';
 import { getDecisionPageCollections } from '@utils/decisionPageCollections';
-import { SOLUTIONS_HUB, SOLUTIONS_HUB_LINK, GRID_DECISION_SITE, solutionsHubCards } from '@utils/decisionPages';
+import {
+    SOLUTIONS_HUB,
+    SOLUTIONS_HUB_LINK,
+    GRID_DECISION_SITE,
+    solutionsHubCards,
+    hubRelatedPages,
+} from '@utils/decisionPages';
 import { urlWithBaseUrl } from '@utils/urlWithBaseUrl';
 import { type CollectionEntry, getEntry } from 'astro:content';
 
-const cards = solutionsHubCards(await getDecisionPageCollections());
+const collections = await getDecisionPageCollections();
+const cards = solutionsHubCards(collections);
 
 const { data: metadata } = (await getEntry('metadata', 'metadata')) as CollectionEntry<'metadata'>;
 const pageUrl = new URL(Astro.url.pathname, metadata.canonicalUrlBase).href;
@@ -50,6 +57,7 @@ const pageStructuredData = [
         subHeading={SOLUTIONS_HUB.subHeading}
         listHeading={SOLUTIONS_HUB.listHeading}
         cards={cards}
+        related={hubRelatedPages(collections, SOLUTIONS_HUB_LINK)}
         analyticsPrefix="solutions-hub"
     />
 </Layout>
