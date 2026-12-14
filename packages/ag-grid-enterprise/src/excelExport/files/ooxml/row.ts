@@ -1,9 +1,9 @@
-import type { ExcelCell, ExcelOOXMLTemplate, ExcelRow } from 'ag-grid-community';
-
 import { getExcelColumnName } from '../../assets/excelUtils';
+import type { XmlTreeElement } from '../../assets/xmlFactory';
+import type { WorksheetCell, WorksheetRow } from '../../workbookTypes';
 import cellFactory from './cell';
 
-const addEmptyCells = (cells: ExcelCell[], rowIdx: number): void => {
+const addEmptyCells = (cells: WorksheetCell[], rowIdx: number): void => {
     const mergeMap: { pos: number; excelPos: number }[] = [];
     let posCounter = 0;
     for (let i = 0; i < cells.length; i++) {
@@ -20,7 +20,7 @@ const addEmptyCells = (cells: ExcelCell[], rowIdx: number): void => {
 
     if (mergeMap.length) {
         for (let i = mergeMap.length - 1; i >= 0; i--) {
-            const mergedCells: ExcelCell[] = [];
+            const mergedCells: WorksheetCell[] = [];
             const cell = cells[mergeMap[i].pos];
             for (let j = 1; j <= cell.mergeAcross!; j++) {
                 mergedCells.push({
@@ -36,7 +36,7 @@ const addEmptyCells = (cells: ExcelCell[], rowIdx: number): void => {
     }
 };
 
-const shouldDisplayCell = (cell: ExcelCell) => {
+const shouldDisplayCell = (cell: WorksheetCell) => {
     if (cell.mergeAcross != null || cell.styleId !== undefined || cell.note !== undefined) {
         return true;
     }
@@ -44,13 +44,11 @@ const shouldDisplayCell = (cell: ExcelCell) => {
     return !!cell.data && cell.data.type !== 'empty' && cell.data.value !== '';
 };
 
-const rowFactory: ExcelOOXMLTemplate = {
-    getTemplate(config: ExcelRow, idx: number, currentSheet: number) {
+const rowFactory = {
+    getTemplate(config: WorksheetRow, idx: number, styleIds: ReadonlyMap<string, number>): XmlTreeElement {
         const { collapsed, hidden, height, outlineLevel, cells = [] } = config;
         addEmptyCells(cells, idx);
-        const children = cells
-            .filter(shouldDisplayCell)
-            .map((cell, idx) => cellFactory.getTemplate(cell, idx, currentSheet));
+        const children = cells.filter(shouldDisplayCell).map((cell) => cellFactory.getTemplate(cell, styleIds));
 
         return {
             name: 'row',

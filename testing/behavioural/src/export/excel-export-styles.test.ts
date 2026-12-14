@@ -5,21 +5,10 @@ import type { CellClassParams, ExcelFont, ExcelStyle } from 'ag-grid-community';
 import { CellStyleModule, ClientSideRowModelModule } from 'ag-grid-community';
 import { ExcelExportModule, getMultipleSheetsAsExcel } from 'ag-grid-enterprise';
 
+import { readExcelWorkbook } from './excelWorkbookTestUtils';
+
 const readWorkbook = async (blob: Blob | string | undefined) => {
-    expect(blob).toBeInstanceOf(Blob);
-    if (!(blob instanceof Blob)) {
-        throw new Error('Expected an Excel workbook');
-    }
-    const data = new Uint8Array(await blob.arrayBuffer());
-    const zip = XLSX.CFB.read(data, { type: 'array' });
-    const readXml = (path: string) => {
-        const xml = new DOMParser().parseFromString(
-            new TextDecoder().decode(XLSX.CFB.find(zip, path).content),
-            'application/xml'
-        );
-        expect(xml.querySelector('parsererror')).toBeNull();
-        return xml;
-    };
+    const { data, readXml } = await readExcelWorkbook(blob);
     const styles = readXml('/xl/styles.xml');
     const getFormat = (ref: string, sheet = 1) => {
         const cell = readXml(`/xl/worksheets/sheet${sheet}.xml`).querySelector(`c[r="${ref}"]`)!;

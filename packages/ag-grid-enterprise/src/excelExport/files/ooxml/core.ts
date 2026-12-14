@@ -1,7 +1,10 @@
-import type { ExcelOOXMLTemplate } from 'ag-grid-community';
+import { _escapeString } from 'ag-stack';
 
-const coreFactory: ExcelOOXMLTemplate = {
-    getTemplate(author: string) {
+import { replaceInvisibleCharacters } from '../../assets/excelUtils';
+import type { XmlTreeElement } from '../../assets/xmlFactory';
+
+const coreFactory = {
+    getTemplate(author: string): XmlTreeElement {
         const dt = new Date();
         const jsonDate = dt.toJSON();
 
@@ -24,7 +27,8 @@ const coreFactory: ExcelOOXMLTemplate = {
             children: [
                 {
                     name: 'dc:creator',
-                    textNode: author,
+                    // Core properties use XML text, not spreadsheet escapes. Preserve CR across XML newline normalisation.
+                    textNode: _escapeString(replaceInvisibleCharacters(author, true))?.replaceAll('\r', '&#13;'),
                 },
                 {
                     name: 'dc:title',

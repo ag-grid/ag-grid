@@ -1,65 +1,44 @@
-import type { HeaderElement, XmlElement } from 'ag-grid-community';
-
+const XML_DECLARATION = '<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>';
 const LINE_SEPARATOR = '\r\n';
 const XML_CHUNK_SIZE = 65536;
 
-export interface XmlFactoryElement extends Omit<XmlElement, 'children'> {
+type XmlAttributeMap = Record<string, string | number | boolean | null | undefined>;
+
+export interface XmlFactoryElement {
+    name: string;
+    properties?: {
+        prefixedAttributes?: { prefix: string; map: XmlAttributeMap }[];
+        rawMap?: XmlAttributeMap;
+    };
+    textNode?: string | null;
     children?: Iterable<XmlFactoryElement>;
 }
 
-function returnAttributeIfPopulated(key: string, value: any, booleanTransformer?: (currentValue: boolean) => string) {
+/** Templates that assemble their children in memory, rather than yielding them to the writer. */
+export interface XmlTreeElement extends XmlFactoryElement {
+    children?: XmlTreeElement[];
+}
+
+function attribute(key: string, value: unknown): string {
     if (!value && value !== '' && value !== 0) {
         return '';
     }
 
-    let xmlValue: string = value;
-    if (typeof value === 'boolean') {
-        if (booleanTransformer) {
-            xmlValue = booleanTransformer(value);
-        }
-    }
-
-    return ` ${key}="${xmlValue}"`;
+    return ` ${key}="${value}"`;
 }
 
-export function createXmlHeader(headerElement: HeaderElement = {}): string {
-    const headerStart = '<?';
-    const headerEnd = '?>';
-    const keys = ['version'];
-
-    if (!headerElement.version) {
-        headerElement.version = '1.0';
-    }
-    if (headerElement.encoding) {
-        keys.push('encoding');
-    }
-    if (headerElement.standalone) {
-        keys.push('standalone');
-    }
-
-    const att = keys.map((key: string): string => `${key}="${headerElement[key]}"`).join(' ');
-    return `${headerStart}xml ${att} ${headerEnd}`;
-}
-
-function getAttributes(xmlElement: XmlFactoryElement, booleanTransformer?: (currentValue: boolean) => string): string {
+function getAttributes({ properties }: XmlFactoryElement): string {
     let props: string = '';
-    if (xmlElement.properties) {
-        if (xmlElement.properties.prefixedAttributes) {
-            for (const prefixedSet of xmlElement.properties.prefixedAttributes) {
-                for (const key of Object.keys(prefixedSet.map)) {
-                    props += returnAttributeIfPopulated(
-                        prefixedSet.prefix + key,
-                        prefixedSet.map[key],
-                        booleanTransformer
-                    );
-                }
+    if (properties?.prefixedAttributes) {
+        for (const { prefix, map } of properties.prefixedAttributes) {
+            for (const key of Object.keys(map)) {
+                props += attribute(prefix + key, map[key]);
             }
         }
-
-        if (xmlElement.properties.rawMap) {
-            for (const key of Object.keys(xmlElement.properties.rawMap)) {
-                props += returnAttributeIfPopulated(key, xmlElement.properties.rawMap[key], booleanTransformer);
-            }
+    }
+    if (properties?.rawMap) {
+        for (const key of Object.keys(properties.rawMap)) {
+            props += attribute(key, properties.rawMap[key]);
         }
     }
     return props;
@@ -70,11 +49,9 @@ class XmlWriter {
     private readonly currentChunk: string[] = [];
     private currentChunkSize = 0;
 
-    public constructor(private readonly booleanTransformer?: (currentValue: boolean) => string) {}
-
     public writeElement(element: XmlFactoryElement): void {
         const { name, children, textNode } = element;
-        const opening = '<' + name + getAttributes(element, this.booleanTransformer);
+        const opening = '<' + name + getAttributes(element);
         if (!children && textNode == null) {
             this.write(opening + '/>' + LINE_SEPARATOR);
         } else if (textNode != null) {
@@ -110,11 +87,12 @@ class XmlWriter {
     }
 }
 
-export function createXml(
-    xmlElement: XmlFactoryElement,
-    booleanTransformer?: (currentValue: boolean) => string
-): string {
-    const writer = new XmlWriter(booleanTransformer);
+export function createXml(xmlElement: XmlFactoryElement): string {
+    const writer = new XmlWriter();
     writer.writeElement(xmlElement);
     return writer.toString();
+}
+
+export function createXmlPart(element: XmlFactoryElement): string {
+    return XML_DECLARATION + createXml(element);
 }

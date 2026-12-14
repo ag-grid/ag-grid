@@ -1,19 +1,16 @@
-import { _isExpressionString, _last } from 'ag-stack';
+import { _isExpressionString, _isValidDate, _last } from 'ag-stack';
 
 import type {
     AgColumn,
     Column,
     ColumnGroup,
-    ExcelCell,
-    ExcelColumn,
+    ExcelData,
     ExcelExportParams,
     ExcelImage,
     ExcelNote,
     ExcelOOXMLDataType,
     ExcelRow,
     ExcelStyle,
-    ExcelWorksheet,
-    ExcelWorksheetConfigParams,
     GridHeaderCell,
     GridSerializingParams,
     HeaderRowAccumulator,
@@ -22,7 +19,6 @@ import type {
     Note,
     ProcessNoteForExportParams,
     RowAccumulator,
-    RowHeightCallbackParams,
     RowNode,
 } from 'ag-grid-community';
 import {
@@ -33,13 +29,59 @@ import {
     _mergeDeep,
 } from 'ag-grid-community';
 
-import type { InternalExcelCell } from './assets/excelInterfaces';
-import { getHeightFromProperty } from './assets/excelUtils';
+import { getExcelWorksheetOptions } from './excelWorksheetAdapter';
 import type { Workbook } from './excelXlsxFactory';
+import type { ResolvedWorksheet, WorksheetCell, WorksheetColumn, WorksheetRow, WorksheetStyle } from './workbookTypes';
 
+const EXCEL_ERRORS = new Set(['#NULL!', '#DIV/0!', '#VALUE!', '#REF!', '#NAME?', '#NUM!', '#N/A', '#GETTING_DATA']);
 const SPANNING_HEADER_STYLE_ID = '_agSpanningHeader';
+const MAX_EXCEL_COLUMNS = 16384;
 
-export interface StyleLinkerInterface {
+function isExcelDate(value: string): boolean {
+    if (typeof value !== 'string' || (value.length !== 10 && value[10] !== 'T')) {
+        return false;
+    }
+    if (!_isValidDate(value, value.length > 10)) {
+        return false;
+    }
+    // The Grid date parser checks local time, but does not validate the UTC offset.
+    const offset = /[+-](\d{2})(?::?(\d{2}))?$/.exec(value.slice(10));
+    if (!offset) {
+        return true;
+    }
+    const hours = Number(offset[1]);
+    const minutes = Number(offset[2] ?? 0);
+    return (hours < 14 && minutes < 60) || (hours === 14 && minutes === 0);
+}
+
+function getNamedDataType(type?: string): ExcelOOXMLDataType | undefined {
+    if (typeof type !== 'string') {
+        return;
+    }
+    switch (type.toLowerCase()) {
+        case 'formula':
+            return 'f';
+        case 'string':
+            return 's';
+        case 'number':
+            return 'n';
+        case 'datetime':
+            return 'd';
+        case 'error':
+            return 'e';
+        case 'boolean':
+            return 'b';
+    }
+}
+
+function getHeightFromProperty(rowIndex: number, height: ExcelExportParams['rowHeight']): number | undefined {
+    if (!height) {
+        return;
+    }
+    return typeof height === 'number' ? height : height({ rowIndex });
+}
+
+export interface ExcelStyleLinkerParams {
     rowType: 'HEADER_GROUPING' | 'HEADER' | 'BODY';
     rowIndex: number;
     value: string;
@@ -48,21 +90,15 @@ export interface StyleLinkerInterface {
     node?: RowNode;
 }
 
-interface ExcelMixedStyle {
-    key: string;
-    excelID: string;
-    result: ExcelStyle;
-}
-
 interface VerticallySpannedHeaderStyle {
     styleId: string | undefined;
     remainingRows: number;
 }
 
-export interface ExcelGridSerializingParams extends ExcelWorksheetConfigParams, GridSerializingParams {
+export interface ExcelGridSessionConfig extends ExcelExportParams, GridSerializingParams {
     formulaSvc?: IFormulaService;
     baseExcelStyles: ExcelStyle[];
-    styleLinker: (params: StyleLinkerInterface) => string[];
+    styleLinker: (params: ExcelStyleLinkerParams) => string[];
     frozenRowCount?: number;
     frozenColumnCount?: number;
     workbook: Workbook;
@@ -73,22 +109,24 @@ export interface ExcelGridSerializingParams extends ExcelWorksheetConfigParams, 
 
 export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow[]> {
     public override readonly useGridHeaderLayout: boolean = true;
-    private readonly config: ExcelGridSerializingParams & ExcelExportParams;
+    private readonly config: ExcelGridSessionConfig;
     private readonly stylesByIds: { [key: string]: ExcelStyle };
     private readonly formulaSvc?: IFormulaService;
     private readonly notesSvc?: INotesService;
 
-    private readonly mixedStyles = new Map<string, ExcelMixedStyle>();
+    private readonly mixedStyleIds = new Map<string, string>();
     private mixedStyleCounter: number = 0;
 
-    private readonly excelStyles: (ExcelStyle & { quotePrefix?: 1 })[];
+    private readonly excelStyles: WorksheetStyle[];
     private readonly workbook: Workbook;
     private readonly quotePrefixStyleId: string;
     private readonly spanningHeaderStyleId: string;
 
-    private readonly rows: ExcelRow[] = [];
+    private readonly rows: WorksheetRow[] = [];
+    private readonly images: ExcelImage[] = [];
+    private customColumnCount = 0;
     private readonly verticallySpannedHeaderStyles = new Map<number, VerticallySpannedHeaderStyle>();
-    private cols: ExcelColumn[];
+    private cols: WorksheetColumn[];
     private columnsToExport: AgColumn[];
     private frozenRowCount: number = 0;
     private emittedHeaderRowCount: number = 0;
@@ -96,7 +134,7 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
     private skipFrozenRows = false;
     private frozenColumnCount: number = 0;
 
-    constructor(config: ExcelGridSerializingParams) {
+    constructor(config: ExcelGridSessionConfig) {
         super(config);
         this.formulaSvc = config.formulaSvc;
         this.notesSvc = config.notesSvc;
@@ -130,10 +168,15 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
                 outlineLevel = row.outlineLevel;
             }
 
-            const rowObj: ExcelRow = {
+            let columnIndex = 0;
+            const rowObj: WorksheetRow = {
                 height: getHeightFromProperty(rowLen, row.height || this.config.rowHeight),
-                cells: (row.cells || []).map((cell, idx) => {
-                    const image = this.addImage(rowLen, this.columnsToExport[idx], cell.data?.value as string);
+                cells: (row.cells || []).map((cell) => {
+                    const image = this.addImage(rowLen, columnIndex, cell.data?.value as string);
+                    const span = cell.mergeAcross ?? 0;
+                    const mergeAcross =
+                        Number.isInteger(span) && span > 0 && columnIndex + span < MAX_EXCEL_COLUMNS ? span : 0;
+                    columnIndex += 1 + mergeAcross;
 
                     let excelStyles: string[] | null = null;
 
@@ -142,22 +185,11 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
                     }
 
                     const excelStyleId = this.getStyleId(excelStyles);
+                    const value = (image ? image.value : cell.data?.value) ?? '';
+                    const type = this.getCustomCellType(cell.data?.type, value, excelStyleId);
 
-                    if (image) {
-                        return this.createCell(
-                            excelStyleId,
-                            this.getDataTypeForValue(image.value),
-                            image.value ?? '',
-                            undefined,
-                            cell.note
-                        );
-                    }
-
-                    const value = cell.data?.value ?? '';
-                    const type = this.getDataTypeForValue(value);
-
-                    if (cell.mergeAcross) {
-                        return this.createMergedCell(excelStyleId, type, value, cell.mergeAcross, cell.note);
+                    if (mergeAcross) {
+                        return this.createMergedCell(excelStyleId, type, value, mergeAcross, cell.note);
                     }
 
                     return this.createCell(excelStyleId, type, value, undefined, cell.note);
@@ -172,6 +204,7 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
                 rowObj.hidden = row.hidden;
             }
 
+            this.customColumnCount = Math.max(this.customColumnCount, columnIndex);
             this.rows.push(rowObj);
         }
     }
@@ -191,7 +224,7 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
     }
 
     private createHeaderRow(): HeaderRowAccumulator {
-        const currentCells: InternalExcelCell[] = [];
+        const currentCells: WorksheetCell[] = [];
         const { freezeRows, headerRowHeight } = this.config;
         this.emittedHeaderRowCount += 1;
 
@@ -237,7 +270,7 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
                     const resolvedStyleIds = rowSpan > 1 ? [this.spanningHeaderStyleId, ...styleIds] : styleIds;
                     const styleId = this.getStyleId(resolvedStyleIds) ?? undefined;
                     currentCells.push({
-                        ...this.createCell(styleId, this.getDataTypeForValue('string'), header),
+                        ...this.createCell(styleId, 's', header),
                         mergeDown: rowSpan > 1 ? rowSpan - 1 : undefined,
                     });
                     if (rowSpan > 1) {
@@ -258,12 +291,7 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
                     columnGroup,
                 });
                 currentCells.push({
-                    ...this.createMergedCell(
-                        this.getStyleId(styleIds),
-                        this.getDataTypeForValue('string'),
-                        header,
-                        columnSpan - 1
-                    ),
+                    ...this.createMergedCell(this.getStyleId(styleIds), 's', header, columnSpan - 1),
                     collapsibleRanges: cell.collapsibleGroupRanges,
                 });
             },
@@ -336,16 +364,15 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
         // hand the emitted count to the workbook factory in one place, after all rows exist.
         this.config.headerRowCount = this.emittedHeaderRowCount;
         // adding custom content might have made some rows wider than the grid, so add new columns
-        const longestRow = this.rows.reduce((a, b) => Math.max(a, b.cells.length), 0);
-        while (this.cols.length < longestRow) {
-            this.cols.push(this.convertColumnToExcel(null, this.cols.length + 1));
+        while (this.cols.length < this.customColumnCount) {
+            this.cols.push(this.convertColumnToExcel(null, this.cols.length));
         }
 
         const worksheet = this.createWorksheet();
         return this.addWorksheetToWorkbook(worksheet);
     }
 
-    private createWorksheet(): ExcelWorksheet {
+    private createWorksheet(): ResolvedWorksheet {
         const { sheetName } = this.config;
 
         let name: string;
@@ -353,7 +380,7 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
             const sheetNameValue =
                 typeof sheetName === 'function' ? sheetName(_addGridCommonParams(this.gos, {})) : sheetName;
 
-            name = String(sheetNameValue).substring(0, 31);
+            name = String(sheetNameValue);
         } else {
             name = 'ag-grid';
         }
@@ -434,7 +461,7 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
         return false;
     }
 
-    private convertColumnToExcel(column: AgColumn | null, index: number): ExcelColumn {
+    private convertColumnToExcel(column: AgColumn | null, index: number): WorksheetColumn {
         const columnWidth = this.config.columnWidth;
         const headerValue = column ? this.extractHeaderValue(column) : undefined;
         const displayName = headerValue ?? '';
@@ -460,7 +487,7 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
 
     private onNewBodyColumn(
         rowIndex: number,
-        currentCells: ExcelCell[]
+        currentCells: WorksheetCell[]
     ): (column: AgColumn, index: number, node: RowNode) => void {
         let skipCols = 0;
         return (column, index, node) => {
@@ -489,7 +516,7 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
             });
             const excelStyleId: string | null = this.getStyleId(styleIds);
             const colSpan = _getDrawnColSpan(this.columnsToExport, index, node);
-            const addedImage = this.addImage(rowIndex, column, valueForCellString);
+            const addedImage = this.addImage(rowIndex, index, valueForCellString);
             const note = this.resolveBodyCellNote({
                 accumulatedRowIndex: rowIndex,
                 column,
@@ -553,11 +580,11 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
     private onNewRow(
         onNewColumnAccumulator: (
             rowIndex: number,
-            currentCells: ExcelCell[]
+            currentCells: WorksheetCell[]
         ) => (column: AgColumn, index: number, node: RowNode) => void,
-        height?: number | ((params: RowHeightCallbackParams) => number)
+        height?: ExcelExportParams['rowHeight']
     ): RowAccumulator {
-        const currentCells: ExcelCell[] = [];
+        const currentCells: WorksheetCell[] = [];
         this.rows.push({
             cells: currentCells,
             height: getHeightFromProperty(this.rows.length + 1, height),
@@ -567,10 +594,8 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
         };
     }
 
-    private addWorksheetToWorkbook(worksheet: ExcelWorksheet): string {
+    private addWorksheetToWorkbook(worksheet: ResolvedWorksheet): string {
         const { excelStyles, config } = this;
-
-        this.mapSharedStrings(worksheet);
 
         if (this.frozenColumnCount) {
             config.frozenColumnCount = this.frozenColumnCount;
@@ -580,26 +605,11 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
             config.frozenRowCount = this.frozenRowCount;
         }
 
-        return this.workbook.addWorksheet(excelStyles, worksheet, config);
-    }
-
-    private mapSharedStrings(worksheet: ExcelWorksheet): void {
-        for (const row of worksheet.table.rows) {
-            for (const cell of row.cells) {
-                const data = cell.data;
-                if (data?.type !== 's') {
-                    continue;
-                }
-
-                const value = data.value;
-
-                if (value == null || value === '') {
-                    continue;
-                }
-
-                data.value = this.workbook.getStringPosition(String(value)).toString();
-            }
-        }
+        return this.workbook.addWorksheet(
+            excelStyles,
+            worksheet,
+            getExcelWorksheetOptions(worksheet, config, this.images, this.columnsToExport)
+        ).xml;
     }
 
     private getDataTypeForValue(valueForCell?: any): ExcelOOXMLDataType {
@@ -621,28 +631,69 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
         return dataType;
     }
 
+    private getCustomCellType(
+        declaredType: ExcelData['type'] | undefined,
+        value: string,
+        styleId: string | null
+    ): ExcelOOXMLDataType {
+        if (value === '') {
+            return 'empty';
+        }
+
+        if (declaredType == null) {
+            return this.getDataTypeForValue(value);
+        }
+        const type = getNamedDataType(declaredType) ?? declaredType;
+        switch (type) {
+            case 's':
+            case 'str':
+            case 'inlineStr':
+            case 'f':
+                return type;
+            case 'n':
+                if (this.isNumerical(value)) {
+                    return type;
+                }
+                break;
+            case 'b':
+                if (/^(?:0|1|true|false)$/i.test(value)) {
+                    return type;
+                }
+                break;
+            case 'd':
+                if (isExcelDate(value)) {
+                    return type;
+                }
+                break;
+            case 'e':
+                if (EXCEL_ERRORS.has(value)) {
+                    return type;
+                }
+                break;
+            case 'empty':
+                break;
+            default:
+                return this.getDataTypeForValue(value);
+        }
+
+        // A style or automatic formula conversion can supersede an incompatible declaration.
+        if (!this.isFormula(value) && !getNamedDataType(this.getStyleById(styleId)?.dataType)) {
+            this.log.warn(364, { dataType: declaredType });
+        }
+        return 's';
+    }
+
     private getTypeFromStyle(style: ExcelStyle | null, value: string | null): ExcelOOXMLDataType | null {
         if (this.isFormula(value)) {
             return 'f';
         }
 
         if (style?.dataType) {
-            switch (style.dataType.toLocaleLowerCase()) {
-                case 'formula':
-                    return 'f';
-                case 'string':
-                    return 's';
-                case 'number':
-                    return 'n';
-                case 'datetime':
-                    return 'd';
-                case 'error':
-                    return 'e';
-                case 'boolean':
-                    return 'b';
-                default:
-                    this.log.warn(162, { id: style.id, dataType: style.dataType });
+            const type = getNamedDataType(style.dataType);
+            if (type) {
+                return type;
             }
+            this.log.warn(162, { id: style.id, dataType: style.dataType });
         }
 
         return null;
@@ -650,26 +701,55 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
 
     private addImage(
         rowIndex: number,
-        column: AgColumn,
+        columnIndex: number,
         value: string
     ): { image: ExcelImage; value?: string } | undefined {
         if (!this.config.addImageToCell) {
             return;
         }
 
-        const addedImage = this.config.addImageToCell(rowIndex, column, value);
+        const addedImage = this.config.addImageToCell(rowIndex, this.columnsToExport[columnIndex], value);
 
         if (!addedImage) {
             return;
         }
 
-        this.workbook.addBodyImageToMap(
-            addedImage.image,
-            rowIndex,
-            column,
-            this.columnsToExport,
-            this.config.rowHeight
-        );
+        // Read properties explicitly: an image or its position can have prototype getters.
+        const {
+            id,
+            imageType,
+            base64,
+            altText,
+            width,
+            height,
+            fitCell,
+            positioning,
+            rotation,
+            transparency,
+            recolor,
+            position,
+        } = addedImage.image;
+        this.images.push({
+            id,
+            imageType,
+            base64,
+            altText,
+            width,
+            height,
+            fitCell,
+            positioning,
+            rotation,
+            transparency,
+            recolor,
+            position: {
+                row: position?.row || rowIndex,
+                column: position?.column || columnIndex + 1,
+                offsetX: position?.offsetX,
+                offsetY: position?.offsetY,
+                rowSpan: position?.rowSpan,
+                colSpan: position?.colSpan,
+            },
+        });
 
         return addedImage;
     }
@@ -680,7 +760,7 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
         value: string,
         valueFormatted?: string | null,
         note?: ExcelNote
-    ): ExcelCell {
+    ): WorksheetCell {
         const actualStyle: ExcelStyle | null = this.getStyleById(styleId);
         if (!actualStyle?.dataType && type === 's' && valueFormatted != null) {
             value = valueFormatted;
@@ -709,7 +789,7 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
         value: string,
         numOfCells: number,
         note?: ExcelNote
-    ): ExcelCell {
+    ): WorksheetCell {
         const actualStyle = this.getStyleById(styleId);
         const valueToUse = value ?? '';
         const processedType = this.getTypeFromStyle(actualStyle, valueToUse) || type;
@@ -818,7 +898,15 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
                 }
             }
         } else if (type === 'f') {
-            value = this.addXlfnPrefix(value).slice(1);
+            const formula = String(value);
+            value = this.addXlfnPrefix(formula.startsWith('=') ? formula.slice(1) : formula);
+        } else if (type === 'b') {
+            const booleanValue = String(value).toLowerCase();
+            if (booleanValue === 'true') {
+                value = '1';
+            } else if (booleanValue === 'false') {
+                value = '0';
+            }
         } else if (type === 'n') {
             const numberValue = Number(value);
 
@@ -833,13 +921,38 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
     }
 
     private addXlfnPrefix(value: string): string {
-        if (!value) {
+        if (!value || !/CONCAT\s*\(/i.test(value)) {
             return value;
         }
 
-        const concatRegex = /(^|[^A-Z0-9._])(CONCAT)(\s*\()/gi;
-
-        return value.replace(concatRegex, (_match, prefix, fn, openParen) => `${prefix}_xlfn.${fn}${openParen}`);
+        let quote = '';
+        let brackets = 0;
+        let escaped = -1;
+        const tokens = /['"[\]]|(?<![A-Z0-9._])CONCAT(?=\s*\()/gi;
+        return value.replace(tokens, (token, offset: number) => {
+            if (offset === escaped) {
+                return token;
+            }
+            if (quote) {
+                if (token === quote) {
+                    quote = '';
+                }
+            } else if (token === '[') {
+                brackets++;
+            } else if (brackets) {
+                // Inside a structured reference, an apostrophe escapes the next character.
+                if (token === "'") {
+                    escaped = offset + 1;
+                } else if (token === ']') {
+                    brackets--;
+                }
+            } else if (token === '"' || token === "'") {
+                quote = token;
+            } else if (token !== ']') {
+                return '_xlfn.' + token;
+            }
+            return token;
+        });
     }
 
     private getUniqueStyleId(prefix: string): string {
@@ -876,11 +989,10 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
         }
 
         const key = JSON.stringify(filteredStyleIds);
-        const mixedStyle = this.mixedStyles.get(key) ?? this.addNewMixedStyle(filteredStyleIds, key);
-        return mixedStyle.excelID;
+        return this.mixedStyleIds.get(key) ?? this.addNewMixedStyle(filteredStyleIds, key);
     }
 
-    private addNewMixedStyle(styleIds: string[], key: string): ExcelMixedStyle {
+    private addNewMixedStyle(styleIds: string[], key: string): string {
         let excelId: string;
         do {
             excelId = `mixedStyle${++this.mixedStyleCounter}`;
@@ -895,15 +1007,10 @@ export class ExcelSerializingSession extends BaseGridSerializingSession<ExcelRow
         }
 
         resultantStyle.id = excelId;
-        const mixedStyle = {
-            excelID: excelId,
-            key: key,
-            result: resultantStyle,
-        };
-        this.mixedStyles.set(key, mixedStyle);
+        this.mixedStyleIds.set(key, excelId);
         this.excelStyles.push(resultantStyle);
         this.stylesByIds[excelId] = resultantStyle;
-        return mixedStyle;
+        return excelId;
     }
 
     private isFormula(value: string | null) {

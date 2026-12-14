@@ -1,7 +1,11 @@
-import type { ExcelContentType, ExcelOOXMLTemplate } from 'ag-grid-community';
+import type { XmlTreeElement } from '../../assets/xmlFactory';
 
-const contentTypeFactory: ExcelOOXMLTemplate = {
-    getTemplate(config: ExcelContentType) {
+export type OoxmlContentType =
+    | { name: 'Default'; ContentType: string; Extension: string; PartName?: never }
+    | { name: 'Override'; ContentType: string; PartName: string; Extension?: never };
+
+const contentTypeFactory = {
+    getTemplate(config: OoxmlContentType): XmlTreeElement {
         const { name, ContentType, Extension, PartName } = config;
 
         return {

@@ -1,6 +1,7 @@
 import { inflateRawSync } from 'node:zlib';
 
 import { ZipContainer } from './zipContainer';
+import { ZipEncodingError } from './zipContainerHelper';
 
 const readUInt16LE = (buffer: Uint8Array, offset: number): number => buffer[offset] | (buffer[offset + 1] << 8);
 const readUInt32LE = (buffer: Uint8Array, offset: number): number =>
@@ -14,9 +15,13 @@ const readLocalEntries = (archive: Uint8Array, count: number) => {
         const nameLength = readUInt16LE(archive, offset + 26);
         const compressedSize = readUInt32LE(archive, offset + 18);
         const contentStart = offset + 30 + nameLength + readUInt16LE(archive, offset + 28);
+        const content = archive.subarray(contentStart, contentStart + compressedSize);
         entries.push({
             name: new TextDecoder().decode(archive.subarray(offset + 30, offset + 30 + nameLength)),
-            content: inflateRawSync(archive.subarray(contentStart, contentStart + compressedSize)).toString('utf8'),
+            content:
+                readUInt16LE(archive, offset + 8) === 8
+                    ? inflateRawSync(content).toString('utf8')
+                    : new TextDecoder().decode(content),
             compressedSize,
             end: contentStart + compressedSize,
         });
@@ -26,9 +31,57 @@ const readLocalEntries = (archive: Uint8Array, count: number) => {
 };
 
 describe('When adding a file to a zip container with deflation', () => {
+    describe.each([false, true])('Unicode entry names (compressed: %s)', (compressed) => {
+        it.each([0xd800, 0xdfff])('reports the invalid scalar %i without a Grid dependency', async (point) => {
+            const zip = new ZipContainer();
+            zip.addFile(`entry${String.fromCharCode(point)}.xml`, 'content');
+            const expected = new ZipEncodingError(point);
+            if (compressed) {
+                await expect(zip.getZipFile()).rejects.toMatchObject(expected);
+            } else {
+                expect(() => zip.getUncompressedZipFile()).toThrow(expected);
+            }
+        });
+
+        it('retains surrogate pairs in paths and normalises lone surrogates only in content', async () => {
+            const zip = new ZipContainer();
+            const name = 'entry\ud83d\ude00.xml';
+            zip.addFile(name, '\ud800valid\udfff');
+            const blob = compressed ? await zip.getZipFile() : zip.getUncompressedZipFile();
+            const [entry] = readLocalEntries(new Uint8Array(await blob.arrayBuffer()), 1);
+            expect(entry.name).toBe(name);
+            expect(entry.content).toBe('\ufffdvalid\ufffd');
+        });
+    });
+
     const testPath: string = 'test-path/file-name.csv';
     const smallContent = 'aaaaaaaaaaaaaaaaaaaa';
     const largeContent = 'aaaaaaaaaaaaaaaaaaaa'.repeat(1000);
+
+    it.each([false, true])('terminates folder names in both ZIP headers (compressed: %s)', async (compressed) => {
+        const zip = new ZipContainer();
+        zip.addFolders(['xl/', 'xl/drawings/_rels', 'xl/worksheets/_rels/']);
+        zip.addFile('xl/drawings/_rels/drawing1.xml.rels', '<Relationships/>');
+        zip.addFile('xl/worksheets/_rels/sheet1.xml.rels', '<Relationships/>');
+        const blob = compressed ? await zip.getZipFile() : zip.getUncompressedZipFile();
+        const archive = new Uint8Array(await blob.arrayBuffer());
+        const entries = readLocalEntries(archive, 5);
+        const folders = ['xl/', 'xl/drawings/_rels/', 'xl/worksheets/_rels/'];
+
+        expect(entries.slice(0, 3).map((entry) => entry.name)).toEqual(folders);
+        expect(entries.map((entry) => entry.content)).toEqual(['', '', '', '<Relationships/>', '<Relationships/>']);
+
+        let cursor = readUInt32LE(archive, archive.length - 22 + 16);
+        for (let i = 0; i < entries.length; ++i) {
+            const length = readUInt16LE(archive, cursor + 28);
+            const name = new TextDecoder().decode(archive.subarray(cursor + 46, cursor + 46 + length));
+            expect(name).toBe(entries[i].name);
+            const isDirectory = (readUInt32LE(archive, cursor + 38) & 16) !== 0;
+            expect(isDirectory).toBe(i < folders.length);
+            expect(name.endsWith('/')).toBe(isDirectory);
+            cursor += 46 + length + readUInt16LE(archive, cursor + 30) + readUInt16LE(archive, cursor + 32);
+        }
+    });
 
     it('preserves entry order and contents across compression batches', async () => {
         const zipContainer = new ZipContainer();

@@ -1,9 +1,9 @@
-import type { ExcelOOXMLTemplate, ExcelRelationship } from 'ag-grid-community';
-
+import type { XmlTreeElement } from '../../assets/xmlFactory';
+import type { OoxmlRelationship } from './relationship';
 import relationshipFactory from './relationship';
 
-const relationshipsFactory: ExcelOOXMLTemplate = {
-    getTemplate(c: ExcelRelationship[]) {
+const relationshipsFactory = {
+    getTemplate(c: OoxmlRelationship[]): XmlTreeElement {
         const children = c.map((relationship) => relationshipFactory.getTemplate(relationship));
 
         return {

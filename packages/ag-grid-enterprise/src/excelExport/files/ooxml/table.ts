@@ -1,12 +1,12 @@
 import { _escapeString } from 'ag-stack';
 
-import type { ExcelOOXMLTemplate } from 'ag-grid-community';
-
-import type { ExcelDataTable } from '../../assets/excelInterfaces';
+import { SPREADSHEET_NAMESPACE } from '../../assets/excelConstants';
 import { getExcelColumnName, sanitizeTableName } from '../../assets/excelUtils';
+import type { XmlTreeElement } from '../../assets/xmlFactory';
+import type { OoxmlTable } from '../../workbookTypes';
 
-const tableFactory: ExcelOOXMLTemplate = {
-    getTemplate(dataTable: ExcelDataTable, idx: number) {
+const tableFactory = {
+    getTemplate(dataTable: OoxmlTable, idx: number): XmlTreeElement {
         const {
             name,
             columns,
@@ -44,7 +44,7 @@ const tableFactory: ExcelOOXMLTemplate = {
             name: 'table',
             properties: {
                 rawMap: {
-                    xmlns: 'http://schemas.openxmlformats.org/spreadsheetml/2006/main',
+                    xmlns: SPREADSHEET_NAMESPACE,
                     'xmlns:mc': 'http://schemas.openxmlformats.org/markup-compatibility/2006',
                     'mc:Ignorable': 'xr xr3',
                     'xmlns:xr': 'http://schemas.microsoft.com/office/spreadsheetml/2014/revision',

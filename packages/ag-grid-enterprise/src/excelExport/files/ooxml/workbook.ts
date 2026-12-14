@@ -1,9 +1,9 @@
-import type { ExcelOOXMLTemplate } from 'ag-grid-community';
-
+import { RELATIONSHIP_NAMESPACE, SPREADSHEET_NAMESPACE } from '../../assets/excelConstants';
+import type { XmlTreeElement } from '../../assets/xmlFactory';
 import sheetsFactory from './sheets';
 
-const workbookFactory: ExcelOOXMLTemplate = {
-    getTemplate(names: string[], activeTab: number) {
+const workbookFactory = {
+    getTemplate(names: string[], activeTab: number): XmlTreeElement {
         return {
             name: 'workbook',
             properties: {
@@ -11,12 +11,12 @@ const workbookFactory: ExcelOOXMLTemplate = {
                     {
                         prefix: 'xmlns:',
                         map: {
-                            r: 'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
+                            r: RELATIONSHIP_NAMESPACE,
                         },
                     },
                 ],
                 rawMap: {
-                    xmlns: 'http://schemas.openxmlformats.org/spreadsheetml/2006/main',
+                    xmlns: SPREADSHEET_NAMESPACE,
                 },
             },
             children: [

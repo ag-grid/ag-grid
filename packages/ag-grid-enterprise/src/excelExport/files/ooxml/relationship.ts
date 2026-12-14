@@ -1,7 +1,13 @@
-import type { ExcelOOXMLTemplate, ExcelRelationship } from 'ag-grid-community';
+import type { XmlTreeElement } from '../../assets/xmlFactory';
 
-const relationshipFactory: ExcelOOXMLTemplate = {
-    getTemplate(config: ExcelRelationship) {
+export interface OoxmlRelationship {
+    Id: `rId${number}`;
+    Type: string;
+    Target: string;
+}
+
+const relationshipFactory = {
+    getTemplate(config: OoxmlRelationship): XmlTreeElement {
         const { Id, Type, Target } = config;
         return {
             name: 'Relationship',

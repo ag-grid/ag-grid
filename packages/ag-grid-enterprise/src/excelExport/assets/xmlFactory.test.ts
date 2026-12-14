@@ -1,9 +1,8 @@
-import type { XmlElement } from 'ag-grid-community';
-
-import { createXml, createXmlHeader } from './xmlFactory';
+import type { XmlTreeElement } from './xmlFactory';
+import { createXml, createXmlPart } from './xmlFactory';
 
 describe('Excel XML writer', () => {
-    const children: XmlElement[] = [
+    const children: XmlTreeElement[] = [
         { name: 'empty' },
         { name: 'text', textNode: 'A&amp;B' },
         { name: 'blank', textNode: '' },
@@ -12,29 +11,26 @@ describe('Excel XML writer', () => {
 
     test('preserves attributes, text, empty elements and line endings', () => {
         expect(
-            createXml(
-                {
-                    name: 'root',
-                    properties: {
-                        prefixedAttributes: [{ prefix: 'xmlns:', map: { x: 'urn:test' } }],
-                        rawMap: { zero: 0, blank: '', hidden: false, enabled: true, absent: undefined },
-                    },
-                    children,
+            createXml({
+                name: 'root',
+                properties: {
+                    prefixedAttributes: [{ prefix: 'xmlns:', map: { x: 'urn:test' } }],
+                    rawMap: { zero: 0, blank: '', hidden: false, enabled: true, absent: undefined },
                 },
-                (value) => (value ? '1' : '0')
-            )
+                children,
+            })
         ).toBe(
-            '<root xmlns:x="urn:test" zero="0" blank="" enabled="1">\r\n' +
+            '<root xmlns:x="urn:test" zero="0" blank="" enabled="true">\r\n' +
                 '<empty/>\r\n<text>A&amp;B</text>\r\n<blank></blank>\r\n<children>\r\n</children>\r\n</root>\r\n'
         );
-        expect(createXmlHeader({ encoding: 'UTF-8', standalone: 'yes' })).toBe(
-            '<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>'
+        expect(createXmlPart({ name: 'worksheet' })).toBe(
+            '<?xml version="1.0" encoding="UTF-8" standalone="yes" ?><worksheet/>\r\n'
         );
     });
 
     test('serialises iterable children identically to arrays, including large text nodes', () => {
         const value = 'a'.repeat(100_000);
-        function* elements(): Iterable<XmlElement> {
+        function* elements(): Iterable<XmlTreeElement> {
             yield* children;
             yield { name: 'large', textNode: value };
         }

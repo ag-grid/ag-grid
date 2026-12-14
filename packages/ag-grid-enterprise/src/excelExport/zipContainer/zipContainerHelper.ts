@@ -1,9 +1,14 @@
-import { _errorToThrowWithoutAttribution } from 'ag-grid-community';
-
 import { deflateLocalFile } from './compress';
 import { convertDate, convertDecToHex, convertTime } from './convert';
 import { getCrcFromCrc32Table } from './crcTable';
 import type { ZipFile } from './zipContainer';
+
+// The Grid adapter translates this document-level failure to diagnostic 255.
+export class ZipEncodingError extends Error {
+    public constructor(public readonly point: number) {
+        super('zipEncoding');
+    }
+}
 
 interface ZipFileHeader {
     localFileHeader: Uint8Array<ArrayBuffer>;
@@ -68,7 +73,7 @@ function _utf8_encode(s: string | null): string {
 
     function checkScalarValue(point: number) {
         if (point >= 0xd800 && point <= 0xdfff) {
-            throw _errorToThrowWithoutAttribution(255, { point });
+            throw new ZipEncodingError(point);
         }
     }
 

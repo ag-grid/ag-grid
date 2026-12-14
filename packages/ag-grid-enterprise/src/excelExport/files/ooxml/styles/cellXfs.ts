@@ -1,10 +1,9 @@
-import type { ExcelOOXMLTemplate } from 'ag-grid-community';
-
-import type { Xf } from './xf';
+import type { XmlTreeElement } from '../../../assets/xmlFactory';
+import type { OoxmlCellFormat } from './styleTypes';
 import xfFactory from './xf';
 
-const cellXfsFactory: ExcelOOXMLTemplate = {
-    getTemplate(xfs: Xf[]) {
+const cellXfsFactory = {
+    getTemplate(xfs: OoxmlCellFormat[]): XmlTreeElement {
         return {
             name: 'cellXfs',
             properties: {

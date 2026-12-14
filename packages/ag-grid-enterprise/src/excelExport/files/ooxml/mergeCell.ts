@@ -1,7 +1,7 @@
-import type { ExcelOOXMLTemplate } from 'ag-grid-community';
+import type { XmlTreeElement } from '../../assets/xmlFactory';
 
-const mergeCellFactory: ExcelOOXMLTemplate = {
-    getTemplate(ref: string) {
+const mergeCellFactory = {
+    getTemplate(ref: string): XmlTreeElement {
         return {
             name: 'mergeCell',
             properties: {

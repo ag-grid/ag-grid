@@ -21,7 +21,8 @@ export class ZipContainer {
 
     private addFolder(path: string): void {
         this.folders.push({
-            path,
+            // Some ZIP readers identify directories by name rather than the external attributes.
+            path: path.endsWith('/') ? path : `${path}/`,
             created: new Date(),
             isBase64: false,
             type: 'folder',
