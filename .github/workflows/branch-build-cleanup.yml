@@ -3,11 +3,14 @@ name: Branch build clean-up
 # Deletes the branch build that the Branch Builds extension made for a PR's branch, and its deploy on
 # testing.ag-grid.com, when the PR closes or merges.
 #
-# pull_request_target runs this file as it is on the base branch, so PRs from branches made before it
-# existed are cleaned up too. No PR code is checked out: only the shared action, from the base branch.
+# A pull_request workflow, not pull_request_target, which GitHub blocks in public repos unless an
+# Actions policy allows it. Runs for branches in this repo get the repo's secrets; runs for forks get
+# none, and the job skips them anyway. GitHub's docs say pull_request workflows don't run for a PR with
+# a merge conflict, so a PR closed with one may keep its build until it's deleted from
+# branch-builds.ag-grid.com.
 
 on:
-    pull_request_target:
+    pull_request:
         types:
             - closed
 
