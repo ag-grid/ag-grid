@@ -1,0 +1,22 @@
+---
+import styles from '../DecisionPage.module.scss';
+import type { DecisionHubCard } from '../decisionHub';
+
+interface Props {
+    cards: DecisionHubCard[];
+    resolveUrl: (url: string) => string;
+}
+
+const { cards, resolveUrl } = Astro.props;
+---
+
+<ul class={styles.hubCards}>
+    {cards.map(({ title, description, url }) => (
+        <li>
+            <a class={styles.hubCard} href={resolveUrl(url)}>
+                <strong>{title}</strong>
+                <span>{description}</span>
+            </a>
+        </li>
+    ))}
+</ul>

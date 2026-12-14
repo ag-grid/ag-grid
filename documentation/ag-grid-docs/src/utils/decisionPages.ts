@@ -119,6 +119,21 @@ export const MIGRATE_HUB: DecisionHubContent = {
     listHeading: MIGRATION_RELATED_GROUP_NAME,
 };
 
+const DECISION_HUBS: Array<{ link: DecisionHubLink; content: DecisionHubContent }> = [
+    { link: COMPARE_HUB_LINK, content: COMPARE_HUB },
+    { link: ALTERNATIVES_HUB_LINK, content: ALTERNATIVES_HUB },
+    { link: SOLUTIONS_HUB_LINK, content: SOLUTIONS_HUB },
+    { link: MIGRATE_HUB_LINK, content: MIGRATE_HUB },
+];
+
+/** Cards linking a hub to every other decision hub, so each hub is reachable from the rest. */
+export const relatedHubCards = (current: DecisionHubLink): DecisionHubCard[] =>
+    DECISION_HUBS.filter(({ link }) => link.url !== current.url).map(({ link, content }) => ({
+        title: content.heading,
+        description: content.subHeading,
+        url: link.url,
+    }));
+
 const { urls } = GRID_DECISION_SITE;
 
 /** AG Grid's own alternative page, served by its own route rather than the competitor alternatives route. */

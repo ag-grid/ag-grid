@@ -1,7 +1,13 @@
 import { sortHubCards } from '@ag-website-shared/components/decision-pages/decisionHub';
 import { buildDecisionHubMarkdown } from '@ag-website-shared/markdown-pages/decision-pages/buildDecisionHubMarkdown';
 import { DISABLE_MARKDOWN_DOCS, SITE_URL } from '@constants';
-import { COMPARE_HUB, GRID_DECISION_SITE, compareHubCard } from '@utils/decisionPages';
+import {
+    COMPARE_HUB,
+    COMPARE_HUB_LINK,
+    GRID_DECISION_SITE,
+    compareHubCard,
+    relatedHubCards,
+} from '@utils/decisionPages';
 import { gridSiteFrontmatter } from '@utils/markdown-pages/gridFrontmatter';
 import { getCollection } from 'astro:content';
 
@@ -15,6 +21,7 @@ export async function GET() {
     const markdown = buildDecisionHubMarkdown({
         hub: COMPARE_HUB,
         cards: sortHubCards(entries.map(({ id, data }) => compareHubCard(id, data))),
+        relatedHubs: relatedHubCards(COMPARE_HUB_LINK),
         site: GRID_DECISION_SITE,
         siteRoot: SITE_URL,
         siteFrontmatter: gridSiteFrontmatter({ siteRoot: SITE_URL }),

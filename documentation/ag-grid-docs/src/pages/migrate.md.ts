@@ -1,7 +1,13 @@
 import { buildDecisionHubMarkdown } from '@ag-website-shared/markdown-pages/decision-pages/buildDecisionHubMarkdown';
 import { DISABLE_MARKDOWN_DOCS, SITE_URL } from '@constants';
 import { getDecisionPageCollections } from '@utils/decisionPageCollections';
-import { GRID_DECISION_SITE, MIGRATE_HUB, migrateHubCards } from '@utils/decisionPages';
+import {
+    GRID_DECISION_SITE,
+    MIGRATE_HUB,
+    MIGRATE_HUB_LINK,
+    migrateHubCards,
+    relatedHubCards,
+} from '@utils/decisionPages';
 import { gridSiteFrontmatter } from '@utils/markdown-pages/gridFrontmatter';
 
 // Served at /migrate.md, the markdown twin of the /migrate/ hub.
@@ -13,6 +19,7 @@ export async function GET() {
     const markdown = buildDecisionHubMarkdown({
         hub: MIGRATE_HUB,
         cards: migrateHubCards(await getDecisionPageCollections()),
+        relatedHubs: relatedHubCards(MIGRATE_HUB_LINK),
         site: GRID_DECISION_SITE,
         siteRoot: SITE_URL,
         siteFrontmatter: gridSiteFrontmatter({ siteRoot: SITE_URL }),

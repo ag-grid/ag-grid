@@ -16,9 +16,11 @@ import { join } from 'node:path';
 
 import {
     PRODUCT_ALTERNATIVE_SLUG,
+    SOLUTIONS_HUB_LINK,
     alternativePagePaths,
     decisionRelatedPages,
     migrationPagePaths,
+    relatedHubCards,
 } from './decisionPages';
 import { TECHNICAL_REVIEWER_KEYS } from './technicalReviewers';
 
@@ -290,6 +292,16 @@ describe('migration page content', () => {
                 }
             }
         });
+    });
+});
+
+describe('relatedHubCards', () => {
+    test('links to every other hub, leaving out the current one', () => {
+        expect(relatedHubCards(SOLUTIONS_HUB_LINK).map(({ url }) => url)).toEqual([
+            '/compare/',
+            '/alternatives/',
+            '/migrate/',
+        ]);
     });
 });
 

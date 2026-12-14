@@ -1,15 +1,16 @@
 ---
 /**
  * A cluster hub (`/compare/`, `/alternatives/`, ...): one page that links to every page in its
- * cluster with a descriptive anchor. Renders page content only; the site wraps it in its Layout.
+ * cluster with a descriptive anchor, then to the other hubs. Renders page content only; the site
+ * wraps it in its Layout.
  */
 import PageHero from '@ag-website-shared/components/page-hero/PageHero.astro';
 
-import styles from './DecisionPage.module.scss';
 import type { DecisionHubCard } from './decisionHub';
 import { COMPARISON_SECTIONS } from './decisionPageText';
 import DecisionSection from './sections/DecisionSection.astro';
 import GetStartedPanel from './sections/GetStartedPanel.astro';
+import HubCards from './sections/HubCards.astro';
 import type { DecisionPageSite } from './types';
 
 interface Props {
@@ -18,26 +19,25 @@ interface Props {
     subHeading: string;
     listHeading: string;
     cards: DecisionHubCard[];
+    /** The other hubs, listed after this hub's own pages. */
+    relatedHubs?: DecisionHubCard[];
     analyticsPrefix: string;
 }
 
-const { site, heading, subHeading, listHeading, cards, analyticsPrefix } = Astro.props;
+const { site, heading, subHeading, listHeading, cards, relatedHubs = [], analyticsPrefix } = Astro.props;
 ---
 
 <PageHero headline={heading} subhead={subHeading} />
 
 <DecisionSection id="pages" heading={listHeading}>
-    <ul class={styles.hubCards}>
-        {cards.map(({ title, description, url }) => (
-            <li>
-                <a class={styles.hubCard} href={site.resolveUrl(url)}>
-                    <strong>{title}</strong>
-                    <span>{description}</span>
-                </a>
-            </li>
-        ))}
-    </ul>
+    <HubCards cards={cards} resolveUrl={site.resolveUrl} />
 </DecisionSection>
+
+{relatedHubs.length > 0 && (
+    <DecisionSection id="related" heading={COMPARISON_SECTIONS.related}>
+        <HubCards cards={relatedHubs} resolveUrl={site.resolveUrl} />
+    </DecisionSection>
+)}
 
 <DecisionSection id="get-started" heading={COMPARISON_SECTIONS.getStarted} headingHidden>
     <GetStartedPanel site={site} analyticsPrefix={analyticsPrefix} />

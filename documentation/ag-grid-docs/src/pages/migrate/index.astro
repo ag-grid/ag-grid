@@ -4,7 +4,13 @@ import { buildBreadcrumbList } from '@ag-website-shared/utils/structuredData';
 import { DISABLE_MARKDOWN_DOCS } from '@constants';
 import Layout from '@layouts/Layout.astro';
 import { getDecisionPageCollections } from '@utils/decisionPageCollections';
-import { MIGRATE_HUB, MIGRATE_HUB_LINK, GRID_DECISION_SITE, migrateHubCards } from '@utils/decisionPages';
+import {
+    MIGRATE_HUB,
+    MIGRATE_HUB_LINK,
+    GRID_DECISION_SITE,
+    migrateHubCards,
+    relatedHubCards,
+} from '@utils/decisionPages';
 import { urlWithBaseUrl } from '@utils/urlWithBaseUrl';
 import { type CollectionEntry, getEntry } from 'astro:content';
 
@@ -50,6 +56,7 @@ const pageStructuredData = [
         subHeading={MIGRATE_HUB.subHeading}
         listHeading={MIGRATE_HUB.listHeading}
         cards={cards}
+        relatedHubs={relatedHubCards(MIGRATE_HUB_LINK)}
         analyticsPrefix="migrate-hub"
     />
 </Layout>
