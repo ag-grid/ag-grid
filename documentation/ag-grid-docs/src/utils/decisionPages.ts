@@ -112,7 +112,7 @@ export const SOLUTIONS_HUB: DecisionHubContent = {
 export const MIGRATE_HUB: DecisionHubContent = {
     title: 'Migrate to AG Grid: Step-by-Step Guides',
     description:
-        'Step-by-step guides for moving to AG Grid from MUI X, KendoReact, Handsontable, DevExtreme, Angular Material, PrimeNG, DataTables, jqGrid and SlickGrid, with API mappings and before-and-after code.',
+        'Step-by-step guides for moving to AG Grid from MUI X, KendoReact, Handsontable, DataTables and five more grids, with API mappings and before-and-after code.',
     heading: 'Migrate to AG Grid',
     subHeading:
         'Step-by-step guides for moving from another data grid or table library to AG Grid, each with an API mapping and before-and-after code.',
