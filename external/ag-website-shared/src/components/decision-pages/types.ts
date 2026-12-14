@@ -254,6 +254,11 @@ export interface SolutionStep {
  * working example. It names no competitor; `proseClaims` sources the product facts it states.
  */
 export interface SolutionPageContent extends DecisionPageCore {
+    /**
+     * Site-relative URL of the demo closest to the topic, e.g. `/example-inventory/`: the hero's demo
+     * button, and the demo page links back. The site's own demo when omitted.
+     */
+    demoUrl?: string;
     topic: {
         /** e.g. `Trading and financial dashboards`: the breadcrumb, the eyebrow and the hub card title. */
         name: string;

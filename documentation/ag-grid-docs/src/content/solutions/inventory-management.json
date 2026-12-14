@@ -9,6 +9,7 @@
     "analyticsPrefix": "solution-inventory-management",
     "technicalReviewer": "james",
     "lastUpdated": "2026-11-24",
+    "demoUrl": "/example-inventory/",
     "topic": {
         "name": "Inventory management",
         "mark": "Inventory management"

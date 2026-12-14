@@ -9,6 +9,7 @@
     "analyticsPrefix": "solution-portfolio-management",
     "technicalReviewer": "james",
     "lastUpdated": "2026-11-24",
+    "demoUrl": "/example-finance/",
     "topic": {
         "name": "Portfolio management",
         "mark": "Portfolio management"

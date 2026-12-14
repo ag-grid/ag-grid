@@ -1,4 +1,6 @@
 ---
+import { getDecisionPageCollections } from '@utils/decisionPageCollections';
+import { solutionLinksForDemo } from '@utils/decisionPages';
 import DemosLayout from '@components/demos/DemosLayout.astro';
 import DemosPageHeader from '@components/demos/DemosPageHeader.astro';
 import { HR } from '@components/demos/examples/hr';
@@ -8,10 +10,11 @@ import { demoContent } from '@components/demos/demoContent';
 
 // Copy is shared with the /example-hr.md twin so the two cannot drift.
 const content = demoContent('hr');
+const solutions = solutionLinksForDemo(await getDecisionPageCollections(), content.href);
 ---
 
 <DemosLayout title={content.seoTitle} description={content.seoDescription}>
-    <DemosPageHeader content={content} />
+    <DemosPageHeader content={content} solutions={solutions} />
 
     <div class={styles.layout}>
         <div class={styles.layoutWrapper}>
