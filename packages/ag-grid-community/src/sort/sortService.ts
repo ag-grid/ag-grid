@@ -264,9 +264,11 @@ export class SortService extends BeanStub implements NamedBean {
     }
 
     public progressSort(column: AgColumn, multiSort: boolean, source: ColumnEventType): void {
-        // start from the owner's stored sort, so a hidden group sort still sets the next click
-        const current = this.getSortOwner(column).sortDef;
-        const { sortDef, index } = this.getNextSortDefAndIndex(column, current, column.sortCycleIndex);
+        const { sortDef, index } = this.getNextSortDefAndIndex(
+            column,
+            this.getStoredSortDef(column),
+            column.sortCycleIndex
+        );
         this.setSortForColumn(column, sortDef, multiSort, source, index);
     }
 
@@ -531,9 +533,15 @@ export class SortService extends BeanStub implements NamedBean {
 
     public getNextSortDirection(column: AgColumn, currentSort?: SortDef | SortDirection | null): SortDef {
         const useCycle = currentSort === undefined;
-        const currentSortDef = useCycle ? this.getSortOwner(column).sortDef : getSortDefFromInput(currentSort);
+        const currentSortDef = useCycle ? this.getStoredSortDef(column) : getSortDefFromInput(currentSort);
         // Without an explicit current sort this must agree with `progressSort`, so honour the cycle position.
         return this.getNextSortDefAndIndex(column, currentSortDef, useCycle ? column.sortCycleIndex : 0).sortDef;
+    }
+
+    /** The sort owner's stored sort, so a hidden group sort still sets the next click; `null` when unsorted. */
+    private getStoredSortDef(column: AgColumn): SortDef | null {
+        const sortDef = this.getSortOwner(column).sortDef;
+        return sortDef.direction ? sortDef : null;
     }
 
     /** Next `sortingOrder` entry and its index. The scan starts at `cachedIndex` when that is a valid
@@ -700,6 +708,10 @@ export class SortService extends BeanStub implements NamedBean {
         }
         // A group col with its own field/valueGetter sorts independently, so it joins the comparison.
         const ownData = column.field != null || !!column.valueGetter;
+        // without it, and with no row grouped column that can sort, it shows its own sort
+        if (!ownData && !linkedColumns.some((col) => col.isSortable())) {
+            return colSortDef;
+        }
         const firstSort = ownData ? colSortDef : linkedColumns[0].getSortDef();
         let allMatch = true;
         for (let i = 0, len = linkedColumns.length; allMatch && i < len; ++i) {

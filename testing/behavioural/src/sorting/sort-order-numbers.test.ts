@@ -1,10 +1,10 @@
-import { getByRole } from '@testing-library/dom';
+import { getByRole, waitFor } from '@testing-library/dom';
 import userEvent from '@testing-library/user-event';
 import { TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
 
-import type { ColDef, GridApi, GridOptions } from 'ag-grid-community';
+import type { ColDef, GridApi, GridOptions, IServerSideGetRowsRequest } from 'ag-grid-community';
 import { ClientSideRowModelModule, getGridElement } from 'ag-grid-community';
-import { RowGroupingModule, RowGroupingPanelModule } from 'ag-grid-enterprise';
+import { RowGroupingModule, RowGroupingPanelModule, ServerSideRowModelModule } from 'ag-grid-enterprise';
 
 import { open } from '../columnToolPanel/dropZoneMoveMenuHarness';
 
@@ -97,7 +97,7 @@ describe('sort numbers shown in headers and the sortIndex column state reports',
         const sorted = api
             .getColumnState()
             .filter((s) => s.sort)
-            .sort((a, b) => a.sortIndex! - b.sortIndex!);
+            .sort((a, b) => (a.sortIndex ?? Infinity) - (b.sortIndex ?? Infinity));
         const numbers = sorted.map((s) => sortNumber(api, s.colId));
         expect({ sortIndexes: sorted.map((s) => s.sortIndex != null), numbers }).toEqual({
             sortIndexes: sorted.map(() => true),
@@ -289,7 +289,113 @@ describe('sort numbers shown in headers and the sortIndex column state reports',
 
         api.applyColumnState({ state: [{ colId: 'country', sort: null }] });
         await asyncSetTimeout(0);
-        expect(headers(api).some((h) => h.includes(' '))).toBe(false);
+        expect(headers(api)).toEqual(['Group↑2', 'Sport↑1']);
+        expect(state(api)).toEqual(['sport:asc:0', 'year:asc:1', `${AUTO}-year:asc:2`]);
         expectSameOrder(api);
+    });
+
+    const groupKeys = (api: GridApi) => {
+        const keys: string[] = [];
+        api.forEachNodeAfterFilterAndSort((node) => {
+            if (node.group && node.level === 0) {
+                keys.push(node.key!);
+            }
+        });
+        return keys;
+    };
+
+    test('the row grouped columns cleared by state: the groups keep their data order', async () => {
+        const api = await create({ columnDefs: groupedCols(true) });
+        await click(api, AUTO);
+        await click(api, AUTO);
+        await click(api, 'sport', true);
+        expect(groupKeys(api)).toEqual(['Spain', 'Ireland']);
+        api.applyColumnState({
+            state: [
+                { colId: 'country', sort: null },
+                { colId: 'year', sort: null },
+            ],
+        });
+        await asyncSetTimeout(0);
+        expect(headers(api)).toEqual(['Sport↑']);
+        expect(groupKeys(api)).toEqual(['Ireland', 'Spain']);
+    });
+
+    test('the row grouped columns cleared by state: a group column click starts from the sort it kept', async () => {
+        const api = await create({ columnDefs: groupedCols(true) });
+        await click(api, AUTO);
+        api.applyColumnState({
+            state: [
+                { colId: 'country', sort: null },
+                { colId: 'year', sort: null },
+            ],
+        });
+        await asyncSetTimeout(0);
+        expect(headers(api)).toEqual([]);
+        await click(api, AUTO);
+        expect(headers(api)).toEqual(['Group↓']);
+        expect(state(api)).toEqual(['country:desc:0', 'year:desc:1', `${AUTO}:desc:2`]);
+        expect(groupKeys(api)).toEqual(['Spain', 'Ireland']);
+    });
+
+    test('row grouped columns that cannot sort: the group column shows its own sort with its number', async () => {
+        const api = await create({
+            columnDefs: [
+                { field: 'country', rowGroup: true, sortable: false, hide: true },
+                { field: 'year', rowGroup: true, sortable: false, hide: true },
+                { field: 'sport', sort: 'desc' },
+                { field: 'total' },
+            ],
+            autoGroupColumnDef: { headerName: 'Group', sort: 'asc' },
+        });
+        expect(headers(api)).toEqual(['Group↑1', 'Sport↓2']);
+        expectSameOrder(api);
+
+        api.applyColumnState({
+            state: [
+                { colId: AUTO, sort: 'desc', sortIndex: 0 },
+                { colId: 'total', sort: 'asc', sortIndex: 1 },
+            ],
+            defaultState: { sort: null },
+        });
+        await asyncSetTimeout(0);
+        expect(headers(api)).toEqual(['Group↓1', 'Total↑2']);
+        expect(state(api)).toEqual([`${AUTO}:desc:0`, 'total:asc:1']);
+        expectSameOrder(api);
+    });
+});
+
+describe('a group column sort the row grouped columns cleared, with the Server-Side Row Model', () => {
+    const grids = new TestGridsManager({ modules: [ServerSideRowModelModule, RowGroupingModule] });
+    afterEach(() => grids.reset());
+
+    test('is not sent in the sort model', async () => {
+        const requests: IServerSideGetRowsRequest[] = [];
+        const api = await grids.createGrid('grid', {
+            columnDefs: [{ field: 'country', rowGroup: true }, { field: 'year', rowGroup: true }, { field: 'sport' }],
+            rowModelType: 'serverSide',
+            serverSideDatasource: {
+                getRows: (params) => {
+                    requests.push(params.request);
+                    params.success({ rowData: [{ country: 'Ireland', year: 2000, sport: 'Rowing' }], rowCount: 1 });
+                },
+            },
+        });
+        await waitFor(() => expect(requests).toHaveLength(1));
+        api.applyColumnState({
+            state: [
+                { colId: AUTO, sort: 'asc', sortIndex: 0 },
+                { colId: 'sport', sort: 'asc', sortIndex: 1 },
+            ],
+        });
+        await waitFor(() => expect(requests).toHaveLength(2));
+        api.applyColumnState({
+            state: [
+                { colId: 'country', sort: null },
+                { colId: 'year', sort: null },
+            ],
+        });
+        await waitFor(() => expect(requests).toHaveLength(3));
+        expect(requests[2].sortModel).toEqual([{ colId: 'sport', sort: 'asc', type: 'default' }]);
     });
 });
