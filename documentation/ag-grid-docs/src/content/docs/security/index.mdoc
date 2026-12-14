@@ -68,10 +68,23 @@ By default the grid displays cell values, formatted values and header names as p
 
 The following options take a string of HTML from your application, and the browser interprets it as HTML: its tags are rendered, and its event handler attributes, such as `onerror`, run as script. If you build one of these strings from row data, or from any other value a user can control, escape those values first, or return DOM elements instead of a string:
 
-- A [Cell Component](./component-cell-renderer/) supplied as a function that returns a string, including `innerRenderer`, `fullWidthCellRenderer` and `loadingCellRenderer`.
-- The [Overlay](./overlays/#customisation) templates `overlayLoadingTemplate` and `overlayNoRowsTemplate`, {% if isFramework("javascript", "angular", "vue") %}the master-detail [Detail Template](./master-detail-grids/#changing-the-template), {% /if %}and a [Header Component](./column-headers-components/#custom-template) `template`.
+{% if isFramework("javascript", "angular", "vue") %}
+
+- A [Cell Component](./component-cell-renderer/) supplied as a function that returns a string, including `innerRenderer`, `fullWidthCellRenderer`, `groupRowRenderer` and `loadingCellRenderer`.
+- A Columns Tool Panel [Label Renderer](./tool-panel-columns-customising/#custom-label-renderers) `columnLabelRenderer` supplied as a function that returns a string.
+- The [Overlay](./overlays/#customisation) templates `overlayLoadingTemplate` and `overlayNoRowsTemplate`, the master-detail [Detail Template](./master-detail-grids/#changing-the-template), and a [Header Component](./column-headers-components/#custom-template) `template`.
 - [Icons](./custom-icons/) and menu item icons supplied as strings.
 - A [Sparkline Tooltip](./sparklines-tooltips/#custom-tooltip) `renderer` that returns a string.
+
+{% /if %}
+
+{% if isFramework("react") %}
+
+- The [Overlay](./overlays/#customisation) templates `overlayLoadingTemplate` and `overlayNoRowsTemplate`, and a [Header Component](./column-headers-components/#custom-template) `template`.
+- [Icons](./custom-icons/) and menu item icons supplied as strings.
+- A [Sparkline Tooltip](./sparklines-tooltips/#custom-tooltip) `renderer` that returns a string.
+
+{% /if %}
 
 The same applies inside your own components: display values with `textContent` rather than `innerHTML`, and do not pass values from your data to `dangerouslySetInnerHTML` in React or `v-html` in Vue.
 

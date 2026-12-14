@@ -56,6 +56,10 @@ Use `columnLabelRenderer` to replace the text shown for columns and column group
 
 Supply the renderer directly, or reference a name registered in the grid's [`components`](./components/#registering-custom-components) map, and pass additional properties through `columnLabelRendererParams`. To use different renderers for different columns or column groups, use `columnLabelRendererSelector` instead.
 
+{% if isFramework("javascript", "angular", "vue") %}
+A string returned by a renderer function is inserted as HTML, so escape any values it includes, such as the column name. See [Security](./security/#cross-site-scripting-xss).
+{% /if %}
+
 ```{% frameworkTransform=true %}
 const gridOptions = {
     components: {
