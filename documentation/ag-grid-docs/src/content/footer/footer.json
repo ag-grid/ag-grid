@@ -45,12 +45,12 @@
                 "newTab": true
             },
             {
-                "name": "License & Pricing",
-                "url": "/license-pricing/"
-            },
-            {
                 "name": "Data Grid Solutions",
                 "url": "/solutions/"
+            },
+            {
+                "name": "License & Pricing",
+                "url": "/license-pricing/"
             },
             {
                 "name": "Support via Zendesk",
