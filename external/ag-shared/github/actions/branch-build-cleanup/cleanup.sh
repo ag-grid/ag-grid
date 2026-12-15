@@ -27,16 +27,23 @@ command_escape() {
     printf '%s' "${text//$'\n'/%0A}"
 }
 
+# Adds its input to the run's summary. Only a delete or a failure writes one, so most runs have none.
+summary() {
+    if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+        cat >>"$GITHUB_STEP_SUMMARY"
+    else
+        cat >/dev/null
+    fi
+}
+
 # fail <message> [details]: stops with an error, shown on the job and in the run's summary.
 fail() {
     local message="$1" details="${2:-}"
     echo "::error::$(command_escape "$message${details:+: $details}")" >&2
-    if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
-        {
-            printf '### Branch build clean-up failed\n\n%s\n' "$message"
-            [[ -z "$details" ]] || printf '\n```text\n%s\n```\n' "$details"
-        } >>"$GITHUB_STEP_SUMMARY"
-    fi
+    {
+        printf '### Branch build clean-up failed\n\n%s\n' "$message"
+        [[ -z "$details" ]] || printf '\n```text\n%s\n```\n' "$details"
+    } | summary
     exit 1
 }
 
@@ -206,3 +213,5 @@ fi
 
 teamcity DELETE "buildTypes/id:$BUILD_TYPE_ID" >/dev/null
 echo "Deleted $BUILD_TYPE_ID"
+printf '### Branch build deleted\n\nDeleted `%s`, the branch build of `%s`, and its deploy on testing.ag-grid.com (delete build [%s](%s)).\n' \
+    "$BUILD_TYPE_ID" "$BRANCH" "$delete_build" "$delete_build_url" | summary
