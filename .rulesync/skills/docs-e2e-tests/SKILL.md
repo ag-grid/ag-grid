@@ -69,7 +69,7 @@ From the repo root, **in the background** (`AGENTS.md` Quick Reference: never a 
 - **One run validates every framework** the example has pages for (its `exampleConfig.json` `supportedFrameworks`, when set), in chromium, except the production React build (`reactFunctionalTs`): `--all-variants` adds it, and CI always runs it.
 - `--grep "<test name>"` runs one test, `--all-browsers` adds firefox and webkit, and `--framework <name>` runs one CI shard's framework: `typescript`, `vanilla`, `reactFunctionalTs` (both React builds: every example on the production one, plus the tests naming `reactFunctionalTs_Dev`), `reactFunctionalTs_Dev` (only the tests naming it), `angular` or `vue3` (validated against `ALL_FRAMEWORKS` in `documentation/ag-grid-docs/src/utils/grid/test/exampleFrameworks.ts`). Every flag: `./docs-e2e.sh --help`.
 - **Breadth that matters is frameworks.** Validate in chromium; use `--all-browsers` only when the change is browser-specific, and don't install firefox or webkit just to make a cross-browser claim. Say "green" in a PR only after the all-framework run passes.
-- **Keep explicit skips.** A `test.skip(agFramework.includes('<fw>'), '...')` guard marks a framework that cannot support the example (e.g. a string `template`). Keep or add the skip when only that framework fails; never remove it or weaken the assertion to make the run pass.
+- **Framework skips are rare and need manual approval.** Keep an existing `test.skip(agFramework.includes('<fw>'), '<reason>')` guard; never remove it or weaken an assertion to make the run pass. A failure in only one framework is usually a bug in that framework's generated example or wrapper: investigate and fix it. Add a skip only for a confirmed unsupported capability (e.g. a string `template`), with a reason naming it, and only after the user approves it.
 
 ## STEP 4: Iterate
 
@@ -86,8 +86,7 @@ Fix a failure, then re-run only the failures with `--last-failed`, which reads P
 - **Timeout waiting for an element:** the row may need expanding or scrolling into view (Pitfall 8), or its row ID is wrong (Row ID Conventions).
 - **Expected text not found:** recalculate the value from the source data, checking the `aggFunc` logic; for a long decimal, `toContainText` with a shorter prefix (Pitfall 4).
 - **"Error generating content for ..."** or a stale example on `yarn nx dev`: the dev server has not regenerated it (new example folder, edits to a shared fake server). Restart it and check `contents.json` under `dist/generated-examples/ag-grid-docs/` before re-running.
-- **Passes locally, fails in the nightly Documentation Tests:** `doc-tests.yml` runs the local specs against the deployed grid-staging site, a production build with only the modules the example registers. Local dev registers everything, so a missing module (e.g. error #200 for `RowApiModule`, or `ColumnApiModule` for `applyColumnState`) is an example bug: register it in the example. Spec fixes apply at once; example fixes only after staging redeploys from `latest`. Reproduce with `./docs-e2e.sh "<pattern>" --framework typescript --url https://grid-staging.ag-grid.com/`.
-- **A console panel under the example** appears when any of its scripts calls `console.log` (including the inlined fake server). Set `"hideConsoleLogger": true` in its `exampleConfig.json` to hide it.
+- **Fails in `typescript` or a framework but passes in `vanilla`:** vanilla examples load the UMD bundle, which includes every module; the others have only the modules the example registers. A missing module (e.g. error #200 for `RowApiModule`, or `ColumnApiModule` for `applyColumnState`) is an example bug: register it in the example.
 
 ## Writing Deterministic (Non-Flaky) Tests
 
