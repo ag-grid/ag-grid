@@ -244,6 +244,43 @@ export const alternativesHubCards = ({
         ...alternativePages.map(({ id, data }) => alternativeHubCard(id, data)),
     ]);
 
+interface ClusterGroup extends RelatedPageGroup {
+    hub: DecisionHubLink;
+    /** The link text for the cluster's hub, e.g. `All comparisons`. */
+    hubTitle: string;
+}
+
+/** Every page in each cluster, as a related-pages group with its hub, alphabetically. */
+const clusterGroups = (clusters: DecisionPageClusters): ClusterGroup[] => [
+    {
+        name: COMPARE_HUB_LINK.name,
+        hub: COMPARE_HUB_LINK,
+        hubTitle: 'All comparisons',
+        links: sortHubCards(clusters.comparisons.map(comparisonLink)),
+    },
+    {
+        name: ALTERNATIVES_HUB_LINK.name,
+        hub: ALTERNATIVES_HUB_LINK,
+        hubTitle: 'All alternatives',
+        links: sortHubCards([
+            ...clusters.productAlternatives.map(productAlternativeLink),
+            ...clusters.alternatives.map(alternativeLink),
+        ]),
+    },
+    {
+        name: SOLUTIONS_RELATED_GROUP_NAME,
+        hub: SOLUTIONS_HUB_LINK,
+        hubTitle: 'All use cases',
+        links: sortHubCards(clusters.solutions.map(solutionLink)),
+    },
+    {
+        name: MIGRATION_RELATED_GROUP_NAME,
+        hub: MIGRATE_HUB_LINK,
+        hubTitle: 'All migration guides',
+        links: sortHubCards(clusters.migrations.map(migrationLink)),
+    },
+];
+
 const PRODUCT_LINKS: RelatedPageGroup = {
     name: GRID_DECISION_SITE.productName,
     links: [
@@ -266,20 +303,21 @@ export function decisionRelatedPages({
     current: string;
     clusters: DecisionPageClusters;
 }): RelatedPageGroup[] {
-    const groups: RelatedPageGroup[] = [
-        { name: COMPARE_HUB_LINK.name, links: sortHubCards(clusters.comparisons.map(comparisonLink)) },
-        {
-            name: ALTERNATIVES_HUB_LINK.name,
-            links: sortHubCards([
-                ...clusters.productAlternatives.map(productAlternativeLink),
-                ...clusters.alternatives.map(alternativeLink),
-            ]),
-        },
-        { name: SOLUTIONS_RELATED_GROUP_NAME, links: sortHubCards(clusters.solutions.map(solutionLink)) },
-        { name: MIGRATION_RELATED_GROUP_NAME, links: sortHubCards(clusters.migrations.map(migrationLink)) },
-    ]
-        .map((group) => ({ ...group, links: group.links.filter(({ url }) => url !== current) }))
+    const groups = clusterGroups(clusters)
+        .map(({ name, links }) => ({ name, links: links.filter(({ url }) => url !== current) }))
         .filter((group) => group.links.length > 0);
+
+    return [...groups, PRODUCT_LINKS];
+}
+
+/**
+ * The related-page links shown at the end of a hub: the same groups as a decision page, without the
+ * hub's own, each led by a link to its hub so every hub links to the others.
+ */
+export function hubRelatedPages(collections: DecisionPageCollections, current: DecisionHubLink): RelatedPageGroup[] {
+    const groups = clusterGroups(toClusters(collections))
+        .filter(({ hub }) => hub.url !== current.url)
+        .map(({ name, hub, hubTitle, links }) => ({ name, links: [{ title: hubTitle, url: hub.url }, ...links] }));
 
     return [...groups, PRODUCT_LINKS];
 }
