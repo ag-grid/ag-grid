@@ -22,10 +22,10 @@ const paragraph = (content) => ({ type: 'paragraph', content: Array.isArray(cont
 const txt = (text) => ({ text, type: 'text' });
 const link = (text, url) => ({ type: 'text', text, marks: [{ type: 'link', attrs: { href: url, title: text } }] });
 
-export function parseTicketActions(body, projectKeys) {
+// Adds the actions `body` asks for to `actions`, keeping the higher-ranked one per ticket.
+export function parseTicketActions(body, projectKeys, actions = {}) {
     const keys = projectKeys.join('|');
     const regex = new RegExp(`(fix(es)?|revert(s)?)? \\[?#?((${keys})-\\d{3,})`, 'gi');
-    const actions = {};
     for (const m of body.match(regex) ?? []) {
         const ticket = upper(m.match(new RegExp(`(${keys})-\\d{3,}`, 'i'))[0]);
         const action = /revert/i.test(m) ? 'revert' : /fix/i.test(m) ? 'fix' : 'mention';
@@ -70,7 +70,7 @@ export default async function run({ github, context }) {
     }
     const issueActions = env.DEBUG_JIRA_TICKET ? { [upper(env.DEBUG_JIRA_TICKET)]: 'fix' } : {};
     if (pr.body) {
-        Object.assign(issueActions, parseTicketActions(pr.body, Object.keys(projects)));
+        parseTicketActions(pr.body, Object.keys(projects), issueActions);
     } else if (!env.DEBUG_JIRA_TICKET) {
         console.log(`PR #${pull_number} body is empty, cannot find JIRA ticket.`);
         return;
