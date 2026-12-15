@@ -108,7 +108,16 @@ const statuses = existsSync(statusFile)
 
 const readJson = (file) => {
     const path = join(OUT_DIR, file);
-    return existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : undefined;
+    if (!existsSync(path)) {
+        return undefined;
+    }
+    // A step that failed part-way can leave an empty or partial file: report as if it were missing
+    try {
+        return JSON.parse(readFileSync(path, 'utf8'));
+    } catch (e) {
+        console.log(`::warning::${file} is not valid JSON, ignoring it: ${e.message}`);
+        return undefined;
+    }
 };
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 

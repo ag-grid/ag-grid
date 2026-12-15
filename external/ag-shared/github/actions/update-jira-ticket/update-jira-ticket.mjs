@@ -24,11 +24,14 @@ const link = (text, url) => ({ type: 'text', text, marks: [{ type: 'link', attrs
 
 // Adds the actions `body` asks for to `actions`, keeping the higher-ranked one per ticket.
 export function parseTicketActions(body, projectKeys, actions = {}) {
-    const keys = projectKeys.join('|');
-    const regex = new RegExp(`(fix(es)?|revert(s)?)? \\[?#?((${keys})-\\d{3,})`, 'gi');
-    for (const m of body.match(regex) ?? []) {
-        const ticket = upper(m.match(new RegExp(`(${keys})-\\d{3,}`, 'i'))[0]);
-        const action = /revert/i.test(m) ? 'revert' : /fix/i.test(m) ? 'fix' : 'mention';
+    // An optional whole-word keyword, then the key as its own token (not inside `XAG-123` or `AG-1234-5`).
+    const regex = new RegExp(
+        `(?:\\b(fix(?:es)?|reverts?)\\s+)?\\[?#?(?<![\\w-])((?:${projectKeys.join('|')})-\\d{3,})(?![\\w-])`,
+        'gi'
+    );
+    for (const [, keyword, key] of body.matchAll(regex)) {
+        const ticket = upper(key);
+        const action = !keyword ? 'mention' : /^revert/i.test(keyword) ? 'revert' : 'fix';
         if (!actions[ticket] || ACTION_RANK[action] > ACTION_RANK[actions[ticket]]) {
             actions[ticket] = action;
         }
@@ -46,7 +49,7 @@ export default async function run({ github, context }) {
         .filter(Boolean);
     const userMapping = JSON.parse(env.GH_USER_JIRA_MAPPING || '{}');
     const { owner, repo } = context.repo;
-    const pull_number = env.PR_ID;
+    const pull_number = env.PR_ID || context.payload.pull_request?.number;
     const runUrl = env.JOB_URL || '#';
     const prUrl = `https://github.com/${owner}/${repo}/pull/${pull_number}`;
 
