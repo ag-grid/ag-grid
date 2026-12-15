@@ -889,4 +889,8 @@ export class LazyStore extends BeanStub implements IServerSideStore {
         const firstNode = this.cache.getNodes().getBy('index', 0);
         return firstNode?.node ?? null;
     }
+
+    public hasLoadedNodes(): boolean {
+        return this.cache.getNodes().some(({ node }) => !node.stub);
+    }
 }
