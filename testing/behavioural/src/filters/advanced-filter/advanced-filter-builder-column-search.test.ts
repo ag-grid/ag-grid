@@ -141,6 +141,38 @@ describe('Advanced Filter Builder — column picker search', () => {
         expect(api.getAdvancedFilterModel()).toEqual(MODEL);
     });
 
+    test('clicking into the search input keeps the picker open', async () => {
+        const { pill } = await openColumnPicker();
+        const input = searchInput(pill);
+        await typeKeys('co');
+        await waitFor(() => expect(getRichSelectRowLabels()).toEqual(['Country']));
+
+        await userEvent.setup().pointer({ keys: '[MouseLeft]', target: input, offset: 0 });
+        await asyncSetTimeout(0);
+
+        expect(document.querySelector('.ag-rich-select-list')).not.toBeNull();
+        expect(document.activeElement).toBe(input);
+        expect(input.value).toBe('co');
+    });
+
+    test('the search input is the combobox while searching, tracking the highlighted option', async () => {
+        const { pill } = await openColumnPicker();
+        const input = searchInput(pill);
+
+        expect(input.getAttribute('role')).toBe('combobox');
+        expect(input.getAttribute('aria-label')).toBeTruthy();
+        expect(input.getAttribute('aria-expanded')).toBe('true');
+        expect(document.getElementById(input.getAttribute('aria-controls')!)).not.toBeNull();
+
+        await typeKeys('{ArrowDown}');
+        await waitFor(() => expect(input.getAttribute('aria-activedescendant')).toBeTruthy());
+        expect(document.getElementById(input.getAttribute('aria-activedescendant')!)).not.toBeNull();
+
+        await typeKeys('{Escape}');
+        await waitFor(() => expect(document.querySelector('.ag-rich-select-list')).toBeNull());
+        expect(input.getAttribute('aria-activedescendant')).toBeNull();
+    });
+
     test('the operator picker stays a plain list without a search input', async () => {
         const { builder, condition } = await openColumnPicker();
         await typeKeys('{Escape}');

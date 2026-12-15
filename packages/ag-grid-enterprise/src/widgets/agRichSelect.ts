@@ -264,7 +264,11 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
 
     private createListComponent(): void {
         this.listComponent = this.createBean(
-            new AgRichSelectList<TValue>(this.config, this.getFocusableElement(), () => this.searchString)
+            new AgRichSelectList<TValue>(
+                this.config,
+                () => this.getFocusableElement(),
+                () => this.searchString
+            )
         );
         this.listComponent.setLoadMoreRowsCallback(this.loadMoreRowsCallback, this.loadMoreRowsThreshold);
         // Own key, so cancelling a stale state announcement can't drop a pending selection one.

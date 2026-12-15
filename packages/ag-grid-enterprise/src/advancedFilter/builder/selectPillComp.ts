@@ -1,9 +1,13 @@
 import {
+    _addOrRemoveAttribute,
     _getActiveDomElement,
     _getInnerWidth,
     _isEventFromPrintableCharacter,
+    _setAriaActiveDescendant,
+    _setAriaAutoComplete,
     _setAriaLabel,
     _setAriaLabelledBy,
+    _setAriaRole,
     _setDisplayed,
 } from 'ag-stack';
 
@@ -53,6 +57,8 @@ const SelectPillElement: ElementParams = {
 export class SelectPillComp extends AgRichSelect<AutocompleteEntry> {
     /** Characters typed on the closed pill, which start the search once the deferred picker opens. */
     private pendingSearch = '';
+    /** While the picker is open the search input, not the pill, is the focused combobox. */
+    private searching = false;
 
     constructor(private readonly params: SelectPillParams) {
         super({
@@ -64,7 +70,7 @@ export class SelectPillComp extends AgRichSelect<AutocompleteEntry> {
     }
 
     public override getFocusableElement(): HTMLElement {
-        return this.eWrapper;
+        return this.searching ? this.eInput.getFocusableElement() : this.eWrapper;
     }
 
     public override showPicker(): void {
@@ -101,6 +107,10 @@ export class SelectPillComp extends AgRichSelect<AutocompleteEntry> {
             // A closed pill reads as a pill: the search input only replaces it while the picker is open.
             this.eWrapper.classList.remove('ag-rich-select-typing-single');
             this.setSearchInputShown(false);
+            const eInputEl = this.eInput.getInputElement();
+            _setAriaRole(eInputEl, 'combobox');
+            _setAriaLabel(eInputEl, ariaLabel);
+            _setAriaAutoComplete(eInputEl, 'list');
         }
     }
 
@@ -148,6 +158,7 @@ export class SelectPillComp extends AgRichSelect<AutocompleteEntry> {
         const { eInput, eDisplayField, eWrapper } = this;
         const eInputEl = eInput.getInputElement();
         const inputHadFocus = _getActiveDomElement(this.beans) === eInputEl;
+        this.searching = shown;
         _setDisplayed(eDisplayField, !shown);
         eInput.setDisplayed(shown);
         if (shown) {
@@ -156,6 +167,8 @@ export class SelectPillComp extends AgRichSelect<AutocompleteEntry> {
             }
         } else {
             this.pendingSearch = '';
+            _setAriaActiveDescendant(eInputEl, null);
+            _addOrRemoveAttribute(eInputEl, 'data-active-option', null);
             if (inputHadFocus) {
                 eWrapper.focus();
             }
