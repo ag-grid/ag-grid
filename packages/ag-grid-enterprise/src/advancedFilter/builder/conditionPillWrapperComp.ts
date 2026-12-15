@@ -119,6 +119,7 @@ export class ConditionPillWrapperComp extends Component<AdvancedFilterBuilderEve
                 this.advFilterExpSvc.translate('advancedFilterBuilderSelectOption'),
             cssClass: 'ag-advanced-filter-builder-option-pill',
             isSelect: true,
+            searchable: true,
             getEditorParams: () => ({ values: this.getOperatorAutocompleteEntries() }),
             update: (key) => this.setOperatorKey(key),
             pickerAriaLabelKey: 'ariaLabelAdvancedFilterBuilderOptionSelectField',

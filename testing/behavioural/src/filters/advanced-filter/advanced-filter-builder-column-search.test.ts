@@ -13,7 +13,7 @@ import type { AdvancedFilterModel, GridOptions } from 'ag-grid-community';
 import { ClientSideRowModelModule, NumberFilterModule, TextFilterModule, setupAgTestIds } from 'ag-grid-community';
 import { AdvancedFilterModule } from 'ag-grid-enterprise';
 
-/** AG-14781: typing in the builder's column picker filters its list on any part of the column name. */
+/** AG-14781: typing in the builder's column and operator pickers filters the list on any part of the name. */
 interface Row {
     athlete: string;
     age: number;
@@ -188,12 +188,17 @@ describe('Advanced Filter Builder — column picker search', () => {
         expect(pill.getAttribute('tabindex')).not.toBe('-1');
     });
 
-    test('the operator picker stays a plain list without a search input', async () => {
+    test('typing in the operator picker filters its options too', async () => {
         const { builder, condition } = await openColumnPicker();
         await typeKeys('{Escape}');
         await waitFor(() => expect(document.querySelector('.ag-rich-select-list')).toBeNull());
 
         const operatorPill = await builder.openOperatorPicker(condition);
-        expect(isShown(operatorPill.querySelector('.ag-rich-select-field-input'))).toBe(false);
+        await waitFor(() => expect(document.activeElement).toBe(searchInput(operatorPill)));
+        await typeKeys('with');
+        await waitFor(() => expect(getRichSelectRowLabels()).toEqual(['begins with', 'ends with']));
+
+        await typeKeys('{ArrowDown}{Enter}');
+        await waitFor(() => expect(builder.operatorPillText(condition)).toBe('ends with'));
     });
 });
