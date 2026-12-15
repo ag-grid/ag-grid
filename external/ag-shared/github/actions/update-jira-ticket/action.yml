@@ -5,8 +5,8 @@ description: >-
     column from any status, and a plain `KEY-123` only comments. Reverts wins over Fix, Fix over a
     mention. Needs the PR body keywords documented in the ag-dev-prompts git-conventions skill to stay in
     step with this action. Needs `external/ag-shared/github/actions/github-jira-user-mapping`,
-    `external/ag-shared/github/actions/update-jira-ticket`, `external/ag-shared/scripts/jira` and
-    `external/ag-shared/scripts/slack` in the checkout.
+    `external/ag-shared/github/actions/update-jira-ticket`, `external/ag-shared/scripts/ci`,
+    `external/ag-shared/scripts/jira` and `external/ag-shared/scripts/slack` in the checkout.
 inputs:
     projects:
         description: >-
