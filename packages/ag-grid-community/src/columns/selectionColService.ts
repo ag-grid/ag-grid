@@ -86,6 +86,10 @@ export class SelectionColService extends BaseSingleColService implements NamedBe
         const prevCheckbox = prev && typeof prev !== 'string' ? _getCheckboxes(prev) : undefined;
         const currCheckbox = current && typeof current !== 'string' ? _getCheckboxes(current) : undefined;
         const checkboxHasChanged = prevCheckbox !== currCheckbox;
+        if (checkboxHasChanged) {
+            // its cells decide whether to draw a checkbox from `checkboxes`, which its definition leaves out
+            this.column?.cellsChanged();
+        }
 
         const prevHeaderCheckbox = prev && typeof prev !== 'string' ? _getHeaderCheckbox(prev) : undefined;
         const currHeaderCheckbox = current && typeof current !== 'string' ? _getHeaderCheckbox(current) : undefined;
