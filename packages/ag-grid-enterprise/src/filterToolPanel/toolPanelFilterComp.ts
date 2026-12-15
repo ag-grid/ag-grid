@@ -1,5 +1,13 @@
 import type { ITooltipFeature } from 'ag-stack';
-import { RefPlaceholder, _clearElement, _setAriaExpanded, _setAriaLabel, _setAriaRole, _setDisplayed } from 'ag-stack';
+import {
+    RefPlaceholder,
+    _clearElement,
+    _setAriaExpanded,
+    _setAriaLabel,
+    _setAriaRole,
+    _setContentWithSimulatedInnerText,
+    _setDisplayed,
+} from 'ag-stack';
 
 import type {
     AgColumn,
@@ -108,7 +116,7 @@ export class ToolPanelFilterComp extends Component<ToolPanelFilterCompEvent> {
     }
 
     private refreshFilterName(): void {
-        this.eFilterName.textContent = this.getColumnFilterName() || '';
+        _setContentWithSimulatedInnerText(this.eFilterName, this.getColumnFilterName() || '');
         this.tooltipFeature?.refreshTooltip();
     }
 

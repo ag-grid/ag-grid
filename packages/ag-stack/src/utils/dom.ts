@@ -214,6 +214,27 @@ export function _clearElement(el: HTMLElement | null | undefined): void {
     }
 }
 
+// TODO v38: remove the ag-text-preserve-breaks class and set textContent / append directly.
+/**
+ * Sets the element's content to text or a child element. Newlines in text show as line breaks, as with `innerText`.
+ * @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time.
+ */
+export function _setContentWithSimulatedInnerText(
+    el: HTMLElement,
+    content: string | HTMLElement | null | undefined
+): void {
+    if (content == null || _isNodeOrElement(content)) {
+        el.classList.remove('ag-text-preserve-breaks');
+        _clearElement(el);
+        if (content) {
+            el.appendChild(content);
+        }
+        return;
+    }
+    el.textContent = content;
+    el.classList.add('ag-text-preserve-breaks');
+}
+
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export function _removeFromParent(node: Element | null | undefined): void {
     if (node?.parentNode) {

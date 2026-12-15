@@ -18,6 +18,7 @@ import {
     _getInnerWidth,
     _isVisible,
     _setAriaLabel,
+    _setContentWithSimulatedInnerText,
     _setDisplayed,
 } from 'ag-stack';
 
@@ -311,7 +312,7 @@ export class AgPanel<
     }
 
     public setTitle(title: string) {
-        this.eTitle.textContent = title;
+        _setContentWithSimulatedInnerText(this.eTitle, title);
     }
 
     // called when user hits the 'x' in the top right

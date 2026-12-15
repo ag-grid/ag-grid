@@ -480,6 +480,11 @@
     overflow-wrap: break-word;
 }
 
+/* TODO v38: remove, along with _setContentWithSimulatedInnerText */
+.ag-text-preserve-breaks {
+    white-space-collapse: preserve-breaks;
+}
+
 :where(.ag-cell) .ag-icon {
     display: inline-block;
     vertical-align: middle;

@@ -12,6 +12,7 @@ import {
     _isEventFromPrintableCharacter,
     _isVisible,
     _setAriaActiveDescendant,
+    _setContentWithSimulatedInnerText,
     _setScrollLeft,
 } from 'ag-stack';
 
@@ -357,7 +358,7 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
         }
 
         if (userCompDetailsPromise) {
-            _clearElement(eDisplayField);
+            _setContentWithSimulatedInnerText(eDisplayField, null);
             _bindCellRendererToHtmlElement(userCompDetailsPromise, eDisplayField, (renderer) => {
                 if (!this.isAlive() || !rendererClaim.isCurrent()) {
                     this.destroyBean(renderer);
@@ -368,15 +369,14 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
             });
         } else {
             if (value != null) {
-                eDisplayField.textContent = valueFormatted;
+                _setContentWithSimulatedInnerText(eDisplayField, valueFormatted);
                 eDisplayField.classList.remove('ag-display-as-placeholder');
             } else {
+                _setContentWithSimulatedInnerText(eDisplayField, null);
                 const { placeholder } = config;
                 if (_exists(placeholder)) {
                     eDisplayField.textContent = placeholder;
                     eDisplayField.classList.add('ag-display-as-placeholder');
-                } else {
-                    _clearElement(eDisplayField);
                 }
             }
 

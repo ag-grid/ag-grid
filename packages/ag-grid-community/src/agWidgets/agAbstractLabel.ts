@@ -9,8 +9,8 @@ import type {
 } from 'ag-stack';
 import {
     AgAbstractComponent,
-    _clearElement,
     _setAriaRole,
+    _setContentWithSimulatedInnerText,
     _setDisabled,
     _setDisplayed,
     _setElementWidth,
@@ -90,13 +90,7 @@ export abstract class AgAbstractLabel<
 
     protected refreshLabel() {
         const { label, eLabel } = this;
-        _clearElement(eLabel);
-
-        if (typeof label === 'string') {
-            eLabel.textContent = label + this.labelSeparator;
-        } else if (label) {
-            eLabel.appendChild(label);
-        }
+        _setContentWithSimulatedInnerText(eLabel, typeof label === 'string' ? label + this.labelSeparator : label);
 
         if (label === '') {
             _setDisplayed(eLabel, false);

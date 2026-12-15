@@ -246,6 +246,7 @@ export {
     _radioCssClass,
     _removeFromParent,
     _requestAnimationFrame,
+    _setContentWithSimulatedInnerText,
     _setDisabled,
     _setDisplayed,
     _setDomChildOrder,
