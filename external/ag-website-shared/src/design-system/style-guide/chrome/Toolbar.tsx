@@ -47,7 +47,7 @@ export const Toolbar: FunctionComponent = () => {
                 onClick={() => setDarkmode(!darkmode)}
                 aria-pressed={darkmode === true}
             >
-                <span suppressHydrationWarning>{darkmode ? 'Light theme' : 'Dark theme'}</span>
+                <span suppressHydrationWarning>{darkmode ? 'Light theme' : 'Dark theme'}</span>{' '}
                 <Icon name={darkmode ? 'sun' : 'moon'} />
             </button>
         </div>
