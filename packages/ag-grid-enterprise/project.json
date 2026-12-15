@@ -264,9 +264,10 @@
         "cwd": "{projectRoot}"
       }
     },
+    "lint:depcruise": {},
     "lint": {
       "inputs": ["...", "stylelintConfig"],
-      "dependsOn": ["lint:knip"],
+      "dependsOn": ["lint:knip", "lint:depcruise"],
       "options": {
         "command": "eslint && stylelint './src/**/*css'"
       }
