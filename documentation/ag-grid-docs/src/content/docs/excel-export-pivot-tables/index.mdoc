@@ -58,6 +58,26 @@ const gridOptions = {
 
 {% gridExampleRunner title="Customise the PivotTable and Totals" name="custom-pivot-table" exampleHeight=310 /%}
 
+## Show Values As
+
+Choose a [Show Values As](./aggregation-show-values-as/) percentage to export it as a native Excel calculation while keeping the original sales on **Data**.
+
+```{% frameworkTransform=true %}
+const gridOptions = {
+    pivotMode: true,
+    columnDefs: [
+        { field: 'region', rowGroup: true },
+        { field: 'country', rowGroup: true },
+        { field: 'year', pivot: true },
+        { field: 'quarter', pivot: true },
+        { field: 'sales', aggFunc: 'sum', showValuesAs: 'percentOfGrandTotal' },
+    ],
+    defaultExcelExportParams: { exportAsExcelPivotTable: true },
+};
+```
+
+{% gridExampleRunner title="Export Show Values As" name="pivot-show-values-as" exampleHeight=420 /%}
+
 ## Source Data
 
 Use `columnKeys` to add or reorder source fields. Include all original columns used by the report. In Excel, drag **Sport** into **Rows** to break down medals by sport.
@@ -142,7 +162,7 @@ const gridOptions = {
 
 - **Data:** Filters applied before aggregation restrict the records. Collapsing groups does not. `exportedRows: 'all'` includes filtered-out records. Use `columnKeys` instead of `allColumns`.
 - **Aggregations:** Use Sum, Average, Min, Max or Count. Count includes blanks. Excel uses one empty-cell setting for all measures.
-- **Percentages:** [Show Values As](./aggregation-show-values-as/) uses the underlying values. Set `transformValues: false` to export raw aggregates.
+- **Percentages:** Set `transformValues: false` to export raw aggregates instead.
 - **Formatting:** Excel cannot re-run JavaScript rules or getters on refresh. Shared number formats apply to the field; mixed formats stay on individual cells. For custom `valueFormatter` functions, use `useValueFormatterForExport: false` and an Excel `numberFormat` only if recipients may see the raw values.
 - **Images:** `addImageToCell` counts rows from 1 on each sheet and cannot replace cell values.
 - **Multiple sheets:** Use `exportDataAsExcel()` or `getDataAsExcel()`. The [multiple sheet API](./excel-export-multiple-sheets/) only supports snapshots.

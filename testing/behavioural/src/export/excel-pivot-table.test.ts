@@ -489,6 +489,44 @@ describe('Excel native PivotTable', () => {
         expect(readXml(cache).querySelectorAll('cacheField')[2].getAttribute('numFmtId')).toBe('0');
     });
 
+    test.each([
+        { mode: 'percentOfGrandTotal', calculation: 'percentOfTotal', expected: [10 / 100, 10 / 100, 20 / 100] },
+        { mode: 'percentOfColumnTotal', calculation: 'percentOfCol', expected: [10 / 30, 1, 20 / 60] },
+        { mode: 'percentOfRowTotal', calculation: 'percentOfRow', expected: [10 / 40, 10 / 40, 20 / 40] },
+        { mode: 'percentOfParentRowTotal', calculation: 'percentOfParentRow', expected: [10 / 25, 1, 1] },
+        { mode: 'percentOfParentColumnTotal', calculation: 'percentOfParentCol', expected: [10 / 20, 10 / 20, 1] },
+    ])('exports $mode as a native PivotTable calculation', async ({ mode, calculation, expected }) => {
+        const api = create({
+            groupDefaultExpanded: -1,
+            pivotDefaultExpanded: -1,
+            columnDefs: [
+                { field: 'region', rowGroup: true },
+                { field: 'country', rowGroup: true },
+                { field: 'year', pivot: true },
+                { field: 'quarter', pivot: true },
+                { field: 'sales', aggFunc: 'sum', showValuesAs: mode },
+            ],
+            rowData: [
+                { region: 'Americas', country: 'Brazil', year: 2024, quarter: 'Q1', sales: 10 },
+                { region: 'Americas', country: 'Brazil', year: 2024, quarter: 'Q2', sales: 10 },
+                { region: 'Americas', country: 'Brazil', year: 2025, quarter: 'Q1', sales: 20 },
+                { region: 'Americas', country: 'Canada', year: 2024, quarter: 'Q1', sales: 15 },
+                { region: 'Europe', country: 'France', year: 2024, quarter: 'Q1', sales: 5 },
+                { region: 'Europe', country: 'France', year: 2025, quarter: 'Q1', sales: 40 },
+            ],
+        });
+        const { rows, readXml } = await read(api.getDataAsExcel(pivot));
+        expect(rows(0)[4]).toEqual(['Brazil', ...expected]);
+        expect(rows(1)[1]).toEqual(['Americas', 'Brazil', 2024, 'Q1', 10]);
+        expect(readXml(records).querySelector('r > n')?.getAttribute('v')).toBe('10');
+        const field = readXml(table).querySelector('dataField')!;
+        if (calculation.startsWith('percentOfParent')) {
+            expect(field.querySelector('ext')?.firstElementChild?.getAttribute('pivotShowAs')).toBe(calculation);
+        } else {
+            expect(field.getAttribute('showDataAs')).toBe(calculation);
+        }
+    });
+
     test('caches raw inputs rather than the Show Values As percentages', async () => {
         const api = create({
             columnDefs: [
