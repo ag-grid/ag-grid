@@ -49,28 +49,28 @@ You can then pass your theme to the `theme` grid option:
 ```js
 const gridOptions = {
     theme: myTheme,
-    ...
+    // other grid options ...
 }
 ```
 
 {% /if %}
 {% if isFramework("react") %}
 
-```js
+```jsx
 <AgGridReact
     theme={myTheme}
-    ...
+    /* other props ... */
 />
 ```
 
 {% /if %}
 {% if isFramework("vue") %}
 
-```js
+```ts
 // in template
 <ag-grid-vue
     :theme="theme"
-    ...
+    /* other grid options ... */
 ></ag-grid-vue>
 
 // in component setup hook
@@ -84,10 +84,11 @@ setup() {
 {% /if %}
 {% if isFramework("angular") %}
 
-```js
+```ts
 // in template
 <ag-grid-angular
     [theme]="theme"
+    /* other grid options ... */
 />
 
 // in component class
@@ -295,7 +296,7 @@ import 'ag-grid-community/styles/ag-theme-quartz.css';
 <div className="ag-theme-quartz" style={{height: '100%'}}>
     <AgGridReact
         theme='legacy'
-        ... grid options ...
+        /* other props ... */
     />
 </div>
 
@@ -303,7 +304,7 @@ import 'ag-grid-community/styles/ag-theme-quartz.css';
 <root.div style={{ height: '100%' }}>
     <AgGridReact
         theme={themeQuartz}
-        ... grid options ...
+        /* other props ... */
     />
 </root.div>
 ```

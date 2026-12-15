@@ -49,7 +49,7 @@ The Server-Side Row Model can display loading indicators in cells by enabling `s
 
 {% gridExampleRunner title="Skeleton Loading Cell Renderer" name="skeleton-loading-cell-renderer" /%}
 
-```
+```{% frameworkTransform=true %}
 const gridOptions = {
     suppressServerSideFullWidthLoadingRow: true,
 };
@@ -61,7 +61,7 @@ Set `loadingCellRenderer` on a column definition to customise its loading cells.
 
 {% gridExampleRunner title="Custom Cell Loading Renderer" name="custom-cell-loading-renderer" /%}
 
-```
+```{% frameworkTransform=true %}
 const gridOptions = {
     suppressServerSideFullWidthLoadingRow: true,
     columnDefs: [

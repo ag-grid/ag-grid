@@ -133,11 +133,21 @@ class JavascriptTransformer extends SnippetTransformer {
 }
 
 class AngularTransformer extends SnippetTransformer {
+    templateProperties = [];
+
     parseProperty(property) {
         // keep track of visited properties for framework context
         this.propertiesVisited.push(getName(property));
 
         const propertyName = getName(property);
+
+        // a literal needs no component property of its own
+        if (this.isInlined(property)) {
+            this.templateProperties.push(this.getTemplateProperty(propertyName, property.value));
+            return '';
+        }
+        this.templateProperties.push(this.getBinding(propertyName, propertyName));
+
         const [start, end] = property.range;
         return (
             decreaseIndent(`${this.snippet.slice(start, end)}`).replace(`${propertyName}:`, `this.${propertyName} =`) +
@@ -165,22 +175,57 @@ class AngularTransformer extends SnippetTransformer {
         if (this.options.suppressFrameworkContext || this.propertiesVisited.length === 0) {
             return (expressionSnippet + result).trim();
         }
-        const props = this.propertiesVisited.map((property) => `${tab(1)}[${property}]="${property}"`).join('\n');
+        const props = this.templateProperties.map((property) => `${tab(1)}${property}`).join('\n');
         return '<ag-grid-angular\n' + props + '\n    /* other grid options ... */ />\n' + expressionSnippet + result;
     }
 
     addComment(property) {
-        return this.getComment(property);
+        return this.isInlined(property) ? '' : this.getComment(property);
+    }
+
+    // only literals that are safe inside a template attribute, and that don't need a property to carry a comment
+    isInlined(property) {
+        const [start, end] = property.value.range;
+        return (
+            !this.options.suppressFrameworkContext &&
+            !property.comment &&
+            isLiteralExpr(property.value) &&
+            !/["&]/.test(this.snippet.slice(start, end))
+        );
+    }
+
+    // a string renders as attr="value" if it can't be misread inside a template attribute, anything else as a binding
+    getTemplateProperty(name, node) {
+        if (typeof node.value === 'string' && !/[{}\r\n]/.test(node.value)) {
+            return `${name}="${node.value}"`;
+        }
+        return this.getBinding(name, this.snippet.slice(node.range[0], node.range[1]));
+    }
+
+    getBinding(name, expression) {
+        // event handlers are Outputs, e.g. onCellClicked becomes (cellClicked)="onCellClicked($event)"
+        if (isEventHandlerName(name)) {
+            return `(${name[2].toLowerCase()}${name.slice(3)})="${expression}($event)"`;
+        }
+        return `[${name}]="${expression}"`;
     }
 }
 
 class VueTransformer extends AngularTransformer {
+    getBinding(name, expression) {
+        // event handlers are bound with kebab-case listeners, e.g. onCellClicked becomes @cell-clicked
+        if (isEventHandlerName(name)) {
+            return `@${kebabCase(name.slice(2))}="${expression}"`;
+        }
+        return `:${name}="${expression}"`;
+    }
+
     addFrameworkContext(result) {
         const expressionSnippet = this.expressions.length > 0 ? '\n' + this.expressions.join('\n') + '\n' : '';
         if (this.options.suppressFrameworkContext || this.propertiesVisited.length === 0) {
             return (expressionSnippet + result).trim();
         }
-        const props = this.propertiesVisited.map((property) => `${tab(1)}:${property}="${property}"`).join('\n');
+        const props = this.templateProperties.map((property) => `${tab(1)}${property}`).join('\n');
         return (
             '<ag-grid-vue\n' +
             props +
@@ -202,6 +247,14 @@ class ReactTransformer extends SnippetTransformer {
         // keep track of visited properties for framework context
         this.propertiesVisited.push(getName(property));
 
+        // a scalar needs no variable of its own, unless the variable is needed to carry a comment
+        if (isScalarExpr(property.value) && !property.comment) {
+            const jsxProperty = `${propertyName}=${this.getJsxValue(property.value)}`;
+            this.inlineProperties.push(jsxProperty);
+            this.inlinePropertiesWithValues.push(jsxProperty);
+            return '';
+        }
+
         // only add extra line between grid properties option enabled and not first property
         const extraLine = this.options.spaceBetweenProperties && this.propertiesVisited.length > 1 ? '\n' : '';
         const comment = extraLine + (property.comment ? `//${property.comment}\n` : '');
@@ -210,6 +263,15 @@ class ReactTransformer extends SnippetTransformer {
         this.inlinePropertiesWithValues.push(`${propertyName}=${getReactValue(property)}`);
 
         return ''; // react grid options are gathered and added later in the framework context
+    }
+
+    getJsxValue(node) {
+        // render a string as attr="value" if it doesn't contain any characters that can't safely be put inside JSX attribute strings
+        if (typeof node.value === 'string' && !/["&\r\n]/.test(node.value)) {
+            return `"${node.value}"`;
+        }
+        const [start, end] = node.range;
+        return `{${this.snippet.slice(start, end)}}`;
     }
 
     parseExpression(expression, variableExpression) {
@@ -257,9 +319,21 @@ class ReactTransformer extends SnippetTransformer {
             return externalSnippet.trim() || decreaseIndent(result.trim());
         }
 
+        const inlineProperties =
+            this.options.inlineReactProperties && this.inlinePropertiesWithValues.length > 0
+                ? this.inlinePropertiesWithValues
+                : this.inlineProperties;
+
+        // the marker only makes sense when the snippet shows the grid component itself
+        if (!this.options.suppressFrameworkContext) {
+            return (
+                externalSnippet +
+                `<AgGridReact\n${[...inlineProperties, '/* other props ... */'].map((p) => tab(1) + p).join('\n')}\n/>`
+            );
+        }
+
         if (this.options.inlineReactProperties && this.inlinePropertiesWithValues.length > 0) {
-            const space = this.inlinePropertiesWithValues.length > 0 ? ' ' : '';
-            return externalSnippet + `<AgGridReact${space}${this.inlinePropertiesWithValues.join(' ')} />`;
+            return externalSnippet + `<AgGridReact ${this.inlinePropertiesWithValues.join(' ')} />`;
         }
 
         if (this.inlineProperties.length > 1) {
@@ -390,6 +464,8 @@ const getReactValue = (node) => {
     return typeof value === 'string' ? `"${value}"` : `{${value}}`;
 };
 
+const isEventHandlerName = (name) => /^on[A-Z]/.test(name);
+const kebabCase = (str) => str.replace(/\B([A-Z])/g, '-$1').toLowerCase();
 const capitalise = (str) => str[0].toUpperCase() + str.substr(1);
 const isProperty = (node) => node.type === 'Property';
 const isObjectProperty = (node) => isProperty(node) && node.value.type === 'ObjectExpression';
@@ -400,4 +476,10 @@ const isVarDeclarator = (node) => node.type === 'VariableDeclarator';
 const isExprStatement = (node) => node.type === 'ExpressionStatement';
 const isLabelStatement = (node) => node.type === 'LabeledStatement';
 const isBlockStatement = (node) => node.type === 'BlockStatement';
+const isScalarExpr = (node) =>
+    node.type === 'Literal' ||
+    node.type === 'Identifier' ||
+    (node.type === 'UnaryExpression' && isScalarExpr(node.argument));
+const isLiteralExpr = (node) =>
+    (node.type === 'Literal' && !node.regex) || (node.type === 'UnaryExpression' && isLiteralExpr(node.argument));
 const isImportDeclaration = (node) => node.type === 'ImportDeclaration';
