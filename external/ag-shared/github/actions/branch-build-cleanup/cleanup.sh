@@ -20,6 +20,26 @@ DEPLOY_PATH_PATTERN="^${PRODUCT}/[A-Za-z0-9][A-Za-z0-9._-]{0,199}-[a-z0-9]{10}\$
 POLL_SECONDS=15
 DEADLINE=$((SECONDS + ${WAIT_MINUTES:-45} * 60))
 
+# Workflow commands end at a line break, so a message's own breaks must be escaped.
+command_escape() {
+    local text="${1//'%'/%25}"
+    text="${text//$'\r'/%0D}"
+    printf '%s' "${text//$'\n'/%0A}"
+}
+
+# fail <message> [details]: stops with an error, shown on the job and in the run's summary.
+fail() {
+    local message="$1" details="${2:-}"
+    echo "::error::$(command_escape "$message${details:+: $details}")" >&2
+    if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+        {
+            printf '### Branch build clean-up failed\n\n%s\n' "$message"
+            [[ -z "$details" ]] || printf '\n```text\n%s\n```\n' "$details"
+        } >>"$GITHUB_STEP_SUMMARY"
+    fi
+    exit 1
+}
+
 if [[ -z "${TEAMCITY_TOKEN:-}" ]]; then
     echo "::warning::No TeamCity token, so branch builds are not cleaned up"
     exit 0
@@ -27,11 +47,13 @@ fi
 
 case "$PRODUCT" in
     grid | charts | studio) ;;
-    *)
-        echo "::error::Unknown product [$PRODUCT]: expected grid, charts or studio"
-        exit 1
-        ;;
+    *) fail "Unknown product [$PRODUCT]: expected grid, charts or studio" ;;
 esac
+
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+answer="$work/answer"
+curl_error="$work/curl-error"
 
 # Must match the extension. The hash keeps apart branch names that sanitise the same, like feature/x and
 # feature-x; the 80-byte cut keeps IDs short, as TeamCity documents no maximum.
@@ -42,21 +64,41 @@ build_type_id() {
     printf 'BranchBuild_%s_%s_%s' "$PRODUCT" "$name" "$hash"
 }
 
-# teamcity <method> <path> [curl args]: a TeamCity REST call that fails on any HTTP error.
-teamcity() {
+# request <method> <path> [curl args]: a TeamCity REST call. Prints the HTTP status; the answer is in $answer.
+request() {
     local method="$1" path="$2"
     shift 2
-    curl -sS -g --fail-with-body --max-time 30 -X "$method" \
+    curl -sS -g --max-time 30 -o "$answer" -w '%{http_code}' -X "$method" \
         -H "Authorization: Bearer $TEAMCITY_TOKEN" \
         -H 'Accept: application/json' \
         -H 'Content-Type: application/json' \
-        "$@" "$TEAMCITY_URL/app/rest/$path"
+        "$@" "$TEAMCITY_URL/app/rest/$path" 2>"$curl_error" ||
+        fail "Couldn't reach TeamCity for $method $path" "$(cat "$curl_error")"
+}
+
+# What TeamCity said went wrong: the messages in its JSON error, or else the answer as it is.
+teamcity_message() {
+    local message
+    message="$(jq -r '[.errors[]?.message // empty] | join("\n")' "$answer" 2>/dev/null)" || message=''
+    if [[ -z "$message" ]]; then
+        message="$(head -c 2000 "$answer")"
+    fi
+    printf '%s' "$message"
+}
+
+# teamcity <method> <path> [curl args]: prints the answer to a TeamCity REST call, and stops on any HTTP error.
+teamcity() {
+    local status
+    status="$(request "$@")" || exit 1
+    if [[ "$status" != 2?? ]]; then
+        fail "TeamCity answered $status to $1 $2" "$(teamcity_message)"
+    fi
+    cat "$answer"
 }
 
 wait_or_fail() {
     if ((SECONDS >= DEADLINE)); then
-        echo "::error::Gave up after ${WAIT_MINUTES:-45} minutes waiting for TeamCity: $1"
-        exit 1
+        fail "Gave up after ${WAIT_MINUTES:-45} minutes waiting for TeamCity: $1"
     fi
     sleep "$POLL_SECONDS"
 }
@@ -65,7 +107,8 @@ wait_or_fail() {
 keep_if_open_pr() {
     local open_prs
     open_prs="$(gh pr list --repo "$REPOSITORY" --head "$BRANCH" --state open --json headRepository \
-        --jq '[.[] | select(.headRepository.nameWithOwner == env.REPOSITORY)] | length')"
+        --jq '[.[] | select(.headRepository.nameWithOwner == env.REPOSITORY)] | length' 2>"$work/gh-error")" ||
+        fail "Couldn't list the open PRs from $BRANCH" "$(cat "$work/gh-error")"
     if ((open_prs > 0)); then
         echo "$BRANCH has an open PR, so its branch build is kept"
         exit 0
@@ -76,42 +119,30 @@ keep_if_open_pr() {
 # so TeamCity refusing is only an error when the token is refused; the caller lists the builds again.
 cancel() {
     local status
-    status="$(curl -sS -g --max-time 30 -o /dev/null -w '%{http_code}' -X POST \
-        -H "Authorization: Bearer $TEAMCITY_TOKEN" -H 'Content-Type: application/json' \
-        -d "$cancel_request" "$TEAMCITY_URL/app/rest/$1")"
+    status="$(request POST "$1" -d "$cancel_request")" || exit 1
     case "$status" in
         2??) echo "Stopping $1" ;;
-        401 | 403)
-            echo "::error::TeamCity refused to stop $1 ($status)"
-            exit 1
-            ;;
-        *) echo "TeamCity answered $status to stopping $1, so it checks again" ;;
+        401 | 403) fail "TeamCity refused to stop $1 ($status)" "$(teamcity_message)" ;;
+        *) echo "TeamCity answered $status to stopping $1, so it checks again: $(teamcity_message)" ;;
     esac
 }
 
 keep_if_open_pr
 
 BUILD_TYPE_ID="$(build_type_id)"
-response="$(mktemp)"
-trap 'rm -f "$response"' EXIT
 
-status="$(curl -sS -g --max-time 30 -o "$response" -w '%{http_code}' \
-    -H "Authorization: Bearer $TEAMCITY_TOKEN" -H 'Accept: application/json' \
-    "$TEAMCITY_URL/app/rest/buildTypes/id:$BUILD_TYPE_ID?fields=id,parameters(property(name,value))")"
+status="$(request GET "buildTypes/id:$BUILD_TYPE_ID?fields=id,parameters(property(name,value))")" || exit 1
 case "$status" in
-    200) ;;
+    200) config="$(cat "$answer")" ;;
     404)
         echo "$BRANCH has no branch build ($BUILD_TYPE_ID)"
         exit 0
         ;;
-    *)
-        echo "::error::TeamCity answered $status for $BUILD_TYPE_ID: $(cat "$response")"
-        exit 1
-        ;;
+    *) fail "TeamCity answered $status for $BUILD_TYPE_ID" "$(teamcity_message)" ;;
 esac
 
 parameter() {
-    jq -r --arg name "$1" '.parameters.property[] | select(.name == $name) | .value' "$response"
+    jq -r --arg name "$1" '.parameters.property[] | select(.name == $name) | .value' <<<"$config"
 }
 branch_name="$(parameter branchName)"
 deploy_path="$(parameter deployPath)"
@@ -158,7 +189,8 @@ delete_request="$(jq -n --arg buildType "$DELETE_BUILD_TYPE_ID" --arg deployPath
 }')"
 queued_delete="$(teamcity POST buildQueue -d "$delete_request")"
 delete_build="$(jq -r .id <<<"$queued_delete")"
-echo "Queued delete build $delete_build: $TEAMCITY_URL/viewLog.html?buildId=$delete_build"
+delete_build_url="$TEAMCITY_URL/viewLog.html?buildId=$delete_build"
+echo "Queued delete build $delete_build: $delete_build_url"
 
 # The config is the only record of deployPath, so it is kept until the delete build succeeds.
 while :; do
@@ -169,8 +201,7 @@ while :; do
     wait_or_fail "delete build $delete_build"
 done
 if [[ "$result" != SUCCESS ]]; then
-    echo "::error::Delete build $delete_build finished with $result, so $BUILD_TYPE_ID is kept to try again"
-    exit 1
+    fail "Delete build $delete_build finished with $result, so $BUILD_TYPE_ID is kept to try again: $delete_build_url"
 fi
 
 teamcity DELETE "buildTypes/id:$BUILD_TYPE_ID" >/dev/null
