@@ -162,6 +162,7 @@ describe('Advanced Filter Builder — column picker search', () => {
         expect(input.getAttribute('role')).toBe('combobox');
         expect(input.getAttribute('aria-label')).toBeTruthy();
         expect(input.getAttribute('aria-expanded')).toBe('true');
+        expect(pill.getAttribute('role')).toBeNull();
         expect(document.getElementById(input.getAttribute('aria-controls')!)).not.toBeNull();
 
         await typeKeys('{ArrowDown}');
@@ -171,6 +172,7 @@ describe('Advanced Filter Builder — column picker search', () => {
         await typeKeys('{Escape}');
         await waitFor(() => expect(document.querySelector('.ag-rich-select-list')).toBeNull());
         expect(input.getAttribute('aria-activedescendant')).toBeNull();
+        expect(document.querySelector(COLUMN_PILL)?.getAttribute('role')).toBe('combobox');
     });
 
     test('the operator picker stays a plain list without a search input', async () => {

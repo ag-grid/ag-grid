@@ -159,6 +159,8 @@ export class SelectPillComp extends AgRichSelect<AutocompleteEntry> {
         const eInputEl = eInput.getInputElement();
         const inputHadFocus = _getActiveDomElement(this.beans) === eInputEl;
         this.searching = shown;
+        // One combobox at a time: the pill hands its role to the search input while the picker is open.
+        _setAriaRole(eWrapper, shown ? null : 'combobox');
         _setDisplayed(eDisplayField, !shown);
         eInput.setDisplayed(shown);
         if (shown) {
